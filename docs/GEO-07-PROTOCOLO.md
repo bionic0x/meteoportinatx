@@ -49,7 +49,7 @@ Relación con otros documentos:
 **Sin radar ni rayos con archivo verificable, 07f y 07g quedan en UNKNOWN.** No se sustituyen por la salida de un modelo.
 
 ## 4. Física inicial (modelo reducido)
-Implementación de referencia: `scripts/geo07_core.py`, con pruebas sintéticas en `tests/test_geo07_core.py` (#83).
+Implementación de referencia: `scripts/geo07_core.py`, con pruebas sintéticas en `tests/test_geo07_core.py` (#83; las correcciones de este §4 llegan con el #88).
 - **Número de Froude de la barrera:** Fr = Ū⊥ / (N · h).
   - **Normal de la barrera:** la normal **geométrica** de la cresta, n̂, que apunta hacia barlovento. Se calcula a partir de dos puntos de la línea de cumbres (`crest_normal`). El sector de procedencia de GEO-01 solo sirve para elegir el tramo de cresta, no como orientación.
   - **Ū⊥ = U·n̂, promediada por espesor:** Ū⊥ = (1/(z₂ − z₁)) ∫ U⊥(z) dz, integrada por trapecios. Los niveles de presión están espaciados de forma irregular, así que no se usa la media aritmética. Los niveles válidos deben cubrir al menos el 50 % de h (valor sin calibrar).
