@@ -41,7 +41,7 @@ desplegar ni fusionar**.
 | `academic-statistician` | Inferencia y multiplicidad de SEPI F03 v2 y F05 |
 | `testing-reality-checker` | Reproducción independiente (F03 v2 y F04) |
 | `academic-geographer` | GEO-01 y GEO-06 |
-| `engineering-code-reviewer` | Núcleo físico GEO-07 (#83) y fugas temporales de SEPI-P |
+| `engineering-code-reviewer` | Núcleo físico GEO-07 (#83 y sus correcciones en #88) y fugas temporales de SEPI-P |
 | `testing-evidence-collector` | Aceptación o rechazo del paquete UI-00 como evidencia G0 |
 | `design-ux-architect` | Arquitectura de información unificada, de mapa primero |
 | `design-ui-designer` | Tres direcciones visuales |

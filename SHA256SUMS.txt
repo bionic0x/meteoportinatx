@@ -146,7 +146,7 @@ e6092e2d8fef4742bc1bba08d6620eefd290c9b4638bc47db22a537a856b684b  docs/datos/sep
 b743ef2f6354b265a5a405e8dc32aabf258d88a849ba4892601e8b6d48bddfd3  docs/ux-review/03-identidad-y-grafica.md
 fd226caf621a09eec1754b30a4ba8b2a2750d4219e1f75fa0ab521ae4ec7a1a5  docs/ux-review/04-personas-y-accesibilidad.md
 0e05d0cc099e13b91a6303034cadcf5cdd00cf4605ef4c7b2ed8002fc2cba2cb  docs/ux-review/05-movil-accesibilidad-auditoria.md
-2eeabc4eaae2457ba518d043df991ffb94ae2b0e7c77505fd8cd0bc69b592f9e  docs/ux-review/UI-00/BRIEF-NEXUS.md
+725edc14ae4b593dd159e5754c373c00c4a8f7e5e785fe143458741734e351f8  docs/ux-review/UI-00/BRIEF-NEXUS.md
 4b1883a3efc1a8283eb61b928399e7cfb6ed1741427e5d7cb201dff1fcdb02a6  docs/ux-review/UI-00/MATRIZ.md
 22a94a72dd530a7ee0915c4d43982ef23208d307f9e74e8aae6564eb0443c490  docs/ux-review/UI-00/README.md
 6b3b6f03dee3464a0a258bc9c86e4779bf96347194d8230a098e585d5fb88ec7  docs/ux-review/UI-00/capturas/capturas.json
