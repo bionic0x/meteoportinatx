@@ -1,0 +1,37 @@
+{
+ "generado_utc": "2026-11-28T21:20:00+00:00",
+ "periodo": [
+  "2015-01-01",
+  "2025-12-31"
+ ],
+ "caja": [
+  42.2,
+  43.0,
+  1.3,
+  2.7
+ ],
+ "criterio_propuesto": {
+  "completitud_mensual_min": 0.8,
+  "fraccion_meses_min": 0.75,
+  "dia_utilizable_min": 0.8333
+ },
+ "fuentes": {
+  "Météo-France HOR": {
+   "licencia": "Licence Ouverte 2.0 (Etalab)",
+   "ficheros": {
+    "H_09_2010-2019.csv.gz": "9983cc4f827a33e123c7b63f34fb77ac1732b593ba27a5791f3188b35538536d",
+    "H_09_latest-2025-2026.csv.gz": "16b671bf905000946e2be851af892bae60877f00dd89b677f2d1eca1908cf8be",
+    "H_09_previous-2020-2024.csv.gz": "52a1ba8cfad66636fa6b306da0fb28ce1e1781bc635fdd7576bec351e9fe9eaf",
+    "H_66_2010-2019.csv.gz": "77bafb6b8dff64413f63193c3ec12ab596290ca314905a941405c19a885d6eee",
+    "H_66_latest-2025-2026.csv.gz": "68717f7a7257ecfd126bcb461cd75556fa1d60db994cae8e7c48a610aa8387d6",
+    "H_66_previous-2020-2024.csv.gz": "7dab97d4dc802e5b13d4a503f7317c3230be04ff5d9777892b2210dd211b66ef"
+   }
+  },
+  "Meteocat XEMA": {
+   "licencia": "Datos abiertos de la Generalitat de Catalunya",
+   "url": "https://analisi.transparenciacatalunya.cat/resource/nzvn-apee.json",
+   "errores": []
+  }
+ },
+ "aviso": "Solo disponibilidad de datos. No contiene valores meteorológicos ni firmas. Pares candidatos, no seleccionados."
+}
