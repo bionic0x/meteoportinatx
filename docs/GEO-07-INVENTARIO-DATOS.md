@@ -54,3 +54,25 @@ Etiquetas: **OBSERVADO** = comprobado en el código del repositorio o en la docu
 Seleccionar episodios según el §6 del protocolo **antes** de mirar las salidas del núcleo. Empezar por el föhn
 del norte en `porte→puigcerda` (D2 + D1, ambos con conector) y el realce en la vertiente norte con Coméphore (D5).
 Fijar la lista y registrarla en el §13 antes de ejecutar.
+
+## 5. Actualización del 29-11-2026: fuentes P1 (Coméphore, MTG-LI y perfiles históricos)
+
+Verificado en la documentación oficial; **no se ha descargado ningún archivo masivo**.
+
+| ID | Fuente | Hallazgo | Estado | Consecuencia para GEO-07 |
+|---|---|---|---|---|
+| D5 | **Coméphore** | Reanálisis horario de precipitación por fusión de radar y pluviómetros, ~1 km, Francia metropolitana. **Empieza el 01-01-1997** y se amplía cada mes con el mes N−2. Ficheros mensuales tar de unos 200–250 MB (≈ 29 GB para 2015–2025). En el foro de data.gouv consta un **cambio de coordenadas desde agosto de 2024**. | OBSERVADO (ficha de data.gouv); cobertura en la vertiente española **UNKNOWN** (producto francés) | Sirve como referencia de lámina para 07c en la vertiente francesa y la Cerdagne. Requiere un recorte en origen y tratar la discontinuidad de agosto de 2024 |
+| D8 | **MTG-LI** | Difusión preoperativa desde **julio de 2024** y operativa desde el **31-10-2024**. Productos de nivel 2: grupos (LGR), flashes (LFL) y acumulados (AF, AFA, AFR), en el EUMETSAT Data Store con credenciales. El repositorio ya tiene el conector (`EUMETSAT_KEY` / `EUMETSAT_SECRET`) | OBSERVADO (publicaciones de EUMETSAT); profundidad del archivo descargable **por comprobar con la credencial** | 07f queda en 2 temporadas convectivas (2025 y 2026). Hay que declarar el cambio de preoperativo a operativo dentro de 2024 |
+| D9 | **Perfiles por niveles de presión** (Open-Meteo) | Según su documentación, el *Historical Forecast API* (y el *Single Runs API*, con ejecuciones tal como se emitieron) archiva niveles de presión **desde 2021 o 2022 según el modelo**. El reanálisis (*Historical Weather API*, desde 1940) se documenta sin niveles de presión: **no comprobado**. La prueba directa de hoy falló por **cupo diario agotado** desde este entorno | 2021/22–: SUPUESTO (documentación); antes: **UNKNOWN** | **Fr, N y U⊥ con perfiles de modelo solo desde 2021–2022.** Para 2015–2020 hace falta ERA5 o CERRA (CDS). El periodo 2015–2025 del §12 del protocolo depende de la clave CDS |
+| D10 | **ERA5 / CERRA** | Sin cambios: requiere clave CDS (pendiente del titular) | SUPUESTO | Necesario para la clasificación sinóptica principal y para los perfiles anteriores a 2021 |
+
+**Consecuencia para el protocolo (para la v0.3/v0.4, no aplicada aquí):**
+- Sin la clave CDS, los submódulos que necesitan perfiles verticales (07b bloqueo; Fr en 07c y 07e) **solo cuentan con 2021–2025**.
+- Los que se verifican solo con estaciones (contraste de precipitación en 07c, proxy de föhn 07e-P y canalización 07d) **sí cuentan con 2015–2025**, según la auditoría 07-2a.
+- Propuesta: declarar dos periodos en el §6: «estaciones» 2015–2025 y «perfiles» 2021–2025, o 2015–2025 con CDS.
+
+**Pendiente:**
+- probar el *Historical Forecast API* cuando haya cupo, y cuantificar la cobertura real de Coméphore en la Cerdanya;
+- comprobar con la credencial ya configurada la profundidad del archivo LI del Data Store;
+- licencia de Coméphore: según la ficha, Licence Ouverte de Météo-France, **por confirmar en el fichero**.
+

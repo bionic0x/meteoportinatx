@@ -1,6 +1,6 @@
-# GEO-07: interacción de frentes y tormentas con el relieve. Protocolo científico (v0.2)
+# GEO-07: interacción de frentes y tormentas con el relieve. Protocolo científico (v0.3)
 
-**Estado: BORRADOR v0.2, no congelado.** La selección definitiva de episodios (07-2d) y cualquier calibración con episodios reales quedan **bloqueadas** hasta la congelación (07-2c).
+**Estado: BORRADOR v0.3, no congelado.** La selección definitiva de episodios (07-2d) y cualquier calibración con episodios reales quedan **bloqueadas** hasta la congelación (07-2c).
 - **Congelación:** la hace el titular, al fusionar el PR que lo congele, **antes de seleccionar los episodios de prueba y antes de calcular ninguna habilidad**. Desde entonces, los cambios van al registro (§13) con fecha y motivo.
 - **Alcance:** es un protocolo de investigación. No modifica el motor operacional ni emite avisos. No sustituye a AEMET, Meteocat, Météo-France ni al SMA.
 
@@ -26,8 +26,9 @@ Relación con otros documentos:
 | GEO-07a | Zonas frontales | Máscara frontal por gradiente de θe a 850 hPa y su desplazamiento | Giro del viento, salto de θe y presión en estaciones; paso por pares de estaciones |
 | GEO-07b | Bloqueo o desbordamiento | Régimen por sector: bloqueo, transición o paso por encima (Fr, §4) | Represamiento a barlovento (subida de presión, giro del viento paralelo a la barrera) y diferencia de precipitación entre vertientes |
 | GEO-07c | Realce y sombra | Factor de realce del modelo lineal ya existente, degradado cuando hay bloqueo | Cociente de precipitación barlovento/sotavento en pares de estaciones |
-| GEO-07d | Canalización | Aceleración y giro esperados en valles y collados (ejes de valle, TPI, orientación) | Viento y racha en estaciones de collado y de valle (Puymorens, Envalira, Segre) |
-| GEO-07e | Föhn | Probabilidad diagnóstica de descenso compresivo, del norte **y del sur** | En sotavento: subida de T y de θ, bajada de HR y racha (pares de §5) |
+| GEO-07d | Canalización | Aceleración y giro esperados en el valle respecto al flujo libre (ejes de valle, TPI, orientación) | Contraste **valle–cresta**: dirección y velocidad en estaciones de valle (Das, La Seu) frente a estaciones de cresta o de atmósfera libre (Tosa d'Alp, Cadí Nord, Ulldeter, nivosa del Puigmal; Núria como valle alto). Los collados de Puymorens y Envalira no tienen viento medido (UNKNOWN) |
+| GEO-07e-R | Föhn: firma termodinámica completa | Probabilidad diagnóstica de descenso compresivo, del norte **y del sur** | Δθ y ΔHR barlovento–sotavento con **presión observada en las dos estaciones**. Hoy no hay ningún par transfronterizo elegible (COB-02): **UNKNOWN** |
+| GEO-07e-P | Föhn: **proxy** (aproximación, no detección inequívoca) | Igual que 07e-R | Conjunción obligatoria de: (1) diferencia de temperatura estática seca T_s = T + g·z/c_p entre sotavento y barlovento; (2) HR de sotavento menor que la de barlovento; (3) viento en sotavento del sector esperado; (4) evolución temporal en sotavento (subida de T_s y bajada de HR respecto a las horas previas). **Una bajada de HR sola no basta** |
 | GEO-07f | Disparo convectivo | Zonas preferentes de iniciación por hora (crestas con TPI > 0, insolación, convergencia de brisas, CAPE/CIN) | Primer eco de radar o primer rayo |
 | GEO-07g | Desplazamiento de células | Probabilidad de cruzar o detenerse en una divisoria, según el viento de dirección y las barreras | Trayectoria de radar |
 | GEO-07h | Verificación forense | Ficha por episodio con predicción frente a observación | — |
@@ -67,19 +68,36 @@ Implementación de referencia: `scripts/geo07_core.py`, con pruebas sintéticas 
   - **Flujo no incidente:** Ū⊥ < 2 m/s, incluido el flujo paralelo o desde sotavento, da «flujo no incidente».
   - **Humedad ausente:** la saturación y la N húmeda quedan en UNKNOWN. El estado es PARCIAL: solo se da Fr seco y no se asigna régimen. Realce, sombra y föhn también quedan en UNKNOWN.
 - **Realce y sombra:** el modelo lineal de Smith y Barstad ya existente solo vale con Fr alto. Con bloqueo, el realce se desplaza a barlovento. La forma de esa degradación se fija con los episodios de entrenamiento.
-- **Föhn:** se evalúan el del norte (Puymorens → Cerdanya; Envalira → Andorra) y el del sur, el «vent du sud» del Ariège (Cerdanya → Ax/Foix). La firma Δθ/ΔHR de `foehn_signature` **reproduce la regla del motor (R1)**: sirve de referencia, no de validación observacional independiente. La verificación usa las variables observadas del §5, no la propia regla.
+- **Föhn:** se evalúan el del norte y el del sur (el «vent du sud» del Ariège), en dos variantes (§2): **07e-R**, con θ y presión observada, y **07e-P**, un proxy con la temperatura estática seca T_s = T + g·z/c_p. T_s se conserva, igual que θ, en el descenso adiabático seco hidrostático y solo necesita la altitud de la estación. Su error frente a θ (gradientes horizontales de presión, efectos no hidrostáticos) **se mide antes de congelar** con los pares de la XEMA que sí tienen presión (Puigcerdà, Das, La Seu, Núria), usando **todos** los días del periodo sin seleccionar ninguno. **No se usa la presión estimada por atmósfera estándar como referencia observacional principal**: su error (±1 K en θ) es comparable al umbral que se quiere verificar. La firma Δθ/ΔHR de `foehn_signature` **reproduce la regla del motor (R1)**: sirve de referencia, no de validación observacional independiente. La verificación usa las variables observadas del §5, no la propia regla.
 
-## 5. Pares y puntos de verificación (provisional; la lista definitiva sale de la auditoría 07-2a)
-| Fenómeno | Barlovento | Sotavento o punto |
-|---|---|---|
-| Föhn del norte | Porté-Puymorens | Puigcerdà / Bourg-Madame |
-| Föhn del norte | Pas de la Casa | Encamp |
-| Föhn del sur | Puigcerdà / Font-Romeu | Ax-les-Thermes / Foix |
-| Realce y sombra con N/NO | Vertiente norte (L'Hospitalet, Porté) | Cerdanya (Puigcerdà, Das) |
-| Realce con E/SE | Canigó, Vallespir y Núria | Ariège |
-| Canalización | Col de Puymorens, Envalira | Fondo del Segre |
+## 5. Pares y puntos de verificación (estaciones con serie, según la auditoría 07-2a)
+Base: `docs/GEO-07-COBERTURA.md` y `docs/datos/geo07-cobertura/`. Las estaciones se eligieron **solo por
+cobertura** (criterio de abajo), sin mirar ningún valor meteorológico. La representatividad geográfica de cada
+estación la revisará `academic-geographer` antes de congelar.
 
-Las estaciones concretas se fijan con una **auditoría objetiva** de cobertura horaria (07-2a), no por los resultados. Criterio propuesto, pendiente de congelar: completitud horaria de T, HR y viento ≥ 80 % en cada estación del par, durante al menos el 75 % de los meses del periodo. Una estación sin cobertura suficiente queda en UNKNOWN y nunca se rellena.
+| Submódulo | Rol 1 | Rol 2 | Variables | Universo 2015–2025 (días utilizables) |
+|---|---|---|---|---|
+| 07c · realce N/NO | Barlovento: Aston (09, 1.781 m) | Sotavento: Das, Puigcerdà, Targasonne | Precipitación | 75–97 % |
+| 07c · realce E/SE | Barlovento: Serralongue (66), Núria, Ulldeter | Sotavento: Aston, Cos (09) | Precipitación | 94–98 % |
+| 07e-P · föhn del norte | Barlovento: Aston | Sotavento: Das, Puigcerdà, Targasonne | T, HR, viento | 78–98 % (T+HR) |
+| 07e-P · föhn del sur | Barlovento: Das, Puigcerdà, Targasonne | Sotavento: Aston, Cos | T, HR, viento | 78–99 % (T+HR) |
+| 07e-R · föhn (ambos) | Pares con presión observada en las dos estaciones | — | T, HR, P | **Ninguno transfronterizo: UNKNOWN** |
+| 07d · canalización | Valle: Das, La Seu d'Urgell | Cresta o atmósfera libre: Tosa d'Alp, Cadí Nord, Ulldeter, nivosa del Puigmal; Núria como valle alto | Viento (dirección y velocidad) | Completitud ≥ 94 % en todas |
+| 07e · Andorra (Envalira → Encamp) | — | — | — | **UNKNOWN** (sin estaciones) |
+
+Fuera por falta de serie horaria (COB-01): Porté-Puymorens, L'Hospitalet, Les Angles, Font-Romeu-Galinera y
+la nivosa del Canigó (esta solo para precipitación). Verdun (09) solo tiene datos desde 2019.
+
+**Cautelas antes de congelar:**
+- **Aston:** sustituye a la vertiente norte de Puymorens, pero está en otro valle, a unos 15–20 km. Su
+  representatividad como barlovento norte es **SUPUESTO**.
+- **Precipitación sólida:** los pluviómetros de las estaciones de alta montaña (Núria, Ulldeter) pueden
+  infravalorarla. Hay que estratificar por fase o excluir los días de nieve de 07c.
+
+**Criterio de cobertura (pendiente de congelar):**
+- Completitud horaria mensual ≥ 80 % en al menos el 75 % de los meses del periodo.
+- Un día es utilizable con ≥ 20 h de dato en todas las variables del rol.
+- Una estación sin cobertura queda en UNKNOWN y nunca se rellena.
 
 ## 6. Universo, muestra y división (sin sesgo hacia lo espectacular)
 1. **Universo de días elegibles (07-2a, permitido antes de congelar).** Son elegibles los días del periodo candidato con datos suficientes en el clasificador sinóptico y en las estaciones de al menos un par. Construir el universo **no** implica mirar las salidas del núcleo ni la firma observada en esos días.
@@ -98,7 +116,7 @@ Las estaciones concretas se fijan con una **auditoría objetiva** de cobertura h
 | Referencia | Descripción |
 |---|---|
 | R0 | Climatología de la firma por régimen (frecuencia en el entrenamiento) |
-| R1 | Diagnósticos actuales del motor: Smith y Barstad sin bloqueo y regla de föhn del norte de `pirineo.py` |
+| R1 | Diagnósticos actuales del motor: Smith y Barstad sin bloqueo y regla de föhn del norte de `pirineo.py`. Sin archivo histórico del motor, se valida **de forma prospectiva** (depende de DATA-PERSIST) |
 | R2 | Salida directa del modelo numérico en el punto (precipitación, racha, T y HR) |
 
 ## 8. Métricas y criterio de aceptación
@@ -144,7 +162,10 @@ Nada de esto se publica en las consolas sin un PR de integración aparte, con ev
 | 07-5 | Integración en la UI y en el explorador GEO-06 | PASS en algún submódulo |
 
 **Viabilidad actual por submódulo (orden de investigación):**
-- **Primer bloque:** 07e (föhn), 07c (realce y sombra) y 07d (canalización). Se pueden verificar con estaciones, más pluviómetros y Coméphore para 07c.
+- **1.º 07c (realce y sombra):** es el más viable con observaciones. Primero con pluviómetros y después con Coméphore en la vertiente francesa.
+- **2.º 07e-P (föhn, proxy):** después de medir el error de T_s frente a θ (§4).
+- **3.º 07d (canalización):** contraste valle–cresta.
+- **07e-R:** UNKNOWN mientras no haya un par transfronterizo con presión observada.
 - **07b (bloqueo):** el núcleo existe; la validación está pendiente.
 - **07a (zonas frontales):** limitado mientras no haya campos históricos (CDS).
 - **07f (disparo convectivo):** limitado por el archivo de radar y de rayos.
@@ -157,14 +178,18 @@ Nada de esto se publica en las consolas sin un PR de integración aparte, con ev
 | Clasificación sinóptica | ERA5 como referencia principal | Propuesta; requiere la clave CDS |
 | CERRA | Contraste del método y de la sensibilidad espacial, no observación independiente | Propuesta |
 | Archivo del motor | Validación prospectiva | Propuesta |
-| Periodo | 2015–2025, condicionado a la cobertura | **Abierto hasta 07-2a** |
+| Periodo | 2015–2025: la auditoría 07-2a lo encuentra viable para la XEMA y las mejores estaciones francesas (Targasonne, desde 2017) | Propuesta; se confirma al congelar |
 | Semilla | 20261128 | Propuesta |
 | Muestra balanceada | 90 días por régimen (60 de entrenamiento y 30 de prueba) | **Objetivo de diseño; abierto hasta 07-2a** |
 | División | Primer 2/3 de entrenamiento y último 1/3 de prueba, por episodios, con embargo de 3 días | Propuesta (el embargo es nuevo en la v0.2) |
 | CAPE convectivo | 500 J/kg; sensibilidad secundaria a 250 y 1.000 J/kg | Propuesta |
 | Radar | Archivo verificable de Meteocat, AEMET o Météo-France | Propuesta |
 | Rayos | MTG-LI y otras redes con licencia y cobertura verificadas | Propuesta |
-| Pares de estaciones | Tras la auditoría objetiva (criterio del §5) | **Abierto hasta 07-2a** |
+| Pares de estaciones | Tabla del §5, obtenida de la auditoría 07-2a (#87) | Propuesta v0.3; falta la revisión geográfica (Aston) |
+| Föhn | Dos variantes: 07e-R (presión observada) y 07e-P (proxy con T_s, con la conjunción obligatoria del §2). Sin atmósfera estándar como referencia principal | Propuesta del titular del 29-11-2026 |
+| Error del proxy T_s | Medirlo con los pares XEMA con presión, sobre todos los días, antes de congelar | Propuesta v0.3; **pendiente de autorización** |
+| Canalización | Contraste valle–cresta | Propuesta del titular del 29-11-2026 |
+| Orden de investigación | 07c → 07e-P → 07d | Propuesta del titular del 29-11-2026 |
 
 Todo se confirma o se corrige en el PR de congelación (07-2c). Hasta entonces no se seleccionan episodios definitivos ni se calibran umbrales con datos reales.
 
@@ -173,3 +198,4 @@ Todo se confirma o se corrige en el PR de congelación (07-2c). Hasta entonces n
 |---|---|---|
 | 28-11-2026 | Borrador v0.1 a partir del encargo del titular: submódulos 07a–h, variables, Fr = U⊥/(N·h_eff) con guardas y casos de validación por régimen | Borrador |
 | 28-11-2026 | v0.2: fases 07-2a–d; decisiones del titular sobre ERA5, CERRA, semilla, muestra, división y CAPE; evaluación balanceada y representativa; división por episodios con embargo; normal geométrica, Ū⊥ por espesor, N saturada de Durran y Klemp y guardas de validación física | Borrador |
+| 29-11-2026 | v0.3: föhn en 07e-R y 07e-P (proxy con temperatura estática seca y conjunción obligatoria), sin atmósfera estándar como referencia; canalización como contraste valle–cresta; realce como primer submódulo; §5 rehecho con las estaciones que tienen serie (auditoría #87); medición del error del proxy pendiente de autorización | Borrador |

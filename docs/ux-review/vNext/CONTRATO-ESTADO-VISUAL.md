@@ -122,6 +122,8 @@ tomados de `core.pois` y `core.modelos` de la generación publicada del 28-11-20
 | CE-11 | Escenario GEO-07 | Etiqueta «escenario esquemático, no es previsión», sin hora real |
 | CE-12 | Lector de pantalla en la línea de tiempo | Anuncia hora, zona horaria y naturaleza |
 
+Casos sintéticos y esquema JSON de estas pruebas: [`casos/`](casos/README.md), validados en el CI por `tests/test_casos_visuales.py`.
+
 ## 7. Responsables
 
 - **C (2D), D (3D) y E (movimiento):** consumen y emiten cambios del estado; ninguno define campos propios fuera
