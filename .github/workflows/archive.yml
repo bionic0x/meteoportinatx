@@ -1,0 +1,59 @@
+name: Archive published data to a private repository (inert until configured)
+
+# DATA-PERSIST (docs/DATA-PERSIST.md). INERT by default: every job is skipped unless the owner defines the
+# repository VARIABLE `ARCHIVE_REPO` (owner/name of a PRIVATE repository) and the SECRET `ARCHIVE_TOKEN`
+# (fine-grained PAT with Contents: read & write on that repository only). Nothing is archived in this public
+# repository, no credentials are written to disk, and the website is not modified.
+on:
+  schedule:
+    - cron: '53 */6 * * *'     # ~30 min after each Pages publication (deploy.yml: 23 */6)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: archive-snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    if: ${{ vars.ARCHIVE_REPO != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fail closed if the token is missing
+        env:
+          ARCHIVE_TOKEN: ${{ secrets.ARCHIVE_TOKEN }}
+        run: |
+          test -n "$ARCHIVE_TOKEN" || { echo "ARCHIVE_TOKEN no definido; no se archiva"; exit 1; }
+      - name: Clone the private archive (token only in an ephemeral header)
+        env:
+          ARCHIVE_TOKEN: ${{ secrets.ARCHIVE_TOKEN }}
+          ARCHIVE_REPO: ${{ vars.ARCHIVE_REPO }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$ARCHIVE_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" \
+            clone --depth 1 "https://github.com/${ARCHIVE_REPO}.git" archive
+      - name: Package snapshot (nivological extract once a day)
+        run: |
+          extra=""
+          if [ "$(date -u +%H)" -lt 6 ]; then extra="--nivo"; fi
+          python scripts/archive_snapshot.py --out archive/snapshots $extra
+      - name: Commit and push
+        env:
+          ARCHIVE_TOKEN: ${{ secrets.ARCHIVE_TOKEN }}
+        run: |
+          cd archive
+          git config user.name "meteoportinatx-archive"
+          git config user.email "archive@users.noreply.github.com"
+          git add snapshots
+          git commit -q -m "Instantánea $(date -u +%Y-%m-%dT%H:%MZ)"
+          auth=$(printf 'x-access-token:%s' "$ARCHIVE_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push -q origin HEAD
