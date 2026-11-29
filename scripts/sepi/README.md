@@ -43,6 +43,7 @@ python scripts/sepi/earthkit_ingest.py --system 51 --years 1993   # solo muestra
 | `phase03_v2.py` | `f03v2/*.csv` (copia en `docs/datos/sepi-f03-v2/`) |
 | `phase04_climatology.py` | `f04/bimonthly_*.csv`, `f04/degenerate_variables.csv`, `f04/manifest.json` (copia en `docs/datos/sepi-f04/`) |
 | `phase05_persistence.py` | `f05/predictions.csv`, `skill.csv`, `primary_hypotheses.csv`, `transition_matrix.csv`, `log.csv`, `emisiones/` (copia ligera en `docs/datos/sepi-f05/`) |
+| `ops_snow_audit.py` | `docs/datos/sepi-ops/estaciones_nieve.csv` y `metadatos.json` (SEPI-OPS: disponibilidad de HS y SWE en la fecha de emisión) |
 | `earthkit_ingest.py --download` | `cds/seasonal/<sha256>.grib` y `<sha256>.json` (petición, SHA-256 y hora) |
 
 Bootstrap con semillas fijas: dos ejecuciones sobre los mismos datos dan las mismas cifras. Los datos abiertos pueden revisarse con el tiempo; las cifras de `docs/SEPI.md` corresponden a la descarga del 26-11-2026.
