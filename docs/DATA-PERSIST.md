@@ -21,7 +21,7 @@ Sin archivo:
 
 | Contenido | Frecuencia | Tamaño medido (gzip) | Para qué |
 |---|---|---|---|
-| Partes públicas de Portinatx: core, radar, series, atmos, sat, mar, modx y forense | Cada 6 h | ≈ 120 kB por ciclo | R1, reproducción de episodios, forense |
+| Partes públicas de Portinatx: core, radar (6 fotogramas con dBZ cuantificado), series, atmos, sat, mar, modx y forense | Cada 6 h | ≈ 120 kB por ciclo; el radar crece con los ecos | R1, reproducción de episodios, forense |
 | Partes públicas del Pirineo: core, grid, series y extended (el DEM es estático) | Cada 6 h | ≈ 78 kB por ciclo | R1 de GEO-07 (föhn, orografía, cota), reproducción |
 | Extracto del «Modèle de Simulation Nivologique»: macizos 69–74, llano, todas las altitudes, año en curso hasta la fecha | Una vez al día | ≈ 80 kB | Revisiones del SWE₀ (SEPI-OPS) y M0c-O prospectivo |
 | `manifest.json`: SHA-256 de cada fichero, emisión de cada dominio, ficheros ausentes y hash del manifiesto anterior | Cada ciclo | < 2 kB | Integridad, detección de huecos |
@@ -33,8 +33,10 @@ ciclo con el extracto nival.
 - **Credenciales y estados privados:** ni `state.json`, ni `config.env`, ni la evidencia del propietario.
 - **Datos ya archivados por su proveedor y descargables después:** observaciones de Météo-France y de la XEMA, y
   reanálisis.
-- **Teselas de radar:** las partes de radar guardan referencias, no imágenes. El archivo de reflectividad es otro
-  problema (GEO-07, inventario D4–D6).
+- **Teselas de radar originales.** Lo que sí se archiva es la parte `radar` de Portinatx: 6 fotogramas de 10 min
+  por ciclo, en una rejilla de unos 2,5 km (0,025°) con dBZ cuantificado. Como se captura cada 6 h, quedan **unos
+  60 min de radar por cada 6 h**, no una serie continua. El archivo continuo de reflectividad es otro problema
+  (GEO-07, inventario D4–D6).
 
 ## 3. Opciones
 
