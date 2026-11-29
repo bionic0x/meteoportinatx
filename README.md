@@ -83,6 +83,8 @@ También se pueden crear plantillas de perfiles, instalar paquetes y consultar e
 
 [GitHub Pages](https://bionic0x.github.io/meteoportinatx/) publica capturas generadas por Actions cada seis horas y al modificar fuentes. Esa cadencia **no equivale a vigilancia continua**. El despliegue exige datos recientes de ambos dominios y falla si faltan.
 
+Un archivo de las partes publicadas y del estado nival, cada seis horas y hacia un repositorio privado, está preparado pero **inactivo** hasta que se configure el destino. [Diseño y activación](docs/DATA-PERSIST.md).
+
 El [backend Render Free](https://meteoportinatx-backend-free.onrender.com/) es una vista previa de lectura: puede dormirse y su almacenamiento local es volátil. No hay disco persistente configurado. El puente web puede usar el backend mediante la variable pública `METEO_BACKEND_URL` y, si falla o mezcla generaciones, recurre al conjunto completo de archivos de Pages. Nunca pongas secretos en esa variable. [Guía del backend](docs/BACKEND-PERSISTENTE.md).
 
 El ciclo supervisado para el archivo prospectivo de Portinatx incluye plantillas de systemd, pero requiere instalación en un equipo Linux con almacenamiento persistente y copias independientes. La presencia de las plantillas **no significa que esté programado ni activo**. [Instalación y límites](docs/FORECAST-LEDGER-P0.md).
