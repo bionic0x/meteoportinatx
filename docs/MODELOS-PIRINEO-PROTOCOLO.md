@@ -42,7 +42,7 @@ Etiquetas: **OBSERVADO** (leído en el código o en una fuente citada), **SUPUES
 | Días 1–5 | 1/3 | 1/3 | 1/3 |
 | Días 6–15 | 1/2 | 1/2 | — (sin datos, no es cero) |
 
-<cite index="1-1">Open-Meteo publica ICON-EU-EPS con 40 miembros y 5 días de horizonte, y GFS Ensemble 0,25° con 31 miembros y 10 días. El alias `ncep_gefs_seamless` combina resoluciones para llegar más lejos; su composición exacta por plazo es UNKNOWN y debe registrarse en el registro de modelos (§5.1).
+Según la documentación de Open-Meteo (Ensemble API), ICON-EU-EPS tiene 40 miembros y 5 días de horizonte, y GFS Ensemble 0,25°, 31 miembros y 10 días. El alias `ncep_gefs_seamless` combina resoluciones para llegar más lejos; su composición exacta por plazo es UNKNOWN y debe registrarse en el registro de modelos (§5.1).
 
 ## 3. Brechas frente al informe
 
@@ -65,8 +65,8 @@ Etiquetas: **OBSERVADO** (leído en el código o en una fuente citada), **SUPUES
 
 | Sistema | Vía | Estado | Comentario |
 |---|---|---|---|
-| IFS ENS 0,25° | Open-Meteo Ensemble | OBSERVADO en el código | <cite index="1-1">51 miembros, 15 días, cada 6 h |
-| AIFS ENS | ECMWF open data; Open-Meteo Ensemble | Su existencia está OBSERVADA; la clave del modelo en Open-Meteo es UNKNOWN | <cite index="13-1">Las salidas son 6-horarias hasta 15 días, cuatro veces al día; AIFS Single existe desde febrero de 2024 y AIFS Ensemble desde julio de 2025 |
+| IFS ENS 0,25° | Open-Meteo Ensemble | OBSERVADO en el código | 51 miembros, 15 días, cada 6 h (Open-Meteo) |
+| AIFS ENS | ECMWF open data; Open-Meteo Ensemble | Su existencia está OBSERVADA; la clave del modelo en Open-Meteo es UNKNOWN | Según ECMWF, salidas 6-horarias hasta 15 días, cuatro veces al día; AIFS Ensemble archivado desde julio de 2025 |
 | ICON-EU-EPS | Open-Meteo | OBSERVADO | Solo 5 días |
 | GEFS | Open-Meteo | OBSERVADO | Se conserva como diversidad, no como núcleo |
 | PEARP (Météo-France), MOGREPS-G (UKMO) | Open-Meteo u otra vía | UNKNOWN | Habría que comprobarlo antes de proponerlas como familias de los días 6–15 |
