@@ -1,0 +1,72 @@
+{
+ "medido_utc": "2026-11-29T19:32:26.483Z",
+ "renderizado": "Chrome sin interfaz con WebGL por software (SwiftShader): NO representa una GPU móvil real",
+ "resultados": [
+  {
+   "perfil": "escritorio",
+   "ejecucion": 1,
+   "carga_hasta_mapa_listo_ms": 3651,
+   "fps_durante_giro_3d": 3,
+   "peticiones": 47,
+   "bytes_declarados": 714130,
+   "heap_mb": 64,
+   "modo_sin_webgl": false,
+   "errores": []
+  },
+  {
+   "perfil": "escritorio",
+   "ejecucion": 2,
+   "carga_hasta_mapa_listo_ms": 4192,
+   "fps_durante_giro_3d": 3,
+   "peticiones": 44,
+   "bytes_declarados": 714130,
+   "heap_mb": 58,
+   "modo_sin_webgl": false,
+   "errores": []
+  },
+  {
+   "perfil": "escritorio",
+   "ejecucion": 3,
+   "carga_hasta_mapa_listo_ms": 3686,
+   "fps_durante_giro_3d": 3,
+   "peticiones": 44,
+   "bytes_declarados": 714130,
+   "heap_mb": 57,
+   "modo_sin_webgl": false,
+   "errores": []
+  },
+  {
+   "perfil": "movil_emulado",
+   "ejecucion": 1,
+   "carga_hasta_mapa_listo_ms": 5728,
+   "fps_durante_giro_3d": 4,
+   "peticiones": 34,
+   "bytes_declarados": 714130,
+   "heap_mb": 26,
+   "modo_sin_webgl": false,
+   "errores": []
+  },
+  {
+   "perfil": "movil_emulado",
+   "ejecucion": 2,
+   "carga_hasta_mapa_listo_ms": 5668,
+   "fps_durante_giro_3d": 4,
+   "peticiones": 33,
+   "bytes_declarados": 714130,
+   "heap_mb": 26,
+   "modo_sin_webgl": false,
+   "errores": []
+  },
+  {
+   "perfil": "movil_emulado",
+   "ejecucion": 3,
+   "carga_hasta_mapa_listo_ms": 5722,
+   "fps_durante_giro_3d": 4,
+   "peticiones": 31,
+   "bytes_declarados": 714130,
+   "heap_mb": 26,
+   "modo_sin_webgl": false,
+   "errores": []
+  }
+ ]
+}
