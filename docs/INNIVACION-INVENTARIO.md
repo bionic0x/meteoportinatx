@@ -48,7 +48,7 @@ de foro técnico (~1.150 cañones en Grandvalira, sin fecha) queda como clase C,
 | La Molina: más de 450 cañones (licitación de FGC) y una concesión de 323.500 m³/año | PENDIENTE |
 | TechnoAlpin: arranque en torno a Tw = −2,5 °C, y +1 °C de Tw necesario por cada ~4 °C más de temperatura del agua | PENDIENTE (dato de fabricante: clase B) |
 | Guía WMO/FIS 2026 con −2,5 °C como umbral práctico | PENDIENTE |
-| 573 cañones en OSM en toda Andorra (agosto de 2026) | PENDIENTE: recontar con `osm-snow-cannons.yml` |
+| 573 cañones en OSM en toda Andorra (agosto de 2026) | **VERIFICADO** el 30-11-2026 con un recuento propio en Overpass: 573, ninguno etiquetado como ventilador o lanza (clase C) |
 | Fichas de modelos (TT10, TR10, TL4/TL8, Titan, Ventus, EOS, Folk, IZO°) | PENDIENTE, y siempre como `manufacturer_claim` (clase B) |
 
 ## 4. Capa preliminar de OpenStreetMap

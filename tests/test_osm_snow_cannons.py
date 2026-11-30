@@ -23,5 +23,19 @@ class Osm(unittest.TestCase):
         self.assertIn("(42.25,1.35,42.75,2.25)", osm.query(False, (42.25, 1.35, 42.75, 2.25)))
 
 
+    def test_retries_on_502(self):
+        import io
+        import urllib.error
+        calls = []
+
+        def opener(req, timeout):
+            calls.append(1)
+            if len(calls) == 1:
+                raise urllib.error.HTTPError(req.full_url, 502, "x", {}, io.BytesIO())
+            return io.BytesIO(b'{"elements": []}')
+        self.assertEqual(osm.fetch("q", opener=opener, sleep=lambda s: None), {"elements": []})
+        self.assertEqual(len(calls), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
