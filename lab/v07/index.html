@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:,">
+<title>MeteoPortinatx v0.7 · laboratorio</title>
+<style>
+:root{--bg:#0e1316;--panel:#151c20;--line:#2a353b;--tx:#e7eef1;--mut:#9fb0b8;--acc:#5fd3c4;--warn:#f2c14e;
+--c0:#3b6fd8;--c1:#59a9e6;--c2:#9fd3c7;--c3:#f0e2a8;--c4:#f2a65a;--c5:#d9534f;--focus:#ffd166}
+@media (prefers-color-scheme:light){:root{--bg:#f6f8f9;--panel:#fff;--line:#d5dde1;--tx:#12191d;--mut:#4e5d64;--acc:#0b7d71}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx)}
+header{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;padding:.8rem 1rem;border-bottom:1px solid var(--line)}
+h1{font-size:1.15rem;margin:0}h1 b{color:var(--acc)}h2{font-size:.95rem;margin:0 0 .5rem;letter-spacing:.02em}
+.lab{background:var(--warn);color:#111;border-radius:4px;padding:.15rem .5rem;font-weight:600;font-size:.8rem}
+.mut{color:var(--mut);font-size:.85rem}select,button{font:inherit;color:var(--tx);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.3rem .5rem}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+main{display:grid;gap:1rem;padding:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.9rem;min-width:0}
+svg{width:100%;height:auto;display:block}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:.3rem .4rem;text-align:right}th:first-child,td:first-child{text-align:left}
+.legend{display:flex;gap:.4rem;flex-wrap:wrap;font-size:.8rem;color:var(--mut)}.sw{display:inline-block;width:.9rem;height:.9rem;border-radius:2px;vertical-align:middle}
+.pend{border:1px dashed var(--line);border-radius:8px;padding:.8rem;color:var(--mut)}
+footer{padding:0 1rem 1.2rem;color:var(--mut);font-size:.8rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>MeteoPortinatx <b>v0.7</b></h1>
+  <span class="lab" data-i18n="lab">Laboratorio · no publicado</span>
+  <label><span data-i18n="lang">Idioma</span>
+    <select id="lang" aria-label="Idioma / Language"><option value="es">Español</option><option value="en">English</option></select></label>
+  <label><span data-i18n="model">Modelo</span> <select id="model"></select></label>
+  <label><span data-i18n="var">Variable</span>
+    <select id="var"><option value="Tw" data-i18n="v_tw">Bulbo húmedo (Tw)</option><option value="T" data-i18n="v_t">Temperatura</option>
+      <option value="racha24" data-i18n="v_g">Racha máx. 24 h</option><option value="nieve24_cm" data-i18n="v_s">Nieve 24 h</option></select></label>
+  <span class="mut" id="issued" aria-live="polite"></span>
+</header>
+<main>
+  <section aria-labelledby="h-map"><h2 id="h-map" data-i18n="map">Mapa 2D</h2><svg id="map" role="img" aria-label=""></svg>
+    <div class="legend" id="legend"></div><p class="mut" data-i18n="map_note">Posiciones de los puntos de interés; color por la variable elegida. La línea es el corte vertical.</p></section>
+  <section aria-labelledby="h-cut"><h2 id="h-cut" data-i18n="cut">Corte vertical (Andorra → Cerdanya)</h2><svg id="cut" role="img" aria-label=""></svg>
+    <p class="mut" data-i18n="cut_note">Relieve (altitud DEM de cada punto) y valor del modelo en cada punto. Entre puntos no se interpola nada.</p></section>
+  <section aria-labelledby="h-cmp"><h2 id="h-cmp" data-i18n="cmp">Comparación multimodelo</h2>
+    <label><span data-i18n="poi">Lugar</span> <select id="poi"></select></label><div id="cmp"></div></section>
+  <section aria-labelledby="h-ens"><h2 id="h-ens" data-i18n="ens">15 días · fracción de miembros con nieve ≥ 5 cm, por familia</h2>
+    <label><span data-i18n="st">Estación</span> <select id="st"></select></label><svg id="ens" role="img" aria-label=""></svg>
+    <p class="mut" data-i18n="ens_note">Fracción cruda de miembros, sin calibrar: no es una probabilidad.</p></section>
+  <section aria-labelledby="h-3d"><h2 id="h-3d" data-i18n="a3d">Atmósfera 3D</h2><div class="pend" data-i18n="a3d_p">Pendiente. Necesita campos en rejilla por niveles; la API publicada no los ofrece hoy (rejilla vacía). Se activará bajo demanda, como el relieve 3D del laboratorio GEO-06.</div></section>
+  <section aria-labelledby="h-fr"><h2 id="h-fr" data-i18n="fronts">Animación de frentes</h2><div class="pend" data-i18n="fronts_p">Pendiente. Necesita campos sinópticos (presión, θe a 850 hPa) por hora; sin ellos no se dibuja ningún frente. Respetará «reducir movimiento».</div></section>
+</main>
+<footer data-i18n="foot">Estimación diagnóstica experimental, no un aviso oficial: mandan el SMA, Meteocat, AEMET y Météo-France. Un dato ausente se muestra como «sin dato», nunca como cero.</footer>
+<script>
+"use strict";
+const I18N={es:{},en:{lab:"Lab · not published",lang:"Language",model:"Model",var:"Variable",v_tw:"Wet-bulb (Tw)",v_t:"Temperature",v_g:"24 h max gust",v_s:"24 h snow",
+map:"2D map",map_note:"Points of interest; colour by the chosen variable. The line is the vertical cross-section.",cut:"Vertical cross-section (Andorra → Cerdanya)",
+cut_note:"Terrain (DEM altitude of each point) and the model value at each point. Nothing is interpolated between points.",cmp:"Multi-model comparison",poi:"Place",
+ens:"15 days · fraction of members with ≥5 cm snow, by family",st:"Resort",ens_note:"Raw member fraction, uncalibrated: not a probability.",a3d:"3D atmosphere",
+a3d_p:"Pending. Needs gridded fields by level; the published API does not provide them today (empty grid). It will load on demand, like the GEO-06 3D terrain lab.",
+fronts:"Front animation",fronts_p:"Pending. Needs hourly synoptic fields (pressure, θe at 850 hPa); without them no front is drawn. It will honour reduced motion.",
+foot:"Experimental diagnostic estimate, not an official warning: SMA, Meteocat, AEMET and Météo-France prevail. Missing data is shown as “no data”, never as zero.",
+nodata:"no data",issued:"Cycle",unit_cm:"cm"}};
+const UNITS={Tw:"°C",T:"°C",racha24:"km/h",nieve24_cm:"cm"};
+const DATA=new URLSearchParams(location.search).get("datos")||"https://bionic0x.github.io/meteoportinatx/pirineo/api/";
+let lang="es",core=null,ext=null;const $=id=>document.getElementById(id);
+const t=k=>(lang==="en"&&I18N.en[k])||null;
+function applyI18n(){document.documentElement.lang=lang;document.querySelectorAll("[data-i18n]").forEach(el=>{const k=el.dataset.i18n;
+  el.dataset.es??=el.textContent;el.textContent=lang==="en"?(I18N.en[k]||el.dataset.es):el.dataset.es});}
+const NS="http://www.w3.org/2000/svg";function el(n,a,p){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+const PAL=["--c0","--c1","--c2","--c3","--c4","--c5"].map(v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+function colour(v,varn){if(v==null)return"none";const r={Tw:[-8,8],T:[-12,18],racha24:[0,100],nieve24_cm:[0,30]}[varn];const i=Math.max(0,Math.min(5,Math.floor((v-r[0])/(r[1]-r[0])*6)));return PAL[i]}
+const nd=()=>lang==="en"?"no data":"sin dato";
+const fmt=(v,u)=>v==null?nd():`${(+v).toLocaleString(lang,{maximumFractionDigits:1})} ${u}`;
+function val(poiId){const p=core.puntos.find(x=>x.id===poiId);return p&&p.modelos[$("model").value]?p.modelos[$("model").value][$("var").value]??null:null}
+function drawMap(){const s=$("map"),W=480,H=300,b=core.box;s.innerHTML="";s.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const kx=Math.cos((b.lat_s+b.lat_n)/2*Math.PI/180),x=lo=>(lo-b.lon_w)/(b.lon_e-b.lon_w)*W,y=la=>H-(la-b.lat_s)/(b.lat_n-b.lat_s)*H;void kx;
+  el("rect",{x:0,y:0,width:W,height:H,fill:"none",stroke:"var(--line)"},s);
+  const pts=core.corte.map(id=>core.pois.find(p=>p.id===id)).filter(Boolean);
+  el("polyline",{points:pts.map(p=>`${x(p.lon)},${y(p.lat)}`).join(" "),fill:"none",stroke:"var(--acc)","stroke-width":2,"stroke-dasharray":"5 4"},s);
+  const vn=$("var").value;let missing=0;
+  for(const p of core.pois){const v=val(p.id);if(v==null)missing++;const g=el("g",{},s);
+    const c=el("circle",{cx:x(p.lon),cy:y(p.lat),r:p.tipo==="cima"||p.tipo==="collado"?6:5,fill:colour(v,vn),stroke:v==null?"var(--mut)":"var(--bg)","stroke-width":1.5,"stroke-dasharray":v==null?"2 2":""},g);
+    el("title",{},c).textContent=`${p.nombre} (${p.alt_dem??p.alt_ref} m): ${fmt(v,UNITS[vn])}`;}
+  s.setAttribute("aria-label",`${core.pois.length} ${lang==="en"?"points":"puntos"}; ${missing} ${nd()}`);
+  const lg=$("legend");lg.innerHTML="";const r={Tw:[-8,8],T:[-12,18],racha24:[0,100],nieve24_cm:[0,30]}[vn];
+  PAL.forEach((c,i)=>{const a=r[0]+(r[1]-r[0])*i/6;lg.insertAdjacentHTML("beforeend",`<span><i class="sw" style="background:${c}"></i> ≥${Math.round(a)}</span>`)});
+  lg.insertAdjacentHTML("beforeend",`<span><i class="sw" style="border:1px dashed var(--mut)"></i> ${nd()}</span><span>${UNITS[vn]}</span>`);}
+function km(a,b){const R=6371,d=Math.PI/180,h=Math.sin((b.lat-a.lat)*d/2)**2+Math.cos(a.lat*d)*Math.cos(b.lat*d)*Math.sin((b.lon-a.lon)*d/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function drawCut(){const s=$("cut"),W=480,H=260,P=34;s.innerHTML="";s.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const pts=core.corte.map(id=>core.pois.find(p=>p.id===id)).filter(Boolean);let d=0;const xs=pts.map((p,i)=>(i&&(d+=km(pts[i-1],p)),d));
+  const zs=pts.map(p=>p.alt_dem??p.alt_ref),zmin=Math.min(...zs)-150,zmax=Math.max(...zs)+250;
+  const X=v=>P+v/d*(W-2*P),Y=z=>H-P-(z-zmin)/(zmax-zmin)*(H-2*P);
+  el("path",{d:`M${X(0)},${H-P} `+pts.map((p,i)=>`L${X(xs[i])},${Y(zs[i])}`).join(" ")+` L${X(d)},${H-P} Z`,fill:"var(--line)",stroke:"var(--mut)"},s);
+  for(let z=Math.ceil(zmin/500)*500;z<zmax;z+=500){el("line",{x1:P,x2:W-P,y1:Y(z),y2:Y(z),stroke:"var(--line)","stroke-dasharray":"2 4"},s);el("text",{x:2,y:Y(z)+4,"font-size":10,fill:"var(--mut)"},s).textContent=z+" m"}
+  const vn=$("var").value;pts.forEach((p,i)=>{const v=val(p.id);const c=el("circle",{cx:X(xs[i]),cy:Y(zs[i])-8,r:6,fill:colour(v,vn),stroke:v==null?"var(--mut)":"none","stroke-dasharray":v==null?"2 2":""},s);
+    el("title",{},c).textContent=`${p.nombre}: ${fmt(v,UNITS[vn])}`;
+    if(i%2===0)el("text",{x:X(xs[i]),y:H-P+14,"font-size":9,"text-anchor":"middle",fill:"var(--mut)"},s).textContent=p.nombre.split(" ")[0];});
+  el("text",{x:W-P,y:H-4,"font-size":10,"text-anchor":"end",fill:"var(--mut)"},s).textContent=`${Math.round(d)} km`;
+  s.setAttribute("aria-label",(lang==="en"?"Cross-section, ":"Corte, ")+pts.length+(lang==="en"?" points":" puntos"));}
+function drawCmp(){const id=$("poi").value,p=core.puntos.find(x=>x.id===id);const vars=[["T","°C"],["Td","°C"],["Tw","°C"],["racha24","km/h"],["pr24","mm"],["nieve24_cm","cm"]];
+  const LBL={es:{T:"Temperatura",Td:"Punto de rocío",Tw:"Bulbo húmedo",racha24:"Racha máx. 24 h",pr24:"Precipitación 24 h",nieve24_cm:"Nieve 24 h"},
+             en:{T:"Temperature",Td:"Dew point",Tw:"Wet-bulb",racha24:"24 h max gust",pr24:"24 h precipitation",nieve24_cm:"24 h snow"}}[lang];
+  const names=core.modelo_nombre||{};let h=`<table><caption class="mut" style="text-align:left">${core.pois.find(x=>x.id===id).nombre}</caption><thead><tr><th></th>`+core.modelos.map(m=>`<th scope="col">${names[m]||m}</th>`).join("")+"</tr></thead><tbody>";
+  for(const [v,u] of vars){h+=`<tr><th scope="row">${LBL[v]}</th>`+core.modelos.map(m=>`<td>${fmt(p.modelos[m]?.[v]??null,u)}</td>`).join("")+"</tr>"}
+  $("cmp").innerHTML=h+"</tbody></table>";}
+function drawEns(){const s=$("ens"),W=480,H=200,P=30;s.innerHTML="";s.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const st=$("st").value,fams=Object.keys(ext.family_daily),cols={ecmwf:PAL[1],ncep:PAL[4],dwd:PAL[2]};
+  const days=Object.keys(ext.stations[st].base).sort(),X=i=>P+i/(Math.max(1,days.length-1))*(W-2*P),Y=v=>H-P-v*(H-2*P);
+  [0,.5,1].forEach(v=>{el("line",{x1:P,x2:W-P,y1:Y(v),y2:Y(v),stroke:"var(--line)"},s);el("text",{x:2,y:Y(v)+4,"font-size":10,fill:"var(--mut)"},s).textContent=v*100+"%"});
+  fams.forEach((f,k)=>{const series=days.map(d=>ext.family_daily[f][st+":upper"]?.[d]?.snow_ge5_member_fraction??null);
+    const seg=series.map((v,i)=>v==null?null:`${X(i)},${Y(v)}`);let cur=[];const flush=()=>{if(cur.length)el("polyline",{points:cur.join(" "),fill:"none",stroke:cols[f]||PAL[k],"stroke-width":2},s);cur=[]};
+    seg.forEach(q=>q?cur.push(q):flush());flush();el("text",{x:W-P,y:14+k*13,"font-size":11,"text-anchor":"end",fill:cols[f]||PAL[k]},s).textContent=f.toUpperCase();});
+  days.forEach((d,i)=>{if(i%2===0)el("text",{x:X(i),y:H-8,"font-size":9,"text-anchor":"middle",fill:"var(--mut)"},s).textContent=d.slice(5)});
+  s.setAttribute("aria-label",`${st} · ${fams.join(", ")} · ${days.length} ${lang==="en"?"days":"días"}`);}
+function drawAll(){applyI18n();drawMap();drawCut();drawCmp();drawEns();
+  $("issued").textContent=`${lang==="en"?"Cycle":"Ciclo"}: ${new Date(core.issued).toLocaleString(lang,{dateStyle:"medium",timeStyle:"short"})}`;}
+async function init(){try{[core,ext]=await Promise.all(["core.json","extended.json"].map(f=>fetch(DATA+f).then(r=>{if(!r.ok)throw new Error(f+" "+r.status);return r.json()})));}
+  catch(e){$("issued").textContent=(lang==="en"?"Data unavailable: ":"Datos no disponibles: ")+e.message;return}
+  const names=core.modelo_nombre||{};$("model").innerHTML=core.modelos.map(m=>`<option value="${m}">${names[m]||m}</option>`).join("");
+  $("poi").innerHTML=core.pois.map(p=>`<option value="${p.id}">${p.nombre}</option>`).join("");$("poi").value="pas_casa";
+  $("st").innerHTML=Object.keys(ext.stations).map(s=>`<option>${s}</option>`).join("");
+  ["model","var","poi","st"].forEach(i=>$(i).addEventListener("change",drawAll));drawAll();}
+$("lang").addEventListener("change",e=>{lang=e.target.value;if(core)drawAll();else applyI18n()});init();
+</script>
+</body>
+</html>
