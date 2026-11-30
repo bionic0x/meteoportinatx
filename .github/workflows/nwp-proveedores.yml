@@ -1,0 +1,28 @@
+name: NWP-07 provider cycle check (read-only)
+
+# docs/NWP-PROVEEDORES.md. Compares the cycle Open-Meteo declares with what DWD, ECMWF, NOAA (S3) and CMC
+# publish on their open servers. Read-only, no secrets; the JSON report is kept as a 30-day run artifact.
+on:
+  schedule:
+    - cron: '47 9,21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compare declared and published cycles
+        run: python scripts/provider_cycles.py --json ciclos.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ciclos-proveedores
+          path: ciclos.json
+          retention-days: 30
