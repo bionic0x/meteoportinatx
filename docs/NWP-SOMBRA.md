@@ -111,3 +111,35 @@ Operacional, sin cambios: 33 % y 50 %.
 dato, variables, ciclo, estado del ciclo y hora de descarga. La resolución nominal es documental: unos 25 km
 para IFS/AIFS 0,25°, GEFS 0,25° y AIGEFS 0,25°; unos 20 km para MOGREPS-G; unos 25 km para GEPS en Open-Meteo
 (SUPUESTO, sin verificar en la API).
+
+## 6. Ledger ampliado: bulbo húmedo, presión, procedencia y ventanas de producción de nieve (NWP-04)
+
+**Esquema** (`src/forecast_ledger.py`, aditivo; los registros anteriores siguen siendo válidos):
+
+| Variable nueva | Unidad | Significado |
+|---|---|---|
+| `wet_bulb_c` | °C | Bulbo húmedo horario |
+| `pressure_hpa` | hPa | Presión observada o modelizada (preparada; aún sin fuente en el Pirineo) |
+| `tw_run_le_m2_h`, `tw_run_le_m4_h`, `tw_run_le_m6_h` | h | Racha continua más larga con Tw ≤ −2, −4 y −6 °C en la noche de 17 a 09 UTC (18–10 h en invierno, CET) |
+
+- **Campo opcional `provenance`** en pronósticos y observaciones. Dice cómo se obtuvo el valor, por ejemplo
+  `tw-psicro.td-modelo.p-estandar-cota` o `tw-psicro.hr-estacion.p-estandar-estacion`.
+- **Ciclo real del modelo:** va en `provider_run_at` cuando `meta.json` es coherente (§5); si no, se usa la hora
+  de descarga.
+
+**Qué congela `ledger_pirineo`** en los puntos emparejados con una estación de Météo-France:
+- **Tw prevista** a los mismos plazos (6–72 h), con la misma función que el motor (`wet_bulb_psychro`, ecuación
+  psicrométrica) y la presión estándar a la cota del punto.
+- **Ventanas previstas:** para cada noche **completa y futura** dentro de 0–72 h, la racha más larga bajo cada
+  umbral, por modelo.
+- **Tw observada:** de T y HR validadas (Q 0/1) de Météo-France, con la presión estándar a la cota de la estación,
+  porque no hay barómetro en la mayoría.
+- **Ventanas observadas:** solo noches con las 16 horas validadas. **Una hora que falta anula la noche**: nunca
+  se rellena ni cuenta como 0.
+
+**Límites:**
+- La duración N (4 h, sensibilidad a 2, 6 y 8) se aplica al puntuar, no al congelar: se guarda la racha.
+- CET fijo: no hay cambio de hora en la temporada de nieve, pero una noche de octubre o de abril con CEST queda
+  desplazada una hora.
+- Las ventanas por miembro de ensemble (D+1 a D+10) no se congelan todavía: el resumen del ensemble es diario.
+  Están en la previsión experimental (trabajo 7).

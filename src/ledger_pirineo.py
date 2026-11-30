@@ -24,6 +24,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 UTC = timezone.utc
+TW_THRESHOLDS = ((-2, "tw_run_le_m2_h"), (-4, "tw_run_le_m4_h"), (-6, "tw_run_le_m6_h"))
+NIGHT_START_UTC, NIGHT_HOURS = 17, 16          # 18:00–10:00 hora local de invierno (CET = UTC+1)
 POINT_LEADS_H = (6, 12, 24, 36, 48, 72)
 META_DAYS = range(1, 11)
 SNOW_THRESHOLD_CM = 5.0
@@ -45,6 +47,38 @@ def _km(a_lat, a_lon, b_lat, b_lon):
 
 def _num(v):
     return float(v) if isinstance(v, (int, float)) and v == v and abs(v) != float("inf") else None
+
+
+def _tw(t, td, z):
+    from weather_core import pressure_hpa_at, wet_bulb_psychro
+    return None if t is None or td is None or z is None else wet_bulb_psychro(t, td, pressure_hpa_at(z))
+
+
+def _dew_from_rh(t, rh):
+    if t is None or rh is None or not 0 < rh <= 100:
+        return None
+    g = math.log(rh / 100) + 17.62 * t / (243.12 + t)
+    return 243.12 * g / (17.62 - g)
+
+
+def longest_run(values, threshold):
+    """Racha continua más larga con valor <= umbral. Un hueco (None) corta la racha y anula la noche:
+    devuelve None si falta cualquier hora (UNKNOWN no es cero)."""
+    if any(v is None for v in values):
+        return None
+    best = cur = 0
+    for v in values:
+        cur = cur + 1 if v <= threshold else 0
+        best = max(best, cur)
+    return best
+
+
+def nights(hours: list[datetime]):
+    """Inicios de noche (17 UTC) cuyas 16 horas están todas en `hours`."""
+    have = set(hours)
+    for h in sorted(have):
+        if h.hour == NIGHT_START_UTC and all(h + timedelta(hours=k) in have for k in range(NIGHT_HOURS)):
+            yield h
 
 
 def pair_sites(pois: list[dict], stations: dict) -> dict:
@@ -89,6 +123,15 @@ def point_records(points: dict, pois: list[dict], stations: dict, issued: dateti
             if i is None or t <= issued:
                 continue
             for model, vals in (serie.get("m") or {}).items():
+                tw = _tw(_num(((vals or {}).get("temperature_2m") or [None] * len(times))[i]),
+                         _num(((vals or {}).get("dew_point_2m") or [None] * len(times))[i]), p.get("alt_dem") or p.get("alt_ref"))
+                if tw is not None and t > issued:
+                    fcs.append({**common, "event_id": f"pirineo-{t:%Y%m%d}", "valid_from": _iso(t),
+                                "valid_to": _iso(t + timedelta(hours=1)), "issued_at": _iso(issued),
+                                "provider_run_at": _iso(issued), "provider": "open-meteo", "model": model,
+                                "family": "nwp-0-72h", "variable": "wet_bulb_c", "unit": "C", "mode": "amount",
+                                "prediction": round(tw, 2), "provenance": "tw-psicro.td-modelo.p-estandar-cota",
+                                "source_id": "open-meteo-forecast", "source_license": LICENSE_OM, "baseline": False})
                 for var, key, w0, w1 in (("temperature_c", "temperature_2m", t, t + timedelta(hours=1)),
                                          ("precipitation_mm", "precipitation", t - timedelta(hours=1), t)):
                     v = _num(((vals or {}).get(key) or [None] * len(times))[i])
@@ -100,6 +143,28 @@ def point_records(points: dict, pois: list[dict], stations: dict, issued: dateti
                                 "variable": var, "unit": "C" if var == "temperature_c" else "mm", "mode": "amount",
                                 "prediction": round(v if var == "temperature_c" else max(0.0, v), 2),
                                 "source_id": "open-meteo-forecast", "source_license": LICENSE_OM, "baseline": False})
+        # Ventanas de producción de nieve: noches completas dentro de la serie y aún por empezar.
+        stamps = [datetime.fromisoformat(x).replace(tzinfo=UTC) for x in times]
+        zp = p.get("alt_dem") or p.get("alt_ref")
+        for model, vals in (serie.get("m") or {}).items():
+            tws = {stamps[k]: _tw(_num(((vals or {}).get("temperature_2m") or [None] * len(times))[k]),
+                                  _num(((vals or {}).get("dew_point_2m") or [None] * len(times))[k]), zp)
+                   for k in range(len(times))}
+            for n0 in nights(stamps):
+                if n0 <= issued:
+                    continue
+                vals_n = [tws[n0 + timedelta(hours=k)] for k in range(NIGHT_HOURS)]
+                for thr, var in TW_THRESHOLDS:
+                    run = longest_run(vals_n, thr)
+                    if run is None:
+                        continue
+                    fcs.append({**common, "event_id": f"pirineo-{n0:%Y%m%d}", "valid_from": _iso(n0),
+                                "valid_to": _iso(n0 + timedelta(hours=NIGHT_HOURS)), "issued_at": _iso(issued),
+                                "provider_run_at": _iso(issued), "provider": "open-meteo", "model": model,
+                                "family": "nwp-0-72h", "variable": var, "unit": "h", "mode": "amount",
+                                "prediction": float(run), "provenance": "tw-psicro.td-modelo.p-estandar-cota.noche-17-09utc",
+                                "source_id": "open-meteo-forecast", "source_license": LICENSE_OM, "baseline": False})
+        obs_tw = {}
         for r in st.get("serie") or []:
             end = datetime.fromisoformat(r["t"])
             sid = f"mf-{st['id']}"
@@ -109,11 +174,26 @@ def point_records(points: dict, pois: list[dict], stations: dict, issued: dateti
                 obs.append({**o, "event_id": f"pirineo-{end:%Y%m%d}", "observed_from": _iso(end),
                             "observed_to": _iso(end + timedelta(hours=1)), "variable": "temperature_c",
                             "unit": "C", "value": r["T"]})
+            if r.get("QT") in VALIDATED and r.get("QU") in VALIDATED:
+                tw = _tw(r.get("T"), _dew_from_rh(r.get("T"), r.get("U")), st.get("alt"))
+                if tw is not None:
+                    obs_tw[end] = tw
+                    obs.append({**o, "event_id": f"pirineo-{end:%Y%m%d}", "observed_from": _iso(end),
+                                "observed_to": _iso(end + timedelta(hours=1)), "variable": "wet_bulb_c", "unit": "C",
+                                "value": round(tw, 2), "provenance": "tw-psicro.hr-estacion.p-estandar-estacion"})
             if r.get("RR1") is not None and r.get("QRR1") in VALIDATED:
                 start = end - timedelta(hours=1)
                 obs.append({**o, "event_id": f"pirineo-{start:%Y%m%d}", "observed_from": _iso(start),
                             "observed_to": _iso(end), "variable": "precipitation_mm", "unit": "mm",
                             "value": max(0.0, r["RR1"])})
+        for n0 in nights(list(obs_tw)):
+            vals_n = [obs_tw[n0 + timedelta(hours=k)] for k in range(NIGHT_HOURS)]
+            for thr, var in TW_THRESHOLDS:
+                run = longest_run(vals_n, thr)
+                if run is not None:
+                    obs.append({**o, "event_id": f"pirineo-{n0:%Y%m%d}", "observed_from": _iso(n0),
+                                "observed_to": _iso(n0 + timedelta(hours=NIGHT_HOURS)), "variable": var, "unit": "h",
+                                "value": float(run), "provenance": "tw-psicro.hr-estacion.p-estandar-estacion.noche-17-09utc"})
     # Una observación debe haber terminado antes de registrarse.
     obs = [o for o in obs if datetime.fromisoformat(o["observed_to"].replace("Z", "+00:00")) <= issued]
     return fcs, obs
