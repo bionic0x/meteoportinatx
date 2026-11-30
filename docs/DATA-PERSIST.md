@@ -1,6 +1,6 @@
 # DATA-PERSIST · Archivo persistente de los datos publicados y del estado nival
 
-**Fecha:** 29-11-2026. **Estado:** diseño más implementación **inerte**. Nada se archiva hasta que el titular
+**Fecha:** 29-11-2026, ampliado el 30-11-2026 (verificación y restauración). **Estado:** diseño más implementación **inerte**. Nada se archiva hasta que el titular
 configure el destino (§4). No activa proveedores de pago ni guarda credenciales en el repositorio.
 
 ## 1. Por qué
@@ -67,6 +67,16 @@ ciclo con el extracto nival.
 4. Lanzar **«Archive published data…» a mano una vez** (workflow_dispatch) y revisar en el repositorio privado la
    carpeta `snapshots/AAAA/MM/DD/HHMMZ/` y su `manifest.json`.
 
+5. **Comprobar la integridad y la restauración** (lista de aceptación de la activación):
+   - lanzar a mano **«Verify the private archive…»** (`archive-verify.yml`). Debe terminar en verde con
+     `integro: true`, la cadena de manifiestos enlazada y la restauración de la última instantánea con todos sus
+     JSON legibles;
+   - comprobar que los ficheros `AUSENTE`, si los hay, coinciden con las caídas reales de la publicación;
+   - repetir el paso 4 a las 6 h y confirmar que la segunda instantánea enlaza con la primera.
+
+   La activación solo se da por buena con esas tres comprobaciones en verde. Hasta entonces, SEPI-OPS y el ledger
+   del Pirineo no deben contar con el archivo.
+
 Mientras no exista `ARCHIVE_REPO`, el job se salta: no falla ni consume minutos más allá de la evaluación de la
 condición. Si existe `ARCHIVE_REPO` pero falta el token, **falla de forma cerrada**, con error visible y sin
 archivar.
@@ -80,6 +90,26 @@ archivar.
   - una parte que falla se registra como `AUSENTE`, nunca como cero ni con la copia anterior.
 - **Encadenamiento:** cada manifiesto incluye el SHA-256 del anterior. Detecta corrupciones y huecos, **no
   manipulación**: quien controla el repositorio puede recalcular la cadena.
+- `scripts/archive_verify.py` (pruebas en `tests/test_archive_verify.py`):
+  - `verify` comprueba el SHA-256 y el tamaño de cada fichero, que no haya ficheros sin declarar ni «ausentes»
+    que reaparezcan, la cadena de manifiestos y los **huecos** de más de 6 h + 45 min (tolerancia propuesta, no
+    calibrada). Un hueco o una ausencia declarada se informan aparte: **no son errores de integridad**, porque
+    nunca se rellenan;
+  - `restore` restaura una instantánea solo si supera la verificación y enlaza con la anterior. Descomprime sin
+    sobrescribir nada y copia el manifiesto.
+- `.github/workflows/archive.yml` verifica la instantánea nueva y su enlace con las anteriores **antes de
+  empujar**: si algo no cuadra, no se empuja.
+- `.github/workflows/archive-verify.yml` (semanal y manual, solo lectura) hace la verificación completa y un
+  simulacro de restauración de la última instantánea.
+
+**Restauración manual:**
+
+```bash
+git clone <repositorio privado> archivo     # con tus credenciales, nunca en este repositorio
+python scripts/archive_verify.py verify  --root archivo/snapshots
+python scripts/archive_verify.py restore --root archivo/snapshots --snapshot 2026/12/01/0653Z --dest /ruta/vacía
+```
+
 - `.github/workflows/archive.yml`:
   - se ejecuta a los :53 de cada 6 h, unos 30 min después de la publicación;
   - el token solo viaja en una cabecera efímera enmascarada y no se escribe en disco;
