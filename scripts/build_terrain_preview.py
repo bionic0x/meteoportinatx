@@ -85,12 +85,25 @@ def localize_css(html, fetch):
     return html, files
 
 
+PERF_JS = Path(__file__).resolve().parent / "geo06b_perf.js"
+
+
+def inject_perf(html):
+    """Inserta perf.js justo después de la etiqueta de MapLibre (antes del código de la aplicación)."""
+    m = re.search(r'<script src="https://cdn\.jsdelivr\.net/npm/maplibre-gl@[^"]+/dist/maplibre-gl\.js"[^>]*></script>', html)
+    if not m:
+        raise ValueError("no se encuentra la etiqueta de MapLibre: no se puede instrumentar")
+    if 'src="perf.js"' in html:
+        return html
+    return html[:m.end()] + '\n<script src="perf.js"></script>' + html[m.end():]
+
+
 def _fetch(url):
     with urllib.request.urlopen(url, timeout=60) as resp:
         return resp.read()
 
 
-def build(out, css_local=False, fetch=_fetch, src=SRC):
+def build(out, css_local=False, fetch=_fetch, src=SRC, perf=False):
     out = Path(out)
     if out.exists():
         shutil.rmtree(out)
@@ -110,6 +123,9 @@ def build(out, css_local=False, fetch=_fetch, src=SRC):
         (out / "THIRD_PARTY").mkdir(exist_ok=True)
         (out / "THIRD_PARTY" / "maplibre-gl-LICENSE.txt").write_bytes(
             fetch("https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/LICENSE.txt"))
+    if perf:
+        html = inject_perf(html)
+        shutil.copyfile(PERF_JS, out / "perf.js")
     (out / "index.html").write_text(html, encoding="utf-8")
     try:
         commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True,
@@ -117,7 +133,7 @@ def build(out, css_local=False, fetch=_fetch, src=SRC):
     except (OSError, subprocess.CalledProcessError):
         commit = None
     manifest = {"generado_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "commit": commit,
-                "css_local": css_local,
+                "css_local": css_local, "medida_rendimiento": perf,
                 "ficheros": {p.relative_to(out).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                              for p in sorted(out.rglob("*")) if p.is_file()}}
     (out / "PREVIEW.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -128,8 +144,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, default=Path("dist/terrain-preview"))
     ap.add_argument("--css-local", action="store_true")
+    ap.add_argument("--perf", action="store_true", help="instrumentar con perf.js (panel de medida en el dispositivo)")
     a = ap.parse_args(argv)
-    m = build(a.out, a.css_local)
+    m = build(a.out, a.css_local, perf=a.perf)
     total = sum((a.out / k).stat().st_size for k in m["ficheros"])
     print(f"{a.out}: {len(m['ficheros']) + 1} ficheros, {total / 1e6:.1f} MB")
 
