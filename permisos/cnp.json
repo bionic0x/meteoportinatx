@@ -1,0 +1,11 @@
+{
+  "fuente": "climaynievepirineos",
+  "otorgado_por": "Clima y Nieve Pirineos (administración de la red); uso permitido citando la fuente",
+  "fecha_autorizacion": "2026-11-30",
+  "valido_desde": "2026-11-30",
+  "valido_hasta": null,
+  "ambito": ["privado", "publico"],
+  "atribucion": "Datos de estaciones: Clima y Nieve Pirineos (www.climaynievepirineos.com), red de M. Lobera, citados con permiso",
+  "intervalo_min_minutos": 30,
+  "referencia": "Confirmación comunicada por el titular el 30-11-2026 y condiciones publicadas en climaynievepirineos.com/estaciones/UsoYCaracteristicasCYNP.htm (uso citando la fuente); docs/CNP-PERMISO-20261111.md"
+}
