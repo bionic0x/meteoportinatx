@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from weather_core import wet_bulb_psychro, pressure_hpa_at, complete_day as _complete_day
 import knowledge_base as kb
@@ -47,8 +47,13 @@ ENSEMBLES = {
 # AIFS ENS pertenece a la familia ECMWF (misma institución y mismo análisis inicial): no añade una familia
 # independiente y, por sí solo, no reduce el 50 % de GEFS en los días 6–15 (docs/MODELOS-PIRINEO-PROTOCOLO.md).
 SHADOW_ENSEMBLES = {
-    "ecmwf_aifs025_ensemble": "ecmwf",
+    "ecmwf_aifs025_ensemble": "ecmwf",        # IA de ECMWF: dentro de su familia
+    "ncep_aigefs025": "ncep",                 # IA de NOAA: dentro de NCEP (sin punto de rocío: no aporta Tw)
+    "gem_global_ensemble": "cmc",             # Canadá (CMC/GEPS): familia independiente, ~16 días
+    "ukmo_global_ensemble_20km": "ukmo",      # MOGREPS-G: familia independiente, ~10 días
 }
+# Nombre del modelo en /data/<nombre>/static/meta.json (ciclo real); si falta o no cuadra: UNVERIFIED.
+META_NAME = {"gem_global_ensemble": "cmc_gem_geps", "ncep_gefs_seamless": None}
 # Útiles para comparación determinista, si se configura un conector adicional.
 DETERMINISTIC = {
     "ecmwf_ifs": "ecmwf",
@@ -405,6 +410,42 @@ def classify_teleconnections(indices=None, now=None):
     return result
 
 
+def _meta_url(model):
+    name = META_NAME.get(model, model)
+    return None if name is None else f"https://ensemble-api.open-meteo.com/data/{name}/static/meta.json"
+
+
+def model_metadata(model, parsed, fetch_json, downloaded_at):
+    """Horizonte, miembros y variables OBSERVADOS en la respuesta, más el ciclo declarado por meta.json.
+    Un ciclo ilegible queda UNVERIFIED; uno anterior en más de 2 días al inicio de los datos, INCOHERENTE
+    (pasa con ICON-EU-EPS el 30-11-2026: meta.json dice 06-10 y los datos son de hoy). No se inventa."""
+    first = next(iter(parsed.values()))
+    times, members = first["time"], first["members"]
+    last = None
+    variables = []
+    for f in FIELDS:
+        seen = [k for k in range(len(times)) if any(_as_float(m[f][k]) is not None for m in members.values())]
+        if seen:
+            variables.append(f)
+            if f == "temperature_2m":
+                last = times[seen[-1]]
+    cycle, state = None, "UNVERIFIED"
+    url = _meta_url(model)
+    if url:
+        try:
+            meta = fetch_json(url)
+            ts = meta.get("last_run_initialisation_time") if isinstance(meta, dict) else None
+            if isinstance(ts, (int, float)) and not isinstance(ts, bool):
+                c = datetime.fromtimestamp(ts, UTC)
+                first_t = datetime.fromisoformat(times[0]).replace(tzinfo=UTC)
+                cycle = c.isoformat()
+                state = "OK" if c >= first_t - timedelta(days=2) else "INCOHERENTE"
+        except Exception:
+            pass
+    return {"modelo": model, "miembros": len(members), "horizonte_ultimo_utc": last, "variables": variables,
+            "ciclo_utc": cycle, "ciclo_estado": state, "descargado_utc": downloaded_at}
+
+
 def _family_daily(models, family_of=None):
     """Hold independently forecast signals; enables source-level revision detection."""
     family_of = family_of or ENSEMBLES
@@ -480,9 +521,12 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
     models = {}
     source_status = {}
     pts = _point_coords()
+    meta_info = {}
     def fetch_one(model):
         raw = fetch_json(build_url(model, pts))
         parsed = parse_ensemble(raw, model, pts)
+        if shadow is not None:          # metadatos solo para la sombra (nunca se publican)
+            meta_info[model] = model_metadata(model, parsed, fetch_json, datetime.now(UTC).isoformat())
         return parsed, family_summaries(parsed, model)
     # Independent model calls run concurrently; source failure never turns into a dry vote.
     def fetch_deterministic(model):
@@ -533,6 +577,7 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
         fam = {**ENSEMBLES, **SHADOW_ENSEMBLES}
         s_stations, s_weights = combine({**models, **shadow_models}, verified_skill, fam)
         shadow.update({"issued_utc": issued, "estado": "SOMBRA", "modelos": shadow_status,
+                       "etiqueta": "mezcla-sombra-ampliada", "metadatos_modelos": meta_info,
                        "familias": {m: f for m, f in fam.items() if m in models or m in shadow_models},
                        "pesos_familia": s_weights, "stations": s_stations,
                        "model_daily": {m: {pid: {d: {"snow_ge5_member_fraction": r["snow_ge5_fraction"],
