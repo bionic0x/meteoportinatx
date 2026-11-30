@@ -15,6 +15,8 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
@@ -52,6 +54,20 @@ def to_geojson(elements, now=None):
                          "advertencia": "Clase C, sin validar: no es el inventario de ninguna estación."}}
 
 
+def fetch(q: str, opener=urllib.request.urlopen, sleep=time.sleep) -> dict:
+    """POST a Overpass con reintentos ante 429/502/503/504 (esperas 20, 60 y 120 s). Después: excepción."""
+    req = urllib.request.Request(OVERPASS, data=urllib.parse.urlencode({"data": q}).encode(),
+                                 headers={"User-Agent": "MeteoPortinatx-GEO05/0.1 (+research)"})
+    for wait in (0, 20, 60, 120):
+        sleep(wait)
+        try:
+            with opener(req, timeout=120) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (429, 502, 503, 504) or wait == 120:
+                raise
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", required=True)
@@ -59,10 +75,7 @@ def main(argv=None):
     ap.add_argument("--bbox", default="42.25,1.35,42.75,2.25", help="sur,oeste,norte,este")
     a = ap.parse_args(argv)
     q = query(a.andorra, None if a.andorra else tuple(float(x) for x in a.bbox.split(",")))
-    req = urllib.request.Request(OVERPASS, data=urllib.parse.urlencode({"data": q}).encode(),
-                                 headers={"User-Agent": "MeteoPortinatx-GEO05/0.1 (+research)"})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        data = json.loads(r.read())
+    data = fetch(q)
     gj = to_geojson(data.get("elements", []))
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(gj, f, ensure_ascii=False)

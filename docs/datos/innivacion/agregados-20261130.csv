@@ -15,4 +15,4 @@ Les Angles,canones,363,unidades,C,no,remontees-mecaniques.net,https://remontees-
 Formiguères,canones,84,unidades,C,no,remontees-mecaniques.net (foro),https://www.remontees-mecaniques.net/forums/index.php?showtopic=35088,sin fecha,
 La Molina,canones,>450,unidades,PENDIENTE,no,Informe externo (licitación FGC citada sin enlace),,,"No verificado"
 La Molina,concesion_agua,323500,m3/año,PENDIENTE,no,Informe externo (documento FGC citado sin enlace),,,"No verificado"
-Andorra,osm_snow_cannon,573,objetos,C,no,Informe externo (snapshot HOT/OSM ago-2026),,,"No verificado; recontar con scripts/osm_snow_cannons.py"
+Andorra,osm_snow_cannon,573,objetos,C,si,Recuento propio en Overpass (osm-snow-cannons.yml),https://overpass-api.de/api/interpreter,2026-11-30,"Coincide con el informe externo; 573 sin etiqueta fan/lance; clase C, no es inventario"
