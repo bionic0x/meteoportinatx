@@ -87,5 +87,17 @@ class Construccion(unittest.TestCase):
                 self.assertTrue((Path(d) / f"{s}-pistas.csv").exists())
 
 
+class CoberturaOficial(unittest.TestCase):
+    def test_linear_coverage_separate_and_unknown_not_zero(self):
+        import csv
+        rows = list(csv.DictReader((ROOT / "docs/datos/innivacion/cobertura-oficial.csv").open(encoding="utf-8")))
+        self.assertNotIn("canones", {r["magnitud"] for r in rows})  # inventario de máquinas va aparte
+        for r in rows:
+            if r["verificado"] == "si":
+                self.assertTrue(r["url"].startswith("https://"), r)
+            else:
+                self.assertEqual(r["valor"], "UNKNOWN", r)
+
+
 if __name__ == "__main__":
     unittest.main()

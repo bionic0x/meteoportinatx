@@ -69,3 +69,16 @@ Resultados (mediana y rango):
 | Grandvalira | 2.286 m (1.740–2.548) | 2,9 MJ/m²/día (0–9,5) |
 
 Sx positivo indica abrigo y negativo exposición. Es un índice geométrico, no una velocidad de viento.
+
+### Cobertura lineal oficial (separada del inventario de máquinas)
+
+`docs/datos/innivacion/cobertura-oficial.csv` reúne los agregados oficiales, clase A, del dossier 25-26 de Grandvalira Resorts y de la ficha de Masella:
+
+| Estación | Cobertura oficial |
+|---|---|
+| Grandvalira | 66 % del dominio |
+| Pal Arinsal | 70 % de las pistas o 68 % del dominio (el dossier da ambas cifras) |
+| Ordino Arcalís | 60 % de las pistas (18 km); red nueva en Coma, carretera y Portella del Mig |
+| Masella | 53 km |
+
+Ninguna fuente publica el **listado por pista**. Las incoherencias internas del dossier se registran sin conciliar (45 frente a 53 cañones nuevos). La Molina y las estaciones francesas siguen PENDIENTE.
