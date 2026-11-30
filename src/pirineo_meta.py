@@ -53,7 +53,14 @@ SHADOW_ENSEMBLES = {
     "ukmo_global_ensemble_20km": "ukmo",      # MOGREPS-G: familia independiente, ~10 días
 }
 # Nombre del modelo en /data/<nombre>/static/meta.json (ciclo real); si falta o no cuadra: UNVERIFIED.
-META_NAME = {"gem_global_ensemble": "cmc_gem_geps", "ncep_gefs_seamless": None}
+# NWP-06 (30-11-2026): GEFS «seamless» = GEFS 0,25° hasta D+10 y 0,5° después; el ciclo es el de la parte 0,25°
+# (`ncep_gefs025`, comprobado: mismo ciclo que `ncep_gefs05`). ICON-EU-EPS: el meta.json de Open-Meteo está
+# congelado en 2026-10-06 (también `dwd_icon_eps` y `dwd_icon_d2_eps`) aunque los datos son del día; ver HORIZON_H.
+META_NAME = {"gem_global_ensemble": "cmc_gem_geps", "ncep_gefs_seamless": "ncep_gefs025"}
+# Alcance nominal (h) para INFERIR el ciclo cuando meta.json no sirve: inicio = última hora con datos − alcance.
+# Solo se usa si la serie termina antes que el eje pedido (es decir, la corta el alcance del modelo), si el
+# resultado cae en una hora sinóptica (00/06/12/18) y si es reciente. Un ciclo inferido NUNCA es «OK».
+HORIZON_H = {"dwd_icon_eu_eps": 120}
 # Útiles para comparación determinista, si se configura un conector adicional.
 DETERMINISTIC = {
     "ecmwf_ifs": "ecmwf",
@@ -415,10 +422,32 @@ def _meta_url(model):
     return None if name is None else f"https://ensemble-api.open-meteo.com/data/{name}/static/meta.json"
 
 
+def _infer_cycle(model, times, last_seen, downloaded_at):
+    """Ciclo inferido por el final del alcance; None si no se cumplen todas las condiciones."""
+    h = HORIZON_H.get(model)
+    if h is None or last_seen is None or last_seen == times[-1]:
+        return None
+    c = datetime.fromisoformat(last_seen).replace(tzinfo=UTC) - timedelta(hours=h)
+    first_t = datetime.fromisoformat(times[0]).replace(tzinfo=UTC)
+    if c.hour % 6 or c.minute or c < first_t - timedelta(days=1):
+        return None
+    try:
+        dl = datetime.fromisoformat(downloaded_at)
+        if dl.tzinfo is not None and c > dl:
+            return None
+    except (TypeError, ValueError):
+        pass
+    return c.isoformat()
+
+
 def model_metadata(model, parsed, fetch_json, downloaded_at):
-    """Horizonte, miembros y variables OBSERVADOS en la respuesta, más el ciclo declarado por meta.json.
-    Un ciclo ilegible queda UNVERIFIED; uno anterior en más de 2 días al inicio de los datos, INCOHERENTE
-    (pasa con ICON-EU-EPS el 30-11-2026: meta.json dice 06-10 y los datos son de hoy). No se inventa."""
+    """Horizonte, miembros y variables OBSERVADOS en la respuesta, más los tiempos del proveedor separados:
+    - `ciclo_utc` y `ciclo_estado`: inicialización declarada en meta.json. Ilegible: UNVERIFIED; anterior en más
+      de 2 días al inicio de los datos: INCOHERENTE (ICON-EU-EPS desde el 06-10-2026). No se inventa.
+    - `publicacion_utc`: cuándo el proveedor la sirvió (`last_run_availability_time`). No es el ciclo.
+    - `descargado_utc`: nuestra descarga. Nunca se toma como ciclo.
+    - `ciclo_inferido_utc`: solo si meta.json no es OK y el alcance lo permite (HORIZON_H). Es una inferencia,
+      no un ciclo verificado: no cambia `ciclo_estado` ni se usa como `provider_run_at`."""
     first = next(iter(parsed.values()))
     times, members = first["time"], first["members"]
     last = None
@@ -429,21 +458,28 @@ def model_metadata(model, parsed, fetch_json, downloaded_at):
             variables.append(f)
             if f == "temperature_2m":
                 last = times[seen[-1]]
-    cycle, state = None, "UNVERIFIED"
+    cycle, state, published = None, "UNVERIFIED", None
     url = _meta_url(model)
     if url:
         try:
             meta = fetch_json(url)
             ts = meta.get("last_run_initialisation_time") if isinstance(meta, dict) else None
+            av = meta.get("last_run_availability_time") if isinstance(meta, dict) else None
             if isinstance(ts, (int, float)) and not isinstance(ts, bool):
                 c = datetime.fromtimestamp(ts, UTC)
                 first_t = datetime.fromisoformat(times[0]).replace(tzinfo=UTC)
                 cycle = c.isoformat()
                 state = "OK" if c >= first_t - timedelta(days=2) else "INCOHERENTE"
+                if isinstance(av, (int, float)) and not isinstance(av, bool):
+                    published = datetime.fromtimestamp(av, UTC).isoformat()
         except Exception:
             pass
+    inferred = _infer_cycle(model, times, last, downloaded_at) if state != "OK" else None
     return {"modelo": model, "miembros": len(members), "horizonte_ultimo_utc": last, "variables": variables,
-            "ciclo_utc": cycle, "ciclo_estado": state, "descargado_utc": downloaded_at}
+            "ciclo_utc": cycle, "ciclo_estado": state, "publicacion_utc": published if state == "OK" else None,
+            "ciclo_inferido_utc": inferred,
+            "ciclo_inferido_metodo": f"última hora con datos − {HORIZON_H[model]} h" if inferred else None,
+            "descargado_utc": downloaded_at}
 
 
 def _family_daily(models, family_of=None):
