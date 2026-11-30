@@ -1,0 +1,13 @@
+num;estacion;altitud_m;municipio_segun_fuente;grupo_fuente;en_conector;coordenadas;inicio_datos;origen_publicado
+1;Tancalaporta;2440;(PN Cadí-Moixeró);alta muntanya;no;UNKNOWN;UNKNOWN;Weather Underground (ID no publicado)
+2;Pedraforca;2270;Gósol;alta muntanya;no;UNKNOWN;UNKNOWN;Weather Underground (ID no publicado)
+3;Coll de Pal - Puigllançada;2090;Guardiola de Berguedà;alta muntanya;no;UNKNOWN;2024-05-01;Weather Underground (ID no publicado)
+4;Refugi de Rebost;1650;Bagà;alta muntanya;no;UNKNOWN;2024 (año de inicio de récords);Weather Underground (ID no publicado)
+5;Gósol;1450;Gósol;vall i Prepirineu;no;UNKNOWN;UNKNOWN;Weather Underground (ID no publicado)
+6;Cerdanyola-Forcat;1115;Sant Julià de Cerdanyola;vall i Prepirineu;no;UNKNOWN;UNKNOWN;Weather Underground (ID no publicado)
+7;Cerdanyola-Poble;964;Sant Julià de Cerdanyola;vall i Prepirineu;no;UNKNOWN;UNKNOWN;Weather Underground (ID no publicado)
+8;La Nou de Berguedà;940;La Nou de Berguedà;vall i Prepirineu;no;UNKNOWN;UNKNOWN;Weather Underground (ID no publicado)
+9;Bagà Nord;865;Bagà;vall i Prepirineu;no;UNKNOWN;UNKNOWN;Weather Underground (ID no publicado)
+10;La Pobla de Lillet;843;La Pobla de Lillet;vall i Prepirineu;no;UNKNOWN;UNKNOWN;Weather Underground (ID no publicado)
+11;Bagà Centre;798;Bagà;vall i Prepirineu;no;UNKNOWN;UNKNOWN;Weather Underground (ID no publicado)
+12;Bagà Sud;770;Bagà;vall i Prepirineu;no;UNKNOWN;UNKNOWN;Weather Underground (ID no publicado)
