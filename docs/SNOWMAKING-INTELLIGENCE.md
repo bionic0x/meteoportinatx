@@ -1,6 +1,6 @@
-# Snowmaking Intelligence: diseño (v0.1, laboratorio)
+# Snowmaking Intelligence: diseño (v0.2, laboratorio)
 
-**Estado (30-11-2026):** diseño y primer panel en `lab/v07` (sección «Snowmaking Intelligence»). **Experimental y
+**Estado (30-11-2026):** diseño y primer panel en `lab/v07`. El panel se llama ahora **«Snowmaking Potential»**: muestra ventanas meteorológicas, **no** producción. **Experimental y
 sin calibrar.** No es una recomendación de producción ni sustituye la decisión del equipo de pistas.
 
 ## 1. Pregunta que responde
@@ -53,3 +53,34 @@ umbrales propios (sección 6).
    protocolo congelado antes de mirar los datos.
 3. Puerta de publicación: la misma que la v0.7 (QA, accesibilidad, verificación independiente y decisión del
    titular).
+
+## 7. v0.2: de ventanas meteorológicas a potencial y producción (diseño, 30-11-2026)
+
+Adopta la propuesta del informe externo del titular, con sus cifras verificadas en `INNIVACION-INVENTARIO.md`.
+Se separan **cinco cantidades** que hoy no deben mezclarse:
+
+| Capa | Pregunta | Datos | Estado |
+|---|---|---|---|
+| 1. Aptitud meteorológica | ¿Hay Tw suficiente, cuánto tiempo y con qué acuerdo entre modelos? | Ensembles, Tw y viento | **Hecho** (panel actual) |
+| 2. Capacidad hidráulica | ¿Cuánta agua se puede mover a la vez? | Salas de bombas, balsas y tuberías (Grandvalira: 6.250 m³/h) | Esquema listo; datos de cada estación pendientes |
+| 3. Capacidad del cañón | ¿Cuánta agua admite cada cañón en esas condiciones? | Q_w = f(Tw, T_agua, presión, HR, viento, ajuste) | **Sin curvas públicas auditables**: hace falta telemetría o curvas de puesta en servicio |
+| 4. Rendimiento | ¿Cuánta nieve útil sale del agua? | V_nieve = ρ_agua·Q_w·Δt·η_congelación / ρ_nieve | η y ρ_nieve como distribuciones, no como un factor fijo |
+| 5. Conservación | ¿Cuánta queda a 24, 48 y 72 h? | S(t+1) = S + V − fusión(T, SW, LW, U, HR, lluvia) − viento − pisado | Pendiente (GEO-01b y GLO-30 para pendiente, orientación y radiación) |
+
+Energía: E = ventilador + compresor + calefacción + bombeo (ρ·g·Q·H/η) + refrigeración + distribución. Comparar «kW
+por cañón» sin el bombeo ni el aire central es engañoso.
+
+**Productos y nombres:**
+1. **Snowmaking Potential**: P10, P50 y P90 de agua y nieve **potenciales** por sector, condicionados por Tw, agua,
+   viento y capacidad hidráulica. Solo con datos de las estaciones.
+2. **Snowmaking Expected Production**: calibrada por modelo de cañón. **Solo** después de una temporada de captura
+   prospectiva más telemetría, con el protocolo GEO-05 congelado y verificación independiente.
+
+**Reglas:**
+- Las mejoras del feldespato (Laboratori de la Neu) y las de los fabricantes **no** entran como coeficientes hasta
+  tener curvas publicadas o medidas propias.
+- El umbral de −2 °C del panel sigue siendo exploratorio.
+- Orden de validación propuesto:
+  1. **La Molina** (ciencia publicada e instrumentación);
+  2. **Grandvalira** (escala hidráulica);
+  3. **Masella** (587 cañones en 1600–2535 m: inversión, orientación y conservación).

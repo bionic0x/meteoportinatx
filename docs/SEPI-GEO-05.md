@@ -1,6 +1,6 @@
 # SEPI-GEO-05: producción de nieve (protocolo borrador v0.1, **sin congelar**)
 
-**Objetivo:** medir si las ventanas previstas de innivación (Snowmaking Intelligence, NWP experimental a 10 días)
+**Objetivo:** medir si las ventanas previstas de innivación (panel «Snowmaking Potential», NWP experimental a 10 días)
 anticipan las **condiciones observadas** de producción y, con datos de las estaciones, la **producción real**.
 
 ## 1. Dos niveles de verdad (no se mezclan)

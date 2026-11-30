@@ -1,0 +1,42 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "MeteoPortinatx · GEO-05 · modelo de datos de innivación (v0.1)",
+ "description": "Tres tablas: activos (cañones), hidráulica y puntos de rendimiento. Cada registro declara su clase de evidencia. Un dato de fabricante nunca es una observación.",
+ "$defs": {
+  "evidencia": {"enum": ["A", "B", "C", "D"],
+   "description": "A = inventario oficial o telemetría del operador; B = ficha o declaración del fabricante (manufacturer_claim); C = OSM u ortofoto validada; D = inferencia visual"},
+  "fuente": {"type": "object", "required": ["clase", "referencia", "fecha"],
+   "properties": {"clase": {"$ref": "#/$defs/evidencia"}, "referencia": {"type": "string"}, "fecha": {"type": "string"},
+                  "manufacturer_claim": {"type": "boolean", "default": false}}}
+ },
+ "type": "object",
+ "properties": {
+  "snowmaking_assets": {"type": "array", "items": {"type": "object",
+   "required": ["asset_id", "estacion", "tipo", "fuente"],
+   "properties": {
+    "asset_id": {"type": "string"}, "estacion": {"type": "string"}, "sector": {"type": ["string", "null"]},
+    "pista": {"type": ["string", "null"]}, "lat": {"type": ["number", "null"]}, "lon": {"type": ["number", "null"]},
+    "precision_m": {"type": ["number", "null"]}, "altitud_dem_m": {"type": ["number", "null"]},
+    "tipo": {"enum": ["fan", "lance", "mobile", "unknown"]},
+    "fabricante": {"type": ["string", "null"]}, "modelo": {"type": ["string", "null"]}, "anio": {"type": ["integer", "null"]},
+    "presion_min_bar": {"type": ["number", "null"]}, "presion_max_bar": {"type": ["number", "null"]},
+    "caudal_max_l_s": {"type": ["number", "null"]}, "potencia_kw": {"type": ["number", "null"]},
+    "aire_central": {"type": ["boolean", "null"]}, "fuente": {"$ref": "#/$defs/fuente"}}}},
+  "snowmaking_hydraulics": {"type": "array", "items": {"type": "object",
+   "required": ["elemento_id", "estacion", "tipo", "fuente"],
+   "properties": {
+    "elemento_id": {"type": "string"}, "estacion": {"type": "string"},
+    "tipo": {"enum": ["balsa", "sala_bombas", "tuberia", "hidrante"]},
+    "capacidad_m3": {"type": ["number", "null"]}, "caudal_max_m3_h": {"type": ["number", "null"]},
+    "presion_bar": {"type": ["number", "null"]}, "depende_de": {"type": "array", "items": {"type": "string"}},
+    "fuente": {"$ref": "#/$defs/fuente"}}}},
+  "snowmaking_performance": {"type": "array", "items": {"type": "object",
+   "required": ["asset_id_o_modelo", "tw_c", "q_agua_l_s", "fuente"],
+   "properties": {
+    "asset_id_o_modelo": {"type": "string"}, "tw_c": {"type": "number"}, "t_agua_c": {"type": ["number", "null"]},
+    "presion_bar": {"type": ["number", "null"]}, "viento_ms": {"type": ["number", "null"]}, "ajuste": {"type": ["string", "null"]},
+    "q_agua_l_s": {"type": "number"}, "densidad_nieve_kg_m3": {"type": ["number", "null"]},
+    "volumen_nieve_m3_h": {"type": ["number", "null"]}, "kwh": {"type": ["number", "null"]},
+    "fuente": {"$ref": "#/$defs/fuente"}}}}
+ }
+}
