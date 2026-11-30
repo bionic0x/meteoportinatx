@@ -1,0 +1,37 @@
+name: ASI-01 atmospheric fields for the v0.7 lab (manual)
+
+# docs/ASI-CAMPOS.md. Builds the 2D mesoscale grid, the synoptic grid with the θe frontal diagnostic and the
+# vertical profiles along the cross-section from Open-Meteo, and keeps them as a 14-day artifact for the lab.
+# Not published; no secrets; manual only (≈ 600 Open-Meteo calls per run).
+on:
+  workflow_dispatch:
+    inputs:
+      modelo:
+        description: 'Open-Meteo model (icon_eu, ecmwf_ifs025, meteofrance_arome_france_hd…)'
+        default: icon_eu
+      horas:
+        description: 'Forecast hours'
+        default: '48'
+
+permissions:
+  contents: read
+
+jobs:
+  fields:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build fields
+        env:
+          MODELO: ${{ inputs.modelo }}
+          HORAS: ${{ inputs.horas }}
+        run: python scripts/atmos_fields.py --out campos.json --modelo "$MODELO" --horas "$HORAS"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: campos-atmosfericos
+          path: campos.json
+          retention-days: 14
