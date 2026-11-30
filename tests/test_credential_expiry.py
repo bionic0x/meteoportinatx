@@ -58,6 +58,30 @@ class MeteoFrance(unittest.TestCase):
         self.assertFalse(ce.evaluate_meteofrance(True, "mañana", TODAY)[0])
 
 
+def _jwt(payload):
+    import base64
+    import json
+    enc = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).rstrip(b"=").decode()  # noqa: E731
+    return f"{enc({'alg': 'HS256'})}.{enc(payload)}.firma"
+
+
+class TokenExpiry(unittest.TestCase):
+    def test_reads_only_exp(self):
+        tok = _jwt({"sub": "persona@ejemplo.org", "exp": 1800000000})
+        self.assertEqual(ce.jwt_expiry(tok).isoformat(), "2027-01-15")
+        self.assertIsNone(ce.jwt_expiry("no-es-un-jwt"))
+        self.assertIsNone(ce.jwt_expiry(_jwt({"sub": "x"})))
+        self.assertIsNone(ce.jwt_expiry(_jwt({"exp": True})))
+
+    def test_undated_meteofrance_uses_token_exp(self):
+        today = date(2027, 1, 10)
+        ok, msg = ce.evaluate_meteofrance(True, "", today, token_exp=date(2027, 1, 15))
+        self.assertFalse(ok)
+        self.assertIn("2027-01-15", msg)
+        ok, _ = ce.evaluate_meteofrance(True, "", today, token_exp=None)
+        self.assertTrue(ok)
+
+
 class NeverRevealsSecret(unittest.TestCase):
     def test_output_and_summary_do_not_contain_the_key(self):
         secret = "SECRET-AEMET-VALUE-123"

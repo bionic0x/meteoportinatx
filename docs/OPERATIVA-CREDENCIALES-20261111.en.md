@@ -11,3 +11,21 @@
 On GitHub: [Actions secrets](https://github.com/bionic0x/meteoportinatx/settings/secrets/actions). Source documentation: [AEMET news](https://opendata.aemet.es/centrodedescargas/novedades), [EUMETSAT Data Store](https://user.eumetsat.int/resources/user-guides/frequently-asked-questions-for-data-store). **Subsequent AEMET verification (2026-11-11):** the secret was confirmed available during attempt 2 of workflow [#43058201677](https://github.com/bionic0x/meteoportinatx/actions/runs/43058201677). That run's artifact (ID 13873307318; snapshot `2026-11-11T16:34:50Z`) reports `aemet_cap=ok` (515 CAP messages, 12 in area 645301), `aemet_obs=ok` (2 stations), and `fuente_oficial=AEMET_CAP+METEOALARM`. This evidence demonstrates acquisition and processing, but does not yet demonstrate public deployment: that attempt failed during `deploy-pages` because two artifacts in the same run were named `github-pages`. The workflow is being changed to distinguish artifacts by `github.run_attempt`; deployment must be checked with a new complete run. No secret values were exposed and no keys were installed in Render.
 
 **Météo-France (DPObs API, real time).** A free key from portail-api.meteofrance.fr is stored as the Actions secret `METEOFRANCE_API_KEY` (connector `src/meteo_france_obs.py`, sent in the `apikey` header). `deploy.yml` passes it to the cycle and reports only its presence. If an expiry date was chosen at creation, record it in `METEOFRANCE_KEY_EXPIRES` (`YYYY-MM-DD`), and `credential-expiry.yml` will warn 14 days beforehand; without a date it only reports. The `meteofrance-probe.yml` workflow checks the key without printing it and reports the HTTP code: 401 = expired or invalid token; 403 = application not subscribed to the “Données d'observation” API or a different credential type. Data are under Licence Ouverte: publication credits Météo-France and shows the time of the latest datum.
+
+
+## Review of 30-11-2026: "Credential expiry" notices
+
+**OBSERVED** in the Actions history:
+- The **only failures** are two manual runs on **11-11-2026**:
+  - the first because the AEMET key had no registered date;
+  - the second because the date was in ISO format with a time.
+
+  Both were fixed that day: the script accepts that format and the variable is set.
+- Since then, **every daily run has passed**. The AEMET key is valid until 02-02-2027.
+- The remaining notice was the Météo-France key being "present without a registered date".
+  - **Fixed in code:** if the key is a JWT, only its `exp` claim is read. Neither the key nor the rest of the
+    token is printed.
+  - If the AEMET key is also a JWT and its `exp` differs from `AEMET_KEY_EXPIRES`, a notice is issued.
+- The run scheduled for 06:17 UTC starts between 14:00 and 18:00 UTC because of GitHub's queue. The delay is
+  harmless for a notice with a 14-day margin.
+- The `DEP0040 punycode` warning in the logs comes from GitHub's Node actions, not from this repository.
