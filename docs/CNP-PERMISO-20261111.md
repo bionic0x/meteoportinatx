@@ -66,6 +66,7 @@ El permiso ya no depende de una variable: es el fichero `permisos/cnp.json` (pla
     está dentro de la red);
   - El Tarter: el directorio usa `eltarternordic`, pero la tabla `tarter` responde;
   - **comprobación del 30-11-2026, 09:45 UTC** (una lectura por estación): 4 de 4 tablas leídas. **Incles lleva
-    sin actualizar desde el 21-11-2026**: el dato se muestra con su edad, nunca como actual;
+    sin actualizar desde el 21-11-2026**. Como pasa de 24 h, el motor **no la muestra**; desde OBS-NET-02, el
+    estado de la fuente lo indica («1 sin dato en 24 h, no se muestran»);
   - acceso a los históricos.
 - **Revocación:** borrar `permisos/cnp.json`, o fijar `valido_hasta`, y subirlo a `main`.
