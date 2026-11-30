@@ -123,3 +123,51 @@ python scripts/archive_verify.py restore --root archivo/snapshots --snapshot 202
 - La captura depende de que Pages esté al día. Si el ciclo está caducado, se archiva igualmente y la edad queda
   registrada en `emision`. Un dato viejo sigue siendo visible como tal.
 - Sin verificación independiente; está prevista a partir del 2-12.
+
+## 6. DATA-PERSIST v2: almacenamiento desacoplado y Google Drive (30-11-2026)
+
+**Estado:** implementado y **sin activar**. No hay ninguna transferencia en marcha ni ningún workflow nuevo.
+
+**Arquitectura:**
+- La captura (`archive_snapshot.py`) y la verificación (`archive_verify.py`) no cambian.
+- `scripts/archive_store.py` **transporta** instantáneas ya verificadas a un backend con un contrato común:
+  `stat`, `put` (nunca sobrescribe), `get` y `quota`.
+- SEPI, GEO y NWP leen instantáneas restauradas en local, así que **no dependen del proveedor**.
+
+| Backend | Función | Estado |
+|---|---|---|
+| Local (`--backend local --dest …`) | Desarrollo y análisis | Listo |
+| **Google Drive** (`--backend gdrive`) | Archivo principal propuesto | Listo, **inactivo** sin credenciales |
+| Repositorio privado | Manifiestos y registros ligeros (`archive.yml` actual) | Sin cambios; sigue inerte |
+| iCloud Drive o S3 compatible | Copia secundaria o alternativa futura | Sin implementar (el contrato permite añadirlos) |
+
+**Garantías de Google Drive** (pruebas en `tests/test_archive_store.py` con un Drive simulado):
+- **OAuth con alcance mínimo `drive.file`:** la aplicación solo ve los ficheros que crea, no el resto de la unidad.
+- **Credenciales solo en el entorno:** `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET`, `GDRIVE_REFRESH_TOKEN` y
+  `GDRIVE_FOLDER_ID`. Sin ellas, no hay ninguna petición. Ni el token ni las respuestas de error se imprimen.
+- **Compresión y SHA-256** heredados del manifiesto. Tras cada subida, Drive devuelve `sha256Checksum` y `size`;
+  si no coinciden, la subida falla.
+- **Nunca sobrescribe:** el mismo contenido se omite y un contenido distinto es un conflicto que detiene la
+  subida. El manifiesto va **el último**, así que una instantánea sin manifiesto está incompleta.
+- **Reanudación:** la subida va en trozos de 8 MiB y la sesión se guarda en `~/.cache/meteoportinatx/`. Tras un
+  corte, la siguiente ejecución continúa desde el último byte confirmado. Los errores 429 y 5xx se reintentan
+  con espera exponencial.
+- **Cuota:** se consulta antes de subir y se exige un margen (1 GB por defecto). Sin espacio, no se sube nada.
+- **Restauración:** `restore` descarga, comprueba cada SHA-256 y deja la instantánea en el formato que verifica
+  `archive_verify.py`. La prueba restaura desde el Drive simulado y verifica.
+- **Retención por tipo de dato:** `retention_plan` solo produce un **plan**; no hay ningún borrado implementado.
+  Por defecto se conserva todo, y radar y malla tienen una propuesta de 400 días que decide el titular.
+
+**Para activarlo** (solo el titular, cuando decida):
+1. En Google Cloud Console, crear un proyecto y un cliente OAuth («aplicación de escritorio»), con la pantalla
+   de consentimiento en **producción**. En modo prueba, los tokens de actualización caducan a los 7 días.
+2. Obtener un token de actualización con el alcance `https://www.googleapis.com/auth/drive.file` usando tu propio
+   cliente (por ejemplo, OAuth 2.0 Playground con «Use your own OAuth credentials»).
+3. En tu máquina, con las tres variables: `python scripts/archive_store.py gdrive-init`, que imprime el
+   `GDRIVE_FOLDER_ID`.
+4. Probar a mano: `push` de una instantánea, `quota` y `restore` a una carpeta vacía, y después
+   `archive_verify.py verify` sobre lo restaurado.
+5. Solo entonces se propondrá un workflow que haga `push` tras cada captura y una restauración semanal desde
+   Drive, con las cuatro variables como secretos de GitHub.
+
+Google Drive es el archivo científico, **no** un CDN de teselas ni el servidor de la web.
