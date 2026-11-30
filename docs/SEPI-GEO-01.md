@@ -120,11 +120,11 @@ Aplica a cada punto del Pirineo oriental y para los flujos N, NO, O, S, SE y E.
 |---|---|---|
 | GEO-00 | Descarga de GLO-30 y GLO-90 con manifiesto | Hecho |
 | GEO-01 | Derivados y comparación V0–V3 | Este PR, en borrador |
-| GEO-01b | Redefinición de la cubeta fría a escala nativa (altura sobre el fondo del valle, collado de salida, factor de vista del cielo) | Propuesto |
+| GEO-01b | Redefinición de la cubeta fría a escala nativa (altura sobre el fondo del valle, collado de salida, factor de vista del cielo) | Descriptores implementados; borrador en `SEPI-GEO-01b.md` |
 | GEO-02 | MDT nacionales (RGE ALTI, ICGC, Andorra) | Diferido |
-| GEO-03 | Validación térmica con estaciones | Pendiente |
+| GEO-03 | Validación térmica con estaciones | Protocolo en borrador (`SEPI-GEO-03.md`), sin congelar |
 | GEO-04 | Corrección orográfica de temperatura y viento | Pendiente |
-| GEO-05 | Innivación natural y artificial por estación | Pendiente |
+| GEO-05 | Innivación natural y artificial por estación | Protocolo en borrador (`SEPI-GEO-05.md`) e inventario (`INNIVACION-INVENTARIO.md`) |
 | GEO-06 | Visualización 3D | Pendiente |
 | GEO-07 | Interacción de frentes y tormentas con el relieve | Diseño (arriba) |
 
