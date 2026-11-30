@@ -43,6 +43,58 @@ En una columna hidrostática con gradiente adiabático seco, las dos diferencias
 - **Reproducción:** `python scripts/geo07_ts_theta.py --cache <dir fuera del repositorio> --out
   docs/datos/geo07-ts-theta`. El SHA-256 de los datos de origen queda en `metadatos.json`.
 
-## 3. Resultados
+## 3. Resultados (calculados el 30-11-2026; el §2 no ha cambiado)
 
-Pendiente: se añaden en el commit siguiente, sin cambiar el §2.
+Datos en [`datos/geo07-ts-theta/`](datos/geo07-ts-theta/): `resumen.csv`, `mensual.csv`, `horario.csv` y
+`metadatos.json`, con el SHA-256 de origen. Horas válidas por estación: YA 85.450, DP 96.244, CD 96.273 y
+DG 96.073. Puigcerdà tiene menos horas con presión que las demás.
+
+| Par | Δz (m) | n horas | Media e (K) | p05 / p95 (K) | DE (K) | Fracción \|e\| > 0,5 K | p95 de \|e − sesgo\| (K) |
+|---|---|---|---|---|---|---|---|
+| YA–DP | 118 | 85.413 | +0,06 | −0,06 / +0,20 | 0,08 | < 0,1 % | 0,16 |
+| YA–CD | 365 | 85.442 | +0,01 | −0,14 / +0,15 | 0,09 | < 0,1 % | 0,18 |
+| DP–CD | 247 | 96.236 | −0,05 | −0,21 / +0,11 | 0,10 | < 0,1 % | 0,19 |
+| YA–DG | 757 | 85.267 | −0,13 | −0,44 / +0,13 | 0,17 | 3,0 % | 0,35 |
+| CD–DG | 1.122 | 96.065 | −0,14 | −0,47 / +0,14 | 0,19 | 3,9 % | 0,37 |
+| DP–DG | 875 | 96.036 | −0,19 | −0,59 / +0,13 | 0,22 | 9,0 % | 0,43 |
+
+En ningún par supera |e| > 1 K más del 0,05 % de las horas. Los porcentajes salen de valores redondeados a
+milésimas.
+
+**Concordancia con el umbral de 2 K** (horas con |Δθ| ≥ 2 K y cuántas de ellas también tienen |ΔT_s| ≥ 2 K
+en el mismo sentido). No es habilidad; es el proxy frente a su referencia:
+
+| Par | \|Δθ\| ≥ 2 K | Ambos | Δθ sí, ΔT_s no | ΔT_s sí, Δθ no |
+|---|---|---|---|---|
+| YA–DP | 36.142 | 35.034 (96,9 %) | 1.108 | 1 |
+| YA–CD | 36.029 | 34.652 (96,2 %) | 1.377 | 39 |
+| DP–CD | 33.069 | 30.302 (91,6 %) | 2.767 | 81 |
+| YA–DG | 59.488 | 58.151 (97,8 %) | 1.337 | 14 |
+| CD–DG | 71.881 | 71.129 (99,0 %) | 752 | 148 |
+| DP–DG | 73.793 | 72.889 (98,8 %) | 904 | 63 |
+
+**Lectura (OBSERVADO en estos pares):**
+1. En el sur de la Cerdanya y el Urgell, el error típico del proxy es de **décimas de grado**: el 95 % de las horas
+   queda por debajo de unos 0,6 K en valor absoluto, incluido el peor par. Es un orden de magnitud menor que el
+   umbral de 2 K de R1.
+2. El error **crece con el desnivel** y tiene un **sesgo negativo** en los pares con Núria: ΔT_s algo mayor que
+   Δθ. Es más negativo en invierno y de madrugada (medias mensuales de hasta −0,36 K y horarias de hasta
+   −0,35 K a las 05 UTC en DP–DG), cuando el perfil se aleja más del adiabático.
+3. Cerca del umbral, el proxy **pierde** casos más que inventarlos: entre el 1 % y el 8 % de las horas con
+   |Δθ| ≥ 2 K no llegan a 2 K con T_s, y casi nunca ocurre lo contrario. Quien use 07e-P debe tratar como
+   **dudosa** una banda de unos ±0,5 K alrededor del umbral, en lugar de una decisión binaria. Es una propuesta
+   para el PR de congelación, no un cambio aplicado.
+
+## 4. Límites (importantes para 07e)
+
+- **No mide el caso que más importa.** Los cuatro pares están en la vertiente sur y en la misma red. En un
+  episodio de föhn, el dipolo de presión a través de la divisoria puede ser de varios hPa. El error de θ es de
+  ~0,5 K por cada 5 hPa de anomalía horizontal (prueba sintética en `tests/test_geo07_ts_theta.py`), así que en
+  pares transfronterizos como Aston–Das el error puede ser **mayor** que aquí y **concentrarse justo en los días
+  de föhn**. Sigue en UNKNOWN mientras no haya un par transfronterizo con presión en los dos lados.
+- Son estadísticos de todas las horas: describen el proxy, no su comportamiento condicionado al régimen. El
+  desglose por régimen exige la clasificación ERA5 (CDS) y se hará sin seleccionar episodios.
+- Altitudes de los metadatos de la XEMA. Un error de ±10 m en z desplaza T_s unos ±0,1 K de forma constante;
+  queda dentro del sesgo del par.
+- Hora UTC, según la publicación de la XEMA en datos abiertos (SUPUESTO).
+- Sin verificación independiente; está prevista a partir del 2-12.

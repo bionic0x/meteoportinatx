@@ -20,6 +20,7 @@ import hashlib
 import json
 import statistics
 import sys
+import time
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -113,8 +114,15 @@ def fetch(code, var, year, cache):
     q = {"$select": "data_lectura,valor_lectura", "$order": "data_lectura", "$limit": "60000",
          "$where": (f"codi_estacio='{code}' AND codi_variable='{var}' AND data_lectura >= '{year}-01-01T00:00:00'"
                     f" AND data_lectura < '{year + 1}-01-01T00:00:00'")}
-    with urllib.request.urlopen(XEMA_URL + "?" + urllib.parse.urlencode(q), timeout=300) as resp:
-        data = resp.read()
+    for attempt in range(4):                          # el portal corta conexiones de vez en cuando
+        try:
+            with urllib.request.urlopen(XEMA_URL + "?" + urllib.parse.urlencode(q), timeout=300) as resp:
+                data = resp.read()
+            break
+        except OSError:
+            if attempt == 3:
+                raise
+            time.sleep(10 * (attempt + 1))
     json.loads(data)                                  # falla antes de guardar si no es JSON
     tmp = f.with_suffix(".part")
     tmp.write_bytes(data)
