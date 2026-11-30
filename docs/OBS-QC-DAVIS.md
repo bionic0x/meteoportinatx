@@ -1,7 +1,7 @@
 # OBS-QC-DAVIS · Protocolo de control de calidad para estaciones Davis (clasificación B0–B3 por variable)
 
-**Fecha:** 30-11-2026. **Estado:** diseño **sin implementar**, para revisión independiente (Ante/NEXUS desde el
-2-12). Sin datos evaluados todavía.
+**Fecha:** 30-11-2026. **Estado:** diseño **implementado** (`src/obs_qc.py`, OBS-03) y pendiente de revisión
+independiente (Ante/NEXUS). Sin datos reales evaluados todavía: las pruebas son sintéticas.
 
 **Ámbito:** estaciones privadas de clase B (`MODELOS-PIRINEO-PROTOCOLO.md` §6.8): Clima y Nieve Pirineos,
 MeteoCadí y cualquier Davis Vantage Pro2 o Vue con permiso del operador.
@@ -102,13 +102,21 @@ La clase se revisa **por temporada**, con al menos 60 días con dato y vecina A 
    `INSTRUMENT_QC_PASS` y `provenance` con la clase, por ejemplo `qc-davis.B3.2026-27`. En B0, con `REJECTED` o
    sin registrar.
 
-## 6. Implementación pendiente (otro PR)
+## 6. Implementación (OBS-03, 30-11-2026)
 
-- `scripts/obs_qc_davis.py`: pruebas del §3 sobre series horarias, marcas por hora e informe por temporada.
-  Funciones puras con pruebas sintéticas.
-- Fichas de metadatos en el almacén privado de DATA-PERSIST.
-- Requisito previo de datos: series con T y HR. Para CYNP, WeatherLink compartido o una exportación del operador
-  (las tablas no publican HR).
+| Pieza | Fichero | Qué hace |
+|---|---|---|
+| Conectores | `src/obs_davis.py` | WeatherLink v2 (`/current`) y WeeWX (`gauge-data.txt` de SteelSeries) normalizados a SI. **Sin permiso vigente o sin credenciales, no hay petición** (`INACTIVO`). Respetan el intervalo mínimo del permiso (`ESPERA`) y ponen la atribución en cada observación. Un fallo da `UNKNOWN`, sin la URL (que lleva la clave). WeeWX sin `timeUTC` se rechaza: no se adivina la zona horaria |
+| QC por hora | `src/obs_qc.py` · `flags_hourly` | Rango (HR > 100 % se marca, no se recorta), salto, persistencia (T 6 h, HR 24 h), anemómetro helado (12 h), coherencia térmica (Td ≤ T) y duplicado contradictorio |
+| Antigüedad | `check_age` | Más de 90 min: DUDOSO. No se muestra como actual, pero un dato viejo no significa calma |
+| Duplicados | `dedupe`, `cross_platform_duplicates` | Mismo sello temporal (idéntico: se cuenta uno; distinto: FALLA). Misma estación en dos plataformas (≤ 300 m y ≤ 20 m de desnivel) |
+| Representatividad | `representativeness` | Altitud declarada frente al DEM (más de 100 m: DUDOSO, posible coordenada de núcleo). Vecina A a ≤ 25 km, ≤ 300 m y en la **misma posición topográfica**; sin ella, máximo B2 |
+| Coherencia espacial | `spatial_bias`, `radiation_bias` | Sesgo nocturno y diurno frente a la vecina A, y mediana del sesgo de máximas en días despejados con viento < 2 m/s |
+| Clase | `classify`, `classify_tw` | §4, con motivos auditables. B3 sale siempre `PENDIENTE_REVISION`. `usable_for_learning` solo acepta B3 con revisión **SUPERADA**: hoy, ninguna |
+
+Pendiente: series reales con T y HR (§7 de `OBS-SOLICITUDES.md`), fichas de metadatos en el almacén privado y
+la prueba de los conectores con una respuesta real de un operador. Las correspondencias de campos de WeatherLink
+son **SUPUESTO** hasta entonces.
 
 ## 7. Límites
 
