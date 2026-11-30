@@ -110,8 +110,17 @@ class ExpiryWarning(unittest.TestCase):
         self.assertTrue(self.check(VALID, date(2027, 3, 1))[0][0])
         self.assertTrue(self.check({**VALID, "valido_hasta": None}, date(2027, 3, 1))[0][0])
 
-    def test_repository_has_no_active_permission_yet(self):
-        self.assertFalse((ROOT / "permisos" / "cnp.json").exists())
+    def test_repository_permission_is_valid_public_and_attributed(self):
+        """30-11-2026: la red permite el uso citando la fuente. El registro real debe ser válido, cubrir la
+        publicación, llevar atribución con la web de la red y respetar una cadencia ≥ 30 min."""
+        rec = json.loads((ROOT / "permisos" / "cnp.json").read_text(encoding="utf-8"))
+        env = {k: v for k, v in os.environ.items() if k != "METEO_PERMISSIONS_DIR"}
+        with mock.patch.dict(os.environ, env, clear=True):
+            p = pi.source_permission(now=datetime(2026, 12, 1, tzinfo=timezone.utc), public=True)
+        self.assertTrue(p["activo"], p["motivo"])
+        self.assertIn("climaynievepirineos.com", p["atribucion"])
+        self.assertGreaterEqual(p["intervalo_min"], 30)
+        self.assertEqual(set(rec), set(VALID))
 
 
 if __name__ == "__main__":

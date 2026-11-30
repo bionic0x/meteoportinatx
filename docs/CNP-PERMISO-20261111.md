@@ -43,3 +43,29 @@ El permiso ya no depende de una variable: es el fichero `permisos/cnp.json` (pla
 - **Revocación:** borrar el fichero o adelantar `valido_hasta`.
 
 `CNP_PERMISSION_VERIFIED=1` queda solo como interruptor local privado y se ignora en compilaciones públicas.
+
+## Activación del 30-11-2026
+
+- **Estado:** el titular confirma que Clima y Nieve Pirineos permite el uso de los datos **siempre que se cite la
+  fuente**, en línea con las condiciones publicadas en la página de la red. Se sube `permisos/cnp.json`:
+  - ámbito privado y público;
+  - sin fecha de fin;
+  - cadencia mínima de 30 minutos (las tablas se refrescan cada 10);
+  - atribución con la web de la red.
+- **Efecto:** el conector `src_cnp` vuelve a consultar las 4 estaciones de Andorra (Port d'Envalira, Bordes
+  d'Envalira, El Tarter e Incles). La atribución aparece siempre que se muestran sus datos.
+- **Sin cambios en el uso de los datos:**
+  - siguen siendo observaciones de una red privada;
+  - no se convierten en aviso;
+  - la verificación las trata como clase B, con `qc=UNKNOWN` hasta que el titular declare un criterio de calidad
+    (protocolo multimodelo §6.8);
+  - las limitaciones instrumentales (lluvia corta, viento bajo, intensidad máxima diaria) siguen en la interfaz.
+- **Sigue pendiente con la red** (no se corrige automáticamente):
+  - coordenadas y metadatos de cada sensor;
+  - Port d'Envalira: 2.380 m en el directorio frente a 2.408 m en la propia tabla de la estación (la discrepancia
+    está dentro de la red);
+  - El Tarter: el directorio usa `eltarternordic`, pero la tabla `tarter` responde;
+  - **comprobación del 30-11-2026, 09:45 UTC** (una lectura por estación): 4 de 4 tablas leídas. **Incles lleva
+    sin actualizar desde el 21-11-2026**: el dato se muestra con su edad, nunca como actual;
+  - acceso a los históricos.
+- **Revocación:** borrar `permisos/cnp.json`, o fijar `valido_hasta`, y subirlo a `main`.
