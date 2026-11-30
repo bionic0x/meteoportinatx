@@ -38,7 +38,7 @@ Capturas del prototipo, con datos reales del ciclo de las 14:34 del 30-11:
 | Frentes: θe a 850 hPa, zona frontal diagnóstica, viento a 850 hPa, celdas bajo el terreno y animación | Hecho | Ídem (rejilla sinóptica) |
 | Corte vertical con perfiles del modelo (1000–500 hPa) e isoterma de 0 °C | Hecho | Ídem (perfiles) |
 | Atmósfera 3D isométrica (relieve, Tw e isocero), con giro y exageración vertical | Hecho (sin WebGL) | Ídem |
-| Snowmaking Intelligence: estación × cota × noche, con desglose por familia | Hecho | `lab/v07/datos/ventanas.json` (`docs/SNOWMAKING-INTELLIGENCE.md`) |
+| Snowmaking Potential (antes «Intelligence»): estación × cota × noche, con desglose por familia; ventanas meteorológicas, no producción | Hecho | `lab/v07/datos/ventanas.json` (`docs/SNOWMAKING-INTELLIGENCE.md`) |
 
 La animación se desactiva con «reducir movimiento». Un dato ausente se muestra con trama, nunca como 0.
 

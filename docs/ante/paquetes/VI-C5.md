@@ -33,8 +33,8 @@ Arranque de cada especialista: «Lee primero tu perfil `/tmp/ante/<ruta>` y adop
 | `tests/test_geo01b_cubetas.py` | `d6880fb5c2efc8d5…` |
 | `docs/SEPI-GEO-01b.md` | `5abedfcf3375794c…` |
 | `docs/SEPI-GEO-03.md` | `1dbb473d28949b62…` |
-| `docs/SEPI-GEO-05.md` | `b636046fb1c51c13…` |
-| `docs/INNIVACION-INVENTARIO.md` | `fa929054543b1374…` |
+| `docs/SEPI-GEO-05.md` | `54d859486d156814…` |
+| `docs/INNIVACION-INVENTARIO.md` | `a4c6add62ce8f3e5…` |
 | `docs/SOLICITUDES-ACCESO.md` | `7cd5e23170941adb…` |
 
 ## Reproducción

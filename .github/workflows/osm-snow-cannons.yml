@@ -1,0 +1,29 @@
+name: GEO-05 OSM snow cannon layer (manual, read-only)
+
+# docs/INNIVACION-INVENTARIO.md §4. Counts OpenStreetMap snow_cannon objects in Andorra and in the published
+# eastern-Pyrenees box. Evidence class C (unvalidated); ODbL. Kept as a 30-day artifact, not committed.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  osm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Andorra and eastern Pyrenees box
+        run: |
+          python scripts/osm_snow_cannons.py --andorra --out osm-andorra.geojson
+          sleep 5
+          python scripts/osm_snow_cannons.py --bbox 42.25,1.35,42.75,2.25 --out osm-pirineo-oriental.geojson
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osm-canones
+          path: osm-*.geojson
+          retention-days: 30

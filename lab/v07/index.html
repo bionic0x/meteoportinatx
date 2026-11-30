@@ -72,7 +72,7 @@ footer{padding:0 1rem 1.2rem;color:var(--mut);font-size:.8rem}
       <label><span data-i18n="exa">Exageración vertical</span> <input id="asi-exa" type="range" min="1" max="6" value="2"></label></div>
     <canvas id="asi-3d" role="img" aria-label=""></canvas>
     <p class="mut" data-i18n="a3d_note">Relieve del modelo coloreado por Tw; capa azul translúcida: isocero donde está por encima del terreno. Vista isométrica sin WebGL.</p></section>
-  <section class="wide" aria-labelledby="h-snow"><h2 id="h-snow" data-i18n="snow">Snowmaking Intelligence · ventanas de innivación por estación y cota</h2>
+  <section class="wide" aria-labelledby="h-snow"><h2 id="h-snow" data-i18n="snow">Snowmaking Potential · ventanas meteorológicas por estación y cota (no es producción)</h2>
     <div class="ctrl"><label><span data-i18n="thr">Umbral de Tw</span> <select id="asi-th"><option value="-2">≤ −2 °C</option><option value="-4">≤ −4 °C</option><option value="-6">≤ −6 °C</option></select></label>
       <span class="mut" id="asi-snow-meta"></span></div>
     <div id="asi-snow" style="overflow-x:auto"></div>
@@ -92,7 +92,7 @@ surf:"Terrain, surface and wind (mesoscale)",surf_note:"~4 km grid with model te
 fronts_note:"Frontal zone = strong θe gradient with TFP ≥ 0: an objective diagnostic, not an official analysis. Yellow box: published domain.",
 vcut:"Vertical cross-section with model profiles",vcut_note:"Temperature 1000–500 hPa along the section; dashed line: 0 °C isotherm interpolated within each profile (not between profiles).",
 rot:"Rotation",exa:"Vertical exaggeration",a3d_note:"Model terrain coloured by Tw; translucent blue layer: freezing level where above ground. Isometric view, no WebGL.",
-snow:"Snowmaking Intelligence · snowmaking windows by resort and altitude",thr:"Tw threshold",
+snow:"Snowmaking Potential · meteorological windows by resort and altitude (not production)",thr:"Tw threshold",
 snow_note:"Percentage of members, uniform mean of families (ECMWF, NCEP, CMC, UKMO), with at least 4 consecutive hours of Tw below the threshold during the night. Uncalibrated, no inversions (fixed lapse rate): not a probability nor a production recommendation. Hover a cell for each family."}};
 const UNITS={Tw:"°C",T:"°C",racha24:"km/h",nieve24_cm:"cm"};
 const DATA=new URLSearchParams(location.search).get("datos")||"https://bionic0x.github.io/meteoportinatx/pirineo/api/";

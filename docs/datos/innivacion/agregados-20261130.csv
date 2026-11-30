@@ -1,0 +1,18 @@
+dominio,magnitud,valor,unidad,clase_evidencia,verificado,fuente,url,fecha_fuente,nota
+Masella,canones,587,unidades,A,si,Ficha técnica oficial de Masella,https://www.masella.com/es/paginas/ficha-tecnica,2026-11-30,"Agregado; sin inventario georreferenciado público"
+Masella,pistas_con_nieve_producida,53,km,A,si,Ficha técnica oficial de Masella,https://www.masella.com/es/paginas/ficha-tecnica,2026-11-30,
+Masella,desnivel_cubierto,935,m,A,si,Ficha técnica oficial de Masella,https://www.masella.com/es/paginas/ficha-tecnica,2026-11-30,"1600–2535 m"
+Masella,mejora_declarada_energia,25,% ahorro,B_operador,si,Nevasport (datos facilitados por Masella),https://www.nevasport.com/noticias/art/71533/la-estacion-de-esqui-de-masella-pone-en-marcha-los-canones-y-se-pone-a-nevar/,2026-11,"Declaración del operador; no medición independiente"
+Masella,mejora_declarada_produccion,30,% más nieve,B_operador,si,Nevasport (datos facilitados por Masella),https://www.nevasport.com/noticias/art/71533/la-estacion-de-esqui-de-masella-pone-en-marcha-los-canones-y-se-pone-a-nevar/,2026-11,"En condiciones cercanas al límite; declaración del operador"
+Grandvalira,caudal_simultaneo,6250,m3/h agua,A_operador_prensa,si,Grandvalira Resorts (presentación 2026-27) vía Diari de la Neu y RàdioSeu,https://www.diaridelaneu.cat/noticia/15802/grandvalira-resorts-augmenta-un-22-la-capacitat-de-produir-neu-amb-una-inversio-record,2026-11,"Tras sala de bombas 3 y sala del llac del Vaquer"
+Grandvalira,canones_simultaneos,795,unidades,A_operador_prensa,si,Grandvalira Resorts (presentación 2026-27),https://www.radioseu.cat/noticies/les-estacions-de-grandvalira-resorts-inverteixen-42-8-milions-deuros-en-la-nova-temporada-dhivern,2026-11,"Capacidad simultánea, NO total instalado"
+Ordino Arcalís,caudal_simultaneo,950,m3/h agua,A_operador_prensa,si,RàdioSeu,https://www.radioseu.cat/noticies/les-estacions-de-grandvalira-resorts-inverteixen-42-8-milions-deuros-en-la-nova-temporada-dhivern,2026-11,"Antes 350 m3/h"
+Pal Arinsal,caudal_simultaneo,1640,m3/h agua,A_operador_prensa,si,RàdioSeu,https://www.radioseu.cat/noticies/les-estacions-de-grandvalira-resorts-inverteixen-42-8-milions-deuros-en-la-nova-temporada-dhivern,2026-11,"+15 %"
+Grandvalira Resorts,cobertura_innivacion,66,% dominio,A,si,Dossier temporada 2025-26 Grandvalira Resorts,https://www.altaveu.com/uploads/s1/22/52/55/6/gvr-dossier-temporada-25-26-cat-compressed.pdf,2025,
+Grandvalira,canones_total,~1150,unidades,C,no,remontees-mecaniques.net (reportaje),https://remontees-mecaniques.net/bdd/reportage-tsd6-coma-blanca-doppelmayr-1961.html,sin fecha,"Cifra antigua y aproximada"
+Font-Romeu Pyrénées 2000,canones,500,unidades,C,parcial,Tourisme Occitanie / skipass.com,https://www.tourisme-occitanie.com/fr/fiche/equipement/espace-de-ski-font-romeu-pyrenees-2000-altiservice-font-romeu-odeillo-via_TFOLOILAR066FS000BL,sin fecha,"85 % del dominio según skipass"
+Les Angles,canones,363,unidades,C,no,remontees-mecaniques.net,https://remontees-mecaniques.net/bdd/reportage-tsf4-de-la-baliu-poma-910.html,2017,"~70 % del dominio; antiguo"
+Formiguères,canones,84,unidades,C,no,remontees-mecaniques.net (foro),https://www.remontees-mecaniques.net/forums/index.php?showtopic=35088,sin fecha,
+La Molina,canones,>450,unidades,PENDIENTE,no,Informe externo (licitación FGC citada sin enlace),,,"No verificado"
+La Molina,concesion_agua,323500,m3/año,PENDIENTE,no,Informe externo (documento FGC citado sin enlace),,,"No verificado"
+Andorra,osm_snow_cannon,573,objetos,C,no,Informe externo (snapshot HOT/OSM ago-2026),,,"No verificado; recontar con scripts/osm_snow_cannons.py"
