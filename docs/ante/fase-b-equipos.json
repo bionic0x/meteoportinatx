@@ -14,7 +14,7 @@
    "pr": 112,
    "objetivo": "Revisar el flujo simulacion/prueba/real, la cadena de manifiestos en disco vacío, el manejo de secretos y las alertas.",
    "evidencias": [
-    "archive-gdrive.yml",
+    ".github/workflows/archive-gdrive.yml",
     "scripts/archive_store.py",
     "tests/test_archive_store.py",
     "ejecución en modo simulacion"

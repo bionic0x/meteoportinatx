@@ -1,4 +1,4 @@
-# Hoja de ruta de MeteoPortinatx (estado a 30-11-2026)
+# Hoja de ruta de MeteoPortinatx (estado a 1-12-2026)
 
 **Este documento sustituye** a los estados y resúmenes anteriores del 30-11, que daban como pendientes los PR
 #100–#103, #107 y #111. Todos están fusionados: `main` estaba en `c4db20f` y la regresión estaba en verde.
@@ -6,7 +6,24 @@
 Clases de resultado (protocolo §6.10): observado, retrospectivo, prospectivo y experimental, siempre separados.
 Nada de esta hoja de ruta cambia los pesos operacionales ni publica la v0.7.
 
-## 1. Fase B (mandato del titular del 30-11-2026)
+## 0. Fase C · hacia la v0.7 «Atmospheric Spatial Intelligence» (mandato del 30-11-2026, 16:14)
+
+La Fase B queda **cerrada técnicamente**: implementación integrada y verificada por CI, todavía no operativa ni
+validada científicamente. Referencia: `main` en `ba9783d`.
+
+| Bloque | Trabajo | PR | Estado | Bloqueo externo |
+|---|---|---|---|---|
+| Infra P0 | Procedimiento único de Drive (`drive_setup.py`) y caducidad leída del token | #118 | Fusionado | **OAuth del titular** |
+| Infra P0 | «Credential expiry» | #118 | Diagnosticado: los fallos son del 11-11 y estaban resueltos; el aviso de Météo-France se resuelve leyendo `exp` | — |
+| Modelos P0 | Ciclos contra proveedores (DWD, ECMWF, NOAA y CMC) | #119 | Fusionado; dos veces al día | — |
+| Modelos P0 | GRIB original de DWD para ICON-EU-EPS (Td desde qv y ps) | #119 | Prueba real hecha; **Td sin validar** | — |
+| Modelos P0 | AIGEFS y AROME: variables ausentes | #119 | Fuentes alternativas identificadas, sin implementar | — |
+| Modelos P0 | Campos 2D y perfiles 3D (ASI-01) | #120, #121 | Fusionado; datos reales generados en Actions | Cuota de Open-Meteo |
+| Producto P0 | Laboratorio v0.7: relieve, frentes, corte, 3D y Snowmaking Intelligence | #121 | Fusionado, **sin publicar** | QA y decisión del titular |
+| Investigación P1 | GEO-01b, GEO-03, GEO-05, inventario de innivación y accesos | #122 | Borradores **sin congelar** | Cooperación de las estaciones y clave CDS |
+| Verificación | Paquetes de evidencias de 11 equipos (Fase B y C) | #122 | Preparados, sin ejecutar | **Host y cuota de agentes** |
+
+
 
 | Id | Trabajo | Prioridad | PR | Estado | Bloqueo externo |
 |---|---|---|---|---|---|
