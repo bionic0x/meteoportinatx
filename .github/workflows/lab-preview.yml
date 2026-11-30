@@ -9,6 +9,10 @@ on:
         description: 'Ship MapLibre CSS as own file (verified against its SRI) for hosts whose CSP blocks external stylesheets'
         type: boolean
         default: true
+      perf:
+        description: 'Instrument with perf.js (on-device measurement panel; nothing is sent anywhere)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,6 +30,7 @@ jobs:
         run: |
           flag=""
           if [ "${{ inputs.css_local }}" = "true" ]; then flag="--css-local"; fi
+          if [ "${{ inputs.perf }}" = "true" ]; then flag="$flag --perf"; fi
           python scripts/build_terrain_preview.py --out dist/terrain-preview $flag
       - uses: actions/upload-artifact@v4
         with:

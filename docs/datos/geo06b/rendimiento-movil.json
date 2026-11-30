@@ -1,0 +1,245 @@
+{
+ "medido_utc": "2026-11-30T09:35:36.850Z",
+ "herramienta": "scripts/geo06b_bench.mjs + perf.js",
+ "renderizado": "Chrome sin interfaz con WebGL por software (SwiftShader): los FPS NO representan una GPU móvil real",
+ "perfiles": [
+  {
+   "id": "escritorio",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "dpr": 1,
+   "cpu_x": 1,
+   "red": null
+  },
+  {
+   "id": "movil_medio",
+   "viewport": {
+    "width": 390,
+    "height": 844
+   },
+   "dpr": 3,
+   "cpu_x": 4,
+   "red": {
+    "latency": 170,
+    "down": 1125000,
+    "up": 187500
+   }
+  },
+  {
+   "id": "movil_bajo",
+   "viewport": {
+    "width": 360,
+    "height": 780
+   },
+   "dpr": 2,
+   "cpu_x": 6,
+   "red": {
+    "latency": 300,
+    "down": 200000,
+    "up": 93750
+   }
+  }
+ ],
+ "resumen": {
+  "escritorio": {
+   "ejecuciones_validas": 2,
+   "carga_mediana_ms": 5038,
+   "carga_min_ms": 5038,
+   "carga_max_ms": 5265
+  },
+  "movil_medio": {
+   "ejecuciones_validas": 2,
+   "carga_mediana_ms": 7959,
+   "carga_min_ms": 7959,
+   "carga_max_ms": 8299
+  },
+  "movil_bajo": {
+   "ejecuciones_validas": 2,
+   "carga_mediana_ms": 29105,
+   "carga_min_ms": 29105,
+   "carga_max_ms": 29167
+  }
+ },
+ "resultados": [
+  {
+   "perfil": "escritorio",
+   "ejecucion": 1,
+   "cpu_x": 1,
+   "red": null,
+   "version": 1,
+   "listo": true,
+   "carga_hasta_mapa_listo_ms": 5265,
+   "fps_giro_3d": 2.6,
+   "fotograma_lento_ms": 433,
+   "errores": [],
+   "contexto": {
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "nucleos": 2,
+    "memoria_gb_declarada": 8,
+    "dpr": 1,
+    "ventana": [
+     1440,
+     900
+    ]
+   },
+   "heap_mb": 54,
+   "medido": "2026-11-30T09:33:28.304Z",
+   "peticiones": 55,
+   "bytes_transferidos": 7266959,
+   "errores_pagina": []
+  },
+  {
+   "perfil": "escritorio",
+   "ejecucion": 2,
+   "cpu_x": 1,
+   "red": null,
+   "version": 1,
+   "listo": true,
+   "carga_hasta_mapa_listo_ms": 5038,
+   "fps_giro_3d": 2.5,
+   "fotograma_lento_ms": 450,
+   "errores": [],
+   "contexto": {
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "nucleos": 2,
+    "memoria_gb_declarada": 8,
+    "dpr": 1,
+    "ventana": [
+     1440,
+     900
+    ]
+   },
+   "heap_mb": 50,
+   "medido": "2026-11-30T09:33:42.928Z",
+   "peticiones": 53,
+   "bytes_transferidos": 7112111,
+   "errores_pagina": []
+  },
+  {
+   "perfil": "movil_medio",
+   "ejecucion": 1,
+   "cpu_x": 4,
+   "red": {
+    "latency": 170,
+    "down": 1125000,
+    "up": 187500
+   },
+   "version": 1,
+   "listo": true,
+   "carga_hasta_mapa_listo_ms": 8299,
+   "fps_giro_3d": 1.4,
+   "fotograma_lento_ms": 783,
+   "errores": [],
+   "contexto": {
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "nucleos": 2,
+    "memoria_gb_declarada": 8,
+    "dpr": 3,
+    "ventana": [
+     390,
+     844
+    ]
+   },
+   "heap_mb": 35,
+   "medido": "2026-11-30T09:34:01.556Z",
+   "peticiones": 39,
+   "bytes_transferidos": 4782957,
+   "errores_pagina": []
+  },
+  {
+   "perfil": "movil_medio",
+   "ejecucion": 2,
+   "cpu_x": 4,
+   "red": {
+    "latency": 170,
+    "down": 1125000,
+    "up": 187500
+   },
+   "version": 1,
+   "listo": true,
+   "carga_hasta_mapa_listo_ms": 7959,
+   "fps_giro_3d": 1.4,
+   "fotograma_lento_ms": 800,
+   "errores": [],
+   "contexto": {
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "nucleos": 2,
+    "memoria_gb_declarada": 8,
+    "dpr": 3,
+    "ventana": [
+     390,
+     844
+    ]
+   },
+   "heap_mb": 29,
+   "medido": "2026-11-30T09:34:19.650Z",
+   "peticiones": 40,
+   "bytes_transferidos": 5087165,
+   "errores_pagina": []
+  },
+  {
+   "perfil": "movil_bajo",
+   "ejecucion": 1,
+   "cpu_x": 6,
+   "red": {
+    "latency": 300,
+    "down": 200000,
+    "up": 93750
+   },
+   "version": 1,
+   "listo": true,
+   "carga_hasta_mapa_listo_ms": 29105,
+   "fps_giro_3d": 2.2,
+   "fotograma_lento_ms": 533,
+   "errores": [],
+   "contexto": {
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "nucleos": 2,
+    "memoria_gb_declarada": 8,
+    "dpr": 2,
+    "ventana": [
+     360,
+     780
+    ]
+   },
+   "heap_mb": 34,
+   "medido": "2026-11-30T09:34:58.143Z",
+   "peticiones": 17,
+   "bytes_transferidos": 1892516,
+   "errores_pagina": []
+  },
+  {
+   "perfil": "movil_bajo",
+   "ejecucion": 2,
+   "cpu_x": 6,
+   "red": {
+    "latency": 300,
+    "down": 200000,
+    "up": 93750
+   },
+   "version": 1,
+   "listo": true,
+   "carga_hasta_mapa_listo_ms": 29167,
+   "fps_giro_3d": 2.3,
+   "fotograma_lento_ms": 533,
+   "errores": [],
+   "contexto": {
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "nucleos": 2,
+    "memoria_gb_declarada": 8,
+    "dpr": 2,
+    "ventana": [
+     360,
+     780
+    ]
+   },
+   "heap_mb": 46,
+   "medido": "2026-11-30T09:35:36.723Z",
+   "peticiones": 18,
+   "bytes_transferidos": 1968915,
+   "errores_pagina": []
+  }
+ ]
+}
