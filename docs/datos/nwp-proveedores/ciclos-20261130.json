@@ -1,0 +1,68 @@
+{
+ "comprobado_utc": "2026-11-30T15:19:27+00:00",
+ "modelos": {
+  "dwd_icon_eu_eps": {
+   "openmeteo_init": "2026-10-06T00:00:00+00:00",
+   "ultimo_completo_proveedor": "2026-11-30T12:00:00+00:00",
+   "ciclos_vistos": [
+    "2026-11-29T18:00:00+00:00",
+    "2026-11-30T00:00:00+00:00",
+    "2026-11-30T06:00:00+00:00",
+    "2026-11-30T12:00:00+00:00"
+   ],
+   "nota": "ciclo de Open-Meteo anterior a la ventana revisada",
+   "estado": "OPENMETEO_RETRASADO",
+   "retraso_h": 1332.0
+  },
+  "ecmwf_ifs025_ensemble": {
+   "openmeteo_init": "2026-11-30T06:00:00+00:00",
+   "ultimo_completo_proveedor": "2026-11-30T06:00:00+00:00",
+   "ciclos_vistos": [
+    "2026-11-28T18:00:00+00:00",
+    "2026-11-29T00:00:00+00:00",
+    "2026-11-29T06:00:00+00:00",
+    "2026-11-29T12:00:00+00:00",
+    "2026-11-29T18:00:00+00:00",
+    "2026-11-30T00:00:00+00:00",
+    "2026-11-30T06:00:00+00:00"
+   ],
+   "estado": "CONFIRMADO"
+  },
+  "ncep_gefs_seamless": {
+   "openmeteo_init": "2026-11-30T06:00:00+00:00",
+   "ultimo_completo_proveedor": "2026-11-30T06:00:00+00:00",
+   "ciclos_vistos": [
+    "2026-11-28T18:00:00+00:00",
+    "2026-11-29T00:00:00+00:00",
+    "2026-11-29T06:00:00+00:00",
+    "2026-11-29T12:00:00+00:00",
+    "2026-11-29T18:00:00+00:00",
+    "2026-11-30T00:00:00+00:00",
+    "2026-11-30T06:00:00+00:00"
+   ],
+   "estado": "CONFIRMADO"
+  },
+  "gem_global_ensemble": {
+   "openmeteo_init": "2026-11-30T00:00:00+00:00",
+   "ultimo_completo_proveedor": "2026-11-30T00:00:00+00:00",
+   "ciclos_vistos": [
+    "2026-11-29T00:00:00+00:00",
+    "2026-11-29T12:00:00+00:00",
+    "2026-11-30T00:00:00+00:00"
+   ],
+   "estado": "CONFIRMADO"
+  },
+  "ecmwf_aifs025_ensemble": {
+   "openmeteo_init": "2026-11-30T06:00:00+00:00",
+   "estado": "SIN_COMPROBACION"
+  },
+  "ncep_aigefs025": {
+   "openmeteo_init": "2026-11-30T06:00:00+00:00",
+   "estado": "SIN_COMPROBACION"
+  },
+  "ukmo_global_ensemble_20km": {
+   "openmeteo_init": "2026-11-30T06:00:00+00:00",
+   "estado": "SIN_COMPROBACION"
+  }
+ }
+}
