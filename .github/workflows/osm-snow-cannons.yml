@@ -11,7 +11,7 @@ permissions:
 jobs:
   osm:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,6 +22,16 @@ jobs:
           python scripts/osm_snow_cannons.py --andorra --out osm-andorra.geojson
           sleep 5
           python scripts/osm_snow_cannons.py --bbox 42.25,1.35,42.75,2.25 --out osm-pirineo-oriental.geojson
+      - name: Per-resort layer (boundaries, pistes, controlled cannon->piste association)
+        run: |
+          sleep 10
+          mkdir -p osm-estaciones
+          python scripts/osm_estaciones.py --out-dir osm-estaciones --guardar-crudo osm-estaciones/overpass.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osm-estaciones
+          path: osm-estaciones/
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: osm-canones
