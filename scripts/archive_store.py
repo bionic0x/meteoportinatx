@@ -20,16 +20,22 @@ NWP no cambian si cambia el proveedor.
 - el manifiesto se sube **el último**, así que una instantánea sin manifiesto en Drive está incompleta.
 
 Sin credenciales, `gdrive` no hace ninguna petición. Ninguna transferencia está activa por defecto.
+
+CLOUD-03 (operación): `latest` (última instantánea completa), `pull-manifest` (ancla para encadenar en un disco
+vacío), `selftest` (prueba real de subida y restauración en `pruebas/`), `quota --minimo-bytes`, el backend
+`simulacion` (dry-run sin red ni credenciales) y `gdrive-auth` (obtener el refresh token en tu máquina con PKCE y
+redirección a 127.0.0.1). Workflows: `archive-gdrive.yml` y `archive-gdrive-verify.yml` (docs/DATA-PERSIST.md §7).
 """
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import os
 import sys
 import time
-from datetime import date
+from datetime import date, datetime, timezone
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -82,6 +88,10 @@ class LocalStore:
 
     def get(self, rel) -> bytes:
         return (self.root / rel).read_bytes()
+
+    def list(self, rel_dir):
+        d = self.root / rel_dir if rel_dir else self.root
+        return sorted(x.name for x in d.iterdir() if not x.name.endswith(".part")) if d.is_dir() else []
 
     def quota(self):
         st = os.statvfs(self.root) if self.root.exists() else None
@@ -250,6 +260,26 @@ class GDriveStore:
             raise RuntimeError(f"Drive: descarga fallida (HTTP {st})")
         return raw
 
+    def list(self, rel_dir):
+        """Nombres de los hijos de una carpeta (paginado). Carpeta inexistente: lista vacía."""
+        parent = self._folder(rel_dir, create=False)
+        if parent is None:
+            return []
+        names, token = [], None
+        while True:
+            params = {"q": f"'{parent}' in parents and trashed = false", "fields": "nextPageToken,files(name)",
+                      "spaces": "drive", "pageSize": "1000"}
+            if token:
+                params["pageToken"] = token
+            st, _, raw = self._json("GET", f"{self.API}/files?" + urllib.parse.urlencode(params))
+            if st != 200:
+                raise RuntimeError(f"Drive: listado fallido (HTTP {st})")
+            body = json.loads(raw)
+            names += [f["name"] for f in body.get("files", [])]
+            token = body.get("nextPageToken")
+            if not token:
+                return sorted(names)
+
     def create_root(self, name="MeteoPortinatx-archivo"):
         """Crea la carpeta raíz en «Mi unidad» (con drive.file, la aplicación solo ve lo que crea)."""
         st, _, raw = self._json("POST", f"{self.API}/files?fields=id", {"name": name, "mimeType": FOLDER, "parents": ["root"]})
@@ -307,6 +337,149 @@ def restore_snapshot(store, snapshot, dest):
     return {"restaurada": str(dest), "ficheros": len(man["ficheros"])}
 
 
+class DryRunStore:
+    """Simulación sin red ni credenciales: registra qué se subiría. Nunca escribe nada."""
+
+    name = "simulacion"
+
+    def __init__(self):
+        self.planned = []
+
+    def stat(self, rel):
+        return None
+
+    def put(self, rel, data: bytes):
+        self.planned.append({"ruta": rel, "bytes": len(data), "sha256": sha256(data)})
+        return "simulado"
+
+    def get(self, rel):
+        raise FileNotFoundError(f"{rel}: la simulación no guarda datos")
+
+    def list(self, rel_dir):
+        return []
+
+    def quota(self):
+        return None
+
+
+def latest_snapshot(store):
+    """Instantánea completa más reciente (la que ya tiene manifiesto) o None. Recorre AAAA/MM/DD/HHMMZ."""
+    def desc(rel):
+        return sorted(store.list(rel), reverse=True)
+    for y in desc("snapshots"):
+        for m in desc(f"snapshots/{y}"):
+            for d in desc(f"snapshots/{y}/{m}"):
+                for hm in desc(f"snapshots/{y}/{m}/{d}"):
+                    snap = f"{y}/{m}/{d}/{hm}"
+                    if store.stat(f"snapshots/{snap}/{MANIFEST}"):
+                        return snap
+    return None
+
+
+def pull_manifest(store, snapshot, root):
+    """Trae solo el manifiesto de una instantánea, para encadenar la siguiente captura en un disco vacío."""
+    out = Path(root) / snapshot / MANIFEST
+    if out.exists():
+        raise SystemExit(f"no se sobrescribe {out}")
+    data = store.get(f"snapshots/{snapshot}/{MANIFEST}")
+    json.loads(data)                                  # debe ser JSON válido
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(data)
+    return {"manifiesto": str(out), "sha256": sha256(data)}
+
+
+def selftest(store, now=None):
+    """Prueba real de subida y restauración con un objeto pequeño y único en `pruebas/`. No toca `snapshots/`."""
+    now = now or datetime.now(timezone.utc)
+    stamp = now.strftime("%Y%m%dT%H%M%SZ")
+    data = json.dumps({"prueba": "meteoportinatx", "utc": stamp, "relleno": os.urandom(16).hex()}).encode()
+    rel = f"pruebas/{stamp}.json"
+    up = store.put(rel, data)
+    back = store.get(rel)
+    ok = up in ("subido", "omitido") and sha256(back) == sha256(data)
+    return {"ruta": rel, "subida": up, "restaurado_identico": ok, "bytes": len(data)}
+
+
+def check_quota(q, min_free):
+    """None si no se sabe (UNKNOWN, no se da por buena); True/False si se conoce."""
+    if not q or q.get("libre_bytes") is None:
+        return None
+    return q["libre_bytes"] >= min_free
+
+
+# --- inicialización OAuth simplificada (solo en la máquina del titular) ----------------------------------
+AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+TOKEN_URL = "https://oauth2.googleapis.com/token"
+
+
+def pkce_pair():
+    verifier = base64.urlsafe_b64encode(os.urandom(48)).rstrip(b"=").decode()
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    return verifier, challenge
+
+
+def oauth_url(client_id, redirect_uri, challenge, state):
+    return AUTH_URL + "?" + urllib.parse.urlencode({
+        "client_id": client_id, "redirect_uri": redirect_uri, "response_type": "code", "scope": SCOPE,
+        "access_type": "offline", "prompt": "consent", "code_challenge": challenge,
+        "code_challenge_method": "S256", "state": state})
+
+
+def exchange_code(http, client_id, client_secret, code, verifier, redirect_uri):
+    body = urllib.parse.urlencode({"grant_type": "authorization_code", "code": code, "client_id": client_id,
+                                   "client_secret": client_secret, "code_verifier": verifier,
+                                   "redirect_uri": redirect_uri}).encode()
+    st, _, raw = http("POST", TOKEN_URL, {"Content-Type": "application/x-www-form-urlencoded"}, body)
+    if st != 200:
+        raise PermissionError(f"intercambio OAuth rechazado (HTTP {st})")
+    tok = json.loads(raw)
+    if SCOPE not in tok.get("scope", "").split():
+        raise PermissionError("el token no tiene el alcance drive.file")
+    if not tok.get("refresh_token"):
+        raise PermissionError("Google no devolvió refresh_token; revoca el acceso previo y repite")
+    return tok["refresh_token"]
+
+
+def gdrive_auth(env=None, http=None, opener=None, timeout=300):
+    """Flujo de escritorio con redirección local (127.0.0.1) y PKCE. Devuelve el refresh token."""
+    import http.server as hs
+    import secrets
+    import webbrowser
+    env = env if env is not None else os.environ
+    cid, csec = env.get("GDRIVE_CLIENT_ID"), env.get("GDRIVE_CLIENT_SECRET")
+    if not cid or not csec:
+        raise PermissionError("define GDRIVE_CLIENT_ID y GDRIVE_CLIENT_SECRET en el entorno")
+    verifier, challenge = pkce_pair()
+    state = secrets.token_urlsafe(24)
+    got = {}
+
+    class H(hs.BaseHTTPRequestHandler):
+        def do_GET(self):
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            got.update({k: v[0] for k, v in q.items()})
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.end_headers()
+            self.wfile.write("Autorización recibida. Puedes cerrar esta pestaña.".encode())
+
+        def log_message(self, *a):
+            pass
+
+    srv = hs.HTTPServer(("127.0.0.1", 0), H)
+    srv.timeout = timeout
+    redirect = f"http://127.0.0.1:{srv.server_port}/"
+    url = oauth_url(cid, redirect, challenge, state)
+    print("Abre esta dirección si el navegador no se abre solo:\n" + url, file=sys.stderr)
+    (opener or webbrowser.open)(url)
+    srv.handle_request()
+    srv.server_close()
+    if got.get("state") != state:
+        raise PermissionError("estado OAuth distinto; se aborta")
+    if "code" not in got:
+        raise PermissionError("autorización denegada o caducada: " + got.get("error", "sin código"))
+    return exchange_code(http or _http, cid, csec, got["code"], verifier, redirect)
+
+
 def retention_plan(snapshots, today, policy=None):
     """Qué ficheros podrían retirarse por antigüedad (solo plan). snapshots: [(AAAA/MM/DD/HHMMZ, [ficheros])]."""
     policy = RETENTION_DAYS if policy is None else policy
@@ -328,34 +501,59 @@ def make_store(backend, dest=None):
         return LocalStore(dest)
     if backend == "gdrive":
         return GDriveStore()
-    raise SystemExit("backend desconocido (local, gdrive); el repositorio privado sigue en archive.yml")
+    if backend == "simulacion":
+        return DryRunStore()
+    raise SystemExit("backend desconocido (local, gdrive, simulacion); el repositorio privado sigue en archive.yml")
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("gdrive-init", help="crea la carpeta raíz en Drive e imprime su id (GDRIVE_FOLDER_ID)")
-    for name in ("push", "quota", "restore"):
+    sub.add_parser("gdrive-auth", help="obtiene el refresh token en tu máquina (navegador + 127.0.0.1, PKCE)")
+    for name in ("push", "quota", "restore", "latest", "pull-manifest", "selftest"):
         p = sub.add_parser(name)
-        p.add_argument("--backend", required=True, choices=("local", "gdrive"))
+        p.add_argument("--backend", required=True, choices=("local", "gdrive", "simulacion"))
         p.add_argument("--dest")
         if name == "push":
             p.add_argument("--root", required=True)
             p.add_argument("--snapshot", required=True)
             p.add_argument("--margen-bytes", type=int, default=1_000_000_000)
-        if name == "restore":
+        if name in ("restore", "pull-manifest"):
             p.add_argument("--snapshot", required=True)
             p.add_argument("--salida", required=True)
+        if name == "quota":
+            p.add_argument("--minimo-bytes", type=int, default=None,
+                           help="sale con código 2 si el espacio libre es menor (y 3 si no se puede saber)")
     a = ap.parse_args(argv)
     if a.cmd == "gdrive-init":
         env = {**os.environ, "GDRIVE_FOLDER_ID": os.environ.get("GDRIVE_FOLDER_ID") or "root"}
         print(GDriveStore(env=env).create_root())
         return 0
+    if a.cmd == "gdrive-auth":
+        token = gdrive_auth()
+        print("Refresh token obtenido. Guárdalo SOLO como secreto (no lo pegues en chats, issues ni commits):",
+              file=sys.stderr)
+        print("  gh secret set GDRIVE_REFRESH_TOKEN   # y pega el valor cuando lo pida", file=sys.stderr)
+        print(token)
+        return 0
     store = make_store(a.backend, a.dest)
     if a.cmd == "quota":
-        print(json.dumps(store.quota(), ensure_ascii=False))
+        q = store.quota()
+        print(json.dumps(q, ensure_ascii=False))
+        if a.minimo_bytes is not None:
+            ok = check_quota(q, a.minimo_bytes)
+            return 3 if ok is None else (0 if ok else 2)
     elif a.cmd == "push":
         print(json.dumps(push_snapshot(store, a.root, a.snapshot, a.margen_bytes), ensure_ascii=False))
+    elif a.cmd == "latest":
+        print(latest_snapshot(store) or "")
+    elif a.cmd == "pull-manifest":
+        print(json.dumps(pull_manifest(store, a.snapshot, a.salida), ensure_ascii=False))
+    elif a.cmd == "selftest":
+        r = selftest(store)
+        print(json.dumps(r, ensure_ascii=False))
+        return 0 if r["restaurado_identico"] else 1
     else:
         print(json.dumps(restore_snapshot(store, a.snapshot, a.salida), ensure_ascii=False))
     return 0

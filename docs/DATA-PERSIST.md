@@ -171,3 +171,48 @@ python scripts/archive_verify.py restore --root archivo/snapshots --snapshot 202
    Drive, con las cuatro variables como secretos de GitHub.
 
 Google Drive es el archivo científico, **no** un CDN de teselas ni el servidor de la web.
+
+## 7. CLOUD-03: operación del archivo en Google Drive (30-11-2026)
+
+**Estado:** implementado en **modo simulación**. No hay ninguna transferencia real hasta que el titular supere la
+prueba real y active el archivo de forma explícita.
+
+**Workflows:**
+
+| Workflow | Cuándo | Qué hace |
+|---|---|---|
+| `archive-gdrive.yml`, modo `simulacion` | Manual (por defecto) | Captura, verifica y simula la subida. Sin credenciales ni red hacia Drive. No guarda nada |
+| `archive-gdrive.yml`, modo `prueba` | Manual | **Prueba real** de subida y restauración de un objeto pequeño en `pruebas/` y lectura de la cuota |
+| `archive-gdrive.yml`, modo `real` | Cada 6 h (`58 */6`) **solo** con `GDRIVE_ARCHIVE=activo` | Trae de Drive el manifiesto de la última instantánea completa (ancla de la cadena), captura, verifica la cadena y sube: datos primero, manifiesto el último. Margen de cuota de 1 GB |
+| `archive-gdrive-verify.yml` | Semanal (lunes, 04:37 UTC) **solo** con `GDRIVE_ARCHIVE=activo` | Restaura la última instantánea desde Drive, comprueba cada SHA-256, descomprime, lee cada JSON y exige 2 GB libres. Una cuota desconocida cuenta como fallo, no como espacio suficiente |
+
+**Alertas:** si falla una ejecución real o la verificación semanal, se abre una incidencia en GitHub o se comenta
+en la que ya esté abierta, con el enlace a la ejecución. La incidencia no contiene datos ni secretos.
+
+**Cadena en un disco vacío:** el runner no conserva el archivo. `latest` localiza la última instantánea **con
+manifiesto**, porque una sin manifiesto es una subida cortada y se ignora. Después, `pull-manifest` trae solo ese
+manifiesto. La nueva captura enlaza con su SHA-256 y `archive_verify.py verify --ultimas 1` comprueba el enlace
+antes de subir nada.
+
+**Inicialización simplificada** (en tu máquina; ningún paso pasa por el chat ni por el repositorio):
+1. En Google Cloud Console, crear un proyecto, activar la Drive API y crear un cliente OAuth de tipo
+   **«Aplicación de escritorio»**. Publicar la pantalla de consentimiento en **producción**, porque en modo prueba
+   el token caduca a los 7 días.
+2. `export GDRIVE_CLIENT_ID=… GDRIVE_CLIENT_SECRET=…` y después `python scripts/archive_store.py gdrive-auth`.
+   Se abre el navegador, autorizas el alcance `drive.file` y el script recibe el código en `127.0.0.1` con PKCE.
+   Imprime el token de actualización **solo en tu terminal**. Rechaza el token si no trae ese alcance o si no hay
+   token de actualización.
+3. `export GDRIVE_REFRESH_TOKEN=…` y `python scripts/archive_store.py gdrive-init`, que imprime el
+   `GDRIVE_FOLDER_ID`.
+4. Guardar los cuatro valores como secretos del repositorio:
+   `gh secret set GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET`, `GDRIVE_REFRESH_TOKEN` y `GDRIVE_FOLDER_ID`.
+5. Lanzar `archive-gdrive.yml` en modo **`prueba`**. Debe terminar con `"restaurado_identico": true` y una cuota
+   legible.
+6. Solo entonces: `gh variable set GDRIVE_ARCHIVE --body activo`. A partir de ese momento corren el archivo
+   cada 6 h y la restauración semanal.
+
+**Desactivar:** `gh variable delete GDRIVE_ARCHIVE`. Revocar el acceso desde la cuenta de Google desactiva también
+el token.
+
+**Lo que no hace:** no borra nada en Drive, porque la retención sigue siendo solo un plan. Tampoco sustituye al
+repositorio privado de `archive.yml`, que sigue inerte, ni publica nada en la web.
