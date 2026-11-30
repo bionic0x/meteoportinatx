@@ -138,6 +138,8 @@ def build_record(raw: bytes, model, track, kind, family, pts, captured, cycle_me
         "version": VERSION, "pista": track, "modelo": model, "tipo": kind, "familia": family,
         "tiempos": {"captura_utc": captured.isoformat(timespec="seconds"),
                     "inicializacion_utc": cycle_meta.get("ciclo_utc"), "inicializacion_estado": cycle_meta.get("ciclo_estado"),
+                    "publicacion_utc": cycle_meta.get("publicacion_utc"),
+                    "inicializacion_inferida_utc": cycle_meta.get("ciclo_inferido_utc"),
                     "descarga_utc": cycle_meta.get("descargado_utc"), "primera_valida_utc": first, "ultima_valida_utc": last},
         "puntos": ret_points, "miembros": members,
         "variables_presentes": sorted(present), "variables_ausentes": sorted(set(VARIABLES) - present),
