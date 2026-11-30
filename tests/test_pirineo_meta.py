@@ -196,4 +196,48 @@ class MetaTests(unittest.TestCase):
         self.assertEqual(r2['status'],'UNKNOWN')
         self.assertIsNone(r2['stations']['masella']['base'].get('2026-11-10'))
 
+    def test_aifs_shadow_never_changes_operational_result(self):
+        def get(url):
+            return fixture(model=parse_qs(urlsplit(url).query)['models'][0])
+        now=datetime(2026,11,10,tzinfo=UTC)
+        base=pm.run(fetch_json=get,now=now,include_deterministic=False)
+        sh={}
+        with_shadow=pm.run(fetch_json=get,now=now,include_deterministic=False,shadow=sh)
+        self.assertEqual(json.dumps(base,sort_keys=True),json.dumps(with_shadow,sort_keys=True))
+        self.assertNotIn('ecmwf_aifs025_ensemble',with_shadow['sources'])
+        self.assertEqual(sh['modelos']['ecmwf_aifs025_ensemble']['state'],'OK')
+        # AIFS dentro de ECMWF y AIGEFS dentro de NCEP; CMC y UKMO son familias nuevas e independientes
+        self.assertEqual(sorted(sh['pesos_familia']),sorted(list(base['model_families'])+['cmc','ukmo']))
+        self.assertEqual(sh['familias']['ecmwf_aifs025_ensemble'],'ecmwf')
+        self.assertEqual(sh['familias']['ncep_aigefs025'],'ncep')
+        self.assertAlmostEqual(sum(sh['pesos_familia'].values()),1.0,places=6)
+        self.assertIn('ecmwf_aifs025_ensemble',sh['model_daily'])
+        md=sh['metadatos_modelos']['gem_global_ensemble']
+        self.assertEqual(md['ciclo_estado'],'UNVERIFIED')          # la prueba no sirve meta.json: no se inventa
+        self.assertGreaterEqual(md['miembros'],10)
+        self.assertIn('temperature_2m',md['variables'])
+
+    def test_model_metadata_cycle_states(self):
+        parsed={'p':{'time':['2026-11-30T00:00','2026-11-30T01:00'],
+                     'members':{i:{'temperature_2m':[1,None],'dew_point_2m':[None,None],'precipitation':[0,0],'snowfall':[0,0]} for i in range(10)}}}
+        ok=pm.model_metadata('gem_global_ensemble',parsed,lambda u:{'last_run_initialisation_time':1795996800},'x')
+        self.assertEqual((ok['ciclo_estado'],ok['horizonte_ultimo_utc']),('OK','2026-11-30T00:00'))
+        self.assertNotIn('dew_point_2m',ok['variables'])
+        stale=pm.model_metadata('dwd_icon_eu_eps',parsed,lambda u:{'last_run_initialisation_time':1791244800},'x')
+        self.assertEqual(stale['ciclo_estado'],'INCOHERENTE')
+        none=pm.model_metadata('ncep_gefs_seamless',parsed,lambda u:1/0,'x')
+        self.assertEqual(none['ciclo_estado'],'UNVERIFIED')
+
+    def test_shadow_failure_is_isolated(self):
+        def get(url):
+            m=parse_qs(urlsplit(url).query)['models'][0]
+            if m=='ecmwf_aifs025_ensemble':
+                raise TimeoutError('injected')
+            return fixture(model=m)
+        sh={}
+        r=pm.run(fetch_json=get,now=datetime(2026,11,10,tzinfo=UTC),include_deterministic=False,shadow=sh)
+        self.assertEqual(r['status'],'OK')
+        self.assertEqual(sh['modelos']['ecmwf_aifs025_ensemble']['state'],'UNKNOWN')
+        self.assertNotIn('ecmwf_aifs025_ensemble',sh['model_daily'])
+
 if __name__=='__main__': unittest.main()

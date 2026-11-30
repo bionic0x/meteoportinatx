@@ -1,0 +1,45 @@
+num;estacion;altitud_m;zona_segun_fuente;slug_fuente;tabla;dominio_meteoportinatx;en_conector;coordenadas;estado_coordenadas
+1;Villanova;970;Benasque, Ribagorza;villanova;pirenaica;fuera (Pirineo central);no;;UNKNOWN
+2;Sos;1151;Benasque, Ribagorza;sos;pirenaica;fuera (Pirineo central);no;;UNKNOWN
+3;Sesué;976;Benasque, Ribagorza;sesue;pirenaica;fuera (Pirineo central);no;;UNKNOWN
+4;Sallent de Gállego;1285;Tena, Alto Gállego;sallent;pirenaica;fuera (Pirineo occidental);no;;UNKNOWN
+5;Salardú;1275;Naut Aran, Val d'Aran;salardu;pirenaica;fuera (Pirineo central);no;;UNKNOWN
+6;Sabiñánigo;813;Serrablo, Alto Gállego;sabi;pirenaica;fuera (Pirineo occidental);no;;UNKNOWN
+7;Puerto de Portalet;1795;Tena-Ossau;portalet;pirenaica;fuera (Pirineo occidental);no;;UNKNOWN
+8;Espierba Casart;1250;Pineta, Sobrarbe;pineta;pirenaica;fuera (Pirineo central);no;;UNKNOWN
+9;Selva de Oza;1130;Echo, Jacetania;oza;pirenaica;fuera (Pirineo occidental);no;;UNKNOWN
+10;Llanos del Hospital;1758;Benasque, Ribagorza;llanos;pirenaica;fuera (Pirineo central);no;;UNKNOWN
+11;Linza;1340;Ansó, Jacetania;linza;pirenaica;fuera (Pirineo occidental);no;;UNKNOWN
+12;Laspaúles;1430;Alto Isábena, Ribagorza;laspaules;pirenaica;fuera (Pirineo central);no;;UNKNOWN
+13;Larués;735;Canal de Berdún, Jacetania;larues;pirenaica;fuera (Prepirineo occidental);no;;UNKNOWN
+14;Jasa;951;Osia, Jacetania;jasa;pirenaica;fuera (Pirineo occidental);no;;UNKNOWN
+15;Incles;1842;Canillo, Andorra;incleslovellanegra;pirenaica;dentro (Andorra);sí;42.590,1.665;aproximadas (conector)
+16;Port d'Envalira;2380;Andorra;envalira;pirenaica;dentro (Andorra, eje Envalira–Pas de la Casa);sí;42.540,1.719;aproximadas (conector)
+17;El Tarter;1720;Canillo, Andorra;eltarternordic;pirenaica;dentro (Andorra);sí (slug «tarter», distinto del directorio);42.579,1.650;aproximadas (conector)
+18;La Contienda (Larra);1678;Roncal, Navarra;contienda;pirenaica;fuera (Pirineo occidental);no;;UNKNOWN
+19;Cerler;1530;Benasque, Ribagorza;cerler;pirenaica;fuera (Pirineo central);no;;UNKNOWN
+20;Castejón de Sos;905;Benasque, Ribagorza;castejon;pirenaica;fuera (Pirineo central);no;;UNKNOWN
+21;Canfranc Estación;1190;Aragón, Jacetania;canfranc%20estacion;pirenaica;fuera (Pirineo occidental);no;;UNKNOWN
+22;Candanchú;1555;Aragón, Jacetania;candanchu;pirenaica;fuera (Pirineo occidental);no;;UNKNOWN
+23;Broto;905;Broto/Ara, Sobrarbe;broto;pirenaica;fuera (Pirineo central);no;;UNKNOWN
+24;Borrastre;796;Broto/Ara, Sobrarbe;borrastre;pirenaica;fuera (Pirineo central);no;;UNKNOWN
+25;Bordes d'Envalira;1935;Valira d'Orient, Andorra;bordesdenvalira;pirenaica;dentro (Andorra);sí;42.566,1.689;aproximadas (conector)
+26;Benasque;1130;Benasque, Ribagorza;benasque;pirenaica;fuera (Pirineo central);no;;UNKNOWN
+27;Baqueira;1625;Naut Aran, Val d'Aran;baqueira;pirenaica;fuera (Pirineo central);no;;UNKNOWN
+28;Aurizberri Espinal;872;Erro, Navarra;aurizberri-espinal;pirenaica;fuera (Pirineo occidental);no;;UNKNOWN
+29;Anciles (Benasque);1102;Benasque, Ribagorza;anciles;pirenaica;fuera (Pirineo central);no;;UNKNOWN
+30;Zaragoza;208;Zaragoza;zaragoza;no pirenaica;fuera (fuera del Pirineo);no;;UNKNOWN
+31;Rincón Pasiego;1020;Valle de Trueba, Montes pasiegos burgaleses;rinconpasiego;no pirenaica;fuera (fuera del Pirineo);no;;UNKNOWN
+32;Ontinar de Salz;317;Ebro, Bajo Gállego;ontinardesalz;no pirenaica;fuera (fuera del Pirineo);no;;UNKNOWN
+33;Ojáiz-Peñacastillo;36;Santander, Cantabria;ojaiz;no pirenaica;fuera (fuera del Pirineo);no;;UNKNOWN
+34;Mendavia;320;Valle alto del Ebro;mendavia;no pirenaica;fuera (fuera del Pirineo);no;;UNKNOWN
+35;Mazaleón;380;Matarraña, Teruel;mazaleon;no pirenaica;fuera (fuera del Pirineo);no;;UNKNOWN
+36;Madrid;728;Vallecas, Madrid;madrid;no pirenaica;fuera (fuera del Pirineo);no;;UNKNOWN
+37;Logroño;395;Valle medio del Ebro;logrono;no pirenaica;fuera (fuera del Pirineo);no;;UNKNOWN
+38;Lomas del Gállego (Vue);290;Ebro, Bajo Gállego;laslomasvue;no pirenaica;fuera (fuera del Pirineo);no;;UNKNOWN
+39;Lomas del Gállego (Pro 2);290;Ebro, Bajo Gállego;laslomas;no pirenaica;fuera (fuera del Pirineo);no;;UNKNOWN
+40;Dorrao Torrano;615;Valle de Leziza, Navarra;dorrao;no pirenaica;fuera (fuera del Pirineo);no;;UNKNOWN
+41;Calatayud;530;Comunidad de Calatayud;calatayud;no pirenaica;fuera (fuera del Pirineo);no;;UNKNOWN
+42;Arroa Goia;136;Urola Costa, Gipuzkoa;arroa;no pirenaica;fuera (fuera del Pirineo);no;;UNKNOWN
+43;Sierra de Andía;1100;Valle de Leziza, Navarra;andia;no pirenaica;fuera (fuera del Pirineo);no;;UNKNOWN
+44;Pla de Beret;1845;Naut Aran;pladeberet;solo en enlaces;fuera (Pirineo central);no;;UNKNOWN
