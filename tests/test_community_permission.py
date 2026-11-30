@@ -1,6 +1,7 @@
 """#9 — sin permiso verificado no hay acceso automático a ClimayNievePirineos; lo manual sigue UNVERIFIED."""
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -11,8 +12,16 @@ import pirineo as pi  # noqa: E402
 
 
 class CnpGate(unittest.TestCase):
+    """El repositorio ya tiene permisos/cnp.json (30-11-2026). Estas pruebas comprueban la PUERTA con un directorio
+    de permisos vacío, que es lo que ocurriría tras una revocación (borrar el fichero)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
     def test_no_request_without_verified_permission(self):
         env = {k: v for k, v in os.environ.items() if k != pi.CNP_PERMISSION_ENV}
+        env["METEO_PERMISSIONS_DIR"] = self.tmp.name
         with mock.patch.dict(os.environ, env, clear=True), \
              mock.patch.object(pi.pd, "http_get", side_effect=AssertionError("network call")) as http:
             with self.assertRaises(pi.CommunityPermissionError):
@@ -20,13 +29,14 @@ class CnpGate(unittest.TestCase):
             http.assert_not_called()
 
     def test_any_value_other_than_1_is_not_permission(self):
-        with mock.patch.dict(os.environ, {pi.CNP_PERMISSION_ENV: "true"}), \
+        with mock.patch.dict(os.environ, {pi.CNP_PERMISSION_ENV: "true", "METEO_PERMISSIONS_DIR": self.tmp.name}), \
              mock.patch.object(pi.pd, "http_get", side_effect=AssertionError("network call")):
             with self.assertRaises(pi.CommunityPermissionError):
                 pi.src_cnp()
 
     def test_explicit_permission_enables_the_adapter(self):
-        with mock.patch.dict(os.environ, {pi.CNP_PERMISSION_ENV: "1", "METEO_PUBLIC_BUILD": "0"}), \
+        with mock.patch.dict(os.environ, {pi.CNP_PERMISSION_ENV: "1", "METEO_PUBLIC_BUILD": "0",
+                                          "METEO_PERMISSIONS_DIR": self.tmp.name}), \
              mock.patch.object(pi.pd, "http_get", side_effect=OSError("offline")) as http:
             self.assertEqual(pi.src_cnp(), [])
             self.assertEqual(http.call_count, len(pi.CNP_STATIONS))

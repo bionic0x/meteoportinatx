@@ -1,6 +1,6 @@
 # DATA-PERSIST · Archivo persistente de los datos publicados y del estado nival
 
-**Fecha:** 29-11-2026. **Estado:** diseño más implementación **inerte**. Nada se archiva hasta que el titular
+**Fecha:** 29-11-2026, ampliado el 30-11-2026 (verificación y restauración). **Estado:** diseño más implementación **inerte**. Nada se archiva hasta que el titular
 configure el destino (§4). No activa proveedores de pago ni guarda credenciales en el repositorio.
 
 ## 1. Por qué
@@ -67,6 +67,16 @@ ciclo con el extracto nival.
 4. Lanzar **«Archive published data…» a mano una vez** (workflow_dispatch) y revisar en el repositorio privado la
    carpeta `snapshots/AAAA/MM/DD/HHMMZ/` y su `manifest.json`.
 
+5. **Comprobar la integridad y la restauración** (lista de aceptación de la activación):
+   - lanzar a mano **«Verify the private archive…»** (`archive-verify.yml`). Debe terminar en verde con
+     `integro: true`, la cadena de manifiestos enlazada y la restauración de la última instantánea con todos sus
+     JSON legibles;
+   - comprobar que los ficheros `AUSENTE`, si los hay, coinciden con las caídas reales de la publicación;
+   - repetir el paso 4 a las 6 h y confirmar que la segunda instantánea enlaza con la primera.
+
+   La activación solo se da por buena con esas tres comprobaciones en verde. Hasta entonces, SEPI-OPS y el ledger
+   del Pirineo no deben contar con el archivo.
+
 Mientras no exista `ARCHIVE_REPO`, el job se salta: no falla ni consume minutos más allá de la evaluación de la
 condición. Si existe `ARCHIVE_REPO` pero falta el token, **falla de forma cerrada**, con error visible y sin
 archivar.
@@ -80,6 +90,26 @@ archivar.
   - una parte que falla se registra como `AUSENTE`, nunca como cero ni con la copia anterior.
 - **Encadenamiento:** cada manifiesto incluye el SHA-256 del anterior. Detecta corrupciones y huecos, **no
   manipulación**: quien controla el repositorio puede recalcular la cadena.
+- `scripts/archive_verify.py` (pruebas en `tests/test_archive_verify.py`):
+  - `verify` comprueba el SHA-256 y el tamaño de cada fichero, que no haya ficheros sin declarar ni «ausentes»
+    que reaparezcan, la cadena de manifiestos y los **huecos** de más de 6 h + 45 min (tolerancia propuesta, no
+    calibrada). Un hueco o una ausencia declarada se informan aparte: **no son errores de integridad**, porque
+    nunca se rellenan;
+  - `restore` restaura una instantánea solo si supera la verificación y enlaza con la anterior. Descomprime sin
+    sobrescribir nada y copia el manifiesto.
+- `.github/workflows/archive.yml` verifica la instantánea nueva y su enlace con las anteriores **antes de
+  empujar**: si algo no cuadra, no se empuja.
+- `.github/workflows/archive-verify.yml` (semanal y manual, solo lectura) hace la verificación completa y un
+  simulacro de restauración de la última instantánea.
+
+**Restauración manual:**
+
+```bash
+git clone <repositorio privado> archivo     # con tus credenciales, nunca en este repositorio
+python scripts/archive_verify.py verify  --root archivo/snapshots
+python scripts/archive_verify.py restore --root archivo/snapshots --snapshot 2026/12/01/0653Z --dest /ruta/vacía
+```
+
 - `.github/workflows/archive.yml`:
   - se ejecuta a los :53 de cada 6 h, unos 30 min después de la publicación;
   - el token solo viaja en una cabecera efímera enmascarada y no se escribe en disco;
@@ -93,3 +123,51 @@ archivar.
 - La captura depende de que Pages esté al día. Si el ciclo está caducado, se archiva igualmente y la edad queda
   registrada en `emision`. Un dato viejo sigue siendo visible como tal.
 - Sin verificación independiente; está prevista a partir del 2-12.
+
+## 6. DATA-PERSIST v2: almacenamiento desacoplado y Google Drive (30-11-2026)
+
+**Estado:** implementado y **sin activar**. No hay ninguna transferencia en marcha ni ningún workflow nuevo.
+
+**Arquitectura:**
+- La captura (`archive_snapshot.py`) y la verificación (`archive_verify.py`) no cambian.
+- `scripts/archive_store.py` **transporta** instantáneas ya verificadas a un backend con un contrato común:
+  `stat`, `put` (nunca sobrescribe), `get` y `quota`.
+- SEPI, GEO y NWP leen instantáneas restauradas en local, así que **no dependen del proveedor**.
+
+| Backend | Función | Estado |
+|---|---|---|
+| Local (`--backend local --dest …`) | Desarrollo y análisis | Listo |
+| **Google Drive** (`--backend gdrive`) | Archivo principal propuesto | Listo, **inactivo** sin credenciales |
+| Repositorio privado | Manifiestos y registros ligeros (`archive.yml` actual) | Sin cambios; sigue inerte |
+| iCloud Drive o S3 compatible | Copia secundaria o alternativa futura | Sin implementar (el contrato permite añadirlos) |
+
+**Garantías de Google Drive** (pruebas en `tests/test_archive_store.py` con un Drive simulado):
+- **OAuth con alcance mínimo `drive.file`:** la aplicación solo ve los ficheros que crea, no el resto de la unidad.
+- **Credenciales solo en el entorno:** `GDRIVE_CLIENT_ID`, `GDRIVE_CLIENT_SECRET`, `GDRIVE_REFRESH_TOKEN` y
+  `GDRIVE_FOLDER_ID`. Sin ellas, no hay ninguna petición. Ni el token ni las respuestas de error se imprimen.
+- **Compresión y SHA-256** heredados del manifiesto. Tras cada subida, Drive devuelve `sha256Checksum` y `size`;
+  si no coinciden, la subida falla.
+- **Nunca sobrescribe:** el mismo contenido se omite y un contenido distinto es un conflicto que detiene la
+  subida. El manifiesto va **el último**, así que una instantánea sin manifiesto está incompleta.
+- **Reanudación:** la subida va en trozos de 8 MiB y la sesión se guarda en `~/.cache/meteoportinatx/`. Tras un
+  corte, la siguiente ejecución continúa desde el último byte confirmado. Los errores 429 y 5xx se reintentan
+  con espera exponencial.
+- **Cuota:** se consulta antes de subir y se exige un margen (1 GB por defecto). Sin espacio, no se sube nada.
+- **Restauración:** `restore` descarga, comprueba cada SHA-256 y deja la instantánea en el formato que verifica
+  `archive_verify.py`. La prueba restaura desde el Drive simulado y verifica.
+- **Retención por tipo de dato:** `retention_plan` solo produce un **plan**; no hay ningún borrado implementado.
+  Por defecto se conserva todo, y radar y malla tienen una propuesta de 400 días que decide el titular.
+
+**Para activarlo** (solo el titular, cuando decida):
+1. En Google Cloud Console, crear un proyecto y un cliente OAuth («aplicación de escritorio»), con la pantalla
+   de consentimiento en **producción**. En modo prueba, los tokens de actualización caducan a los 7 días.
+2. Obtener un token de actualización con el alcance `https://www.googleapis.com/auth/drive.file` usando tu propio
+   cliente (por ejemplo, OAuth 2.0 Playground con «Use your own OAuth credentials»).
+3. En tu máquina, con las tres variables: `python scripts/archive_store.py gdrive-init`, que imprime el
+   `GDRIVE_FOLDER_ID`.
+4. Probar a mano: `push` de una instantánea, `quota` y `restore` a una carpeta vacía, y después
+   `archive_verify.py verify` sobre lo restaurado.
+5. Solo entonces se propondrá un workflow que haga `push` tras cada captura y una restauración semanal desde
+   Drive, con las cuatro variables como secretos de GitHub.
+
+Google Drive es el archivo científico, **no** un CDN de teselas ni el servidor de la web.

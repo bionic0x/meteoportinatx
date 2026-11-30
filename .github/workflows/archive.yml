@@ -45,6 +45,8 @@ jobs:
           extra=""
           if [ "$(date -u +%H)" -lt 6 ]; then extra="--nivo"; fi
           python scripts/archive_snapshot.py --out archive/snapshots $extra
+      - name: Verify the new snapshot and its link to the previous ones (no push if broken)
+        run: python scripts/archive_verify.py verify --root archive/snapshots --ultimas 4
       - name: Commit and push
         env:
           ARCHIVE_TOKEN: ${{ secrets.ARCHIVE_TOKEN }}

@@ -68,3 +68,30 @@ Datos en [`datos/sepi-ops/`](datos/sepi-ops/): `estaciones_nieve.csv` y `metadat
 - Ficheros diarios QUOT de Météo-France: este informe usa los horarios HOR; la auditoría de QUOT está en
   `SEPI-INVENTARIO-FUENTES.md`.
 - Red NIVOBS del ICGC y observaciones manuales de nivología.
+
+## 6. Archivo diario del estado nival (30-11-2026)
+
+**Estado: preparado e inerte.** Empieza solo cuando DATA-PERSIST esté activo y haya superado su lista de
+aceptación (`DATA-PERSIST.md` §4, paso 5). Nada de esto modifica F05 ni evalúa ningún modelo.
+
+- **Captura:** ya la hace DATA-PERSIST. El ciclo de las 00:53 UTC de `archive.yml` añade cada día el extracto
+  `nivo/simulacion_nivologica_69-74_llano.csv.gz`: macizos 69–74, llano, todas las altitudes y **todo el año hasta
+  la fecha**, que es lo que permite ver si cambian días pasados. Su SHA-256 queda en el manifiesto encadenado.
+- **Medida de revisiones:** `scripts/sepi/nivo_revisions.py`, con pruebas en `tests/test_nivo_revisions.py`:
+  - **`revisiones.csv`:** cada cambio entre copias de una misma clave (macizo, fecha simulada, altitud), con las
+    dos copias implicadas;
+  - **`serie_en_emision.csv`:** el valor de cada fecha en la **primera** copia que la contiene, con la hora de esa
+    copia. Es la serie «disponible en la fecha de emisión» que necesita un M0c-O prospectivo;
+  - **`resumen.json`:**
+    - copias leídas y copias descartadas (las que no cuadran con el SHA-256 del manifiesto);
+    - **días sin copia**, declarados y nunca rellenados;
+    - claves revisadas y cambio máximo por variable.
+- **Separación de resultados.** La serie del archivo es **prospectiva y observada en el archivo**. La serie
+  descargada hoy para años pasados sigue siendo **retrospectiva**: no se mezclan ni se presenta la segunda como
+  disponible en su fecha.
+- **Límites:**
+  - una sola captura al día; si falla el ciclo de las 00:53 UTC, ese día queda sin copia;
+  - un día sin copia no permite afirmar que no hubo revisión ese día;
+  - la cadena de hashes no prueba que nadie manipulara el archivo.
+- **Propuesta, fuera de este cambio:** reintentar la captura nival en el siguiente ciclo cuando el día aún no
+  tenga copia. Requiere tocar `archive.yml`, que hoy está en revisión en otro PR.
