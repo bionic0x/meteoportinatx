@@ -1,0 +1,52 @@
+name: Weekly restore drill and quota check of the Google Drive archive (CLOUD-03)
+
+# DATA-PERSIST CLOUD-03 (docs/DATA-PERSIST.md §7). Weekly, and only when the owner has set GDRIVE_ARCHIVE=activo:
+# restores the latest complete snapshot from Drive into a temporary directory, verifies every SHA-256 and the
+# manifest format, decompresses it and parses every JSON, and checks the free quota. Read-only on Drive.
+on:
+  schedule:
+    - cron: '37 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write          # only for the failure alert issue
+
+jobs:
+  verify:
+    if: ${{ vars.GDRIVE_ARCHIVE == 'activo' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+      GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+      GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore the latest snapshot from Drive (SHA-256 checked per file)
+        run: |
+          last=$(python scripts/archive_store.py latest --backend gdrive)
+          test -n "$last" || { echo "archivo de Drive vacío"; exit 1; }
+          echo "LAST=$last" >> "$GITHUB_ENV"
+          python scripts/archive_store.py restore --backend gdrive --snapshot "$last" --salida "$RUNNER_TEMP/drive"
+      - name: Verify and decompress (archive_verify), parse every JSON
+        run: |
+          python scripts/archive_verify.py verify --root "$RUNNER_TEMP/drive" --ultimas 1
+          python scripts/archive_verify.py restore --root "$RUNNER_TEMP/drive" --snapshot "$LAST" --dest "$RUNNER_TEMP/plano"
+          python -c "import json,sys,pathlib;[json.loads(p.read_text()) for p in pathlib.Path(sys.argv[1]).rglob('*.json')]" "$RUNNER_TEMP/plano"
+      - name: Quota (fails below 2 GB free or if unknown)
+        run: python scripts/archive_store.py quota --backend gdrive --minimo-bytes 2000000000
+      - name: Failure alert (issue; no data or secrets in it)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          t="Archivo Drive: falla la restauración semanal o la cuota"
+          n=$(gh issue list --state open --search "$t in:title" --json number --jq '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --body "Nuevo fallo: $RUN_URL"
+          else gh issue create --title "$t" --body "Ejecución fallida: $RUN_URL. Ver docs/DATA-PERSIST.md §7."; fi
