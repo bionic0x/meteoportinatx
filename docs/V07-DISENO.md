@@ -30,7 +30,27 @@ la compilación de Pages. No sustituye a la v0.6 ni cambia el motor.
 Capturas del prototipo, con datos reales del ciclo de las 14:34 del 30-11:
 `docs/datos/v07/lab-escritorio-20261130.png` y `docs/datos/v07/lab-movil-20261130.png`.
 
+## 2b. Atmospheric Spatial Intelligence (1-12-2026, laboratorio)
+
+| Vista | Estado | Datos |
+|---|---|---|
+| Relieve, superficie y viento (mesoescala ~4 km): Tw, T, nieve, racha e isocero, con sombreado y flechas | Hecho (canvas) | `lab/v07/datos/campos.json` (ASI-01) |
+| Frentes: θe a 850 hPa, zona frontal diagnóstica, viento a 850 hPa, celdas bajo el terreno y animación | Hecho | Ídem (rejilla sinóptica) |
+| Corte vertical con perfiles del modelo (1000–500 hPa) e isoterma de 0 °C | Hecho | Ídem (perfiles) |
+| Atmósfera 3D isométrica (relieve, Tw e isocero), con giro y exageración vertical | Hecho (sin WebGL) | Ídem |
+| Snowmaking Intelligence: estación × cota × noche, con desglose por familia | Hecho | `lab/v07/datos/ventanas.json` (`docs/SNOWMAKING-INTELLIGENCE.md`) |
+
+La animación se desactiva con «reducir movimiento». Un dato ausente se muestra con trama, nunca como 0.
+
 ## 3. Hallazgos del prototipo (para el equipo de diseño)
+
+Con los campos reales del 30-11 (ICON-EU, `docs/datos/v07/asi-campos-reales-20261130.png`):
+- **P1:** la zona frontal sale en celdas aisladas (3–9 por hora con la v0.2, frente a 19–33 en la v0.1). Hace
+  falta suavizar θe antes del gradiente (como en Hewson, 1998) y exigir continuidad. Sin eso, la «línea» de
+  frente no se lee.
+- **P1:** el campo de superficie a ~4 km sale ruidoso porque la cota de cada nodo es la del punto exacto, no la
+  media de la celda. El sombreado del relieve exagera el ruido. Conviene la base de GEO-06 para el relieve.
+- **P2:** la vista 3D con exageración 2× es legible; por encima de 4× el relieve parece puntiagudo.
 
 - **P1:** en móvil, el texto de los SVG es demasiado pequeño (ejes de 9–10 px escalados). Hace falta tipografía
   en unidades de pantalla o etiquetas HTML superpuestas.

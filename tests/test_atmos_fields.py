@@ -64,10 +64,23 @@ class Run(unittest.TestCase):
         self.assertIsNone(m["campos"]["snowfall"][0][0][0])      # ausente sigue ausente
         s = data["sinoptica"]
         self.assertIn("zona_frontal", s["campos"])
+        self.assertEqual(sum(map(sum, s["bajo_terreno_850"])), len(s["lats"]) * len(s["lons"]))   # 1800 m: todo bajo 850 hPa
+        self.assertEqual(sum(map(sum, s["campos"]["zona_frontal"][0])), 0)
+
         p = data["perfiles"]
         self.assertEqual(len(p["puntos"]), 13)
         self.assertEqual(len(p["t_c"][0][0]), len(af.LEVELS))
         self.assertTrue(all(len(c["latitude"][0].split(",")) <= 100 for c in calls))
+
+
+    def test_850_below_terrain_is_not_a_front(self):
+        lats, lons = af.axis(40, 42, 0.5), af.axis(0, 2, 0.5)
+        grid = {"lats": lats, "lons": lons, "cota_modelo_m": [[2000 if i == 2 else 100 for i in range(len(lons))] for _ in lats],
+                "campos": {"temperature_850hPa": [[[10 if i > 2 else -10 for i in range(len(lons))] for _ in lats]],
+                           "relative_humidity_850hPa": [[[80] * len(lons) for _ in lats]]}}
+        out = af.derive_syn(grid)
+        self.assertTrue(all(row[2] is None for row in out["campos"]["theta_e_850"][0]))
+        self.assertTrue(all(row[2] == 0 for row in out["campos"]["zona_frontal"][0]))
 
 
 if __name__ == "__main__":

@@ -22,6 +22,11 @@ svg{width:100%;height:auto;display:block}table{border-collapse:collapse;width:10
 th,td{border-bottom:1px solid var(--line);padding:.3rem .4rem;text-align:right}th:first-child,td:first-child{text-align:left}
 .legend{display:flex;gap:.4rem;flex-wrap:wrap;font-size:.8rem;color:var(--mut)}.sw{display:inline-block;width:.9rem;height:.9rem;border-radius:2px;vertical-align:middle}
 .pend{border:1px dashed var(--line);border-radius:8px;padding:.8rem;color:var(--mut)}
+canvas{width:100%;height:auto;display:block;border-radius:6px}
+.ctrl{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;margin:.3rem 0 .6rem}
+.wide{grid-column:1/-1}
+table.snow{font-size:.8rem}table.snow td{text-align:center;min-width:2.2rem}table.snow td.nd{color:var(--mut)}
+.asi-bar{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;padding:.6rem 1rem;border-bottom:1px solid var(--line)}
 footer{padding:0 1rem 1.2rem;color:var(--mut);font-size:.8rem}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -48,8 +53,30 @@ footer{padding:0 1rem 1.2rem;color:var(--mut);font-size:.8rem}
   <section aria-labelledby="h-ens"><h2 id="h-ens" data-i18n="ens">15 días · fracción de miembros con nieve ≥ 5 cm, por familia</h2>
     <label><span data-i18n="st">Estación</span> <select id="st"></select></label><svg id="ens" role="img" aria-label=""></svg>
     <p class="mut" data-i18n="ens_note">Fracción cruda de miembros, sin calibrar: no es una probabilidad.</p></section>
-  <section aria-labelledby="h-3d"><h2 id="h-3d" data-i18n="a3d">Atmósfera 3D</h2><div class="pend" data-i18n="a3d_p">Pendiente. Necesita campos en rejilla por niveles; la API publicada no los ofrece hoy (rejilla vacía). Se activará bajo demanda, como el relieve 3D del laboratorio GEO-06.</div></section>
-  <section aria-labelledby="h-fr"><h2 id="h-fr" data-i18n="fronts">Animación de frentes</h2><div class="pend" data-i18n="fronts_p">Pendiente. Necesita campos sinópticos (presión, θe a 850 hPa) por hora; sin ellos no se dibuja ningún frente. Respetará «reducir movimiento».</div></section>
+  <section class="wide" aria-labelledby="h-asi"><h2 id="h-asi" data-i18n="asi">Atmospheric Spatial Intelligence · campos del modelo</h2>
+    <div class="ctrl"><button id="asi-play" type="button" data-i18n="play">Animar</button>
+      <label><span data-i18n="hour">Hora</span> <input id="asi-step" type="range" min="0" max="0" value="0"></label>
+      <strong id="asi-time" aria-live="polite"></strong><span class="mut" id="asi-meta"></span></div></section>
+  <section class="asi-need" aria-labelledby="h-surf"><h2 id="h-surf" data-i18n="surf">Relieve, superficie y viento (mesoescala)</h2>
+    <label><span data-i18n="var">Variable</span> <select id="asi-var"></select></label>
+    <canvas id="asi-surf" role="img" aria-label=""></canvas><div class="legend" id="asi-surf-leg"></div>
+    <p class="mut" data-i18n="surf_note">Rejilla de ~4 km con sombreado del relieve del modelo; flechas: viento a 10 m (hacia donde sopla). Trama: sin dato.</p></section>
+  <section class="asi-need" aria-labelledby="h-fr"><h2 id="h-fr" data-i18n="fronts">Frentes (diagnóstico θe 850 hPa)</h2>
+    <canvas id="asi-front" role="img" aria-label=""></canvas><div class="legend" id="asi-front-leg"></div>
+    <p class="mut" data-i18n="fronts_note">Zona frontal = gradiente fuerte de θe con TFP ≥ 0: diagnóstico objetivo, no análisis oficial. Recuadro amarillo: dominio publicado.</p></section>
+  <section class="asi-need" aria-labelledby="h-vc"><h2 id="h-vc" data-i18n="vcut">Corte vertical con perfiles del modelo</h2>
+    <canvas id="asi-cut" role="img" aria-label=""></canvas>
+    <p class="mut" data-i18n="vcut_note">Temperatura en 1000–500 hPa a lo largo del corte; línea discontinua: isoterma 0 °C interpolada dentro de cada perfil (no entre perfiles).</p></section>
+  <section class="asi-need" aria-labelledby="h-3d"><h2 id="h-3d" data-i18n="a3d">Atmósfera 3D</h2>
+    <div class="ctrl"><label><span data-i18n="rot">Giro</span> <input id="asi-rot" type="range" min="-180" max="180" value="-30"></label>
+      <label><span data-i18n="exa">Exageración vertical</span> <input id="asi-exa" type="range" min="1" max="6" value="2"></label></div>
+    <canvas id="asi-3d" role="img" aria-label=""></canvas>
+    <p class="mut" data-i18n="a3d_note">Relieve del modelo coloreado por Tw; capa azul translúcida: isocero donde está por encima del terreno. Vista isométrica sin WebGL.</p></section>
+  <section class="wide" aria-labelledby="h-snow"><h2 id="h-snow" data-i18n="snow">Snowmaking Intelligence · ventanas de innivación por estación y cota</h2>
+    <div class="ctrl"><label><span data-i18n="thr">Umbral de Tw</span> <select id="asi-th"><option value="-2">≤ −2 °C</option><option value="-4">≤ −4 °C</option><option value="-6">≤ −6 °C</option></select></label>
+      <span class="mut" id="asi-snow-meta"></span></div>
+    <div id="asi-snow" style="overflow-x:auto"></div>
+    <p class="mut" data-i18n="snow_note">Porcentaje de miembros, media uniforme de familias (ECMWF, NCEP, CMC, UKMO), con al menos 4 h seguidas de Tw por debajo del umbral en la noche. Sin calibrar, sin inversiones (gradiente fijo): no es probabilidad ni recomendación de producción. Pasa el puntero por una celda para ver cada familia.</p></section>
 </main>
 <footer data-i18n="foot">Estimación diagnóstica experimental, no un aviso oficial: mandan el SMA, Meteocat, AEMET y Météo-France. Un dato ausente se muestra como «sin dato», nunca como cero.</footer>
 <script>
@@ -57,11 +84,16 @@ footer{padding:0 1rem 1.2rem;color:var(--mut);font-size:.8rem}
 const I18N={es:{},en:{lab:"Lab · not published",lang:"Language",model:"Model",var:"Variable",v_tw:"Wet-bulb (Tw)",v_t:"Temperature",v_g:"24 h max gust",v_s:"24 h snow",
 map:"2D map",map_note:"Points of interest; colour by the chosen variable. The line is the vertical cross-section.",cut:"Vertical cross-section (Andorra → Cerdanya)",
 cut_note:"Terrain (DEM altitude of each point) and the model value at each point. Nothing is interpolated between points.",cmp:"Multi-model comparison",poi:"Place",
-ens:"15 days · fraction of members with ≥5 cm snow, by family",st:"Resort",ens_note:"Raw member fraction, uncalibrated: not a probability.",a3d:"3D atmosphere",
-a3d_p:"Pending. Needs gridded fields by level; the published API does not provide them today (empty grid). It will load on demand, like the GEO-06 3D terrain lab.",
-fronts:"Front animation",fronts_p:"Pending. Needs hourly synoptic fields (pressure, θe at 850 hPa); without them no front is drawn. It will honour reduced motion.",
+ens:"15 days · fraction of members with ≥5 cm snow, by family",st:"Resort",ens_note:"Raw member fraction, uncalibrated: not a probability.",a3d:"3D atmosphere",a3d_p:"Pending. Needs gridded fields by level; the published API does not provide them today (empty grid). It will load on demand, like the GEO-06 3D terrain lab.",
+fronts:"Fronts (θe 850 hPa diagnostic)",fronts_p:"Pending. Needs hourly synoptic fields (pressure, θe at 850 hPa); without them no front is drawn. It will honour reduced motion.",
 foot:"Experimental diagnostic estimate, not an official warning: SMA, Meteocat, AEMET and Météo-France prevail. Missing data is shown as “no data”, never as zero.",
-nodata:"no data",issued:"Cycle",unit_cm:"cm"}};
+nodata:"no data",issued:"Cycle",unit_cm:"cm",asi:"Atmospheric Spatial Intelligence · model fields",play:"Animate",hour:"Time",
+surf:"Terrain, surface and wind (mesoscale)",surf_note:"~4 km grid with model terrain shading; arrows: 10 m wind (towards). Hatching: no data.",
+fronts_note:"Frontal zone = strong θe gradient with TFP ≥ 0: an objective diagnostic, not an official analysis. Yellow box: published domain.",
+vcut:"Vertical cross-section with model profiles",vcut_note:"Temperature 1000–500 hPa along the section; dashed line: 0 °C isotherm interpolated within each profile (not between profiles).",
+rot:"Rotation",exa:"Vertical exaggeration",a3d_note:"Model terrain coloured by Tw; translucent blue layer: freezing level where above ground. Isometric view, no WebGL.",
+snow:"Snowmaking Intelligence · snowmaking windows by resort and altitude",thr:"Tw threshold",
+snow_note:"Percentage of members, uniform mean of families (ECMWF, NCEP, CMC, UKMO), with at least 4 consecutive hours of Tw below the threshold during the night. Uncalibrated, no inversions (fixed lapse rate): not a probability nor a production recommendation. Hover a cell for each family."}};
 const UNITS={Tw:"°C",T:"°C",racha24:"km/h",nieve24_cm:"cm"};
 const DATA=new URLSearchParams(location.search).get("datos")||"https://bionic0x.github.io/meteoportinatx/pirineo/api/";
 let lang="es",core=null,ext=null;const $=id=>document.getElementById(id);
@@ -124,5 +156,6 @@ async function init(){try{[core,ext]=await Promise.all(["core.json","extended.js
   ["model","var","poi","st"].forEach(i=>$(i).addEventListener("change",drawAll));drawAll();}
 $("lang").addEventListener("change",e=>{lang=e.target.value;if(core)drawAll();else applyI18n()});init();
 </script>
+<script src="asi.js"></script>
 </body>
 </html>
