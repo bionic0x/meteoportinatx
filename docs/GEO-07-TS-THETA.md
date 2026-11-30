@@ -74,8 +74,8 @@ en el mismo sentido). No es habilidad; es el proxy frente a su referencia:
 | DP–DG | 73.793 | 72.889 (98,8 %) | 904 | 63 |
 
 **Lectura (OBSERVADO en estos pares):**
-1. En el sur de la Cerdanya y el Urgell, el error típico del proxy es de **décimas de grado**: el 95 % de las horas
-   queda por debajo de unos 0,6 K en valor absoluto, incluido el peor par. Es un orden de magnitud menor que el
+1. En el sur de la Cerdanya y el Urgell, el error típico del proxy es de **décimas de grado**: el 90 % central de
+   las horas queda entre −0,6 y +0,2 K, incluido el peor par. Es un orden de magnitud menor que el
    umbral de 2 K de R1.
 2. El error **crece con el desnivel** y tiene un **sesgo negativo** en los pares con Núria: ΔT_s algo mayor que
    Δθ. Es más negativo en invierno y de madrugada (medias mensuales de hasta −0,36 K y horarias de hasta
