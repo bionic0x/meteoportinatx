@@ -1,0 +1,79 @@
+# NWP-05: captura prospectiva congelada de pronósticos
+
+**Estado (30-11-2026):** implementada y probada **en simulación**. La captura real depende del almacenamiento
+persistente (CLOUD-03, `docs/DATA-PERSIST.md` §7). Nada de esto entra en el motor, en la web ni en los pesos.
+
+## 1. Qué se congela
+
+Por **modelo × emisión**, un fichero `capturas/<pista>/<modelo>/…/<clave>.json.gz` con:
+
+| Bloque | Contenido |
+|---|---|
+| `original` | Respuesta de Open-Meteo **sin tocar**, con su SHA-256 y tamaño. Incluye todos los miembros, horas válidas, coordenadas y cota devueltas, y unidades. Basta para reproducir cualquier cálculo |
+| `tiempos` | `inicializacion_utc` y su estado (`OK`, `UNVERIFIED`, `INCOHERENTE`; ver NWP-06), `captura_utc` (reloj del sistema), `descarga_utc`, primera y última hora válida. **La hora de descarga nunca se toma como ciclo** |
+| `puntos` | Coordenadas y cota **pedidas** frente a las **devueltas** por el proveedor |
+| `variables_presentes` / `variables_ausentes` | T, Td, HR, presión en superficie, precipitación, nieve, viento, racha y dirección. Una serie entera a `null` cuenta como **ausente** (UNKNOWN), no como 0 |
+| `derivados.tw_c` | Tw psicrométrica por miembro y hora. Usa la presión en superficie del miembro si existe y, si no, la estándar de la cota, y declara cuál. Sin Td ni HR, Tw queda ausente |
+
+Puntos: las 6 estaciones de esquí del dominio oriental, con base y cima (12 puntos, `pirineo_meta.STATIONS`).
+Horizonte: 10 días.
+
+## 2. Pistas separadas
+
+| Pista | Modelos |
+|---|---|
+| `operacional` | Ensembles de la mezcla publicada (IFS ENS, GEFS, ICON-EU-EPS) y deterministas institucionales (IFS, GFS, ICON-EU, AROME HD) |
+| `experimental` | Sombra (AIFS ENS, AIGEFS, GEPS, MOGREPS-G) y deterministas IA (AIFS single) |
+
+No hay modelos compartidos entre pistas (lo comprueba una prueba), y cada fichero declara su pista y se verifica
+que está en su carpeta.
+
+## 3. Reglas de integridad
+
+- **Solo prospectiva:** se pide la emisión vigente; la hora de captura sale del reloj y no se puede fijar por
+  argumento. No se usa la API de emisiones anteriores.
+- **TARDIO:** si el ciclo verificado tiene más de 36 h al capturar, no se guarda. Un ciclo posterior a la captura
+  es un error.
+- **Clave idempotente:** con el ciclo verificado, `AAAA/MM/DD/HHMMZ`. Sin verificar, `sin-ciclo/<primera
+  válida>_<SHA-256[:12]>`.
+- **Sin sobrescritura:** si la misma clave llega con el mismo original, se omite. Si llega con otro, es
+  **CONFLICTO**: se registra y se conserva el primero.
+- **Índice por ejecución** (`indice/<captura>.json`, escritura exclusiva): SHA-256 de cada fichero y resultado
+  por modelo (`escrito`, `omitido`, `tardio`, `CONFLICTO` o `UNKNOWN`). `verify` lo comprueba todo.
+- **Cortesía con el servicio:** 4 s entre peticiones y reintentos ante 429/5xx (15, 45 y 90 s). Uso no comercial.
+
+## 4. Primera captura real en local (30-11-2026, 13:50 UTC, solo prueba)
+
+| Modelo | Resultado | Ciclo | Ausentes |
+|---|---|---|---|
+| IFS ENS | escrito, 1,3 MB | OK | — |
+| GEFS | escrito, 0,8 MB | UNVERIFIED (sin meta.json) | — |
+| ICON-EU-EPS | escrito, 0,4 MB | **INCOHERENTE** | **Td y HR** |
+| AIGEFS | escrito, 0,4 MB | OK | **Td y HR**, racha |
+| GEPS | escrito, 0,5 MB | OK | racha |
+| MOGREPS-G | escrito, 0,5 MB | OK | — |
+| AIFS ENS y deterministas | UNKNOWN (429 o corte) | — | — |
+
+Los fallos se debieron a peticiones demasiado seguidas, y llevaron a añadir la pausa y los reintentos. Tamaño
+estimado: unos **4–6 MB por ejecución**, es decir, ~20 MB/día con 4 ejecuciones y ~7 GB/año. Cabe en 15 GB, pero
+la retención la decide el titular.
+
+## 5. Operación
+
+`nwp-capture.yml`:
+- modo `simulacion` (manual): captura y verificación en el runner, sin guardar nada;
+- modo `real`: cada 6 h, solo con `NWP_CAPTURE=activo` **y** `GDRIVE_ARCHIVE=activo`.
+
+En local:
+```bash
+python scripts/nwp_capture.py capture --out /ruta/privada --dias 10
+python scripts/nwp_capture.py verify  --root /ruta/privada
+python scripts/nwp_capture.py upload  --root /ruta/privada --backend gdrive
+```
+
+## 6. Límites
+
+- Open-Meteo interpola a la cota pedida con un gradiente fijo y no representa inversiones. El original lo guarda
+  tal cual y no lo corrige.
+- No es una verificación: emparejar capturas con observaciones es trabajo del ledger y de una evaluación
+  posterior, con protocolo congelado y verificación independiente.
