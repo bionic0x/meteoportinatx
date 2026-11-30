@@ -1,0 +1,59 @@
+name: NWP-05 prospective forecast capture (simulation by default)
+
+# docs/NWP-CAPTURA.md. Freezes each model's current issue (original response + separated times + derived Tw)
+# per model, cycle, member, valid hour and point, in two separate tracks (operacional / experimental).
+# - simulacion (manual): capture + integrity check in the runner; nothing is kept or uploaded.
+# - real: every 6 h, ONLY when the owner sets NWP_CAPTURE=activo AND the Drive archive is active
+#   (GDRIVE_ARCHIVE=activo, see docs/DATA-PERSIST.md §7). Upload never overwrites.
+on:
+  schedule:
+    - cron: '41 4,10,16,22 * * *'   # a few hours after the 00/06/12/18 UTC cycles are usually served
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'simulacion | real'
+        default: simulacion
+        type: choice
+        options: [simulacion, real]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nwp-capture
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    if: ${{ github.event_name == 'workflow_dispatch' || (vars.NWP_CAPTURE == 'activo' && vars.GDRIVE_ARCHIVE == 'activo') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      MODO: ${{ github.event_name == 'schedule' && 'real' || inputs.modo }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Gate (real needs NWP_CAPTURE=activo and GDRIVE_ARCHIVE=activo)
+        env:
+          NWP: ${{ vars.NWP_CAPTURE }}
+          DRIVE: ${{ vars.GDRIVE_ARCHIVE }}
+        run: |
+          echo "modo=$MODO"
+          if [ "$MODO" = "real" ] && { [ "$NWP" != "activo" ] || [ "$DRIVE" != "activo" ]; }; then
+            echo "captura real no activada (NWP_CAPTURE y GDRIVE_ARCHIVE deben ser 'activo')"; exit 1; fi
+      - name: Capture current issues (both tracks; a failed model is UNKNOWN, not 0)
+        run: python scripts/nwp_capture.py capture --out work/capturas --dias 10
+      - name: Integrity check
+        run: |
+          python scripts/nwp_capture.py verify --root work/capturas
+          du -sh work/capturas/* || true
+      - name: Upload to Drive (never overwrites)
+        if: env.MODO == 'real'
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/nwp_capture.py upload --root work/capturas --backend gdrive
