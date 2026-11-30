@@ -80,6 +80,7 @@ class Meta(unittest.TestCase):
         md = {m: {"porte:upper": days} for m in ("ecmwf_ifs025_ensemble", "ecmwf_aifs025_ensemble")}
         st = {"porte": {"upper": {d: {"snow_ge5_member_fraction": 0.4} for d in days}}}
         return {"familias": {"ecmwf_ifs025_ensemble": "ecmwf", "ecmwf_aifs025_ensemble": "ecmwf"},
+                "etiqueta": "mezcla-sombra-ampliada",
                 "model_daily": md, "stations": st, "modelos": {"ecmwf_aifs025_ensemble": {"state": "OK"}}}, st
 
     def test_threshold_records_leads_1_to_10_only(self):
@@ -87,10 +88,19 @@ class Meta(unittest.TestCase):
         recs = lp.meta_records({"stations": st}, shadow, ISSUED, {"porte": {"lat": 42.55, "lon": 1.83}})
         models = {r["model"] for r in recs}
         self.assertEqual(models, {"ecmwf_ifs025_ensemble", "ecmwf_aifs025_ensemble",
-                                  "mezcla-operacional", "mezcla-sombra-aifs"})
+                                  "mezcla-operacional", "mezcla-sombra-ampliada"})
         self.assertEqual(len(recs), 4 * 10)            # D+0 y D+11…D+14 fuera
         r = recs[0]
         self.assertEqual((r["mode"], r["threshold"], r["prediction"], r["probability_raw"]), ("threshold", 5.0, False, 0.4))
+
+    def test_real_cycle_used_only_when_coherent(self):
+        shadow, st = self.shadow()
+        shadow["metadatos_modelos"] = {"ecmwf_aifs025_ensemble": {"ciclo_estado": "OK", "ciclo_utc": "2026-12-01T00:00:00+00:00"},
+                                       "ecmwf_ifs025_ensemble": {"ciclo_estado": "INCOHERENTE", "ciclo_utc": "2026-10-06T00:00:00+00:00"}}
+        recs = lp.meta_records({"stations": st}, shadow, ISSUED, {"porte": {"lat": 42.55, "lon": 1.83}})
+        run = {r["model"]: r["provider_run_at"] for r in recs}
+        self.assertEqual(run["ecmwf_aifs025_ensemble"], "2026-12-01T00:00:00Z")
+        self.assertEqual(run["ecmwf_ifs025_ensemble"], lp._iso(ISSUED))
 
     def test_record_meta_once_per_day(self):
         shadow, st = self.shadow()

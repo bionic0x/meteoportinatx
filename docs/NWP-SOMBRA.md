@@ -64,3 +64,50 @@ export METEO_LEDGER="$HOME/meteoportinatx-private/forecast-ledger"   # fuera del
 - Si apunta dentro del repositorio, se rechaza.
 - La copia duradera del ledger es responsabilidad del operador. Render Free no sirve
   (`FORECAST-LEDGER-P0.md`).
+
+## 5. Familias ampliadas en sombra (30-11-2026, NWP-03)
+
+Por decisión del titular, la sombra incluye además:
+- **CMC/GEPS** (`gem_global_ensemble`) y **MOGREPS-G** (`ukmo_global_ensemble_20km`) como **familias
+  independientes**;
+- **AIGEFS** (`ncep_aigefs025`) **dentro de NCEP**;
+- AIFS ENS sigue dentro de ECMWF.
+
+**La mezcla operacional y sus pesos no cambian**: la prueba compara el JSON completo.
+
+**Prueba real del 30-11-2026** (una ejecución contra Open-Meteo, 12 puntos; OBSERVADO):
+
+| Modelo | Familia | Miembros* | Último dato | Ciclo (meta.json) | Variables |
+|---|---|---|---|---|---|
+| IFS ENS | ecmwf | 50 | 14-12 23 UTC | 30-11 00 UTC, OK | T, Td, precipitación, nieve |
+| AIFS ENS | ecmwf | 50 | 14-12 23 UTC | 30-11 00 UTC, OK | T, Td, precipitación, nieve |
+| GEFS (*seamless*) | ncep | 30 | 14-12 23 UTC | UNVERIFIED (producto combinado) | T, Td, precipitación, nieve |
+| AIGEFS | ncep | 30 | 14-12 23 UTC | 30-11 00 UTC, OK | **sin Td** (no aporta Tw) |
+| ICON-EU-EPS | dwd | 39 | 05-12 06 UTC | **INCOHERENTE**: meta.json dice 06-10 y los datos son actuales | **sin Td** (no aporta Tw) |
+| CMC/GEPS | cmc | 20 | 14-12 23 UTC | 30-11 00 UTC, OK | T, Td, precipitación, nieve |
+| MOGREPS-G | ukmo | 17 | 10-12 06 UTC | 30-11 00 UTC, OK | T, Td, precipitación, nieve |
+
+\* Miembros perturbados; el control no se cuenta (`_members` solo lee `memberNN`). El último dato llega hasta
+el límite de 15 días que pide el motor.
+
+**Reparto uniforme por familia en la sombra** (no son pesos calibrados):
+
+| Días | Familias presentes | Peso de GEFS (familia NCEP) |
+|---|---|---|
+| 1–5 | 5 | 20 % |
+| 6–10 | 4 (sin DWD) | 25 % |
+| 11–15 | 3 (sin DWD ni UKMO) | 33 % |
+
+Operacional, sin cambios: 33 % y 50 %.
+
+**Dos hallazgos que afectan también al motor operacional (sin tocarlo aquí):**
+1. **ICON-EU-EPS no trae punto de rocío** en Open-Meteo. En la mezcla operacional, la familia DWD no aporta la
+   fracción de Tw (queda `None`, no 0). La señal de fase de los días 1–5 descansa solo en ECMWF y NCEP.
+2. El **meta.json de ICON-EU-EPS declara un ciclo de octubre** mientras sirve datos actuales. El ciclo se marca
+   INCOHERENTE y no se usa. En el ledger, `provider_run_at` toma el ciclo real **solo** cuando meta.json es
+   coherente; si no, la hora de descarga.
+
+**Metadatos registrados en el ledger privado:** `pirineo_modelos.jsonl`, una línea por día, con miembros, último
+dato, variables, ciclo, estado del ciclo y hora de descarga. La resolución nominal es documental: unos 25 km
+para IFS/AIFS 0,25°, GEFS 0,25° y AIGEFS 0,25°; unos 20 km para MOGREPS-G; unos 25 km para GEPS en Open-Meteo
+(SUPUESTO, sin verificar en la API).

@@ -125,7 +125,7 @@ def meta_records(extended: dict, shadow: dict, issued: datetime, stations: dict)
     today = issued.date()
     out = []
 
-    def add(pid, day, model, family, frac, provider):
+    def add(pid, day, model, family, frac, provider, run=None):
         if frac is None:
             return
         st, level = pid.split(":")
@@ -135,17 +135,29 @@ def meta_records(extended: dict, shadow: dict, issued: datetime, stations: dict)
             return
         out.append({"event_id": f"pirineo-{d0:%Y%m%d}", "domain": "pirineo", "site_id": pid,
                     "lat": geo["lat"], "lon": geo["lon"], "valid_from": _iso(d0), "valid_to": _iso(d0 + timedelta(days=1)),
-                    "issued_at": _iso(issued), "provider_run_at": _iso(issued), "provider": provider, "model": model,
+                    "issued_at": _iso(issued), "provider_run_at": _iso(run or issued), "provider": provider, "model": model,
                     "family": family, "variable": "snowfall_cm", "unit": "cm", "mode": "threshold",
                     "threshold": SNOW_THRESHOLD_CM, "prediction": frac >= 0.5, "probability_raw": round(frac, 3),
                     "source_id": "open-meteo-ensemble", "source_license": LICENSE_OM, "baseline": False})
 
     fam = shadow.get("familias") or {}
+    meta = shadow.get("metadatos_modelos") or {}
+
+    def run_at(model):
+        """Ciclo real del modelo si meta.json es coherente; si no, la hora de descarga (declarado)."""
+        m = meta.get(model) or {}
+        if m.get("ciclo_estado") == "OK" and m.get("ciclo_utc"):
+            c = datetime.fromisoformat(m["ciclo_utc"])
+            if c <= issued:
+                return c
+        return issued
     for model, pts in (shadow.get("model_daily") or {}).items():
         for pid, days in pts.items():
             for day, rec in days.items():
-                add(pid, day, model, fam.get(model, "unknown"), rec.get("snow_ge5_member_fraction"), "open-meteo")
-    for tag, src in (("mezcla-operacional", (extended or {}).get("stations")), ("mezcla-sombra-aifs", shadow.get("stations"))):
+                add(pid, day, model, fam.get(model, "unknown"), rec.get("snow_ge5_member_fraction"), "open-meteo",
+                    run_at(model))
+    for tag, src in (("mezcla-operacional", (extended or {}).get("stations")),
+                     (shadow.get("etiqueta", "mezcla-sombra"), shadow.get("stations"))):
         for st, levels in (src or {}).items():
             for level, days in levels.items():
                 for day, rec in days.items():
@@ -219,6 +231,11 @@ def record_meta(extended, shadow, issued: datetime, stations: dict, root: str | 
         _write(led, fl, "forecast", fcs, out, "pronosticos")
         if fcs:
             (root_path / "pirineo_last_meta_day.txt").write_text(key)
+            # Horizonte, miembros, variables, ciclo real y hora de descarga de cada modelo (una línea por día).
+            import json
+            with open(root_path / "pirineo_modelos.jsonl", "a", encoding="utf-8") as fh:
+                fh.write(json.dumps({"dia": key, "modelos": shadow.get("metadatos_modelos") or {}},
+                                    ensure_ascii=False, sort_keys=True) + "\n")
         return out
     except Exception as exc:
         return {"estado": "ERROR", "motivo": type(exc).__name__}
