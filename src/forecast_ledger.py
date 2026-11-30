@@ -29,17 +29,23 @@ VARIABLES = {
     "temperature_c": ("C", False),
     "wind_gust_mps": ("m/s", True),
     "wave_height_m": ("m", True),
+    # 30-11-2026 (experimental, Pirineo): bulbo húmedo, presión y ventanas continuas de producción de nieve.
+    "wet_bulb_c": ("C", False),
+    "pressure_hpa": ("hPa", True),
+    "tw_run_le_m2_h": ("h", True),      # racha continua más larga con Tw <= -2 °C en la noche 17–09 UTC
+    "tw_run_le_m4_h": ("h", True),
+    "tw_run_le_m6_h": ("h", True),
 }
 FORECAST_FIELDS = frozenset((
     "event_id", "domain", "site_id", "lat", "lon", "valid_from", "valid_to",
     "issued_at", "provider_run_at", "provider", "model", "family", "variable",
     "unit", "mode", "prediction", "threshold", "probability_raw", "source_id",
-    "source_license", "config_sha256", "dataset_sha256", "code_sha256", "baseline",
+    "source_license", "config_sha256", "dataset_sha256", "code_sha256", "baseline", "provenance",
 ))
 OBSERVATION_FIELDS = frozenset((
     "event_id", "domain", "site_id", "lat", "lon", "observed_from", "observed_to",
     "station_id", "variable", "unit", "value", "qc", "source_type", "source_id", "source_license",
-    "dataset_sha256",
+    "dataset_sha256", "provenance",
 ))
 JOURNAL_STATES = frozenset(("OK", "NO_DATA", "DEGRADED", "ERROR"))
 JOURNAL_FIELDS = frozenset(("seq", "timestamp", "state", "added_ids", "added_sha256", "prev_hash", "hash"))
@@ -122,6 +128,8 @@ def _common(payload):
             or payload["unit"] != VARIABLES[payload["variable"]][0]):
         raise ValidationError("variable and canonical unit mismatch")
     _sha_field(payload.get("dataset_sha256"), "dataset_sha256")
+    if "provenance" in payload:          # p. ej. «tw-psicro.p-estandar-cota»: cómo se obtuvo el valor
+        _token(payload["provenance"], "provenance")
 
 
 def _validate(kind, data, now):

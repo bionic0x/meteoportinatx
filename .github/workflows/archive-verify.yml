@@ -1,0 +1,47 @@
+name: Verify the private archive and rehearse a restore (inert until configured)
+
+# DATA-PERSIST (docs/DATA-PERSIST.md §4–§5). Weekly: full integrity check of the private archive (SHA-256 of every
+# file, manifest chain, declared absences, gaps) and a restore drill of the latest snapshot into a temporary
+# directory. Read-only on the private repository; nothing is pushed or published. Skipped unless the owner defines
+# `vars.ARCHIVE_REPO` and `secrets.ARCHIVE_TOKEN`.
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: ${{ vars.ARCHIVE_REPO != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fail closed if the token is missing
+        env:
+          ARCHIVE_TOKEN: ${{ secrets.ARCHIVE_TOKEN }}
+        run: |
+          test -n "$ARCHIVE_TOKEN" || { echo "ARCHIVE_TOKEN no definido; no se verifica"; exit 1; }
+      - name: Clone the private archive (token only in an ephemeral header)
+        env:
+          ARCHIVE_TOKEN: ${{ secrets.ARCHIVE_TOKEN }}
+          ARCHIVE_REPO: ${{ vars.ARCHIVE_REPO }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$ARCHIVE_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" \
+            clone --depth 1 "https://github.com/${ARCHIVE_REPO}.git" archive
+      - name: Full integrity check (pipefail so a failed check fails the job)
+        shell: bash
+        run: python scripts/archive_verify.py verify --root archive/snapshots --json | tee verify.json
+      - name: Restore drill of the latest snapshot
+        run: |
+          latest=$(python -c "import json;print(json.load(open('verify.json'))['ultima'] or '')")
+          test -n "$latest" || { echo "archivo vacío"; exit 1; }
+          python scripts/archive_verify.py restore --root archive/snapshots --snapshot "$latest" --dest "$RUNNER_TEMP/restaurado"
+          python -c "import json,sys,pathlib;[json.loads(p.read_text()) for p in pathlib.Path(sys.argv[1]).rglob('*.json')]" "$RUNNER_TEMP/restaurado"

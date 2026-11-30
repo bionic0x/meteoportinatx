@@ -1,0 +1,38 @@
+{
+ "metodo": "docs/GEO-07-TS-THETA.md §2 (fijado antes de calcular)",
+ "fuente": "https://analisi.transparenciacatalunya.cat/resource/nzvn-apee.json",
+ "atribucion": "Meteocat XEMA (Servei Meteorològic de Catalunya), dades obertes de la Generalitat de Catalunya",
+ "estaciones": {
+  "YA": {
+   "nombre": "Puigcerdà",
+   "z_m": 1214
+  },
+  "DP": {
+   "nombre": "Das - Aeròdrom",
+   "z_m": 1096
+  },
+  "CD": {
+   "nombre": "La Seu d'Urgell - Bellestar",
+   "z_m": 849
+  },
+  "DG": {
+   "nombre": "Núria",
+   "z_m": 1971
+  }
+ },
+ "periodo": "2015-01-01/2025-12-31",
+ "muestreo": "horas en punto (minuto 00)",
+ "constantes": {
+  "g": 9.80665,
+  "cp": 1004.64,
+  "Rd": 287.04
+ },
+ "sha256_origen": "4021dcda454dcfcd7c97d8c64a48764362e3799f7b64059c308e89efa0099f5e",
+ "horas_validas_por_estacion": {
+  "YA": 85450,
+  "DP": 96244,
+  "CD": 96273,
+  "DG": 96073
+ },
+ "nota": "Descriptivo; no es una evaluación de habilidad ni selecciona episodios."
+}
