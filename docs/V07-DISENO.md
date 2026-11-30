@@ -44,6 +44,14 @@ La animación se desactiva con «reducir movimiento». Un dato ausente se muestr
 
 ## 3. Hallazgos del prototipo (para el equipo de diseño)
 
+Con los campos reales del 30-11 (ICON-EU, `docs/datos/v07/asi-campos-reales-20261130.png`):
+- **P1:** la zona frontal sale en celdas aisladas (3–9 por hora con la v0.2, frente a 19–33 en la v0.1). Hace
+  falta suavizar θe antes del gradiente (como en Hewson, 1998) y exigir continuidad. Sin eso, la «línea» de
+  frente no se lee.
+- **P1:** el campo de superficie a ~4 km sale ruidoso porque la cota de cada nodo es la del punto exacto, no la
+  media de la celda. El sombreado del relieve exagera el ruido. Conviene la base de GEO-06 para el relieve.
+- **P2:** la vista 3D con exageración 2× es legible; por encima de 4× el relieve parece puntiagudo.
+
 - **P1:** en móvil, el texto de los SVG es demasiado pequeño (ejes de 9–10 px escalados). Hace falta tipografía
   en unidades de pantalla o etiquetas HTML superpuestas.
 - **P1:** la paleta de 6 pasos no se ha validado para daltonismo ni con el contraste del tema claro. La etiqueta

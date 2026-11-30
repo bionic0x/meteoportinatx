@@ -110,7 +110,7 @@ function drawFronts() {
   // caja del dominio publicado
   const bx = lon => (lon - g.lons[0]) / (g.lons[nx - 1] - g.lons[0]) * (Wd - cw) + cw / 2, by = lat => Hd - ((lat - g.lats[0]) / (g.lats[ny - 1] - g.lats[0]) * (Hd - ch) + ch / 2);
   x.setLineDash([4, 3]); x.strokeStyle = "#ffd166"; x.strokeRect(bx(1.4), by(42.68), bx(2.22) - bx(1.4), by(42.28) - by(42.68)); x.setLineDash([]);
-  $("asi-front-leg").innerHTML = `<span>θe 850 hPa: ${lo.toFixed(0)}–${hi.toFixed(0)} K</span><span><i class="sw" style="border:2px solid #111"></i> ${t("front")} (|∇θe| ≥ ${F.umbral_frente_k_100km} K/100 km, TFP ≥ 0)</span><span><i class="sw" style="background:repeating-linear-gradient(45deg,#8a8f94 0 2px,#ccc 2px 4px)"></i> ${t("under")}</span>`;
+  $("asi-front-leg").innerHTML = `<span>θe 850 hPa: ${lo.toFixed(0)}–${hi.toFixed(0)} K</span><span><i class="sw" style="border:2px solid #111"></i> ${t("front")} (|∇θe| ≥ ${F.umbral_frente_k_100km} K/100 km, TFP ≥ 0, máximo local)</span><span><i class="sw" style="background:repeating-linear-gradient(45deg,#8a8f94 0 2px,#ccc 2px 4px)"></i> ${t("under")}</span>`;
   $("asi-front").setAttribute("aria-label", `θe 850 · ${g.tiempos[step]} UTC · ${m.flat().filter(Boolean).length} ${t("front")}`);
 }
 
