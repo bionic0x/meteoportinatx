@@ -10,8 +10,9 @@ Genera un único JSON compacto con tres bloques (todo de **un mismo modelo y emi
    nieve e isocero. Es la base del mapa 2D, del relieve y de las flechas de viento.
 2. **Rejilla sinóptica** (40–45 N, 3 W–5 E, paso 0,5°): T, HR, viento y geopotencial en 850 hPa y presión a nivel
    del mar. Con ellos se derivan **θe (850 hPa)**, su gradiente (K/100 km) y el **parámetro de frente térmico
-   (TFP)**. La máscara de «zona frontal» es un **diagnóstico** objetivo (gradiente de θe ≥ 3 K/100 km y TFP ≥ 0),
-   no un análisis frontal oficial.
+   (TFP)**. La máscara de «zona frontal» es un **diagnóstico** objetivo (|∇θe| ≥ 3 K/100 km, TFP ≥ 0 y máximo
+   local de |∇θe| en la dirección del gradiente), no un análisis frontal oficial. Donde el terreno del modelo
+   supera 1300 m, 850 hPa es extrapolado: sin dato y nunca frente.
 3. **Perfiles verticales** a lo largo del corte Andorra → Cerdanya (13 puntos): T, HR, viento y altura en
    1000–500 hPa. Son la base del corte vertical y de la atmósfera 3D.
 
@@ -48,6 +49,7 @@ SYN_VARS = ("temperature_850hPa", "relative_humidity_850hPa", "wind_speed_850hPa
 PROF_VARS = tuple(f"{v}_{p}hPa" for p in LEVELS for v in
                   ("temperature", "relative_humidity", "wind_speed", "wind_direction", "geopotential_height"))
 FRONT_GRAD = 3.0      # K/100 km — umbral propuesto, sin calibrar
+Z850_MAX = 1300.0     # m: por encima, 850 hPa queda dentro o muy cerca del terreno (valor extrapolado)
 PAUSE_S = 3.0
 
 
@@ -97,7 +99,12 @@ def front_diagnostic(te, lats, lons):
             if m in (None, 0) or mx[j][i] is None or my[j][i] is None:
                 continue
             tfp[j][i] = -(mx[j][i] * gx[j][i] + my[j][i] * gy[j][i]) / m
-            mask[j][i] = int(m >= FRONT_GRAD and tfp[j][i] >= 0)
+            if m < FRONT_GRAD or tfp[j][i] < 0:
+                continue
+            # máximo local de |∇θe| en la dirección del gradiente (la «línea» del frente, no toda la banda)
+            di, dj = round(gx[j][i] / m), round(gy[j][i] / m)
+            nb = [mag[j + s * dj][i + s * di] for s in (1, -1) if 0 <= j + s * dj < ny and 0 <= i + s * di < nx]
+            mask[j][i] = int(all(v is None or m >= v for v in nb))
     return mag, tfp, mask
 
 
@@ -155,10 +162,14 @@ def derive_meso(grid):
 
 
 def derive_syn(grid):
+    """θe y diagnóstico frontal. Donde el terreno del modelo supera Z850_MAX, 850 hPa es extrapolado: θe = None
+    (bajo el terreno) y la celda no puede ser zona frontal. Se publica la máscara `bajo_terreno_850`."""
     lats, lons = grid["lats"], grid["lons"]
+    under = [[1 if (z is not None and z > Z850_MAX) else 0 for z in row] for row in grid["cota_modelo_m"]]
+    grid["bajo_terreno_850"] = under
     te_all, mag_all, tfp_all, mask_all = [], [], [], []
     for tt, rr in zip(grid["campos"]["temperature_850hPa"], grid["campos"]["relative_humidity_850hPa"]):
-        te = [[theta_e(a, b, 850) for a, b in zip(ra, rb)] for ra, rb in zip(tt, rr)]
+        te = [[None if u else theta_e(a, b, 850) for a, b, u in zip(ra, rb, ru)] for ra, rb, ru in zip(tt, rr, under)]
         mag, tfp, mask = front_diagnostic(te, lats, lons)
         te_all.append([[_r(x) for x in row] for row in te])
         mag_all.append([[_r(x, 2) for x in row] for row in mag])
@@ -194,7 +205,7 @@ def run(model="icon_eu", hours=48, get=_get, sleep=time.sleep):
     meso_rows = fetch_points([(a, b) for a in meso_lat for b in meso_lon], MESO_VARS, model, hours, get, sleep)
     syn_rows = fetch_points([(a, b) for a in syn_lat for b in syn_lon], SYN_VARS, model, hours, get, sleep)
     prof_rows = fetch_points([(p["lat"], p["lon"]) for p in cut], PROF_VARS, model, hours, get, sleep)
-    return {"version": "asi-01/0.1", "modelo": model, "generado_utc": datetime.now(UTC).isoformat(timespec="seconds"),
+    return {"version": "asi-01/0.2", "modelo": model, "generado_utc": datetime.now(UTC).isoformat(timespec="seconds"),
             "fuente": "Open-Meteo (CC BY 4.0), uso no comercial", "nota": "Experimental; diagnóstico, no aviso ni análisis oficial.",
             "umbral_frente_k_100km": FRONT_GRAD,
             "meso": derive_meso(build_grid(meso_lat, meso_lon, meso_rows, MESO_VARS)),

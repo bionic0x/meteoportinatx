@@ -30,6 +30,18 @@ la compilación de Pages. No sustituye a la v0.6 ni cambia el motor.
 Capturas del prototipo, con datos reales del ciclo de las 14:34 del 30-11:
 `docs/datos/v07/lab-escritorio-20261130.png` y `docs/datos/v07/lab-movil-20261130.png`.
 
+## 2b. Atmospheric Spatial Intelligence (1-12-2026, laboratorio)
+
+| Vista | Estado | Datos |
+|---|---|---|
+| Relieve, superficie y viento (mesoescala ~4 km): Tw, T, nieve, racha e isocero, con sombreado y flechas | Hecho (canvas) | `lab/v07/datos/campos.json` (ASI-01) |
+| Frentes: θe a 850 hPa, zona frontal diagnóstica, viento a 850 hPa, celdas bajo el terreno y animación | Hecho | Ídem (rejilla sinóptica) |
+| Corte vertical con perfiles del modelo (1000–500 hPa) e isoterma de 0 °C | Hecho | Ídem (perfiles) |
+| Atmósfera 3D isométrica (relieve, Tw e isocero), con giro y exageración vertical | Hecho (sin WebGL) | Ídem |
+| Snowmaking Intelligence: estación × cota × noche, con desglose por familia | Hecho | `lab/v07/datos/ventanas.json` (`docs/SNOWMAKING-INTELLIGENCE.md`) |
+
+La animación se desactiva con «reducir movimiento». Un dato ausente se muestra con trama, nunca como 0.
+
 ## 3. Hallazgos del prototipo (para el equipo de diseño)
 
 - **P1:** en móvil, el texto de los SVG es demasiado pequeño (ejes de 9–10 px escalados). Hace falta tipografía
