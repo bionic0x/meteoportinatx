@@ -227,6 +227,37 @@ class MetaTests(unittest.TestCase):
         self.assertEqual(stale['ciclo_estado'],'INCOHERENTE')
         none=pm.model_metadata('ncep_gefs_seamless',parsed,lambda u:1/0,'x')
         self.assertEqual(none['ciclo_estado'],'UNVERIFIED')
+        self.assertIsNone(stale['ciclo_inferido_utc'])          # 00:00 − 120 h cae antes de los datos: no se infiere
+
+    def test_nwp06_times_are_separated_and_inference_is_not_ok(self):
+        """NWP-06: ICON-EU-EPS con meta.json congelado; datos de hoy que terminan a las 06 UTC de D+5."""
+        times=[f'2026-11-{d:02d}T{h:02d}:00' for d in (30,) for h in range(24)]+\
+              [f'2026-12-{d:02d}T{h:02d}:00' for d in range(1,8) for h in range(24)]
+        end=times.index('2026-12-05T06:00')
+        mem={i:{'temperature_2m':[1.0 if k<=end else None for k in range(len(times))],
+                'dew_point_2m':[None]*len(times),'precipitation':[0]*len(times),'snowfall':[0]*len(times)} for i in range(10)}
+        parsed={'p':{'time':times,'members':mem}}
+        md=pm.model_metadata('dwd_icon_eu_eps',parsed,lambda u:{'last_run_initialisation_time':1791244800,
+                                                                 'last_run_availability_time':1791255000},
+                             '2026-11-30T13:50:00+00:00')
+        self.assertEqual(md['ciclo_estado'],'INCOHERENTE')                       # sigue sin verificar
+        self.assertEqual(md['ciclo_inferido_utc'],'2026-11-30T06:00:00+00:00')
+        self.assertIsNone(md['publicacion_utc'])                                 # publicación de un meta no OK: no se da
+        self.assertNotEqual(md['descargado_utc'],md['ciclo_inferido_utc'])
+        # inferencia imposible si la serie llega al final del eje pedido (no la corta el alcance)
+        full={i:{**v,'temperature_2m':[1.0]*len(times)} for i,v in mem.items()}
+        md2=pm.model_metadata('dwd_icon_eu_eps',{'p':{'time':times,'members':full}},lambda u:{},'x')
+        self.assertIsNone(md2['ciclo_inferido_utc'])
+        # un modelo OK publica su hora de disponibilidad y no infiere
+        ok=pm.model_metadata('gem_global_ensemble',parsed,lambda u:{'last_run_initialisation_time':1795996800,
+                                                                     'last_run_availability_time':1796026140},'x')
+        self.assertEqual(ok['ciclo_estado'],'OK')
+        self.assertEqual(ok['publicacion_utc'],'2026-11-30T08:09:00+00:00')
+        self.assertIsNone(ok['ciclo_inferido_utc'])
+
+    def test_gefs_seamless_reads_gefs025_meta(self):
+        self.assertEqual(pm._meta_url('ncep_gefs_seamless'),
+                         'https://ensemble-api.open-meteo.com/data/ncep_gefs025/static/meta.json')
 
     def test_shadow_failure_is_isolated(self):
         def get(url):
