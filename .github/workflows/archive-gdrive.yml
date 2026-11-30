@@ -1,0 +1,108 @@
+name: Archive snapshots to Google Drive (CLOUD-03; simulation by default)
+
+# DATA-PERSIST CLOUD-03 (docs/DATA-PERSIST.md §7). Three modes:
+# - simulacion (manual, default): capture + verify + dry-run push. No credentials, no network to Drive, nothing kept.
+# - prueba (manual): real upload/restore round trip of a tiny object under pruebas/. Needs the four GDRIVE_* secrets.
+# - real: every 6 h, ONLY when the owner sets the repository variable GDRIVE_ARCHIVE=activo after a passing
+#   `prueba`. Pulls the last manifest from Drive to chain, captures, verifies, pushes (data first, manifest last).
+# Secrets never reach logs: archive_store.py prints neither tokens nor error bodies.
+on:
+  schedule:
+    - cron: '58 */6 * * *'     # ~35 min after each Pages publication (deploy.yml: 23 */6)
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'simulacion | prueba | real'
+        default: simulacion
+        type: choice
+        options: [simulacion, prueba, real]
+
+permissions:
+  contents: read
+  issues: write          # only for the failure alert issue (no data, no secrets in it)
+
+concurrency:
+  group: archive-gdrive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    # Schedule runs only once the owner has activated the archive; manual runs always allowed.
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.GDRIVE_ARCHIVE == 'activo' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MODO: ${{ github.event_name == 'schedule' && 'real' || inputs.modo }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Gate (real needs GDRIVE_ARCHIVE=activo; prueba/real need the four secrets)
+        env:
+          ACTIVO: ${{ vars.GDRIVE_ARCHIVE }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          echo "modo=$MODO"
+          if [ "$MODO" = "real" ] && [ "$ACTIVO" != "activo" ]; then
+            echo "GDRIVE_ARCHIVE no es 'activo': falta superar la prueba real; no se transfiere"; exit 1; fi
+          if [ "$MODO" != "simulacion" ]; then
+            for k in GDRIVE_CLIENT_ID GDRIVE_CLIENT_SECRET GDRIVE_REFRESH_TOKEN GDRIVE_FOLDER_ID; do
+              test -n "${!k}" || { echo "falta el secreto $k; no se transfiere"; exit 1; }; done; fi
+      - name: Real upload/restore round trip (modo prueba)
+        if: env.MODO == 'prueba'
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          python scripts/archive_store.py selftest --backend gdrive
+          python scripts/archive_store.py quota --backend gdrive
+      - name: Chain anchor from Drive (last complete snapshot's manifest)
+        if: env.MODO == 'real'
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          last=$(python scripts/archive_store.py latest --backend gdrive)
+          echo "última en Drive: ${last:-ninguna}"
+          if [ -n "$last" ]; then
+            python scripts/archive_store.py pull-manifest --backend gdrive --snapshot "$last" --salida work/snapshots
+          fi
+      - name: Capture snapshot (nivological extract once a day)
+        if: env.MODO != 'prueba'
+        run: |
+          extra=""
+          if [ "$(date -u +%H)" -lt 6 ]; then extra="--nivo"; fi
+          python scripts/archive_snapshot.py --out work/snapshots $extra
+      - name: Verify the new snapshot and its link to the anchor (no upload if broken)
+        if: env.MODO != 'prueba'
+        run: python scripts/archive_verify.py verify --root work/snapshots --ultimas 1
+      - name: Push (data first, manifest last; quota margin 1 GB)
+        if: env.MODO != 'prueba'
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          snap=$(cd work/snapshots && ls -d */*/*/* | sort | tail -1)
+          backend=$([ "$MODO" = "real" ] && echo gdrive || echo simulacion)
+          python scripts/archive_store.py push --backend "$backend" --root work/snapshots --snapshot "$snap" \
+            | python -c "import json,sys;r=json.load(sys.stdin);print(r['backend'],r['instantanea'],r['bytes'],'B',sorted(set(r['ficheros'].values())))"
+      - name: Failure alert (issue, real mode only; no data or secrets in it)
+        if: failure() && env.MODO == 'real'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          t="Archivo Drive: fallo en la captura o la subida"
+          n=$(gh issue list --state open --search "$t in:title" --json number --jq '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --body "Nuevo fallo: $RUN_URL"
+          else gh issue create --title "$t" --body "Ejecución fallida: $RUN_URL. Ver docs/DATA-PERSIST.md §7."; fi

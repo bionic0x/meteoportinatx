@@ -41,9 +41,9 @@ class FakeDrive:
         if u.path == "/drive/v3/files" and method == "GET":
             expr = q["q"][0]
             parent = expr.split("'")[1]
-            name = expr.split("name = '")[1].split("' and")[0]
+            name = expr.split("name = '")[1].split("' and")[0] if "name = '" in expr else None
             hits = [dict(id=i, **{k: v for k, v in f.items() if k != "data"}) for i, f in self.files.items()
-                    if f["parent"] == parent and f["name"] == name]
+                    if f["parent"] == parent and (name is None or f["name"] == name)]
             return 200, {}, json.dumps({"files": hits}).encode()
         if u.path == "/drive/v3/files" and method == "POST":
             meta = json.loads(body)
@@ -150,6 +150,88 @@ class Stores(unittest.TestCase):
         plan = st.retention_plan([("2025/01/01/0053Z", ["portinatx/radar.json.gz", "pirineo/core.json.gz"])],
                                  date(2026, 12, 1))
         self.assertEqual([p["fichero"] for p in plan], ["portinatx/radar.json.gz"])
+
+
+class Cloud03(unittest.TestCase):
+    """CLOUD-03: operación del archivo en Drive sin credenciales reales."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.t = Path(self.tmp.name)
+
+    def gstore(self, drive):
+        return st.GDriveStore(env=ENV, http=drive, state_dir=self.t / "ses", sleep=lambda s: None)
+
+    def test_dry_run_makes_no_request_and_writes_nothing(self):
+        root = self.t / "snapshots"
+        snapshot = make_snapshot(root)
+        store = st.make_store("simulacion")
+        r = st.push_snapshot(store, root, snapshot)
+        self.assertEqual(set(r["ficheros"].values()), {"simulado"})
+        self.assertEqual(store.planned[-1]["ruta"], f"snapshots/{snapshot}/manifest.json")   # manifiesto el último
+        self.assertIsNone(st.latest_snapshot(store))
+
+    def test_cycle_latest_pull_chain_push_on_empty_disk(self):
+        """Ciclo del workflow: última en Drive → ancla → nueva captura encadenada → verificación → subida."""
+        drive = FakeDrive()
+        store = self.gstore(drive)
+        first_root = self.t / "run1"
+        s1 = make_snapshot(first_root)
+        st.push_snapshot(store, first_root, s1)
+        self.assertEqual(st.latest_snapshot(store), s1)
+        work = self.t / "run2"                                               # disco vacío del runner
+        st.pull_manifest(store, s1, work)
+        files = {"pirineo/core.json.gz": snap.gz(b'{"b": 2}')}
+        d, m = snap.write_snapshot(work, files, {"emision": {}, "errores": []},
+                                   datetime(2026, 12, 1, 12, 53, tzinfo=timezone.utc))
+        s2 = str(d.relative_to(work))
+        self.assertEqual(m["manifiesto_anterior_sha256"], st.sha256((first_root / s1 / "manifest.json").read_bytes()))
+        self.assertTrue(ver.verify(work, last=1)["integro"])                 # el ancla sin datos no cuenta
+        st.push_snapshot(store, work, s2)
+        self.assertEqual(st.latest_snapshot(store), s2)
+
+    def test_latest_ignores_incomplete_snapshot(self):
+        drive = FakeDrive()
+        store = self.gstore(drive)
+        root = self.t / "r"
+        s1 = make_snapshot(root)
+        st.push_snapshot(store, root, s1)
+        store.put("snapshots/2026/12/01/1253Z/pirineo/core.json.gz", b"x")   # subida cortada: sin manifiesto
+        self.assertEqual(st.latest_snapshot(store), s1)
+
+    def test_selftest_round_trip_outside_snapshots(self):
+        drive = FakeDrive()
+        r = st.selftest(self.gstore(drive), datetime(2026, 12, 1, tzinfo=timezone.utc))
+        self.assertTrue(r["restaurado_identico"])
+        self.assertTrue(r["ruta"].startswith("pruebas/"))
+
+    def test_quota_threshold_unknown_is_not_ok(self):
+        self.assertIsNone(st.check_quota(None, 10))
+        self.assertIsNone(st.check_quota({"libre_bytes": None}, 10))
+        self.assertFalse(st.check_quota({"libre_bytes": 5}, 10))
+        self.assertTrue(st.check_quota({"libre_bytes": 50}, 10))
+
+    def test_oauth_url_is_minimal_scope_offline_pkce(self):
+        v, c = st.pkce_pair()
+        self.assertGreaterEqual(len(v), 43)
+        q = urllib.parse.parse_qs(urllib.parse.urlsplit(st.oauth_url("cid", "http://127.0.0.1:5/", c, "s")).query)
+        self.assertEqual(q["scope"], [st.SCOPE])
+        self.assertEqual(q["access_type"], ["offline"])
+        self.assertEqual(q["code_challenge_method"], ["S256"])
+
+    def test_exchange_code_rejects_wrong_scope_or_missing_refresh(self):
+        def http(scope, refresh):
+            return lambda *a: (200, {}, json.dumps({"scope": scope, **({"refresh_token": refresh} if refresh else {})}).encode())
+        self.assertEqual(st.exchange_code(http(st.SCOPE, "rt"), "c", "s", "code", "v", "r"), "rt")
+        with self.assertRaises(PermissionError):
+            st.exchange_code(http("https://www.googleapis.com/auth/drive", "rt"), "c", "s", "code", "v", "r")
+        with self.assertRaises(PermissionError):
+            st.exchange_code(http(st.SCOPE, None), "c", "s", "code", "v", "r")
+
+    def test_auth_requires_client_without_network(self):
+        with self.assertRaises(PermissionError):
+            st.gdrive_auth(env={}, http=lambda *a: self.fail("sin red"), opener=lambda u: self.fail("sin navegador"))
 
 
 if __name__ == "__main__":
