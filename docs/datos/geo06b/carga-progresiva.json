@@ -1,0 +1,137 @@
+{
+ "medido_utc": "2026-11-30T12:12:34.721Z",
+ "herramienta": "scripts/geo06b_bench.mjs + perf.js (rama del #102), 2 ejecuciones por perfil",
+ "renderizado": "Chrome sin interfaz, WebGL por software (SwiftShader)",
+ "antes": {
+  "resumen": {
+   "escritorio": {
+    "ejecuciones_validas": 2,
+    "carga_mediana_ms": 5192,
+    "carga_min_ms": 5192,
+    "carga_max_ms": 5367
+   },
+   "movil_medio": {
+    "ejecuciones_validas": 2,
+    "carga_mediana_ms": 8242,
+    "carga_min_ms": 8242,
+    "carga_max_ms": 8383
+   },
+   "movil_bajo": {
+    "ejecuciones_validas": 2,
+    "carga_mediana_ms": 29122,
+    "carga_min_ms": 29122,
+    "carga_max_ms": 29280
+   }
+  },
+  "resultados": [
+   {
+    "perfil": "escritorio",
+    "ejecucion": 1,
+    "carga_hasta_mapa_listo_ms": 5367,
+    "peticiones": 53,
+    "bytes_transferidos": 6964924
+   },
+   {
+    "perfil": "escritorio",
+    "ejecucion": 2,
+    "carga_hasta_mapa_listo_ms": 5192,
+    "peticiones": 54,
+    "bytes_transferidos": 7266823
+   },
+   {
+    "perfil": "movil_medio",
+    "ejecucion": 1,
+    "carga_hasta_mapa_listo_ms": 8383,
+    "peticiones": 40,
+    "bytes_transferidos": 5015141
+   },
+   {
+    "perfil": "movil_medio",
+    "ejecucion": 2,
+    "carga_hasta_mapa_listo_ms": 8242,
+    "peticiones": 38,
+    "bytes_transferidos": 4781018
+   },
+   {
+    "perfil": "movil_bajo",
+    "ejecucion": 1,
+    "carga_hasta_mapa_listo_ms": 29122,
+    "peticiones": 18,
+    "bytes_transferidos": 2046302
+   },
+   {
+    "perfil": "movil_bajo",
+    "ejecucion": 2,
+    "carga_hasta_mapa_listo_ms": 29280,
+    "peticiones": 19,
+    "bytes_transferidos": 2128619
+   }
+  ]
+ },
+ "despues": {
+  "resumen": {
+   "escritorio": {
+    "ejecuciones_validas": 2,
+    "carga_mediana_ms": 3879,
+    "carga_min_ms": 3879,
+    "carga_max_ms": 4208
+   },
+   "movil_medio": {
+    "ejecuciones_validas": 2,
+    "carga_mediana_ms": 5510,
+    "carga_min_ms": 5510,
+    "carga_max_ms": 5732
+   },
+   "movil_bajo": {
+    "ejecuciones_validas": 2,
+    "carga_mediana_ms": 9523,
+    "carga_min_ms": 9523,
+    "carga_max_ms": 9665
+   }
+  },
+  "resultados": [
+   {
+    "perfil": "escritorio",
+    "ejecucion": 1,
+    "carga_hasta_mapa_listo_ms": 3879,
+    "peticiones": 52,
+    "bytes_transferidos": 6783587
+   },
+   {
+    "perfil": "escritorio",
+    "ejecucion": 2,
+    "carga_hasta_mapa_listo_ms": 4208,
+    "peticiones": 52,
+    "bytes_transferidos": 6944810
+   },
+   {
+    "perfil": "movil_medio",
+    "ejecucion": 1,
+    "carga_hasta_mapa_listo_ms": 5732,
+    "peticiones": 37,
+    "bytes_transferidos": 4559849
+   },
+   {
+    "perfil": "movil_medio",
+    "ejecucion": 2,
+    "carga_hasta_mapa_listo_ms": 5510,
+    "peticiones": 37,
+    "bytes_transferidos": 4565313
+   },
+   {
+    "perfil": "movil_bajo",
+    "ejecucion": 1,
+    "carga_hasta_mapa_listo_ms": 9523,
+    "peticiones": 23,
+    "bytes_transferidos": 2257093
+   },
+   {
+    "perfil": "movil_bajo",
+    "ejecucion": 2,
+    "carga_hasta_mapa_listo_ms": 9665,
+    "peticiones": 23,
+    "bytes_transferidos": 2257093
+   }
+  ]
+ }
+}

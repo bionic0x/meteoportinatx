@@ -130,10 +130,21 @@
     start(man, zmax);
   }).catch(() => fallback('no se ha encontrado ' + DATA + 'manifest.json (genera el paquete con scripts/build_terrain_tiles.py)'));
 
+  // ---- Carga progresiva (30-11-2026): el primer mapa solo pide lo imprescindible ----
+  // 1) 2D con relieve sombreado; 2) puntos agrupados; 3) curvas de nivel (3,3 MB) DESPUÉS del primer mapa listo
+  // y solo si la conexión lo permite o el usuario las pide; 4) el terreno 3D se añade solo al pulsar «3D».
+  // LOD: en conexiones lentas o con poca memoria, el sombreado se limita un nivel de zoom por debajo del máximo.
+  const conn = navigator.connection || {};
+  const slowNet = !!conn.saveData || /(^|-)2g|3g/.test(conn.effectiveType || '');
+  const lowMem = (navigator.deviceMemory || 8) <= 2;
+  window.__terrainLoad = { slowNet: slowNet, lowMem: lowMem, contornos: 'pendiente', terreno3d: 'no cargado' };
+
   function start(man, zmax) {
     const b = man.dominio_bbox;
     const base = new URL(DATA, location.href).href;          // sin codificar las llaves de la plantilla
     const tiles = p => [base + p + '/{z}/{x}/{y}.png'];
+    const hsMax = (slowNet || lowMem) ? Math.max(man.zooms_dem[0], zmax - 1) : zmax;   // LOD del sombreado
+    const EMPTY = { type: 'FeatureCollection', features: [] };
     const map = new maplibregl.Map({
       container: 'map', center: [1.95, 42.55], zoom: 9, minZoom: 7, maxZoom: 15, maxPitch: 75,
       maxBounds: [[b[0] - 0.3, b[1] - 0.2], [b[2] + 0.3, b[3] + 0.2]], fadeDuration: reduce ? 0 : 300,
@@ -141,11 +152,10 @@
       style: {
         version: 8,
         sources: {
-          dem: { type: 'raster-dem', tiles: tiles('dem'), tileSize: 256, encoding: 'terrarium', minzoom: man.zooms_dem[0], maxzoom: zmax, bounds: b },
-          demhs: { type: 'raster-dem', tiles: tiles('dem'), tileSize: 256, encoding: 'terrarium', minzoom: man.zooms_dem[0], maxzoom: zmax, bounds: b },
+          demhs: { type: 'raster-dem', tiles: tiles('dem'), tileSize: 256, encoding: 'terrarium', minzoom: man.zooms_dem[0], maxzoom: hsMax, bounds: b },
           slope: { type: 'raster', tiles: tiles('slope'), tileSize: 256, minzoom: man.zooms_dem[0], maxzoom: man.zoom_max_pendiente, bounds: b },
-          cont: { type: 'geojson', data: DATA + 'contours.geojson' },
-          pts: { type: 'geojson', data: DATA + 'points.geojson' },
+          cont: { type: 'geojson', data: EMPTY },
+          pts: { type: 'geojson', data: DATA + 'points.geojson', cluster: true, clusterMaxZoom: 9, clusterRadius: 36 },
           cut: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
         },
         layers: [
@@ -154,7 +164,10 @@
           { id: 'slope', type: 'raster', source: 'slope', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.85 } },
           { id: 'cont', type: 'line', source: 'cont', paint: { 'line-color': '#7a5a3a', 'line-opacity': 0.75, 'line-width': ['case', ['get', 'maestra'], 1.3, 0.5] } },
           { id: 'cut', type: 'line', source: 'cut', paint: { 'line-color': '#1f5fbf', 'line-width': 3, 'line-dasharray': [2, 1] } },
-          { id: 'pts', type: 'circle', source: 'pts', paint: {
+          { id: 'pts-cluster', type: 'circle', source: 'pts', filter: ['has', 'point_count'], paint: {
+              'circle-color': '#444b55', 'circle-opacity': 0.75, 'circle-stroke-width': 2, 'circle-stroke-color': '#ffffff',
+              'circle-radius': ['step', ['get', 'point_count'], 9, 5, 12, 15, 16, 40, 20] } },
+          { id: 'pts', type: 'circle', source: 'pts', filter: ['!', ['has', 'point_count']], paint: {
               'circle-radius': 5, 'circle-stroke-width': 1.5, 'circle-stroke-color': '#ffffff',
               'circle-color': ['match', ['get', 'tipo'], 'cima', '#5b3a8c', 'collado', '#1f7a6d', 'estacion_esqui', '#1f5fbf', 'estacion', '#1f5fbf', '#444b55'] } }
         ]
@@ -166,8 +179,15 @@
 
     // ---- Vista 2D/3D ----
     const exag = () => parseFloat($('exag').value);
+    function ensureDem() {                // terreno 3D bajo demanda: la fuente no existe hasta pulsar «3D»
+      if (map.getSource('dem')) return;
+      map.addSource('dem', { type: 'raster-dem', tiles: tiles('dem'), tileSize: 256, encoding: 'terrarium',
+                             minzoom: man.zooms_dem[0], maxzoom: zmax, bounds: b });
+      window.__terrainLoad.terreno3d = 'cargado';
+    }
     function set3d(on) {
       $('b3d').setAttribute('aria-pressed', on); $('b2d').setAttribute('aria-pressed', !on);
+      if (on) ensureDem();
       map.setTerrain(on ? { source: 'dem', exaggeration: exag() } : null);
       map.easeTo({ pitch: on ? 60 : 0, duration: reduce ? 0 : 600 });
     }
@@ -182,8 +202,25 @@
     const vis = (layer, on) => map.setLayoutProperty(layer, 'visibility', on ? 'visible' : 'none');
     $('l-hs').onchange = e => vis('hs', e.target.checked);
     $('l-slope').onchange = e => { vis('slope', e.target.checked); $('slope-legend').hidden = !e.target.checked; };
-    $('l-cont').onchange = e => vis('cont', e.target.checked);
-    $('l-pts').onchange = e => vis('pts', e.target.checked);
+    // Curvas de nivel diferidas: tras el primer mapa listo (si la red no es lenta) o cuando el usuario las pide.
+    function loadContours() {
+      if (window.__terrainLoad.contornos !== 'pendiente') return;
+      window.__terrainLoad.contornos = 'cargando';
+      map.getSource('cont').setData(DATA + 'contours.geojson');
+      map.once('sourcedata', () => { window.__terrainLoad.contornos = 'cargadas'; });
+    }
+    map.once('idle', () => { if (!slowNet && $('l-cont').checked) loadContours(); });
+    map.on('zoomend', () => { if ($('l-cont').checked && map.getZoom() >= 10) loadContours(); });
+    $('l-cont').onchange = e => { if (e.target.checked) loadContours(); vis('cont', e.target.checked); };
+    $('l-pts').onchange = e => { vis('pts', e.target.checked); vis('pts-cluster', e.target.checked); };
+    // Grupos de puntos: un clic acerca hasta que se separan.
+    map.on('click', 'pts-cluster', async e => {
+      const f = e.features[0];
+      const z = await map.getSource('pts').getClusterExpansionZoom(f.properties.cluster_id);
+      map.easeTo({ center: f.geometry.coordinates, zoom: z, duration: reduce ? 0 : 500 });
+    });
+    map.on('mouseenter', 'pts-cluster', () => { map.getCanvas().style.cursor = 'zoom-in'; });
+    map.on('mouseleave', 'pts-cluster', () => { map.getCanvas().style.cursor = ''; });
 
     // ---- Lectura de elevación REAL desde las teselas Terrarium (zoom máximo publicado) ----
     const cache = new Map();
@@ -308,7 +345,7 @@
     map.on('mouseleave', 'pts', () => { map.getCanvas().style.cursor = ''; });
 
     map.on('click', e => {
-      if (map.queryRenderedFeatures(e.point, { layers: ['pts'] }).length) return;
+      if (map.queryRenderedFeatures(e.point, { layers: ['pts', 'pts-cluster'] }).length) return;
       const ll = map.unproject(e.point);   // con terreno, unproject usa la superficie 3D
       if (tool === 'insp') return inspect(e.lngLat || ll);
       const p = [e.lngLat.lng, e.lngLat.lat];
