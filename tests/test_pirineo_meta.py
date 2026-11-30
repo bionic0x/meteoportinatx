@@ -196,4 +196,31 @@ class MetaTests(unittest.TestCase):
         self.assertEqual(r2['status'],'UNKNOWN')
         self.assertIsNone(r2['stations']['masella']['base'].get('2026-11-10'))
 
+    def test_aifs_shadow_never_changes_operational_result(self):
+        def get(url):
+            return fixture(model=parse_qs(urlsplit(url).query)['models'][0])
+        now=datetime(2026,11,10,tzinfo=UTC)
+        base=pm.run(fetch_json=get,now=now,include_deterministic=False)
+        sh={}
+        with_shadow=pm.run(fetch_json=get,now=now,include_deterministic=False,shadow=sh)
+        self.assertEqual(json.dumps(base,sort_keys=True),json.dumps(with_shadow,sort_keys=True))
+        self.assertNotIn('ecmwf_aifs025_ensemble',with_shadow['sources'])
+        self.assertEqual(sh['modelos']['ecmwf_aifs025_ensemble']['state'],'OK')
+        # AIFS se suma a la familia ECMWF: no crea una familia nueva ni cambia el reparto institucional
+        self.assertEqual(sorted(sh['pesos_familia']),sorted(base['model_families']))
+        self.assertEqual(sh['familias']['ecmwf_aifs025_ensemble'],'ecmwf')
+        self.assertIn('ecmwf_aifs025_ensemble',sh['model_daily'])
+
+    def test_shadow_failure_is_isolated(self):
+        def get(url):
+            m=parse_qs(urlsplit(url).query)['models'][0]
+            if m=='ecmwf_aifs025_ensemble':
+                raise TimeoutError('injected')
+            return fixture(model=m)
+        sh={}
+        r=pm.run(fetch_json=get,now=datetime(2026,11,10,tzinfo=UTC),include_deterministic=False,shadow=sh)
+        self.assertEqual(r['status'],'OK')
+        self.assertEqual(sh['modelos']['ecmwf_aifs025_ensemble']['state'],'UNKNOWN')
+        self.assertNotIn('ecmwf_aifs025_ensemble',sh['model_daily'])
+
 if __name__=='__main__': unittest.main()

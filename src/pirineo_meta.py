@@ -42,6 +42,13 @@ ENSEMBLES = {
     "ncep_gefs_seamless": "ncep",
     "dwd_icon_eu_eps": "dwd",
 }
+# SOMBRA (30-11-2026, decisión D-M1 del titular): ensembles que se descargan y se combinan APARTE, solo cuando
+# hay un ledger privado (METEO_LEDGER). Nunca entran en `combine` operacional ni en el JSON publicado.
+# AIFS ENS pertenece a la familia ECMWF (misma institución y mismo análisis inicial): no añade una familia
+# independiente y, por sí solo, no reduce el 50 % de GEFS en los días 6–15 (docs/MODELOS-PIRINEO-PROTOCOLO.md).
+SHADOW_ENSEMBLES = {
+    "ecmwf_aifs025_ensemble": "ecmwf",
+}
 # Útiles para comparación determinista, si se configura un conector adicional.
 DETERMINISTIC = {
     "ecmwf_ifs": "ecmwf",
@@ -82,7 +89,7 @@ def _point_coords():
 
 
 def build_url(model, pts=None):
-    if model not in ENSEMBLES:
+    if model not in ENSEMBLES and model not in SHADOW_ENSEMBLES:
         raise ValueError("unknown ensemble model")
     pts = pts or _point_coords()
     q = {"latitude": ",".join(str(p["lat"]) for p in pts),
@@ -273,11 +280,12 @@ def _normalize_weights(families, verified_skill=None):
     return w
 
 
-def combine(families_data, verified_skill=None):
+def combine(families_data, verified_skill=None, family_of=None):
     """Fuse by family. Missing families NEVER count as a zero-snow vote."""
+    family_of = family_of or ENSEMBLES
     by_family = defaultdict(dict)
     for model, sites in families_data.items():
-        family = ENSEMBLES[model]
+        family = family_of[model]
         # Multiple models within a family would be summarized internally, not double-counted.
         by_family[family][model] = sites
     w = _normalize_weights(by_family, verified_skill)
@@ -397,11 +405,12 @@ def classify_teleconnections(indices=None, now=None):
     return result
 
 
-def _family_daily(models):
+def _family_daily(models, family_of=None):
     """Hold independently forecast signals; enables source-level revision detection."""
+    family_of = family_of or ENSEMBLES
     out = {}
     for model, sites in models.items():
-        family = ENSEMBLES[model]
+        family = family_of[model]
         out[family] = {point: {day: {"snow_ge5_member_fraction": rec["snow_ge5_fraction"],
                                      "snow_ge10_member_fraction": rec["snow_ge10_fraction"]}
                                for day, rec in dates.items()}
@@ -459,7 +468,10 @@ def load_replay_jsonl(path, evaluated_at=None):
     return score_replay(cases)
 
 
-def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=None, include_deterministic=True):
+def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=None, include_deterministic=True,
+        shadow=None):
+    """`shadow`: dict opcional que se rellena con la combinación en sombra (SHADOW_ENSEMBLES). El resultado
+    operacional devuelto es idéntico con o sin sombra (prueba en tests/test_pirineo_meta.py)."""
     fetch_json = fetch_json or _get_json
     now = now or datetime.now(UTC)
     if now.tzinfo is None:
@@ -477,12 +489,23 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
         raw = fetch_json(build_deterministic_url(model, pts))
         return parse_deterministic(raw, model, pts)
     det = {}
+    shadow_models, shadow_status = {}, {}
     with ThreadPoolExecutor(max_workers=8) as pool:
         jobs = {pool.submit(fetch_one, model): ("ensemble", model) for model in ENSEMBLES}
+        if shadow is not None:
+            jobs.update({pool.submit(fetch_one, model): ("shadow", model) for model in SHADOW_ENSEMBLES})
         if include_deterministic:
             jobs.update({pool.submit(fetch_deterministic, model): ("deterministic", model) for model in DETERMINISTIC})
         for fut in as_completed(jobs):
             kind, model = jobs[fut]
+            if kind == "shadow":            # aislado: su estado nunca entra en `sources` ni en `status`
+                try:
+                    _, summary = fut.result()
+                    shadow_models[model] = summary
+                    shadow_status[model] = {"state": "OK", "family": SHADOW_ENSEMBLES[model]}
+                except Exception as exc:
+                    shadow_status[model] = {"state": "UNKNOWN", "error": type(exc).__name__ + ": " + str(exc)[:180]}
+                continue
             try:
                 if kind == "ensemble":
                     parsed, summary = fut.result()
@@ -506,6 +529,18 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
               "limitations": ["No teleconnection-based probability corrections", "No 15-day profile-based snowline from 72-hour NWP",
                               "Top/base reference elevations are approximate; DEM is retained by Pirineo Nowcast core", 
                               "No forecast initialization timestamp verified from provider", "No independent retrospective skill until replay validated"]}
+    if shadow is not None:
+        fam = {**ENSEMBLES, **SHADOW_ENSEMBLES}
+        s_stations, s_weights = combine({**models, **shadow_models}, verified_skill, fam)
+        shadow.update({"issued_utc": issued, "estado": "SOMBRA", "modelos": shadow_status,
+                       "familias": {m: f for m, f in fam.items() if m in models or m in shadow_models},
+                       "pesos_familia": s_weights, "stations": s_stations,
+                       "model_daily": {m: {pid: {d: {"snow_ge5_member_fraction": r["snow_ge5_fraction"],
+                                                     "snow_ge10_member_fraction": r["snow_ge10_fraction"],
+                                                     "wet_bulb_le0_member_fraction": r["wet_bulb_le0_fraction"]}
+                                                 for d, r in days.items()} for pid, days in sites.items()}
+                                       for m, sites in {**models, **shadow_models}.items()},
+                       "nota": "SOMBRA: no operacional, no publicada, sin habilidad verificada; fracciones de miembros sin calibrar."})
     revisions = compare_issued(previous, result)
     result["run_revisions"] = revisions
     result["family_revisions"] = family_revisions(previous, result)
