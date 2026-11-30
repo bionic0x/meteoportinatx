@@ -194,7 +194,30 @@ manifiesto**, porque una sin manifiesto es una subida cortada y se ignora. Despu
 manifiesto. La nueva captura enlaza con su SHA-256 y `archive_verify.py verify --ultimas 1` comprueba el enlace
 antes de subir nada.
 
-**Inicialización simplificada** (en tu máquina; ningún paso pasa por el chat ni por el repositorio):
+**Procedimiento único (recomendado, 1-12-2026):** en tu máquina, con `gh` autenticado:
+
+```bash
+python scripts/drive_setup.py activar --cliente ~/Descargas/client_secret_XXXX.json   # prueba, sin activar nada
+python scripts/drive_setup.py activar --cliente … --activar-archivo                 # activa solo si la prueba pasa
+python scripts/drive_setup.py comprobar                                             # Drive, secretos, variables y últimas ejecuciones
+python scripts/drive_setup.py restaurar --snapshot ultima --destino /ruta/vacía     # restaura, verifica y descomprime
+```
+
+`activar` encadena los 8 pasos y se para en el primer fallo:
+1. lee el JSON del cliente;
+2. abre el navegador para la autorización (PKCE);
+3. crea la carpeta;
+4. hace una prueba real local de subida y restauración;
+5. guarda las credenciales en `~/.config/meteoportinatx/gdrive.env` con permisos 600;
+6. guarda los secretos con `gh secret set`, siempre por la entrada estándar;
+7. lanza la prueba real en GitHub y espera el resultado;
+8. activa `GDRIVE_ARCHIVE` **solo** con `--activar-archivo` y si la prueba de GitHub ha pasado. `--activar-captura`
+   activa además `NWP_CAPTURE`.
+
+Lo único manual es crear en Google Cloud el cliente «Aplicación de escritorio», con la Drive API habilitada y la
+pantalla de consentimiento en producción, y descargar su JSON.
+
+**Inicialización paso a paso** (alternativa manual, en tu máquina; ningún paso pasa por el chat ni por el repositorio):
 1. En Google Cloud Console, crear un proyecto, activar la Drive API y crear un cliente OAuth de tipo
    **«Aplicación de escritorio»**. Publicar la pantalla de consentimiento en **producción**, porque en modo prueba
    el token caduca a los 7 días.
