@@ -58,6 +58,7 @@ class Construccion(unittest.TestCase):
         self.assertEqual(self.c["node/100"]["pista_candidatas"], ["way/12"])
         self.assertEqual(self.c["node/101"]["pista_estado"], "ambigua")
         self.assertEqual(len(self.c["node/101"]["pista_candidatas"]), 2)
+        self.assertEqual(self.c["node/101"]["pista_motivo"], "dos_pistas_con_nombre")
         self.assertEqual(self.c["node/102"]["pista_estado"], "sin_pista")
 
     def test_outside_boundary_not_assigned_and_missing_boundaries_unknown(self):
@@ -66,6 +67,13 @@ class Construccion(unittest.TestCase):
         self.assertEqual(self.res["estaciones"]["la-molina"]["limite"], "limite_UNKNOWN")
         self.assertEqual(self.res["estaciones"]["masella"]["pistas_con_innivacion_osm"], 1)
         self.assertFalse(self.res["metadata"]["umbrales"]["calibrados"])
+
+    def test_operator_tag_does_not_assign_resort(self):
+        els = [{"type": "way", "id": 2, "tags": {"landuse": "winter_sports", "name": "Pal-Arinsal",
+                                                   "operator": "Grandvalira"}, "geometry": SQ}]
+        _, por, _, res = oe.construir(els)
+        self.assertEqual(res["estaciones"]["pal-arinsal"]["limite"], "ok")
+        self.assertEqual(res["estaciones"]["grandvalira"]["limite"], "limite_UNKNOWN")
 
     def test_writes_geojson_and_csv_per_resort(self):
         with tempfile.TemporaryDirectory() as d:

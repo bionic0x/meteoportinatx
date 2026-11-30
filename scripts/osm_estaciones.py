@@ -36,11 +36,11 @@ BBOX = (42.28, 1.40, 42.72, 2.22)  # sur, oeste, norte, este
 D_MAX = 60.0   # m
 MARGEN = 25.0  # m
 
-# slug -> (nombre visible, patrón sobre name/name:*/operator del límite OSM)
+# slug -> (nombre visible, patrón sobre name/name:* del límite OSM; nunca operator)
 ESTACIONES = {
     "masella": ("Masella", r"masella"),
     "la-molina": ("La Molina", r"\bla molina\b"),
-    "grandvalira": ("Grandvalira", r"grandvalira|pas de la casa|grau roig|soldeu|el tarter|canillo|encamp"),
+    "grandvalira": ("Grandvalira", r"^grandvalira$|grandvalira (pas|grau|soldeu|tarter|canillo|encamp)"),
     "ordino-arcalis": ("Ordino Arcalís", r"arcal[ií]s"),
     "pal-arinsal": ("Pal Arinsal", r"\bpal\b|arinsal"),
     "font-romeu": ("Font-Romeu", r"font[- ]romeu|pyr[ée]n[ée]es 2000"),
@@ -123,7 +123,8 @@ def _geom(el):
 
 
 def _nombre(tags):
-    return " ".join(v for k, v in tags.items() if k == "name" or k.startswith("name:") or k == "operator").lower()
+    # Solo nombres: `operator` no identifica la estación (Grandvalira Resorts opera también Arcalís y Pal).
+    return " ".join(v for k, v in tags.items() if k == "name" or k.startswith("name:")).lower()
 
 
 # ----------------------------------------------------------------------------- clasificación
@@ -181,8 +182,15 @@ def asociar_pista(p, pistas, d_max=D_MAX, margen=MARGEN):
     clave1 = p1["nombre"] or p1["osm_id"]
     otra = next(((d, pi) for d, pi in ds[1:] if (pi["nombre"] or pi["osm_id"]) != clave1), None)
     if otra and otra[0] - d1 < margen:
-        return {"estado": "ambigua", "d1_m": round(d1, 1), "d2_m": round(otra[0], 1),
-                "candidatas": [p1["osm_id"], otra[1]["osm_id"]]}
+        p2 = otra[1]
+        if p1["nombre"] and p2["nombre"]:
+            motivo = "dos_pistas_con_nombre"
+        else:
+            ext1 = {p1["geom"][0], p1["geom"][-1]}
+            contiguas = bool(ext1 & {p2["geom"][0], p2["geom"][-1]})
+            motivo = "tramo_sin_nombre_contiguo" if contiguas else "tramo_sin_nombre_no_contiguo"
+        return {"estado": "ambigua", "motivo": motivo, "d1_m": round(d1, 1), "d2_m": round(otra[0], 1),
+                "candidatas": [p1["osm_id"], p2["osm_id"]]}
     return {"estado": "asociada_controlada", "d1_m": round(d1, 1),
             "d2_m": round(otra[0], 1) if otra else None, "candidatas": [p1["osm_id"]]}
 
@@ -216,7 +224,8 @@ def construir(elements, now=None):
     for s, d in out.items():
         estados = {}
         for c in d["canones"]:
-            estados[c["pista_estado"]] = estados.get(c["pista_estado"], 0) + 1
+            k = c["pista_estado"] + (":" + c["pista_motivo"] if c.get("pista_motivo") else "")
+            estados[k] = estados.get(k, 0) + 1
         resumen["estaciones"][s] = {
             "nombre": ESTACIONES[s][0],
             "limite": "ok" if por_est[s] else "limite_UNKNOWN",
@@ -241,7 +250,8 @@ def geojson_estacion(slug, d, lims, meta):
     return {"type": "FeatureCollection", "features": feats, "metadata": {**meta, "estacion": ESTACIONES[slug][0]}}
 
 
-CAMPOS_CANON = ["osm_id", "lon", "lat", "tipo", "modelo_osm", "estacion", "pista_estado", "pista_d1_m", "pista_d2_m",
+CAMPOS_CANON = ["osm_id", "lon", "lat", "tipo", "modelo_osm", "estacion", "pista_estado", "pista_motivo",
+                "pista_d1_m", "pista_d2_m",
                 "pista_candidatas"]
 CAMPOS_PISTA = ["osm_id", "nombre", "dificultad", "innivacion_osm", "longitud_m"]
 
