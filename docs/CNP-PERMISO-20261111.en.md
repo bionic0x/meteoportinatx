@@ -46,3 +46,17 @@ Permission no longer depends on a variable: it is the `permisos/cnp.json` file (
 - **Revocation:** delete the file or move `valido_hasta` earlier.
 
 `CNP_PERMISSION_VERIFIED=1` remains only as a private local switch and is ignored in public builds.
+
+## Activation on 30-11-2026
+
+The owner confirms that Clima y Nieve Pirineos allows use of its data **provided the source is cited**, consistent
+with the network's published conditions. `permisos/cnp.json` is added with:
+- private and public scope;
+- no end date;
+- a minimum interval of 30 minutes;
+- an attribution that includes the network's website.
+
+The connector queries the 4 Andorran stations again. The data remain private-network observations, never
+warnings, and are class B with `qc=UNKNOWN` in verification. Sensor metadata and the Envalira altitude and
+El Tarter identifier discrepancies are still to be resolved with the network, not changed automatically. To
+revoke, delete the file or set `valido_hasta`.
