@@ -56,7 +56,53 @@ menos un Android de gama media y un iPhone. Es trabajo del equipo G.
 - **Falta** una revisión de accesibilidad: teclado en el corte y en el inspector, y contraste de los puntos.
 - **Falta** el benchmark en dispositivos reales.
 
-## 4. Límites
+## 4. Pruebas de rendimiento móvil (30-11-2026)
+
+**Herramientas:**
+- **`--perf`** en `build_terrain_preview.py` y en el workflow manual: inyecta `perf.js` justo después de MapLibre,
+  sin tocar `lab/terrain/`. Muestra un panel con:
+  - la **carga hasta el mapa listo** (primer evento `idle`);
+  - un **giro 3D guionizado de 8 s**, con FPS y percentil 95 de la duración del fotograma;
+  - la GPU que declara WebGL, los núcleos, la memoria declarada y la densidad de píxeles.
+
+  **No envía nada**: el resultado se copia a mano. Sirve para medir en el **propio teléfono** del titular.
+- **`scripts/geo06b_bench.mjs`:** la misma medida automatizada con Playwright y Chrome, sin caché y con
+  limitación por CDP. Perfiles:
+
+  | Perfil | Pantalla | CPU | Red |
+  |---|---|---|---|
+  | `escritorio` | 1440 × 900 | Sin limitar | Sin limitar |
+  | `movil_medio` | 390 × 844, DPR 3 | 4× más lenta | 9 Mbit/s y 170 ms |
+  | `movil_bajo` | 360 × 780, DPR 2 | 6× más lenta | 1,6 Mbit/s y 300 ms |
+
+**Medida emulada** (`docs/datos/geo06b/rendimiento-movil.json`, 2 ejecuciones por perfil; OBSERVADO en este
+entorno):
+
+| Perfil | Carga hasta el mapa listo | Peticiones | Transferido (incluye el giro) | FPS del giro (software) |
+|---|---|---|---|---|
+| Escritorio | 5,0–5,3 s | 53–55 | ≈ 7,1–7,3 MB | 2,5 |
+| Móvil medio | 8,0–8,3 s | 39–40 | ≈ 4,8–5,1 MB | 1,4 |
+| Móvil bajo | **29,1–29,2 s** | 17–18 | ≈ 1,9–2,0 MB | 2,2 |
+
+**Cómo leerlo:**
+- Las cifras **no son comparables con las del §2.** Ahora la caché está desactivada, el «listo» es el primer
+  `idle` y la red de los perfiles móviles es más lenta.
+- Los FPS siguen siendo de **WebGL por software** (SwiftShader, que la propia medida identifica como GPU). No
+  valen como rendimiento móvil.
+- En el perfil bajo, la carga está dominada por la red y la CPU: unos 29 s hasta el primer mapa completo.
+  Justifica **carga progresiva** (relieve de baja resolución primero) y aligerar el arranque. Son trabajo del
+  sprint de diseño, no de este cambio.
+
+**Procedimiento en dispositivo real** (lo hace el titular, que decide dónde alojar la vista previa):
+1. Lanzar el workflow manual con `perf = true` y descargar el artefacto.
+2. Abrir `index.html` en el móvil desde el alojamiento elegido, sin publicar en producción.
+3. Esperar a que aparezca el panel y pulsar «Medir giro 3D».
+4. Copiar el resultado y pegarlo en el seguimiento.
+
+Mínimo: un Android de gama media y un iPhone, con 3 medidas por dispositivo y red móvil real. La decisión entre
+MapLibre y CesiumJS se toma **con esas medidas**, no con las emuladas.
+
+## 5. Límites
 
 - Sin superposición meteorológica ni volumen atmosférico: siguen pendientes, como en `SEPI-GEO-06.md`.
 - Sin verificación independiente; está prevista a partir del 2-12, con `academic-geographer` y el equipo G.

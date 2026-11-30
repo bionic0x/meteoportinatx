@@ -74,6 +74,26 @@ class Build(unittest.TestCase):
             with self.assertRaises(ValueError):
                 b.build(Path(root) / "out", src=src)
 
+    def test_perf_injected_after_maplibre_only_when_requested(self):
+        html = (b.SRC / "index.html").read_text(encoding="utf-8")
+        out = b.inject_perf(html)
+        i_lib, i_perf = out.index("maplibre-gl.js"), out.index('src="perf.js"')
+        self.assertLess(i_lib, i_perf)
+        self.assertLess(i_perf, out.index("window.TerrainCore"))      # antes del código de la aplicación
+        self.assertEqual(b.inject_perf(out), out)
+        self.assertEqual(b.check_html(out), [])                       # perf.js es local: no rompe la política
+        with self.assertRaises(ValueError):
+            b.inject_perf("<html><body></body></html>")
+
+    def test_build_perf_flag_on_real_explorer(self):
+        with tempfile.TemporaryDirectory() as root:
+            out = Path(root) / "out"
+            m = b.build(out, perf=True)
+            self.assertIn("perf.js", m["ficheros"])
+            self.assertTrue(m["medida_rendimiento"])
+            plain = b.build(Path(root) / "out2")
+            self.assertNotIn("perf.js", plain["ficheros"])
+
 
 if __name__ == "__main__":
     unittest.main()
