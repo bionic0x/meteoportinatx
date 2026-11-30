@@ -645,9 +645,26 @@ AEMET_ZONES = {"691701": "Pirineo de Girona", "692502": "Pirineo de Lleida", "69
                "622201": "Pirineo oscense"}
 AEMET_MOUNTAIN = "cat1"       # predicción de montaña: Pirineo catalán
 AEMET_NIVO = "0"              # información nivológica: Pirineo catalán
-CNP_STATIONS = {              # ClimayNievePirineos (coordenadas aproximadas; altitud de la propia estación)
-    "envalira": ("Port d'Envalira (CNP)", 42.540, 1.719), "bordesdenvalira": ("Bordes d'Envalira (CNP)", 42.566, 1.689),
-    "tarter": ("El Tarter (CNP)", 42.579, 1.650), "incleslovellanegra": ("Incles (CNP)", 42.590, 1.665)}
+# Clima y Nieve Pirineos (OBS-NET, docs/OBS-NET.md §9): registro con prioridad. Solo se consultan las estaciones
+# `activa` con coordenadas; el resto queda PREPARADO hasta tener coordenadas del operador y la decisión del titular
+# de ampliar el dominio publicado. Coordenadas aproximadas; altitud de la propia tabla de la estación.
+# Las tablas publican T y precipitación pero NO humedad: sin HR no hay bulbo húmedo observado desde CYNP.
+_CNP_P1 = (("pladeberet", "Pla de Beret", "Aran · esquí/transecto"), ("baqueira", "Baqueira", "Aran · esquí/transecto"),
+           ("salardu", "Salardú", "Aran · transecto"), ("llanos", "Llanos del Hospital", "Benasque · transecto"),
+           ("cerler", "Cerler", "Benasque · esquí/transecto"), ("benasque", "Benasque", "Benasque · transecto"),
+           ("castejon", "Castejón de Sos", "Benasque · transecto"), ("portalet", "Puerto de Portalet", "Tena · esquí/transecto"),
+           ("sallent", "Sallent de Gállego", "Tena · transecto"), ("candanchu", "Candanchú", "Aragón · esquí"),
+           ("canfranc%20estacion", "Canfranc Estación", "Aragón · transecto"))
+CNP_REGISTRY = {
+    "envalira": {"nombre": "Port d'Envalira (CNP)", "lat": 42.540, "lon": 1.719, "zona": "Andorra", "prioridad": "P0", "activa": True},
+    "bordesdenvalira": {"nombre": "Bordes d'Envalira (CNP)", "lat": 42.566, "lon": 1.689, "zona": "Andorra", "prioridad": "P0", "activa": True},
+    "tarter": {"nombre": "El Tarter (CNP)", "lat": 42.579, "lon": 1.650, "zona": "Andorra", "prioridad": "P0", "activa": True},
+    "incleslovellanegra": {"nombre": "Incles (CNP)", "lat": 42.590, "lon": 1.665, "zona": "Andorra", "prioridad": "P0", "activa": True},
+    **{sid: {"nombre": f"{name} (CNP)", "lat": None, "lon": None, "zona": zona, "prioridad": "P1", "activa": False}
+       for sid, name, zona in _CNP_P1},
+}
+CNP_STATIONS = {sid: (r["nombre"], r["lat"], r["lon"]) for sid, r in CNP_REGISTRY.items()
+                if r["activa"] and r["lat"] is not None and r["lon"] is not None}
 MCL_STATIONS = {              # Meteociel: id → (nombre, lat, lon, alt). Coordenadas aproximadas.
     "7737": ("Formiguères (MF)", 42.616, 2.103, 1495), "66117007": ("Mont-Louis (MF)", 42.510, 2.120, 1576),
     "66202001": ("Targassonne (MF)", 42.502, 2.018, 1600), "66067402": ("Puigmal nivôse (MF)", 42.390, 2.110, 2471),
@@ -1209,7 +1226,12 @@ def build(dem: dict | None = None) -> dict:
             ttl = max(ttl, cnp_perm["intervalo_min"] or ttl)        # cadencia acordada
         try:
             val, st = _cached(name, ttl, fn, max_age_min=180)
-            srcs[name] = st if name not in ("aemet_obs", "xema", "meteo_france_obs", "cnp", "meteociel") else f"{st} · {len(val)} estaciones"
+            if name in ("aemet_obs", "xema", "meteo_france_obs", "cnp", "meteociel"):
+                # Transparencia: una estación leída cuyo último dato pasa de 24 h no se muestra; se dice cuántas.
+                old = sum(1 for o in val if o.get("edad_min") is None or o["edad_min"] > 24 * 60)
+                srcs[name] = f"{st} · {len(val)} estaciones" + (f" ({old} sin dato en 24 h, no se muestran)" if old else "")
+            else:
+                srcs[name] = st
         except PermissionError:
             srcs[name] = ("sin clave METEOFRANCE_API_KEY" if name == "meteo_france_obs"
                           else "sin clave AEMET_API_KEY")
@@ -1251,6 +1273,9 @@ def build(dem: dict | None = None) -> dict:
         if os.environ.get("METEO_LEDGER"):
             import ledger_shadow
             verificacion_mf["ledger"] = ledger_shadow.record_observations(mf_obs.ledger_observations(mf_st))
+            # NWP-02: congelación prospectiva 0–72 h en sombra. Su resumen NO se publica (solo registro local).
+            import ledger_pirineo
+            print("ledger_pirineo puntos:", ledger_pirineo.record_points(points, pois, mf_st, pd.now_utc()), file=sys.stderr)
     except Exception as exc:
         srcs["meteo_france_base"] = f"error: {type(exc).__name__}"
     try:
@@ -1311,7 +1336,15 @@ def build(dem: dict | None = None) -> dict:
         srcs["meta_15d"] = "desactivado por configuración"
     else:
         try:
-            extended, state = _cached("meta_15d", 180, lambda: meta.run(previous=previous, verified_skill=replay_skill, indices=teleconnections), max_age_min=360)
+            # NWP-01/02: con ledger privado, AIFS ENS se calcula EN SOMBRA (dict aparte, nunca publicado). El resultado
+            # operacional `extended` es idéntico con o sin sombra (tests/test_pirineo_meta.py).
+            shadow = {} if os.environ.get("METEO_LEDGER") else None
+            extended, state = _cached("meta_15d", 180, lambda: meta.run(previous=previous, verified_skill=replay_skill,
+                                                                         indices=teleconnections, shadow=shadow), max_age_min=360)
+            if shadow:                      # solo si se ha calculado ahora (no en ciclos servidos desde la caché)
+                import ledger_pirineo
+                print("ledger_pirineo 15 d:", ledger_pirineo.record_meta(extended, shadow, pd.now_utc(), meta.STATIONS),
+                      file=sys.stderr)
             srcs["meta_15d"] = state + " · " + extended.get("status", "UNKNOWN")
             if extended.get("issued_utc") != (previous or {}).get("issued_utc") and extended.get("content_sha256"):
                 meta.save_archive(extended, HOME / "cycles")

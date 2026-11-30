@@ -76,3 +76,28 @@ Verificado en la documentación oficial; **no se ha descargado ningún archivo m
 - comprobar con la credencial ya configurada la profundidad del archivo LI del Data Store;
 - licencia de Coméphore: según la ficha, Licence Ouverte de Météo-France, **por confirmar en el fichero**.
 
+## 6. Actualización del 30-11-2026: periodos y preparación del CDS
+
+- **Periodos adoptados** (protocolo §6.3): estaciones 2015–2025; perfiles 2021–2025 donde haya cobertura medida;
+  2015–2025 completo con ERA5/CERRA cuando exista la clave CDS.
+- **D9, prueba parcial** (Historical Forecast API de Open-Meteo, punto 42,43 N 1,93 E, el 30-11-2026; varias
+  respuestas rechazadas por el cupo diario):
+
+  | Modelo | Fecha | Horas con T a 850 hPa | Estado |
+  |---|---|---|---|
+  | `gfs_seamless` | 23-03-2021 | 24/24 | OBSERVADO |
+  | `gfs_seamless` | 01-06-2020 | 0/24 | OBSERVADO |
+  | `ecmwf_ifs025` | 23-03-2021 y 01-06-2022 | 0/24 | OBSERVADO |
+  | `icon_seamless` | 01-06-2020, 23-03-2021 y 15-01-2022 | 0/24 | OBSERVADO |
+  | `meteofrance_seamless` | 01-06-2020, 23-03-2021 y 15-01-2022 | 0/24 | OBSERVADO |
+  | Resto de combinaciones | — | — | UNKNOWN (cupo) |
+
+  Conclusión provisional: en 2021–2022 los perfiles históricos de este API pueden depender solo de GFS. Hay que
+  medir el inicio de cada modelo antes de congelar.
+- **D10, CDS:** `scripts/geo07_cds.py plan` genera 396 peticiones mensuales para 2015–2025:
+  - ERA5 en niveles de presión: T, HR, q, u, v, w y geopotencial a 925–500 hPa;
+  - ERA5 en superficie: CAPE, presión, T y Td a 2 m, viento a 10 m e IVT;
+  - CERRA en niveles de presión, solo como contraste.
+
+  `run` solo descarga con `cdsapi`, credenciales del titular fuera del repositorio y licencias aceptadas, y
+  siempre a un destino fuera del repositorio. Nada se ha descargado.
