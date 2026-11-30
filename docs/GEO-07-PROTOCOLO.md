@@ -102,7 +102,22 @@ la nivosa del Canigó (esta solo para precipitación). Verdun (09) solo tiene da
 ## 6. Universo, muestra y división (sin sesgo hacia lo espectacular)
 1. **Universo de días elegibles (07-2a, permitido antes de congelar).** Son elegibles los días del periodo candidato con datos suficientes en el clasificador sinóptico y en las estaciones de al menos un par. Construir el universo **no** implica mirar las salidas del núcleo ni la firma observada en esos días.
 2. **Clasificación de régimen.** Fuente principal: **ERA5**. Cada día se clasifica a 700 hPa como N/NO, O, SO, S, E/SE, débil anticiclónico o convectivo estival. El régimen convectivo usa CAPE ≥ **500 J/kg**, con sensibilidad secundaria a 250 y 1.000 J/kg. **CERRA** sirve para contrastar el método de clasificación y su sensibilidad espacial; no es una observación independiente.
-3. **Periodo.** Candidato: **2015–2025**, condicionado a la cobertura que mida 07-2a. El periodo definitivo se fija al congelar.
+3. **Periodos (decisión del titular del 30-11-2026, condicionada a la cobertura):**
+   - **Estaciones: 2015–2025.** Lo admite la auditoría 07-2a para la XEMA y las mejores estaciones francesas
+     (Targasonne, desde 2017). Una estación o un par que no alcance el criterio de completitud del §5 queda
+     fuera para ese periodo y se declara; no se rellena.
+   - **Perfiles de modelo: 2021–2025, solo donde haya cobertura medida.** Una prueba parcial del 30-11-2026
+     contra el *Historical Forecast API* de Open-Meteo, interrumpida por el cupo diario, encontró niveles de
+     presión en `gfs_seamless` el 23-03-2021 (24/24 horas). No los encontró en `ecmwf_ifs025` (23-03-2021 y
+     01-06-2022), `icon_seamless` (2020–enero de 2022) ni `meteofrance_seamless` (2020–enero de 2022). El
+     inicio real de cada modelo sigue en **UNKNOWN** y se mide antes de congelar. Si un año solo tiene GFS, se
+     declara como tal: un perfil de un único modelo no equivale a uno multimodelo.
+   - **Ampliación con reanálisis: 2015–2025 con ERA5 (referencia) y CERRA (contraste), cuando exista la clave
+     CDS del titular.** La preparación está en `scripts/geo07_cds.py`: el plan de peticiones mensuales no
+     descarga nada, y la ejecución exige credenciales fuera del repositorio y licencias aceptadas en el CDS.
+     Mientras no haya CDS, Fr, N y U⊥ históricos se limitan a los años con perfil medido.
+   - El periodo de cada submódulo se fija al congelar (07-2c), con la cobertura medida. **No se elige un periodo
+     mirando resultados.**
 4. **Episodios.** Un episodio es una serie máxima de días consecutivos con el mismo régimen. Todos sus días comparten identificador. La división, el muestreo por bloques y el bootstrap trabajan con episodios completos. Un temporal de cuatro días nunca queda partido entre entrenamiento y prueba.
 5. **División cronológica por episodios.** El primer 2/3 del periodo se dedica a entrenamiento y el último 1/3 a prueba. El corte se coloca en una frontera de episodio y se deja un **embargo de 3 días**, que se descartan, para cortar la autocorrelación (propuesta). La prueba se abre una sola vez.
 6. **Dos evaluaciones complementarias:**
@@ -178,7 +193,7 @@ Nada de esto se publica en las consolas sin un PR de integración aparte, con ev
 | Clasificación sinóptica | ERA5 como referencia principal | Propuesta; requiere la clave CDS |
 | CERRA | Contraste del método y de la sensibilidad espacial, no observación independiente | Propuesta |
 | Archivo del motor | Validación prospectiva | Propuesta |
-| Periodo | 2015–2025: la auditoría 07-2a lo encuentra viable para la XEMA y las mejores estaciones francesas (Targasonne, desde 2017) | Propuesta; se confirma al congelar |
+| Periodo | **Estaciones 2015–2025; perfiles 2021–2025 condicionados a la cobertura medida por modelo; ampliación 2015–2025 con ERA5/CERRA cuando haya CDS** (§6.3) | **Adoptado por el titular el 30-11-2026**, condicionado a la cobertura; se fija por submódulo al congelar |
 | Semilla | 20261128 | Propuesta |
 | Muestra balanceada | 90 días por régimen (60 de entrenamiento y 30 de prueba) | **Objetivo de diseño; abierto hasta 07-2a** |
 | División | Primer 2/3 de entrenamiento y último 1/3 de prueba, por episodios, con embargo de 3 días | Propuesta (el embargo es nuevo en la v0.2) |
@@ -187,7 +202,7 @@ Nada de esto se publica en las consolas sin un PR de integración aparte, con ev
 | Rayos | MTG-LI y otras redes con licencia y cobertura verificadas | Propuesta |
 | Pares de estaciones | Tabla del §5, obtenida de la auditoría 07-2a (#87) | Propuesta v0.3; falta la revisión geográfica (Aston) |
 | Föhn | Dos variantes: 07e-R (presión observada) y 07e-P (proxy con T_s, con la conjunción obligatoria del §2). Sin atmósfera estándar como referencia principal | Propuesta del titular del 29-11-2026 |
-| Error del proxy T_s | Medirlo con los pares XEMA con presión, sobre todos los días, antes de congelar | Propuesta v0.3; **pendiente de autorización** |
+| Error del proxy T_s | Medirlo con los pares XEMA con presión, sobre todos los días, antes de congelar | **Autorizado por el titular el 30-11-2026**, sin evaluar habilidad ni seleccionar episodios (estudio en un PR propio) |
 | Canalización | Contraste valle–cresta | Propuesta del titular del 29-11-2026 |
 | Orden de investigación | 07c → 07e-P → 07d | Propuesta del titular del 29-11-2026 |
 
@@ -199,3 +214,4 @@ Todo se confirma o se corrige en el PR de congelación (07-2c). Hasta entonces n
 | 28-11-2026 | Borrador v0.1 a partir del encargo del titular: submódulos 07a–h, variables, Fr = U⊥/(N·h_eff) con guardas y casos de validación por régimen | Borrador |
 | 28-11-2026 | v0.2: fases 07-2a–d; decisiones del titular sobre ERA5, CERRA, semilla, muestra, división y CAPE; evaluación balanceada y representativa; división por episodios con embargo; normal geométrica, Ū⊥ por espesor, N saturada de Durran y Klemp y guardas de validación física | Borrador |
 | 29-11-2026 | v0.3: föhn en 07e-R y 07e-P (proxy con temperatura estática seca y conjunción obligatoria), sin atmósfera estándar como referencia; canalización como contraste valle–cresta; realce como primer submódulo; §5 rehecho con las estaciones que tienen serie (auditoría #87); medición del error del proxy pendiente de autorización | Borrador |
+| 30-11-2026 | Periodos adoptados: estaciones 2015–2025 y perfiles 2021–2025, condicionados a la cobertura; ampliación con ERA5/CERRA preparada (`scripts/geo07_cds.py`, sin descargar); cobertura parcial de perfiles históricos medida; estudio del error de T_s autorizado | Borrador (no congelado) |
