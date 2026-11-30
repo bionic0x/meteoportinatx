@@ -1273,6 +1273,9 @@ def build(dem: dict | None = None) -> dict:
         if os.environ.get("METEO_LEDGER"):
             import ledger_shadow
             verificacion_mf["ledger"] = ledger_shadow.record_observations(mf_obs.ledger_observations(mf_st))
+            # NWP-02: congelación prospectiva 0–72 h en sombra. Su resumen NO se publica (solo registro local).
+            import ledger_pirineo
+            print("ledger_pirineo puntos:", ledger_pirineo.record_points(points, pois, mf_st, pd.now_utc()), file=sys.stderr)
     except Exception as exc:
         srcs["meteo_france_base"] = f"error: {type(exc).__name__}"
     try:
@@ -1333,7 +1336,15 @@ def build(dem: dict | None = None) -> dict:
         srcs["meta_15d"] = "desactivado por configuración"
     else:
         try:
-            extended, state = _cached("meta_15d", 180, lambda: meta.run(previous=previous, verified_skill=replay_skill, indices=teleconnections), max_age_min=360)
+            # NWP-01/02: con ledger privado, AIFS ENS se calcula EN SOMBRA (dict aparte, nunca publicado). El resultado
+            # operacional `extended` es idéntico con o sin sombra (tests/test_pirineo_meta.py).
+            shadow = {} if os.environ.get("METEO_LEDGER") else None
+            extended, state = _cached("meta_15d", 180, lambda: meta.run(previous=previous, verified_skill=replay_skill,
+                                                                         indices=teleconnections, shadow=shadow), max_age_min=360)
+            if shadow:                      # solo si se ha calculado ahora (no en ciclos servidos desde la caché)
+                import ledger_pirineo
+                print("ledger_pirineo 15 d:", ledger_pirineo.record_meta(extended, shadow, pd.now_utc(), meta.STATIONS),
+                      file=sys.stderr)
             srcs["meta_15d"] = state + " · " + extended.get("status", "UNKNOWN")
             if extended.get("issued_utc") != (previous or {}).get("issued_utc") and extended.get("content_sha256"):
                 meta.save_archive(extended, HOME / "cycles")
