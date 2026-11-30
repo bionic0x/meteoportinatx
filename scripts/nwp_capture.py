@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""NWP-05: captura prospectiva congelada de pronósticos por modelo, ciclo, miembro, hora válida y punto.
+
+    python scripts/nwp_capture.py capture --out DIR [--dias 10] [--pista operacional|experimental|todas]
+    python scripts/nwp_capture.py verify  --root DIR
+    python scripts/nwp_capture.py upload  --root DIR --backend gdrive|local|simulacion [--dest …]
+
+Qué guarda, por modelo y emisión, en `DIR/<pista>/<modelo>/…/<clave>.json.gz`:
+- la **respuesta original** de Open-Meteo, sin tocar (bytes y SHA-256), con unidades, coordenadas y altitud
+  devueltas por el proveedor: basta para reproducir cualquier cálculo posterior;
+- la **cabecera**: modelo, familia, pista, puntos pedidos (lat, lon, cota), variables presentes y ausentes, número de
+  miembros, primera y última hora válida, y los **tiempos separados** (NWP-06): inicialización declarada por el
+  proveedor y su estado, hora de captura (reloj del sistema) y descarga;
+- **derivados** con su método: Tw psicrométrica por miembro y hora, con la presión en superficie del propio
+  miembro si existe y, si no, la estándar de la cota (se declara cuál). Sin Td ni HR, Tw queda ausente, no 0.
+
+Reglas (MODELOS-PIRINEO-PROTOCOLO §6.10 y Fase B):
+- **Solo prospectiva:** el endpoint es el de la emisión vigente; la hora de captura sale del reloj, no hay ningún
+  argumento para fijarla y no se usa la API de emisiones pasadas. No hay reconstrucción retrospectiva.
+- **Sin duplicados ni sobrescritura:** la clave es el ciclo verificado; si el ciclo no está verificado, la primera
+  hora válida más el SHA-256 del contenido. Una clave que ya existe con el mismo contenido se omite; con otro
+  contenido es un conflicto y se detiene.
+- **Pistas separadas:** `operacional` (ensembles de la mezcla publicada y deterministas institucionales) y
+  `experimental` (sombra e IA). Nunca se mezclan en un mismo fichero ni en una misma carpeta.
+- Nada de esto entra en el motor, en la web ni en los pesos. Un dato ausente es UNKNOWN, nunca 0.
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import hashlib
+import json
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
+import pirineo_meta as pm  # noqa: E402
+from weather_core import pressure_hpa_at, wet_bulb_psychro  # noqa: E402
+
+UTC = timezone.utc
+VERSION = "nwp-captura/0.1"
+VARIABLES = ("temperature_2m", "dew_point_2m", "relative_humidity_2m", "surface_pressure", "precipitation",
+             "snowfall", "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m")
+ENSEMBLE_URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
+FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+# Pistas. Los deterministas IA (AIFS single) van a experimental aunque sean de ECMWF.
+TRACKS = {
+    "operacional": {**{m: ("ensemble", f) for m, f in pm.ENSEMBLES.items()},
+                    **{m: ("determinista", f) for m, f in pm.DETERMINISTIC.items() if "aifs" not in m}},
+    "experimental": {**{m: ("ensemble", f) for m, f in pm.SHADOW_ENSEMBLES.items()},
+                     **{m: ("determinista", f) for m, f in pm.DETERMINISTIC.items() if "aifs" in m}},
+}
+MAX_LATE_H = 36          # ciclo verificado más antiguo que esto respecto a la captura: no se guarda (TARDIO)
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def points():
+    return pm._point_coords()
+
+
+def build_url(model, kind, pts, days):
+    q = {"latitude": ",".join(str(p["lat"]) for p in pts), "longitude": ",".join(str(p["lon"]) for p in pts),
+         "elevation": ",".join(str(p["elevation"]) for p in pts), "models": model, "hourly": ",".join(VARIABLES),
+         "forecast_days": days, "timezone": "UTC"}
+    return (ENSEMBLE_URL if kind == "ensemble" else FORECAST_URL) + "?" + urllib.parse.urlencode(q)
+
+
+def _series(h, var, model):
+    """{miembro: serie}. Determinista: miembro 0. Las series todo-null cuentan como ausentes."""
+    found = {}
+    if var in h or f"{var}_{model}" in h:
+        found[0] = h.get(f"{var}_{model}", h.get(var))
+    found.update(pm._members(h, var, model))
+    return {k: v for k, v in found.items() if isinstance(v, list) and any(x is not None for x in v)}
+
+
+def derive_tw(h, model, elevation_m):
+    """Tw por miembro y hora. Presión: surface_pressure del miembro si existe; si no, estándar de la cota."""
+    t, td, rh, ps = (_series(h, v, model) for v in ("temperature_2m", "dew_point_2m", "relative_humidity_2m",
+                                                    "surface_pressure"))
+    std_p = pressure_hpa_at(elevation_m or 0)
+    out, sources = {}, set()
+    for mid, ts in t.items():
+        dews = td.get(mid)
+        if dews is None and mid in rh:
+            from ledger_pirineo import _dew_from_rh
+            dews = [_dew_from_rh(a, b) for a, b in zip(ts, rh[mid])]
+            sources.add("Td desde HR")
+        if dews is None:
+            continue
+        pser = ps.get(mid)
+        sources.add("presión en superficie del miembro" if pser else "presión estándar de la cota")
+        vals = []
+        for k, (a, b) in enumerate(zip(ts, dews)):
+            p = pser[k] if pser and pser[k] is not None else std_p
+            w = wet_bulb_psychro(a, b, p) if a is not None and b is not None else None
+            vals.append(None if w is None else round(w, 2))
+        out[str(mid)] = vals
+    return out, sorted(sources)
+
+
+def build_record(raw: bytes, model, track, kind, family, pts, captured, cycle_meta):
+    payload = json.loads(raw)
+    rows = payload if isinstance(payload, list) else [payload]
+    if len(rows) != len(pts):
+        raise ValueError(f"{model}: {len(rows)} puntos devueltos para {len(pts)} pedidos")
+    present, members, first, last = set(), 0, None, None
+    derived, methods, ret_points = {}, set(), []
+    for p, row in zip(pts, rows):
+        h = row.get("hourly") or {}
+        times = h.get("time") or []
+        if not times:
+            raise ValueError(f"{model}: sin eje temporal en {p['id']}")
+        first, last = first or times[0], times[-1]
+        for v in VARIABLES:
+            s = _series(h, v, model)
+            if s:
+                present.add(v)
+                members = max(members, len(s))
+        tw, src = derive_tw(h, model, p["elevation"])
+        derived[p["id"]] = tw
+        methods.update(src)
+        ret_points.append({"id": p["id"], "lat_pedida": p["lat"], "lon_pedida": p["lon"], "cota_pedida_m": p["elevation"],
+                           "lat_proveedor": row.get("latitude"), "lon_proveedor": row.get("longitude"),
+                           "cota_proveedor_m": row.get("elevation")})
+    units = (rows[0].get("hourly_units") or {})
+    return {
+        "version": VERSION, "pista": track, "modelo": model, "tipo": kind, "familia": family,
+        "tiempos": {"captura_utc": captured.isoformat(timespec="seconds"),
+                    "inicializacion_utc": cycle_meta.get("ciclo_utc"), "inicializacion_estado": cycle_meta.get("ciclo_estado"),
+                    "publicacion_utc": cycle_meta.get("publicacion_utc"),
+                    "inicializacion_inferida_utc": cycle_meta.get("ciclo_inferido_utc"),
+                    "descarga_utc": cycle_meta.get("descargado_utc"), "primera_valida_utc": first, "ultima_valida_utc": last},
+        "puntos": ret_points, "miembros": members,
+        "variables_presentes": sorted(present), "variables_ausentes": sorted(set(VARIABLES) - present),
+        "unidades": units,
+        "original": {"sha256": sha256(raw), "bytes": len(raw), "json": payload},
+        "derivados": {"tw_c": derived, "tw_metodo": "psicrométrica (weather_core.wet_bulb_psychro)",
+                      "tw_fuentes": sorted(methods) or ["sin Td ni HR: Tw ausente"]},
+        "nota": "Captura prospectiva congelada; no operacional, sin calibrar, sin habilidad verificada.",
+    }
+
+
+def record_key(rec):
+    """Ruta relativa e idempotente. Ciclo OK → por ciclo; si no, primera hora válida + SHA-256 del original."""
+    t = rec["tiempos"]
+    base = f"{rec['pista']}/{rec['modelo']}"
+    if t["inicializacion_estado"] == "OK" and t["inicializacion_utc"]:
+        c = datetime.fromisoformat(t["inicializacion_utc"]).astimezone(UTC)
+        return f"{base}/{c:%Y/%m/%d}/{c:%H%M}Z.json.gz"
+    fv = t["primera_valida_utc"].replace(":", "").replace("-", "")
+    return f"{base}/sin-ciclo/{fv}_{rec['original']['sha256'][:12]}.json.gz"
+
+
+def lateness_h(rec):
+    t = rec["tiempos"]
+    if t["inicializacion_estado"] != "OK" or not t["inicializacion_utc"]:
+        return None
+    return (datetime.fromisoformat(t["captura_utc"]) - datetime.fromisoformat(t["inicializacion_utc"])).total_seconds() / 3600
+
+
+def write_record(root, rec):
+    """Escritura exclusiva. Devuelve 'escrito', 'omitido' (mismo original) o lanza en conflicto o TARDIO."""
+    late = lateness_h(rec)
+    if late is not None and late > MAX_LATE_H:
+        return "tardio"
+    if late is not None and late < -1:
+        raise ValueError(f"{rec['modelo']}: inicialización posterior a la captura ({late:.1f} h)")
+    rel = record_key(rec)
+    f = Path(root) / rel
+    if f.exists():
+        old = json.loads(gzip.decompress(f.read_bytes()))
+        if old["original"]["sha256"] == rec["original"]["sha256"]:
+            return "omitido"
+        raise FileExistsError(f"{rel}: misma clave con otro contenido; no se sobrescribe")
+    f.parent.mkdir(parents=True, exist_ok=True)
+    data = gzip.compress(json.dumps(rec, ensure_ascii=False, separators=(",", ":")).encode(), mtime=0)
+    with open(f, "xb") as fh:
+        fh.write(data)
+    return "escrito"
+
+
+def write_index(root, captured, results):
+    """Índice de la ejecución (append-only): qué se escribió, con su SHA-256, y qué falló."""
+    root = Path(root)
+    files = {}
+    for r in results:
+        if r.get("ruta") and r["estado"] in ("escrito", "omitido"):
+            files[r["ruta"]] = sha256((root / r["ruta"]).read_bytes())
+    idx = {"version": VERSION, "captura_utc": captured.isoformat(timespec="seconds"), "ficheros": files,
+           "resultados": results}
+    f = root / "indice" / f"{captured:%Y%m%dT%H%M%SZ}.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    with open(f, "x", encoding="utf-8") as fh:
+        json.dump(idx, fh, ensure_ascii=False, indent=1)
+    return f
+
+
+def capture(root, tracks=("operacional", "experimental"), days=10, fetch=None, clock=None, meta_fetch=None):
+    fetch = fetch or _get_bytes
+    meta_fetch = meta_fetch or pm._get_json
+    captured = (clock or (lambda: datetime.now(UTC)))().astimezone(UTC).replace(microsecond=0)
+    pts = points()
+    results = []
+    for track in tracks:
+        for model, (kind, family) in TRACKS[track].items():
+            res = {"pista": track, "modelo": model}
+            try:
+                raw = fetch(build_url(model, kind, pts, days))
+                downloaded = datetime.now(UTC).isoformat(timespec="seconds")
+                meta = {"ciclo_utc": None, "ciclo_estado": "UNVERIFIED", "descargado_utc": downloaded}
+                if kind == "ensemble":
+                    try:
+                        parsed = pm.parse_ensemble(json.loads(raw), model, pts)
+                        meta = pm.model_metadata(model, parsed, meta_fetch, downloaded)
+                    except Exception as exc:  # noqa: BLE001 — el original se guarda igual; el ciclo queda sin verificar
+                        res["aviso"] = f"metadatos: {type(exc).__name__}"
+                rec = build_record(raw, model, track, kind, family, pts, captured, meta)
+                res["estado"] = write_record(root, rec)
+                res["ruta"] = record_key(rec) if res["estado"] != "tardio" else None
+                res["ciclo_estado"] = rec["tiempos"]["inicializacion_estado"]
+                res["variables_ausentes"] = rec["variables_ausentes"]
+            except FileExistsError as exc:
+                res.update(estado="CONFLICTO", error=str(exc))
+            except Exception as exc:  # noqa: BLE001 — un modelo caído es UNKNOWN, no un 0
+                res.update(estado="UNKNOWN", error=f"{type(exc).__name__}: {str(exc)[:160]}")
+            results.append(res)
+    write_index(root, captured, results)
+    return results
+
+
+def verify(root):
+    """Cada fichero de cada índice existe con su SHA-256, es JSON válido y está en la pista que declara."""
+    root, errors, n = Path(root), [], 0
+    for idx in sorted((root / "indice").glob("*.json")):
+        for rel, digest in json.loads(idx.read_text(encoding="utf-8"))["ficheros"].items():
+            n += 1
+            f = root / rel
+            if not f.is_file():
+                errors.append(f"{rel}: falta")
+                continue
+            data = f.read_bytes()
+            if sha256(data) != digest:
+                errors.append(f"{rel}: SHA-256 distinto del índice")
+                continue
+            rec = json.loads(gzip.decompress(data))
+            if not rel.startswith(rec["pista"] + "/") or rec["modelo"] not in TRACKS[rec["pista"]]:
+                errors.append(f"{rel}: pista o modelo incoherente")
+            if rec["original"].get("bytes", 0) <= 0 or not rec["original"].get("json"):
+                errors.append(f"{rel}: original vacío")
+    return {"ficheros": n, "errores": errors, "integro": not errors}
+
+
+def upload(root, store):
+    """Sube cada fichero con su ruta bajo `capturas/`. Índices al final. Nunca sobrescribe (contrato del store)."""
+    root = Path(root)
+    files = sorted(p for p in root.rglob("*") if p.is_file() and p.parts[len(root.parts)] != "indice")
+    files += sorted((root / "indice").glob("*.json"))
+    return {str(p.relative_to(root)): store.put(f"capturas/{p.relative_to(root)}", p.read_bytes()) for p in files}
+
+
+PAUSE_S = 4.0              # cortesía con el servicio gratuito: una petición pesada cada pocos segundos
+
+
+def _get_bytes(url, sleep=time.sleep, opener=urllib.request.urlopen):
+    """GET con pausa previa y reintento ante 429/5xx o corte (esperas 15, 45 y 90 s). Después: excepción."""
+    req = urllib.request.Request(url, headers={"User-Agent": "MeteoPortinatx-NWP05/0.1 (+research; noncommercial)"})
+    for wait in (0, 15, 45, 90):
+        sleep(PAUSE_S + wait)
+        try:
+            with opener(req, timeout=90) as r:
+                raw = r.read(60_000_001)
+            if len(raw) > 60_000_000:
+                raise ValueError("respuesta demasiado grande")
+            return raw
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (429, 500, 502, 503, 504) or wait == 90:
+                raise
+        except urllib.error.URLError:
+            if wait == 90:
+                raise
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("capture")
+    c.add_argument("--out", required=True, type=Path)
+    c.add_argument("--dias", type=int, default=10)
+    c.add_argument("--pista", default="todas", choices=("operacional", "experimental", "todas"))
+    v = sub.add_parser("verify")
+    v.add_argument("--root", required=True, type=Path)
+    u = sub.add_parser("upload")
+    u.add_argument("--root", required=True, type=Path)
+    u.add_argument("--backend", required=True, choices=("local", "gdrive", "simulacion"))
+    u.add_argument("--dest")
+    a = ap.parse_args(argv)
+    if a.cmd == "capture":
+        tracks = ("operacional", "experimental") if a.pista == "todas" else (a.pista,)
+        res = capture(a.out, tracks, a.dias)
+        for r in res:
+            print(f"{r['pista']:<12} {r['modelo']:<32} {r['estado']:<9} ciclo={r.get('ciclo_estado', '-')} "
+                  f"ausentes={','.join(r.get('variables_ausentes', [])) or '-'} {r.get('error', '')}")
+        return 0 if any(r["estado"] in ("escrito", "omitido") for r in res) else 1
+    if a.cmd == "verify":
+        rep = verify(a.root)
+        print(json.dumps(rep, ensure_ascii=False))
+        return 0 if rep["integro"] else 1
+    from archive_store import make_store
+    rep = upload(a.root, make_store(a.backend, a.dest))
+    print(json.dumps({"ficheros": len(rep), "estados": sorted(set(rep.values()))}, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
