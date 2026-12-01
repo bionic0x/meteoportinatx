@@ -57,6 +57,17 @@ TRACKS = {
     "experimental": {**{m: ("ensemble", f) for m, f in pm.SHADOW_ENSEMBLES.items()},
                      **{m: ("determinista", f) for m, f in pm.DETERMINISTIC.items() if "aifs" in m}},
 }
+# F1 · Perfiles verticales: deterministas que sirven niveles de presión en Open-Meteo (comprobado 2-dic-2026:
+# `ecmwf_ifs` HRES no los sirve; `ecmwf_ifs025` sí, 240 h). `elevation=nan`: sin reducción a cota con gradiente
+# fijo; el proveedor devuelve la superficie real del modelo en `elevation`.
+PERFIL_NIVELES = (1000, 925, 850, 800, 750, 700, 650, 600, 500)
+PERFIL_SUPERFICIE = ("temperature_2m", "dew_point_2m", "relative_humidity_2m", "surface_pressure", "pressure_msl",
+                     "wind_speed_10m", "wind_direction_10m", "precipitation")
+PERFIL_VARS = PERFIL_SUPERFICIE + tuple(f"{v}_{p}hPa" for p in PERFIL_NIVELES for v in
+                                        ("temperature", "relative_humidity", "wind_speed", "wind_direction",
+                                         "geopotential_height"))
+TRACKS["perfiles"] = {"ecmwf_ifs025": ("perfil", "ecmwf"), "ncep_gfs_seamless": ("perfil", "ncep"),
+                      "icon_seamless": ("perfil", "dwd"), "meteofrance_seamless": ("perfil", "meteofrance")}
 MAX_LATE_H = 36          # ciclo verificado más antiguo que esto respecto a la captura: no se guarda (TARDIO)
 
 
@@ -68,7 +79,23 @@ def points():
     return pm._point_coords()
 
 
+def perfil_points(pts):
+    """Un punto por estación (coordenadas únicas): el perfil no depende de la cota pedida."""
+    seen, out = set(), []
+    for p in pts:
+        k = (p["lat"], p["lon"])
+        if k not in seen:
+            seen.add(k)
+            out.append({**p, "id": p.get("station", p["id"]), "elevation": "nan"})
+    return out
+
+
 def build_url(model, kind, pts, days):
+    if kind == "perfil":
+        q = {"latitude": ",".join(str(p["lat"]) for p in pts), "longitude": ",".join(str(p["lon"]) for p in pts),
+             "elevation": ",".join("nan" for _ in pts), "models": model, "hourly": ",".join(PERFIL_VARS),
+             "forecast_days": days, "timezone": "UTC", "wind_speed_unit": "ms"}
+        return FORECAST_URL + "?" + urllib.parse.urlencode(q)
     q = {"latitude": ",".join(str(p["lat"]) for p in pts), "longitude": ",".join(str(p["lon"]) for p in pts),
          "elevation": ",".join(str(p["elevation"]) for p in pts), "models": model, "hourly": ",".join(VARIABLES),
          "forecast_days": days, "timezone": "UTC"}
@@ -114,6 +141,7 @@ def build_record(raw: bytes, model, track, kind, family, pts, captured, cycle_me
     rows = payload if isinstance(payload, list) else [payload]
     if len(rows) != len(pts):
         raise ValueError(f"{model}: {len(rows)} puntos devueltos para {len(pts)} pedidos")
+    variables = PERFIL_VARS if kind == "perfil" else VARIABLES
     present, members, first, last = set(), 0, None, None
     derived, methods, ret_points = {}, set(), []
     for p, row in zip(pts, rows):
@@ -122,12 +150,12 @@ def build_record(raw: bytes, model, track, kind, family, pts, captured, cycle_me
         if not times:
             raise ValueError(f"{model}: sin eje temporal en {p['id']}")
         first, last = first or times[0], times[-1]
-        for v in VARIABLES:
+        for v in variables:
             s = _series(h, v, model)
             if s:
                 present.add(v)
                 members = max(members, len(s))
-        tw, src = derive_tw(h, model, p["elevation"])
+        tw, src = derive_tw(h, model, row.get("elevation") if kind == "perfil" else p["elevation"])
         derived[p["id"]] = tw
         methods.update(src)
         ret_points.append({"id": p["id"], "lat_pedida": p["lat"], "lon_pedida": p["lon"], "cota_pedida_m": p["elevation"],
@@ -142,7 +170,12 @@ def build_record(raw: bytes, model, track, kind, family, pts, captured, cycle_me
                     "inicializacion_inferida_utc": cycle_meta.get("ciclo_inferido_utc"),
                     "descarga_utc": cycle_meta.get("descargado_utc"), "primera_valida_utc": first, "ultima_valida_utc": last},
         "puntos": ret_points, "miembros": members,
-        "variables_presentes": sorted(present), "variables_ausentes": sorted(set(VARIABLES) - present),
+        "variables_presentes": sorted(present), "variables_ausentes": sorted(set(variables) - present),
+        **({"perfil": {"niveles_hpa": list(PERFIL_NIVELES), "reduccion_a_cota": "ninguna (elevation=nan)",
+                       "superficie_modelo_m": {pp["id"]: pp["cota_proveedor_m"] for pp in ret_points},
+                       "nota": "Un nivel por debajo de la superficie del modelo es extrapolado por el proveedor: "
+                               "usar solo niveles con altura geopotencial > superficie_modelo_m."}}
+           if kind == "perfil" else {}),
         "unidades": units,
         "original": {"sha256": sha256(raw), "bytes": len(raw), "json": payload},
         "derivados": {"tw_c": derived, "tw_metodo": "psicrométrica (weather_core.wet_bulb_psychro)",
@@ -210,10 +243,11 @@ def capture(root, tracks=("operacional", "experimental"), days=10, fetch=None, c
     fetch = fetch or _get_bytes
     meta_fetch = meta_fetch or pm._get_json
     captured = (clock or (lambda: datetime.now(UTC)))().astimezone(UTC).replace(microsecond=0)
-    pts = points()
+    pts_all = points()
     results = []
     for track in tracks:
         for model, (kind, family) in TRACKS[track].items():
+            pts = perfil_points(pts_all) if kind == "perfil" else pts_all
             res = {"pista": track, "modelo": model}
             try:
                 raw = fetch(build_url(model, kind, pts, days))
@@ -297,7 +331,7 @@ def main(argv=None):
     c = sub.add_parser("capture")
     c.add_argument("--out", required=True, type=Path)
     c.add_argument("--dias", type=int, default=10)
-    c.add_argument("--pista", default="todas", choices=("operacional", "experimental", "todas"))
+    c.add_argument("--pista", default="todas", choices=("operacional", "experimental", "perfiles", "todas"))
     v = sub.add_parser("verify")
     v.add_argument("--root", required=True, type=Path)
     u = sub.add_parser("upload")
@@ -306,7 +340,7 @@ def main(argv=None):
     u.add_argument("--dest")
     a = ap.parse_args(argv)
     if a.cmd == "capture":
-        tracks = ("operacional", "experimental") if a.pista == "todas" else (a.pista,)
+        tracks = ("operacional", "experimental", "perfiles") if a.pista == "todas" else (a.pista,)
         res = capture(a.out, tracks, a.dias)
         for r in res:
             print(f"{r['pista']:<12} {r['modelo']:<32} {r['estado']:<9} ciclo={r.get('ciclo_estado', '-')} "
