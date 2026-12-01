@@ -152,7 +152,7 @@ def celdas(activos):
 
 
 def fetch_perfiles(coords, modelo, opener=urllib.request.urlopen, horas=HORAS):
-    hourly = ["temperature_2m", "dew_point_2m", "wind_speed_10m", "wind_direction_10m"] + \
+    hourly = ["temperature_2m", "dew_point_2m", "wind_speed_10m", "wind_direction_10m", "precipitation"] + \
         [f"{v}_{p}hPa" for p in NIVELES for v in ("temperature", "relative_humidity", "geopotential_height")]
     q = {"latitude": ",".join(f"{la:.3f}" for la, _ in coords), "longitude": ",".join(f"{lo:.3f}" for _, lo in coords),
          "elevation": ",".join("nan" for _ in coords), "hourly": ",".join(hourly), "models": modelo,
@@ -184,7 +184,7 @@ def series_activo(a, loc, escenario_a):
             t -= enfriamiento_micro(escenario_a, a["tpi"], v_act, sol_bajo(a["lat"], a["lon"], iso))
             td = min(td, t)
         tw = wet_bulb_psychro(t, td, pressure_hpa_at(a["z"])) if t is not None else None
-        out.append((tw, v_act, "+".join(x for x in (marca, mv) if x)))
+        out.append((tw, v_act, "+".join(x for x in (marca, mv) if x), t, h.get("precipitation", [None] * len(h["time"]))[i]))
     return h["time"], out
 
 
@@ -193,6 +193,7 @@ def construir(activos, por_modelo, resumen_osm, cobertura, emitido):
     salida = []
     for a in activos:
         tw_mod = {}  # modelo -> escenario -> [tw]
+        t_mod, p_mod = {}, {}
         viento = []
         marcas = {}
         for m, locs in por_modelo.items():
@@ -204,8 +205,11 @@ def construir(activos, por_modelo, resumen_osm, cobertura, emitido):
                 tt, s = series_activo(a, loc, aa)
                 tiempos = tiempos or tt
                 tw_mod[m][esc] = [x[0] for x in s]
-                if esc == "neutro" and m == MODELOS[0]:
-                    viento = [x[1] for x in s]
+                if esc == "neutro":
+                    t_mod[m] = [x[3] for x in s]
+                    p_mod[m] = [x[4] for x in s]
+                    if not viento or m == MODELOS[0]:
+                        viento = [x[1] for x in s]
                 if esc == "neutro":
                     for x in s:
                         if x[2]:
@@ -219,11 +223,17 @@ def construir(activos, por_modelo, resumen_osm, cobertura, emitido):
             central.append(round(neutros[len(neutros) // 2], 1) if neutros else None)
             bajo.append(round(min(todos), 1) if todos else None)
             alto.append(round(max(todos), 1) if todos else None)
+        def mediana(series, i):
+            v = sorted(x[i] for x in series.values() if x[i] is not None)
+            return round(v[len(v) // 2], 1) if v else None
+        t_central = [mediana(t_mod, i) for i in range(n)]
+        p_central = [mediana(p_mod, i) for i in range(n)]
         clases = [clase_tw(x) for x in central]
         salida.append({**{k: a[k] for k in ("id", "estacion", "lon", "lat", "z", "pendiente", "orientacion", "tpi",
                                             "rad21dic", "pista_estado", "modelo_maquina")},
                        "sx": a["sx"], "modelos_ok": sorted(tw_mod), "marcas_horas": marcas,
-                       "tw_central": central, "tw_min": bajo, "tw_max": alto,
+                       "tw_central": central, "tw_min": bajo, "tw_max": alto, "t_central": t_central,
+                       "precip_mm": p_central,
                        "viento_ms": [round(v, 1) if v is not None else None for v in viento],
                        "ventanas": ventanas(clases, tiempos or [])})
     return {

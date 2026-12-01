@@ -121,3 +121,45 @@ por cañón» sin el bombeo ni el aire central es engañoso.
 4. Zonas UNKNOWN: estaciones con límite pero sin cañones en OSM, dibujadas con trama y la leyenda «no significa que no existan».
 
 **Primera ejecución** (1-dic 15 UTC, horizonte de 96 h): 624 cañones en 10 celdas de perfil, con los 4 modelos disponibles. Masella, entre 1.740 y 2.260 m, pasa casi todo el horizonte por encima de −2 °C. Grandvalira tiene ventanas de 5 a 15 h en cotas altas. Es un pronóstico en sombra: no se ha verificado contra producción observada.
+
+## 9. Simulador acoplado y conservación (GEO-05 E4, 1-dic-2026)
+
+`scripts/geo05_simulador.py` → `lab/v07/datos/simulacion.json` → sección del laboratorio «Simulador hidráulico, energético y de conservación».
+
+**Cuatro subsistemas acoplados:**
+1. **Meteorología (E3):** Tw, T, viento y precipitación horarios por cañón. La temperatura del agua retrasa el arranque 0,25 °C de Tw por cada °C por encima de 1 °C (supuesto).
+2. **Hidráulica:** el caudal simultáneo declarado por la estación (clase A: Grandvalira 6.250, Pal 1.640 y Arcalís 950 m³/h) es el techo de la suma de caudales. Sin ese dato, la estación queda `hidraulica_UNKNOWN`. El almacenamiento no se modela porque no hay volúmenes útiles verificados.
+3. **Producción:** caudal por cañón = q_nom × f(Tw), con paro por viento.
+   - Energía = potencia de máquina × horas de marcha + bombeo por m³.
+   - La potencia es la de la ficha TR10/TT10 (22 kW, clase B), aplicada a todo cañón porque el modelo real es UNKNOWN.
+4. **Conservación (experimental):** una capa evoluciona a 24, 48 y 72 h por:
+   - fusión por grado-día;
+   - fusión radiativa con el índice de E2;
+   - lluvia sobre nieve;
+   - sublimación ligada al viento y al déficit de humedad;
+   - redistribución con viento de más de 7 m/s;
+   - compactación exponencial.
+
+**Salidas:** volumen de agua consumida, masa de nieve, equivalente en agua, volumen de nieve, energía, espesor medio sobre el área de influencia, y porcentaje retenido a 24/48/72 h.
+
+**Escenarios.** Conservador, central y favorable. Cada parámetro tiene su motivo en `MOTIVOS` y un test exige que ninguno quede sin justificar. El caudal nominal (3/5/8 l/s) es un **supuesto**: TechnoAlpin y MND no publican caudal, y el máximo de DEMACLENKO (12 l/s) solo sirve de cota superior.
+
+**Ámbitos separados:**
+- `muestra_osm`: solo los cañones cartografiados.
+- `flota_declarada`: la muestra escalada a la flota oficial. Supone que la muestra es representativa (SUPUESTO). Hoy solo existe para Masella (51 → 587, ×11,5). Grandvalira no tiene cifra oficial verificada (~1150 es clase C).
+
+**Primera ejecución** (96 h desde el 1-dic 15 UTC):
+
+| Estación | Conservador | Central | Favorable |
+|---|---|---|---|
+| Masella | 0 m³ | 0 m³ | 305 m³ (muestra) · 3.514 m³ (flota) |
+| Grandvalira (muestra) | 9.100 m³ | 43.053 m³ | 142.065 m³ (10 h al techo hidráulico) |
+
+- Masella: la Tw prevista no baja del umbral de arranque en los escenarios conservador y central. Es un resultado meteorológico, no una falta de dato.
+- La horquilla de Grandvalira cubre más de un orden de magnitud. **Esa amplitud es el resultado:** con los datos de entrada actuales, el sistema no puede afinar más.
+- Las otras siete estaciones son UNKNOWN, no cero.
+
+**Limitaciones:**
+- La conservación usa una capa media repartida y las pérdidas en mm son absolutas, así que las capas finas desaparecen enteras. Los montículos reales retendrían más.
+- Ningún resultado está verificado contra producción observada; eso corresponde a E5.
+- Capacidad nominal ≠ producción efectiva ≠ espesor esquiable.
