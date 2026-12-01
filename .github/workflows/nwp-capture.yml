@@ -63,6 +63,14 @@ jobs:
         run: |
           python scripts/nwp_archivo_release.py empaquetar --root work/capturas --out work/paquete
           python scripts/nwp_archivo_release.py publicar --dir work/paquete
+      - name: Keep the package as a 7-day artifact (restoration source if the release upload failed)
+        if: always() && (env.MODO == 'release' || (env.MODO == 'real' && vars.NWP_ARCHIVO == 'release'))
+        uses: actions/upload-artifact@v4
+        with:
+          name: paquete-archivo-nwp
+          path: work/paquete/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload to Drive (never overwrites)
         if: env.MODO == 'real' && vars.GDRIVE_ARCHIVE == 'activo'
         env:
