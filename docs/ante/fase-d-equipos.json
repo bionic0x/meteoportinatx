@@ -1,0 +1,292 @@
+{
+ "version": "fase-d/0.1",
+ "fecha": "2026-12-01",
+ "toolkit": {
+  "repo": "bionic0x/Ante-agency-agents",
+  "commit": "9c54ba227875"
+ },
+ "metodo": "subagente general-purpose que lee primero su perfil (CLAUDE.md §2); solo lectura salvo encargo explícito",
+ "bloqueo": "ninguno técnico; pendiente de que el titular ordene la ejecución",
+ "huecos_del_toolkit": [
+  "No existe perfil de física de la nieve ni de ingeniería hidráulica de innivación: VI-D3 y VI-D4 usan los perfiles más próximos y lo declaran; se recomienda revisor humano especialista"
+ ],
+ "equipos": [
+  {
+   "id": "VI-D1",
+   "trabajo": "GIS: OSM, DEM y asociación cañón-pista",
+   "pr": 126,
+   "perfiles": [
+    {
+     "slug": "gis-spatial-data-scientist",
+     "ruta": "gis/gis-spatial-data-scientist.md",
+     "sha256": "03254a9fa2a95228"
+    },
+    {
+     "slug": "gis-qa-engineer",
+     "ruta": "gis/gis-qa-engineer.md",
+     "sha256": "f7247c7df478d963"
+    },
+    {
+     "slug": "testing-reality-checker",
+     "ruta": "testing/testing-reality-checker.md",
+     "sha256": "6d32fcdb114233e1"
+    }
+   ],
+   "objetivo": "Verificar pertenencia por polígono (solo name), umbrales D_MAX/MARGEN, motivos de ambigüedad y muestreo del DEM GLO-30 (cota, pendiente, orientación, TPI, Sx, radiación). Buscar cualquier asignación al vecino más próximo sin control.",
+   "evidencias": [
+    "scripts/osm_estaciones.py",
+    "tests/test_osm_estaciones.py",
+    "scripts/geo05_relieve.py",
+    "tests/test_geo05_relieve.py",
+    "docs/datos/innivacion/osm/resumen.json",
+    "docs/datos/innivacion/osm/grandvalira-canones-relieve.csv",
+    "docs/datos/innivacion/osm/masella-canones-relieve.csv",
+    "docs/datos/innivacion/cobertura-oficial.csv",
+    "docs/SEPI-GEO-05.md"
+   ],
+   "comandos": [
+    "python -m unittest tests.test_osm_estaciones tests.test_geo05_relieve -v",
+    "python scripts/osm_estaciones.py --desde <overpass.json del artefacto> --out-dir /tmp/re && diff -r /tmp/re docs/datos/innivacion/osm"
+   ],
+   "clases": {
+    "implementacion": "hecha",
+    "sinteticas": "8 + 4 pruebas",
+    "observaciones_reales": "OSM 30-nov (clase C), sin validar con ortofoto",
+    "habilidad": "no aplica"
+   },
+   "aceptacion": [
+    "ningún cañón fuera de límite asignado",
+    "operator no decide estación",
+    "0 en OSM nunca presentado como 0 real"
+   ],
+   "estado": "PREPARADO — sin ejecutar"
+  },
+  {
+   "id": "VI-D2",
+   "trabajo": "Física atmosférica: microclima y bulbo húmedo",
+   "pr": 127,
+   "perfiles": [
+    {
+     "slug": "meteo-convective-nowcasting-analyst",
+     "ruta": "gis/meteo-convective-nowcasting-analyst.md",
+     "sha256": "945d268893d2a24f"
+    },
+    {
+     "slug": "specialized-model-qa",
+     "ruta": "specialized/specialized-model-qa.md",
+     "sha256": "effef0d607e8955f"
+    },
+    {
+     "slug": "testing-reality-checker",
+     "ruta": "testing/testing-reality-checker.md",
+     "sha256": "6d32fcdb114233e1"
+    }
+   ],
+   "objetivo": "Revisar interpolación en el perfil del modelo (2 m + 850–700 hPa), tratamiento bajo superficie, ecuación psicrométrica a presión de cota, escenarios de enfriamiento en hondonadas y factor de viento. Contrastar con el hallazgo forense de inversión (E5).",
+   "evidencias": [
+    "scripts/geo05_microclima.py",
+    "tests/test_geo05_microclima.py",
+    "src/weather_core.py:wet_bulb_psychro",
+    "lab/v07/innivacion.js",
+    "docs/SNOWMAKING-INTELLIGENCE.md",
+    "docs/GEO05-FORENSE-NOV2026.md"
+   ],
+   "comandos": [
+    "python -m unittest tests.test_geo05_microclima -v"
+   ],
+   "clases": {
+    "implementacion": "hecha",
+    "sinteticas": "5 pruebas",
+    "observaciones_reales": "ninguna verificación del perfil contra estación todavía",
+    "habilidad": "ninguna"
+   },
+   "aceptacion": [
+    "inversiones del modelo conservadas",
+    "bajo_superficie marcado y contado",
+    "clases declaradas sin calibrar"
+   ],
+   "estado": "PREPARADO — sin ejecutar"
+  },
+  {
+   "id": "VI-D3",
+   "trabajo": "Ingeniería hidráulica: bombeo, caudales y presión",
+   "pr": 128,
+   "perfiles": [
+    {
+     "slug": "specialized-civil-engineer",
+     "ruta": "specialized/specialized-civil-engineer.md",
+     "sha256": "37c9c37511345799"
+    },
+    {
+     "slug": "academic-statistician",
+     "ruta": "academic/academic-statistician.md",
+     "sha256": "4b023595c59becec"
+    },
+    {
+     "slug": "testing-reality-checker",
+     "ruta": "testing/testing-reality-checker.md",
+     "sha256": "6d32fcdb114233e1"
+    }
+   ],
+   "objetivo": "Revisar techo de caudal simultáneo, escalado muestra→flota, energía (máquina + bombeo) y que ningún caudal de fabricante se haya inventado (TechnoAlpin/MND no publican caudal). Hueco: no hay perfil de hidráulica de innivación.",
+   "evidencias": [
+    "scripts/geo05_simulador.py",
+    "tests/test_geo05_simulador.py",
+    "docs/datos/innivacion/fichas-fabricantes.csv",
+    "docs/datos/innivacion/agregados-20261130.csv",
+    "lab/v07/datos/simulacion.json"
+   ],
+   "comandos": [
+    "python -m unittest tests.test_geo05_simulador -v",
+    "python scripts/geo05_simulador.py"
+   ],
+   "clases": {
+    "implementacion": "hecha",
+    "sinteticas": "6 pruebas",
+    "observaciones_reales": "ninguna (sin telemetría de estación)",
+    "habilidad": "ninguna"
+   },
+   "aceptacion": [
+    "cada supuesto con motivo",
+    "hidraulica_UNKNOWN donde no hay dato",
+    "flota solo con cifra clase A"
+   ],
+   "estado": "PREPARADO — sin ejecutar"
+  },
+  {
+   "id": "VI-D4",
+   "trabajo": "Física de la nieve: producción y conservación",
+   "pr": 128,
+   "perfiles": [
+    {
+     "slug": "specialized-model-qa",
+     "ruta": "specialized/specialized-model-qa.md",
+     "sha256": "effef0d607e8955f"
+    },
+    {
+     "slug": "academic-statistician",
+     "ruta": "academic/academic-statistician.md",
+     "sha256": "4b023595c59becec"
+    },
+    {
+     "slug": "testing-reality-checker",
+     "ruta": "testing/testing-reality-checker.md",
+     "sha256": "6d32fcdb114233e1"
+    }
+   ],
+   "objetivo": "Revisar f(Tw) y temperatura del agua, eficiencia η, densidades, y el modelo de conservación (grado-día, radiación, lluvia, sublimación, redistribución, compactación). Hueco: no hay perfil de física de la nieve en el toolkit.",
+   "evidencias": [
+    "scripts/geo05_simulador.py:conservacion",
+    "tests/test_geo05_simulador.py",
+    "docs/SNOWMAKING-INTELLIGENCE.md"
+   ],
+   "comandos": [
+    "python -m unittest tests.test_geo05_simulador -v"
+   ],
+   "clases": {
+    "implementacion": "hecha",
+    "sinteticas": "6 pruebas",
+    "observaciones_reales": "ninguna",
+    "habilidad": "ninguna"
+   },
+   "aceptacion": [
+    "capacidad ≠ producción ≠ espesor esquiable",
+    "fuera de horizonte = UNKNOWN"
+   ],
+   "estado": "PREPARADO — sin ejecutar"
+  },
+  {
+   "id": "VI-D5",
+   "trabajo": "Forense y procedencia (23-nov a 1-dic)",
+   "pr": null,
+   "perfiles": [
+    {
+     "slug": "testing-evidence-collector",
+     "ruta": "testing/testing-evidence-collector.md",
+     "sha256": "ff1868ae89f3be62"
+    },
+    {
+     "slug": "strategic-red-team",
+     "ruta": "specialized/strategic-red-team.md",
+     "sha256": "b01a3b0c0a958245"
+    },
+    {
+     "slug": "testing-reality-checker",
+     "ruta": "testing/testing-reality-checker.md",
+     "sha256": "6d32fcdb114233e1"
+    }
+   ],
+   "objetivo": "Verificar que el pronóstico congelado (Previous Runs D-1/D-3), la reconstrucción retrospectiva y la XEMA están separados; que ninguna evidencia operativa o testimonial se ha inventado; y desafiar la conclusión sobre la inversión del 28–29-nov.",
+   "evidencias": [
+    "scripts/geo05_forense.py",
+    "tests/test_geo05_forense.py",
+    "docs/datos/innivacion/forense-nov2026/noches-modelos.csv",
+    "docs/datos/innivacion/forense-nov2026/noches-xema.csv",
+    "docs/datos/innivacion/forense-nov2026/evidencias.csv",
+    "docs/GEO05-FORENSE-NOV2026.md"
+   ],
+   "comandos": [
+    "python -m unittest tests.test_geo05_forense -v",
+    "python scripts/geo05_forense.py --out-dir /tmp/fo && diff /tmp/fo/noches-xema.csv docs/datos/innivacion/forense-nov2026/noches-xema.csv"
+   ],
+   "clases": {
+    "implementacion": "hecha",
+    "sinteticas": "3 pruebas",
+    "observaciones_reales": "XEMA 5 estaciones, 8 noches",
+    "habilidad": "evaluación retrospectiva de 8 noches en 1 punto (Tosa): no demuestra habilidad"
+   },
+   "aceptacion": [
+    "reanálisis nunca usado como previsión",
+    "testimonios sin fecha = PENDIENTE"
+   ],
+   "estado": "PREPARADO — sin ejecutar"
+  },
+  {
+   "id": "VI-D6",
+   "trabajo": "QA independiente: reproducibilidad y cifras inventadas",
+   "pr": null,
+   "perfiles": [
+    {
+     "slug": "testing-reality-checker",
+     "ruta": "testing/testing-reality-checker.md",
+     "sha256": "6d32fcdb114233e1"
+    },
+    {
+     "slug": "specialized-strategic-assurance-lead",
+     "ruta": "specialized/specialized-strategic-assurance-lead.md",
+     "sha256": "c13d8e16b60c0bfa"
+    },
+    {
+     "slug": "strategic-red-team",
+     "ruta": "specialized/strategic-red-team.md",
+     "sha256": "b01a3b0c0a958245"
+    }
+   ],
+   "objetivo": "Recorrer #125–#129 buscando cifras sin fuente, coordenadas o modelos de máquina inventados, UNKNOWN convertido en cero y resultados no reproducibles.",
+   "evidencias": [
+    "docs/datos/innivacion/fichas-fabricantes.csv",
+    "docs/datos/innivacion/cobertura-oficial.csv",
+    "docs/datos/innivacion/agregados-20261130.csv",
+    "docs/INNIVACION-INVENTARIO.md",
+    "docs/SEPI-GEO-05.md",
+    "docs/SNOWMAKING-INTELLIGENCE.md",
+    "docs/GEO05-FORENSE-NOV2026.md"
+   ],
+   "comandos": [
+    "python scripts/integrity.py --check",
+    "python -m unittest discover -s tests -p 'test_*geo05*' -v"
+   ],
+   "clases": {
+    "implementacion": "hecha",
+    "sinteticas": "ver VI-D1..D5",
+    "observaciones_reales": "ver VI-D5",
+    "habilidad": "ninguna"
+   },
+   "aceptacion": [
+    "toda cifra con URL o marca SUPUESTO/UNKNOWN",
+    "manifiesto SHA256SUMS coherente"
+   ],
+   "estado": "PREPARADO — sin ejecutar"
+  }
+ ]
+}

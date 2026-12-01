@@ -30,10 +30,10 @@ Arranque de cada especialista: «Lee primero tu perfil `/tmp/ante/<ruta>` y adop
 
 | Fichero | SHA-256 |
 |---|---|
-| `lab/v07/index.html` | `89d4990891f42cbb…` |
+| `lab/v07/index.html` | `acc55dfaa3e2a522…` |
 | `lab/v07/asi.js` | `8e751b12c9cc7e61…` |
 | `docs/V07-DISENO.md` | `9618b4a4c7865605…` |
-| `docs/SNOWMAKING-INTELLIGENCE.md` | `162caeca39effaf9…` |
+| `docs/SNOWMAKING-INTELLIGENCE.md` | `c9b13404261d70e5…` |
 
 ## Reproducción
 
