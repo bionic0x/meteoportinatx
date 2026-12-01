@@ -28,7 +28,7 @@ Arranque de cada especialista: «Lee primero tu perfil `/tmp/ante/<ruta>` y adop
 |---|---|
 | `scripts/geo05_simulador.py` | `ff27b51ac5c4e9de…` |
 | `tests/test_geo05_simulador.py` | `62e3c79974cd43a7…` |
-| `docs/datos/innivacion/fichas-fabricantes.csv` | **FALTA** |
+| `docs/datos/innivacion/fichas-fabricantes.csv` | `90d10816a14229a8…` |
 | `docs/datos/innivacion/agregados-20261130.csv` | `2945e2c0e322a668…` |
 | `lab/v07/datos/simulacion.json` | `25b6c18c9489c3e1…` |
 

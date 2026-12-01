@@ -34,7 +34,7 @@ Arranque de cada especialista: «Lee primero tu perfil `/tmp/ante/<ruta>` y adop
 | `docs/SEPI-GEO-01b.md` | `5abedfcf3375794c…` |
 | `docs/SEPI-GEO-03.md` | `1dbb473d28949b62…` |
 | `docs/SEPI-GEO-05.md` | `c8751a5c5c4ae7a7…` |
-| `docs/INNIVACION-INVENTARIO.md` | `02e666ba32ca00c3…` |
+| `docs/INNIVACION-INVENTARIO.md` | `b5eaf48bf7b8e2f0…` |
 | `docs/SOLICITUDES-ACCESO.md` | `7cd5e23170941adb…` |
 
 ## Reproducción

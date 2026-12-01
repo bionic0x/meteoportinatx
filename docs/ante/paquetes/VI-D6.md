@@ -26,10 +26,10 @@ Arranque de cada especialista: «Lee primero tu perfil `/tmp/ante/<ruta>` y adop
 
 | Fichero | SHA-256 |
 |---|---|
-| `docs/datos/innivacion/fichas-fabricantes.csv` | **FALTA** |
+| `docs/datos/innivacion/fichas-fabricantes.csv` | `90d10816a14229a8…` |
 | `docs/datos/innivacion/cobertura-oficial.csv` | `f94670681a02f393…` |
 | `docs/datos/innivacion/agregados-20261130.csv` | `2945e2c0e322a668…` |
-| `docs/INNIVACION-INVENTARIO.md` | `02e666ba32ca00c3…` |
+| `docs/INNIVACION-INVENTARIO.md` | `b5eaf48bf7b8e2f0…` |
 | `docs/SEPI-GEO-05.md` | `c8751a5c5c4ae7a7…` |
 | `docs/SNOWMAKING-INTELLIGENCE.md` | `c9b13404261d70e5…` |
 | `docs/GEO05-FORENSE-NOV2026.md` | `c77ac762ffac8413…` |
