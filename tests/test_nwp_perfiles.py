@@ -58,5 +58,29 @@ class Perfiles(unittest.TestCase):
             self.assertIn("temperature_850hPa", rec["variables_ausentes"])
 
 
+class Reintentos(unittest.TestCase):
+    def test_read_timeout_is_retried(self):
+        calls = []
+
+        class R:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self, n):
+                return b"{}"
+
+        def opener(req, timeout):
+            calls.append(1)
+            if len(calls) == 1:
+                raise TimeoutError("The read operation timed out")
+            return R()
+
+        self.assertEqual(cap._get_bytes("http://x", sleep=lambda s: None, opener=opener), b"{}")
+        self.assertEqual(len(calls), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

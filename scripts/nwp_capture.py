@@ -320,7 +320,7 @@ def _get_bytes(url, sleep=time.sleep, opener=urllib.request.urlopen):
         except urllib.error.HTTPError as exc:
             if exc.code not in (429, 500, 502, 503, 504) or wait == 90:
                 raise
-        except urllib.error.URLError:
+        except (urllib.error.URLError, TimeoutError):  # un timeout de lectura también se reintenta (F1)
             if wait == 90:
                 raise
 

@@ -72,6 +72,11 @@ un gradiente fijo.
 - **Sin reducción a cota:** `elevation=nan`. El proveedor devuelve la **superficie real del modelo**, que se guarda
   en `perfil.superficie_modelo_m` por punto. Un nivel cuya altura geopotencial quede por debajo de esa superficie
   está extrapolado por el proveedor y no debe usarse.
+- **Prueba real** (run de simulación del 1-dic, 23:35 UTC):
+  - ECMWF IFS 0,25°, GFS e ICON escritos;
+  - faltan algunos niveles (p. ej. la altura geopotencial a 650 hPa en ECMWF e ICON), declarados como ausentes;
+  - Météo-France cayó por un *timeout* de lectura, que ahora se reintenta.
+  - Volumen: **296 kB por ciclo** para los perfiles, frente a ~4,9 MB del resto. El archivo crece menos de un 6 %.
 - Un punto por estación: el perfil no depende de la cota pedida. Las variables ausentes se declaran
   (`variables_ausentes`), nunca se rellenan con 0.
 
