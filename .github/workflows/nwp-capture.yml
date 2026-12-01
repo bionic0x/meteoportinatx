@@ -3,8 +3,10 @@ name: NWP-05 prospective forecast capture (simulation by default)
 # docs/NWP-CAPTURA.md. Freezes each model's current issue (original response + separated times + derived Tw)
 # per model, cycle, member, valid hour and point, in two separate tracks (operacional / experimental).
 # - simulacion (manual): capture + integrity check in the runner; nothing is kept or uploaded.
-# - real: every 6 h, ONLY when the owner sets NWP_CAPTURE=activo AND the Drive archive is active
-#   (GDRIVE_ARCHIVE=activo, see docs/DATA-PERSIST.md §7). Upload never overwrites.
+# - real: every 6 h, ONLY when the owner sets NWP_CAPTURE=activo AND an archive is active:
+#   GDRIVE_ARCHIVE=activo (Drive, docs/DATA-PERSIST.md §7) and/or NWP_ARCHIVO=release (GitHub Releases,
+#   scripts/nwp_archivo_release.py; no own credentials). Neither archive ever overwrites.
+# - release (manual): the real end-to-end test of the Releases archive.
 on:
   schedule:
     - cron: '41 4,10,16,22 * * *'   # a few hours after the 00/06/12/18 UTC cycles are usually served
@@ -14,7 +16,7 @@ on:
         description: 'simulacion | real'
         default: simulacion
         type: choice
-        options: [simulacion, real]
+        options: [simulacion, real, release]
 
 permissions:
   contents: read
@@ -25,32 +27,44 @@ concurrency:
 
 jobs:
   capture:
-    if: ${{ github.event_name == 'workflow_dispatch' || (vars.NWP_CAPTURE == 'activo' && vars.GDRIVE_ARCHIVE == 'activo') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (vars.NWP_CAPTURE == 'activo' && (vars.GDRIVE_ARCHIVE == 'activo' || vars.NWP_ARCHIVO == 'release')) }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # solo para crear la release mensual y subir assets; el checkout no conserva el token
     timeout-minutes: 40
     env:
       MODO: ${{ github.event_name == 'schedule' && 'real' || inputs.modo }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Gate (real needs NWP_CAPTURE=activo and GDRIVE_ARCHIVE=activo)
+      - name: Gate (real needs NWP_CAPTURE=activo and an active archive)
         env:
           NWP: ${{ vars.NWP_CAPTURE }}
           DRIVE: ${{ vars.GDRIVE_ARCHIVE }}
+          ARCH: ${{ vars.NWP_ARCHIVO }}
         run: |
           echo "modo=$MODO"
-          if [ "$MODO" = "real" ] && { [ "$NWP" != "activo" ] || [ "$DRIVE" != "activo" ]; }; then
-            echo "captura real no activada (NWP_CAPTURE y GDRIVE_ARCHIVE deben ser 'activo')"; exit 1; fi
+          if [ "$MODO" = "real" ] && { [ "$NWP" != "activo" ] || { [ "$DRIVE" != "activo" ] && [ "$ARCH" != "release" ]; }; }; then
+            echo "captura real no activada (NWP_CAPTURE=activo y GDRIVE_ARCHIVE=activo o NWP_ARCHIVO=release)"; exit 1; fi
       - name: Capture current issues (both tracks; a failed model is UNKNOWN, not 0)
         run: python scripts/nwp_capture.py capture --out work/capturas --dias 10
       - name: Integrity check
         run: |
           python scripts/nwp_capture.py verify --root work/capturas
           du -sh work/capturas/* || true
+      - name: Archive to GitHub Releases (never replaces an asset)
+        if: env.MODO == 'release' || (env.MODO == 'real' && vars.NWP_ARCHIVO == 'release')
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/nwp_archivo_release.py empaquetar --root work/capturas --out work/paquete
+          python scripts/nwp_archivo_release.py publicar --dir work/paquete
       - name: Upload to Drive (never overwrites)
-        if: env.MODO == 'real'
+        if: env.MODO == 'real' && vars.GDRIVE_ARCHIVE == 'activo'
         env:
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
