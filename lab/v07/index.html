@@ -77,6 +77,16 @@ footer{padding:0 1rem 1.2rem;color:var(--mut);font-size:.8rem}
       <span class="mut" id="asi-snow-meta"></span></div>
     <div id="asi-snow" style="overflow-x:auto"></div>
     <p class="mut" data-i18n="snow_note">Porcentaje de miembros, media uniforme de familias (ECMWF, NCEP, CMC, UKMO), con al menos 4 h seguidas de Tw por debajo del umbral en la noche. Sin calibrar, sin inversiones (gradiente fijo): no es probabilidad ni recomendación de producción. Pasa el puntero por una celda para ver cada familia.</p></section>
+  <section class="wide" aria-labelledby="h-inn"><h2 id="h-inn">GEO-05 · Innivación por cañón: microclima y ventanas (sombra, no es producción)</h2>
+    <div class="ctrl"><label>Estación <select id="inn-est"></select></label>
+      <label>Vista <select id="inn-view"><option value="2d">Mapa 2D</option><option value="3d">Relieve 3D</option></select></label>
+      <label>Hora (UTC) <input type="range" id="inn-h" min="0" max="95" value="0"></label> <strong id="inn-time" aria-live="polite"></strong>
+      <label>Cañón <select id="inn-asset"></select></label></div>
+    <canvas id="inn-cv" width="900" height="460" role="img" aria-label=""></canvas>
+    <div class="legend" id="inn-ley"></div>
+    <ul id="inn-capas" class="mut" style="list-style:none;padding:0;margin:.5rem 0"></ul>
+    <div id="inn-det" aria-live="polite"></div>
+    <p class="mut" id="inn-meta"></p><ul id="inn-adv" class="mut"></ul></section>
 </main>
 <footer data-i18n="foot">Estimación diagnóstica experimental, no un aviso oficial: mandan el SMA, Meteocat, AEMET y Météo-France. Un dato ausente se muestra como «sin dato», nunca como cero.</footer>
 <script>
@@ -157,5 +167,6 @@ async function init(){try{[core,ext]=await Promise.all(["core.json","extended.js
 $("lang").addEventListener("change",e=>{lang=e.target.value;if(core)drawAll();else applyI18n()});init();
 </script>
 <script src="asi.js"></script>
+<script src="innivacion.js"></script>
 </body>
 </html>
