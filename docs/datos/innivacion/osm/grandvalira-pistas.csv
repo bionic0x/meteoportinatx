@@ -1,0 +1,515 @@
+osm_id,nombre,dificultad,innivacion_osm,longitud_m
+way/48928224,Astoret,easy,UNKNOWN,893
+way/48928225,Duc,intermediate,UNKNOWN,1331
+way/48928226,Os,easy,UNKNOWN,617
+way/48928233,Avet,advanced,UNKNOWN,1445
+way/48928235,Eslalom,advanced,UNKNOWN,1422
+way/48957244,Colibri,intermediate,UNKNOWN,664
+way/48957245,L'Avi,easy,UNKNOWN,1272
+way/48957250,Cami de Pessons,easy,UNKNOWN,173
+way/48957251,Tortuga,easy,UNKNOWN,831
+way/48957253,Mirador,advanced,UNKNOWN,79
+way/48957254,Pala Nova,intermediate,UNKNOWN,1502
+way/48957255,Gencana,intermediate,UNKNOWN,605
+way/48969498,Guineu,easy,UNKNOWN,795
+way/48969499,Miquel,intermediate,UNKNOWN,1613
+way/48979047,Paniquera,easy,UNKNOWN,583
+way/48979050,Riu Solanelles,intermediate,UNKNOWN,1037
+way/48979051,Xicoia,easy,UNKNOWN,595
+way/48979052,Solanella XL,easy,UNKNOWN,2209
+way/48979056,Fura,easy,UNKNOWN,1320
+way/48979057,La Concordia,intermediate,UNKNOWN,380
+way/48979059,Trencalos,advanced,UNKNOWN,800
+way/48979060,Obagot I,intermediate,UNKNOWN,416
+way/48979062,Gall de Bosc,easy,UNKNOWN,821
+way/48979063,,easy,UNKNOWN,237
+way/52163684,Riu Cubil,easy,UNKNOWN,1702
+way/52163691,Pla de les Pedres - Andorre,intermediate,UNKNOWN,1282
+way/52163693,Serra de les Solanelles,intermediate,UNKNOWN,908
+way/52163695,Obaga,easy,UNKNOWN,632
+way/52163698,Gaig,advanced,UNKNOWN,1066
+way/52163700,Rossinyol,easy,UNKNOWN,2524
+way/52163705,Tamarro (El Tarter),intermediate,UNKNOWN,1630
+way/52163716,Oreneta,easy,UNKNOWN,818
+way/52163719,Teixo,easy,UNKNOWN,803
+way/52163722,Llop,intermediate,UNKNOWN,1348
+way/52163729,Serra de les Solanelles,intermediate,UNKNOWN,478
+way/52163731,Solana,easy,UNKNOWN,1281
+way/52163733,Marmota,easy,UNKNOWN,1147
+way/52163738,Daina,easy,UNKNOWN,894
+way/52163740,,easy,UNKNOWN,83
+way/52163743,Acces Miquel,intermediate,UNKNOWN,341
+way/52163745,Esquirol,easy,UNKNOWN,5033
+way/52163746,Cucut,intermediate,UNKNOWN,543
+way/52163753,Serrat de la Posa,intermediate,UNKNOWN,581
+way/52171936,Ós,easy,UNKNOWN,1146
+way/52171937,Llebre,intermediate,UNKNOWN,743
+way/52171938,Corb,intermediate,UNKNOWN,1033
+way/52171939,Torrallardona,intermediate,UNKNOWN,981
+way/52171941,Mussol,intermediate,UNKNOWN,901
+way/52171946,Pi di Migdia,easy,UNKNOWN,794
+way/52171947,Salvans,intermediate,UNKNOWN,854
+way/52172907,Fagina,intermediate,UNKNOWN,490
+way/52172909,Àliga,advanced,UNKNOWN,2860
+way/52172911,Esparver,intermediate,UNKNOWN,1552
+way/52172913,Muflo,advanced,UNKNOWN,634
+way/52172914,Cabirol,advanced,UNKNOWN,594
+way/52172915,Voltor,advanced,UNKNOWN,563
+way/52172918,Cortalets,easy,UNKNOWN,1077
+way/143299086,Gall de Bosc,easy,UNKNOWN,280
+way/143323567,Aigues Tortes,intermediate,UNKNOWN,640
+way/143323568,Cadernera,easy,UNKNOWN,661
+way/143323569,Geneta,easy,UNKNOWN,308
+way/143323570,Enradort,intermediate,UNKNOWN,805
+way/143323571,Grio,intermediate,UNKNOWN,736
+way/143323572,Perdiu,easy,UNKNOWN,415
+way/143323573,Perdiu Blanca,intermediate,UNKNOWN,721
+way/143323574,Serrat Pinós,intermediate,UNKNOWN,1781
+way/143323577,Neret,easy,UNKNOWN,665
+way/143323578,Cortals,easy,UNKNOWN,753
+way/143323581,,easy,UNKNOWN,171
+way/143428564,Antenes,advanced,UNKNOWN,589
+way/143428567,Bosc,easy,UNKNOWN,971
+way/143428571,Clot,easy,UNKNOWN,944
+way/143428574,Grandalles,intermediate,UNKNOWN,1326
+way/143428576,Pastora,easy,UNKNOWN,2218
+way/143428578,Pista Llarga,intermediate,UNKNOWN,2095
+way/143428580,Portella,easy,UNKNOWN,1267
+way/143428584,Riberal,advanced,UNKNOWN,810
+way/143428586,Tamarro,advanced,UNKNOWN,311
+way/143428590,,intermediate,UNKNOWN,134
+way/143736258,Directa II,intermediate,UNKNOWN,1021
+way/143736260,Fis,advanced,UNKNOWN,588
+way/143736261,Fletxa,easy,UNKNOWN,375
+way/143736262,Gavatxa,intermediate,UNKNOWN,1461
+way/143736265,Isards,easy,UNKNOWN,850
+way/152802162,Accés Gall de Bosc,easy,UNKNOWN,199
+way/152802163,,easy,UNKNOWN,583
+way/152802164,,easy,UNKNOWN,490
+way/213484387,,easy,UNKNOWN,26
+way/261570614,Junior,novice,UNKNOWN,223
+way/261574998,Falco,advanced,UNKNOWN,750
+way/271426249,,easy,UNKNOWN,19
+way/271426250,,easy,UNKNOWN,107
+way/271426251,,easy,UNKNOWN,141
+way/271448753,Diagonal,intermediate,UNKNOWN,1165
+way/271448754,Jordi Angles,advanced,UNKNOWN,1047
+way/271448755,Moreto,intermediate,UNKNOWN,1307
+way/271448758,,intermediate,UNKNOWN,542
+way/271448759,Les Deveses,easy,UNKNOWN,271
+way/271448760,,novice,UNKNOWN,204
+way/271448761,Tubs,easy,UNKNOWN,908
+way/271448762,Baladre,easy,UNKNOWN,321
+way/271448763,Menera,intermediate,UNKNOWN,735
+way/321830680,,novice,UNKNOWN,187
+way/385226002,Esquirol,easy,UNKNOWN,367
+way/385226399,,advanced,UNKNOWN,84
+way/385985374,Granota,advanced,UNKNOWN,1091
+way/385985375,Montmalús,intermediate,UNKNOWN,1224
+way/386911083,Isard,intermediate,UNKNOWN,1520
+way/386912884,Picot,easy,UNKNOWN,384
+way/398297650,,easy,UNKNOWN,128
+way/627105211,Variant Ós,easy,UNKNOWN,751
+way/749599550,Forest Pas,novice,UNKNOWN,307
+way/749599552,Tubs,easy,UNKNOWN,638
+way/749607403,Directa I,intermediate,UNKNOWN,298
+way/749607404,,intermediate,UNKNOWN,282
+way/751011804,,novice,UNKNOWN,284
+way/751262310,,intermediate,UNKNOWN,1101
+way/751262311,,intermediate,UNKNOWN,3168
+way/751262312,,easy,UNKNOWN,295
+way/751262313,,easy,UNKNOWN,2326
+way/751277292,,novice,UNKNOWN,658
+way/751277293,,easy,UNKNOWN,1262
+way/751277294,,intermediate,UNKNOWN,1455
+way/751277295,Obaga,easy,UNKNOWN,130
+way/751277296,Obaga,easy,UNKNOWN,143
+way/751277297,,advanced,UNKNOWN,2183
+way/751279579,,advanced,UNKNOWN,2663
+way/751279580,,advanced,UNKNOWN,1904
+way/751279581,,advanced,UNKNOWN,1213
+way/752980588,,easy,UNKNOWN,431
+way/753058191,,advanced,UNKNOWN,540
+way/753672396,,advanced,UNKNOWN,2459
+way/753672397,,advanced,UNKNOWN,743
+way/753672398,,easy,UNKNOWN,3029
+way/753672399,,easy,UNKNOWN,648
+way/753672400,,easy,UNKNOWN,297
+way/753711047,,intermediate,UNKNOWN,1826
+way/753711048,,intermediate,UNKNOWN,1552
+way/753711049,,intermediate,UNKNOWN,526
+way/753711050,,easy,UNKNOWN,796
+way/753711051,,easy,UNKNOWN,2970
+way/756311364,,intermediate,UNKNOWN,2603
+way/756545144,,easy,UNKNOWN,2456
+way/756545145,,easy,UNKNOWN,1234
+way/757339925,,easy,UNKNOWN,233
+way/758152302,Valira 1,novice,UNKNOWN,1403
+way/758152304,Valira 2,novice,UNKNOWN,1460
+way/758157004,,easy,UNKNOWN,928
+way/758157005,,easy,UNKNOWN,144
+way/758157006,Junior,novice,UNKNOWN,433
+way/758157007,Junior,novice,UNKNOWN,254
+way/758157008,,novice,UNKNOWN,45
+way/758199753,,easy,UNKNOWN,1729
+way/758199754,,easy,UNKNOWN,61
+way/758199755,,advanced,UNKNOWN,2027
+way/758199756,,intermediate,UNKNOWN,2542
+way/758199757,,intermediate,UNKNOWN,3664
+way/758302039,Kid's Forest,novice,UNKNOWN,719
+way/758302041,Tortuga,easy,UNKNOWN,286
+way/758397021,Estadi Francesc Vialdomat,advanced,UNKNOWN,903
+way/758397022,,easy,UNKNOWN,317
+way/758397023,,easy,UNKNOWN,69
+way/758397024,Fis,intermediate,UNKNOWN,609
+way/758400313,Fugida I,easy,UNKNOWN,212
+way/758400314,Solanella XL,easy,UNKNOWN,1303
+way/758404115,,advanced,UNKNOWN,1819
+way/758404116,,advanced,UNKNOWN,1063
+way/758404117,,intermediate,UNKNOWN,1169
+way/758404118,,easy,UNKNOWN,1154
+way/758404119,,easy,UNKNOWN,3653
+way/758404120,,intermediate,UNKNOWN,692
+way/758404121,,intermediate,UNKNOWN,1108
+way/758404122,,easy,UNKNOWN,537
+way/758404123,,easy,UNKNOWN,594
+way/758404124,,easy,UNKNOWN,170
+way/758404125,,easy,UNKNOWN,78
+way/758475190,,intermediate,UNKNOWN,3629
+way/758475191,,easy,UNKNOWN,4576
+way/758475192,,easy,UNKNOWN,884
+way/758475193,Solanella XL,easy,UNKNOWN,2699
+way/758577823,,intermediate,UNKNOWN,2654
+way/758577824,,intermediate,UNKNOWN,629
+way/758577825,,intermediate,UNKNOWN,889
+way/758577827,Tobogan,easy,UNKNOWN,621
+way/758577828,,easy,UNKNOWN,52
+way/758577829,,easy,UNKNOWN,65
+way/758577830,,intermediate,UNKNOWN,1573
+way/758577831,,easy,UNKNOWN,2900
+way/758577833,,intermediate,UNKNOWN,2304
+way/758578471,Muflo,advanced,UNKNOWN,276
+way/758636618,,novice,UNKNOWN,367
+way/758768523,Pista Escola,novice,UNKNOWN,321
+way/758768524,,novice,UNKNOWN,156
+way/758768525,Pista Escola,novice,UNKNOWN,202
+way/758768526,Fletxa,easy,UNKNOWN,615
+way/758768527,Pioners,easy,UNKNOWN,321
+way/758768528,Pista Escola,novice,UNKNOWN,640
+way/758768529,Abelletes,novice,UNKNOWN,774
+way/758768530,,novice,UNKNOWN,70
+way/758768531,Pista Escola,novice,UNKNOWN,257
+way/758768532,,novice,UNKNOWN,503
+way/758795070,Acces PDP,easy,UNKNOWN,118
+way/758798509,,novice,UNKNOWN,654
+way/758798510,,novice,UNKNOWN,345
+way/758798511,,novice,UNKNOWN,513
+way/758798512,,easy,UNKNOWN,671
+way/758798513,,novice,UNKNOWN,1195
+way/758798514,,easy,UNKNOWN,574
+way/758798515,,easy,UNKNOWN,1291
+way/758798516,,novice,UNKNOWN,884
+way/758798517,,novice,UNKNOWN,163
+way/758799371,Pista Escola,novice,UNKNOWN,458
+way/758867186,Jardi de neu,novice,UNKNOWN,735
+way/758867187,,intermediate,UNKNOWN,246
+way/758867188,,intermediate,UNKNOWN,151
+way/758867189,,intermediate,UNKNOWN,644
+way/758867190,,intermediate,UNKNOWN,826
+way/758867191,,intermediate,UNKNOWN,611
+way/759011143,,advanced,UNKNOWN,1122
+way/759011144,,advanced,UNKNOWN,276
+way/759011145,,intermediate,UNKNOWN,974
+way/759011146,,intermediate,UNKNOWN,688
+way/759011147,,advanced,UNKNOWN,461
+way/759011148,Grandalles,intermediate,UNKNOWN,177
+way/759011149,Pala Central,intermediate,UNKNOWN,421
+way/759011150,Grandalles,intermediate,UNKNOWN,292
+way/759011151,,intermediate,UNKNOWN,195
+way/759011153,Boardercross Tubs,easy,UNKNOWN,694
+way/759011154,,easy,UNKNOWN,167
+way/759011155,Mirador,advanced,UNKNOWN,750
+way/759011156,Cami de Pessons,easy,UNKNOWN,1259
+way/759011157,,easy,UNKNOWN,45
+way/759011158,Enradort,intermediate,UNKNOWN,585
+way/759011160,Enllaç,easy,UNKNOWN,733
+way/759011161,Fugida II,easy,UNKNOWN,595
+way/759011162,Pardal,intermediate,UNKNOWN,696
+way/759011163,Obagot III,intermediate,UNKNOWN,516
+way/759011164,Obagot II,intermediate,UNKNOWN,443
+way/759011165,Trito,intermediate,UNKNOWN,601
+way/759011166,,easy,UNKNOWN,31
+way/759016506,,easy,UNKNOWN,1303
+way/759016507,,advanced,UNKNOWN,872
+way/759016508,,intermediate,UNKNOWN,213
+way/759018817,Yokai,intermediate,UNKNOWN,614
+way/759038522,Gall de Bosc,easy,UNKNOWN,6426
+way/759038523,Gall de Bosc,easy,UNKNOWN,31
+way/759040019,,intermediate,UNKNOWN,1659
+way/759040020,,easy,UNKNOWN,1848
+way/759097647,,easy,UNKNOWN,307
+way/759097648,,novice,UNKNOWN,786
+way/759097649,,easy,UNKNOWN,632
+way/759097650,,easy,UNKNOWN,1478
+way/759097651,Valira 1,novice,UNKNOWN,56
+way/759097652,,novice,UNKNOWN,265
+way/759097653,,intermediate,UNKNOWN,2420
+way/759097654,Jardi Grau Roig,easy,UNKNOWN,459
+way/759097655,Jardi Grau Roig,easy,UNKNOWN,147
+way/759097656,,easy,UNKNOWN,324
+way/759097657,,easy,UNKNOWN,64
+way/759097658,Pala Nova,easy,UNKNOWN,553
+way/759097659,,intermediate,UNKNOWN,1078
+way/759101451,,easy,UNKNOWN,487
+way/759101452,,easy,UNKNOWN,859
+way/759106149,,easy,UNKNOWN,1083
+way/759106150,,advanced,UNKNOWN,1231
+way/759234501,,easy,UNKNOWN,666
+way/759234502,,easy,UNKNOWN,1133
+way/759234503,,intermediate,UNKNOWN,1932
+way/759234504,,intermediate,UNKNOWN,1077
+way/759234505,,intermediate,UNKNOWN,585
+way/759234506,,intermediate,UNKNOWN,233
+way/759234507,,advanced,UNKNOWN,701
+way/759292437,,easy,UNKNOWN,323
+way/759292438,,advanced,UNKNOWN,1034
+way/759292439,,intermediate,UNKNOWN,143
+way/759292440,,intermediate,UNKNOWN,421
+way/759292441,,intermediate,UNKNOWN,795
+way/759292442,,intermediate,UNKNOWN,1094
+way/759292443,,advanced,UNKNOWN,1172
+way/759292444,,intermediate,UNKNOWN,195
+way/759294346,Llac,intermediate,UNKNOWN,1256
+way/759294347,Directa I,intermediate,UNKNOWN,1813
+way/759425887,,easy,UNKNOWN,366
+way/759425888,,easy,UNKNOWN,477
+way/759543540,,easy,UNKNOWN,82
+way/759543541,,easy,UNKNOWN,56
+way/759551029,,easy,UNKNOWN,58
+way/759551030,Jardi Grau Roig,novice,UNKNOWN,171
+way/759551031,Jardi Grau Roig,novice,UNKNOWN,150
+way/759551032,Jardi Grau Roig,novice,UNKNOWN,96
+way/759551033,Jardi Grau Roig,novice,UNKNOWN,189
+way/759889249,,intermediate,UNKNOWN,537
+way/759889250,,intermediate,UNKNOWN,167
+way/759889251,,intermediate,UNKNOWN,814
+way/759889252,,intermediate,UNKNOWN,1412
+way/759889253,,intermediate,UNKNOWN,279
+way/759889254,,intermediate,UNKNOWN,750
+way/759889255,,intermediate,UNKNOWN,438
+way/759889256,,easy,UNKNOWN,547
+way/759889257,,easy,UNKNOWN,3846
+way/759889258,,easy,UNKNOWN,286
+way/759889259,Taupes,advanced,UNKNOWN,450
+way/759889260,,easy,UNKNOWN,172
+way/759889261,,easy,UNKNOWN,1019
+way/759889262,,easy,UNKNOWN,2425
+way/759891148,,intermediate,UNKNOWN,2538
+way/759891149,,easy,UNKNOWN,1043
+way/759891150,,novice,UNKNOWN,608
+way/759891151,,novice,UNKNOWN,764
+way/759891153,,advanced,UNKNOWN,1277
+way/759901946,,easy,UNKNOWN,1908
+way/759901947,Camí de Pessons,easy,UNKNOWN,2559
+way/759901948,,easy,UNKNOWN,378
+way/759907210,,intermediate,UNKNOWN,1421
+way/759907211,,intermediate,UNKNOWN,279
+way/759907212,,intermediate,UNKNOWN,1564
+way/759907213,,easy,UNKNOWN,2306
+way/759907214,,easy,UNKNOWN,176
+way/759907215,,intermediate,UNKNOWN,2466
+way/759907216,,easy,UNKNOWN,438
+way/759907217,,easy,UNKNOWN,3422
+way/759907630,Serra de les Solanelles,intermediate,UNKNOWN,609
+way/759907631,,intermediate,UNKNOWN,1230
+way/759917157,,easy,UNKNOWN,73
+way/759917158,,intermediate,UNKNOWN,896
+way/759917159,,easy,UNKNOWN,868
+way/759917160,,easy,UNKNOWN,1283
+way/759917162,,advanced,UNKNOWN,199
+way/759917163,,advanced,UNKNOWN,393
+way/759917164,Les Deveses,easy,UNKNOWN,183
+way/759917165,,novice,UNKNOWN,14
+way/759917166,,easy,UNKNOWN,31
+way/759917167,,intermediate,UNKNOWN,2066
+way/759917168,,easy,UNKNOWN,40
+way/759917169,,intermediate,UNKNOWN,1155
+way/759923682,,intermediate,UNKNOWN,597
+way/759923683,,intermediate,UNKNOWN,1082
+way/759923684,,intermediate,UNKNOWN,949
+way/759923685,,intermediate,UNKNOWN,889
+way/759923686,,intermediate,UNKNOWN,737
+way/759923687,,easy,UNKNOWN,1111
+way/759923688,,easy,UNKNOWN,1166
+way/759923689,,easy,UNKNOWN,1246
+way/759923690,,easy,UNKNOWN,1292
+way/759923691,,easy,UNKNOWN,1385
+way/759923692,,easy,UNKNOWN,565
+way/759923693,,easy,UNKNOWN,758
+way/759925139,,easy,UNKNOWN,331
+way/759925140,,easy,UNKNOWN,963
+way/759925141,,easy,UNKNOWN,472
+way/759925142,,intermediate,UNKNOWN,1342
+way/759925143,,advanced,UNKNOWN,1033
+way/759925144,,intermediate,UNKNOWN,424
+way/759925145,,easy,UNKNOWN,1686
+way/759925146,,easy,UNKNOWN,1497
+way/759925147,,easy,UNKNOWN,379
+way/759925148,,easy,UNKNOWN,229
+way/759961877,,easy,UNKNOWN,437
+way/759961878,,easy,UNKNOWN,2117
+way/759964276,,advanced,UNKNOWN,983
+way/759964277,,easy,UNKNOWN,828
+way/759964278,,easy,UNKNOWN,216
+way/759964279,,easy,UNKNOWN,1071
+way/759964280,,easy,UNKNOWN,747
+way/759964281,,intermediate,UNKNOWN,585
+way/759964282,,intermediate,UNKNOWN,1061
+way/759964283,,easy,UNKNOWN,1136
+way/759964284,,intermediate,UNKNOWN,311
+way/759966233,,easy,UNKNOWN,2016
+way/759966234,,easy,UNKNOWN,903
+way/759966235,,easy,UNKNOWN,359
+way/759966236,,easy,UNKNOWN,187
+way/760023864,,easy,UNKNOWN,1208
+way/760023865,,easy,UNKNOWN,1796
+way/760023866,,easy,UNKNOWN,1492
+way/760023867,,easy,UNKNOWN,130
+way/760023868,Teixo,easy,UNKNOWN,82
+way/760023869,Variant Tamarro,easy,UNKNOWN,330
+way/760023870,,easy,UNKNOWN,1503
+way/760023871,,easy,UNKNOWN,200
+way/760129966,Oreneta,easy,UNKNOWN,50
+way/760129967,,easy,UNKNOWN,447
+way/760129968,,intermediate,UNKNOWN,503
+way/760129969,,easy,UNKNOWN,583
+way/760129970,,easy,UNKNOWN,243
+way/760129971,,intermediate,UNKNOWN,2224
+way/760129972,,easy,UNKNOWN,1283
+way/760129973,,easy,UNKNOWN,231
+way/760129974,,easy,UNKNOWN,736
+way/760129975,,intermediate,UNKNOWN,3055
+way/760129976,,easy,UNKNOWN,1245
+way/760129977,,easy,UNKNOWN,781
+way/760129978,,easy,UNKNOWN,1578
+way/760129979,,easy,UNKNOWN,618
+way/760129980,Speedcheck,easy,UNKNOWN,400
+way/760131190,,easy,UNKNOWN,195
+way/760134118,,intermediate,UNKNOWN,403
+way/760134119,,intermediate,UNKNOWN,440
+way/760134120,,easy,UNKNOWN,420
+way/760134121,,easy,UNKNOWN,424
+way/760134122,Salvans,intermediate,UNKNOWN,194
+way/760134123,Access Avet,advanced,UNKNOWN,245
+way/760134124,,advanced,UNKNOWN,175
+way/760134125,Access Eslalom,advanced,UNKNOWN,161
+way/760264238,,intermediate,UNKNOWN,1805
+way/760264239,,easy,UNKNOWN,2233
+way/760264240,,easy,UNKNOWN,292
+way/760399151,,easy,UNKNOWN,451
+way/760399152,,intermediate,UNKNOWN,1511
+way/760399153,,advanced,UNKNOWN,1448
+way/760399154,,easy,UNKNOWN,166
+way/760399155,,advanced,UNKNOWN,870
+way/760399156,,advanced,UNKNOWN,484
+way/760399157,,advanced,UNKNOWN,1362
+way/760399158,,intermediate,UNKNOWN,2839
+way/760462327,,intermediate,UNKNOWN,1697
+way/760462328,,intermediate,UNKNOWN,24
+way/760473308,,novice,UNKNOWN,978
+way/760473309,Isard,easy,UNKNOWN,177
+way/760473310,,easy,UNKNOWN,661
+way/760473311,,easy,UNKNOWN,322
+way/760473312,,easy,UNKNOWN,921
+way/760473313,,easy,UNKNOWN,515
+way/760478298,,easy,UNKNOWN,1322
+way/760478299,,easy,UNKNOWN,272
+way/760478300,,easy,UNKNOWN,1003
+way/760478301,,novice,UNKNOWN,528
+way/760478302,,novice,UNKNOWN,444
+way/760478303,,easy,UNKNOWN,618
+way/760490657,,novice,UNKNOWN,374
+way/760490658,,advanced,UNKNOWN,1199
+way/760490659,,easy,UNKNOWN,446
+way/760490660,,easy,UNKNOWN,2611
+way/760490661,,easy,UNKNOWN,977
+way/760490662,,intermediate,UNKNOWN,212
+way/760499672,,easy,UNKNOWN,2962
+way/760499673,,easy,UNKNOWN,3514
+way/760499674,,easy,UNKNOWN,683
+way/760499675,,easy,UNKNOWN,323
+way/760499676,,easy,UNKNOWN,419
+way/760499677,,easy,UNKNOWN,342
+way/760499678,,easy,UNKNOWN,1111
+way/760531656,,easy,UNKNOWN,727
+way/760531657,,easy,UNKNOWN,499
+way/760531658,,easy,UNKNOWN,5039
+way/760531659,,easy,UNKNOWN,310
+way/760531661,,easy,UNKNOWN,53
+way/760539401,,novice,UNKNOWN,898
+way/760539402,,novice,UNKNOWN,902
+way/760539403,,easy,UNKNOWN,1439
+way/760539404,,easy,UNKNOWN,1261
+way/760539405,,easy,UNKNOWN,139
+way/760539406,,easy,UNKNOWN,110
+way/760539407,,easy,UNKNOWN,408
+way/760570887,,easy,UNKNOWN,86
+way/760570888,Pi di Migdia,easy,UNKNOWN,486
+way/760570889,Os,easy,UNKNOWN,1128
+way/760570890,Os,easy,UNKNOWN,87
+way/760611695,,novice,UNKNOWN,200
+way/760611696,Variant Tamarro,easy,UNKNOWN,94
+way/760611697,Guineu,easy,UNKNOWN,1638
+way/760727075,Mirador,advanced,UNKNOWN,320
+way/760727076,Tortuga,easy,UNKNOWN,322
+way/760727077,Tortuga,easy,UNKNOWN,152
+way/760727078,,intermediate,UNKNOWN,44
+way/760727079,Tubs XL,easy,UNKNOWN,298
+way/760776303,Pala Central,intermediate,UNKNOWN,307
+way/760779885,Bosquet,easy,UNKNOWN,545
+way/760779886,Menera,intermediate,UNKNOWN,522
+way/760779887,,easy,UNKNOWN,484
+way/760779888,,easy,UNKNOWN,199
+way/760779889,Obaga,easy,UNKNOWN,1495
+way/760899749,Gall de Bosc,easy,UNKNOWN,458
+way/760899750,,easy,UNKNOWN,95
+way/760899858,Obac Solana,easy,UNKNOWN,881
+way/761176726,,novice,UNKNOWN,2844
+way/761176727,,novice,UNKNOWN,376
+way/761176728,,novice,UNKNOWN,2782
+way/762609595,,easy,UNKNOWN,111
+way/762707335,,easy,UNKNOWN,401
+way/770852673,,advanced,UNKNOWN,2200
+way/777540250,Bosc Fosc,easy,UNKNOWN,1100
+way/777540251,Os,easy,UNKNOWN,676
+way/777540252,Bosc Fosc,easy,UNKNOWN,1385
+way/777540253,,advanced,UNKNOWN,37
+way/777540254,,intermediate,UNKNOWN,57
+way/777540255,Pi di Migdia,easy,UNKNOWN,186
+way/777540256,Tamarro (El Tarter),,UNKNOWN,36
+way/779303231,Pista Port,easy,UNKNOWN,1115
+way/1059267193,Obaga,easy,UNKNOWN,349
+way/1228587487,Seig,intermediate,UNKNOWN,1012
+way/1228587488,La Font,intermediate,UNKNOWN,720
+way/1228587489,La Pala,intermediate,UNKNOWN,736
+way/1266101416,,easy,UNKNOWN,1035
+way/1266823267,Pardal,easy,UNKNOWN,207
+way/1266823268,Pi di Migdia,easy,UNKNOWN,52
+way/1266823269,Enllaç Esquirol,easy,UNKNOWN,274
+way/1266823270,,easy,UNKNOWN,147
+way/1266823271,Circuit Infantil Bababoom Circus,novice,UNKNOWN,521
+way/1266823272,Circuit Infantil Bababoom Circus,novice,UNKNOWN,560
+way/1267214463,,easy,UNKNOWN,469
+way/1267214464,,easy,UNKNOWN,444
+way/1267355274,,novice,UNKNOWN,907
+way/1267355275,,novice,UNKNOWN,1111
+way/1267521130,,easy,UNKNOWN,816
+way/1291516915,Pi di Migdia,easy,UNKNOWN,150
+way/1291516916,,easy,UNKNOWN,250
+way/1333786717,,easy,UNKNOWN,433
+way/1337941934,Moreto,intermediate,UNKNOWN,140
+way/1369640978,,intermediate,UNKNOWN,333
+way/1450955756,La Burna,easy,UNKNOWN,402
+way/1450957137,Fugida III,easy,UNKNOWN,261
+way/1465930030,,easy,UNKNOWN,105
+way/1479257011,Tub del Bosc,advanced,UNKNOWN,543

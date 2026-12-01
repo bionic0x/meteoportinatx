@@ -1,0 +1,133 @@
+{
+ "metadata": {
+  "fuente": "OpenStreetMap vía Overpass",
+  "licencia": "ODbL",
+  "atribucion": "© OpenStreetMap contributors",
+  "clase_evidencia": "C",
+  "consultado_utc": "2026-11-30T19:47:15+00:00",
+  "bbox": [
+   42.28,
+   1.4,
+   42.72,
+   2.22
+  ],
+  "umbrales": {
+   "D_MAX_m": 60.0,
+   "MARGEN_m": 25.0,
+   "calibrados": false
+  },
+  "advertencia": "Clase C sin validar: no es inventario de ninguna estación; UNKNOWN no es cero."
+ },
+ "estaciones": {
+  "masella": {
+   "nombre": "Masella",
+   "limite": "ok",
+   "limites_osm": [
+    "way/738140305"
+   ],
+   "canones_osm": 51,
+   "asociacion": {
+    "asociada_controlada": 33,
+    "ambigua:dos_pistas_con_nombre": 16,
+    "ambigua:tramo_sin_nombre_no_contiguo": 2
+   },
+   "pistas_osm": 105,
+   "pistas_con_innivacion_osm": 0
+  },
+  "la-molina": {
+   "nombre": "La Molina",
+   "limite": "ok",
+   "limites_osm": [
+    "way/738132226"
+   ],
+   "canones_osm": 0,
+   "asociacion": {},
+   "pistas_osm": 65,
+   "pistas_con_innivacion_osm": 0
+  },
+  "grandvalira": {
+   "nombre": "Grandvalira",
+   "limite": "ok",
+   "limites_osm": [
+    "way/1575511238"
+   ],
+   "canones_osm": 573,
+   "asociacion": {
+    "ambigua:dos_pistas_con_nombre": 20,
+    "ambigua:tramo_sin_nombre_no_contiguo": 473,
+    "asociada_controlada": 71,
+    "ambigua:tramo_sin_nombre_contiguo": 2,
+    "sin_pista": 7
+   },
+   "pistas_osm": 514,
+   "pistas_con_innivacion_osm": 0
+  },
+  "ordino-arcalis": {
+   "nombre": "Ordino Arcalís",
+   "limite": "ok",
+   "limites_osm": [
+    "way/987242424"
+   ],
+   "canones_osm": 0,
+   "asociacion": {},
+   "pistas_osm": 29,
+   "pistas_con_innivacion_osm": 0
+  },
+  "pal-arinsal": {
+   "nombre": "Pal Arinsal",
+   "limite": "ok",
+   "limites_osm": [
+    "way/987243867"
+   ],
+   "canones_osm": 0,
+   "asociacion": {},
+   "pistas_osm": 65,
+   "pistas_con_innivacion_osm": 0
+  },
+  "font-romeu": {
+   "nombre": "Font-Romeu",
+   "limite": "ok",
+   "limites_osm": [
+    "way/1254297385"
+   ],
+   "canones_osm": 0,
+   "asociacion": {},
+   "pistas_osm": 86,
+   "pistas_con_innivacion_osm": 0
+  },
+  "les-angles": {
+   "nombre": "Les Angles",
+   "limite": "ok",
+   "limites_osm": [
+    "way/863006804"
+   ],
+   "canones_osm": 0,
+   "asociacion": {},
+   "pistas_osm": 72,
+   "pistas_con_innivacion_osm": 0
+  },
+  "formigueres": {
+   "nombre": "Formiguères",
+   "limite": "ok",
+   "limites_osm": [
+    "way/1254204569"
+   ],
+   "canones_osm": 0,
+   "asociacion": {},
+   "pistas_osm": 31,
+   "pistas_con_innivacion_osm": 0
+  },
+  "porte-puymorens": {
+   "nombre": "Porté-Puymorens",
+   "limite": "ok",
+   "limites_osm": [
+    "way/1254211862"
+   ],
+   "canones_osm": 0,
+   "asociacion": {},
+   "pistas_osm": 26,
+   "pistas_con_innivacion_osm": 0
+  }
+ },
+ "fuera_de_limites": 141
+}

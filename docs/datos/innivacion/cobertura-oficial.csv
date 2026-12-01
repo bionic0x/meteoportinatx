@@ -1,0 +1,16 @@
+estacion,ambito,magnitud,valor,unidad,clase_evidencia,verificado,fuente,url,fecha_fuente,nota
+Grandvalira,dominio,dominio_innivado,66,%,A,si,Dossier oficial temporada 25-26 (Grandvalira Resorts),https://www.altaveu.com/uploads/s1/22/52/55/6/gvr-dossier-temporada-25-26-cat-compressed.pdf,2025-2026,"Cobertura lineal agregada; sin listado por pista"
+Grandvalira,Soldeu-El Tarter-Canillo,caudal_instantaneo_bombeo,4000,m3/h,A,si,Dossier oficial temporada 25-26,https://www.altaveu.com/uploads/s1/22/52/55/6/gvr-dossier-temporada-25-26-cat-compressed.pdf,2025-2026,"+400 m3/h respecto a la temporada anterior; distinto de los 6250 m3/h globales ya registrados"
+Grandvalira,dominio,canones_nuevos_25_26,45 | 53,unidades,A,si,Dossier oficial temporada 25-26,https://www.altaveu.com/uploads/s1/22/52/55/6/gvr-dossier-temporada-25-26-cat-compressed.pdf,2025-2026,"El dossier da 45 en un apartado y 53 en otro, y 63 frente a 118 unidades sustituidas; no se concilian"
+Grandvalira,Llac del Vaquer,almacenamiento_previsto,100000,m3,A,si,Dossier oficial temporada 25-26,https://www.altaveu.com/uploads/s1/22/52/55/6/gvr-dossier-temporada-25-26-cat-compressed.pdf,2025-2026,"Previsto para 2026-27; no operativo en nov-2026 salvo confirmación"
+Pal Arinsal,pistas,pistas_innivadas,70 | 68,%,A,si,Dossier oficial temporada 25-26,https://www.altaveu.com/uploads/s1/22/52/55/6/gvr-dossier-temporada-25-26-cat-compressed.pdf,2025-2026,"70 % de las pistas en el texto, 68 % del dominio en la ficha técnica: magnitudes distintas"
+Ordino Arcalís,pistas,pistas_innivadas,60,%,A,si,Dossier oficial temporada 25-26,https://www.altaveu.com/uploads/s1/22/52/55/6/gvr-dossier-temporada-25-26-cat-compressed.pdf,2025-2026,"18 km según la ficha técnica"
+Ordino Arcalís,pistas,km_innivados,18,km,A,si,Dossier oficial temporada 25-26,https://www.altaveu.com/uploads/s1/22/52/55/6/gvr-dossier-temporada-25-26-cat-compressed.pdf,2025-2026,
+Ordino Arcalís,Coma / carretera / Portella del Mig,canalizacion_nueva,600,m,A,si,Dossier oficial temporada 25-26,https://www.altaveu.com/uploads/s1/22/52/55/6/gvr-dossier-temporada-25-26-cat-compressed.pdf,2025-2026,"Pistas nombradas con red nueva; no implica que el resto carezca de red"
+Ordino Arcalís,estanque nuevo,almacenamiento_previsto,36000,m3,A,si,Dossier oficial temporada 25-26,https://www.altaveu.com/uploads/s1/22/52/55/6/gvr-dossier-temporada-25-26-cat-compressed.pdf,2025-2026,"En segunda fase de obra; previsto para 2026-27"
+Masella,pistas,km_con_nieve_producida,53,km,A,si,Ficha técnica oficial de Masella,https://www.masella.com/es/paginas/ficha-tecnica,2026-11-30,"Ya registrado en agregados; listado por pista UNKNOWN"
+La Molina,pistas,cobertura,UNKNOWN,,PENDIENTE,no,,,,"Sin fuente oficial localizada"
+Font-Romeu,pistas,cobertura,UNKNOWN,,PENDIENTE,no,,,,"Extensión del método pendiente"
+Les Angles,pistas,cobertura,UNKNOWN,,PENDIENTE,no,,,,"Extensión del método pendiente"
+Formiguères,pistas,cobertura,UNKNOWN,,PENDIENTE,no,,,,"Extensión del método pendiente"
+Porté-Puymorens,pistas,cobertura,UNKNOWN,,PENDIENTE,no,,,,"Extensión del método pendiente"

@@ -29,3 +29,56 @@ después.
 ## 5. Límites declarados
 Las ventanas usan un gradiente fijo y no ven las inversiones. Una ventana fallida en el fondo de la cubeta puede
 ser un acierto en la ladera. Por eso el análisis se estratifica por posición topográfica (GEO-01b).
+
+## Capa geográfica OSM por estación (E2, 30-nov-2026)
+
+Ejecución: workflow `osm-snow-cannons.yml`, run 46498302675, rama `claude/geo05-osm-estaciones`. La respuesta cruda de Overpass se conservó y el reproceso es reproducible con `--desde`. Los datos están en `docs/datos/innivacion/osm/`, con un GeoJSON y dos CSV (cañones y pistas) por estación. Son clase C, ODbL, © OpenStreetMap contributors.
+
+| Estación | Límite OSM | Cañones OSM | Pistas OSM | Asociación cañón→pista |
+|---|---|---|---|---|
+| Masella | way/738140305 | 51 | 105 | 33 controladas · 16 ambiguas (dos pistas con nombre) · 2 ambiguas (tramo sin nombre) |
+| La Molina | way/738132226 | **0** | 65 | — (OSM no recoge sus cañones; la cifra pública >450 sigue PENDIENTE) |
+| Grandvalira | way/1575511238 | 573 | 514 | 71 controladas · 20 ambiguas (dos con nombre) · 475 ambiguas (tramo sin nombre) · 7 sin pista |
+| Ordino Arcalís | way/987242424 | **0** | 29 | — |
+| Pal Arinsal | way/987243867 | **0** | 65 | — |
+| Font-Romeu | way/1254297385 | 0 | 86 | — |
+| Les Angles | way/863006804 | 0 | 72 | — |
+| Formiguères | way/1254204569 | 0 | 31 | — |
+| Porté-Puymorens | way/1254211862 | 0 | 26 | — |
+
+Lectura:
+- **Cero cañones OSM no es cero cañones.** Arcalís declara 950, Pal 1640 y La Molina más de 450. OSM no los cartografía.
+- Los 573 cañones OSM de Andorra caen todos en Grandvalira. Fuera de los límites de las nueve estaciones quedan 141 puntos, sobre todo de Ax 3 Domaines. No se reasignan.
+- **Corrección aplicada:** la etiqueta `operator=Grandvalira` aparece también en los límites de Arcalís y Pal, así que la pertenencia usa solo `name`. Hay un test para ello.
+- **La ambigüedad es alta en Grandvalira porque 317 de sus 514 tramos de pista no tienen nombre en OSM.** No se fusionan tramos automáticamente: cada ambigüedad lleva su motivo y se resuelve por revisión, con ortofoto o el plano oficial.
+- Umbrales: D_MAX = 60 m y MARGEN = 25 m. **No están calibrados.**
+- Ninguna pista lleva etiqueta de innivación en OSM, así que la cobertura lineal oficial debe venir de la propia estación (clase A, pendiente).
+
+### Relieve, viento y radiación por cañón
+
+`scripts/geo05_relieve.py` añade a cada cañón estas columnas, en los ficheros `*-canones-relieve.csv`:
+- cota, pendiente, orientación y TPI 1.000 m del DEM V3 GLO-30 (30 m, EPSG:32631);
+- índice Sx de Winstral para vientos del N, NW, W y S (DMAX 300 m, abanico ±15°);
+- radiación potencial directa de cielo despejado para el 30-nov y el 21-dic, con sombreado por horizonte del DEM en un radio de 5 km. Se supone τ = 0,75 y no se incluye la difusa, así que es un índice comparativo.
+
+Resultados (mediana y rango):
+
+| Estación | Cota | Radiación potencial 21-dic |
+|---|---|---|
+| Masella | 1.922 m (1.739–2.263) | 0,73 MJ/m²/día (0–4,1); predominan orientaciones norte |
+| Grandvalira | 2.286 m (1.740–2.548) | 2,9 MJ/m²/día (0–9,5) |
+
+Sx positivo indica abrigo y negativo exposición. Es un índice geométrico, no una velocidad de viento.
+
+### Cobertura lineal oficial (separada del inventario de máquinas)
+
+`docs/datos/innivacion/cobertura-oficial.csv` reúne los agregados oficiales, clase A, del dossier 25-26 de Grandvalira Resorts y de la ficha de Masella:
+
+| Estación | Cobertura oficial |
+|---|---|
+| Grandvalira | 66 % del dominio |
+| Pal Arinsal | 70 % de las pistas o 68 % del dominio (el dossier da ambas cifras) |
+| Ordino Arcalís | 60 % de las pistas (18 km); red nueva en Coma, carretera y Portella del Mig |
+| Masella | 53 km |
+
+Ninguna fuente publica el **listado por pista**. Las incoherencias internas del dossier se registran sin conciliar (45 frente a 53 cañones nuevos). La Molina y las estaciones francesas siguen PENDIENTE.
