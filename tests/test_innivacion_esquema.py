@@ -25,5 +25,26 @@ class Esquema(unittest.TestCase):
         self.assertIn("NO total", simul[0]["nota"])
 
 
+class FichasFabricantes(unittest.TestCase):
+    def setUp(self):
+        self.rows = list(csv.DictReader((ROOT / "docs/datos/innivacion/fichas-fabricantes.csv").open(encoding="utf-8")))
+
+    def test_every_row_has_provenance_and_is_manufacturer_claim(self):
+        self.assertGreater(len(self.rows), 0)
+        for r in self.rows:
+            self.assertTrue(r["url"].startswith("https://"), r)
+            self.assertTrue(r["version_fecha"], r)
+            self.assertEqual(r["manufacturer_claim"], "si", r)
+            self.assertIn(r["clase_evidencia"], {"B", "PENDIENTE"}, r)
+            self.assertIn(r["verificado"], {"si", "parcial", "no"}, r)
+
+    def test_unpublished_flows_stay_unknown_not_zero(self):
+        for r in self.rows:
+            if r["magnitud"].startswith("caudal_agua"):
+                self.assertNotIn(r["valor"].strip(), {"0", "0.0", ""}, r)
+        tr10 = [r for r in self.rows if r["modelo"] == "TR10" and r["magnitud"] == "caudal_agua"]
+        self.assertEqual(tr10[0]["valor"], "UNKNOWN")
+
+
 if __name__ == "__main__":
     unittest.main()
