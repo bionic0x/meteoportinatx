@@ -84,3 +84,40 @@ por cañón» sin el bombeo ni el aire central es engañoso.
   1. **La Molina** (ciencia publicada e instrumentación);
   2. **Grandvalira** (escala hidráulica);
   3. **Masella** (587 cañones en 1600–2535 m: inversión, orientación y conservación).
+
+## 8. Laboratorio microclimático por cañón (GEO-05 E3, 1-dic-2026)
+
+**Archivos:**
+- Motor: `scripts/geo05_microclima.py`.
+- Datos para el laboratorio: `lab/v07/datos/innivacion.json`.
+- Capa: `lab/v07/innivacion.js`, sección «GEO-05 · Innivación por cañón».
+
+| Variable | Resolución | Procedencia |
+|---|---|---|
+| Cota, pendiente, orientación, TPI | 30 m | GLO-30 (E2) |
+| Posición del cañón | Individual | OSM, clase C (E2) |
+| T y Td | Horaria, 96 h | Perfil vertical de 4 modelos (AROME/ARPEGE vía `meteofrance_seamless`, ICON, ECMWF IFS 0,25°, GFS) por celda de 0,04° |
+| Tw | Individual y horaria | Ecuación psicrométrica a la presión de la cota |
+| Exposición al viento | Individual y sector | Sx de Winstral (E2) × viento del modelo |
+| Radiación potencial | Individual (21-dic) | Relieve y geometría solar (E2) |
+| Temperatura del agua | Escenario | Se aplica en E4, no en E3 |
+| Capacidad de producción | — | UNKNOWN salvo ficha (E1); se aplica en E4 |
+
+**Diferencias con el panel por cotas de Fase C:**
+- No se baja la temperatura con un gradiente fijo. Se interpola dentro del perfil del modelo (2 m y 850/800/750/700 hPa), de modo que se conservan las inversiones que el modelo resuelve.
+- Por debajo de la superficie del modelo se usa el valor de 2 m y se cuenta como `bajo_superficie_modelo`. Afecta mucho a ICON y AROME en los fondos de valle.
+- Las horas sin perfil (las 2 últimas de AROME) quedan UNKNOWN.
+
+**Incertidumbre visible:**
+- Tw central = mediana de los modelos sin corrección.
+- Banda = mínimo y máximo de 4 modelos × 3 escenarios de microclima: enfriamiento en hondonadas de 0, 1 y 2 °C por cada 100 m de TPI negativo, solo de noche y con calma.
+
+**Clases** (propuesta del titular, sin calibrar): ≤ −6 óptima · −6…−4 eficiente · −4…−2 limitada · −2…−1 marginal · > −1 desfavorable. Indican favorabilidad meteorológica relativa, no rendimiento de máquina.
+
+**Capas que la interfaz distingue siempre:**
+1. Posiciones cartografiadas (OSM).
+2. Modelos de máquina identificados: hoy 0 de 624.
+3. Cobertura oficial: solo agregada, porque no existe geometría por pista.
+4. Zonas UNKNOWN: estaciones con límite pero sin cañones en OSM, dibujadas con trama y la leyenda «no significa que no existan».
+
+**Primera ejecución** (1-dic 15 UTC, horizonte de 96 h): 624 cañones en 10 celdas de perfil, con los 4 modelos disponibles. Masella, entre 1.740 y 2.260 m, pasa casi todo el horizonte por encima de −2 °C. Grandvalira tiene ventanas de 5 a 15 h en cotas altas. Es un pronóstico en sombra: no se ha verificado contra producción observada.
