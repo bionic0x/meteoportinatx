@@ -62,7 +62,22 @@ la retención la decide el titular.
 
 `nwp-capture.yml`:
 - modo `simulacion` (manual): captura y verificación en el runner, sin guardar nada;
-- modo `real`: cada 6 h, solo con `NWP_CAPTURE=activo` **y** `GDRIVE_ARCHIVE=activo`.
+- modo `release` (manual): prueba real de extremo a extremo del archivo en Releases;
+- modo `real`: cada 6 h, solo con `NWP_CAPTURE=activo` **y** al menos un archivo activo, `GDRIVE_ARCHIVE=activo`
+  o `NWP_ARCHIVO=release`.
+
+### 5.1 Archivo en Releases de GitHub (Fase 0, sin credenciales propias)
+
+Decisión del titular (1-dic-2026): arrancar el archivo sin esperar a Drive y fuera del historial git.
+- Cada captura se empaqueta en `captura-<UTC>.tar.gz` **determinista** y su `captura-<UTC>.manifest.json`
+  (SHA-256 del tar y de cada fichero). `scripts/nwp_archivo_release.py`.
+- Se publican como assets de la release mensual `archivo-nwp-AAAA-MM` (prerelease, nunca «latest»), con el
+  `GITHUB_TOKEN` del workflow (`contents: write` solo en este job; el checkout no conserva el token).
+- **Nunca se reemplaza un asset:** mismo SHA-256 → se omite; otro contenido → conflicto y error.
+- Volumen: ~5,4 MB por captura, ~22 MB/día, ~2,6 GB por temporada. No entra en los clones.
+- Verificación posterior: descargar tar y manifiesto y ejecutar
+  `python scripts/nwp_archivo_release.py verificar --tar … --manifiesto …`.
+- Drive sigue siendo el destino previsto; ambos archivos pueden convivir.
 
 En local:
 ```bash
