@@ -1,7 +1,7 @@
 # Paquete de evidencias · VI-D4 · Física de la nieve: producción y conservación
 
 **PR:** #128
-**Estado:** PREPARADO — sin ejecutar. **Toolkit:** `bionic0x/Ante-agency-agents@9c54ba227875`.
+**Estado:** EJECUTADO 2026-12-02 · ACEPTA CON RESERVAS (0 P0, 4 P1) · informe docs/ante/informes/fase-d/VI-D4.md. **Toolkit:** `bionic0x/Ante-agency-agents@9c54ba227875`.
 
 ## Objetivo
 
@@ -26,9 +26,9 @@ Arranque de cada especialista: «Lee primero tu perfil `/tmp/ante/<ruta>` y adop
 
 | Fichero | SHA-256 |
 |---|---|
-| `scripts/geo05_simulador.py:conservacion` | `ff27b51ac5c4e9de…` |
-| `tests/test_geo05_simulador.py` | `62e3c79974cd43a7…` |
-| `docs/SNOWMAKING-INTELLIGENCE.md` | `c9b13404261d70e5…` |
+| `scripts/geo05_simulador.py:conservacion` | `7bb468d6bc0c9a16…` |
+| `tests/test_geo05_simulador.py` | `3c62f40bbb49025b…` |
+| `docs/SNOWMAKING-INTELLIGENCE.md` | `b0b327c7691ffd54…` |
 
 ## Reproducción
 
