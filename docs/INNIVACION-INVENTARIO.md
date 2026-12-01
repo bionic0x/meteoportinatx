@@ -85,3 +85,16 @@ Ver un modelo en una foto **no** lo asigna a todo un sector.
   presión y calidad, con potencia por etapa, condiciones de ensayo y error instrumental. No catálogos.
 
 La plantilla general está en la v0.1 de este documento (historial de git) y en `SOLICITUDES-ACCESO.md`.
+
+
+## 7. Fichas de fabricante verificadas (GEO-05, 30-nov-2026)
+
+Tabla completa con URL, versión, unidades y condición nominal: `docs/datos/innivacion/fichas-fabricantes.csv`. Toda fila es clase B con `manufacturer_claim=si`: describe la máquina en condiciones del fabricante, no la producción en pista.
+
+Hallazgos:
+- **TechnoAlpin TR9/TR10/TT10** (folleto 09.2026; TT10 10.2021): rango de funcionamiento −25 ÷ +2 °C, presión 8 ÷ 40 bar, potencia de turbina + compresor 18,3/21,8/22 kW medida a tensión nominal, 1.500 m y 0 °C. **No publican caudal de agua ni producción de nieve.**
+- **TechnoAlpin TL8** (lanza): 15–60 bar y 8 escalones, según una copia de la ficha en un expediente público de terceros. Verificación parcial.
+- **DEMACLENKO Titan 4.0**: 8–50 bar, caudal máximo 12 l/s, 120 m³/h de nieve y 18,5 kW de ventilador. Son máximos sin condición declarada en el extracto, que se leyó por buscador porque robots.txt impide la descarga directa. Verificación parcial.
+- **MND PEAK+**: 310 boquillas, desde 8 bar. Caudal no publicado y sin ficha descargable. El manual SUFAG 02/2015 sigue PENDIENTE.
+
+Consecuencia: el simulador hidráulico (E4) no puede tomar caudales TechnoAlpin ni MND de ficha. Esos caudales son parámetro de escenario explícito o UNKNOWN. Los máximos de DEMACLENKO solo valen como cota superior.
