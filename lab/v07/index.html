@@ -87,6 +87,12 @@ footer{padding:0 1rem 1.2rem;color:var(--mut);font-size:.8rem}
     <ul id="inn-capas" class="mut" style="list-style:none;padding:0;margin:.5rem 0"></ul>
     <div id="inn-det" aria-live="polite"></div>
     <p class="mut" id="inn-meta"></p><ul id="inn-adv" class="mut"></ul></section>
+  <section class="wide" aria-labelledby="h-sim"><h2 id="h-sim">GEO-05 · Simulador hidráulico, energético y de conservación (supuestos explícitos, no es producción real)</h2>
+    <div class="ctrl"><label>Ámbito <select id="sim-amb"><option value="muestra_osm">Muestra OSM (solo cañones cartografiados)</option><option value="flota_declarada">Flota declarada (SUPUESTO: muestra representativa)</option></select></label>
+      <span class="mut" id="sim-meta"></span></div>
+    <div id="sim-t" style="overflow-x:auto"></div>
+    <ul id="sim-adv" class="mut"></ul>
+    <details><summary>Supuestos de cada escenario y su motivo</summary><ul id="sim-sup" class="mut"></ul></details></section>
 </main>
 <footer data-i18n="foot">Estimación diagnóstica experimental, no un aviso oficial: mandan el SMA, Meteocat, AEMET y Météo-France. Un dato ausente se muestra como «sin dato», nunca como cero.</footer>
 <script>
@@ -168,5 +174,6 @@ $("lang").addEventListener("change",e=>{lang=e.target.value;if(core)drawAll();el
 </script>
 <script src="asi.js"></script>
 <script src="innivacion.js"></script>
+<script src="simulacion.js"></script>
 </body>
 </html>

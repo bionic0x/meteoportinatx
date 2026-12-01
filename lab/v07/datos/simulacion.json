@@ -1,0 +1,541 @@
+{
+ "tiempos": [
+  "2026-12-01T15:00",
+  "2026-12-01T16:00",
+  "2026-12-01T17:00",
+  "2026-12-01T18:00",
+  "2026-12-01T19:00",
+  "2026-12-01T20:00",
+  "2026-12-01T21:00",
+  "2026-12-01T22:00",
+  "2026-12-01T23:00",
+  "2026-12-02T00:00",
+  "2026-12-02T01:00",
+  "2026-12-02T02:00",
+  "2026-12-02T03:00",
+  "2026-12-02T04:00",
+  "2026-12-02T05:00",
+  "2026-12-02T06:00",
+  "2026-12-02T07:00",
+  "2026-12-02T08:00",
+  "2026-12-02T09:00",
+  "2026-12-02T10:00",
+  "2026-12-02T11:00",
+  "2026-12-02T12:00",
+  "2026-12-02T13:00",
+  "2026-12-02T14:00",
+  "2026-12-02T15:00",
+  "2026-12-02T16:00",
+  "2026-12-02T17:00",
+  "2026-12-02T18:00",
+  "2026-12-02T19:00",
+  "2026-12-02T20:00",
+  "2026-12-02T21:00",
+  "2026-12-02T22:00",
+  "2026-12-02T23:00",
+  "2026-12-03T00:00",
+  "2026-12-03T01:00",
+  "2026-12-03T02:00",
+  "2026-12-03T03:00",
+  "2026-12-03T04:00",
+  "2026-12-03T05:00",
+  "2026-12-03T06:00",
+  "2026-12-03T07:00",
+  "2026-12-03T08:00",
+  "2026-12-03T09:00",
+  "2026-12-03T10:00",
+  "2026-12-03T11:00",
+  "2026-12-03T12:00",
+  "2026-12-03T13:00",
+  "2026-12-03T14:00",
+  "2026-12-03T15:00",
+  "2026-12-03T16:00",
+  "2026-12-03T17:00",
+  "2026-12-03T18:00",
+  "2026-12-03T19:00",
+  "2026-12-03T20:00",
+  "2026-12-03T21:00",
+  "2026-12-03T22:00",
+  "2026-12-03T23:00",
+  "2026-12-04T00:00",
+  "2026-12-04T01:00",
+  "2026-12-04T02:00",
+  "2026-12-04T03:00",
+  "2026-12-04T04:00",
+  "2026-12-04T05:00",
+  "2026-12-04T06:00",
+  "2026-12-04T07:00",
+  "2026-12-04T08:00",
+  "2026-12-04T09:00",
+  "2026-12-04T10:00",
+  "2026-12-04T11:00",
+  "2026-12-04T12:00",
+  "2026-12-04T13:00",
+  "2026-12-04T14:00",
+  "2026-12-04T15:00",
+  "2026-12-04T16:00",
+  "2026-12-04T17:00",
+  "2026-12-04T18:00",
+  "2026-12-04T19:00",
+  "2026-12-04T20:00",
+  "2026-12-04T21:00",
+  "2026-12-04T22:00",
+  "2026-12-04T23:00",
+  "2026-12-05T00:00",
+  "2026-12-05T01:00",
+  "2026-12-05T02:00",
+  "2026-12-05T03:00",
+  "2026-12-05T04:00",
+  "2026-12-05T05:00",
+  "2026-12-05T06:00",
+  "2026-12-05T07:00",
+  "2026-12-05T08:00",
+  "2026-12-05T09:00",
+  "2026-12-05T10:00",
+  "2026-12-05T11:00",
+  "2026-12-05T12:00",
+  "2026-12-05T13:00",
+  "2026-12-05T14:00"
+ ],
+ "escenarios": {
+  "conservador": {
+   "masella": {
+    "estado": "OK",
+    "muestra_osm": {
+     "agua_m3": 0,
+     "masa_nieve_t": 0,
+     "equivalente_agua_m3": 0,
+     "volumen_nieve_m3": 0,
+     "energia_MWh": 0.0,
+     "espesor_medio_cm": 0.0,
+     "canones": 51,
+     "factor_escala": 1.0,
+     "horas_limitadas_hidraulica": 0,
+     "hidraulica": "hidraulica_UNKNOWN",
+     "canon_horas_tw_UNKNOWN": 0,
+     "representatividad": "muestra"
+    },
+    "flota_declarada": {
+     "agua_m3": 0,
+     "masa_nieve_t": 0,
+     "equivalente_agua_m3": 0,
+     "volumen_nieve_m3": 0,
+     "energia_MWh": 0.0,
+     "espesor_medio_cm": 0.0,
+     "canones": 587,
+     "factor_escala": 11.51,
+     "horas_limitadas_hidraulica": 0,
+     "hidraulica": "hidraulica_UNKNOWN",
+     "canon_horas_tw_UNKNOWN": 0,
+     "representatividad": "SUPUESTO: muestra OSM representativa de la flota"
+    },
+    "conservacion": {
+     "estado": "sin ventana de producción en el horizonte para este escenario"
+    }
+   },
+   "grandvalira": {
+    "estado": "OK",
+    "muestra_osm": {
+     "agua_m3": 9100,
+     "masa_nieve_t": 5460,
+     "equivalente_agua_m3": 5460,
+     "volumen_nieve_m3": 12134,
+     "energia_MWh": 108.7,
+     "espesor_medio_cm": 1.1,
+     "canones": 573,
+     "factor_escala": 1.0,
+     "horas_limitadas_hidraulica": 0,
+     "hidraulica": "techo declarado 6250 m3/h",
+     "canon_horas_tw_UNKNOWN": 0,
+     "representatividad": "muestra"
+    },
+    "flota_declarada": {
+     "estado": "UNKNOWN",
+     "motivo": "sin número oficial verificado de cañones"
+    },
+    "conservacion": {
+     "capa_inicial_swe_mm": 4.8,
+     "inicio": "2026-12-02T01:00",
+     "ventana_produccion": [
+      "2026-12-01T15:00",
+      "2026-12-02T00:00"
+     ],
+     "24h": {
+      "swe_mm": 0.0,
+      "densidad": 499,
+      "espesor_cm": 0.0,
+      "retenido_pct": 0.0
+     },
+     "48h": {
+      "swe_mm": 0.0,
+      "densidad": 524,
+      "espesor_cm": 0.0,
+      "retenido_pct": 0.0
+     },
+     "72h": {
+      "swe_mm": 0.0,
+      "densidad": 536,
+      "espesor_cm": 0.0,
+      "retenido_pct": 0.0
+     }
+    }
+   },
+   "la-molina": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "ordino-arcalis": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "pal-arinsal": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "font-romeu": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "les-angles": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "formigueres": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "porte-puymorens": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   }
+  },
+  "central": {
+   "masella": {
+    "estado": "OK",
+    "muestra_osm": {
+     "agua_m3": 0,
+     "masa_nieve_t": 0,
+     "equivalente_agua_m3": 0,
+     "volumen_nieve_m3": 0,
+     "energia_MWh": 0.0,
+     "espesor_medio_cm": 0.0,
+     "canones": 51,
+     "factor_escala": 1.0,
+     "horas_limitadas_hidraulica": 0,
+     "hidraulica": "hidraulica_UNKNOWN",
+     "canon_horas_tw_UNKNOWN": 0,
+     "representatividad": "muestra"
+    },
+    "flota_declarada": {
+     "agua_m3": 0,
+     "masa_nieve_t": 0,
+     "equivalente_agua_m3": 0,
+     "volumen_nieve_m3": 0,
+     "energia_MWh": 0.0,
+     "espesor_medio_cm": 0.0,
+     "canones": 587,
+     "factor_escala": 11.51,
+     "horas_limitadas_hidraulica": 0,
+     "hidraulica": "hidraulica_UNKNOWN",
+     "canon_horas_tw_UNKNOWN": 0,
+     "representatividad": "SUPUESTO: muestra OSM representativa de la flota"
+    },
+    "conservacion": {
+     "estado": "sin ventana de producción en el horizonte para este escenario"
+    }
+   },
+   "grandvalira": {
+    "estado": "OK",
+    "muestra_osm": {
+     "agua_m3": 43053,
+     "masa_nieve_t": 32290,
+     "equivalente_agua_m3": 32290,
+     "volumen_nieve_m3": 80725,
+     "energia_MWh": 202.2,
+     "espesor_medio_cm": 9.4,
+     "canones": 573,
+     "factor_escala": 1.0,
+     "horas_limitadas_hidraulica": 0,
+     "hidraulica": "techo declarado 6250 m3/h",
+     "canon_horas_tw_UNKNOWN": 0,
+     "representatividad": "muestra"
+    },
+    "flota_declarada": {
+     "estado": "UNKNOWN",
+     "motivo": "sin número oficial verificado de cañones"
+    },
+    "conservacion": {
+     "capa_inicial_swe_mm": 35.5,
+     "inicio": "2026-12-02T03:00",
+     "ventana_produccion": [
+      "2026-12-01T15:00",
+      "2026-12-02T02:00"
+     ],
+     "24h": {
+      "swe_mm": 26.7,
+      "densidad": 459,
+      "espesor_cm": 5.8,
+      "retenido_pct": 75.1
+     },
+     "48h": {
+      "swe_mm": 18.2,
+      "densidad": 495,
+      "espesor_cm": 3.7,
+      "retenido_pct": 51.2
+     },
+     "72h": {
+      "swe_mm": 12.3,
+      "densidad": 517,
+      "espesor_cm": 2.4,
+      "retenido_pct": 34.6
+     }
+    }
+   },
+   "la-molina": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "ordino-arcalis": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "pal-arinsal": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "font-romeu": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "les-angles": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "formigueres": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "porte-puymorens": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   }
+  },
+  "favorable": {
+   "masella": {
+    "estado": "OK",
+    "muestra_osm": {
+     "agua_m3": 305,
+     "masa_nieve_t": 259,
+     "equivalente_agua_m3": 259,
+     "volumen_nieve_m3": 741,
+     "energia_MWh": 2.2,
+     "espesor_medio_cm": 1.5,
+     "canones": 51,
+     "factor_escala": 1.0,
+     "horas_limitadas_hidraulica": 0,
+     "hidraulica": "hidraulica_UNKNOWN",
+     "canon_horas_tw_UNKNOWN": 0,
+     "representatividad": "muestra"
+    },
+    "flota_declarada": {
+     "agua_m3": 3514,
+     "masa_nieve_t": 2987,
+     "equivalente_agua_m3": 2987,
+     "volumen_nieve_m3": 8533,
+     "energia_MWh": 24.8,
+     "espesor_medio_cm": 1.5,
+     "canones": 587,
+     "factor_escala": 11.51,
+     "horas_limitadas_hidraulica": 0,
+     "hidraulica": "hidraulica_UNKNOWN",
+     "canon_horas_tw_UNKNOWN": 0,
+     "representatividad": "SUPUESTO: muestra OSM representativa de la flota"
+    },
+    "conservacion": {
+     "capa_inicial_swe_mm": 5.1,
+     "inicio": "2026-12-02T02:00",
+     "ventana_produccion": [
+      "2026-12-01T15:00",
+      "2026-12-02T01:00"
+     ],
+     "24h": {
+      "swe_mm": 0.0,
+      "densidad": 416,
+      "espesor_cm": 0.0,
+      "retenido_pct": 0.0
+     },
+     "48h": {
+      "swe_mm": 0.0,
+      "densidad": 460,
+      "espesor_cm": 0.0,
+      "retenido_pct": 0.0
+     },
+     "72h": {
+      "swe_mm": 0.0,
+      "densidad": 490,
+      "espesor_cm": 0.0,
+      "retenido_pct": 0.0
+     }
+    }
+   },
+   "grandvalira": {
+    "estado": "OK",
+    "muestra_osm": {
+     "agua_m3": 142065,
+     "masa_nieve_t": 120755,
+     "equivalente_agua_m3": 120755,
+     "volumen_nieve_m3": 345015,
+     "energia_MWh": 557.8,
+     "espesor_medio_cm": 60.2,
+     "canones": 573,
+     "factor_escala": 1.0,
+     "horas_limitadas_hidraulica": 10,
+     "hidraulica": "techo declarado 6250 m3/h",
+     "canon_horas_tw_UNKNOWN": 0,
+     "representatividad": "muestra"
+    },
+    "flota_declarada": {
+     "estado": "UNKNOWN",
+     "motivo": "sin número oficial verificado de cañones"
+    },
+    "conservacion": {
+     "capa_inicial_swe_mm": 215.4,
+     "inicio": "2026-12-02T09:00",
+     "ventana_produccion": [
+      "2026-12-01T15:00",
+      "2026-12-02T08:00"
+     ],
+     "24h": {
+      "swe_mm": 208.4,
+      "densidad": 416,
+      "espesor_cm": 50.1,
+      "retenido_pct": 96.7
+     },
+     "48h": {
+      "swe_mm": 203.7,
+      "densidad": 460,
+      "espesor_cm": 44.3,
+      "retenido_pct": 94.6
+     },
+     "72h": {
+      "swe_mm": 199.7,
+      "densidad": 490,
+      "espesor_cm": 40.8,
+      "retenido_pct": 92.7
+     }
+    }
+   },
+   "la-molina": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "ordino-arcalis": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "pal-arinsal": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "font-romeu": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "les-angles": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "formigueres": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   },
+   "porte-puymorens": {
+    "estado": "UNKNOWN",
+    "motivo": "sin cañones cartografiados: no se simula (no es cero)"
+   }
+  }
+ },
+ "supuestos": {
+  "conservador": {
+   "q_nom_ls": 3.0,
+   "tw_arranque": -3.0,
+   "tw_plena": -7.0,
+   "agua_C": 4.0,
+   "eta": 0.6,
+   "rho_prod": 450.0,
+   "v_paro_ms": 10.0,
+   "kw_maquina": 22.0,
+   "kwh_bombeo_m3": 1.0,
+   "area_influencia_m2": 2000.0,
+   "ddf_mm_C_dia": 5.0,
+   "albedo": 0.7,
+   "subl_mm_h_ms": 0.02,
+   "redistrib_h": 0.01,
+   "rho_max": 550.0,
+   "tau_h": 36.0
+  },
+  "central": {
+   "q_nom_ls": 5.0,
+   "tw_arranque": -2.5,
+   "tw_plena": -6.0,
+   "agua_C": 2.5,
+   "eta": 0.75,
+   "rho_prod": 400.0,
+   "v_paro_ms": 12.0,
+   "kw_maquina": 22.0,
+   "kwh_bombeo_m3": 0.7,
+   "area_influencia_m2": 1500.0,
+   "ddf_mm_C_dia": 3.5,
+   "albedo": 0.75,
+   "subl_mm_h_ms": 0.015,
+   "redistrib_h": 0.005,
+   "rho_max": 550.0,
+   "tau_h": 48.0
+  },
+  "favorable": {
+   "q_nom_ls": 8.0,
+   "tw_arranque": -2.0,
+   "tw_plena": -5.0,
+   "agua_C": 1.0,
+   "eta": 0.85,
+   "rho_prod": 350.0,
+   "v_paro_ms": 14.0,
+   "kw_maquina": 22.0,
+   "kwh_bombeo_m3": 0.5,
+   "area_influencia_m2": 1000.0,
+   "ddf_mm_C_dia": 2.5,
+   "albedo": 0.85,
+   "subl_mm_h_ms": 0.01,
+   "redistrib_h": 0.002,
+   "rho_max": 550.0,
+   "tau_h": 60.0
+  }
+ },
+ "motivos": {
+  "q_nom_ls": "SUPUESTO. Fabricantes TechnoAlpin/MND no publican caudal (E1); DEMACLENKO declara 12 l/s como máximo: los tres valores quedan por debajo de esa cota",
+  "tw_arranque": "SUPUESTO alineado con el rango de inicio de −2 a −4 °C de la literatura citada en INNIVACION-INVENTARIO §2",
+  "tw_plena": "SUPUESTO: Tw a partir de la cual el cañón trabaja a caudal nominal",
+  "agua_C": "SUPUESTO: temperatura del agua; cada °C por encima de 1 °C retrasa el arranque 0,25 °C de Tw (SUPUESTO)",
+  "eta": "SUPUESTO: fracción del agua que queda como nieve en pista (pérdidas por evaporación, sublimación y deriva)",
+  "rho_prod": "SUPUESTO: densidad de la nieve producida recién depositada",
+  "v_paro_ms": "SUPUESTO: viento en el cañón por encima del cual se detiene",
+  "kw_maquina": "Ficha TechnoAlpin TR10/TT10 (21,8–22 kW, clase B) aplicada a todo cañón: el modelo real es UNKNOWN",
+  "kwh_bombeo_m3": "SUPUESTO: energía de bombeo y distribución por m³ de agua (desnivel y red UNKNOWN)",
+  "area_influencia_m2": "SUPUESTO: superficie sobre la que un cañón reparte su nieve (para el espesor)",
+  "ddf_mm_C_dia": "SUPUESTO: factor grado-día de fusión",
+  "albedo": "SUPUESTO: albedo de la nieve producida",
+  "subl_mm_h_ms": "SUPUESTO: sublimación por m/s de viento y hora, escalada por el déficit de humedad",
+  "redistrib_h": "SUPUESTO: fracción perdida por hora por transporte de viento con viento > 7 m/s",
+  "rho_max": "SUPUESTO: densidad máxima por compactación",
+  "tau_h": "SUPUESTO: constante de tiempo de compactación"
+ },
+ "emitido_utc": "2026-12-01T15:09+00:00",
+ "fuente_meteo": "/home/claude/wt-e4/lab/v07/datos/innivacion.json",
+ "clase": "EXPERIMENTAL (sombra)",
+ "advertencias": [
+  "Resultados de supuestos explícitos, no probabilidades calibradas ni producción real",
+  "Capacidad nominal no es producción efectiva; producción acumulada no es espesor esquiable",
+  "Estaciones sin cañones OSM: UNKNOWN, no cero",
+  "Almacenamiento de agua no modelado (sin volúmenes útiles verificados)"
+ ]
+}
