@@ -128,7 +128,8 @@ def asegurar_release(repo, tag, token, http=_http):
     if st != 404:
         raise RuntimeError(f"GET release {tag}: HTTP {st}")
     body = json.dumps({"tag_name": tag, "name": f"Archivo NWP {tag[-7:]}", "prerelease": True, "make_latest": "false",
-                       "body": "Capturas prospectivas congeladas (NWP-05). Datos públicos de Open-Meteo y derivados; "
+                       "body": "Capturas prospectivas congeladas (NWP-05). Datos meteorológicos de Open-Meteo.com "
+                               "(atribución requerida por su licencia) y derivados; "
                                "no es una previsión publicada ni un aviso. Assets inmutables: cada uno con su manifiesto "
                                "SHA-256. Verificar con scripts/nwp_archivo_release.py verificar."}).encode()
     st, rel = http("POST", f"{API}/repos/{repo}/releases", token, body)
