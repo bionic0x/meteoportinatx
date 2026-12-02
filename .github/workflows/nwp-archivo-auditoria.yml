@@ -1,0 +1,58 @@
+name: F0 forecast archive audit (daily, read-only)
+
+# docs/NWP-CAPTURA.md §5.2. Reports whether scheduled capture is enabled (variable state only, never secrets),
+# checks every archivo-nwp-* release (pairs, GitHub SHA-256 digest vs manifest, full verification of the newest
+# capture), detects gaps > 9 h and projects volume. Fails (red) on integrity errors, incomplete uploads or gaps
+# while capture is enabled. Writes nothing to GitHub.
+on:
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+    inputs:
+      desde:
+        description: 'UTC ISO start of expected scheduled capture (gaps before are ignored)'
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Capture activation state (variables only)
+        env:
+          NWP: ${{ vars.NWP_CAPTURE }}
+          ARCH: ${{ vars.NWP_ARCHIVO }}
+          DRIVE: ${{ vars.GDRIVE_ARCHIVE }}
+          START: ${{ vars.NWP_ARCHIVO_DESDE }}
+        run: |
+          echo "NWP_CAPTURE=${NWP:-<sin definir>} NWP_ARCHIVO=${ARCH:-<sin definir>} GDRIVE_ARCHIVE=${DRIVE:-<sin definir>} NWP_ARCHIVO_DESDE=${START:-<sin definir>}"
+          if [ "$NWP" = "activo" ] && { [ "$ARCH" = "release" ] || [ "$DRIVE" = "activo" ]; }; then
+            echo "ACTIVO=1" >> "$GITHUB_ENV"; echo "captura programada: ACTIVA"
+          else
+            echo "ACTIVO=0" >> "$GITHUB_ENV"; echo "::warning::captura programada NO activa: el archivo no crece"
+          fi
+      - name: Audit releases
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DESDE_IN: ${{ inputs.desde }}
+          DESDE_VAR: ${{ vars.NWP_ARCHIVO_DESDE }}
+        run: |
+          DESDE="${DESDE_IN:-$DESDE_VAR}"
+          ARGS="--descargar 2 --out auditoria.json"
+          if [ -n "$DESDE" ] && [ "$ACTIVO" = "1" ]; then ARGS="$ARGS --desde $DESDE"; fi
+          python scripts/nwp_archivo_auditoria.py auditar $ARGS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: auditoria-archivo
+          path: auditoria.json
+          retention-days: 30

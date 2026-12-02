@@ -55,7 +55,8 @@ SUPUESTOS = {
 }
 MOTIVOS = {
     "q_nom_ls": "SUPUESTO. Fabricantes TechnoAlpin/MND no publican caudal (E1); DEMACLENKO declara 12 l/s como máximo: "
-                "los tres valores quedan por debajo de esa cota",
+                "los tres valores quedan por debajo de esa cota. Contraste (VI-D3): 6250 m³/h para 795 cañones simultáneos en "
+                "Grandvalira ≈ 2,2 l/s de media; 5 y 8 l/s lo superan, así que el techo hidráulico es el que limita",
     "tw_arranque": "SUPUESTO alineado con el rango de inicio de −2 a −4 °C de la literatura citada en INNIVACION-INVENTARIO §2",
     "tw_plena": "SUPUESTO: Tw a partir de la cual el cañón trabaja a caudal nominal",
     "agua_C": "SUPUESTO: temperatura del agua; cada °C por encima de 1 °C retrasa el arranque 0,25 °C de Tw (SUPUESTO)",
@@ -88,7 +89,10 @@ def f_produccion(tw, p, agua_c):
 
 
 def produccion_activo(a, p, agua_c=None):
-    """Serie horaria por cañón: caudal de agua (m³/h) y horas de marcha; None donde Tw es UNKNOWN."""
+    """Serie horaria por cañón: caudal de agua (m³/h); None donde Tw es UNKNOWN.
+
+    Con viento UNKNOWN no se puede aplicar el paro por viento: la hora se calcula sin paro y se cuenta aparte
+    (`horas_viento_UNKNOWN` del resultado), nunca se da por viento nulo en silencio."""
     agua_c = p["agua_C"] if agua_c is None else agua_c
     out = []
     for i, tw in enumerate(a["tw_central"]):
@@ -127,19 +131,26 @@ def conservacion(capa_swe_mm, rho0, meteo, rad_dia_mj, p, horas=(24, 48, 72), t0
     meteo: lista horaria de dicts {t, tw, v, pr, iso}. Si el horizonte no alcanza h: None (UNKNOWN).
     """
     swe, res, edad = capa_swe_mm, {}, 0
+    sin_dato = {"viento": 0, "precipitacion": 0, "tw": 0}
     for i, m in enumerate(meteo):
-        t, v, pr = m.get("t"), m.get("v"), m.get("pr") or 0.0
+        t, v, pr = m.get("t"), m.get("v"), m.get("pr")
+        if v is None:
+            sin_dato["viento"] += 1
+        if pr is None:
+            sin_dato["precipitacion"] += 1
         if t is None:
-            return {h: (res.get(h) if h in res else None) for h in horas}
+            return {**{h: (res.get(h) if h in res else None) for h in horas}, "horas_sin_dato": sin_dato}
         fusion = p["ddf_mm_C_dia"] / 24.0 * max(0.0, t)
         hora = int(m["iso"][11:13])
         if rad_dia_mj is not None and 9 <= hora <= 15 and t > -1.0:
             fusion += rad_dia_mj / 7.0 * (1.0 - p["albedo"]) / L_F  # MJ/m² → kg/m² = mm
-        if pr > 0 and t > 0.5:
+        if pr is not None and pr > 0 and t > 0.5:
             fusion += pr * 4.18e-3 * t / L_F
         tw = m.get("tw")
-        deficit = max(0.0, min(1.0, (t - tw) / 5.0)) if tw is not None else 0.5
-        subl = p["subl_mm_h_ms"] * (v or 0.0) * deficit
+        if tw is None:
+            sin_dato["tw"] += 1
+        # Sublimación solo con viento y Tw conocidos: sin dato el término queda fuera y se cuenta, no se inventa.
+        subl = p["subl_mm_h_ms"] * v * max(0.0, min(1.0, (t - tw) / 5.0)) if (v is not None and tw is not None) else 0.0
         swe = max(0.0, swe - fusion - subl)
         if v is not None and v > 7.0:
             swe *= (1.0 - p["redistrib_h"])
@@ -147,13 +158,13 @@ def conservacion(capa_swe_mm, rho0, meteo, rad_dia_mj, p, horas=(24, 48, 72), t0
         if edad in horas:
             rho = p["rho_max"] - (p["rho_max"] - rho0) * math.exp(-edad / p["tau_h"])
             res[edad] = (round(swe, 1), round(rho), round(swe / rho * 100.0, 1) if rho else None)
-    return {h: res.get(h) for h in horas}
+    return {**{h: res.get(h) for h in horas}, "horas_sin_dato": sin_dato}
 
 
 def leer_oficiales():
     """Flota y caudal simultáneo verificados (clase A) desde los CSV del repositorio."""
     f = ROOT / "docs/datos/innivacion/agregados-20261130.csv"
-    flota, techo = {}, {}
+    flota, techo, simult = {}, {}, {}
     for r in csv.DictReader(f.open(encoding="utf-8")):
         if r["verificado"] != "si" or not r["clase_evidencia"].startswith("A"):
             continue
@@ -165,7 +176,9 @@ def leer_oficiales():
             flota[r["dominio"]] = v
         elif r["magnitud"] == "caudal_simultaneo":
             techo[r["dominio"]] = v
-    return flota, techo
+        elif r["magnitud"] == "canones_simultaneos":
+            simult[r["dominio"]] = v
+    return flota, techo, simult
 
 
 NOMBRE = {"masella": "Masella", "grandvalira": "Grandvalira", "la-molina": "La Molina", "ordino-arcalis": "Ordino Arcalís",
@@ -173,7 +186,25 @@ NOMBRE = {"masella": "Masella", "grandvalira": "Grandvalira", "la-molina": "La M
           "porte-puymorens": "Porté-Puymorens"}
 
 
-def simular(D, flota_of, techo_of):
+def mediana(vals):
+    v = sorted(x for x in vals if x is not None)
+    if not v:
+        return None
+    n = len(v)
+    return v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2
+
+
+def techo_ambito(techo, n_canones, simultaneos):
+    """Techo de caudal para un ámbito: prorrateado si el dominio declara cuántos cañones abastece a la vez (VI-D3)."""
+    if techo is None:
+        return None
+    if simultaneos:
+        return techo * min(1.0, n_canones / simultaneos)
+    return techo
+
+
+def simular(D, flota_of, techo_of, simult_of=None):
+    simult_of = simult_of or {}
     tiempos = D["tiempos"]
     out = {"tiempos": tiempos, "escenarios": {}, "supuestos": SUPUESTOS, "motivos": MOTIVOS}
     for esc, p in SUPUESTOS.items():
@@ -192,7 +223,10 @@ def simular(D, flota_of, techo_of):
                     res[ambito] = {"estado": "UNKNOWN", "motivo": "sin número oficial verificado de cañones"}
                     continue
                 esc_series = [[(x * factor if x is not None else None) for x in s] for s in series]
-                lim, horas_lim = limitar_hidraulica(esc_series, techo)
+                techo_a = techo_ambito(techo, len(act) * factor, simult_of.get(nombre))
+                lim, horas_lim = limitar_hidraulica(esc_series, techo_a)
+                if ambito == "muestra_osm":
+                    lim_muestra = lim
                 agua = sum(x for s in lim for x in s if x is not None)
                 horas_unk = sum(1 for s in series for x in s if x is None)
                 horas_marcha = sum(1 for s in series for x in s if x)  # cañón-hora con caudal > 0 (muestra)
@@ -207,7 +241,11 @@ def simular(D, flota_of, techo_of):
                     "espesor_medio_cm": round(vol_nieve / area * 100.0, 1) if area else None,
                     "canones": round(len(act) * factor), "factor_escala": round(factor, 2),
                     "horas_limitadas_hidraulica": horas_lim,
-                    "hidraulica": "techo declarado %.0f m3/h" % techo if techo else "hidraulica_UNKNOWN",
+                    "hidraulica": (("techo %.0f m3/h" % techo_a) + (" (prorrateado de %.0f por %d/%d cañones simultáneos)"
+                                   % (techo, round(len(act) * factor), simult_of[nombre]) if simult_of.get(nombre) else "")
+                                   if techo else "hidraulica_UNKNOWN"),
+                    "horas_viento_UNKNOWN": sum(1 for a in act for i, x in enumerate(a["tw_central"])
+                                                if x is not None and (i >= len(a["viento_ms"]) or a["viento_ms"][i] is None)),
                     "canon_horas_tw_UNKNOWN": horas_unk,
                     "representatividad": "muestra" if factor == 1.0 else "SUPUESTO: muestra OSM representativa de la flota"}
             # conservación: capa media producida por la muestra, desde el final de su primera ventana
@@ -221,22 +259,25 @@ def simular(D, flota_of, techo_of):
                     break
             fin = i if ini is not None else None
             if fin is not None and res["muestra_osm"].get("espesor_medio_cm") is not None:
-                capa_swe = sum(x for s in series for x in s[ini:fin] if x) * RHO_W * p["eta"] / (len(act) * p["area_influencia_m2"])
+                # Con el techo hidráulico aplicado (VI-D4, D4-02): la capa sale de la serie limitada, no de la libre.
+                capa_swe = sum(x for s in lim_muestra for x in s[ini:fin] if x) * RHO_W * p["eta"] / (len(act) * p["area_influencia_m2"])
                 meteo_med = []
                 for i in range(fin, len(tiempos)):
                     def med(k, i=i):
-                        v = sorted(a[k][i] for a in act if a.get(k) and a[k][i] is not None)
-                        return v[len(v) // 2] if v else None
+                        return mediana(a[k][i] for a in act if a.get(k))
                     meteo_med.append({"iso": tiempos[i], "t": med("t_central"), "tw": med("tw_central"),
                                       "v": med("viento_ms"), "pr": med("precip_mm")})
-                rads = sorted(a["rad21dic"] for a in act if a.get("rad21dic") is not None)
-                rad = rads[len(rads) // 2] if rads else None
+                rad = mediana(a.get("rad21dic") for a in act)
                 c = conservacion(capa_swe, p["rho_prod"], meteo_med, rad, p)
                 ret = {"capa_inicial_swe_mm": round(capa_swe, 1), "inicio": tiempos[fin] if fin < len(tiempos) else None,
                        "ventana_produccion": [tiempos[ini], tiempos[fin - 1]],
-                       **{f"{h}h": ({"swe_mm": v[0], "densidad": v[1], "espesor_cm": v[2],
-                                     "retenido_pct": round(100.0 * v[0] / capa_swe, 1) if capa_swe else None}
-                                    if v else "UNKNOWN (fuera del horizonte o sin dato)") for h, v in c.items()}}
+                       "horas_sin_dato": c["horas_sin_dato"],
+                       "nota": "Capa media repartida: las pérdidas son absolutas (mm) y una capa fina desaparece "
+                               "antes; usar perdida_mm para comparar escenarios (VI-D4, D4-01).",
+                       **{f"{h}h": ({"swe_mm": c[h][0], "densidad": c[h][1], "espesor_cm": c[h][2],
+                                     "perdida_mm": round(capa_swe - c[h][0], 1),
+                                     "retenido_pct": round(100.0 * c[h][0] / capa_swe, 1) if capa_swe else None}
+                                    if c[h] else "UNKNOWN (fuera del horizonte o sin dato)") for h in (24, 48, 72)}}
             else:
                 ret = {"estado": "sin ventana de producción en el horizonte para este escenario"}
             por_est[slug] = {"estado": "OK", **res, "conservacion": ret}
@@ -250,9 +291,10 @@ def main(argv=None):
     ap.add_argument("--out", default=str(ROOT / "lab/v07/datos/simulacion.json"))
     a = ap.parse_args(argv)
     D = json.loads(Path(a.entrada).read_text(encoding="utf-8"))
-    flota, techo = leer_oficiales()
-    out = simular(D, flota, techo)
-    out.update(emitido_utc=D["emitido_utc"], fuente_meteo=a.entrada, clase="EXPERIMENTAL (sombra)",
+    flota, techo, simult = leer_oficiales()
+    out = simular(D, flota, techo, simult)
+    fuente = Path(a.entrada).resolve()
+    out.update(emitido_utc=D["emitido_utc"], fuente_meteo=str(fuente.relative_to(ROOT)) if fuente.is_relative_to(ROOT) else fuente.name, clase="EXPERIMENTAL (sombra)",
                advertencias=["Resultados de supuestos explícitos, no probabilidades calibradas ni producción real",
                              "Capacidad nominal no es producción efectiva; producción acumulada no es espesor esquiable",
                              "Estaciones sin cañones OSM: UNKNOWN, no cero",

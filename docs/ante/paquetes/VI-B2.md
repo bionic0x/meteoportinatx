@@ -28,7 +28,7 @@ Arranque de cada especialista: «Lee primero tu perfil `/tmp/ante/<ruta>` y adop
 | Fichero | SHA-256 |
 |---|---|
 | `scripts/nwp_capture.py` | `8f55d637a331a420…` |
-| `docs/NWP-CAPTURA.md §4` | `1dbf78cd42d37cae…` |
+| `docs/NWP-CAPTURA.md §4` | `ad11e82eb0daa822…` |
 | una captura real verificada | (no es un fichero: evidencia a aportar) |
 
 ## Separación de resultados

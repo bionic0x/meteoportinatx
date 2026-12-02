@@ -1,7 +1,7 @@
 # Paquete de evidencias · VI-D5 · Forense y procedencia (23-nov a 1-dic)
 
 **PR:** —
-**Estado:** PREPARADO — sin ejecutar. **Toolkit:** `bionic0x/Ante-agency-agents@9c54ba227875`.
+**Estado:** EJECUTADO 2026-12-02 · ACEPTA CON RESERVAS (0 P0, 4 P1) · informe docs/ante/informes/fase-d/VI-D5.md. **Toolkit:** `bionic0x/Ante-agency-agents@9c54ba227875`.
 
 ## Objetivo
 
@@ -26,12 +26,12 @@ Arranque de cada especialista: «Lee primero tu perfil `/tmp/ante/<ruta>` y adop
 
 | Fichero | SHA-256 |
 |---|---|
-| `scripts/geo05_forense.py` | `1dbbb6e802ccaf2f…` |
-| `tests/test_geo05_forense.py` | `2e4d9dd4f443b5ec…` |
+| `scripts/geo05_forense.py` | `5a6dd72767552f2d…` |
+| `tests/test_geo05_forense.py` | `e6bc43baee4be3d1…` |
 | `docs/datos/innivacion/forense-nov2026/noches-modelos.csv` | `2f5663f3e28871ca…` |
 | `docs/datos/innivacion/forense-nov2026/noches-xema.csv` | `e44b8a7e33abed4c…` |
-| `docs/datos/innivacion/forense-nov2026/evidencias.csv` | `c9048660ccca0f18…` |
-| `docs/GEO05-FORENSE-NOV2026.md` | `c77ac762ffac8413…` |
+| `docs/datos/innivacion/forense-nov2026/evidencias.csv` | `bcc135e82a527292…` |
+| `docs/GEO05-FORENSE-NOV2026.md` | `1a4c226f9717ec02…` |
 
 ## Reproducción
 

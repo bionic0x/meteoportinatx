@@ -105,7 +105,7 @@ por cañón» sin el bombeo ni el aire central es engañoso.
 
 **Diferencias con el panel por cotas de Fase C:**
 - No se baja la temperatura con un gradiente fijo. Se interpola dentro del perfil del modelo (2 m y 850/800/750/700 hPa), de modo que se conservan las inversiones que el modelo resuelve.
-- Por debajo de la superficie del modelo se usa el valor de 2 m y se cuenta como `bajo_superficie_modelo`. Afecta mucho a ICON y AROME en los fondos de valle.
+- Por debajo de la superficie del modelo se usa el valor de 2 m y se cuenta como `bajo_superficie_modelo`. Afecta a meteofrance_seamless (49 % de las horas), icon_seamless (55 %), GFS (19 %) y ECMWF (7 %). La causa principal es agrupar en celdas de 0,04° con una sola superficie de modelo (una celda reúne 262 cañones en 808 m de desnivel), no los fondos de valle (VI-D2, D2-04).
 - Las horas sin perfil (las 2 últimas de AROME) quedan UNKNOWN.
 
 **Incertidumbre visible:**
@@ -120,7 +120,7 @@ por cañón» sin el bombeo ni el aire central es engañoso.
 3. Cobertura oficial: solo agregada, porque no existe geometría por pista.
 4. Zonas UNKNOWN: estaciones con límite pero sin cañones en OSM, dibujadas con trama y la leyenda «no significa que no existan».
 
-**Primera ejecución** (1-dic 15 UTC, horizonte de 96 h): 624 cañones en 10 celdas de perfil, con los 4 modelos disponibles. Masella, entre 1.740 y 2.260 m, pasa casi todo el horizonte por encima de −2 °C. Grandvalira tiene ventanas de 5 a 15 h en cotas altas. Es un pronóstico en sombra: no se ha verificado contra producción observada.
+**Primera ejecución** (1-dic 15 UTC, horizonte de 96 h): 624 cañones en 10 celdas de perfil, con los 4 modelos disponibles. Masella, entre 1.740 y 2.260 m, pasa casi todo el horizonte por encima de −2 °C. Grandvalira tiene 1.838 ventanas de 4 a 22 h entre sus cañones, sobre todo en cotas altas (corregido tras VI-D6: la versión anterior decía «de 5 a 15 h»). Es un pronóstico en sombra: no se ha verificado contra producción observada.
 
 ## 9. Simulador acoplado y conservación (GEO-05 E4, 1-dic-2026)
 
@@ -163,3 +163,30 @@ por cañón» sin el bombeo ni el aire central es engañoso.
 - La conservación usa una capa media repartida y las pérdidas en mm son absolutas, así que las capas finas desaparecen enteras. Los montículos reales retendrían más.
 - Ningún resultado está verificado contra producción observada; eso corresponde a E5.
 - Capacidad nominal ≠ producción efectiva ≠ espesor esquiable.
+
+
+## 10. Revisión independiente Fase D (2-dic-2026): correcciones aplicadas
+
+Los seis paquetes VI-D1 a VI-D6 aceptan **con reservas** y ninguno da P0. Los informes están en `docs/ante/informes/fase-d/`. Correcciones aplicadas en este cambio:
+- **Mediana verdadera** de los modelos (con 4 modelos, media de los dos centrales). Antes se tomaba el valor central superior, con sesgo cálido. Lo señalaron VI-D2 y VI-D6. El `innivacion.json` del 1-dic se generó con la versión anterior; la siguiente ejecución lo regenerará.
+- **La capa de conservación respeta el techo hidráulico (D4-02).** El **techo se prorratea** a la muestra con los 795 cañones simultáneos declarados (D3-02): 6.250 → 4.505 m³/h para 573 cañones.
+- **UNKNOWN ya no se convierte en cero en el simulador (D6-05, D4-04):**
+  - el viento y la lluvia desconocidos se cuentan (`horas_viento_UNKNOWN`, `horas_sin_dato`);
+  - la sublimación solo se calcula con viento y Tw conocidos.
+- **Pérdida absoluta (`perdida_mm`)** a 24/48/72 h junto al porcentaje retenido (D4-01). Es la magnitud comparable entre escenarios.
+- El motivo de `q_nom` incluye el contraste de 2,2 l/s de media que implican los datos de Grandvalira (D3-01).
+
+Resultado regenerado para Grandvalira, muestra OSM, 96 h desde el 1-dic 15 UTC:
+
+| Escenario | Agua | Capa inicial | Retenido 24 / 48 / 72 h | Pérdida a 72 h |
+|---|---|---|---|---|
+| Conservador | 9.100 m³ | 4,8 mm | 0 % | 4,8 mm |
+| Central | 39.731 m³ | 32,6 mm | 73 / 47 / 29 % | 23,2 mm |
+| Favorable | 124.612 m³ | 100,7 mm | 93 / 88 / 84 % | 15,7 mm |
+
+**Pendiente de método, pasa a F2:**
+- D2-01: anclaje de los modelos *seamless*, cuya superficie no corresponde a la fuente de la T a 2 m.
+- D2-02: la inversión superficial nocturna se interpola como aire libre.
+- D2-03: no está demostrado que el perfil resuelva el caso del 28–29-nov.
+- D4-03: doble cómputo entre radiación y grado-día.
+- D1-02: candidatas de pista por punto medio (pasa a F7).

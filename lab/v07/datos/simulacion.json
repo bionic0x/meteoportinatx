@@ -112,6 +112,7 @@
      "factor_escala": 1.0,
      "horas_limitadas_hidraulica": 0,
      "hidraulica": "hidraulica_UNKNOWN",
+     "horas_viento_UNKNOWN": 102,
      "canon_horas_tw_UNKNOWN": 0,
      "representatividad": "muestra"
     },
@@ -126,6 +127,7 @@
      "factor_escala": 11.51,
      "horas_limitadas_hidraulica": 0,
      "hidraulica": "hidraulica_UNKNOWN",
+     "horas_viento_UNKNOWN": 102,
      "canon_horas_tw_UNKNOWN": 0,
      "representatividad": "SUPUESTO: muestra OSM representativa de la flota"
     },
@@ -145,7 +147,8 @@
      "canones": 573,
      "factor_escala": 1.0,
      "horas_limitadas_hidraulica": 0,
-     "hidraulica": "techo declarado 6250 m3/h",
+     "hidraulica": "techo 4505 m3/h (prorrateado de 6250 por 573/795 cañones simultáneos)",
+     "horas_viento_UNKNOWN": 1146,
      "canon_horas_tw_UNKNOWN": 0,
      "representatividad": "muestra"
     },
@@ -160,22 +163,31 @@
       "2026-12-01T15:00",
       "2026-12-02T00:00"
      ],
+     "horas_sin_dato": {
+      "viento": 2,
+      "precipitacion": 0,
+      "tw": 0
+     },
+     "nota": "Capa media repartida: las pérdidas son absolutas (mm) y una capa fina desaparece antes; usar perdida_mm para comparar escenarios (VI-D4, D4-01).",
      "24h": {
       "swe_mm": 0.0,
       "densidad": 499,
       "espesor_cm": 0.0,
+      "perdida_mm": 4.8,
       "retenido_pct": 0.0
      },
      "48h": {
       "swe_mm": 0.0,
       "densidad": 524,
       "espesor_cm": 0.0,
+      "perdida_mm": 4.8,
       "retenido_pct": 0.0
      },
      "72h": {
       "swe_mm": 0.0,
       "densidad": 536,
       "espesor_cm": 0.0,
+      "perdida_mm": 4.8,
       "retenido_pct": 0.0
      }
     }
@@ -223,6 +235,7 @@
      "factor_escala": 1.0,
      "horas_limitadas_hidraulica": 0,
      "hidraulica": "hidraulica_UNKNOWN",
+     "horas_viento_UNKNOWN": 102,
      "canon_horas_tw_UNKNOWN": 0,
      "representatividad": "muestra"
     },
@@ -237,6 +250,7 @@
      "factor_escala": 11.51,
      "horas_limitadas_hidraulica": 0,
      "hidraulica": "hidraulica_UNKNOWN",
+     "horas_viento_UNKNOWN": 102,
      "canon_horas_tw_UNKNOWN": 0,
      "representatividad": "SUPUESTO: muestra OSM representativa de la flota"
     },
@@ -247,16 +261,17 @@
    "grandvalira": {
     "estado": "OK",
     "muestra_osm": {
-     "agua_m3": 43053,
-     "masa_nieve_t": 32290,
-     "equivalente_agua_m3": 32290,
-     "volumen_nieve_m3": 80725,
-     "energia_MWh": 202.2,
-     "espesor_medio_cm": 9.4,
+     "agua_m3": 39731,
+     "masa_nieve_t": 29798,
+     "equivalente_agua_m3": 29798,
+     "volumen_nieve_m3": 74495,
+     "energia_MWh": 199.9,
+     "espesor_medio_cm": 8.7,
      "canones": 573,
      "factor_escala": 1.0,
-     "horas_limitadas_hidraulica": 0,
-     "hidraulica": "techo declarado 6250 m3/h",
+     "horas_limitadas_hidraulica": 6,
+     "hidraulica": "techo 4505 m3/h (prorrateado de 6250 por 573/795 cañones simultáneos)",
+     "horas_viento_UNKNOWN": 1146,
      "canon_horas_tw_UNKNOWN": 0,
      "representatividad": "muestra"
     },
@@ -265,29 +280,38 @@
      "motivo": "sin número oficial verificado de cañones"
     },
     "conservacion": {
-     "capa_inicial_swe_mm": 35.5,
+     "capa_inicial_swe_mm": 32.6,
      "inicio": "2026-12-02T03:00",
      "ventana_produccion": [
       "2026-12-01T15:00",
       "2026-12-02T02:00"
      ],
+     "horas_sin_dato": {
+      "viento": 2,
+      "precipitacion": 0,
+      "tw": 0
+     },
+     "nota": "Capa media repartida: las pérdidas son absolutas (mm) y una capa fina desaparece antes; usar perdida_mm para comparar escenarios (VI-D4, D4-01).",
      "24h": {
-      "swe_mm": 26.7,
+      "swe_mm": 23.8,
       "densidad": 459,
-      "espesor_cm": 5.8,
-      "retenido_pct": 75.1
+      "espesor_cm": 5.2,
+      "perdida_mm": 8.8,
+      "retenido_pct": 72.9
      },
      "48h": {
-      "swe_mm": 18.2,
+      "swe_mm": 15.3,
       "densidad": 495,
-      "espesor_cm": 3.7,
-      "retenido_pct": 51.2
+      "espesor_cm": 3.1,
+      "perdida_mm": 17.3,
+      "retenido_pct": 46.9
      },
      "72h": {
-      "swe_mm": 12.3,
+      "swe_mm": 9.4,
       "densidad": 517,
-      "espesor_cm": 2.4,
-      "retenido_pct": 34.6
+      "espesor_cm": 1.8,
+      "perdida_mm": 23.2,
+      "retenido_pct": 28.8
      }
     }
    },
@@ -334,6 +358,7 @@
      "factor_escala": 1.0,
      "horas_limitadas_hidraulica": 0,
      "hidraulica": "hidraulica_UNKNOWN",
+     "horas_viento_UNKNOWN": 102,
      "canon_horas_tw_UNKNOWN": 0,
      "representatividad": "muestra"
     },
@@ -348,6 +373,7 @@
      "factor_escala": 11.51,
      "horas_limitadas_hidraulica": 0,
      "hidraulica": "hidraulica_UNKNOWN",
+     "horas_viento_UNKNOWN": 102,
      "canon_horas_tw_UNKNOWN": 0,
      "representatividad": "SUPUESTO: muestra OSM representativa de la flota"
     },
@@ -358,22 +384,31 @@
       "2026-12-01T15:00",
       "2026-12-02T01:00"
      ],
+     "horas_sin_dato": {
+      "viento": 2,
+      "precipitacion": 0,
+      "tw": 0
+     },
+     "nota": "Capa media repartida: las pérdidas son absolutas (mm) y una capa fina desaparece antes; usar perdida_mm para comparar escenarios (VI-D4, D4-01).",
      "24h": {
       "swe_mm": 0.0,
       "densidad": 416,
       "espesor_cm": 0.0,
+      "perdida_mm": 5.1,
       "retenido_pct": 0.0
      },
      "48h": {
       "swe_mm": 0.0,
       "densidad": 460,
       "espesor_cm": 0.0,
+      "perdida_mm": 5.1,
       "retenido_pct": 0.0
      },
      "72h": {
       "swe_mm": 0.0,
       "densidad": 490,
       "espesor_cm": 0.0,
+      "perdida_mm": 5.1,
       "retenido_pct": 0.0
      }
     }
@@ -381,16 +416,17 @@
    "grandvalira": {
     "estado": "OK",
     "muestra_osm": {
-     "agua_m3": 142065,
-     "masa_nieve_t": 120755,
-     "equivalente_agua_m3": 120755,
-     "volumen_nieve_m3": 345015,
-     "energia_MWh": 557.8,
-     "espesor_medio_cm": 60.2,
+     "agua_m3": 124612,
+     "masa_nieve_t": 105920,
+     "equivalente_agua_m3": 105920,
+     "volumen_nieve_m3": 302629,
+     "energia_MWh": 549.0,
+     "espesor_medio_cm": 52.8,
      "canones": 573,
      "factor_escala": 1.0,
      "horas_limitadas_hidraulica": 10,
-     "hidraulica": "techo declarado 6250 m3/h",
+     "hidraulica": "techo 4505 m3/h (prorrateado de 6250 por 573/795 cañones simultáneos)",
+     "horas_viento_UNKNOWN": 1146,
      "canon_horas_tw_UNKNOWN": 0,
      "representatividad": "muestra"
     },
@@ -399,29 +435,38 @@
      "motivo": "sin número oficial verificado de cañones"
     },
     "conservacion": {
-     "capa_inicial_swe_mm": 215.4,
+     "capa_inicial_swe_mm": 100.7,
      "inicio": "2026-12-02T09:00",
      "ventana_produccion": [
       "2026-12-01T15:00",
       "2026-12-02T08:00"
      ],
+     "horas_sin_dato": {
+      "viento": 2,
+      "precipitacion": 0,
+      "tw": 0
+     },
+     "nota": "Capa media repartida: las pérdidas son absolutas (mm) y una capa fina desaparece antes; usar perdida_mm para comparar escenarios (VI-D4, D4-01).",
      "24h": {
-      "swe_mm": 208.4,
+      "swe_mm": 93.7,
       "densidad": 416,
-      "espesor_cm": 50.1,
-      "retenido_pct": 96.7
+      "espesor_cm": 22.5,
+      "perdida_mm": 7.0,
+      "retenido_pct": 93.1
      },
      "48h": {
-      "swe_mm": 203.7,
+      "swe_mm": 89.0,
       "densidad": 460,
-      "espesor_cm": 44.3,
-      "retenido_pct": 94.6
+      "espesor_cm": 19.3,
+      "perdida_mm": 11.7,
+      "retenido_pct": 88.4
      },
      "72h": {
-      "swe_mm": 199.7,
+      "swe_mm": 85.0,
       "densidad": 490,
-      "espesor_cm": 40.8,
-      "retenido_pct": 92.7
+      "espesor_cm": 17.4,
+      "perdida_mm": 15.7,
+      "retenido_pct": 84.4
      }
     }
    },
@@ -512,7 +557,7 @@
   }
  },
  "motivos": {
-  "q_nom_ls": "SUPUESTO. Fabricantes TechnoAlpin/MND no publican caudal (E1); DEMACLENKO declara 12 l/s como máximo: los tres valores quedan por debajo de esa cota",
+  "q_nom_ls": "SUPUESTO. Fabricantes TechnoAlpin/MND no publican caudal (E1); DEMACLENKO declara 12 l/s como máximo: los tres valores quedan por debajo de esa cota. Contraste (VI-D3): 6250 m³/h para 795 cañones simultáneos en Grandvalira ≈ 2,2 l/s de media; 5 y 8 l/s lo superan, así que el techo hidráulico es el que limita",
   "tw_arranque": "SUPUESTO alineado con el rango de inicio de −2 a −4 °C de la literatura citada en INNIVACION-INVENTARIO §2",
   "tw_plena": "SUPUESTO: Tw a partir de la cual el cañón trabaja a caudal nominal",
   "agua_C": "SUPUESTO: temperatura del agua; cada °C por encima de 1 °C retrasa el arranque 0,25 °C de Tw (SUPUESTO)",
@@ -530,7 +575,7 @@
   "tau_h": "SUPUESTO: constante de tiempo de compactación"
  },
  "emitido_utc": "2026-12-01T15:09+00:00",
- "fuente_meteo": "/home/claude/wt-e4/lab/v07/datos/innivacion.json",
+ "fuente_meteo": "lab/v07/datos/innivacion.json",
  "clase": "EXPERIMENTAL (sombra)",
  "advertencias": [
   "Resultados de supuestos explícitos, no probabilidades calibradas ni producción real",

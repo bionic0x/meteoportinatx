@@ -46,6 +46,19 @@ class Simulador(unittest.TestCase):
         corto = gs.conservacion(100.0, 400.0, frio[:30], 0.5, P)
         self.assertIsNone(corto[48])  # fuera del horizonte: UNKNOWN, no cero
 
+    def test_unknown_wind_and_rain_are_counted_not_zeroed(self):
+        m = [{"iso": f"2026-12-02T{h:02d}:00", "t": -5.0, "tw": -7.0, "v": None, "pr": None} for h in range(30)]
+        c = gs.conservacion(50.0, 400.0, m, 0.5, P)
+        self.assertEqual(c["horas_sin_dato"]["viento"], 24 + 6)
+        self.assertEqual(c["horas_sin_dato"]["precipitacion"], 30)
+
+    def test_true_median_and_prorated_ceiling(self):
+        self.assertEqual(gs.mediana([1, 2, 3, 4]), 2.5)
+        self.assertEqual(gs.mediana([None, 5]), 5)
+        self.assertAlmostEqual(gs.techo_ambito(6250, 573, 795), 6250 * 573 / 795)
+        self.assertEqual(gs.techo_ambito(6250, 900, 795), 6250)
+        self.assertIsNone(gs.techo_ambito(None, 10, 795))
+
     def test_resort_without_assets_is_unknown(self):
         D = {"tiempos": ["2026-12-01T00:00"], "activos": []}
         out = gs.simular(D, {}, {})
