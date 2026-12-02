@@ -101,6 +101,38 @@ Decisión del titular (1-dic-2026): arrancar el archivo sin esperar a Drive y fu
   `python scripts/nwp_archivo_release.py verificar --tar … --manifiesto …`.
 - Drive sigue siendo el destino previsto; ambos archivos pueden convivir.
 
+### 5.2 Auditoría, huecos y restauración (F0)
+
+- `nwp-archivo-auditoria.yml`, diario a las 07:17 UTC y manual, solo lectura:
+  - informa del estado de `NWP_CAPTURE`, `NWP_ARCHIVO`, `GDRIVE_ARCHIVE` y `NWP_ARCHIVO_DESDE` (solo variables, nunca secretos);
+  - comprueba cada release `archivo-nwp-*`:
+    - pares tar y manifiesto;
+    - `digest` SHA-256 de GitHub frente al del manifiesto;
+    - verificación completa de las 2 capturas más recientes.
+  - detecta **huecos** de más de 9 h y proyecta el volumen mensual.
+  - Termina en rojo si hay errores, subidas incompletas o huecos con la captura activa. `scripts/nwp_archivo_auditoria.py`.
+- Variable opcional `NWP_ARCHIVO_DESDE` (UTC ISO): inicio de la captura programada. Los huecos anteriores no cuentan.
+- **Un hueco no se rellena.** La captura es prospectiva: un pronóstico pasado no se reconstruye. El hueco queda
+  registrado y la evaluación lo trata como UNKNOWN.
+- **Restauración:** si falla la subida, el paquete queda 7 días como artefacto `paquete-archivo-nwp` del run.
+  Se republica con `nwp_archivo_auditoria.py restaurar --dir <artefacto descomprimido>`, con las mismas reglas:
+  nunca reemplaza un asset distinto.
+
+### 5.3 Cuota, retención y carácter público (evaluación 2-dic-2026)
+
+- **Límites de GitHub Releases:** hasta 1000 assets por release; cada fichero por debajo de 2 GiB; sin límite al total
+  ni al ancho de banda. El archivo usa unos 248 assets al mes (2 por captura × 4 al día), dentro del límite. Un tar
+  pesa ~5 MB.
+- **Retención:** indefinida. Los assets no caducan, a diferencia de los artefactos de Actions (90 días como máximo).
+  No hay borrado automático. Cualquier purga sería una decisión del titular y rompería la reproducibilidad.
+- **Carácter público:** el repositorio es público, así que **las releases y sus assets son públicos**.
+  - Contienen solo respuestas de Open-Meteo y derivados (Tw), sin secretos ni datos personales.
+  - Requisito: atribuir a Open-Meteo en cada release. Está en el cuerpo de las releases nuevas.
+  - PENDIENTE: comprobar la licencia vigente de Open-Meteo y las condiciones de redistribución de su API gratuita
+    (uso no comercial).
+- **Antes de ampliar el archivo** (perfiles verticales, F1): estimar el tamaño por ciclo. Si un tar pasara de
+  ~200 MB o la release mensual de 1000 assets, partir por pista o por semana.
+
 En local:
 ```bash
 python scripts/nwp_capture.py capture --out /ruta/privada --dias 10
