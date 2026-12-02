@@ -32,7 +32,7 @@ ser un acierto en la ladera. Por eso el análisis se estratifica por posición t
 
 ## Capa geográfica OSM por estación (E2, 30-nov-2026)
 
-Ejecución: workflow `osm-snow-cannons.yml`, run 46498302675, rama `claude/geo05-osm-estaciones`. La respuesta cruda de Overpass se conservó y el reproceso es reproducible con `--desde`. Los datos están en `docs/datos/innivacion/osm/`, con un GeoJSON y dos CSV (cañones y pistas) por estación. Son clase C, ODbL, © OpenStreetMap contributors.
+Ejecución: workflow `osm-snow-cannons.yml`, run 46498302675, rama `claude/geo05-osm-estaciones`. La respuesta cruda de Overpass está versionada en `docs/datos/innivacion/osm/overpass-20261130.json.gz` (SHA-256 del JSON sin comprimir `f3990f29…4eadf1`), y el reproceso es reproducible con `--desde` (VI-D6, D6-04). Los datos están en `docs/datos/innivacion/osm/`, con un GeoJSON y dos CSV (cañones y pistas) por estación. Son clase C, ODbL, © OpenStreetMap contributors.
 
 | Estación | Límite OSM | Cañones OSM | Pistas OSM | Asociación cañón→pista |
 |---|---|---|---|---|
@@ -47,7 +47,7 @@ Ejecución: workflow `osm-snow-cannons.yml`, run 46498302675, rama `claude/geo05
 | Porté-Puymorens | way/1254211862 | 0 | 26 | — |
 
 Lectura:
-- **Cero cañones OSM no es cero cañones.** Arcalís declara 950, Pal 1640 y La Molina más de 450. OSM no los cartografía.
+- **Cero cañones OSM no es cero cañones.** Arcalís y Pal declaran redes de innivación con caudal simultáneo de 950 y 1.640 m³/h de agua (no son número de cañones), y a La Molina se le atribuyen más de 450 cañones (PENDIENTE, sin verificar). OSM no cartografía ninguno. *(Corregido tras VI-D1/VI-D6: la versión anterior presentaba los caudales como cañones.)*
 - Los 573 cañones OSM de Andorra caen todos en Grandvalira. Fuera de los límites de las nueve estaciones quedan 141 puntos, sobre todo de Ax 3 Domaines. No se reasignan.
 - **Corrección aplicada:** la etiqueta `operator=Grandvalira` aparece también en los límites de Arcalís y Pal, así que la pertenencia usa solo `name`. Hay un test para ello.
 - **La ambigüedad es alta en Grandvalira porque 317 de sus 514 tramos de pista no tienen nombre en OSM.** No se fusionan tramos automáticamente: cada ambigüedad lleva su motivo y se resuelve por revisión, con ortofoto o el plano oficial.

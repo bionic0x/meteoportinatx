@@ -20,6 +20,11 @@ class Forense(unittest.TestCase):
         c = gf.horas_bajo_umbral(s)["2026-11-27"]
         self.assertEqual((c[-2.0], c[-4.0], c["n"], c["UNKNOWN"]), (2, 1, 2, 1))
 
+    def test_incomplete_night_is_partial(self):
+        self.assertEqual(gf.estado_noche(6), "PARCIAL")
+        self.assertEqual(gf.estado_noche(12), "OK")
+        self.assertEqual(gf.estado_noche(0), "UNKNOWN")
+
     def test_tw_from_rh(self):
         self.assertAlmostEqual(gf.tw_desde_hr(0.0, 100.0, 2000), 0.0, delta=0.05)
         self.assertLess(gf.tw_desde_hr(0.0, 40.0, 2000), -3.0)

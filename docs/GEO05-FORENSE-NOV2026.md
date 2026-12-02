@@ -21,7 +21,7 @@ La reconstrucción retrospectiva **no** se usa como si fuera una previsión: eva
 
 ## 2. Resultado meteorológico
 
-Horas nocturnas (17–09 UTC, 16 h) con Tw ≤ −2 °C. Mediana de 4 modelos a 2.300 m en La Molina, frente a la Tosa d'Alp (XEMA ZD, 2.478 m):
+Horas nocturnas (17–09 UTC, 16 h) con Tw ≤ −2 °C. **Mediana de 3 modelos** (ICON, Météo-France y GFS) a 2.300 m en La Molina, frente a la Tosa d'Alp (XEMA ZD, 2.478 m). ECMWF IFS 0,25° quedó UNKNOWN: Previous Runs no lo sirvió en esta ejecución. La versión anterior decía «4 modelos»; lo corrigieron VI-D5 y VI-D6.
 
 | Noche | Tosa observada | Reconstrucción | D-1 | D-3 |
 |---|---|---|---|---|
@@ -39,15 +39,27 @@ Horas nocturnas (17–09 UTC, 16 h) con Tw ≤ −2 °C. Mediana de 4 modelos a 
 - En las cimas, la Tosa, Malniu (2.230 m) y Cadí Nord (2.143 m) dieron 0 h favorables.
 - En el fondo, Das (1.097 m) sumó 10 y 5 h, y Puigcerdà 0 h. Es una capa cálida en altura sobre una cubeta fría en el fondo.
 - Todas las fuentes de modelo preveían 9–15 h favorables en la cota alta, incluida la reconstrucción retrospectiva.
-- En la cota baja (Masella, 1.700 m), la reconstrucción y el D-1 daban 0 h, mientras el fondo observaba frío.
-- La reducción a cota con gradiente fijo, la que usan Previous Runs y el panel por cotas de Fase C, **invierte la estructura vertical** en estas noches: se equivoca por arriba y por abajo.
+- En la cota baja (Masella, 1.700 m), la reconstrucción y el D-1 daban 0 h. En el fondo, Das observó frío y Puigcerdà no; a 1.700 m no hay estación, así que no se puede decir si allí también falló (ver §2 bis).
+- La reducción a cota con gradiente fijo, la que usan Previous Runs y el panel por cotas de Fase C, **falla en cota alta** en estas noches. En cota baja es una hipótesis.
 
 **Hallazgo 2 · la previsión archivada del 26-nov (F01) acertó el régimen y falló el calendario.**
 - F01 situaba las noches sin ventana el 30-nov → 1-dic y el 2 → 3-dic.
 - En la Tosa, las noches sin ventana fueron las del 28 y 29, y la del 30 fue plenamente favorable (16 h).
 - El modelo de cubeta de Das (F02) anticipaba ventanas en la base y dificultad en la cota alta bajo la inversión. Coincide cualitativamente con lo observado (Das frío, Tosa templada), pero no se puede puntuar sin una estación en el Pla de Masella.
 
-**Error medio absoluto (h por noche, 8 noches, 1 punto):** reconstrucción 3,8; D-1 4,8; D-3 3,9. Con ocho noches en un solo punto **no se demuestra habilidad**: es una muestra anecdótica.
+**Error medio absoluto (h por noche, 8 noches, 1 punto, 3 modelos):** reconstrucción 3,8; D-1 4,8; D-3 3,9. Con ocho noches en un solo punto **no se demuestra habilidad**: es una muestra anecdótica. Según VI-D5 la muestra es aún más débil:
+- no hay referencia de persistencia;
+- el tope de 16 h satura 5 de las 8 noches;
+- en la práctica solo cuentan 2–3 noches, además autocorreladas.
+
+## 2 bis. Revisión independiente (VI-D5, 2-dic-2026) y correcciones
+
+- **Ejecución no determinista (D5-02):** al re-ejecutar el script, ECMWF descargó y fallaron los otros tres modelos. Según el revisor, IFS daba 16 h las noches 28 y 29, así que con 4 modelos la conclusión se refuerza (error medio 4,1 / 4,7 / 4,4). Queda pendiente reconstruir con los 4 modelos en una misma ejecución.
+- **Noche incompleta marcada OK (D5-03):** corregido. Una noche solo es OK con 12 o más de 16 horas con dato; si tiene menos, es PARCIAL.
+- **Inversión en cota alta:** robusta. Tosa, Malniu y Cadí Nord dan 0 h las dos noches, y XEMA y los modelos están en UTC. El 0 h de la Tosa la noche del 29 es marginal: hubo dos semihoras con Tw de −2,0 °C.
+- **«Fallo por abajo» a 1.700 m: NO verificable (D5-04).** No hay ninguna estación a esa cota, y en el fondo Das dio 10 y 5 h frente a 0 y 0 en Puigcerdà. Se retira como hallazgo y queda como hipótesis.
+- **F03 inestable (D5-05):** el 2-dic, la página de skiinfo da otras fechas (Les Angles 11-dic, Porté 4-dic) y no hay captura archivada de la versión citada. F03 pierde valor probatorio.
+- **Licencia de los datos XEMA (D5-08):** pendiente de revisión de cumplimiento.
 
 ## 3. Qué cambia en el método
 

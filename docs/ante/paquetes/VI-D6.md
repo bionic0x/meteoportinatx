@@ -1,7 +1,7 @@
 # Paquete de evidencias · VI-D6 · QA independiente: reproducibilidad y cifras inventadas
 
 **PR:** —
-**Estado:** PREPARADO — sin ejecutar. **Toolkit:** `bionic0x/Ante-agency-agents@9c54ba227875`.
+**Estado:** EJECUTADO 2026-12-02 · ACEPTA CON RESERVAS (0 P0, 4 P1) · informe docs/ante/informes/fase-d/VI-D6.md. **Toolkit:** `bionic0x/Ante-agency-agents@9c54ba227875`.
 
 ## Objetivo
 
@@ -30,9 +30,9 @@ Arranque de cada especialista: «Lee primero tu perfil `/tmp/ante/<ruta>` y adop
 | `docs/datos/innivacion/cobertura-oficial.csv` | `f94670681a02f393…` |
 | `docs/datos/innivacion/agregados-20261130.csv` | `2945e2c0e322a668…` |
 | `docs/INNIVACION-INVENTARIO.md` | `b5eaf48bf7b8e2f0…` |
-| `docs/SEPI-GEO-05.md` | `c8751a5c5c4ae7a7…` |
-| `docs/SNOWMAKING-INTELLIGENCE.md` | `c9b13404261d70e5…` |
-| `docs/GEO05-FORENSE-NOV2026.md` | `c77ac762ffac8413…` |
+| `docs/SEPI-GEO-05.md` | `a5569ddd7b55aaef…` |
+| `docs/SNOWMAKING-INTELLIGENCE.md` | `b0b327c7691ffd54…` |
+| `docs/GEO05-FORENSE-NOV2026.md` | `1a4c226f9717ec02…` |
 
 ## Reproducción
 

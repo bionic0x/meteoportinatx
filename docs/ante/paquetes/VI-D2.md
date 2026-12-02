@@ -1,7 +1,7 @@
 # Paquete de evidencias · VI-D2 · Física atmosférica: microclima y bulbo húmedo
 
 **PR:** #127
-**Estado:** PREPARADO — sin ejecutar. **Toolkit:** `bionic0x/Ante-agency-agents@9c54ba227875`.
+**Estado:** EJECUTADO 2026-12-02 · ACEPTA CON RESERVAS (0 P0, 4 P1) · informe docs/ante/informes/fase-d/VI-D2.md. **Toolkit:** `bionic0x/Ante-agency-agents@9c54ba227875`.
 
 ## Objetivo
 
@@ -26,12 +26,12 @@ Arranque de cada especialista: «Lee primero tu perfil `/tmp/ante/<ruta>` y adop
 
 | Fichero | SHA-256 |
 |---|---|
-| `scripts/geo05_microclima.py` | `610041ca8f151da8…` |
+| `scripts/geo05_microclima.py` | `504fc41fe9920fd5…` |
 | `tests/test_geo05_microclima.py` | `4b35d611bef913bf…` |
 | `src/weather_core.py:wet_bulb_psychro` | `615d09c7bf08cbe3…` |
 | `lab/v07/innivacion.js` | `69d6d25e9d8c6092…` |
-| `docs/SNOWMAKING-INTELLIGENCE.md` | `c9b13404261d70e5…` |
-| `docs/GEO05-FORENSE-NOV2026.md` | `c77ac762ffac8413…` |
+| `docs/SNOWMAKING-INTELLIGENCE.md` | `b0b327c7691ffd54…` |
+| `docs/GEO05-FORENSE-NOV2026.md` | `1a4c226f9717ec02…` |
 
 ## Reproducción
 

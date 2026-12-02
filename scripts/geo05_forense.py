@@ -75,6 +75,13 @@ def horas_bajo_umbral(series, umbrales=UMBRALES):
     return dict(out)
 
 
+def estado_noche(n_con_dato, total=16, minimo=12):
+    """OK solo con ≥ 12 de 16 horas con dato; si no, PARCIAL (VI-D5, D5-03) o UNKNOWN sin ninguna."""
+    if n_con_dato == 0:
+        return "UNKNOWN"
+    return "OK" if n_con_dato >= minimo else "PARCIAL"
+
+
 def tw_desde_hr(t, hr, z):
     if t is None or hr is None or hr <= 0:
         return None
@@ -143,7 +150,7 @@ def main(argv=None):  # pragma: no cover - red
                     if not (INICIO <= noche <= FIN):
                         continue
                     filas.append({"estacion": est, "cota": z, "fuente": fuente, "modelo": m, "noche": noche,
-                                  "estado": "OK" if c["n"] else "UNKNOWN", "h_tw_le_-2": c[-2.0], "h_tw_le_-4": c[-4.0],
+                                  "estado": estado_noche(c["n"]), "h_tw_le_-2": c[-2.0], "h_tw_le_-4": c[-4.0],
                                   "h_con_dato": c["n"], "h_sin_dato": c["UNKNOWN"]})
     campos = ["estacion", "cota", "fuente", "modelo", "noche", "estado", "h_tw_le_-2", "h_tw_le_-4", "h_con_dato", "h_sin_dato"]
     with (od / "noches-modelos.csv").open("w", newline="", encoding="utf-8") as f:
@@ -160,7 +167,7 @@ def main(argv=None):  # pragma: no cover - red
         for noche, c in sorted(horas_bajo_umbral(tw).items()):
             if INICIO <= noche <= FIN:
                 tmin = min((t for iso, t, _ in serie if noche_de(iso) == noche and t is not None), default=None)
-                obs.append({"codi": codi, "estacion": nombre, "z": z, "noche": noche, "estado": "OK" if c["n"] else "UNKNOWN",
+                obs.append({"codi": codi, "estacion": nombre, "z": z, "noche": noche, "estado": estado_noche(c["n"]),
                             "h_tw_le_-2": c[-2.0], "h_tw_le_-4": c[-4.0], "h_con_dato": c["n"], "tmin": tmin})
     with (od / "noches-xema.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, ["codi", "estacion", "z", "noche", "estado", "h_tw_le_-2", "h_tw_le_-4", "h_con_dato", "tmin"])

@@ -59,7 +59,7 @@
     "operator no decide estación",
     "0 en OSM nunca presentado como 0 real"
    ],
-   "estado": "PREPARADO — sin ejecutar"
+   "estado": "EJECUTADO 2026-12-02 · ACEPTA CON RESERVAS (0 P0, 1 P1) · informe docs/ante/informes/fase-d/VI-D1.md"
   },
   {
    "id": "VI-D2",
@@ -105,7 +105,7 @@
     "bajo_superficie marcado y contado",
     "clases declaradas sin calibrar"
    ],
-   "estado": "PREPARADO — sin ejecutar"
+   "estado": "EJECUTADO 2026-12-02 · ACEPTA CON RESERVAS (0 P0, 4 P1) · informe docs/ante/informes/fase-d/VI-D2.md"
   },
   {
    "id": "VI-D3",
@@ -151,7 +151,7 @@
     "hidraulica_UNKNOWN donde no hay dato",
     "flota solo con cifra clase A"
    ],
-   "estado": "PREPARADO — sin ejecutar"
+   "estado": "EJECUTADO 2026-12-02 · ACEPTA CON RESERVAS (0 P0, 3 P1) · informe docs/ante/informes/fase-d/VI-D3.md"
   },
   {
    "id": "VI-D4",
@@ -193,7 +193,7 @@
     "capacidad ≠ producción ≠ espesor esquiable",
     "fuera de horizonte = UNKNOWN"
    ],
-   "estado": "PREPARADO — sin ejecutar"
+   "estado": "EJECUTADO 2026-12-02 · ACEPTA CON RESERVAS (0 P0, 4 P1) · informe docs/ante/informes/fase-d/VI-D4.md"
   },
   {
    "id": "VI-D5",
@@ -239,7 +239,7 @@
     "reanálisis nunca usado como previsión",
     "testimonios sin fecha = PENDIENTE"
    ],
-   "estado": "PREPARADO — sin ejecutar"
+   "estado": "EJECUTADO 2026-12-02 · ACEPTA CON RESERVAS (0 P0, 4 P1) · informe docs/ante/informes/fase-d/VI-D5.md"
   },
   {
    "id": "VI-D6",
@@ -286,7 +286,16 @@
     "toda cifra con URL o marca SUPUESTO/UNKNOWN",
     "manifiesto SHA256SUMS coherente"
    ],
-   "estado": "PREPARADO — sin ejecutar"
+   "estado": "EJECUTADO 2026-12-02 · ACEPTA CON RESERVAS (0 P0, 4 P1) · informe docs/ante/informes/fase-d/VI-D6.md"
   }
- ]
+ ],
+ "ejecucion": {
+  "fecha": "2026-12-02",
+  "metodo": "subagente general-purpose por paquete, solo lectura sobre checkout limpio de main 6c473aa; perfiles verificados por SHA-256 por cada agente",
+  "evidencia": "informes en docs/ante/informes/fase-d/ con comandos ejecutados y su salida; checkout intacto (git status vacío) según cada informe",
+  "no_ejecutado": [
+   "support-legal-compliance-checker (licencias Open-Meteo, XEMA, ODbL)",
+   "nivólogo y ingeniero hidráulico humanos (huecos del toolkit)"
+  ]
+ }
 }

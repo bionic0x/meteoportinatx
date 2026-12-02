@@ -220,12 +220,17 @@ def construir(activos, por_modelo, resumen_osm, cobertura, emitido):
         for i in range(n):
             neutros = sorted(v["neutro"][i] for v in tw_mod.values() if v["neutro"][i] is not None)
             todos = [v[e][i] for v in tw_mod.values() for e in MICRO_A if v[e][i] is not None]
-            central.append(round(neutros[len(neutros) // 2], 1) if neutros else None)
+            k = len(neutros)
+            med = (neutros[k // 2] if k % 2 else (neutros[k // 2 - 1] + neutros[k // 2]) / 2) if neutros else None
+            central.append(round(med, 1) if med is not None else None)  # mediana verdadera (VI-D2)
             bajo.append(round(min(todos), 1) if todos else None)
             alto.append(round(max(todos), 1) if todos else None)
         def mediana(series, i):
             v = sorted(x[i] for x in series.values() if x[i] is not None)
-            return round(v[len(v) // 2], 1) if v else None
+            if not v:
+                return None
+            k = len(v)
+            return round(v[k // 2] if k % 2 else (v[k // 2 - 1] + v[k // 2]) / 2, 1)
         t_central = [mediana(t_mod, i) for i in range(n)]
         p_central = [mediana(p_mod, i) for i in range(n)]
         clases = [clase_tw(x) for x in central]

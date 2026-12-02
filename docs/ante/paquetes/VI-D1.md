@@ -1,7 +1,7 @@
 # Paquete de evidencias · VI-D1 · GIS: OSM, DEM y asociación cañón-pista
 
 **PR:** #126
-**Estado:** PREPARADO — sin ejecutar. **Toolkit:** `bionic0x/Ante-agency-agents@9c54ba227875`.
+**Estado:** EJECUTADO 2026-12-02 · ACEPTA CON RESERVAS (0 P0, 1 P1) · informe docs/ante/informes/fase-d/VI-D1.md. **Toolkit:** `bionic0x/Ante-agency-agents@9c54ba227875`.
 
 ## Objetivo
 
@@ -34,7 +34,7 @@ Arranque de cada especialista: «Lee primero tu perfil `/tmp/ante/<ruta>` y adop
 | `docs/datos/innivacion/osm/grandvalira-canones-relieve.csv` | `b6d2615337817651…` |
 | `docs/datos/innivacion/osm/masella-canones-relieve.csv` | `1d32f37cf6db44d3…` |
 | `docs/datos/innivacion/cobertura-oficial.csv` | `f94670681a02f393…` |
-| `docs/SEPI-GEO-05.md` | `c8751a5c5c4ae7a7…` |
+| `docs/SEPI-GEO-05.md` | `a5569ddd7b55aaef…` |
 
 ## Reproducción
 
