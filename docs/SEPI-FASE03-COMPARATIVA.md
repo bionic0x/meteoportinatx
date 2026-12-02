@@ -56,7 +56,11 @@ Las decisiones nuevas se aplican primero una a una y después juntas, sobre los 
 | Referencia 1991–2020 | 96,8 % | 35 | 31 |
 | Sin tendencia lineal | 95,6 % | 45 | 46 |
 
-- Los cambios se concentran en inviernos cerca del P90. Ninguna sensibilidad mueve los puestos más altos de cada estrato.
+- Los cambios se concentran en inviernos cerca del P90, pero **las sensibilidades sí mueven los puestos más altos** (corregido tras la verificación independiente RC-01, 2-dic-2026). La versión anterior afirmaba lo contrario.
+  - De las 42 filas con puesto 1 en la variante principal, 22 cambian de puesto en alguna sensibilidad. La que más mueve es la variante sin tendencia, que lleva alguna hasta el puesto 7.
+  - Tres dejan de ser excepcionales, todas de 1971–72 en Orlu y Capcir.
+  - Cerdagne 2.100 m N 20°, 2025–26, baja al 2.º puesto sin tendencia, aunque sigue siendo excepcional.
+  - Detalle en `docs/ante/informes/sepi/F03v2-F04-reproduccion.md`.
 - La referencia 1991–2020 y la versión sin tendencia redistribuyen excepcionalidad entre décadas. Es coherente con una tendencia negativa de la nieve en S2M, pero **no distingue una tendencia climática de un cambio del sistema**, como la ruptura de forzamiento de 2002, que sigue pendiente.
 
 ## Qué se mantiene y qué cambia en las conclusiones
