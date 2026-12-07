@@ -1,4 +1,6 @@
-# Hoja de ruta de MeteoPortinatx (estado a 1-12-2026)
+# Hoja de ruta de MeteoPortinatx (estado a 7-12-2026)
+
+> **Actualización 7-12-2026.** Desde el 1-12 se fusionaron también #130–#138: archivo de pronósticos en Releases (#130) y su auditoría F0 (#131), perfiles verticales (#133), verificación SEPI (#134), previsión experimental a 10 días (#135) y las correcciones del triaje (#136, #138). Evaluación, estado de las 12 issues abiertas y próximos pasos en [Estado del proyecto](ESTADO-PROYECTO-2026-12-07.md); la secuencia de la §2 queda sustituida por la de ese documento.
 
 **Este documento sustituye** a los estados y resúmenes anteriores del 30-11, que daban como pendientes los PR
 #100–#103, #107 y #111. Todos están fusionados: `main` estaba en `c4db20f` y la regresión estaba en verde.
@@ -28,19 +30,21 @@ validada científicamente. Referencia: `main` en `ba9783d`.
 | Id | Trabajo | Prioridad | PR | Estado | Bloqueo externo |
 |---|---|---|---|---|---|
 | B1 | CLOUD-03: archivado en Google Drive | P0 | #112 | Implementado en simulación | **OAuth del titular** y prueba real |
-| B2 | NWP-05: captura prospectiva | P0 | #113 | Implementado en simulación; probado en local con datos reales | Almacenamiento persistente (B1) |
+| B2 | NWP-05: captura prospectiva | P0 | #113 | Implementado; la captura programada sale `skipped` (0 datos acumulados) | **Activación del titular**: la vía Releases (#130, #131) ya no depende de Drive (B1) |
 | B3 | NWP-06: metadatos y calidad | P0 | #114 | Implementado en la sombra | Ninguno |
 | B4 | OBS-03: Davis y QC B0–B3 | P0 | #115 | Conectores inertes, QC implementado, atribución verificada | **Cooperación de CYNP y MeteoCadí** |
 | B5 | Ampliación territorial | P1 | #116 | Arquitectura preparada; solo el oriental se publica | Metadatos de las estaciones P1 |
-| B6 | Ante/NEXUS | P0 | este PR | Equipos y criterios registrados | **Cuota de agentes (2-12) y host** |
-| B6 | Revamp v0.7 | P0 | este PR | Prototipo de laboratorio con 4 vistas | Desarrollo y QA; decisión del titular |
+| B6 | Ante/NEXUS | P0 | #117 | Equipos y criterios registrados | **Cuota de agentes (2-12) y host** |
+| B6 | Revamp v0.7 | P0 | #117 | Prototipo de laboratorio con 4 vistas | Desarrollo y QA; decisión del titular |
 | — | ERA5, CERRA y SEAS5 | P1 | — | Sin empezar | **Clave CDS** y licencias |
 
 ## 2. Secuencia propuesta
 
-1. **Fusionar** #112–#117 con CI en verde (pendiente de la confirmación del titular en el chat).
-2. **Titular:** OAuth de Drive (`docs/DATA-PERSIST.md` §7, 6 pasos), modo `prueba` y `GDRIVE_ARCHIVE=activo`.
-3. Con Drive activo: `NWP_CAPTURE=activo`. A partir de ese momento la captura prospectiva corre cada 6 h.
+Actualizada el 7-12-2026 (#112–#117 ya están fusionados desde el 30-11).
+
+1. **Titular:** activar la captura prospectiva por la vía Releases (`NWP_CAPTURE=activo`, `NWP_ARCHIVO=release`). No requiere Drive. Hecho cuando haya 7 días seguidos con al menos 2 capturas programadas al día.
+2. **Titular (opcional):** OAuth de Drive (`docs/DATA-PERSIST.md` §7) para el archivado en Drive, que deja de bloquear la captura.
+3. **Titular:** redesplegar Render (sirve 503 y va por detrás de `main`) y pasar la paridad a comprobar el commit.
 4. **Titular:** enviar las solicitudes de `docs/OBS-SOLICITUDES.md`. Cuando lleguen permisos y metadatos:
    - permisos en `permisos/`;
    - conectores Davis;

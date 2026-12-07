@@ -81,11 +81,11 @@ También se pueden crear plantillas de perfiles, instalar paquetes y consultar e
 
 ## Publicación, persistencia y límites
 
-[GitHub Pages](https://bionic0x.github.io/meteoportinatx/) publica capturas generadas por Actions cada seis horas y al modificar fuentes. Esa cadencia **no equivale a vigilancia continua**. El despliegue exige datos recientes de ambos dominios y falla si faltan.
+[GitHub Pages](https://bionic0x.github.io/meteoportinatx/) publica capturas generadas por Actions. El calendario pide una cada seis horas, pero no se cumple: entre el 10-11 y el 7-12-2026 se publicaron unas dos al día, con fallos de despliegue y huecos de hasta 39,5 h. Comprueba siempre la hora de emisión que muestra cada vista. Esa cadencia **no equivale a vigilancia continua**. El despliegue exige datos recientes de ambos dominios y falla si faltan.
 
 Un archivo de las partes publicadas y del estado nival, cada seis horas y hacia un repositorio privado, está preparado pero **inactivo** hasta que se configure el destino. [Diseño y activación](docs/DATA-PERSIST.md).
 
-El [backend Render Free](https://meteoportinatx-backend-free.onrender.com/) es una vista previa de lectura: puede dormirse y su almacenamiento local es volátil. No hay disco persistente configurado. El puente web puede usar el backend mediante la variable pública `METEO_BACKEND_URL` y, si falla o mezcla generaciones, recurre al conjunto completo de archivos de Pages. Nunca pongas secretos en esa variable. [Guía del backend](docs/BACKEND-PERSISTENTE.md).
+El [backend Render Free](https://meteoportinatx-backend-free.onrender.com/) es una vista previa de lectura: puede dormirse y su almacenamiento local es volátil. A 7-12-2026 responde a `/healthz` pero no sirve datos (`503`) y no se ha redesplegado desde el 11-11. No hay disco persistente configurado. El puente web puede usar el backend mediante la variable pública `METEO_BACKEND_URL` y, si falla o mezcla generaciones, recurre al conjunto completo de archivos de Pages. Nunca pongas secretos en esa variable. [Guía del backend](docs/BACKEND-PERSISTENTE.md).
 
 El ciclo supervisado para el archivo prospectivo de Portinatx incluye plantillas de systemd, pero requiere instalación en un equipo Linux con almacenamiento persistente y copias independientes. La presencia de las plantillas **no significa que esté programado ni activo**. [Instalación y límites](docs/FORECAST-LEDGER-P0.md).
 
