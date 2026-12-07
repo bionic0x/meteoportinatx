@@ -281,7 +281,7 @@ def src_points_om(pois: list[dict]) -> dict:
 def src_points_metno(pois: list[dict]) -> dict:
     """Respaldo: MET Norway locationforecast (ECMWF). Temperatura ajustada a la altitud con 6 °C/km fijos."""
     out = {}
-    ua = {"User-Agent": "pirineo-nowcast/0.1 (personal research; bionicgarden@gmail.com)"}
+    ua = {"User-Agent": "pirineo-nowcast/0.1 (+https://github.com/bionic0x/meteoportinatx)"}
     for p in pois:
         url = (f"https://api.met.no/weatherapi/locationforecast/2.0/complete?lat={p['lat']:.4f}&lon={p['lon']:.4f}"
                f"&altitude={p['alt_dem'] or p['alt_ref']}")

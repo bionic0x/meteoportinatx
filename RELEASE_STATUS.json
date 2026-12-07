@@ -10,15 +10,15 @@
     "public_api": "0.6.0",
     "regional_engine": "0.6.0"
   },
-  "delivery": "public_site_and_render_api_verified_2026-11-11",
+  "delivery": "public_site_verified_2026-12-07; render_api_serves_after_cold_start_but_behind_main",
   "web_deployed": true,
   "render_backend_deployed": true,
   "live_bridge_enabled": false,
   "forensic_state_durable": false,
-  "verified_live_data": "Pages Actions #43051163150 (535c1e4) served a live source snapshot at 2026-11-11T15:43:48Z; PORTUS and Marine ok, AEMET CAP/obs and MTG-LI had no key, HF radar unavailable. Neither live scientific skill nor long-running uptime is verified.",
+  "verified_live_data": "Pages Actions #47815439086 (ba4e559) published core snapshots issued 2026-12-07T12:01:10Z (Portinatx) and 2026-12-07T12:06:39Z (Pirineo), engine 0.6.1. AEMET CAP and AEMET observations ok (official source AEMET_CAP+METEOALARM), PORTUS ok, HF radar ok but STALE in that snapshot (data 241 min old, limit 90), MTG-LI lightning without key, Clima y Nieve Pirineos ok with permission. Neither live scientific skill nor continuous uptime is verified.",
   "scientific_skill_calibrated": false,
   "secrets_in_repository": false,
-  "notes": "Verified GitHub Pages and Render Free deployments are one-time snapshots; do not imply uninterrupted weather surveillance. AEMET and MTG-LI credentials are not configured in the public export. Personal forensic data remain local, not stored in Render. Credible calibration and 90-day prospective validation remain pending.",
+  "notes": "GitHub Pages publishes snapshots on a schedule that is not met reliably: measured 2026-11-10 to 2026-12-07, about two publications per day, 15 of 51 scheduled runs failed (8 at the Pages deploy step, 7 while acquiring data), longest gap 39.5 h. Do not imply uninterrupted weather surveillance. Render Free returns 503 UNKNOWN for about 1–2 min after a cold start, then serves both cores (verified 2026-12-07 12:44Z); it runs code older than 2026-11-25 (no orografia/cubeta_fria in Pirineo); last recorded deploy 535c1e4. AEMET credentials are configured for the public export (key expiry 2027-02-02); MTG-LI is not. Personal forensic data remain local. The prospective forecast archive is not accumulating (scheduled capture skipped), so calibration and 90-day prospective validation have not started.",
   "previous_release_deployment": {
     "release": "0.5.1",
     "web_deployed": true,
@@ -26,23 +26,26 @@
     "basis": "metadata inherited from origin/main; not reverified here"
   },
   "deployment_verification": {
-    "as_of": "2026-11-11T15:45:58Z",
+    "as_of": "2026-12-07T12:40:00Z",
     "pages": {
-      "workflow_run": 43051163150,
-      "source_commit": "535c1e4e8abdf3b33fdc8b9111d7055dbe1a6c35",
+      "workflow_run": 47815439086,
+      "source_commit": "ba4e559c5e324941911c7272ed32b879b889dce1",
       "status": "success"
     },
     "render": {
       "service": "meteoportinatx-backend-free",
       "plan": "free",
       "deploy_id": "dep-dbq8r16gekts73ep12i0",
-      "source_commit": "535c1e4e8abdf3b33fdc8b9111d7055dbe1a6c35",
-      "status": "live",
+      "source_commit": "535c1e4e8abdf3b33fdc8b9111d7055dbe1a6c35 (last recorded deploy; /healthz does not report the commit)",
+      "status": "reachable; 503 until the first cycle after a cold start (12:41–12:43Z), both cores 200 and FRESH at 12:44Z; code behind main",
       "healthz_version": "0.6.0",
       "parity_workflow_run": 43051163259,
       "storage": "ephemeral",
-      "autodeploy": false
+      "autodeploy": false,
+      "checked_at": "2026-12-07T12:39:23Z"
     },
-    "note": "Render parity is version-based, not commit-SHA parity. Subsequent docs/tests changes do not automatically redeploy Render; backend code version remains 0.6.0. Do not infer 24/7 alerting or durable observations."
-  }
+    "note": "Render parity is version-based, not commit-SHA parity, so the daily parity check passes while Render runs 2026-11-11 code. Do not infer 24/7 alerting or durable observations."
+  },
+  "status_verified_at": "2026-12-07T12:40:00Z",
+  "post_release_changes": "About 100 pull requests merged to main since 0.6.0 (2026-11-11 to 2026-12-07); many add laboratory, shadow or inert modules that are not published. No new release is declared. See docs/ESTADO-PROYECTO-2026-12-07.md."
 }
