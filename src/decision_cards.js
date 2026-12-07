@@ -39,7 +39,7 @@
   }
   function officialCoast(core) {
     const v = core && core.official;
-    if (!v || v.verificado !== true || !(v.level_now in LEVELS)) {
+    if (!v || v.verificado !== true || !Object.prototype.hasOwnProperty.call(LEVELS, v.level_now)) {
       return {kind: 'unknown', title: 'Aviso oficial: no verificado', detail: 'Consultar AEMET directamente.'};
     }
     const active = Array.isArray(v.all) ? v.all.filter(w => w && w.activo === true) : [];

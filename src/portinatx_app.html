@@ -1648,9 +1648,9 @@ function renderMar(){
 // #22: la antigüedad del radar HF la decide el motor (sources[].freshness, límite 90 min); sin ella, «antigüedad desconocida».
 function hfFreshness(){
   const src=(S.core?.sources||[]).find(x=>x&&x.name==="radar_hf");
-  const age=Number.isFinite(src?.age_min)?Math.round(src.age_min):null, lim=Number.isFinite(src?.limit_min)?src.limit_min:90;
-  if(src?.freshness==="FRESH") return {stale:false,txt:uiText(`dato de hace ${age} min`,`data ${age} min old`)};
-  if(src?.freshness==="STALE") return {stale:true,txt:uiText(`dato antiguo: ${age} min > límite ${lim} min · no describe el estado actual`,`old data: ${age} min > ${lim} min limit · does not describe current conditions`)};
+  const age=Number.isFinite(src?.age_min)?Math.max(0,Math.round(src.age_min)):null, lim=Number.isFinite(src?.limit_min)?src.limit_min:90;
+  if(src?.freshness==="FRESH") return {stale:false,txt:uiText(`dato de hace ${age} min al emitir el ciclo`,`data ${age} min old when the cycle was issued`)};
+  if(src?.freshness==="STALE") return {stale:true,txt:uiText(`dato antiguo: ${age} min > límite ${lim} min al emitir el ciclo · no describe el estado actual`,`old data: ${age} min > ${lim} min limit · does not describe current conditions`)};
   return {stale:true,txt:uiText("antigüedad desconocida · no tomar como dato actual","age unknown · do not treat as current data")};
 }
 function hfColor(v){ return v<0.1?"#64aee8":v<0.2?"#2a9d8f":v<0.3?"#e8be33":v<0.45?"#ff9447":"#ff5f5f"; }

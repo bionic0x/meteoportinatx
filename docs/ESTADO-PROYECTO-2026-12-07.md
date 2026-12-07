@@ -21,7 +21,7 @@ El código está sano: 730 pruebas en verde con navegador real, ninguna saltada;
 
 - El canal de lluvia leía como actual el METAR de las 23:30Z del día anterior (orden por texto «HHMMZ»): ahora se ordena por instante real, con test de regresión.
 - La guarda de privacidad de `deploy.yml` comprobaba un campo inexistente (`root`) y nunca podía saltar: ahora comprueba `source_root`/`label`.
-- Decidir (Casa y Barca) mostraba `watch`, `quiet` y `UNKNOWN` en la vista en español.
+- Decidir (Casa, Barca y la tarjeta oficial del perfil Meteo) mostraba `watch`, `quiet` y `UNKNOWN` en la vista en español.
 - #8: la consola decía «vecindad ±17 km»; el radio real es 30,2 km.
 - #22: «Radar HF · media» se mostraba como actual aunque el motor lo marcara antiguo.
 - #9: la documentación decía que CNP no se consulta; está activo desde #104.
