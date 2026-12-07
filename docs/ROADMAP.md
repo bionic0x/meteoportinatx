@@ -44,7 +44,7 @@ Actualizada el 7-12-2026 (#112–#117 ya están fusionados desde el 30-11).
 
 1. **Titular:** activar la captura prospectiva por la vía Releases (`NWP_CAPTURE=activo`, `NWP_ARCHIVO=release`). No requiere Drive. Hecho cuando haya 7 días seguidos con al menos 2 capturas programadas al día.
 2. **Titular (opcional):** OAuth de Drive (`docs/DATA-PERSIST.md` §7) para el archivado en Drive, que deja de bloquear la captura.
-3. **Titular:** redesplegar Render (sirve 503 y va por detrás de `main`) y pasar la paridad a comprobar el commit.
+3. **Titular:** redesplegar Render (va por detrás de `main`: sin relieve fino ni cubeta fría) y pasar la paridad a comprobar el commit.
 4. **Titular:** enviar las solicitudes de `docs/OBS-SOLICITUDES.md`. Cuando lleguen permisos y metadatos:
    - permisos en `permisos/`;
    - conectores Davis;

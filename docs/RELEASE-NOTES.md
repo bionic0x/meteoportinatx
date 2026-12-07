@@ -6,9 +6,9 @@
 
 # Cambios en `main` tras 0.6.0 (sin nueva release)
 
-## 25 noviembre – 7 diciembre 2026: resumen por líneas de trabajo
+## 12 noviembre – 7 diciembre 2026: resumen por líneas de trabajo
 
-Más de 100 PRs fusionados. Publicado en Pages:
+Unos 105 PRs fusionados desde 0.6.0. Publicado en Pages:
 
 - **Pirineo:** relieve fino, cubeta fría y carreteras (#60); modelo orográfico integrado del Ariège a Andorra (#61); Clima y Nieve Pirineos activo con permiso y atribución (#104).
 - **Avisos oficiales:** ámbito por zona, cobertura por fuente, vigencia y «posible aviso» (#65).
@@ -22,38 +22,38 @@ Preparado pero **no activado** (inerte, en sombra, simulación o laboratorio sin
 - **Modelos en sombra:** AIFS ENS (#98), CMC/GEPS y MOGREPS-G (#105), tiempos del proveedor y ICON-EU-EPS (#114), ciclos contra proveedor y GRIB de DWD (#119), ledger con bulbo húmedo (#106), previsión experimental a 10 días (#107, #135).
 - **Persistencia y nube:** DATA-PERSIST (#91, #96, #110), archivado en Google Drive en simulación (#112, #118).
 - **Observación:** inventario OBS-NET (#99, #108), conectores Davis inertes y QC B0–B3 (#109, #115).
-- **Investigación:** SEPI (protocolo, fases 01–05, Earthkit; #62–#80, #90, #97, #134), GEO-07 (#82–#101), GEO-05 innivación (#122–#129), ASI-01 campos 2D/3D (#120), laboratorio v0.7 (#121, #127) y explorador de relieve GEO-06 (#81, #93, #102, #111). Sin publicar.
+- **Investigación:** SEPI (protocolo, fases 01–05, Earthkit; #62, #66–#76, #78–#80, #90, #97, #134), GEO-07 (#82, #83, #85, #87–#89, #94, #100, #101), auditoría de modelos del Pirineo (#95), revisión Ante Fase D (#132), GEO-05 innivación (#122–#129), ASI-01 campos 2D/3D (#120), laboratorio v0.7 (#121, #127) y explorador de relieve GEO-06 (#81, #93, #102, #111). Sin publicar.
 - **Rediseño vNext (#77):** material G0 (#84), contrato de estado visual y casos sintéticos (#86, #92).
 
 Ninguno de estos cambios acredita habilidad predictiva calibrada.
 
 ## Detalle de lo publicado tras 0.6.0 (12–26 noviembre 2026)
 
-## Sensores y háptica del teléfono
+### Sensores y háptica del teléfono
+
+- Vista experimental `/dispositivo/`, sensores optativos y vibración por transición del ciclo. No sustituye avisos oficiales ni funciona como alerta en segundo plano. Ver `docs/DISPOSITIVO-SENSORES.md`.
 
 
-## Pirineo: modelo orográfico integrado (experimental)
+### Pirineo: modelo orográfico integrado (experimental)
 
 - Dominio del relieve ampliado a 42,15–43,05 N × 1,15–2,65 E (Ariège hasta Foix, Pallars, Canigó). 129 puntos de control: los 32 del motor y 97 adicionales sin previsión por punto (pueblos del Ariège, Donezan, Carol y Cerdanya; cimas de la divisoria, Montcalm–Estats, Puigmal, Cadí, Madres y Canigó; collados).
 - `core.orografia.estaciones_esqui`: 17 estaciones (Grandvalira en dos sectores) con rango esquiable publicado y fracción del desnivel sobre la cota efectiva.
 - 14 vías: se añaden RN20 Tarascon–Ax–L'Hospitalet, D618 Ur–Font-Romeu y D613/D25 Col de Pailhères; corregidos el Col du Puymorens (42,560 N 1,8075 E) y la Collada de Toses; N-260 Martinet–La Seu y CG-3 por el fondo de valle.
 - Divisoria: en cada hora manda el perfil con precipitación y la cota más baja. La meseta de Font-Romeu (Font-Romeu, Bolquère, Odeillo, Eyne y sus estaciones) pasa a divisoria tras la nevada del 26-11.
 
-## Pirineo: relieve fino, cubeta fría y carreteras (experimental)
+### Pirineo: relieve fino, cubeta fría y carreteras (experimental)
 
 - `src/pirineo_orografia.py`: cota de copo efectiva por punto (descenso por fusión con la precipitación del perfil realzada por el forzamiento orográfico lineal de Smith y Barstad; solo horas con precipitación) y mínima de cubeta fría en los fondos de la Cerdanya, la Cerdagne y el Capcir. Tablas de relieve en malla de 0,01° (~1 km) sobre un DEM de 90 m, en `src/pirineo_orografia.json`, generadas por `scripts/build_orografia_pirineo.py`.
 - `src/pirineo_carreteras.py`: incidencias oficiales de SCT y Bison Futé (fallo cerrado: UNKNOWN, nunca «vía libre»); Andorra e Inforoute 66 solo enlace; exposición de 11 vías sobre la cota efectiva.
 - Nuevos bloques `core.orografia`, `core.cubeta_fria`, `core.carreteras` y entradas `status` EXPERIMENTAL. Sin calibrar; no cambian avisos ni niveles. Versión del motor sin cambios (0.6.1). Ver `docs/PIRINEO-OROGRAFIA-CUBETA-CARRETERAS.md`.
 
-- Vista experimental `/dispositivo/`, sensores optativos y vibración por transición del ciclo. No sustituye avisos oficiales ni funciona como alerta en segundo plano. Ver `docs/DISPOSITIVO-SENSORES.md`.
-
-## Vigilancia de la clave de Météo-France
+### Vigilancia de la clave de Météo-France
 
 - `credential-expiry.yml` vigila también `METEOFRANCE_KEY_EXPIRES` si se registra (opcional; los tokens del portal tienen la caducidad que se elija al generarlos).
 - `meteofrance-probe.yml` y `scripts/probe_meteofrance.py` prueban `METEOFRANCE_API_KEY` contra DPObs con el conector `src/meteo_france_obs.py` (#38): código HTTP del catálogo y recuentos por estación, nunca la clave.
 - Atribución de Météo-France con la hora del último dato cuando sus observaciones se usan.
 
-## Lote de issues #7 #8 #9 #10 #11 #18 #20 #21 #23
+### Lote de issues #7 #8 #9 #10 #11 #18 #20 #21 #23
 
 - **#20/#21** Rayos en familia eléctrica propia: no confirman ni son confirmados por la lluvia para `alarm`; su nivel sigue visible. Escala 39/40/42/45 dBZ con 1 y 2 frames fuertes.
 - **#8** Radio real de la vecindad de modelos (30,2 km, no «±17 km»). Oleaje modelo/boya solo emparejado por boya y hora (±30 min), si no `NO_COMPARABLE`. Cotas del Pirineo por vertiente norte/sur de cada punto.
@@ -63,11 +63,11 @@ Ninguno de estos cambios acredita habilidad predictiva calibrada.
 - **#9** Sin acceso automático a ClimayNievePirineos salvo `CNP_PERMISSION_VERIFIED=1`.
 - **#11** La vista de decisión muestra la fuente oficial y la cota de la vertiente. Protocolo de evaluación con usuarios en `docs/EVALUACION-USUARIOS-P1.md` (sin sesiones realizadas).
 
-### Pirineo — Sidecar climatológico ERA5-Land (experimental)
+#### Pirineo — Sidecar climatológico ERA5-Land (experimental)
 
 Se incorpora generador manual con pruebas sintéticas y notas informativas de lluvia a 24 h. Sin descargas reales, sin credenciales provisionadas, sin impacto en alertas ni Render Free. Pendiente validar el formato del CDS y los términos de redistribución.
 
-## Motor del Pirineo 0.6.1 (paridad con el costero y física de montaña)
+### Motor del Pirineo 0.6.1 (paridad con el costero y física de montaña)
 
 `src/pirineo.py` y `src/pirineo_meta.py` pasan de 0.3.0 a 0.6.1. El número alinea el motor de montaña con las garantías del núcleo costero 0.6.1; no indica calibración.
 
@@ -85,13 +85,13 @@ Se incorpora generador manual con pruebas sintéticas y notas informativas de ll
 
 **Sin cambiar:** el umbral de fase sigue siendo una hipótesis sin calibrar; el enfriamiento por fusión no se modeliza; la inversión sigue mezclando cuencas; el föhn del sur no se evalúa; el motor regional (`zone_engine.py`) aún usa Stull.
 
-## Confirmación independiente para alarm y Z–R explícita (#17)
+### Confirmación independiente para alarm y Z–R explícita (#17)
 
 - Ninguna observación aislada da `alarm`: cada canal observado aporta como mucho `alert` a la fusión. El rojo solo llega por confirmación independiente (grupo, raíz y familia distintos, con una observación local), por el gate de alta resolución o por el suelo del aviso oficial, que no cambia. Los motivos indican cuándo se ha aplicado el techo.
 - El umbral de QPE del radar se evalúa solo con `CFG["radar_threshold_zr"]` (Marshall–Palmer, coherente con 45 dBZ). Con la relación «tropical» el `alert` saltaba ya hacia 40 dBZ; ahora sigue mostrándose solo como diagnóstico.
 - Tests del canal de rayos: niveles por recuento, distancia, localidad y salto de actividad.
 
-## Cobertura por familia y frescura uniforme (#16)
+### Cobertura por familia y frescura uniforme (#16)
 
 - `fuse()` exige al menos un canal observado vivo de la familia lluvia: con solo viento y mar vivos declara cobertura insuficiente, marca lluvia `UNKNOWN` y no desescala.
 - Cada canal registra la hora de su dato más reciente (`data_time`). Sin hora, más viejo que `CFG["channel_max_age_min"]` o fechado en el futuro, pasa a `UNKNOWN` antes de la fusión. El eje oficial no cambia.
@@ -100,7 +100,7 @@ Se incorpora generador manual con pruebas sintéticas y notas informativas de ll
 - `core.json`, la API pública y la vista de Portinatx muestran la edad del dato de cada canal.
 - Límites de edad de partida, sin calibrar; revisar con el archivo de pronósticos (#7).
 
-## Catálogo de fuentes y conocimiento con procedencia
+### Catálogo de fuentes y conocimiento con procedencia
 
 - Nuevo `src/knowledge_base.py` (stdlib): catálogo de fuentes con licencia/verificación, priors marcados HYPOTHESIS, procedencia de umbrales (`THRESHOLD_PROVENANCE`; Meteoalerta Anexo 1 = `None`, sin valores inventados) y lectura validada de sidecars JSON.
 - Nueva fuente `contexto` (`kind="context"`): UNKNOWN si no hay sidecar válido; no entra en la fusión ni cambia niveles. El backend no la cuenta como fuente costera utilizable.
