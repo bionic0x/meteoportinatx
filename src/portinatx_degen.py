@@ -523,7 +523,7 @@ def src_metar() -> SourceResult:
             U=(fnum(ob.get("wspd")) or 0) * kt if fnum(ob.get("wspd")) is not None else None,
             G=(fnum(ob.get("wgst")) * kt) if fnum(ob.get("wgst")) is not None else None,
             D=fnum(ob.get("wdir"))))
-        wx_t.setdefault(icao, []).append((t, f"{t:%H%MZ} {ob.get('rawOb', '')}"))
+        wx_t.setdefault(icao, []).append((t, f"{t.astimezone(UTC):%H%MZ} {ob.get('rawOb', '')}"))
         if parse_time((meta.get(icao) or {}).get("last")) and parse_time(meta[icao]["last"]) >= t:
             continue                                   # se queda el parte más reciente
         meta.setdefault(icao, {}).update({"lat": fnum(ob.get("lat")), "lon": fnum(ob.get("lon")),
