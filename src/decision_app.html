@@ -296,7 +296,7 @@ const dict={
 'Sin observación local utilizable':'No usable local observations','Mide señales diferentes; niveles internos, no avisos AEMET.':'Different signals are measured; internal levels are not AEMET warnings.','Sin observación instrumental detallada':'No detailed instrumental observations','Consultar estaciones y fuentes de medida en el observatorio.':'Check stations and measurement sources in the observatory.','No usar datos antiguos como situación actual.':'Do not treat old data as current conditions.',
 'Nieve: dato no disponible':'Snow: data unavailable','Estimación no disponible':'Estimate unavailable','No es un nivel de seguridad ni un pronóstico calibrado.':'This is not a safety level or a calibrated forecast.',
 'Lluvia en pluviómetros':'Rain gauge rainfall','Lluvia METAR / AEMET':'METAR / AEMET rainfall','Rayos':'Lightning','Viento':'Wind','Mar':'Sea','Escorrentía manual':'Manual runoff report','Anegamiento manual':'Manual flooding report',
-'sin señal destacada en este canal':'no notable signal on this channel','seguimiento':'monitoring','señal elevada':'elevated signal','señal intensa':'strong signal','UNKNOWN · sin observación utilizable':'UNKNOWN · no usable observation',
+'sin señal destacada en este canal':'no notable signal on this channel','seguimiento':'monitoring','señal elevada':'elevated signal','señal intensa':'strong signal','sin dato · sin observación utilizable':'no data · no usable observation',
 'Fase en el fondo':'Valley-bottom precipitation phase','⚠ capa cálida sobre aire bajo cero: riesgo de lluvia engelante':'⚠ warm layer above sub-zero air: risk of freezing rain',
 'Nieve 24 h (modelo)':'Snow 24 h (model)','Precipitación 24 h (modelo)':'Precipitation 24 h (model)','Racha 24 h (modelo)':'Gust 24 h (model)','Temperatura (modelo)':'Temperature (model)','Datos disponibles':'Available data',
 'Diagnóstico del último ciclo; el estado de cada sensor debe revisarse en su fuente.':'Assessment of the latest cycle; check each sensor’s status at its source.','Datos obsoletos o ausentes: consultar boletines oficiales vigentes.':'Outdated or missing data: consult current official bulletins.',
@@ -378,8 +378,8 @@ function dynamic(s){
  if((m=s.match(/^(\d+) de (\d+) canales observados disponibles$/)))return `${m[1]} of ${m[2]} observed channels available`;
  if((m=s.match(/^(\d+) de (\d+) canales disponibles$/)))return `${m[1]} of ${m[2]} channels available`;
  if((m=s.match(/^Avisos oficiales: (\d+) vigente\(s\)$/)))return `Official warnings: ${m[1]} active`;
- if((m=s.match(/^Aviso oficial interpretado: (quiet|watch|alert|alarm)$/)))return `Interpreted official warning: ${{quiet:'no highlighted signal',watch:'watch',alert:'alert',alarm:'alarm'}[m[1]]}`;
- if((m=s.match(/^Precaución calculada: (quiet|watch|alert|alarm)$/)))return `Calculated precaution: ${{quiet:'no highlighted signal',watch:'watch',alert:'alert',alarm:'alarm'}[m[1]]}`;
+ if((m=s.match(/^Aviso oficial interpretado: (sin señal destacada|seguimiento|señal elevada|señal intensa)$/)))return `Interpreted official warning: ${{'sin señal destacada':'no highlighted signal','seguimiento':'monitoring','señal elevada':'elevated signal','señal intensa':'strong signal'}[m[1]]}`;
+ if((m=s.match(/^Precaución calculada: (sin señal destacada|seguimiento|señal elevada|señal intensa)$/)))return `Calculated precaution: ${{'sin señal destacada':'no highlighted signal','seguimiento':'monitoring','señal elevada':'elevated signal','señal intensa':'strong signal'}[m[1]]}`;
  if((m=s.match(/^Estimación de (.+) para (.+)$/)))return `${m[1]} estimate for ${m[2]}`;
  if((m=s.match(/^Nieve 24 h: (.+)$/)))return `Snow 24 h: ${m[1]}`;
  if((m=s.match(/^Modelo (.+); racha 24 h (.+); NO es observación\.$/)))return `Model ${m[1]}; 24-hour gust ${m[2]}; NOT an observation.`;

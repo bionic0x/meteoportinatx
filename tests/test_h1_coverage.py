@@ -1,6 +1,7 @@
 """H1: no substitute wind/sea/lightning for rain observation."""
 import sys
 import unittest
+import unittest.mock
 from datetime import timedelta
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -95,6 +96,22 @@ class RainCoverageH1(unittest.TestCase):
         r = m.ch_rain_obs({"metar": a})
         m.apply_freshness([r])
         self.assertTrue(r.available)
+
+    def test_metar_raw_lines_follow_real_time_not_text(self):
+        """Un parte de ayer a las 23:30Z no puede quedar como «último» frente a los de hoy."""
+        now = m.now_utc().replace(hour=9, minute=40, second=0, microsecond=0)
+        rows = [{"icaoId": "LEIB", "reportTime": (now - timedelta(minutes=10 + 30 * k)).isoformat(),
+                 "rawOb": f"LEIB TODAY{k} CAVOK"} for k in range(3)]
+        rows.append({"icaoId": "LEIB", "reportTime": (now.replace(hour=23, minute=30) - timedelta(days=1)).isoformat(),
+                     "rawOb": "LEIB YESTERDAY +TSRA"})
+        with unittest.mock.patch.object(m, "get_json", return_value=rows):
+            res = m.src_metar()
+        raw = res.payload["raw"]["LEIB"]
+        self.assertIn("YESTERDAY", raw[0])
+        self.assertIn("TODAY0", raw[-1])
+        r = m.ch_rain_obs({"metar": res})
+        self.assertEqual(r.level, 0)                       # el +TSRA de ayer no sube el canal
+        self.assertTrue(any("TODAY0" in e for e in r.evidence))
 
     def test_no_timestamp_cannot_be_fresh(self):
         missing = m.Channel("radar", 1, "obs", data_time="")

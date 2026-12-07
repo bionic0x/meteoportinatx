@@ -510,6 +510,7 @@ def src_metar() -> SourceResult:
     data = get_json(f"https://aviationweather.gov/api/data/metar?ids={ids}&format=json&hours=24")
     series: dict[str, list[Point]] = {}
     wx: dict[str, list[str]] = {}
+    wx_t: dict[str, list[tuple]] = {}
     meta: dict[str, dict] = {}
     for ob in data or []:
         icao = ob.get("icaoId")
@@ -522,7 +523,7 @@ def src_metar() -> SourceResult:
             U=(fnum(ob.get("wspd")) or 0) * kt if fnum(ob.get("wspd")) is not None else None,
             G=(fnum(ob.get("wgst")) * kt) if fnum(ob.get("wgst")) is not None else None,
             D=fnum(ob.get("wdir"))))
-        wx.setdefault(icao, []).append(f"{t:%H%MZ} {ob.get('rawOb', '')}")
+        wx_t.setdefault(icao, []).append((t, f"{t:%H%MZ} {ob.get('rawOb', '')}"))
         if parse_time((meta.get(icao) or {}).get("last")) and parse_time(meta[icao]["last"]) >= t:
             continue                                   # se queda el parte más reciente
         meta.setdefault(icao, {}).update({"lat": fnum(ob.get("lat")), "lon": fnum(ob.get("lon")),
@@ -531,8 +532,10 @@ def src_metar() -> SourceResult:
                                           "visib": ob.get("visib"), "cover": ob.get("cover", "")})
     for v in series.values():
         v.sort(key=lambda p: p.t)
-    for v in wx.values():
-        v.sort()                                   # "HHMMZ ..." → orden cronológico
+    # Orden por instante real: ordenar el texto «HHMMZ …» ponía el parte de las 23:30Z de AYER
+    # detrás de los de hoy, y el canal de lluvia leía como actual un parte de hasta 24 h.
+    for icao, rows in wx_t.items():
+        wx[icao] = [line for _, line in sorted(rows, key=lambda r: r[0])]
     latest = max((p.t for v in series.values() for p in v), default=None)
     return SourceResult(name="metar", status="ok" if series else "error",
                         data_time=latest.isoformat() if latest else "",
