@@ -36,7 +36,8 @@ test('homeowner sees both actual rain hazard channels, no private text',()=>{
   assert.equal(x.state,'recent');assert.equal(x.observed[0].key,'lluvia_pluviometros');
   assert.equal(x.observed[1].key,'lluvia_metar_aemet');
   assert.equal(x.observed[0].kind,'observed');assert.equal(x.observed[2].kind,'unknown');
-  assert.match(x.official.title,/alert/);assert.match(x.operational.title,/watch/);
+  assert.equal(x.official.title,'Aviso oficial interpretado: señal elevada');assert.equal(x.operational.title,'Precaución calculada: seguimiento');
+  assert.doesNotMatch(JSON.stringify([x.official,x.operational,x.observed]),/\b(quiet|watch|alert|alarm|UNKNOWN)\b/);
   assert.doesNotMatch(JSON.stringify(x),/SECRET_OWNER_QUOTE/);
 });
 test('boater sees only measured wind/sea/lightning with uncertainty',()=>{

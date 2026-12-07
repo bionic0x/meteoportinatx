@@ -19,6 +19,8 @@
     porte: 'Porté-Puymorens', puigcerda: 'Puigcerdà', masella: 'Masella',
     la_molina: 'La Molina', arcalis: 'Ordino-Arcalís', pas_casa: 'Pas de la Casa'
   });
+  // Nombre corto en español del nivel interno; la interfaz no muestra las claves inglesas del motor.
+  const LEVEL_SHORT = Object.freeze({quiet: 'sin señal destacada', watch: 'seguimiento', alert: 'señal elevada', alarm: 'señal intensa'});
   const LEVELS = Object.freeze({quiet: 'sin señal destacada en este canal', watch: 'seguimiento', alert: 'señal elevada', alarm: 'señal intensa'});
   const HAZARD_KEYS = Object.freeze({
     lluvia_pluviometros: 'Lluvia en pluviómetros', lluvia_metar_aemet: 'Lluvia METAR / AEMET',
@@ -53,7 +55,7 @@
       return {kind: 'unknown', title: 'Posible aviso oficial · horario no verificable', detail: 'Comprobar AEMET directamente.'};
     }
     return {kind: v.level_now === 'quiet' ? 'neutral' : 'official',
-            title: `Aviso oficial interpretado: ${v.level_now}`,
+            title: `Aviso oficial interpretado: ${LEVEL_SHORT[v.level_now]}`,
             detail: note ? `${note} ${detail}` : detail};
   }
   function mountainOfficial(core) {
@@ -75,7 +77,7 @@
       const h = source[key];
       const valid = h && h.estado === 'OBSERVED' && Object.prototype.hasOwnProperty.call(LEVELS, h.nivel);
       return {key, label: HAZARD_KEYS[key], kind: valid ? (h.nivel === 'quiet' ? 'neutral' : 'observed') : 'unknown',
-              value: valid ? LEVELS[h.nivel] : 'UNKNOWN · sin observación utilizable',
+              value: valid ? LEVELS[h.nivel] : 'sin dato · sin observación utilizable',
               local: valid && h.local === true};
     });
   }
@@ -284,7 +286,7 @@
       return {...common, official:officialCoast(core), observed:items,
         episode: profile === 'meteo' ? investigation(core, nowMs) : null,
         operational: profile === 'casa' && !insufficient && Object.prototype.hasOwnProperty.call(LEVELS, precaution) ?
-                    {title:`Precaución calculada: ${precaution}`, detail:'Estimación operativa, no instrucción individual ni aviso oficial.'} : null,
+                    {title:`Precaución calculada: ${LEVEL_SHORT[precaution]}`, detail:'Estimación operativa, no instrucción individual ni aviso oficial.'} : null,
         heading: insufficient ? 'Cobertura de lluvia insuficiente · situación no verificable' :
         usable.length ? `${usable.length} de ${items.length} canales observados disponibles` : 'Observación local insuficiente',
         guidance: profile === 'casa' ? 'Revisar el protocolo propio y las indicaciones oficiales de emergencias; la web no conoce el estado de la vivienda.' :

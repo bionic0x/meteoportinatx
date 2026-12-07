@@ -110,7 +110,7 @@ jobs:
           governance = cores['portinatx'].get('governance') or {}
           for field in ('dissent', 'anomalies', 'overrides'):
               assert not governance.get(field), 'Private owner governance would be public: ' + field
-          assert not any(c.get('root') == 'owner' for c in governance.get('claims', [])), 'Owner evidence would be public'
+          assert not any(c.get('source_root') == 'owner' or c.get('label') == 'OWNER' for c in governance.get('claims', [])), 'Owner evidence would be public'
           print('Two evidence-backed domains; private state excluded')
           PY
       - name: Configure GitHub Pages (requires Settings → Pages → GitHub Actions)

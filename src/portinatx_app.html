@@ -293,7 +293,7 @@ select,details summary,input[type=range]{min-height:24px}
   <section class="grid2">
     <article class="card chart">
       <h3>Modelos · lluvia horaria en Portinatx</h3>
-      <div class="sub">mm/h en el punto (línea) y máximo en la vecindad ±17 km (trazo fino) · hipótesis, no observación</div>
+      <div class="sub">mm/h en el punto (línea) y máximo en la vecindad ≤30 km (trazo fino) · hipótesis, no observación</div>
       <div id="ch-models"></div>
       <h3 style="margin-top:14px">Ensemble ECMWF · abanico en el punto</h3>
       <div class="sub" id="ens-sub">mm/h · banda p10–p90, mediana y máximo</div>
@@ -559,7 +559,7 @@ select,details summary,input[type=range]{min-height:24px}
  "regla local con observaciones de Portinatx (n declarado)":"local rule using observations from Portinatx (sample size stated)",
  "Suelo saturado (≥60 mm ayer+hoy) rebaja umbrales":"Saturated ground (≥60 mm yesterday + today) lowers thresholds",
  "Todos están a ≥29 km: describen la masa de aire y la llegada de frentes de racha, no el tiempo en la cala. Antigüedad en rojo = más de 75 min sin parte.":"All are ≥29 km away: they describe the air mass and arriving gust fronts, not conditions in the bay. Age in red = more than 75 min since the report.",
- "mm/h en el punto (línea) y máximo en la vecindad ±17 km (trazo fino) · hipótesis, no observación":"mm/h at the point (line) and maximum in the ±17 km neighbourhood (thin line) · hypothesis, not observation",
+ "mm/h en el punto (línea) y máximo en la vecindad ≤30 km (trazo fino) · hipótesis, no observación":"mm/h at the point (line) and maximum in the ≤30 km neighbourhood (thin line) · hypothesis, not observation",
  "km entre el máximo de 12 h del modelo y Portinatx · círculo relleno = run centrado (≤20 km)":"km between the model's 12-hour maximum and Portinatx · filled circle = centred run (≤20 km)",
  "Hs Open-Meteo Marine, m · compárese con las boyas: hoy infraestima":"Open-Meteo Marine Hs, m · compare with buoys: underestimates today",
  "Corrientes, temperatura y nivel del mar: modelo de Météo-France a 8 km (Open-Meteo). No apto para navegación costera. La boya Dragonera está a 70 km.":"Currents, temperature and sea level: 8 km Météo-France model (Open-Meteo). Not suitable for coastal navigation. The Dragonera buoy is 70 km away.",
@@ -1642,8 +1642,16 @@ function renderMar(){
     $("ch-cur").innerHTML = lineChart({label:"Corriente en la bocana, modelo y boya, en km/h", series:[{pts:T.map((t,k)=>[t,O.ocean_current_velocity?.[k]]),color:"var(--std)",w:1.8},{pts:B.filter(r=>r.vc_md!=null).map(r=>[tUTC(r.t),r.vc_md*0.036]),color:"var(--ink)",dots:true}], xmin, xmax, yfmt:v=>v.toFixed(1), yLabel:"km/h", h:120})
       + legend([["var(--std)","corriente superficial · modelo"],["var(--ink)","corriente en boya Dragonera"]]);
     const k=T.reduce((b,t,i)=>Math.abs(t-Date.now())<Math.abs(T[b]-Date.now())?i:b,0), Bl=[...B].reverse().find(r=>r.ts2!=null)||{};
-    $("ocean-kv").innerHTML=[["Mar · modelo", `${n1(O.sea_surface_temperature?.[k])} °C`],["Agua · Dragonera", Bl.ts2!=null?`${n1(Bl.ts2)} °C`:"—"],["Corriente · modelo", `${n1(O.ocean_current_velocity?.[k])} km/h → ${n0(O.ocean_current_direction?.[k])}°`],["Nivel · modelo", `${O.sea_level_height_msl?.[k]!=null?Math.round(O.sea_level_height_msl[k]*100):"—"} cm`],["Barómetro inverso", `${O.invert_barometer_height?.[k]!=null?Math.round(O.invert_barometer_height[k]*100):"—"} cm`],["Radar HF · media", M.hf?.media?`${Math.round(M.hf.media.vel_ms*100)} cm/s → ${M.hf.media.hacia_deg}°`:"—"]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join("");
+    $("ocean-kv").innerHTML=[["Mar · modelo", `${n1(O.sea_surface_temperature?.[k])} °C`],["Agua · Dragonera", Bl.ts2!=null?`${n1(Bl.ts2)} °C`:"—"],["Corriente · modelo", `${n1(O.ocean_current_velocity?.[k])} km/h → ${n0(O.ocean_current_direction?.[k])}°`],["Nivel · modelo", `${O.sea_level_height_msl?.[k]!=null?Math.round(O.sea_level_height_msl[k]*100):"—"} cm`],["Barómetro inverso", `${O.invert_barometer_height?.[k]!=null?Math.round(O.invert_barometer_height[k]*100):"—"} cm`],["Radar HF · media", M.hf?.media?`${Math.round(M.hf.media.vel_ms*100)} cm/s → ${M.hf.media.hacia_deg}° · ${hfFreshness().txt}`:"—"]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join("");
   }
+}
+// #22: la antigüedad del radar HF la decide el motor (sources[].freshness, límite 90 min); sin ella, «antigüedad desconocida».
+function hfFreshness(){
+  const src=(S.core?.sources||[]).find(x=>x&&x.name==="radar_hf");
+  const age=Number.isFinite(src?.age_min)?Math.round(src.age_min):null, lim=Number.isFinite(src?.limit_min)?src.limit_min:90;
+  if(src?.freshness==="FRESH") return {stale:false,txt:uiText(`dato de hace ${age} min`,`data ${age} min old`)};
+  if(src?.freshness==="STALE") return {stale:true,txt:uiText(`dato antiguo: ${age} min > límite ${lim} min · no describe el estado actual`,`old data: ${age} min > ${lim} min limit · does not describe current conditions`)};
+  return {stale:true,txt:uiText("antigüedad desconocida · no tomar como dato actual","age unknown · do not treat as current data")};
 }
 function hfColor(v){ return v<0.1?"#64aee8":v<0.2?"#2a9d8f":v<0.3?"#e8be33":v<0.45?"#ff9447":"#ff5f5f"; }
 function drawHF(){
@@ -1655,7 +1663,7 @@ function drawHF(){
     for (const [la,lo,u,v] of H.cells){ const sp=Math.hypot(u,v), L=Math.min(sp/0.5,1.6)*unit, a=Math.atan2(v,u), x=g.X(lo), y=g.Y(la), x2=x+Math.cos(a)*L, y2=y-Math.sin(a)*L;
       g.ctx.strokeStyle=hfColor(sp); g.ctx.fillStyle=hfColor(sp); g.ctx.lineWidth=1.4; g.ctx.beginPath(); g.ctx.moveTo(x,y); g.ctx.lineTo(x2,y2); g.ctx.stroke();
       const h=Math.max(3,L*0.3); g.ctx.beginPath(); g.ctx.moveTo(x2,y2); g.ctx.lineTo(x2-h*Math.cos(a-0.45), y2+h*Math.sin(a-0.45)); g.ctx.lineTo(x2-h*Math.cos(a+0.45), y2+h*Math.sin(a+0.45)); g.ctx.closePath(); g.ctx.fill(); }
-    $("hf-note").textContent = uiText(`SOCIB · ${fmtDT(H.t)} · ${H.cells.length} celdas con control de calidad · media ${Math.round(H.media.vel_ms*100)} cm/s hacia ${H.media.hacia_deg}°, máx ${Math.round(H.media.max_ms*100)} cm/s. Cubre el canal entre Ibiza y la Península: es el flujo que entra o sale del mar Balear, no la corriente en la costa norte.`,`SOCIB · ${fmtDT(H.t)} · ${H.cells.length} quality-controlled cells · mean ${Math.round(H.media.vel_ms*100)} cm/s toward ${H.media.hacia_deg}°, max ${Math.round(H.media.max_ms*100)} cm/s. Covers the channel between Ibiza and the mainland: flow into or out of the Balearic Sea, not the current on the north coast.`);
+    $("hf-note").textContent = hfFreshness().txt + " · " + uiText(`SOCIB · ${fmtDT(H.t)} · ${H.cells.length} celdas con control de calidad · media ${Math.round(H.media.vel_ms*100)} cm/s hacia ${H.media.hacia_deg}°, máx ${Math.round(H.media.max_ms*100)} cm/s. Cubre el canal entre Ibiza y la Península: es el flujo que entra o sale del mar Balear, no la corriente en la costa norte.`,`SOCIB · ${fmtDT(H.t)} · ${H.cells.length} quality-controlled cells · mean ${Math.round(H.media.vel_ms*100)} cm/s toward ${H.media.hacia_deg}°, max ${Math.round(H.media.max_ms*100)} cm/s. Covers the channel between Ibiza and the mainland: flow into or out of the Balearic Sea, not the current on the north coast.`);
   } else $("hf-note").textContent = "Radar HF sin datos en este ciclo.";
   $("hf-legend").innerHTML = [[0.05,"<10"],[0.15,"10–20"],[0.25,"20–30"],[0.38,"30–45"],[0.5,">45"]].map(([v,t])=>`<i style="background:${hfColor(v)}"></i><span>&nbsp;${t}&nbsp;</span>`).join("") + "<span>cm/s · la flecha apunta hacia donde va el agua</span>";
   drawCoast(g); drawSite(g);
