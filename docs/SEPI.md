@@ -339,7 +339,7 @@ Puesto (de 58) por dominio, en terreno llano. 70 Haute-Ariège · 71 Andorra · 
    - CERRA-Land para la prueba de 2002;
    - regímenes ERA5 a 700 hPa para la señal de transiciones (fase 02);
    - verificar el calentamiento estratosférico del 10-11-2026.
-3. **Teleconexiones sobre el ranking de 58 inviernos.** Se analizan después del ranking, sin usarlas para construirlo:
+3. **Teleconexiones sobre el ranking de 58 inviernos.** Hecho para NAO, EA, EA/WR, SCA y ONI el 8-12-2026: ni la NAO ni El Niño explican la nieve del este; solo dos señales débiles y sin confirmar (SCA y EA/WR); ver [SEPI-TELECONEXIONES](SEPI-TELECONEXIONES.md). Pendientes WeMO y el catálogo SSWC. Plan original:
    - NAO, EA y EA/WR de CPC;
    - WeMO de la UB, cuando su servidor responda;
    - el catálogo SSWC de NOAA (hasta 2023).
