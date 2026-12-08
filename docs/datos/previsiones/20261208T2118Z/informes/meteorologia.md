@@ -91,7 +91,7 @@ En la tabla, Exp = motor experimental (perfil) y Fijo = gradiente fijo. Los valo
 
 ## 7. Fiabilidad por horizonte
 
-- **Miembros válidos** (`ventanas_noche.*.miembros`): 51 hasta la noche 10. Después bajan a 48–50 (48 la noche 15). Por qué faltan perfiles en esos miembros: UNKNOWN.
+- **Miembros válidos** (`ventanas_noche.*.miembros`): 51 hasta la noche 10. Después, entre 48 y 51 según noche y cota (mínimo 48, la noche 15). Por qué faltan perfiles en esos miembros: UNKNOWN.
 - Noche 17 sin publicar (faltan horas).
 - **Dispersión del viento a 700 hPa** (p90 − p50, Font-Romeu): 2 km/h el día 8, 21 el día 10, 26 el día 14 y 36 el día 15. OBSERVADO.
 - Nieve día 14: p90/p50 ≈ 6–8.

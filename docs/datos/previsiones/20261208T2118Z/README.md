@@ -7,7 +7,7 @@
 - **Motor:** `scripts/f3_prevision10d.py` tras el arreglo «UNKNOWN no es cero» (PR #141). Una cota sin perfil sale como `"UNKNOWN"`, y con cobertura parcial se publica `cobertura_perfil`.
 - **Datos:** Open-Meteo.
   - Previsión principal: ECMWF IFS ENS 0,25°, 51 miembros.
-  - Contraste de precipitación: GEFS (31 miembros) e ICON-EU-EPS (40 miembros, ~5,5 días).
+  - Contraste de precipitación: GEFS (31 miembros) e ICON-EU-EPS (40 miembros; horizonte de ~5,5 días según el docstring del motor, no medido en este JSON).
 - **Integridad:**
   - SHA-256 de las respuestas: `89fccccf40465c3a…`.
   - SHA-256 de `prevision.json`: `cf309f45…bc34176`.
@@ -29,7 +29,8 @@
 | 12 | Sigue fuerte | 70 km/h (75 %) |
 | 13 | Afloja | 49 km/h (29 %) |
 | 14 | Segundo pulso de norte-noroeste | 84 km/h (76 %) |
-| 15–17 | Se debilita y rola al oeste-noroeste | 39–58 km/h |
+| 15 | Todavía de norte, más flojo | 58 km/h (47 %) |
+| 16–17 | Rola al oeste-noroeste | 39–49 km/h |
 
 En Grandvalira y Masella el patrón es el mismo, con cifras parecidas. Rachas a 10 m sobre la superficie del modelo, p90: Grandvalira 89–97 km/h (días 11, 12 y 14); Masella 97 km/h (día 12). Son máximos del día, no de la noche.
 
@@ -76,7 +77,7 @@ En Grandvalira y Masella el patrón es el mismo, con cifras parecidas. Rachas a 
 - Los 20–25 mm en dos días: nuestro p90 en diez días es de 20–23 mm.
 - Los 0–2 cm de Font-Romeu: aquí incluso el p10 a 2.000 m supera los 2 cm.
 - La estabilidad desde el 13: el 14 es ventoso y con nieve débil, y los grados-hora sobre 0 °C suben desde el 15.
-- La «producción parada por humedad» el 11–12: la Tw ya incluye la humedad y está por debajo de −2 °C en el 98–100 % de los miembros.
+- La «producción parada por humedad» el 11–12: la Tw ya incluye la humedad, y a 2.300–2.600 m el 98–100 % de los miembros tiene ventanas de al menos 4 h con Tw ≤ −2 °C.
 
 **Lo que respalda:** la vertiente sur casi seca y los 1–4 cm de Masella.
 
@@ -101,7 +102,7 @@ En Grandvalira y Masella el patrón es el mismo, con cifras parecidas. Rachas a 
 
 ## Límites
 - **Cotas UNKNOWN (bajo la superficie del modelo):** Font-Romeu 1.700 m (celda a 1.827 m); Grandvalira 1.700 y 2.000 m (celda a 2.101 m).
-- **Miembros válidos:** 51 hasta la noche 10; 48–50 después.
+- **Miembros válidos:** 51 hasta la noche 10; después entre 48 y 51 según noche y cota (mínimo 48, la noche 15).
 - **Noche del 17:** no se publica, le faltan horas.
 - **Dispersión:** la del viento en 700 hPa (p90 − p50) crece de 2 km/h el día 8 a 36 km/h el día 15.
 - **Confianza:**

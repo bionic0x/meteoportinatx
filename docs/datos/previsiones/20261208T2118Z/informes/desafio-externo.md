@@ -23,7 +23,7 @@ Experimental, no es aviso oficial. `E.x` = `estaciones.x`; `cZ` = `cotas.Z`. Cif
 | A15 | El 14 y el 15, marginal por debajo de 2.300 m | Contradice parcialmente | `c2300`, Tw ≤ −2 °C: 0,94 y 0,79 |
 | A16 | Masella 1–4 cm | Respalda, cerca del p90 | `c2000` [0, 0.6, 3.1]; `c2300` [0, 1.1, 4.6] |
 | A17 | Masella, noches 9, 10 y 13 con Tw −3,5…−5,5 °C | Los motores se contradicen (P0) | `E.masella.c2000`: perfil 0 / 0,04 / 0,22; `gradiente_fijo` 1,0 en las tres. La externa coincide con el gradiente fijo |
-| A18 | Base a 1.600 m, marginal | UNKNOWN | `c1700`: perfil 0–0,04; gradiente fijo 0,92–1,0 |
+| A18 | Base a 1.600 m, marginal | UNKNOWN | `c1700`: perfil 0–0,17 (0 las noches 9, 10 y 13); gradiente fijo 0,92–1,0 |
 | A19 | Volúmenes en m³ | No evaluable (P0) | No hay claves; las capacidades no están verificadas |
 
 ## 2. Dónde puede fallar nuestro motor (SUPUESTO, con mecanismo)
