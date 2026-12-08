@@ -24,6 +24,33 @@ class Prevision(unittest.TestCase):
         self.assertEqual(f3.noche("2026-12-04T05:00"), "2026-12-03")
         self.assertIsNone(f3.noche("2026-12-04T12:00"))
 
+    def test_unknown_is_not_zero(self):
+        dias = ["2026-12-11", "2026-12-12"]
+        bajo = [{"nieve": {}, "lluvia": {}, "degh": {}, "cub": {d: [0, 24] for d in dias}} for _ in range(3)]
+        diario, total = f3.resumen_cota(bajo, dias, 3)  # cota bajo la superficie del modelo
+        self.assertEqual(diario, {d: "UNKNOWN" for d in dias})
+        self.assertEqual(total["nieve_10d_cm_p10_p50_p90"], "UNKNOWN")
+        parcial = [{"nieve": {"2026-12-11": 6.0}, "lluvia": {}, "degh": {},
+                    "cub": {"2026-12-11": [12, 24], "2026-12-12": [24, 24]}} for _ in range(3)]
+        diario, total = f3.resumen_cota(parcial, dias, 3)
+        self.assertEqual(diario["2026-12-11"]["cobertura_perfil"], 0.5)
+        self.assertNotIn("cobertura_perfil", diario["2026-12-12"])
+        self.assertEqual(diario["2026-12-12"]["nieve_cm_p10_p50_p90"], [0.0, 0.0, 0.0])  # con perfil: cero real
+        self.assertEqual(total["cobertura_perfil"], 0.75)
+        self.assertEqual(total["p_nieve_10d_ge10cm"], 0.0)
+
+    def test_coverage_needs_profile_and_precip_and_rounds_down(self):
+        self.assertTrue(f3.hora_cubierta(-3.0, 0.4))
+        self.assertFalse(f3.hora_cubierta(-3.0, None))  # sin precipitación no hay cero que valga
+        self.assertFalse(f3.hora_cubierta(None, 0.4))
+        casi = [{"nieve": {}, "lluvia": {}, "degh": {}, "cub": {"2026-12-11": [499, 500]}}]
+        diario, total = f3.resumen_cota(casi, ["2026-12-11"], 1)
+        self.assertEqual(diario["2026-12-11"]["cobertura_perfil"], 0.99)  # 0,998 no se publica como 1
+        completo = [{"nieve": {"2026-12-11": 12.0}, "lluvia": {}, "degh": {}, "cub": {"2026-12-11": [24, 24]}}]
+        diario, total = f3.resumen_cota(completo, ["2026-12-11"], 1)
+        self.assertEqual(total, {"nieve_10d_cm_p10_p50_p90": [12.0, 12.0, 12.0],
+                                 "p_nieve_10d_ge10cm": 1.0, "p_nieve_10d_ge30cm": 0.0})
+
 
 if __name__ == "__main__":
     unittest.main()
