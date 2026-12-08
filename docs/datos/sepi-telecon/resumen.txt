@@ -1,8 +1,12 @@
+Ficheros de entrada (NOAA CPC revisa sus índices; la huella identifica la descarga usada):
+  tele_index.nh: sha256 f20bfc60c89678df5845eb13428893cb1b22d8d58a1c878cc1dad6d700e38b1e
+  oni.ascii.txt: sha256 437ecb9a1775e8954a4cb88abbf52d6f436077b0e3799c637228d364768c14e8
+  norm.daily.nao.cdas.z500.19500101_current.csv: sha256 a917bbc6272b3eef9bc8ac5e4340092dc8385a916f1dd9b5f3395fa31cbf6b0e
 Inviernos: 58 (1968–1969 a 2025–2026); pruebas: H1 60, H5 12, H1-V 6
 Asociaciones con q<0,10 (principal): 6; sensibilidad 1985–2026: 0
-  H1 EAWR ~ Couserans (control) · llano 2100 m: rho=-0.40 [-0.58; -0.17] p=0.0016 q=0.076
-  H1 SCA ~ Orlu–St-Barthélemy · llano 1800 m: rho=0.39 [0.18; 0.59] p=0.0029 q=0.076
-  H1 SCA ~ Orlu–St-Barthélemy · llano 2100 m: rho=0.37 [0.15; 0.58] p=0.0038 q=0.076
+  H1 EAWR ~ Couserans (control) · llano 2100 m: rho=-0.40 [-0.58; -0.18] p=0.0016 q=0.082
+  H1 SCA ~ Orlu–St-Barthélemy · llano 1800 m: rho=0.39 [0.18; 0.59] p=0.0029 q=0.082
+  H1 SCA ~ Orlu–St-Barthélemy · llano 2100 m: rho=0.37 [0.15; 0.58] p=0.0041 q=0.082
   H1 SCA ~ Andorra · llano 2100 m: rho=0.36 [0.12; 0.58] p=0.0076 q=0.091
-  H1 SCA ~ Capcir–Puymorens · llano 2100 m: rho=0.35 [0.10; 0.57] p=0.0062 q=0.091
-  H1 EAWR ~ Couserans (control) · llano 1800 m: rho=-0.34 [-0.54; -0.13] p=0.0099 q=0.099
+  H1 SCA ~ Capcir–Puymorens · llano 2100 m: rho=0.35 [0.10; 0.57] p=0.0063 q=0.091
+  H1 EAWR ~ Couserans (control) · llano 1800 m: rho=-0.34 [-0.54; -0.13] p=0.0098 q=0.098

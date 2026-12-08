@@ -14,6 +14,7 @@ Escribe en docs/datos/sepi-telecon/. Diagnóstico: índices del mismo invierno, 
 from __future__ import annotations
 
 import csv
+import hashlib
 import os
 import random
 import sys
@@ -100,9 +101,19 @@ def composites(idx, targets, winters):
                 rng = random.Random(20261207)
                 boots = sorted(sum(rng.choice(pct) for _ in pct) / len(pct) for _ in range(5000))
                 lo, hi = boots[125], boots[4874]
+            # Aleatorización: n inviernos al azar de los 58, bilateral respecto a la mediana (50).
+            # El IC bootstrap iid con n = 6–9 es optimista; esta p es la que cuenta.
+            p_rand = None
+            if pct:
+                allp = [tc.percentile_rank(ser, w) for w in winters]
+                rng2 = random.Random(20261208)
+                dev = abs(mean - 50)
+                hits = sum(abs(sum(rng2.sample(allp, len(pct))) / len(pct) - 50) >= dev - 1e-9 for _ in range(20000))
+                p_rand = (hits + 1) / 20001
             out.append({"grupo": gname, "dominio": dom, "n": len(ws),
                         "inviernos": " ".join(f"{w}–{str(w + 1)[2:]}" for w in ws),
-                        "percentil_medio": mean, "ic95_inf": lo, "ic95_sup": hi})
+                        "percentil_medio": mean, "ic95_inf_bootstrap_iid": lo, "ic95_sup_bootstrap_iid": hi,
+                        "p_aleatorizacion": p_rand})
     return out
 
 
@@ -140,7 +151,10 @@ def main():
     write_csv(OUT / "inviernos_referencia.csv", focus)
     sig = [r for r in rows if r.get("asociacion")]
     sig85 = [r for r in rows85 if r.get("asociacion")]
-    lines = [f"Inviernos: {len(winters)} ({winters[0]}–{winters[0] + 1} a {winters[-1]}–{winters[-1] + 1}); pruebas: "
+    inputs = ["tele_index.nh", "oni.ascii.txt", "norm.daily.nao.cdas.z500.19500101_current.csv"]
+    hashes = [f"  {n}: sha256 {hashlib.sha256((data_dir / n).read_bytes()).hexdigest()}" for n in inputs]
+    lines = ["Ficheros de entrada (NOAA CPC revisa sus índices; la huella identifica la descarga usada):", *hashes,
+             f"Inviernos: {len(winters)} ({winters[0]}–{winters[0] + 1} a {winters[-1]}–{winters[-1] + 1}); pruebas: "
              f"H1 {sum(r['familia'] == 'H1' for r in rows)}, H5 {sum(r['familia'] == 'H5' for r in rows)}, "
              f"H1-V {sum(r['familia'] == 'H1-V' for r in rows)}",
              f"Asociaciones con q<0,10 (principal): {len(sig)}; sensibilidad 1985–2026: {len(sig85)}"]

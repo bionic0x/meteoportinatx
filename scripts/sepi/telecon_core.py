@@ -95,7 +95,8 @@ def winter_indices(tele, oni, daily_nao) -> dict[int, dict[str, float | None]]:
         rec: dict[str, float | None] = {}
         for k in TELE_COLS:
             vals = acc[w][k]
-            rec[k] = sum(vals) / 4 if len(vals) == 4 and None not in vals else None
+            # redondeo: medias iguales de meses distintos deben empatar en el rango (coma flotante)
+            rec[k] = round(sum(vals) / 4, 6) if len(vals) == 4 and None not in vals else None
         d = days.get(w, [])
         expected = 31 + 31 + (29 if _leap(w + 1) else 28) + 31
         rec["NAO_dias_neg"] = float(sum(1 for v in d if v <= -1)) if len(d) == expected else None

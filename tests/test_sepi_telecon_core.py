@@ -53,6 +53,25 @@ class Winters(unittest.TestCase):
         self.assertEqual(w["ONI_DJF"], -0.88)            # DJF del año de enero, no del de diciembre
         self.assertEqual(w["NAO_dias_neg"], 8.0)         # 2 días en cada uno de los 4 meses
 
+    def test_non_leap_february_and_missing_oni(self):
+        days = {}
+        for m, nd in ((12, 31), (1, 31), (2, 28), (3, 31)):   # 1997 no es bisiesto
+            y = 1996 if m == 12 else 1997
+            for d in range(1, nd + 1):
+                days[(y, m, d)] = -2.0 if d == 1 else 0.5
+        w = tc.winter_indices({}, {}, days)[1996]
+        self.assertEqual(w["NAO_dias_neg"], 4.0)
+        self.assertIsNone(w["ONI_DJF"])                  # sin fila DJF no hay valor, ni cero
+
+    def test_equal_monthly_sums_tie_in_ranks(self):
+        rows = {}
+        for y, vals in ((2000, (0.1, 0.2, 0.3, 0.4)), (2001, (0.4, 0.3, 0.2, 0.1))):
+            for m, v in zip((12, 1, 2, 3), vals):
+                rows[(y if m == 12 else y + 1, m)] = {"NAO": v, "EA": v, "EAWR": v, "SCA": v}
+        w = tc.winter_indices(rows, {}, {})
+        self.assertEqual(w[2000]["NAO"], w[2001]["NAO"])  # sin redondeo, 0.25 frente a 0.25000000000000006
+        self.assertEqual(tc.ranks([w[2000]["NAO"], w[2001]["NAO"]]), [1.5, 1.5])
+
     def test_incomplete_daily_series_is_unknown_not_zero(self):
         tele = tc.parse_tele(TELE)
         days = {(1995, 12, d): -2.0 for d in range(1, 32)}
