@@ -109,6 +109,12 @@ def pct(vals, q):
     return round(v[lo] + (v[hi] - v[lo]) * (k - lo), 1)
 
 
+def hora_cubierta(tw, pr):
+    """Una hora cuenta como cubierta solo si hay Tw en la cota y precipitación del miembro: si falta
+    cualquiera, nieve y lluvia no pueden sumarse y la hora no puede pasar por un cero."""
+    return tw is not None and pr is not None
+
+
 def cobertura(por_m, dias):
     """Fracción de horas-miembro con perfil válido en la cota (Tw calculable) para esos días."""
     val = sum(pm["cub"].get(d, [0, 0])[0] for pm in por_m for d in dias)
@@ -119,7 +125,9 @@ def cobertura(por_m, dias):
 def resumen_cota(por_m, dias, nm):
     """Nieve, lluvia y grados-hora por día y a 10 días. UNKNOWN no es cero: si la cota no tiene ninguna hora
     con perfil (p. ej. queda bajo la superficie del modelo), el valor es "UNKNOWN" y no 0. Con cobertura
-    parcial se publica `cobertura_perfil` (las sumas solo cuentan las horas con perfil)."""
+    parcial se publica `cobertura_perfil` y las cifras son una cota inferior: las horas sin perfil y los días
+    UNKNOWN suman 0 en el total a 10 días. Esquema: cada día es un dict o el texto "UNKNOWN" (como en
+    `ventanas_noche`); los campos a 10 días son una lista o número, o "UNKNOWN". Comprobar el tipo antes de indexar."""
     diario = {}
     for day in dias:
         cv = cobertura(por_m, [day])
@@ -197,7 +205,7 @@ def main():
                     pr = PR[m][i]
                     c = cub.setdefault(day, [0, 0])  # [horas con perfil, horas totales]
                     c[1] += 1
-                    c[0] += tw is not None
+                    c[0] += hora_cubierta(tw, pr)
                     if tw is not None and pr is not None:
                         if tw <= 0.5:
                             nieve[day] = nieve.get(day, 0) + pr * slr(tw) / 10.0  # cm

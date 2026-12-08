@@ -39,6 +39,18 @@ class Prevision(unittest.TestCase):
         self.assertEqual(total["cobertura_perfil"], 0.75)
         self.assertEqual(total["p_nieve_10d_ge10cm"], 0.0)
 
+    def test_coverage_needs_profile_and_precip_and_rounds_down(self):
+        self.assertTrue(f3.hora_cubierta(-3.0, 0.4))
+        self.assertFalse(f3.hora_cubierta(-3.0, None))  # sin precipitación no hay cero que valga
+        self.assertFalse(f3.hora_cubierta(None, 0.4))
+        casi = [{"nieve": {}, "lluvia": {}, "degh": {}, "cub": {"2026-12-11": [499, 500]}}]
+        diario, total = f3.resumen_cota(casi, ["2026-12-11"], 1)
+        self.assertEqual(diario["2026-12-11"]["cobertura_perfil"], 0.99)  # 0,998 no se publica como 1
+        completo = [{"nieve": {"2026-12-11": 12.0}, "lluvia": {}, "degh": {}, "cub": {"2026-12-11": [24, 24]}}]
+        diario, total = f3.resumen_cota(completo, ["2026-12-11"], 1)
+        self.assertEqual(total, {"nieve_10d_cm_p10_p50_p90": [12.0, 12.0, 12.0],
+                                 "p_nieve_10d_ge10cm": 1.0, "p_nieve_10d_ge30cm": 0.0})
+
 
 if __name__ == "__main__":
     unittest.main()
