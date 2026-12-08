@@ -1,5 +1,7 @@
 // Contrato del motor de ruta. Datos 100 % sintéticos: no hay red ni pronóstico real.
 'use strict';
+// Hora local del Pirineo: un motor que leyera las horas como locales pasaría en un CI con TZ=UTC.
+process.env.TZ = 'Europe/Madrid';
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const E = require(path.join(__dirname, '../src/route_engine.js'));

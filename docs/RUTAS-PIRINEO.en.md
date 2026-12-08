@@ -47,7 +47,7 @@ Thunderstorms and lightning, fog and visibility, **flooding and watercourse cros
 - Grid domain: lat 42.30–42.65, lon 1.45–2.20 (Cerdanya, Capcir, Andorra and surroundings). The central Pyrenees and Huesca Pyrenees are outside it and marked no data.
 - Activity factors (1.0 / 0.75 / 1.7 / 0.6) are indicative and uncalibrated.
 - Rain and snow level cutoffs are recalled from usual conventions and have not been checked against the official glossary.
-- **Real grid checked (2026-12-08)** using the published `grid.json` (fixture in `tests/fixtures/`): 128 cells in latitude-major order, 7 variables, 16 three-hour blocks (48 h), UTC times. However, in the real model **`freezing_level_height` and `snowfall` are empty** in every cell: the engine always uses 6.5 K/km ("standard" profile, not freezing level), and the last rain block is incomplete (UNKNOWN, not zero). The raw Open-Meteo response could not be stored: the single test request returned 429.
+- **Real grid checked (2026-12-08)** using the published `grid.json` (fixture in `tests/fixtures/`): 128 cells in latitude-major order, 7 variables, 16 three-hour blocks (48 h), UTC times. However, in the real model **`freezing_level_height` is empty** in every cell, and `snowfall` is empty too (it is a 3-hour sum that becomes null if one hour is missing; without the raw response it is unknown whether the model does not provide it or an hour is missing): the engine always uses 6.5 K/km ("standard" profile, not freezing level), and the last rain block is incomplete (UNKNOWN, not zero). The raw Open-Meteo response could not be stored: the single test request returned 429.
 - Check Open-Meteo terms if the site receives intensive public use (observed limit: 10,000 requests/day per IP).
 - GPX only in the MVP.
 

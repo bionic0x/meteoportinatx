@@ -27,7 +27,8 @@ DEFAULT_BACKEND = "https://meteoportinatx-backend-free.onrender.com"
 # la mayoría de módulos de src/ (y lee datos como src/pirineo_orografia.json); render.yaml fija el arranque.
 # Se incluye todo src/*.py y src/*.json en vez del cierre exacto de imports para no perder un módulo nuevo:
 # el coste es algún aviso de más, nunca dar por al día un backend atrasado. HTML/JS los publica Pages.
-BACKEND_PATHS = ("src/*.py", "src/*.json", "render.yaml")
+# permisos/*.json: el backend los lee al ejecutarse (permisos de fuentes, p. ej. CNP).
+BACKEND_PATHS = ("src/*.py", "src/*.json", "permisos/*.json", "render.yaml")
 _SHA = re.compile(r"[0-9a-f]{7,40}")
 
 

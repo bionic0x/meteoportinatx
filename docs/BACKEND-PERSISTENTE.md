@@ -30,12 +30,12 @@ Comprobar `/healthz`, `/v1/status` y la exposición de las cabeceras CORS. En Gi
 
 ### Paridad de despliegue (#18)
 
-`/healthz` informa `version` y `commit`. El commit sale de `RENDER_GIT_COMMIT`, que Render define en cada despliegue; si falta o no es un hash git, vale `null` (nunca se inventa). No se expone ninguna otra variable de entorno.
+`/healthz` informa `version` y `commit`. El commit sale de `RENDER_GIT_COMMIT`, que según la documentación de Render se define en cada despliegue (supuesto hasta verlo tras el primer redespliegue); si falta o no es un hash git, vale `null` (nunca se inventa). No se expone ninguna otra variable de entorno.
 
 `scripts/check_backend_parity.py` (workflow diario `backend-parity.yml`, con historial completo `fetch-depth: 0`) falla si:
 
 1. `version` no coincide con `components.public_api` de `RELEASE_STATUS.json`, o
-2. el commit desplegado no es igual ni posterior (`git merge-base --is-ancestor`) al último commit de `main` que tocó el código que ejecuta el backend: `src/*.py`, `src/*.json` y `render.yaml`. Se toma todo el Python y los datos de `src/`, no el cierre exacto de imports, para no olvidar un módulo nuevo; el HTML/JS lo publica Pages.
+2. el commit desplegado no es igual ni posterior (`git merge-base --is-ancestor`) al último commit de `main` que tocó el código que ejecuta el backend: `src/*.py`, `src/*.json`, `permisos/*.json` (el backend los lee al ejecutarse) y `render.yaml`. Se toma todo el Python y los datos de `src/`, no el cierre exacto de imports, para no olvidar un módulo nuevo; el HTML/JS lo publica Pages.
 
 Si `/healthz` no informa commit, el resultado es **«commit desconocido: redespliega Render»** y cuenta como fallo: sin commit no se puede descartar que Render vaya por detrás (UNKNOWN no es «al día»). Lo mismo si el commit no está en el historial local.
 

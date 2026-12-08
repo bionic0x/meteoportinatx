@@ -161,7 +161,8 @@ def _public_sea_pairing(original):
     buoys = set(nowcast.coastal.CFG["portus_buoys"].values())
     pairs = []
     for p in original.get("pares") if isinstance(original.get("pares"), list) else []:
-        if not isinstance(p, dict) or p.get("boya") not in buoys or not isinstance(p.get("t"), str):
+        if not isinstance(p, dict) or not isinstance(p.get("boya"), str) or p["boya"] not in buoys \
+                or not isinstance(p.get("t"), str):
             continue
         try:
             if len(p["t"]) > 40 or datetime.fromisoformat(p["t"].replace("Z", "+00:00")).tzinfo is None:

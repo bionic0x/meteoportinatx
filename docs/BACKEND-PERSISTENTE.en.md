@@ -30,12 +30,12 @@ Check `/healthz`, `/v1/status` and exposure of CORS headers. In GitHub Actions, 
 
 ### Deployment parity (#18)
 
-`/healthz` reports `version` and `commit`. The commit comes from `RENDER_GIT_COMMIT`, which Render sets on every deploy; if it is missing or is not a git hash it is `null` (never invented). No other environment variable is exposed.
+`/healthz` reports `version` and `commit`. The commit comes from `RENDER_GIT_COMMIT`, which Render's documentation says is set on every deploy (an assumption until seen after the first redeploy); if it is missing or is not a git hash it is `null` (never invented). No other environment variable is exposed.
 
 `scripts/check_backend_parity.py` (daily workflow `backend-parity.yml`, with full history `fetch-depth: 0`) fails if:
 
 1. `version` does not match `components.public_api` in `RELEASE_STATUS.json`, or
-2. the deployed commit is neither equal to nor later than (`git merge-base --is-ancestor`) the last `main` commit that touched the code the backend runs: `src/*.py`, `src/*.json` and `render.yaml`. All Python and data in `src/` are included, rather than the exact import closure, so that a new module is not missed; HTML/JS is published by Pages.
+2. the deployed commit is neither equal to nor later than (`git merge-base --is-ancestor`) the last `main` commit that touched the code the backend runs: `src/*.py`, `src/*.json`, `permisos/*.json` (read by the backend at run time) and `render.yaml`. All Python and data in `src/` are included, rather than the exact import closure, so that a new module is not missed; HTML/JS is published by Pages.
 
 If `/healthz` reports no commit, the result is **"commit desconocido: redespliega Render"** (unknown commit: redeploy Render) and it counts as a failure: without a commit it cannot be ruled out that Render is behind (UNKNOWN is not "up to date"). The same applies if the commit is not in the local history.
 
