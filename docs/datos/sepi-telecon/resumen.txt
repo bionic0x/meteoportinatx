@@ -1,0 +1,8 @@
+Inviernos: 58 (1968–1969 a 2025–2026); pruebas: H1 60, H5 12, H1-V 6
+Asociaciones con q<0,10 (principal): 6; sensibilidad 1985–2026: 0
+  H1 EAWR ~ Couserans (control) · llano 2100 m: rho=-0.40 [-0.58; -0.17] p=0.0016 q=0.076
+  H1 SCA ~ Orlu–St-Barthélemy · llano 1800 m: rho=0.39 [0.18; 0.59] p=0.0029 q=0.076
+  H1 SCA ~ Orlu–St-Barthélemy · llano 2100 m: rho=0.37 [0.15; 0.58] p=0.0038 q=0.076
+  H1 SCA ~ Andorra · llano 2100 m: rho=0.36 [0.12; 0.58] p=0.0076 q=0.091
+  H1 SCA ~ Capcir–Puymorens · llano 2100 m: rho=0.35 [0.10; 0.57] p=0.0062 q=0.091
+  H1 EAWR ~ Couserans (control) · llano 1800 m: rho=-0.34 [-0.54; -0.13] p=0.0099 q=0.099
