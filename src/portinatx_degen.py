@@ -2564,6 +2564,20 @@ def build_claims(issued: datetime, channels: list[Channel], warnings: list[dict]
 SEA_PAIR_TOL_MIN = 30          # #8: tolerancia entre la hora de la boya y la hora del modelo emparejado
 
 
+def sea_pairing_public(metrics: dict | None) -> dict | None:
+    """#8: resultado público del pareo modelo/boya para `core.channels[mar_boyas].pareo_modelo`.
+    Sin pareo calculado → None (UNKNOWN), nunca NO_COMPARABLE ni cero. Solo estos campos; el resto de metrics no sale."""
+    estado = (metrics or {}).get("sea_model_pairing")
+    if estado not in ("PAIRED", "NO_COMPARABLE"):
+        return None
+    pares = []
+    for p in (metrics.get("sea_model_pairs") or []) if estado == "PAIRED" else []:
+        obs, mod = p.get("obs_hs"), p.get("mod_hs")
+        if all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in (obs, mod)):
+            pares.append({"boya": p.get("boya"), "t": p.get("t"), "obs_hs": round(obs, 2), "mod_hs": round(mod, 2)})
+    return {"estado": estado, "pares": pares}
+
+
 def sea_model_check(sea_obs: Channel, marine: SourceResult | None, portus: SourceResult | None,
                     now: datetime | None = None) -> None:
     """Modelo frente a boya SOLO emparejados: misma boya (modelo en su posición) y misma hora (±30 min).
@@ -4463,7 +4477,9 @@ def build_app(snap: dict, state: dict) -> dict[str, dict]:
                        "predictions_summary": gv["predictions"]["summary"], "bias": gv["bias_radar_gauge"],
                        "episode": gv["episode"]},
         "channels": [{**{k: c[k] for k in ("name", "level", "kind", "confidence", "evidence", "available", "local")},
-                      "data_time": c.get("data_time"), "age_min": (c.get("metrics") or {}).get("age_min")}
+                      "data_time": c.get("data_time"), "age_min": (c.get("metrics") or {}).get("age_min"),
+                      **({"pareo_modelo": pm} if c["name"] == "mar_boyas"
+                         and (pm := sea_pairing_public(c.get("metrics"))) else {})}
                      for c in snap["channels"]],
         "sources": snap["sources"],
         "history": hist,

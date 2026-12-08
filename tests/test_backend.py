@@ -309,5 +309,97 @@ class PersistentBackend(unittest.TestCase):
         self.assertEqual(service.store.summary("portinatx")["failures_total"],1)
 
 
+
+class SeaPairingPublication(unittest.TestCase):
+    """#8: the model/buoy pairing of `mar_boyas` is published, validated and nothing else of metrics leaks."""
+    BUOY = "Boya Dragonera"
+
+    def core(self, buoy_model_hs=1.734, at_buoy=True):
+        from dataclasses import asdict
+        from datetime import timedelta
+        t = (producer.now_utc() - timedelta(minutes=20))
+        portus = producer.SourceResult("portus", "ok", payload={"stations": {self.BUOY: [
+            {"t": t.isoformat(), "hm0": 4.0123, "dmd": 20.0}]}})
+        model = {"time": [t.strftime("%Y-%m-%dT%H:%M")], "wave_height": [buoy_model_hs]}
+        marine = producer.SourceResult("marine", "ok", "model",
+                                       payload={"_buoys": {self.BUOY: model}} if at_buoy else {})
+        ch = producer.ch_sea_obs(portus)
+        producer.sea_model_check(ch, marine, portus)
+        ch.metrics["PRIVATE_SENTINEL"] = "PRIVATE_SENTINEL"
+        other = producer.Channel("viento", level=1, available=True)
+        other.metrics.update({"sea_model_pairing": "PAIRED", "sea_model_pairs": []})
+        snap = {
+            "cycle_id": "NWC-sea-pairing", "issued_utc": backend.iso_utc(), "engine": producer.VERSION,
+            "official_warning": {"level_now": "unknown", "level_36h": "unknown", "verificado": False},
+            "warning_changes": [], "observed_local_hazard": producer.local_hazard_state({}, {}),
+            "operational_precaution": {"level": "quiet", "transition": "="},
+            "nowcast": {"level": "quiet", "proposed": "quiet", "transition": "="},
+            "level": "quiet", "proposed": "quiet", "transition": "=", "reasons": [], "coverage": 1.0,
+            "governance": {"claims": [], "claims_count": {}, "overrides": {}, "predictions": {"summary": {}},
+                           "bias_radar_gauge": {}, "episode": {"phase": "QUIET"}},
+            "channels": [asdict(ch), asdict(other)], "sources": [], "_srcs": {},
+        }
+        with tempfile.TemporaryDirectory() as tmp, patch.object(producer, "HOME", Path(tmp)):
+            return producer.build_app(snap, {})["core"]
+
+    def channel(self, core, name="mar_boyas"):
+        return next(c for c in core["channels"] if c["name"] == name)
+
+    def test_paired_is_published_rounded_and_survives_public_view(self):
+        core = self.core()
+        pm = self.channel(core)["pareo_modelo"]
+        self.assertEqual(pm["estado"], "PAIRED")
+        self.assertEqual(len(pm["pares"]), 1)
+        self.assertEqual(set(pm["pares"][0]), {"boya", "t", "obs_hs", "mod_hs"})
+        self.assertEqual((pm["pares"][0]["boya"], pm["pares"][0]["obs_hs"], pm["pares"][0]["mod_hs"]),
+                         (self.BUOY, 4.01, 1.73))
+        public = backend._public_view("portinatx", "core", core)
+        self.assertEqual(self.channel(public)["pareo_modelo"], pm)
+
+    def test_no_comparable_is_published_with_empty_pairs(self):
+        core = self.core(at_buoy=False)
+        self.assertEqual(self.channel(core)["pareo_modelo"], {"estado": "NO_COMPARABLE", "pares": []})
+        public = backend._public_view("portinatx", "core", core)
+        self.assertEqual(self.channel(public)["pareo_modelo"], {"estado": "NO_COMPARABLE", "pares": []})
+
+    def test_only_mar_boyas_and_no_other_metrics_leak(self):
+        core = self.core()
+        self.assertNotIn("pareo_modelo", self.channel(core, "viento"))
+        for doc in (core, backend._public_view("portinatx", "core", core)):
+            text = json.dumps(doc)
+            self.assertNotIn("PRIVATE_SENTINEL", text)
+            self.assertNotIn("sea_model_pair", text)
+            self.assertNotIn("metrics", json.dumps(doc["channels"]))
+
+    def test_public_view_rejects_non_finite_unknown_buoys_and_bad_states(self):
+        good = {"boya": self.BUOY, "t": "2026-11-11T10:00:00+00:00", "obs_hs": 2.0, "mod_hs": 1.0}
+        bad = [{**good, "obs_hs": float("nan")}, {**good, "mod_hs": float("inf")}, {**good, "obs_hs": True},
+               {**good, "mod_hs": "1.0"}, {**good, "boya": "PRIVATE_SENTINEL"}, {**good, "t": "2026-11-11T10:00"},
+               {**good, "t": "PRIVATE_SENTINEL"}, {**good, "extra": "PRIVATE_SENTINEL"}]
+
+        def project(pm):
+            core = {"channels": [{"name": "mar_boyas", "level": 1, "pareo_modelo": pm},
+                                 {"name": "viento", "pareo_modelo": {"estado": "NO_COMPARABLE", "pares": []}}]}
+            return backend._public_view("portinatx", "core", core)["channels"]
+
+        mar, viento = project({"estado": "PAIRED", "pares": bad, "nota": "PRIVATE_SENTINEL"})
+        self.assertEqual(mar["pareo_modelo"]["pares"], [good])          # only the extra-key row survives, cleaned
+        self.assertNotIn("PRIVATE_SENTINEL", json.dumps(mar))
+        self.assertNotIn("pareo_modelo", viento)
+        mar, _ = project({"estado": "PAIRED", "pares": bad[:-1]})
+        self.assertNotIn("pareo_modelo", mar)                             # PAIRED without a valid pair → UNKNOWN
+        for state in ("OK", "PRIVATE_SENTINEL", None, 0):
+            mar, _ = project({"estado": state, "pares": [good]})
+            self.assertNotIn("pareo_modelo", mar)
+        mar, _ = project({"estado": "NO_COMPARABLE", "pares": [good]})
+        self.assertEqual(mar["pareo_modelo"], {"estado": "NO_COMPARABLE", "pares": []})
+
+    def test_absent_pairing_is_unknown_not_no_comparable(self):
+        self.assertIsNone(producer.sea_pairing_public({}))
+        self.assertIsNone(producer.sea_pairing_public(None))
+        self.assertEqual(producer.sea_pairing_public({"sea_model_pairing": "PAIRED", "sea_model_pairs": [
+            {"boya": self.BUOY, "t": "x", "obs_hs": float("nan"), "mod_hs": 1.0}]})["pares"], [])
+
+
 if __name__=="__main__":
     unittest.main()

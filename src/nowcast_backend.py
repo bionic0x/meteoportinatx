@@ -151,6 +151,30 @@ def _public_bias(original):
             and not isinstance(v, bool) and math.isfinite(v) and v >= 0}
 
 
+def _public_sea_pairing(original):
+    """#8: model/buoy pairing for `mar_boyas`. Fixed states, configured buoys,
+    timezone-aware ISO times and finite numbers only; otherwise absent (UNKNOWN)."""
+    if not isinstance(original, dict) or original.get("estado") not in ("PAIRED", "NO_COMPARABLE"):
+        return None
+    if original["estado"] == "NO_COMPARABLE":
+        return {"estado": "NO_COMPARABLE", "pares": []}
+    buoys = set(nowcast.coastal.CFG["portus_buoys"].values())
+    pairs = []
+    for p in original.get("pares") if isinstance(original.get("pares"), list) else []:
+        if not isinstance(p, dict) or p.get("boya") not in buoys or not isinstance(p.get("t"), str):
+            continue
+        try:
+            if len(p["t"]) > 40 or datetime.fromisoformat(p["t"].replace("Z", "+00:00")).tzinfo is None:
+                continue
+        except ValueError:
+            continue
+        nums = [p.get("obs_hs"), p.get("mod_hs")]
+        if all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0 for v in nums):
+            pairs.append({"boya": p["boya"], "t": p["t"], "obs_hs": round(nums[0], 2), "mod_hs": round(nums[1], 2)})
+    # PAIRED without a single valid pair cannot be shown as PAIRED: leave it absent (UNKNOWN).
+    return {"estado": "PAIRED", "pares": pairs[:len(buoys)]} if pairs else None
+
+
 def _public_view(domain: str, part: str, original: dict) -> dict:
     """Public schema projection. Never copy an incoming core mapping wholesale.
 
@@ -191,7 +215,9 @@ def _public_view(domain: str, part: str, original: dict) -> dict:
         }
         result["channels"] = [
             {**_pick(c, {"name", "level", "kind", "confidence", "available", "local", "data_time", "age_min"}),
-             "evidence": []}
+             "evidence": [],
+             **({"pareo_modelo": pm} if c.get("name") == "mar_boyas"
+                and (pm := _public_sea_pairing(c.get("pareo_modelo"))) else {})}
             for c in (original.get("channels") or []) if isinstance(c, dict)
         ]
         result["sources"] = [

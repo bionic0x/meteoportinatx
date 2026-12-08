@@ -392,6 +392,7 @@ select,details summary,input[type=range]{min-height:24px}
       <article class="card">
         <h2>Boyas y mareógrafo · PORTUS</h2>
         <div class="tbl" style="margin-top:8px"><table id="t-buoy"><thead><tr><th>Boya</th><th class="num">km</th><th class="num">Hs</th><th class="num">Hmax</th><th class="num">Tp</th><th class="num">De °</th><th class="num">Agua °C</th><th class="num">Corriente</th></tr></thead><tbody></tbody></table></div>
+        <p class="src" id="buoy-pair" style="font-size:.75rem;color:var(--muted)"></p>
         <div class="maphead" style="margin-top:14px"><h2>Nivel del mar · marea meteorológica</h2><span id="surge-st"></span></div>
         <div id="ch-surge"></div>
         <p class="src" id="surge-note" style="font-size:.75rem;color:var(--muted)"></p>
@@ -1625,6 +1626,12 @@ function renderMar(){
   const coords = n => S.series?.portus?.[n]?.coords;
   $("t-buoy").querySelector("tbody").innerHTML = Object.entries(M.boyas||{}).map(([n,rows])=>{ const L=[...rows].reverse().find(r=>r.hm0!=null)||rows[rows.length-1]||{}, W=[...rows].reverse().find(r=>r.ts2!=null)||{}, c=coords(n), km=c?havKm(39.1153,1.5214,c[0],c[1]):null, old=L.t&&(Date.now()-tUTC(L.t))>3*3600e3;
     return `<tr><td>${esc(n.replace("Boya ",""))}</td><td class="num">${n0(km)}</td><td class="num ${old?"stale":""}"><b>${n1(L.hm0)}</b></td><td class="num">${n1(L.hmax)}</td><td class="num">${n1(L.tp)}</td><td class="num">${n0(L.dmd)}</td><td class="num">${n1(W.ts2)}</td><td class="num">${W.vc_md!=null?`${n0(W.vc_md)} cm/s → ${n0(W.dc_md)}°`:"—"}</td></tr>`; }).join("") || '<tr><td colspan="8" class="empty">PORTUS sin boyas.</td></tr>';
+  const PM=(S.core?.channels||[]).find(ch=>ch.name==="mar_boyas")?.pareo_modelo;   // #8: pareo modelo/boya del motor
+  $("buoy-pair").textContent = PM?.estado==="PAIRED"
+    ? uiText("Modelo frente a boya, misma boya y hora (±30 min): ","Model versus buoy, same buoy and time (±30 min): ") + PM.pares.map(p=>`${String(p.boya).replace("Boya ","")} ${n1(p.obs_hs)} m ${uiText("medido","measured")} / ${n1(p.mod_hs)} m ${uiText("modelo","model")}`).join(" · ") + "."
+    : PM?.estado==="NO_COMPARABLE"
+    ? uiText("Modelo frente a boya: no comparable en este ciclo (sin modelo en la misma boya y hora ±30 min).","Model versus buoy: not comparable in this cycle (no model at the same buoy and time ±30 min).")
+    : uiText("Modelo frente a boya: sin dato de pareo en este ciclo; la ausencia de dato no indica calma.","Model versus buoy: no pairing data in this cycle; missing data does not mean calm.");
   const SG=M.surge;
   if (SG?.serie?.length){
     const T=SG.serie.map(r=>tUTC(r.t)), all=SG.serie.flatMap(r=>[r.obs,r.mod,r.res]), lo=Math.min(...all), hi=Math.max(...all);
