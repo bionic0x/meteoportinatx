@@ -47,8 +47,17 @@ Thunderstorms and lightning, fog and visibility, **flooding and watercourse cros
 - Grid domain: lat 42.30–42.65, lon 1.45–2.20 (Cerdanya, Capcir, Andorra and surroundings). The central Pyrenees and Huesca Pyrenees are outside it and marked no data.
 - Activity factors (1.0 / 0.75 / 1.7 / 0.6) are indicative and uncalibrated.
 - Rain and snow level cutoffs are recalled from usual conventions and have not been checked against the official glossary.
-- **The expanded grid (two additional variables) has not been run against Open-Meteo**, only simulated responses. Check Open-Meteo terms if the site receives intensive public use.
+- **Real grid checked (2026-12-08)** using the published `grid.json` (fixture in `tests/fixtures/`): 128 cells in latitude-major order, 7 variables, 16 three-hour blocks (48 h), UTC times. However, in the real model **`freezing_level_height` and `snowfall` are empty** in every cell: the engine always uses 6.5 K/km ("standard" profile, not freezing level), and the last rain block is incomplete (UNKNOWN, not zero). The raw Open-Meteo response could not be stored: the single test request returned 429.
+- Check Open-Meteo terms if the site receives intensive public use (observed limit: 10,000 requests/day per IP).
 - GPX only in the MVP.
+
+## Real grid, quota, daylight saving and performance (issue #32)
+
+- **Quota (429):** if Open-Meteo answers 429, `src_grid_om` raises and `build()` publishes `{"status": "error: …"}`, which the engine rejects ("Rejilla inválida") and the page shows as an error: it **fails closed**; the error body is never published as a grid. With a local cache under 6 h the previous grid is served and flagged; the Pages deployment has no grid cache, so a 429 leaves the planner without data until the next cycle. Tests: `tests/test_route_grid_contract.py` (`QuotaExhausted`, with the real 429 response).
+- **Daylight saving:** the grid is requested with `timezone=UTC` and the engine works in UTC milliseconds; local time (`Europe/Madrid`) is applied only for display. Tests for March and October 2026: real three-hour blocks, no duplicated or missing local hours, and a grid with a repeated local hour is rejected.
+- **`grid.json` size (2026-12-08):** 69,303 B uncompressed; 13,638 B transferred with gzip (GitHub Pages serves it compressed).
+- **Engine time (Node 22, 4-core container, 30 runs, median / p95):** `JSON.parse` + `createGrid` 0.4 / 0.7 ms; reading and preparing a 2,500-point GPX (~170 km, 859 samples) 3.0 / 7.7 ms; `evaluateRoute` + `summarize` 6.1 / 15.3 ms.
+- **Not measured:** performance on a real phone (CPU, mobile network and browser). The Node figures are an indicative lower bound, not a mobile measurement.
 
 ## Next phases
 
@@ -58,4 +67,4 @@ Thunderstorms and lightning, fog and visibility, **flooding and watercourse cros
 
 ## Verification
 
-`node tests/test_route_engine.cjs` (21 tests) · `python3 -m unittest tests.test_route_engine tests.test_route_grid_contract tests.test_route_page_browser`. The browser test is skipped without Node, Playwright and Chrome.
+`node tests/test_route_engine.cjs` (22 tests) · `python3 -m unittest tests.test_route_engine tests.test_route_grid_contract tests.test_route_page_browser`. The browser test is skipped without Node, Playwright and Chrome.

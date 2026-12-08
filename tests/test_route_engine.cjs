@@ -267,4 +267,38 @@ test('makeDem: decodifica uint16 y reproduce una interpolación bilineal conocid
   assert.throws(() => E.makeDem({ lat_n: 42.5, lon_w: 1.5, step, nlat, nlon, enc: 'uint16le_base64', data: 'AAAA' }), /tamaño/);
 });
 
+test('cambio de hora (DST): bloques de 3 h reales, sin horas locales duplicadas ni perdidas (Europe/Madrid y Paris)', () => {
+  // Último domingo de marzo y de octubre de 2026: el cambio es a las 01:00 UTC. La rejilla y la salida van en UTC.
+  const label = (tz) => new Intl.DateTimeFormat('es-ES', { timeZone: tz, day: '2-digit', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
+  for (const [y, m, d] of [[2026, 2, 28], [2026, 9, 24]]) {
+    const start = Date.UTC(y, m, d, 18), mark = Date.UTC(y, m, d + 1, 0);
+    const times = []; for (let k = 0; k < 16; k++) times.push(new Date(start + 3 * k * HOUR).toISOString().slice(0, 16));
+    const kRain = times.indexOf(new Date(mark).toISOString().slice(0, 16));
+    const g = makeGrid((name, la, lo, k) => (name === 'precipitation' ? (k === kRain ? 3 : 0) : calm(name)));
+    g.time = times;
+    const G = E.createGrid(g);
+    assert.equal(G.stepH, 3);
+    for (let k = 1; k < 16; k++) assert.equal(G.times[k] - G.times[k - 1], 3 * HOUR);
+    const wet = [];
+    for (let t = mark - 2 * HOUR; t <= mark + 3 * HOUR; t += 9e5) if (E.sampleGrid(G, 42.40, 1.60, t).pr > 0) wet.push(t);
+    assert.equal(wet.length, 12, 'exactamente 3 h reales de lluvia en el bloque que contiene el cambio');
+    assert.equal(wet[0], mark - HOUR + 9e5); assert.equal(wet[11], mark + 2 * HOUR);
+    for (const tz of ['Europe/Madrid', 'Europe/Paris']) {
+      const f = label(tz), names = new Set(wet.map((t) => f.format(new Date(t))));
+      assert.equal(names.size, 12, tz + ': cada cuarto de hora tiene etiqueta local propia');
+      assert.equal(new Set(wet.map((t) => f.formatToParts(new Date(t)).find((p) => p.type === 'timeZoneName').value)).size, 2, tz);
+    }
+  }
+  // Octubre: 00:30 UTC y 01:30 UTC se leen ambas «02:30» en el reloj; la salida es UTC y no se confunden.
+  const g = makeGrid(calm); g.time = []; for (let k = 0; k < 16; k++) g.time.push(new Date(Date.UTC(2026, 9, 24, 18 + 3 * k)).toISOString().slice(0, 16));
+  const G = E.createGrid(g), prep = routeNorth(31, 0.001, 1500, 1500);
+  const a = E.evaluateRoute(prep, G, { departMs: Date.UTC(2026, 9, 25, 0, 30), factor: 1 });
+  const b = E.evaluateRoute(prep, G, { departMs: Date.UTC(2026, 9, 25, 1, 30), factor: 1 });
+  const hm = new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit' });
+  assert.equal(hm.format(new Date(a.departMs)), hm.format(new Date(b.departMs)));
+  assert.equal(b.samples[0].tMs - a.samples[0].tMs, HOUR);
+  const sa = E.summarize(prep, a);
+  close(sa.arrivalMs - a.departMs, a.durationS * 1000, 1,'la duración no gana ni pierde la hora del cambio');
+});
+
 console.log(`route_engine: ${passed} pruebas OK`);
