@@ -13,6 +13,7 @@ Por estación, cota (1.700/2.000/2.300/2.600 m), miembro y hora:
 - Nieve en la cota: precipitación del miembro con Tw ≤ +0,5 °C, convertida con una relación nieve/agua según Tw
   (≤−5: 12; −5…−2: 10; −2…0: 7; 0…+0,5: 5). Heurística declarada, sin calibrar.
 - Lluvia sobre nieve: precipitación con Tw > +1 °C.
+- Cota sin ninguna hora con perfil (bajo la superficie del modelo): nieve, lluvia y grados-hora = "UNKNOWN", no 0.
 Ventana de innivación: noche (17–09 UTC) con ≥ 4 h seguidas de Tw ≤ −2 °C (y ≤ −4 °C). Probabilidad = fracción
 de miembros: es una frecuencia del ensemble, no una probabilidad calibrada.
 """
@@ -108,6 +109,46 @@ def pct(vals, q):
     return round(v[lo] + (v[hi] - v[lo]) * (k - lo), 1)
 
 
+def cobertura(por_m, dias):
+    """Fracción de horas-miembro con perfil válido en la cota (Tw calculable) para esos días."""
+    val = sum(pm["cub"].get(d, [0, 0])[0] for pm in por_m for d in dias)
+    tot = sum(pm["cub"].get(d, [0, 0])[1] for pm in por_m for d in dias)
+    return val / tot if tot else 0.0
+
+
+def resumen_cota(por_m, dias, nm):
+    """Nieve, lluvia y grados-hora por día y a 10 días. UNKNOWN no es cero: si la cota no tiene ninguna hora
+    con perfil (p. ej. queda bajo la superficie del modelo), el valor es "UNKNOWN" y no 0. Con cobertura
+    parcial se publica `cobertura_perfil` (las sumas solo cuentan las horas con perfil)."""
+    diario = {}
+    for day in dias:
+        cv = cobertura(por_m, [day])
+        if cv == 0:
+            diario[day] = "UNKNOWN"
+            continue
+        nv = [pm["nieve"].get(day, 0.0) for pm in por_m]
+        ll = [pm["lluvia"].get(day, 0.0) for pm in por_m]
+        dh = [pm["degh"].get(day, 0.0) for pm in por_m]
+        diario[day] = {"nieve_cm_p10_p50_p90": [pct(nv, .1), pct(nv, .5), pct(nv, .9)],
+                       "p_nieve_ge5cm": round(sum(x >= 5 for x in nv) / nm, 2),
+                       "p_nieve_ge15cm": round(sum(x >= 15 for x in nv) / nm, 2),
+                       "p_lluvia_ge2mm": round(sum(x >= 2 for x in ll) / nm, 2),
+                       "grados_hora_sobre0_mediana": pct(dh, .5)}
+        if cv < 1:
+            diario[day]["cobertura_perfil"] = math.floor(cv * 100) / 100  # 0,998 se publica como 0,99, no como 1
+    cv = cobertura(por_m, dias)
+    if cv == 0:
+        return diario, {"nieve_10d_cm_p10_p50_p90": "UNKNOWN", "p_nieve_10d_ge10cm": "UNKNOWN",
+                        "p_nieve_10d_ge30cm": "UNKNOWN"}
+    tot = [sum(pm["nieve"].values()) for pm in por_m]
+    total = {"nieve_10d_cm_p10_p50_p90": [pct(tot, .1), pct(tot, .5), pct(tot, .9)],
+             "p_nieve_10d_ge10cm": round(sum(x >= 10 for x in tot) / nm, 2),
+             "p_nieve_10d_ge30cm": round(sum(x >= 30 for x in tot) / nm, 2)}
+    if cv < 1:
+        total["cobertura_perfil"] = math.floor(cv * 100) / 100  # 0,998 se publica como 0,99, no como 1
+    return diario, total
+
+
 def main():
     lat = ",".join(str(v[1]) for v in EST.values())
     lon = ",".join(str(v[2]) for v in EST.values())
@@ -143,7 +184,7 @@ def main():
             p_hpa = pressure_hpa_at(z)
             por_m = []  # por miembro: dict noche->(racha-2, racha-4, racha-2 fijo), dia->nieve, lluvia, deg-h
             for m in range(nm):
-                tw_e, tw_f, nieve, lluvia, degh = [], [], {}, {}, {}
+                tw_e, tw_f, nieve, lluvia, degh, cub = [], [], {}, {}, {}, {}
                 for i, iso in enumerate(tiempos):
                     niv = [(Z85[m][i], T85[m][i], R85[m][i]), (Z70[m][i], T70[m][i], R70[m][i])]
                     t, dd = perfil_en_cota(zs, T2[m][i], td(T2[m][i], RH2[m][i]), niv, z)
@@ -154,6 +195,9 @@ def main():
                     tw_f.append(wet_bulb_psychro(tf, dfx, p_hpa) if dfx is not None else None)
                     day = iso[:10]
                     pr = PR[m][i]
+                    c = cub.setdefault(day, [0, 0])  # [horas con perfil, horas totales]
+                    c[1] += 1
+                    c[0] += tw is not None
                     if tw is not None and pr is not None:
                         if tw <= 0.5:
                             nieve[day] = nieve.get(day, 0) + pr * slr(tw) / 10.0  # cm
@@ -173,7 +217,7 @@ def main():
                         continue
                     ventanas[n] = (racha_max([v <= -2 for v in e]), racha_max([v <= -4 for v in e]),
                                    racha_max([v is not None and v <= -2 for v in f]), sum(v <= -2 for v in e))
-                por_m.append({"ventanas": ventanas, "nieve": nieve, "lluvia": lluvia, "degh": degh})
+                por_m.append({"ventanas": ventanas, "nieve": nieve, "lluvia": lluvia, "degh": degh, "cub": cub})
             noches = sorted({n for pm in por_m for n in pm["ventanas"]})
             vent = {}
             for n in noches:
@@ -186,21 +230,8 @@ def main():
                            "p_ventana_tw-4": round(sum(v[1] >= 4 for v in ok) / len(ok), 2),
                            "p_ventana_tw-2_gradiente_fijo": round(sum(v[2] >= 4 for v in ok) / len(ok), 2),
                            "horas_tw-2_mediana": pct([v[3] for v in ok], 0.5), "miembros": len(ok)}
-            diario = {}
-            for day in dias:
-                nv = [pm["nieve"].get(day, 0.0) for pm in por_m]
-                ll = [pm["lluvia"].get(day, 0.0) for pm in por_m]
-                dh = [pm["degh"].get(day, 0.0) for pm in por_m]
-                diario[day] = {"nieve_cm_p10_p50_p90": [pct(nv, .1), pct(nv, .5), pct(nv, .9)],
-                               "p_nieve_ge5cm": round(sum(x >= 5 for x in nv) / nm, 2),
-                               "p_nieve_ge15cm": round(sum(x >= 15 for x in nv) / nm, 2),
-                               "p_lluvia_ge2mm": round(sum(x >= 2 for x in ll) / nm, 2),
-                               "grados_hora_sobre0_mediana": pct(dh, .5)}
-            tot = [sum(pm["nieve"].values()) for pm in por_m]
-            res["cotas"][str(z)] = {"ventanas_noche": vent, "diario": diario,
-                                    "nieve_10d_cm_p10_p50_p90": [pct(tot, .1), pct(tot, .5), pct(tot, .9)],
-                                    "p_nieve_10d_ge10cm": round(sum(x >= 10 for x in tot) / nm, 2),
-                                    "p_nieve_10d_ge30cm": round(sum(x >= 30 for x in tot) / nm, 2)}
+            diario, total = resumen_cota(por_m, dias, nm)
+            res["cotas"][str(z)] = {"ventanas_noche": vent, "diario": diario, **total}
         # Viento 700 hPa y racha 10 m por día; inversión 850→700 por noche
         vd = {}
         for day in dias:
