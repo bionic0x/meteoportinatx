@@ -518,6 +518,17 @@ class Service:
         return {"version":VERSION,"mode":("persistent-backend" if os.environ.get("NOWCAST_REQUIRE_DISK") == "1" else "ephemeral-preview"),"durable_state":os.environ.get("NOWCAST_REQUIRE_DISK") == "1","domains":states}
 
 
+def health():
+    """#18: sonda de vida con la versión y el commit desplegado (Render define RENDER_GIT_COMMIT).
+
+    Sin variable o con un valor que no sea un hash git, `commit` es None: nunca se inventa.
+    No expone ninguna otra variable de entorno."""
+    commit = os.environ.get("RENDER_GIT_COMMIT", "").strip().lower()
+    return {"status":"ok","version":VERSION,
+            "commit":(commit if re.fullmatch(r"[0-9a-f]{7,40}", commit) else None),
+            "storage":("persistent" if os.environ.get("NOWCAST_REQUIRE_DISK") == "1" else "ephemeral")}
+
+
 def handler(service: Service, allowed_origins=CORS_ORIGINS):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):
@@ -550,7 +561,7 @@ def handler(service: Service, allowed_origins=CORS_ORIGINS):
         def do_GET(self):
             path=urlsplit(self.path).path
             if path=="/healthz":
-                return self._json(200,{"status":"ok","version":VERSION,"storage":("persistent" if os.environ.get("NOWCAST_REQUIRE_DISK") == "1" else "ephemeral")})
+                return self._json(200,health())
             if path=="/v1/status":
                 return self._json(200,service.status())
             if path=="/v1/forensics/summary":

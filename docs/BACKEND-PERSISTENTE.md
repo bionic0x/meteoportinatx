@@ -28,6 +28,19 @@ python src/nowcast_backend.py verify
 
 Comprobar `/healthz`, `/v1/status` y la exposición de las cabeceras CORS. En GitHub Actions, configurar `METEO_BACKEND_URL` únicamente con el origen HTTPS público de Render y ejecutar la publicación de Pages; la interfaz conserva el respaldo estático.
 
+### Paridad de despliegue (#18)
+
+`/healthz` informa `version` y `commit`. El commit sale de `RENDER_GIT_COMMIT`, que Render define en cada despliegue; si falta o no es un hash git, vale `null` (nunca se inventa). No se expone ninguna otra variable de entorno.
+
+`scripts/check_backend_parity.py` (workflow diario `backend-parity.yml`, con historial completo `fetch-depth: 0`) falla si:
+
+1. `version` no coincide con `components.public_api` de `RELEASE_STATUS.json`, o
+2. el commit desplegado no es igual ni posterior (`git merge-base --is-ancestor`) al último commit de `main` que tocó el código que ejecuta el backend: `src/*.py`, `src/*.json` y `render.yaml`. Se toma todo el Python y los datos de `src/`, no el cierre exacto de imports, para no olvidar un módulo nuevo; el HTML/JS lo publica Pages.
+
+Si `/healthz` no informa commit, el resultado es **«commit desconocido: redespliega Render»** y cuenta como fallo: sin commit no se puede descartar que Render vaya por detrás (UNKNOWN no es «al día»). Lo mismo si el commit no está en el historial local.
+
+**Paso manual del titular:** con `autoDeployTrigger: off`, tras cada cambio en esas rutas hay que redesplegar Render a mano desde `main` (panel de Render → *Manual Deploy* → *Deploy latest commit*) y relanzar el workflow `Backend deployment parity`. El primer redespliegue tras este cambio es el que hace aparecer `commit` en `/healthz`.
+
 ## Limitaciones
 
 - Sin persistencia, altas garantías de actualización o cron ininterrumpido.
