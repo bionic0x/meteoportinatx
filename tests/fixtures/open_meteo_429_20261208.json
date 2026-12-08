@@ -1,0 +1,13 @@
+{
+ "_procedencia": "Respuesta real de api.open-meteo.com; ver tests/fixtures/README.md. Cuerpo y cabeceras de cuota copiados tal cual.",
+ "http_status": 429,
+ "fecha_utc": "2026-12-08T21:02:50Z",
+ "cabeceras": {
+  "Content-Type": "application/json; charset=utf-8",
+  "Retry-After": "10679",
+  "X-RateLimit-Limit": "10000.0",
+  "X-RateLimit-Remaining": "0.0",
+  "X-RateLimit-Window": "86400"
+ },
+ "cuerpo": {"reason": "Daily API request limit exceeded. Please try again tomorrow.", "error": true}
+}

@@ -47,8 +47,17 @@ Tormentas y rayos, niebla y visibilidad, **crecidas y cruces de cauces**, aludes
 - Dominio de la rejilla: lat 42,30–42,65, lon 1,45–2,20 (Cerdanya, Capcir, Andorra y alrededores). El Pirineo central y oscense quedan fuera: se marcan como sin datos.
 - Los factores de actividad (1,0 / 0,75 / 1,7 / 0,6) son orientativos, sin calibrar.
 - Los cortes de nivel de lluvia y nieve se recuerdan de convenciones usuales, no se han contrastado con el glosario oficial.
-- **La ampliación de la rejilla (2 variables más) no se ha ejecutado contra Open-Meteo**; solo con respuestas simuladas. Comprobar condiciones de uso de Open-Meteo si el sitio pasa a uso público intensivo.
+- **Rejilla real comprobada (2026-12-08)** con el `grid.json` publicado (fixture en `tests/fixtures/`): 128 celdas en orden latitud-mayor, 7 variables, 16 bloques de 3 h (48 h), tiempos UTC. Pero en el modelo real **`freezing_level_height` llega vacío** en todas las celdas, y `snowfall` también sale vacío (es una suma de 3 h que vale null si falta una hora; sin la respuesta cruda no se sabe si el modelo no lo da o si falta una hora): el motor usa siempre 6,5 K/km (perfil «estándar», no isocero), y el último bloque de lluvia queda incompleto (UNKNOWN, no cero). La respuesta cruda de Open-Meteo no se pudo guardar: la única petición de prueba devolvió 429.
+- Comprobar condiciones de uso de Open-Meteo si el sitio pasa a uso público intensivo (límite observado: 10 000 peticiones/día por IP).
 - Solo GPX en el MVP.
+
+## Rejilla real, cuota, cambio de hora y rendimiento (issue #32)
+
+- **Cuota (429):** si Open-Meteo responde 429, `src_grid_om` lanza la excepción y `build()` publica `{"status": "error: …"}`, que el motor rechaza («Rejilla inválida») y la página muestra como error: **falla cerrado**, nunca se publica el cuerpo del error como rejilla. Con caché local de menos de 6 h se sirve la rejilla anterior marcada; en el despliegue de Pages no hay caché de la rejilla, así que el 429 deja el planificador sin datos hasta el siguiente ciclo. Tests: `tests/test_route_grid_contract.py` (`QuotaExhausted`, con la respuesta 429 real).
+- **Cambio de hora:** la rejilla se pide con `timezone=UTC` y el motor trabaja en milisegundos UTC; la hora local (`Europe/Madrid`) solo se aplica al mostrar. Tests en marzo y octubre de 2026: bloques de 3 h reales, sin horas locales duplicadas ni perdidas, y una rejilla con la hora local repetida se rechaza.
+- **Tamaño de `grid.json` (2026-12-08):** 69 303 B sin comprimir; 13 638 B transferidos con gzip (GitHub Pages lo sirve comprimido).
+- **Tiempo del motor (Node 22, contenedor de 4 núcleos, 30 repeticiones, mediana / p95):** `JSON.parse` + `createGrid` 0,4 / 0,7 ms; leer y preparar un GPX de 2500 puntos (~170 km, 859 muestras) 3,0 / 7,7 ms; `evaluateRoute` + `summarize` 6,1 / 15,3 ms.
+- **No medido:** rendimiento en un móvil real (CPU, red móvil y navegador). Las cifras de Node son una cota inferior orientativa, no una medida en móvil.
 
 ## Siguientes fases
 
@@ -58,4 +67,4 @@ Tormentas y rayos, niebla y visibilidad, **crecidas y cruces de cauces**, aludes
 
 ## Verificación
 
-`node tests/test_route_engine.cjs` (21 pruebas) · `python3 -m unittest tests.test_route_engine tests.test_route_grid_contract tests.test_route_page_browser`. El de navegador se omite sin Node, Playwright y Chrome.
+`node tests/test_route_engine.cjs` (22 pruebas) · `python3 -m unittest tests.test_route_engine tests.test_route_grid_contract tests.test_route_page_browser`. El de navegador se omite sin Node, Playwright y Chrome.

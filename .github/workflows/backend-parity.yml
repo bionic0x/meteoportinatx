@@ -1,6 +1,7 @@
 name: Backend deployment parity
 
-# #18/#23: falla si Render Free sirve otra versión que la declarada en RELEASE_STATUS.json.
+# #18/#23: falla si Render Free sirve otra versión que la declarada en RELEASE_STATUS.json o si su
+# commit (RENDER_GIT_COMMIT en /healthz) es desconocido o anterior al último cambio del código del backend.
 # Separado de Pages a propósito: un backend desactualizado no debe bloquear la web estática.
 on:
   workflow_dispatch:
@@ -9,6 +10,7 @@ on:
     paths:
       - 'RELEASE_STATUS.json'
       - 'src/nowcast_backend.py'
+      - 'scripts/check_backend_parity.py'
   schedule:
     - cron: '41 7 * * *'
 
@@ -23,8 +25,10 @@ jobs:
       METEO_BACKEND_URL: ${{ vars.METEO_BACKEND_URL }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # historial completo para git log -- rutas y merge-base --is-ancestor
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Compare /healthz version with RELEASE_STATUS public_api
+      - name: Compare /healthz version and commit with the repository
         run: python scripts/check_backend_parity.py

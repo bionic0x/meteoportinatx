@@ -27,11 +27,40 @@ altura de ola participara en el nivel observado.
   de su magnitud cuya fecha sea FRESH. Un dato antiguo no suma nivel,
   no valida cobertura y no implica calma.
 - `sea_model_check` omite muestras de oleaje antiguas, aunque PORTUS siga
-  disponible para otras variables. Su comparación modelo/observación
-  **aún necesita** pareo espacial y temporal (#8).
+  disponible para otras variables. Desde #8 solo compara modelo y boya
+  emparejados (misma boya, misma hora ±30 min); el resultado se publica
+  en `pareo_modelo` (ver abajo).
 - El `core` público conserva solo `name/status/data_time`, la etiqueta
   de frescura, edad, límite y los tres estados de familia autorizados;
   nunca exporta payloads ni detalles privados de la fuente.
+
+## Campo público `pareo_modelo` (#8)
+
+Solo el canal `mar_boyas` de `core.json` lleva este campo; ningún otro dato
+de `metrics` se publica:
+
+```json
+"pareo_modelo": {
+  "estado": "PAIRED" | "NO_COMPARABLE",
+  "pares": [{"boya": "Boya Dragonera", "t": "<ISO 8601 con zona>", "obs_hs": 4.01, "mod_hs": 1.73}]
+}
+```
+
+- `PAIRED`: hay al menos una pareja boya/modelo en la misma boya y hora
+  (±30 min). `obs_hs` (medido) y `mod_hs` (modelo) en metros, redondeados a
+  2 decimales; `t` es la hora de la lectura de la boya.
+- `NO_COMPARABLE`: el motor ejecutó el pareo y no encontró pareja válida;
+  `pares` va vacío.
+- **Campo ausente = UNKNOWN**: el pareo no se calculó o no superó la
+  validación. No equivale a `NO_COMPARABLE` ni a mar en calma.
+- La proyección pública del backend (`_public_view`) lo revalida: estado del
+  conjunto fijo, boya de `CFG["portus_buoys"]`, hora ISO con zona y números
+  finitos ≥ 0. Un `PAIRED` sin ninguna pareja válida se omite.
+- La pestaña Mar muestra una línea de texto con el resultado bajo la tabla
+  de boyas. Es diagnóstico experimental, no aviso ni guía de navegación.
+- Los tests (`tests/test_backend.py`, `SeaPairingPublication`) son
+  sintéticos. El caso real `PAIRED` está **pendiente de comprobar** en el
+  `core.json` publicado tras el siguiente ciclo de Pages.
 
 ## Pruebas sintéticas
 
@@ -51,4 +80,4 @@ interviene en la fusión de alarmas.
 
 En #22 resta contrastar los límites con datos reales, asegurar control
 histórico de cambios de cadencia y desglosar el estado por estación. El
-compare de boya/modelo debe corregirse por separado bajo #8.
+compare de boya/modelo se corrige bajo #8 (ver `pareo_modelo`).

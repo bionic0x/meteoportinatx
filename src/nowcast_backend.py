@@ -151,6 +151,31 @@ def _public_bias(original):
             and not isinstance(v, bool) and math.isfinite(v) and v >= 0}
 
 
+def _public_sea_pairing(original):
+    """#8: model/buoy pairing for `mar_boyas`. Fixed states, configured buoys,
+    timezone-aware ISO times and finite numbers only; otherwise absent (UNKNOWN)."""
+    if not isinstance(original, dict) or original.get("estado") not in ("PAIRED", "NO_COMPARABLE"):
+        return None
+    if original["estado"] == "NO_COMPARABLE":
+        return {"estado": "NO_COMPARABLE", "pares": []}
+    buoys = set(nowcast.coastal.CFG["portus_buoys"].values())
+    pairs = []
+    for p in original.get("pares") if isinstance(original.get("pares"), list) else []:
+        if not isinstance(p, dict) or not isinstance(p.get("boya"), str) or p["boya"] not in buoys \
+                or not isinstance(p.get("t"), str):
+            continue
+        try:
+            if len(p["t"]) > 40 or datetime.fromisoformat(p["t"].replace("Z", "+00:00")).tzinfo is None:
+                continue
+        except ValueError:
+            continue
+        nums = [p.get("obs_hs"), p.get("mod_hs")]
+        if all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0 for v in nums):
+            pairs.append({"boya": p["boya"], "t": p["t"], "obs_hs": round(nums[0], 2), "mod_hs": round(nums[1], 2)})
+    # PAIRED without a single valid pair cannot be shown as PAIRED: leave it absent (UNKNOWN).
+    return {"estado": "PAIRED", "pares": pairs[:len(buoys)]} if pairs else None
+
+
 def _public_view(domain: str, part: str, original: dict) -> dict:
     """Public schema projection. Never copy an incoming core mapping wholesale.
 
@@ -191,7 +216,9 @@ def _public_view(domain: str, part: str, original: dict) -> dict:
         }
         result["channels"] = [
             {**_pick(c, {"name", "level", "kind", "confidence", "available", "local", "data_time", "age_min"}),
-             "evidence": []}
+             "evidence": [],
+             **({"pareo_modelo": pm} if c.get("name") == "mar_boyas"
+                and (pm := _public_sea_pairing(c.get("pareo_modelo"))) else {})}
             for c in (original.get("channels") or []) if isinstance(c, dict)
         ]
         result["sources"] = [
@@ -492,6 +519,17 @@ class Service:
         return {"version":VERSION,"mode":("persistent-backend" if os.environ.get("NOWCAST_REQUIRE_DISK") == "1" else "ephemeral-preview"),"durable_state":os.environ.get("NOWCAST_REQUIRE_DISK") == "1","domains":states}
 
 
+def health():
+    """#18: sonda de vida con la versión y el commit desplegado (Render define RENDER_GIT_COMMIT).
+
+    Sin variable o con un valor que no sea un hash git, `commit` es None: nunca se inventa.
+    No expone ninguna otra variable de entorno."""
+    commit = os.environ.get("RENDER_GIT_COMMIT", "").strip().lower()
+    return {"status":"ok","version":VERSION,
+            "commit":(commit if re.fullmatch(r"[0-9a-f]{7,40}", commit) else None),
+            "storage":("persistent" if os.environ.get("NOWCAST_REQUIRE_DISK") == "1" else "ephemeral")}
+
+
 def handler(service: Service, allowed_origins=CORS_ORIGINS):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):
@@ -524,7 +562,7 @@ def handler(service: Service, allowed_origins=CORS_ORIGINS):
         def do_GET(self):
             path=urlsplit(self.path).path
             if path=="/healthz":
-                return self._json(200,{"status":"ok","version":VERSION,"storage":("persistent" if os.environ.get("NOWCAST_REQUIRE_DISK") == "1" else "ephemeral")})
+                return self._json(200,health())
             if path=="/v1/status":
                 return self._json(200,service.status())
             if path=="/v1/forensics/summary":
