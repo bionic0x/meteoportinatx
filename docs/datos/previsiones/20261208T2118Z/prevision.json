@@ -1,0 +1,7298 @@
+{
+ "emitido_utc": "2026-12-08T21:18+00:00",
+ "clase": "EXPERIMENTAL (sombra) — no es aviso oficial",
+ "fuente": "Open-Meteo: ECMWF IFS ENS 0,25° (51), GEFS 0,25° (31), ICON-EU-EPS (40)",
+ "cotas_m": [
+  1700,
+  2000,
+  2300,
+  2600
+ ],
+ "estaciones": {
+  "masella": {
+   "nombre": "Masella",
+   "superficie_modelo_m": 1250.0,
+   "miembros_ecmwf": 51,
+   "cotas": {
+    "1700": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 0.0,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 0.0,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 0.0,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 0.92,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.02,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 0.88,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 49
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 0.04,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 50
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 0.0,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 0.9,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.12,
+       "p_ventana_tw-4": 0.04,
+       "p_ventana_tw-2_gradiente_fijo": 0.9,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 48
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.17,
+       "p_ventana_tw-4": 0.1,
+       "p_ventana_tw-2_gradiente_fijo": 0.92,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.14,
+       "p_ventana_tw-4": 0.06,
+       "p_ventana_tw-2_gradiente_fijo": 0.92,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 50
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 143.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 125.7
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 131.3
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.1,
+       "grados_hora_sobre0_mediana": 98.6,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 87.7,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 100.7,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.5
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 100.8,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 155.3,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 175.9,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.4
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 104.2
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      0.0,
+      0.0,
+      1.3
+     ],
+     "p_nieve_10d_ge10cm": 0.02,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    },
+    "2000": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 0.65,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 5.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 0.0,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 0.04,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.37,
+       "p_ventana_tw-4": 0.02,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 49
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 0.28,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 50
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 0.22,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.27,
+       "p_ventana_tw-4": 0.1,
+       "p_ventana_tw-2_gradiente_fijo": 0.96,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 48
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.17,
+       "p_ventana_tw-4": 0.17,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.32,
+       "p_ventana_tw-4": 0.12,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 50
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 109.5,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 89.7
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.1
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 100.9
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.3
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 64.3,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 60.1,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.2
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 63.3,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.2
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 67.1,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 130.7,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 149.9,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.9
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 71.8
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      0.0,
+      0.6,
+      3.1
+     ],
+     "p_nieve_10d_ge10cm": 0.02,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    },
+    "2300": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 14.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 9.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 0.61,
+       "p_ventana_tw-4": 0.02,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 5.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.88,
+       "p_ventana_tw-4": 0.29,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 12.0,
+       "miembros": 49
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 0.82,
+       "p_ventana_tw-4": 0.2,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 15.5,
+       "miembros": 50
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.16,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 14.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.42,
+       "p_ventana_tw-4": 0.23,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 2.0,
+       "miembros": 48
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.27,
+       "p_ventana_tw-4": 0.17,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.64,
+       "p_ventana_tw-4": 0.2,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 8.0,
+       "miembros": 50
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 75.8,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 54.2
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.2
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 70.3
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.3,
+        1.1
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 33.5,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.1
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 34.4,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.2
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 23.5,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.3
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 39.8,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 106.1,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 124.1,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.0
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.02,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 43.3
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      0.0,
+      1.1,
+      4.6
+     ],
+     "p_nieve_10d_ge10cm": 0.02,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    },
+    "2600": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.39,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.39,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 14.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.76,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 49
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.68,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.98,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.71,
+       "p_ventana_tw-4": 0.4,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 10.0,
+       "miembros": 48
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.44,
+       "p_ventana_tw-4": 0.21,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 0.5,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.86,
+       "p_ventana_tw-4": 0.46,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 13.5,
+       "miembros": 50
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 41.9,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 20.1
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.3
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 39.4
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.4,
+        1.5
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 9.3,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.1
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 10.8,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.3
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.3,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.4
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 18.2,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 81.7,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 97.3,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.3
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.02,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 19.4
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      0.0,
+      1.5,
+      4.8
+     ],
+     "p_nieve_10d_ge10cm": 0.02,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    }
+   },
+   "viento": {
+    "2026-12-08": {
+     "viento700_max_kmh_p50_p90": [
+      42.5,
+      44.1
+     ],
+     "p_viento700_ge60kmh": 0.0,
+     "direccion700_media": 21,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      23.8,
+      25.2
+     ]
+    },
+    "2026-12-09": {
+     "viento700_max_kmh_p50_p90": [
+      65.2,
+      69.1
+     ],
+     "p_viento700_ge60kmh": 0.78,
+     "direccion700_media": 4,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      36.0,
+      41.8
+     ]
+    },
+    "2026-12-10": {
+     "viento700_max_kmh_p50_p90": [
+      60.7,
+      78.4
+     ],
+     "p_viento700_ge60kmh": 0.51,
+     "direccion700_media": 349,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      33.8,
+      39.6
+     ]
+    },
+    "2026-12-11": {
+     "viento700_max_kmh_p50_p90": [
+      84.7,
+      98.2
+     ],
+     "p_viento700_ge60kmh": 0.94,
+     "direccion700_media": 344,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      37.1,
+      54.0
+     ]
+    },
+    "2026-12-12": {
+     "viento700_max_kmh_p50_p90": [
+      61.6,
+      82.1
+     ],
+     "p_viento700_ge60kmh": 0.51,
+     "direccion700_media": 353,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      49.7,
+      96.8
+     ]
+    },
+    "2026-12-13": {
+     "viento700_max_kmh_p50_p90": [
+      42.8,
+      69.2
+     ],
+     "p_viento700_ge60kmh": 0.22,
+     "direccion700_media": 324,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      30.6,
+      55.1
+     ]
+    },
+    "2026-12-14": {
+     "viento700_max_kmh_p50_p90": [
+      79.1,
+      108.8
+     ],
+     "p_viento700_ge60kmh": 0.73,
+     "direccion700_media": 339,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      35.6,
+      65.9
+     ]
+    },
+    "2026-12-15": {
+     "viento700_max_kmh_p50_p90": [
+      44.3,
+      90.5
+     ],
+     "p_viento700_ge60kmh": 0.39,
+     "direccion700_media": 353,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      27.7,
+      58.7
+     ]
+    },
+    "2026-12-16": {
+     "viento700_max_kmh_p50_p90": [
+      37.9,
+      68.1
+     ],
+     "p_viento700_ge60kmh": 0.22,
+     "direccion700_media": 299,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      21.2,
+      32.8
+     ]
+    },
+    "2026-12-17": {
+     "viento700_max_kmh_p50_p90": [
+      48.8,
+      74.0
+     ],
+     "p_viento700_ge60kmh": 0.33,
+     "direccion700_media": 294,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      22.0,
+      36.7
+     ]
+    }
+   },
+   "estabilidad_noche": {
+    "2026-12-08": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-09": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-10": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-11": {
+     "p_estable_ge8h": 0.18,
+     "horas_mediana": 0.0
+    },
+    "2026-12-12": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-13": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-14": {
+     "p_estable_ge8h": 0.22,
+     "horas_mediana": 0.0
+    },
+    "2026-12-15": {
+     "p_estable_ge8h": 0.1,
+     "horas_mediana": 0.0
+    },
+    "2026-12-16": {
+     "p_estable_ge8h": 0.06,
+     "horas_mediana": 0.0
+    }
+   },
+   "precip_10d_mm_p10_p50_p90": {
+    "ecmwf_ens": [
+     0.0,
+     1.6,
+     4.0
+    ],
+    "gefs": [
+     0.4,
+     1.1,
+     4.5
+    ],
+    "icon_eu_eps_hasta_5d": [
+     0.0,
+     0.0,
+     0.6
+    ]
+   }
+  },
+  "la-molina": {
+   "nombre": "La Molina",
+   "superficie_modelo_m": 1250.0,
+   "miembros_ecmwf": 51,
+   "cotas": {
+    "1700": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 0.0,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 0.0,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 0.0,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 0.92,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.02,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 0.88,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 49
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 0.04,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 50
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 0.0,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 0.9,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.12,
+       "p_ventana_tw-4": 0.04,
+       "p_ventana_tw-2_gradiente_fijo": 0.9,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 48
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.17,
+       "p_ventana_tw-4": 0.1,
+       "p_ventana_tw-2_gradiente_fijo": 0.92,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.14,
+       "p_ventana_tw-4": 0.06,
+       "p_ventana_tw-2_gradiente_fijo": 0.92,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 50
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 143.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 125.7
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 131.3
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.1,
+       "grados_hora_sobre0_mediana": 98.6,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 87.7,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 100.7,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.5
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 100.8,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 155.3,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 175.9,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.4
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 104.2
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      0.0,
+      0.0,
+      1.3
+     ],
+     "p_nieve_10d_ge10cm": 0.02,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    },
+    "2000": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 0.65,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 5.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 0.0,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 0.04,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.37,
+       "p_ventana_tw-4": 0.02,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 49
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 0.28,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 50
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 0.22,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.27,
+       "p_ventana_tw-4": 0.1,
+       "p_ventana_tw-2_gradiente_fijo": 0.96,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 48
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.17,
+       "p_ventana_tw-4": 0.17,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.32,
+       "p_ventana_tw-4": 0.12,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 50
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 109.5,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 89.7
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.1
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 100.9
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.3
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 64.3,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 60.1,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.2
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 63.3,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.2
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 67.1,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 130.7,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 149.9,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.9
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 71.8
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      0.0,
+      0.6,
+      3.1
+     ],
+     "p_nieve_10d_ge10cm": 0.02,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    },
+    "2300": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 14.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 9.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 0.61,
+       "p_ventana_tw-4": 0.02,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 5.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.88,
+       "p_ventana_tw-4": 0.29,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 12.0,
+       "miembros": 49
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 0.82,
+       "p_ventana_tw-4": 0.2,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 15.5,
+       "miembros": 50
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.16,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 14.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.42,
+       "p_ventana_tw-4": 0.23,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 2.0,
+       "miembros": 48
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.27,
+       "p_ventana_tw-4": 0.17,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.64,
+       "p_ventana_tw-4": 0.2,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 8.0,
+       "miembros": 50
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 75.8,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 54.2
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.2
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 70.3
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.3,
+        1.1
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 33.5,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.1
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 34.4,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.2
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 23.5,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.3
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 39.8,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 106.1,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 124.1,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.0
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.02,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 43.3
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      0.0,
+      1.1,
+      4.6
+     ],
+     "p_nieve_10d_ge10cm": 0.02,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    },
+    "2600": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.39,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.39,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 14.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.76,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 49
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.68,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.98,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.71,
+       "p_ventana_tw-4": 0.4,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 10.0,
+       "miembros": 48
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.44,
+       "p_ventana_tw-4": 0.21,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 0.5,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.86,
+       "p_ventana_tw-4": 0.46,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 13.5,
+       "miembros": 50
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 41.9,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 20.1
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.3
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 39.4
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.4,
+        1.5
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 9.3,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.1
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 10.8,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.3
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.3,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.4
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 18.2,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 81.7,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 97.3,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.3
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.02,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 19.4
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      0.0,
+      1.5,
+      4.8
+     ],
+     "p_nieve_10d_ge10cm": 0.02,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    }
+   },
+   "viento": {
+    "2026-12-08": {
+     "viento700_max_kmh_p50_p90": [
+      42.5,
+      44.1
+     ],
+     "p_viento700_ge60kmh": 0.0,
+     "direccion700_media": 21,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      23.8,
+      25.2
+     ]
+    },
+    "2026-12-09": {
+     "viento700_max_kmh_p50_p90": [
+      65.2,
+      69.1
+     ],
+     "p_viento700_ge60kmh": 0.78,
+     "direccion700_media": 4,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      36.0,
+      41.8
+     ]
+    },
+    "2026-12-10": {
+     "viento700_max_kmh_p50_p90": [
+      60.7,
+      78.4
+     ],
+     "p_viento700_ge60kmh": 0.51,
+     "direccion700_media": 349,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      33.8,
+      39.6
+     ]
+    },
+    "2026-12-11": {
+     "viento700_max_kmh_p50_p90": [
+      84.7,
+      98.2
+     ],
+     "p_viento700_ge60kmh": 0.94,
+     "direccion700_media": 344,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      37.1,
+      54.0
+     ]
+    },
+    "2026-12-12": {
+     "viento700_max_kmh_p50_p90": [
+      61.6,
+      82.1
+     ],
+     "p_viento700_ge60kmh": 0.51,
+     "direccion700_media": 353,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      49.7,
+      96.8
+     ]
+    },
+    "2026-12-13": {
+     "viento700_max_kmh_p50_p90": [
+      42.8,
+      69.2
+     ],
+     "p_viento700_ge60kmh": 0.22,
+     "direccion700_media": 324,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      30.6,
+      55.1
+     ]
+    },
+    "2026-12-14": {
+     "viento700_max_kmh_p50_p90": [
+      79.1,
+      108.8
+     ],
+     "p_viento700_ge60kmh": 0.73,
+     "direccion700_media": 339,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      35.6,
+      65.9
+     ]
+    },
+    "2026-12-15": {
+     "viento700_max_kmh_p50_p90": [
+      44.3,
+      90.5
+     ],
+     "p_viento700_ge60kmh": 0.39,
+     "direccion700_media": 353,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      27.7,
+      58.7
+     ]
+    },
+    "2026-12-16": {
+     "viento700_max_kmh_p50_p90": [
+      37.9,
+      68.1
+     ],
+     "p_viento700_ge60kmh": 0.22,
+     "direccion700_media": 299,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      21.2,
+      32.8
+     ]
+    },
+    "2026-12-17": {
+     "viento700_max_kmh_p50_p90": [
+      48.8,
+      74.0
+     ],
+     "p_viento700_ge60kmh": 0.33,
+     "direccion700_media": 294,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      22.0,
+      36.7
+     ]
+    }
+   },
+   "estabilidad_noche": {
+    "2026-12-08": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-09": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-10": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-11": {
+     "p_estable_ge8h": 0.18,
+     "horas_mediana": 0.0
+    },
+    "2026-12-12": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-13": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-14": {
+     "p_estable_ge8h": 0.22,
+     "horas_mediana": 0.0
+    },
+    "2026-12-15": {
+     "p_estable_ge8h": 0.1,
+     "horas_mediana": 0.0
+    },
+    "2026-12-16": {
+     "p_estable_ge8h": 0.06,
+     "horas_mediana": 0.0
+    }
+   },
+   "precip_10d_mm_p10_p50_p90": {
+    "ecmwf_ens": [
+     0.0,
+     1.6,
+     4.0
+    ],
+    "gefs": [
+     0.4,
+     1.1,
+     4.5
+    ],
+    "icon_eu_eps_hasta_5d": [
+     0.0,
+     0.0,
+     0.3
+    ]
+   }
+  },
+  "grandvalira": {
+   "nombre": "Grandvalira",
+   "superficie_modelo_m": 2101.0,
+   "miembros_ecmwf": 51,
+   "cotas": {
+    "1700": {
+     "ventanas_noche": {
+      "2026-12-08": "UNKNOWN",
+      "2026-12-09": "UNKNOWN",
+      "2026-12-10": "UNKNOWN",
+      "2026-12-11": "UNKNOWN",
+      "2026-12-12": "UNKNOWN",
+      "2026-12-13": "UNKNOWN",
+      "2026-12-14": "UNKNOWN",
+      "2026-12-15": "UNKNOWN",
+      "2026-12-16": "UNKNOWN"
+     },
+     "diario": {
+      "2026-12-08": "UNKNOWN",
+      "2026-12-09": "UNKNOWN",
+      "2026-12-10": "UNKNOWN",
+      "2026-12-11": "UNKNOWN",
+      "2026-12-12": "UNKNOWN",
+      "2026-12-13": "UNKNOWN",
+      "2026-12-14": "UNKNOWN",
+      "2026-12-15": "UNKNOWN",
+      "2026-12-16": "UNKNOWN",
+      "2026-12-17": "UNKNOWN"
+     },
+     "nieve_10d_cm_p10_p50_p90": "UNKNOWN",
+     "p_nieve_10d_ge10cm": "UNKNOWN",
+     "p_nieve_10d_ge30cm": "UNKNOWN"
+    },
+    "2000": {
+     "ventanas_noche": {
+      "2026-12-08": "UNKNOWN",
+      "2026-12-09": "UNKNOWN",
+      "2026-12-10": "UNKNOWN",
+      "2026-12-11": "UNKNOWN",
+      "2026-12-12": "UNKNOWN",
+      "2026-12-13": "UNKNOWN",
+      "2026-12-14": "UNKNOWN",
+      "2026-12-15": "UNKNOWN",
+      "2026-12-16": "UNKNOWN"
+     },
+     "diario": {
+      "2026-12-08": "UNKNOWN",
+      "2026-12-09": "UNKNOWN",
+      "2026-12-10": "UNKNOWN",
+      "2026-12-11": "UNKNOWN",
+      "2026-12-12": "UNKNOWN",
+      "2026-12-13": "UNKNOWN",
+      "2026-12-14": "UNKNOWN",
+      "2026-12-15": "UNKNOWN",
+      "2026-12-16": "UNKNOWN",
+      "2026-12-17": "UNKNOWN"
+     },
+     "nieve_10d_cm_p10_p50_p90": "UNKNOWN",
+     "p_nieve_10d_ge10cm": "UNKNOWN",
+     "p_nieve_10d_ge30cm": "UNKNOWN"
+    },
+    "2300": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.75,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 9.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.69,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.9,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.86,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.94,
+       "p_ventana_tw-4": 0.78,
+       "p_ventana_tw-2_gradiente_fijo": 0.94,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.79,
+       "p_ventana_tw-4": 0.56,
+       "p_ventana_tw-2_gradiente_fijo": 0.9,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.78,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 10.1,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.6
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.3,
+        0.8
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 8.4
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        2.2,
+        5.0,
+        8.2
+       ],
+       "p_nieve_ge5cm": 0.51,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.3,
+        1.4
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.2
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        2.4
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 4.2,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        1.0,
+        8.8
+       ],
+       "p_nieve_ge5cm": 0.24,
+       "p_nieve_ge15cm": 0.06,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 0.5,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.4
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 30.1,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 41.3,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        2.7
+       ],
+       "p_nieve_ge5cm": 0.06,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 5.4
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      4.9,
+      9.0,
+      20.9
+     ],
+     "p_nieve_10d_ge10cm": 0.47,
+     "p_nieve_10d_ge30cm": 0.02,
+     "cobertura_perfil": 0.99
+    },
+    "2600": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.92,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.96,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.98,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.96,
+       "p_ventana_tw-4": 0.84,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.79,
+       "p_ventana_tw-4": 0.48,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.88,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 4.4,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.3,
+        1.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 3.8
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        2.8,
+        6.2,
+        11.5
+       ],
+       "p_nieve_ge5cm": 0.61,
+       "p_nieve_ge15cm": 0.02,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.3,
+        1.7
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        3.2
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        1.2,
+        9.8
+       ],
+       "p_nieve_ge5cm": 0.29,
+       "p_nieve_ge15cm": 0.06,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 0.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.6
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 30.4,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 44.1,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        2.9
+       ],
+       "p_nieve_ge5cm": 0.06,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 1.5
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      5.9,
+      11.9,
+      23.1
+     ],
+     "p_nieve_10d_ge10cm": 0.59,
+     "p_nieve_10d_ge30cm": 0.02,
+     "cobertura_perfil": 0.99
+    }
+   },
+   "viento": {
+    "2026-12-08": {
+     "viento700_max_kmh_p50_p90": [
+      46.2,
+      48.3
+     ],
+     "p_viento700_ge60kmh": 0.0,
+     "direccion700_media": 19,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      36.7,
+      42.5
+     ]
+    },
+    "2026-12-09": {
+     "viento700_max_kmh_p50_p90": [
+      69.4,
+      75.1
+     ],
+     "p_viento700_ge60kmh": 0.94,
+     "direccion700_media": 2,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      49.0,
+      60.8
+     ]
+    },
+    "2026-12-10": {
+     "viento700_max_kmh_p50_p90": [
+      69.1,
+      88.0
+     ],
+     "p_viento700_ge60kmh": 0.8,
+     "direccion700_media": 343,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      46.8,
+      61.6
+     ]
+    },
+    "2026-12-11": {
+     "viento700_max_kmh_p50_p90": [
+      91.1,
+      100.7
+     ],
+     "p_viento700_ge60kmh": 0.96,
+     "direccion700_media": 338,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      65.5,
+      89.3
+     ]
+    },
+    "2026-12-12": {
+     "viento700_max_kmh_p50_p90": [
+      67.8,
+      85.3
+     ],
+     "p_viento700_ge60kmh": 0.65,
+     "direccion700_media": 348,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      67.3,
+      97.2
+     ]
+    },
+    "2026-12-13": {
+     "viento700_max_kmh_p50_p90": [
+      46.3,
+      79.8
+     ],
+     "p_viento700_ge60kmh": 0.27,
+     "direccion700_media": 323,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      49.3,
+      74.2
+     ]
+    },
+    "2026-12-14": {
+     "viento700_max_kmh_p50_p90": [
+      82.4,
+      109.0
+     ],
+     "p_viento700_ge60kmh": 0.76,
+     "direccion700_media": 335,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      54.4,
+      96.5
+     ]
+    },
+    "2026-12-15": {
+     "viento700_max_kmh_p50_p90": [
+      51.8,
+      94.3
+     ],
+     "p_viento700_ge60kmh": 0.45,
+     "direccion700_media": 351,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      43.9,
+      86.0
+     ]
+    },
+    "2026-12-16": {
+     "viento700_max_kmh_p50_p90": [
+      37.6,
+      66.3
+     ],
+     "p_viento700_ge60kmh": 0.2,
+     "direccion700_media": 296,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      29.2,
+      47.2
+     ]
+    },
+    "2026-12-17": {
+     "viento700_max_kmh_p50_p90": [
+      46.3,
+      76.1
+     ],
+     "p_viento700_ge60kmh": 0.33,
+     "direccion700_media": 295,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      31.7,
+      52.9
+     ]
+    }
+   },
+   "estabilidad_noche": {
+    "2026-12-08": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-09": {
+     "p_estable_ge8h": 0.02,
+     "horas_mediana": 0.0
+    },
+    "2026-12-10": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-11": {
+     "p_estable_ge8h": 0.18,
+     "horas_mediana": 0.0
+    },
+    "2026-12-12": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-13": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-14": {
+     "p_estable_ge8h": 0.18,
+     "horas_mediana": 0.0
+    },
+    "2026-12-15": {
+     "p_estable_ge8h": 0.04,
+     "horas_mediana": 0.0
+    },
+    "2026-12-16": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    }
+   },
+   "precip_10d_mm_p10_p50_p90": {
+    "ecmwf_ens": [
+     5.6,
+     12.0,
+     23.3
+    ],
+    "gefs": [
+     4.2,
+     8.8,
+     17.2
+    ],
+    "icon_eu_eps_hasta_5d": [
+     2.6,
+     5.7,
+     8.7
+    ]
+   }
+  },
+  "ordino-arcalis": {
+   "nombre": "Ordino Arcalís",
+   "superficie_modelo_m": 1634.0,
+   "miembros_ecmwf": 51,
+   "cotas": {
+    "1700": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 0.92,
+       "p_ventana_tw-4": 0.02,
+       "p_ventana_tw-2_gradiente_fijo": 0.92,
+       "horas_tw-2_mediana": 15.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 0.04,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 0.1,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.16,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 0.16,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 51
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 0.55,
+       "p_ventana_tw-4": 0.27,
+       "p_ventana_tw-2_gradiente_fijo": 0.59,
+       "horas_tw-2_mediana": 6.0,
+       "miembros": 51
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 0.24,
+       "p_ventana_tw-4": 0.06,
+       "p_ventana_tw-2_gradiente_fijo": 0.25,
+       "horas_tw-2_mediana": 0.0,
+       "miembros": 51
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.55,
+       "p_ventana_tw-4": 0.18,
+       "p_ventana_tw-2_gradiente_fijo": 0.57,
+       "horas_tw-2_mediana": 6.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.55,
+       "p_ventana_tw-4": 0.27,
+       "p_ventana_tw-2_gradiente_fijo": 0.57,
+       "horas_tw-2_mediana": 5.0,
+       "miembros": 49
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.71,
+       "p_ventana_tw-4": 0.27,
+       "p_ventana_tw-2_gradiente_fijo": 0.71,
+       "horas_tw-2_mediana": 7.0,
+       "miembros": 49
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 45.8,
+       "cobertura_perfil": 0.95
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 11.4
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.2,
+        1.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.04,
+       "grados_hora_sobre0_mediana": 25.0
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        1.3,
+        4.8
+       ],
+       "p_nieve_ge5cm": 0.08,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.86,
+       "grados_hora_sobre0_mediana": 26.8
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.6,
+        3.6
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.1,
+       "grados_hora_sobre0_mediana": 18.7
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.8
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.37,
+       "grados_hora_sobre0_mediana": 36.4,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.7,
+        12.7
+       ],
+       "p_nieve_ge5cm": 0.27,
+       "p_nieve_ge15cm": 0.08,
+       "p_lluvia_ge2mm": 0.25,
+       "grados_hora_sobre0_mediana": 25.0
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.7
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.06,
+       "grados_hora_sobre0_mediana": 68.0,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.2
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 84.7,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.2,
+        3.5
+       ],
+       "p_nieve_ge5cm": 0.08,
+       "p_nieve_ge15cm": 0.02,
+       "p_lluvia_ge2mm": 0.06,
+       "grados_hora_sobre0_mediana": 31.8,
+       "cobertura_perfil": 0.99
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      2.5,
+      6.2,
+      20.3
+     ],
+     "p_nieve_10d_ge10cm": 0.35,
+     "p_nieve_10d_ge30cm": 0.06,
+     "cobertura_perfil": 0.99
+    },
+    "2000": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.29,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 0.51,
+       "p_ventana_tw-4": 0.0,
+       "p_ventana_tw-2_gradiente_fijo": 0.8,
+       "horas_tw-2_mediana": 4.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.63,
+       "p_ventana_tw-4": 0.1,
+       "p_ventana_tw-2_gradiente_fijo": 0.76,
+       "horas_tw-2_mediana": 7.0,
+       "miembros": 51
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 0.78,
+       "p_ventana_tw-4": 0.39,
+       "p_ventana_tw-2_gradiente_fijo": 0.9,
+       "horas_tw-2_mediana": 13.0,
+       "miembros": 51
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 0.71,
+       "p_ventana_tw-4": 0.14,
+       "p_ventana_tw-2_gradiente_fijo": 0.69,
+       "horas_tw-2_mediana": 9.0,
+       "miembros": 51
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.65,
+       "p_ventana_tw-4": 0.35,
+       "p_ventana_tw-2_gradiente_fijo": 0.86,
+       "horas_tw-2_mediana": 9.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.55,
+       "p_ventana_tw-4": 0.31,
+       "p_ventana_tw-2_gradiente_fijo": 0.88,
+       "horas_tw-2_mediana": 7.0,
+       "miembros": 49
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.8,
+       "p_ventana_tw-4": 0.45,
+       "p_ventana_tw-2_gradiente_fijo": 0.92,
+       "horas_tw-2_mediana": 12.0,
+       "miembros": 49
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 32.3,
+       "cobertura_perfil": 0.95
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 4.1
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.6,
+        1.6
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 15.1
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        4.9,
+        10.9,
+        17.2
+       ],
+       "p_nieve_ge5cm": 0.88,
+       "p_nieve_ge15cm": 0.22,
+       "p_lluvia_ge2mm": 0.04,
+       "grados_hora_sobre0_mediana": 2.7
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.2,
+        1.6,
+        5.0
+       ],
+       "p_nieve_ge5cm": 0.12,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.06,
+       "grados_hora_sobre0_mediana": 6.2
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.2,
+        6.1
+       ],
+       "p_nieve_ge5cm": 0.16,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 15.2,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        2.7,
+        18.2
+       ],
+       "p_nieve_ge5cm": 0.39,
+       "p_nieve_ge15cm": 0.18,
+       "p_lluvia_ge2mm": 0.04,
+       "grados_hora_sobre0_mediana": 11.2
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        2.9
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.04,
+       "grados_hora_sobre0_mediana": 57.3,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.2
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 77.5,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.7,
+        6.0
+       ],
+       "p_nieve_ge5cm": 0.14,
+       "p_nieve_ge15cm": 0.02,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 14.5,
+       "cobertura_perfil": 0.99
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      12.0,
+      21.3,
+      43.8
+     ],
+     "p_nieve_10d_ge10cm": 0.98,
+     "p_nieve_10d_ge30cm": 0.33,
+     "cobertura_perfil": 0.99
+    },
+    "2300": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.96,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.22,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 9.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.59,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 0.96,
+       "p_ventana_tw-4": 0.65,
+       "p_ventana_tw-2_gradiente_fijo": 0.96,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.71,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.9,
+       "p_ventana_tw-4": 0.43,
+       "p_ventana_tw-2_gradiente_fijo": 0.94,
+       "horas_tw-2_mediana": 15.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.63,
+       "p_ventana_tw-4": 0.33,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 11.0,
+       "miembros": 49
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.92,
+       "p_ventana_tw-4": 0.71,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 15.0,
+       "miembros": 49
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 19.8,
+       "cobertura_perfil": 0.95
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.6,
+        2.1
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 7.3
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        9.7,
+        15.7,
+        23.0
+       ],
+       "p_nieve_ge5cm": 0.98,
+       "p_nieve_ge15cm": 0.55,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.2,
+        2.2,
+        8.3
+       ],
+       "p_nieve_ge5cm": 0.2,
+       "p_nieve_ge15cm": 0.02,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.3,
+        8.4
+       ],
+       "p_nieve_ge5cm": 0.16,
+       "p_nieve_ge15cm": 0.04,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 1.9,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        4.2,
+        21.2
+       ],
+       "p_nieve_ge5cm": 0.43,
+       "p_nieve_ge15cm": 0.22,
+       "p_lluvia_ge2mm": 0.04,
+       "grados_hora_sobre0_mediana": 0.3
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        4.0
+       ],
+       "p_nieve_ge5cm": 0.08,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.04,
+       "grados_hora_sobre0_mediana": 48.9,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.5
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 69.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.8,
+        7.3
+       ],
+       "p_nieve_ge5cm": 0.14,
+       "p_nieve_ge15cm": 0.02,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 8.3,
+       "cobertura_perfil": 0.99
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      17.9,
+      33.2,
+      54.6
+     ],
+     "p_nieve_10d_ge10cm": 1.0,
+     "p_nieve_10d_ge30cm": 0.53,
+     "cobertura_perfil": 0.99
+    },
+    "2600": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.59,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.94,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.88,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.9,
+       "p_ventana_tw-4": 0.71,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.73,
+       "p_ventana_tw-4": 0.35,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 15.0,
+       "miembros": 49
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.82,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 49
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 8.3,
+       "cobertura_perfil": 0.95
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.8,
+        2.3
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 1.4
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        11.6,
+        19.9,
+        29.5
+       ],
+       "p_nieve_ge5cm": 1.0,
+       "p_nieve_ge15cm": 0.71,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.2,
+        2.5,
+        9.4
+       ],
+       "p_nieve_ge5cm": 0.22,
+       "p_nieve_ge15cm": 0.04,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.4,
+        9.1
+       ],
+       "p_nieve_ge5cm": 0.2,
+       "p_nieve_ge15cm": 0.04,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        4.9,
+        22.6
+       ],
+       "p_nieve_ge5cm": 0.47,
+       "p_nieve_ge15cm": 0.25,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        4.1
+       ],
+       "p_nieve_ge5cm": 0.08,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.04,
+       "grados_hora_sobre0_mediana": 46.1,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.5
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 58.7,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.8,
+        8.4
+       ],
+       "p_nieve_ge5cm": 0.16,
+       "p_nieve_ge15cm": 0.02,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 3.1,
+       "cobertura_perfil": 0.99
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      22.8,
+      39.0,
+      67.0
+     ],
+     "p_nieve_10d_ge10cm": 1.0,
+     "p_nieve_10d_ge30cm": 0.65,
+     "cobertura_perfil": 0.99
+    }
+   },
+   "viento": {
+    "2026-12-08": {
+     "viento700_max_kmh_p50_p90": [
+      44.7,
+      47.5
+     ],
+     "p_viento700_ge60kmh": 0.0,
+     "direccion700_media": 18,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      19.8,
+      23.4
+     ]
+    },
+    "2026-12-09": {
+     "viento700_max_kmh_p50_p90": [
+      63.3,
+      69.4
+     ],
+     "p_viento700_ge60kmh": 0.76,
+     "direccion700_media": 1,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      25.6,
+      31.7
+     ]
+    },
+    "2026-12-10": {
+     "viento700_max_kmh_p50_p90": [
+      69.6,
+      83.3
+     ],
+     "p_viento700_ge60kmh": 0.78,
+     "direccion700_media": 341,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      34.6,
+      50.0
+     ]
+    },
+    "2026-12-11": {
+     "viento700_max_kmh_p50_p90": [
+      80.8,
+      88.9
+     ],
+     "p_viento700_ge60kmh": 0.98,
+     "direccion700_media": 332,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      56.2,
+      63.4
+     ]
+    },
+    "2026-12-12": {
+     "viento700_max_kmh_p50_p90": [
+      63.8,
+      75.8
+     ],
+     "p_viento700_ge60kmh": 0.65,
+     "direccion700_media": 345,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      46.8,
+      67.7
+     ]
+    },
+    "2026-12-13": {
+     "viento700_max_kmh_p50_p90": [
+      50.5,
+      77.8
+     ],
+     "p_viento700_ge60kmh": 0.29,
+     "direccion700_media": 321,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      38.9,
+      57.2
+     ]
+    },
+    "2026-12-14": {
+     "viento700_max_kmh_p50_p90": [
+      79.2,
+      98.5
+     ],
+     "p_viento700_ge60kmh": 0.78,
+     "direccion700_media": 332,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      46.1,
+      73.1
+     ]
+    },
+    "2026-12-15": {
+     "viento700_max_kmh_p50_p90": [
+      56.2,
+      81.3
+     ],
+     "p_viento700_ge60kmh": 0.43,
+     "direccion700_media": 351,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      28.4,
+      55.8
+     ]
+    },
+    "2026-12-16": {
+     "viento700_max_kmh_p50_p90": [
+      36.1,
+      59.7
+     ],
+     "p_viento700_ge60kmh": 0.08,
+     "direccion700_media": 293,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      20.2,
+      33.8
+     ]
+    },
+    "2026-12-17": {
+     "viento700_max_kmh_p50_p90": [
+      43.0,
+      72.2
+     ],
+     "p_viento700_ge60kmh": 0.31,
+     "direccion700_media": 293,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      26.6,
+      51.8
+     ]
+    }
+   },
+   "estabilidad_noche": {
+    "2026-12-08": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-09": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-10": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-11": {
+     "p_estable_ge8h": 0.1,
+     "horas_mediana": 0.0
+    },
+    "2026-12-12": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-13": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-14": {
+     "p_estable_ge8h": 0.24,
+     "horas_mediana": 0.0
+    },
+    "2026-12-15": {
+     "p_estable_ge8h": 0.06,
+     "horas_mediana": 0.0
+    },
+    "2026-12-16": {
+     "p_estable_ge8h": 0.04,
+     "horas_mediana": 0.0
+    }
+   },
+   "precip_10d_mm_p10_p50_p90": {
+    "ecmwf_ens": [
+     20.9,
+     38.3,
+     66.8
+    ],
+    "gefs": [
+     6.2,
+     13.4,
+     24.6
+    ],
+    "icon_eu_eps_hasta_5d": [
+     6.3,
+     11.9,
+     19.7
+    ]
+   }
+  },
+  "pal-arinsal": {
+   "nombre": "Pal Arinsal",
+   "superficie_modelo_m": 1948.0,
+   "miembros_ecmwf": 51,
+   "cotas": {
+    "1700": {
+     "ventanas_noche": {
+      "2026-12-08": "UNKNOWN",
+      "2026-12-09": "UNKNOWN",
+      "2026-12-10": "UNKNOWN",
+      "2026-12-11": "UNKNOWN",
+      "2026-12-12": "UNKNOWN",
+      "2026-12-13": "UNKNOWN",
+      "2026-12-14": "UNKNOWN",
+      "2026-12-15": "UNKNOWN",
+      "2026-12-16": "UNKNOWN"
+     },
+     "diario": {
+      "2026-12-08": "UNKNOWN",
+      "2026-12-09": "UNKNOWN",
+      "2026-12-10": "UNKNOWN",
+      "2026-12-11": "UNKNOWN",
+      "2026-12-12": "UNKNOWN",
+      "2026-12-13": "UNKNOWN",
+      "2026-12-14": "UNKNOWN",
+      "2026-12-15": "UNKNOWN",
+      "2026-12-16": "UNKNOWN",
+      "2026-12-17": "UNKNOWN"
+     },
+     "nieve_10d_cm_p10_p50_p90": "UNKNOWN",
+     "p_nieve_10d_ge10cm": "UNKNOWN",
+     "p_nieve_10d_ge30cm": "UNKNOWN"
+    },
+    "2000": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.24,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 15.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 0.75,
+       "p_ventana_tw-4": 0.02,
+       "p_ventana_tw-2_gradiente_fijo": 0.78,
+       "horas_tw-2_mediana": 5.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.69,
+       "p_ventana_tw-4": 0.12,
+       "p_ventana_tw-2_gradiente_fijo": 0.69,
+       "horas_tw-2_mediana": 6.0,
+       "miembros": 51
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 0.86,
+       "p_ventana_tw-4": 0.46,
+       "p_ventana_tw-2_gradiente_fijo": 0.9,
+       "horas_tw-2_mediana": 13.0,
+       "miembros": 50
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 0.76,
+       "p_ventana_tw-4": 0.24,
+       "p_ventana_tw-2_gradiente_fijo": 0.74,
+       "horas_tw-2_mediana": 8.5,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.82,
+       "p_ventana_tw-4": 0.41,
+       "p_ventana_tw-2_gradiente_fijo": 0.82,
+       "horas_tw-2_mediana": 13.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.69,
+       "p_ventana_tw-4": 0.38,
+       "p_ventana_tw-2_gradiente_fijo": 0.71,
+       "horas_tw-2_mediana": 11.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.78,
+       "p_ventana_tw-4": 0.48,
+       "p_ventana_tw-2_gradiente_fijo": 0.8,
+       "horas_tw-2_mediana": 13.0,
+       "miembros": 50
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 33.6,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 18.4
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.1,
+        0.6
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 31.8
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        0.4,
+        1.6,
+        3.5
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.18,
+       "grados_hora_sobre0_mediana": 19.6
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.1,
+        0.8
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.04,
+       "grados_hora_sobre0_mediana": 16.2,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.8
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 29.8,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.4,
+        6.3
+       ],
+       "p_nieve_ge5cm": 0.14,
+       "p_nieve_ge15cm": 0.04,
+       "p_lluvia_ge2mm": 0.04,
+       "grados_hora_sobre0_mediana": 19.3,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.3
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 57.9,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 77.6,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        2.1
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 24.8
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      1.4,
+      4.3,
+      11.8
+     ],
+     "p_nieve_10d_ge10cm": 0.16,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    },
+    "2300": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.63,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.25,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 8.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.51,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.7,
+       "p_ventana_tw-2_gradiente_fijo": 0.96,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.7,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.88,
+       "p_ventana_tw-4": 0.47,
+       "p_ventana_tw-2_gradiente_fijo": 0.94,
+       "horas_tw-2_mediana": 15.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.69,
+       "p_ventana_tw-4": 0.33,
+       "p_ventana_tw-2_gradiente_fijo": 0.88,
+       "horas_tw-2_mediana": 14.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.92,
+       "p_ventana_tw-4": 0.68,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 22.9,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 8.7
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.1,
+        0.7
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 22.7
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        1.4,
+        3.2,
+        6.2
+       ],
+       "p_nieve_ge5cm": 0.18,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.4
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.2,
+        1.0
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 5.1,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.6
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 12.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.8,
+        6.3
+       ],
+       "p_nieve_ge5cm": 0.16,
+       "p_nieve_ge15cm": 0.04,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 8.9,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.3
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 52.5,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 70.8,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        2.7
+       ],
+       "p_nieve_ge5cm": 0.06,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 11.7
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      3.4,
+      6.6,
+      15.2
+     ],
+     "p_nieve_10d_ge10cm": 0.29,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    },
+    "2600": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.71,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.88,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.9,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.94,
+       "p_ventana_tw-4": 0.59,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.73,
+       "p_ventana_tw-4": 0.35,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 15.5,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.82,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 12.1,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 1.2
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.1,
+        0.8
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 13.3
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        1.9,
+        4.3,
+        8.7
+       ],
+       "p_nieve_ge5cm": 0.33,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.2,
+        1.1
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.1,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.9
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.3,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.9,
+        7.6
+       ],
+       "p_nieve_ge5cm": 0.18,
+       "p_nieve_ge15cm": 0.06,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 0.5,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.3
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 47.0,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 60.3,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        2.9
+       ],
+       "p_nieve_ge5cm": 0.06,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 2.5
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      4.2,
+      9.0,
+      18.8
+     ],
+     "p_nieve_10d_ge10cm": 0.41,
+     "p_nieve_10d_ge30cm": 0.02,
+     "cobertura_perfil": 0.99
+    }
+   },
+   "viento": {
+    "2026-12-08": {
+     "viento700_max_kmh_p50_p90": [
+      42.5,
+      45.3
+     ],
+     "p_viento700_ge60kmh": 0.0,
+     "direccion700_media": 22,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      50.8,
+      53.6
+     ]
+    },
+    "2026-12-09": {
+     "viento700_max_kmh_p50_p90": [
+      66.9,
+      73.1
+     ],
+     "p_viento700_ge60kmh": 0.84,
+     "direccion700_media": 5,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      61.6,
+      70.6
+     ]
+    },
+    "2026-12-10": {
+     "viento700_max_kmh_p50_p90": [
+      68.4,
+      85.9
+     ],
+     "p_viento700_ge60kmh": 0.8,
+     "direccion700_media": 347,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      61.6,
+      68.8
+     ]
+    },
+    "2026-12-11": {
+     "viento700_max_kmh_p50_p90": [
+      89.5,
+      100.2
+     ],
+     "p_viento700_ge60kmh": 1.0,
+     "direccion700_media": 344,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      77.4,
+      89.3
+     ]
+    },
+    "2026-12-12": {
+     "viento700_max_kmh_p50_p90": [
+      67.8,
+      86.2
+     ],
+     "p_viento700_ge60kmh": 0.75,
+     "direccion700_media": 352,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      77.8,
+      105.1
+     ]
+    },
+    "2026-12-13": {
+     "viento700_max_kmh_p50_p90": [
+      47.6,
+      81.9
+     ],
+     "p_viento700_ge60kmh": 0.27,
+     "direccion700_media": 327,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      60.1,
+      90.4
+     ]
+    },
+    "2026-12-14": {
+     "viento700_max_kmh_p50_p90": [
+      83.6,
+      110.2
+     ],
+     "p_viento700_ge60kmh": 0.76,
+     "direccion700_media": 339,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      66.2,
+      99.7
+     ]
+    },
+    "2026-12-15": {
+     "viento700_max_kmh_p50_p90": [
+      52.8,
+      94.1
+     ],
+     "p_viento700_ge60kmh": 0.43,
+     "direccion700_media": 354,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      56.9,
+      93.2
+     ]
+    },
+    "2026-12-16": {
+     "viento700_max_kmh_p50_p90": [
+      35.6,
+      63.9
+     ],
+     "p_viento700_ge60kmh": 0.16,
+     "direccion700_media": 297,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      31.0,
+      58.3
+     ]
+    },
+    "2026-12-17": {
+     "viento700_max_kmh_p50_p90": [
+      44.9,
+      74.7
+     ],
+     "p_viento700_ge60kmh": 0.33,
+     "direccion700_media": 297,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      34.6,
+      60.5
+     ]
+    }
+   },
+   "estabilidad_noche": {
+    "2026-12-08": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-09": {
+     "p_estable_ge8h": 0.04,
+     "horas_mediana": 0.0
+    },
+    "2026-12-10": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-11": {
+     "p_estable_ge8h": 0.18,
+     "horas_mediana": 0.0
+    },
+    "2026-12-12": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-13": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-14": {
+     "p_estable_ge8h": 0.2,
+     "horas_mediana": 0.0
+    },
+    "2026-12-15": {
+     "p_estable_ge8h": 0.1,
+     "horas_mediana": 0.0
+    },
+    "2026-12-16": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    }
+   },
+   "precip_10d_mm_p10_p50_p90": {
+    "ecmwf_ens": [
+     4.1,
+     8.9,
+     17.4
+    ],
+    "gefs": [
+     3.2,
+     7.3,
+     17.2
+    ],
+    "icon_eu_eps_hasta_5d": [
+     0.6,
+     2.1,
+     4.0
+    ]
+   }
+  },
+  "font-romeu": {
+   "nombre": "Font-Romeu",
+   "superficie_modelo_m": 1827.0,
+   "miembros_ecmwf": 51,
+   "cotas": {
+    "1700": {
+     "ventanas_noche": {
+      "2026-12-08": "UNKNOWN",
+      "2026-12-09": "UNKNOWN",
+      "2026-12-10": "UNKNOWN",
+      "2026-12-11": "UNKNOWN",
+      "2026-12-12": "UNKNOWN",
+      "2026-12-13": "UNKNOWN",
+      "2026-12-14": "UNKNOWN",
+      "2026-12-15": "UNKNOWN",
+      "2026-12-16": "UNKNOWN"
+     },
+     "diario": {
+      "2026-12-08": "UNKNOWN",
+      "2026-12-09": "UNKNOWN",
+      "2026-12-10": "UNKNOWN",
+      "2026-12-11": "UNKNOWN",
+      "2026-12-12": "UNKNOWN",
+      "2026-12-13": "UNKNOWN",
+      "2026-12-14": "UNKNOWN",
+      "2026-12-15": "UNKNOWN",
+      "2026-12-16": "UNKNOWN",
+      "2026-12-17": "UNKNOWN"
+     },
+     "nieve_10d_cm_p10_p50_p90": "UNKNOWN",
+     "p_nieve_10d_ge10cm": "UNKNOWN",
+     "p_nieve_10d_ge30cm": "UNKNOWN"
+    },
+    "2000": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.33,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 0.94,
+       "p_ventana_tw-4": 0.04,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 6.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.72,
+       "p_ventana_tw-4": 0.18,
+       "p_ventana_tw-2_gradiente_fijo": 0.76,
+       "horas_tw-2_mediana": 8.5,
+       "miembros": 50
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 0.96,
+       "p_ventana_tw-4": 0.73,
+       "p_ventana_tw-2_gradiente_fijo": 0.96,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 0.8,
+       "p_ventana_tw-4": 0.42,
+       "p_ventana_tw-2_gradiente_fijo": 0.84,
+       "horas_tw-2_mediana": 10.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.88,
+       "p_ventana_tw-4": 0.43,
+       "p_ventana_tw-2_gradiente_fijo": 0.9,
+       "horas_tw-2_mediana": 14.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.71,
+       "p_ventana_tw-4": 0.38,
+       "p_ventana_tw-2_gradiente_fijo": 0.79,
+       "horas_tw-2_mediana": 14.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.86,
+       "p_ventana_tw-4": 0.55,
+       "p_ventana_tw-2_gradiente_fijo": 0.88,
+       "horas_tw-2_mediana": 14.0,
+       "miembros": 51
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 37.3,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 23.4
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.1,
+        0.6
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 28.6
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        0.8,
+        2.4,
+        5.1
+       ],
+       "p_nieve_ge5cm": 0.12,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.12,
+       "grados_hora_sobre0_mediana": 11.2,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.2,
+        1.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 12.1
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.1
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 23.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.8,
+        6.8
+       ],
+       "p_nieve_ge5cm": 0.2,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.04,
+       "grados_hora_sobre0_mediana": 12.6,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.4
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 46.0,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 65.5,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.9
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 21.2
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      3.0,
+      5.7,
+      13.3
+     ],
+     "p_nieve_10d_ge10cm": 0.18,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    },
+    "2300": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.96,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.41,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 9.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.6,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.8,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.86,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.96,
+       "p_ventana_tw-4": 0.53,
+       "p_ventana_tw-2_gradiente_fijo": 0.94,
+       "horas_tw-2_mediana": 15.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.69,
+       "p_ventana_tw-4": 0.35,
+       "p_ventana_tw-2_gradiente_fijo": 0.94,
+       "horas_tw-2_mediana": 15.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.96,
+       "p_ventana_tw-4": 0.73,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 24.4,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 10.7
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.1,
+        0.7
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 19.7
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        2.0,
+        4.2,
+        7.3
+       ],
+       "p_nieve_ge5cm": 0.29,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.2,
+        1.2
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 4.8
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.8
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 8.6,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        1.1,
+        7.4
+       ],
+       "p_nieve_ge5cm": 0.25,
+       "p_nieve_ge15cm": 0.02,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 5.1,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.4
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 41.3,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 63.1,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        2.1
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 11.6
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      4.2,
+      8.6,
+      17.0
+     ],
+     "p_nieve_10d_ge10cm": 0.39,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    },
+    "2600": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.75,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.9,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.98,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.94,
+       "p_ventana_tw-4": 0.67,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.71,
+       "p_ventana_tw-4": 0.4,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.82,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 12.1,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 1.1
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.1,
+        0.8
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 10.5
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        2.4,
+        5.3,
+        9.9
+       ],
+       "p_nieve_ge5cm": 0.53,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.3,
+        1.3
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.9
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        1.1,
+        8.6
+       ],
+       "p_nieve_ge5cm": 0.25,
+       "p_nieve_ge15cm": 0.02,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 0.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.4
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 38.4,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 50.1,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        2.2
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 4.1
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      4.8,
+      11.0,
+      21.0
+     ],
+     "p_nieve_10d_ge10cm": 0.53,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    }
+   },
+   "viento": {
+    "2026-12-08": {
+     "viento700_max_kmh_p50_p90": [
+      46.9,
+      49.1
+     ],
+     "p_viento700_ge60kmh": 0.0,
+     "direccion700_media": 18,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      25.2,
+      28.8
+     ]
+    },
+    "2026-12-09": {
+     "viento700_max_kmh_p50_p90": [
+      67.8,
+      71.9
+     ],
+     "p_viento700_ge60kmh": 0.96,
+     "direccion700_media": 1,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      31.7,
+      42.1
+     ]
+    },
+    "2026-12-10": {
+     "viento700_max_kmh_p50_p90": [
+      69.0,
+      90.3
+     ],
+     "p_viento700_ge60kmh": 0.86,
+     "direccion700_media": 342,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      29.9,
+      36.0
+     ]
+    },
+    "2026-12-11": {
+     "viento700_max_kmh_p50_p90": [
+      93.5,
+      102.3
+     ],
+     "p_viento700_ge60kmh": 1.0,
+     "direccion700_media": 334,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      43.6,
+      62.3
+     ]
+    },
+    "2026-12-12": {
+     "viento700_max_kmh_p50_p90": [
+      69.6,
+      86.5
+     ],
+     "p_viento700_ge60kmh": 0.75,
+     "direccion700_media": 346,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      45.7,
+      74.5
+     ]
+    },
+    "2026-12-13": {
+     "viento700_max_kmh_p50_p90": [
+      49.3,
+      80.3
+     ],
+     "p_viento700_ge60kmh": 0.29,
+     "direccion700_media": 321,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      31.0,
+      50.8
+     ]
+    },
+    "2026-12-14": {
+     "viento700_max_kmh_p50_p90": [
+      84.2,
+      110.6
+     ],
+     "p_viento700_ge60kmh": 0.76,
+     "direccion700_media": 333,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      33.1,
+      70.9
+     ]
+    },
+    "2026-12-15": {
+     "viento700_max_kmh_p50_p90": [
+      57.5,
+      93.2
+     ],
+     "p_viento700_ge60kmh": 0.47,
+     "direccion700_media": 351,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      29.2,
+      56.9
+     ]
+    },
+    "2026-12-16": {
+     "viento700_max_kmh_p50_p90": [
+      39.2,
+      68.0
+     ],
+     "p_viento700_ge60kmh": 0.22,
+     "direccion700_media": 297,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      23.0,
+      36.0
+     ]
+    },
+    "2026-12-17": {
+     "viento700_max_kmh_p50_p90": [
+      48.8,
+      80.8
+     ],
+     "p_viento700_ge60kmh": 0.33,
+     "direccion700_media": 293,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      29.5,
+      47.2
+     ]
+    }
+   },
+   "estabilidad_noche": {
+    "2026-12-08": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-09": {
+     "p_estable_ge8h": 0.08,
+     "horas_mediana": 0.0
+    },
+    "2026-12-10": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-11": {
+     "p_estable_ge8h": 0.24,
+     "horas_mediana": 0.0
+    },
+    "2026-12-12": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-13": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-14": {
+     "p_estable_ge8h": 0.2,
+     "horas_mediana": 0.0
+    },
+    "2026-12-15": {
+     "p_estable_ge8h": 0.06,
+     "horas_mediana": 0.0
+    },
+    "2026-12-16": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    }
+   },
+   "precip_10d_mm_p10_p50_p90": {
+    "ecmwf_ens": [
+     4.6,
+     11.0,
+     19.7
+    ],
+    "gefs": [
+     3.5,
+     7.4,
+     13.0
+    ],
+    "icon_eu_eps_hasta_5d": [
+     0.9,
+     3.1,
+     5.5
+    ]
+   }
+  },
+  "les-angles": {
+   "nombre": "Les Angles",
+   "superficie_modelo_m": 1827.0,
+   "miembros_ecmwf": 51,
+   "cotas": {
+    "1700": {
+     "ventanas_noche": {
+      "2026-12-08": "UNKNOWN",
+      "2026-12-09": "UNKNOWN",
+      "2026-12-10": "UNKNOWN",
+      "2026-12-11": "UNKNOWN",
+      "2026-12-12": "UNKNOWN",
+      "2026-12-13": "UNKNOWN",
+      "2026-12-14": "UNKNOWN",
+      "2026-12-15": "UNKNOWN",
+      "2026-12-16": "UNKNOWN"
+     },
+     "diario": {
+      "2026-12-08": "UNKNOWN",
+      "2026-12-09": "UNKNOWN",
+      "2026-12-10": "UNKNOWN",
+      "2026-12-11": "UNKNOWN",
+      "2026-12-12": "UNKNOWN",
+      "2026-12-13": "UNKNOWN",
+      "2026-12-14": "UNKNOWN",
+      "2026-12-15": "UNKNOWN",
+      "2026-12-16": "UNKNOWN",
+      "2026-12-17": "UNKNOWN"
+     },
+     "nieve_10d_cm_p10_p50_p90": "UNKNOWN",
+     "p_nieve_10d_ge10cm": "UNKNOWN",
+     "p_nieve_10d_ge30cm": "UNKNOWN"
+    },
+    "2000": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.33,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 0.94,
+       "p_ventana_tw-4": 0.04,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 6.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.72,
+       "p_ventana_tw-4": 0.18,
+       "p_ventana_tw-2_gradiente_fijo": 0.76,
+       "horas_tw-2_mediana": 8.5,
+       "miembros": 50
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 0.96,
+       "p_ventana_tw-4": 0.73,
+       "p_ventana_tw-2_gradiente_fijo": 0.96,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 0.8,
+       "p_ventana_tw-4": 0.42,
+       "p_ventana_tw-2_gradiente_fijo": 0.84,
+       "horas_tw-2_mediana": 10.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.88,
+       "p_ventana_tw-4": 0.43,
+       "p_ventana_tw-2_gradiente_fijo": 0.9,
+       "horas_tw-2_mediana": 14.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.71,
+       "p_ventana_tw-4": 0.38,
+       "p_ventana_tw-2_gradiente_fijo": 0.79,
+       "horas_tw-2_mediana": 14.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.86,
+       "p_ventana_tw-4": 0.55,
+       "p_ventana_tw-2_gradiente_fijo": 0.88,
+       "horas_tw-2_mediana": 14.0,
+       "miembros": 51
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 37.3,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 23.4
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.1,
+        0.6
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 28.6
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        0.8,
+        2.4,
+        5.1
+       ],
+       "p_nieve_ge5cm": 0.12,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.12,
+       "grados_hora_sobre0_mediana": 11.2,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.2,
+        1.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 12.1
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.1
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 23.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.8,
+        6.8
+       ],
+       "p_nieve_ge5cm": 0.2,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.04,
+       "grados_hora_sobre0_mediana": 12.6,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.4
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 46.0,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 65.5,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.9
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 21.2
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      3.0,
+      5.7,
+      13.3
+     ],
+     "p_nieve_10d_ge10cm": 0.18,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    },
+    "2300": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.96,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.41,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 9.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.6,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.8,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.86,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.96,
+       "p_ventana_tw-4": 0.53,
+       "p_ventana_tw-2_gradiente_fijo": 0.94,
+       "horas_tw-2_mediana": 15.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.69,
+       "p_ventana_tw-4": 0.35,
+       "p_ventana_tw-2_gradiente_fijo": 0.94,
+       "horas_tw-2_mediana": 15.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.96,
+       "p_ventana_tw-4": 0.73,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 24.4,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 10.7
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.1,
+        0.7
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 19.7
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        2.0,
+        4.2,
+        7.3
+       ],
+       "p_nieve_ge5cm": 0.29,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.2,
+        1.2
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 4.8
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.8
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 8.6,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        1.1,
+        7.4
+       ],
+       "p_nieve_ge5cm": 0.25,
+       "p_nieve_ge15cm": 0.02,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 5.1,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.4
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 41.3,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 63.1,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        2.1
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 11.6
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      4.2,
+      8.6,
+      17.0
+     ],
+     "p_nieve_10d_ge10cm": 0.39,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    },
+    "2600": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.75,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.9,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.98,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.94,
+       "p_ventana_tw-4": 0.67,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.71,
+       "p_ventana_tw-4": 0.4,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.82,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 12.1,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 1.1
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.1,
+        0.8
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 10.5
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        2.4,
+        5.3,
+        9.9
+       ],
+       "p_nieve_ge5cm": 0.53,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.3,
+        1.3
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.9
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        1.1,
+        8.6
+       ],
+       "p_nieve_ge5cm": 0.25,
+       "p_nieve_ge15cm": 0.02,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 0.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.4
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 38.4,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 50.1,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        2.2
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 4.1
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      4.8,
+      11.0,
+      21.0
+     ],
+     "p_nieve_10d_ge10cm": 0.53,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    }
+   },
+   "viento": {
+    "2026-12-08": {
+     "viento700_max_kmh_p50_p90": [
+      46.9,
+      49.1
+     ],
+     "p_viento700_ge60kmh": 0.0,
+     "direccion700_media": 18,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      25.2,
+      28.8
+     ]
+    },
+    "2026-12-09": {
+     "viento700_max_kmh_p50_p90": [
+      67.8,
+      71.9
+     ],
+     "p_viento700_ge60kmh": 0.96,
+     "direccion700_media": 1,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      31.7,
+      42.1
+     ]
+    },
+    "2026-12-10": {
+     "viento700_max_kmh_p50_p90": [
+      69.0,
+      90.3
+     ],
+     "p_viento700_ge60kmh": 0.86,
+     "direccion700_media": 342,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      29.9,
+      36.0
+     ]
+    },
+    "2026-12-11": {
+     "viento700_max_kmh_p50_p90": [
+      93.5,
+      102.3
+     ],
+     "p_viento700_ge60kmh": 1.0,
+     "direccion700_media": 334,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      43.6,
+      62.3
+     ]
+    },
+    "2026-12-12": {
+     "viento700_max_kmh_p50_p90": [
+      69.6,
+      86.5
+     ],
+     "p_viento700_ge60kmh": 0.75,
+     "direccion700_media": 346,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      45.7,
+      74.5
+     ]
+    },
+    "2026-12-13": {
+     "viento700_max_kmh_p50_p90": [
+      49.3,
+      80.3
+     ],
+     "p_viento700_ge60kmh": 0.29,
+     "direccion700_media": 321,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      31.0,
+      50.8
+     ]
+    },
+    "2026-12-14": {
+     "viento700_max_kmh_p50_p90": [
+      84.2,
+      110.6
+     ],
+     "p_viento700_ge60kmh": 0.76,
+     "direccion700_media": 333,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      33.1,
+      70.9
+     ]
+    },
+    "2026-12-15": {
+     "viento700_max_kmh_p50_p90": [
+      57.5,
+      93.2
+     ],
+     "p_viento700_ge60kmh": 0.47,
+     "direccion700_media": 351,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      29.2,
+      56.9
+     ]
+    },
+    "2026-12-16": {
+     "viento700_max_kmh_p50_p90": [
+      39.2,
+      68.0
+     ],
+     "p_viento700_ge60kmh": 0.22,
+     "direccion700_media": 297,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      23.0,
+      36.0
+     ]
+    },
+    "2026-12-17": {
+     "viento700_max_kmh_p50_p90": [
+      48.8,
+      80.8
+     ],
+     "p_viento700_ge60kmh": 0.33,
+     "direccion700_media": 293,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      29.5,
+      47.2
+     ]
+    }
+   },
+   "estabilidad_noche": {
+    "2026-12-08": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-09": {
+     "p_estable_ge8h": 0.08,
+     "horas_mediana": 0.0
+    },
+    "2026-12-10": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-11": {
+     "p_estable_ge8h": 0.24,
+     "horas_mediana": 0.0
+    },
+    "2026-12-12": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-13": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-14": {
+     "p_estable_ge8h": 0.2,
+     "horas_mediana": 0.0
+    },
+    "2026-12-15": {
+     "p_estable_ge8h": 0.06,
+     "horas_mediana": 0.0
+    },
+    "2026-12-16": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    }
+   },
+   "precip_10d_mm_p10_p50_p90": {
+    "ecmwf_ens": [
+     4.6,
+     11.0,
+     19.7
+    ],
+    "gefs": [
+     3.5,
+     7.4,
+     13.0
+    ],
+    "icon_eu_eps_hasta_5d": [
+     0.9,
+     2.4,
+     4.8
+    ]
+   }
+  },
+  "formigueres": {
+   "nombre": "Formiguères",
+   "superficie_modelo_m": 1827.0,
+   "miembros_ecmwf": 51,
+   "cotas": {
+    "1700": {
+     "ventanas_noche": {
+      "2026-12-08": "UNKNOWN",
+      "2026-12-09": "UNKNOWN",
+      "2026-12-10": "UNKNOWN",
+      "2026-12-11": "UNKNOWN",
+      "2026-12-12": "UNKNOWN",
+      "2026-12-13": "UNKNOWN",
+      "2026-12-14": "UNKNOWN",
+      "2026-12-15": "UNKNOWN",
+      "2026-12-16": "UNKNOWN"
+     },
+     "diario": {
+      "2026-12-08": "UNKNOWN",
+      "2026-12-09": "UNKNOWN",
+      "2026-12-10": "UNKNOWN",
+      "2026-12-11": "UNKNOWN",
+      "2026-12-12": "UNKNOWN",
+      "2026-12-13": "UNKNOWN",
+      "2026-12-14": "UNKNOWN",
+      "2026-12-15": "UNKNOWN",
+      "2026-12-16": "UNKNOWN",
+      "2026-12-17": "UNKNOWN"
+     },
+     "nieve_10d_cm_p10_p50_p90": "UNKNOWN",
+     "p_nieve_10d_ge10cm": "UNKNOWN",
+     "p_nieve_10d_ge30cm": "UNKNOWN"
+    },
+    "2000": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.33,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 0.94,
+       "p_ventana_tw-4": 0.04,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 6.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.72,
+       "p_ventana_tw-4": 0.18,
+       "p_ventana_tw-2_gradiente_fijo": 0.76,
+       "horas_tw-2_mediana": 8.5,
+       "miembros": 50
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 0.96,
+       "p_ventana_tw-4": 0.73,
+       "p_ventana_tw-2_gradiente_fijo": 0.96,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 0.8,
+       "p_ventana_tw-4": 0.42,
+       "p_ventana_tw-2_gradiente_fijo": 0.84,
+       "horas_tw-2_mediana": 10.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.88,
+       "p_ventana_tw-4": 0.43,
+       "p_ventana_tw-2_gradiente_fijo": 0.9,
+       "horas_tw-2_mediana": 14.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.71,
+       "p_ventana_tw-4": 0.38,
+       "p_ventana_tw-2_gradiente_fijo": 0.79,
+       "horas_tw-2_mediana": 14.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.86,
+       "p_ventana_tw-4": 0.55,
+       "p_ventana_tw-2_gradiente_fijo": 0.88,
+       "horas_tw-2_mediana": 14.0,
+       "miembros": 51
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 37.3,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 23.4
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.1,
+        0.6
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 28.6
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        0.8,
+        2.4,
+        5.1
+       ],
+       "p_nieve_ge5cm": 0.12,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.12,
+       "grados_hora_sobre0_mediana": 11.2,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.2,
+        1.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 12.1
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.1
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 23.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.8,
+        6.8
+       ],
+       "p_nieve_ge5cm": 0.2,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.04,
+       "grados_hora_sobre0_mediana": 12.6,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.4
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 46.0,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 65.5,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.9
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 21.2
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      3.0,
+      5.7,
+      13.3
+     ],
+     "p_nieve_10d_ge10cm": 0.18,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    },
+    "2300": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.96,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.41,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 9.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.6,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.8,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.86,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.96,
+       "p_ventana_tw-4": 0.53,
+       "p_ventana_tw-2_gradiente_fijo": 0.94,
+       "horas_tw-2_mediana": 15.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.69,
+       "p_ventana_tw-4": 0.35,
+       "p_ventana_tw-2_gradiente_fijo": 0.94,
+       "horas_tw-2_mediana": 15.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.96,
+       "p_ventana_tw-4": 0.73,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 24.4,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 10.7
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.1,
+        0.7
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 19.7
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        2.0,
+        4.2,
+        7.3
+       ],
+       "p_nieve_ge5cm": 0.29,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.2,
+        1.2
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 4.8
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.8
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 8.6,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        1.1,
+        7.4
+       ],
+       "p_nieve_ge5cm": 0.25,
+       "p_nieve_ge15cm": 0.02,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 5.1,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.4
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 41.3,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 63.1,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        2.1
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 11.6
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      4.2,
+      8.6,
+      17.0
+     ],
+     "p_nieve_10d_ge10cm": 0.39,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    },
+    "2600": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.75,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.9,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.98,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.94,
+       "p_ventana_tw-4": 0.67,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.71,
+       "p_ventana_tw-4": 0.4,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.82,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 12.1,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 1.1
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.1,
+        0.8
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 10.5
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        2.4,
+        5.3,
+        9.9
+       ],
+       "p_nieve_ge5cm": 0.53,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.3,
+        1.3
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        1.9
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        1.1,
+        8.6
+       ],
+       "p_nieve_ge5cm": 0.25,
+       "p_nieve_ge15cm": 0.02,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 0.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.4
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 38.4,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 50.1,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        2.2
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 4.1
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      4.8,
+      11.0,
+      21.0
+     ],
+     "p_nieve_10d_ge10cm": 0.53,
+     "p_nieve_10d_ge30cm": 0.0,
+     "cobertura_perfil": 0.99
+    }
+   },
+   "viento": {
+    "2026-12-08": {
+     "viento700_max_kmh_p50_p90": [
+      46.9,
+      49.1
+     ],
+     "p_viento700_ge60kmh": 0.0,
+     "direccion700_media": 18,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      25.2,
+      28.8
+     ]
+    },
+    "2026-12-09": {
+     "viento700_max_kmh_p50_p90": [
+      67.8,
+      71.9
+     ],
+     "p_viento700_ge60kmh": 0.96,
+     "direccion700_media": 1,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      31.7,
+      42.1
+     ]
+    },
+    "2026-12-10": {
+     "viento700_max_kmh_p50_p90": [
+      69.0,
+      90.3
+     ],
+     "p_viento700_ge60kmh": 0.86,
+     "direccion700_media": 342,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      29.9,
+      36.0
+     ]
+    },
+    "2026-12-11": {
+     "viento700_max_kmh_p50_p90": [
+      93.5,
+      102.3
+     ],
+     "p_viento700_ge60kmh": 1.0,
+     "direccion700_media": 334,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      43.6,
+      62.3
+     ]
+    },
+    "2026-12-12": {
+     "viento700_max_kmh_p50_p90": [
+      69.6,
+      86.5
+     ],
+     "p_viento700_ge60kmh": 0.75,
+     "direccion700_media": 346,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      45.7,
+      74.5
+     ]
+    },
+    "2026-12-13": {
+     "viento700_max_kmh_p50_p90": [
+      49.3,
+      80.3
+     ],
+     "p_viento700_ge60kmh": 0.29,
+     "direccion700_media": 321,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      31.0,
+      50.8
+     ]
+    },
+    "2026-12-14": {
+     "viento700_max_kmh_p50_p90": [
+      84.2,
+      110.6
+     ],
+     "p_viento700_ge60kmh": 0.76,
+     "direccion700_media": 333,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      33.1,
+      70.9
+     ]
+    },
+    "2026-12-15": {
+     "viento700_max_kmh_p50_p90": [
+      57.5,
+      93.2
+     ],
+     "p_viento700_ge60kmh": 0.47,
+     "direccion700_media": 351,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      29.2,
+      56.9
+     ]
+    },
+    "2026-12-16": {
+     "viento700_max_kmh_p50_p90": [
+      39.2,
+      68.0
+     ],
+     "p_viento700_ge60kmh": 0.22,
+     "direccion700_media": 297,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      23.0,
+      36.0
+     ]
+    },
+    "2026-12-17": {
+     "viento700_max_kmh_p50_p90": [
+      48.8,
+      80.8
+     ],
+     "p_viento700_ge60kmh": 0.33,
+     "direccion700_media": 293,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      29.5,
+      47.2
+     ]
+    }
+   },
+   "estabilidad_noche": {
+    "2026-12-08": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-09": {
+     "p_estable_ge8h": 0.08,
+     "horas_mediana": 0.0
+    },
+    "2026-12-10": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-11": {
+     "p_estable_ge8h": 0.24,
+     "horas_mediana": 0.0
+    },
+    "2026-12-12": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-13": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-14": {
+     "p_estable_ge8h": 0.2,
+     "horas_mediana": 0.0
+    },
+    "2026-12-15": {
+     "p_estable_ge8h": 0.06,
+     "horas_mediana": 0.0
+    },
+    "2026-12-16": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    }
+   },
+   "precip_10d_mm_p10_p50_p90": {
+    "ecmwf_ens": [
+     4.6,
+     11.0,
+     19.7
+    ],
+    "gefs": [
+     3.5,
+     7.4,
+     13.0
+    ],
+    "icon_eu_eps_hasta_5d": [
+     1.8,
+     4.9,
+     8.7
+    ]
+   }
+  },
+  "porte-puymorens": {
+   "nombre": "Porté-Puymorens",
+   "superficie_modelo_m": 2101.0,
+   "miembros_ecmwf": 51,
+   "cotas": {
+    "1700": {
+     "ventanas_noche": {
+      "2026-12-08": "UNKNOWN",
+      "2026-12-09": "UNKNOWN",
+      "2026-12-10": "UNKNOWN",
+      "2026-12-11": "UNKNOWN",
+      "2026-12-12": "UNKNOWN",
+      "2026-12-13": "UNKNOWN",
+      "2026-12-14": "UNKNOWN",
+      "2026-12-15": "UNKNOWN",
+      "2026-12-16": "UNKNOWN"
+     },
+     "diario": {
+      "2026-12-08": "UNKNOWN",
+      "2026-12-09": "UNKNOWN",
+      "2026-12-10": "UNKNOWN",
+      "2026-12-11": "UNKNOWN",
+      "2026-12-12": "UNKNOWN",
+      "2026-12-13": "UNKNOWN",
+      "2026-12-14": "UNKNOWN",
+      "2026-12-15": "UNKNOWN",
+      "2026-12-16": "UNKNOWN",
+      "2026-12-17": "UNKNOWN"
+     },
+     "nieve_10d_cm_p10_p50_p90": "UNKNOWN",
+     "p_nieve_10d_ge10cm": "UNKNOWN",
+     "p_nieve_10d_ge30cm": "UNKNOWN"
+    },
+    "2000": {
+     "ventanas_noche": {
+      "2026-12-08": "UNKNOWN",
+      "2026-12-09": "UNKNOWN",
+      "2026-12-10": "UNKNOWN",
+      "2026-12-11": "UNKNOWN",
+      "2026-12-12": "UNKNOWN",
+      "2026-12-13": "UNKNOWN",
+      "2026-12-14": "UNKNOWN",
+      "2026-12-15": "UNKNOWN",
+      "2026-12-16": "UNKNOWN"
+     },
+     "diario": {
+      "2026-12-08": "UNKNOWN",
+      "2026-12-09": "UNKNOWN",
+      "2026-12-10": "UNKNOWN",
+      "2026-12-11": "UNKNOWN",
+      "2026-12-12": "UNKNOWN",
+      "2026-12-13": "UNKNOWN",
+      "2026-12-14": "UNKNOWN",
+      "2026-12-15": "UNKNOWN",
+      "2026-12-16": "UNKNOWN",
+      "2026-12-17": "UNKNOWN"
+     },
+     "nieve_10d_cm_p10_p50_p90": "UNKNOWN",
+     "p_nieve_10d_ge10cm": "UNKNOWN",
+     "p_nieve_10d_ge30cm": "UNKNOWN"
+    },
+    "2300": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.75,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 9.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.69,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.9,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.86,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.94,
+       "p_ventana_tw-4": 0.78,
+       "p_ventana_tw-2_gradiente_fijo": 0.94,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.79,
+       "p_ventana_tw-4": 0.56,
+       "p_ventana_tw-2_gradiente_fijo": 0.9,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.78,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 10.1,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.6
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.3,
+        0.8
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 8.4
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        2.2,
+        5.0,
+        8.2
+       ],
+       "p_nieve_ge5cm": 0.51,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.3,
+        1.4
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.2
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        2.4
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 4.2,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        1.0,
+        8.8
+       ],
+       "p_nieve_ge5cm": 0.24,
+       "p_nieve_ge15cm": 0.06,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 0.5,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.4
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 30.1,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 41.3,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        2.7
+       ],
+       "p_nieve_ge5cm": 0.06,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 5.4
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      4.9,
+      9.0,
+      20.9
+     ],
+     "p_nieve_10d_ge10cm": 0.47,
+     "p_nieve_10d_ge30cm": 0.02,
+     "cobertura_perfil": 0.99
+    },
+    "2600": {
+     "ventanas_noche": {
+      "2026-12-08": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-09": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-10": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.92,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-11": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.96,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-12": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 0.98,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      },
+      "2026-12-13": {
+       "p_ventana_tw-2": 1.0,
+       "p_ventana_tw-4": 1.0,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 50
+      },
+      "2026-12-14": {
+       "p_ventana_tw-2": 0.96,
+       "p_ventana_tw-4": 0.84,
+       "p_ventana_tw-2_gradiente_fijo": 0.98,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 49
+      },
+      "2026-12-15": {
+       "p_ventana_tw-2": 0.79,
+       "p_ventana_tw-4": 0.48,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 48
+      },
+      "2026-12-16": {
+       "p_ventana_tw-2": 0.98,
+       "p_ventana_tw-4": 0.88,
+       "p_ventana_tw-2_gradiente_fijo": 1.0,
+       "horas_tw-2_mediana": 16.0,
+       "miembros": 51
+      }
+     },
+     "diario": {
+      "2026-12-08": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 4.4,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-09": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-10": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.3,
+        1.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 3.8
+      },
+      "2026-12-11": {
+       "nieve_cm_p10_p50_p90": [
+        2.8,
+        6.2,
+        11.5
+       ],
+       "p_nieve_ge5cm": 0.61,
+       "p_nieve_ge15cm": 0.02,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-12": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.3,
+        1.7
+       ],
+       "p_nieve_ge5cm": 0.04,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0
+      },
+      "2026-12-13": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        3.2
+       ],
+       "p_nieve_ge5cm": 0.02,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 0.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-14": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        1.2,
+        9.8
+       ],
+       "p_nieve_ge5cm": 0.29,
+       "p_nieve_ge15cm": 0.06,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 0.0,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-15": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.6
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.02,
+       "grados_hora_sobre0_mediana": 30.4,
+       "cobertura_perfil": 0.98
+      },
+      "2026-12-16": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "p_nieve_ge5cm": 0.0,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 44.1,
+       "cobertura_perfil": 0.99
+      },
+      "2026-12-17": {
+       "nieve_cm_p10_p50_p90": [
+        0.0,
+        0.0,
+        2.9
+       ],
+       "p_nieve_ge5cm": 0.06,
+       "p_nieve_ge15cm": 0.0,
+       "p_lluvia_ge2mm": 0.0,
+       "grados_hora_sobre0_mediana": 1.5
+      }
+     },
+     "nieve_10d_cm_p10_p50_p90": [
+      5.9,
+      11.9,
+      23.1
+     ],
+     "p_nieve_10d_ge10cm": 0.59,
+     "p_nieve_10d_ge30cm": 0.02,
+     "cobertura_perfil": 0.99
+    }
+   },
+   "viento": {
+    "2026-12-08": {
+     "viento700_max_kmh_p50_p90": [
+      46.2,
+      48.3
+     ],
+     "p_viento700_ge60kmh": 0.0,
+     "direccion700_media": 19,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      36.7,
+      42.5
+     ]
+    },
+    "2026-12-09": {
+     "viento700_max_kmh_p50_p90": [
+      69.4,
+      75.1
+     ],
+     "p_viento700_ge60kmh": 0.94,
+     "direccion700_media": 2,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      49.0,
+      60.8
+     ]
+    },
+    "2026-12-10": {
+     "viento700_max_kmh_p50_p90": [
+      69.1,
+      88.0
+     ],
+     "p_viento700_ge60kmh": 0.8,
+     "direccion700_media": 343,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      46.8,
+      61.6
+     ]
+    },
+    "2026-12-11": {
+     "viento700_max_kmh_p50_p90": [
+      91.1,
+      100.7
+     ],
+     "p_viento700_ge60kmh": 0.96,
+     "direccion700_media": 338,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      65.5,
+      89.3
+     ]
+    },
+    "2026-12-12": {
+     "viento700_max_kmh_p50_p90": [
+      67.8,
+      85.3
+     ],
+     "p_viento700_ge60kmh": 0.65,
+     "direccion700_media": 348,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      67.3,
+      97.2
+     ]
+    },
+    "2026-12-13": {
+     "viento700_max_kmh_p50_p90": [
+      46.3,
+      79.8
+     ],
+     "p_viento700_ge60kmh": 0.27,
+     "direccion700_media": 323,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      49.3,
+      74.2
+     ]
+    },
+    "2026-12-14": {
+     "viento700_max_kmh_p50_p90": [
+      82.4,
+      109.0
+     ],
+     "p_viento700_ge60kmh": 0.76,
+     "direccion700_media": 335,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      54.4,
+      96.5
+     ]
+    },
+    "2026-12-15": {
+     "viento700_max_kmh_p50_p90": [
+      51.8,
+      94.3
+     ],
+     "p_viento700_ge60kmh": 0.45,
+     "direccion700_media": 351,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      43.9,
+      86.0
+     ]
+    },
+    "2026-12-16": {
+     "viento700_max_kmh_p50_p90": [
+      37.6,
+      66.3
+     ],
+     "p_viento700_ge60kmh": 0.2,
+     "direccion700_media": 296,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      29.2,
+      47.2
+     ]
+    },
+    "2026-12-17": {
+     "viento700_max_kmh_p50_p90": [
+      46.3,
+      76.1
+     ],
+     "p_viento700_ge60kmh": 0.33,
+     "direccion700_media": 295,
+     "racha10m_max_kmh_p50_p90_superficie_modelo": [
+      31.7,
+      52.9
+     ]
+    }
+   },
+   "estabilidad_noche": {
+    "2026-12-08": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-09": {
+     "p_estable_ge8h": 0.02,
+     "horas_mediana": 0.0
+    },
+    "2026-12-10": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-11": {
+     "p_estable_ge8h": 0.18,
+     "horas_mediana": 0.0
+    },
+    "2026-12-12": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-13": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    },
+    "2026-12-14": {
+     "p_estable_ge8h": 0.18,
+     "horas_mediana": 0.0
+    },
+    "2026-12-15": {
+     "p_estable_ge8h": 0.04,
+     "horas_mediana": 0.0
+    },
+    "2026-12-16": {
+     "p_estable_ge8h": 0.0,
+     "horas_mediana": 0.0
+    }
+   },
+   "precip_10d_mm_p10_p50_p90": {
+    "ecmwf_ens": [
+     5.6,
+     12.0,
+     23.3
+    ],
+    "gefs": [
+     4.2,
+     8.8,
+     17.2
+    ],
+    "icon_eu_eps_hasta_5d": [
+     1.5,
+     3.3,
+     5.7
+    ]
+   }
+  }
+ },
+ "sha256_respuestas": "89fccccf40465c3a6e0e55679ea2c174b9ac6d439029753acf7c4f3194610ac9"
+}
