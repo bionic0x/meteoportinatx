@@ -28,6 +28,7 @@ from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1] / "src"))
 from weather_core import pressure_hpa_at, wet_bulb_psychro  # noqa: E402
+import pirineo_fase as fase  # noqa: E402  (glaciación de la nube y fase de la precipitación, EXPERIMENTAL)
 
 EST = {"masella": ("Masella", 42.3440, 1.9013), "la-molina": ("La Molina", 42.3269, 1.9420),
        "grandvalira": ("Grandvalira", 42.5454, 1.6766), "ordino-arcalis": ("Ordino Arcalís", 42.6283, 1.4879),
@@ -36,6 +37,14 @@ EST = {"masella": ("Masella", 42.3440, 1.9013), "la-molina": ("La Molina", 42.32
        "porte-puymorens": ("Porté-Puymorens", 42.5493, 1.7943)}
 COTAS = [1700, 2000, 2300, 2600]
 URL = "https://ensemble-api.open-meteo.com/v1/ensemble?"
+
+
+def dato(serie, m, i):
+    """serie[m][i] o None: si la API no sirvió la variable (p. ej. un nivel de presión), es UNKNOWN, no un error."""
+    try:
+        return serie[m][i]
+    except (IndexError, TypeError):
+        return None
 
 
 def get(q):
@@ -77,6 +86,24 @@ def perfil_en_cota(z_sup, t2, td2, niv, z):
             w = (z - za) / (zb - za) if zb > za else 0
             return ta + w * (tb - ta), da + w * (db - da)
     return None, None
+
+
+ENGELANTE = ("lluvia_engelante", "llovizna_engelante", "hielo_granulado_posible")
+
+
+def nodos_miembro(zs, t2, rh2, niveles):
+    """Columna de un miembro en una hora para pirineo_fase: superficie del modelo + niveles [(p, z, T, HR)] con Tw.
+
+    Como en el motor Pirineo, un nivel sin T, HR o altura se descarta (no se inventa)."""
+    lev = []
+    if None not in (zs, t2, rh2):
+        p = pressure_hpa_at(zs)
+        lev.append({"p": p, "z": zs, "T": t2, "RH": rh2, "sfc": True, "Tw": wet_bulb_psychro(t2, td(t2, rh2), p)})
+    for p, z, t, rh in niveles:
+        if None in (z, t, rh) or zs is None or z <= zs + 10:
+            continue
+        lev.append({"p": p, "z": z, "T": t, "RH": rh, "Tw": wet_bulb_psychro(t, td(t, rh), p)})
+    return fase.columna(lev)
 
 
 def slr(tw):
@@ -137,7 +164,16 @@ def resumen_cota(por_m, dias, nm):
         nv = [pm["nieve"].get(day, 0.0) for pm in por_m]
         ll = [pm["lluvia"].get(day, 0.0) for pm in por_m]
         dh = [pm["degh"].get(day, 0.0) for pm in por_m]
+        npb = [pm.get("nieve_prob", {}).get(day, 0.0) for pm in por_m]
+        sh = [pm.get("sin_hielo", {}).get(day, 0.0) for pm in por_m]
+        eg = [pm.get("engel", {}).get(day, 0.0) for pm in por_m]
+        ep = [pm.get("engel_pos", {}).get(day, 0.0) for pm in por_m]
         diario[day] = {"nieve_cm_p10_p50_p90": [pct(nv, .1), pct(nv, .5), pct(nv, .9)],
+                       "nieve_cm_solo_glaciacion_probable_p10_p50_p90": [pct(npb, .1), pct(npb, .5), pct(npb, .9)],
+                       "mm_sin_hielo_p50_p90": [pct(sh, .5), pct(sh, .9)],
+                       "mm_engelante_p50_p90": [pct(eg, .5), pct(eg, .9)],
+                       "p_engelante_segun_modelo": round(sum(x > 0 for x in eg) / nm, 2),
+                       "p_engelante_posible": round(sum(x > 0 or y > 0 for x, y in zip(eg, ep)) / nm, 2),
                        "p_nieve_ge5cm": round(sum(x >= 5 for x in nv) / nm, 2),
                        "p_nieve_ge15cm": round(sum(x >= 15 for x in nv) / nm, 2),
                        "p_lluvia_ge2mm": round(sum(x >= 2 for x in ll) / nm, 2),
@@ -163,9 +199,16 @@ def main():
     emitido = datetime.now(timezone.utc).isoformat(timespec="minutes")
     hv = ("temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m,"
           "temperature_850hPa,relative_humidity_850hPa,geopotential_height_850hPa,"
-          "temperature_700hPa,relative_humidity_700hPa,geopotential_height_700hPa,wind_speed_700hPa,wind_direction_700hPa")
-    ens = get({"latitude": lat, "longitude": lon, "elevation": ",".join("nan" for _ in EST), "models": "ecmwf_ifs025",
-               "hourly": hv, "forecast_days": 10, "timezone": "GMT"})
+          "temperature_700hPa,relative_humidity_700hPa,geopotential_height_700hPa,wind_speed_700hPa,wind_direction_700hPa,"
+          "temperature_600hPa,relative_humidity_600hPa,geopotential_height_600hPa,"
+          "temperature_500hPa,relative_humidity_500hPa,geopotential_height_500hPa")
+    q_ens = {"latitude": lat, "longitude": lon, "elevation": ",".join("nan" for _ in EST), "models": "ecmwf_ifs025",
+             "hourly": hv, "forecast_days": 10, "timezone": "GMT"}
+    try:
+        ens = get(q_ens)
+    except Exception:  # noqa: BLE001  los niveles 600/500 hPa son opcionales: sin ellos la glaciación queda UNKNOWN
+        q_ens["hourly"] = hv.split(",temperature_600hPa")[0]
+        ens = get(q_ens)
     gefs = get({"latitude": lat, "longitude": lon, "elevation": ",".join("nan" for _ in EST), "models": "gfs025",
                 "hourly": "precipitation", "forecast_days": 10, "timezone": "GMT"})
     icon = get({"latitude": lat, "longitude": lon, "elevation": ",".join("nan" for _ in EST), "models": "icon_eu_eps",
@@ -185,6 +228,19 @@ def main():
         T85, R85, Z85 = miembros(h, "temperature_850hPa"), miembros(h, "relative_humidity_850hPa"), miembros(h, "geopotential_height_850hPa")
         T70, R70, Z70 = miembros(h, "temperature_700hPa"), miembros(h, "relative_humidity_700hPa"), miembros(h, "geopotential_height_700hPa")
         W70, D70, G10 = miembros(h, "wind_speed_700hPa"), miembros(h, "wind_direction_700hPa"), miembros(h, "wind_gusts_10m")
+        T60, R60, Z60 = miembros(h, "temperature_600hPa"), miembros(h, "relative_humidity_600hPa"), miembros(h, "geopotential_height_600hPa")
+        T50, R50, Z50 = miembros(h, "temperature_500hPa"), miembros(h, "relative_humidity_500hPa"), miembros(h, "geopotential_height_500hPa")
+        cache_fase = {}      # (miembro, hora) → (columna, nube, glaciación): se calcula una vez y vale para todas las cotas
+
+        def columna_hora(m, i, pr):
+            if (m, i) not in cache_fase:
+                nodos = nodos_miembro(zs, T2[m][i], RH2[m][i],
+                                      [(850, Z85[m][i], T85[m][i], R85[m][i]), (700, Z70[m][i], T70[m][i], R70[m][i]),
+                                       (600, dato(Z60, m, i), dato(T60, m, i), dato(R60, m, i)),
+                                       (500, dato(Z50, m, i), dato(T50, m, i), dato(R50, m, i))])
+                cap = fase.capas_nubosas(nodos) if nodos else None
+                cache_fase[(m, i)] = (nodos, cap, fase.glaciacion(cap, pr))
+            return cache_fase[(m, i)]
         nm = len(T2)
         res = {"nombre": nombre, "superficie_modelo_m": zs, "miembros_ecmwf": nm, "cotas": {}}
         dias = sorted({t[:10] for t in tiempos})
@@ -193,6 +249,7 @@ def main():
             por_m = []  # por miembro: dict noche->(racha-2, racha-4, racha-2 fijo), dia->nieve, lluvia, deg-h
             for m in range(nm):
                 tw_e, tw_f, nieve, lluvia, degh, cub = [], [], {}, {}, {}, {}
+                nieve_prob, sin_hielo, engel, engel_pos = {}, {}, {}, {}
                 for i, iso in enumerate(tiempos):
                     niv = [(Z85[m][i], T85[m][i], R85[m][i]), (Z70[m][i], T70[m][i], R70[m][i])]
                     t, dd = perfil_en_cota(zs, T2[m][i], td(T2[m][i], RH2[m][i]), niv, z)
@@ -203,16 +260,30 @@ def main():
                     tw_f.append(wet_bulb_psychro(tf, dfx, p_hpa) if dfx is not None else None)
                     day = iso[:10]
                     pr = PR[m][i]
+                    if pr is not None and pr < 0:
+                        pr = 0.0      # el ensemble trae −0,03 mm/h de ruido numérico: no es nieve negativa
                     c = cub.setdefault(day, [0, 0])  # [horas con perfil, horas totales]
                     c[1] += 1
                     c[0] += hora_cubierta(tw, pr)
                     if tw is not None and pr is not None:
-                        if tw <= 0.5:
+                        gl = columna_hora(m, i, pr)[2]["estado"] if pr >= fase.PR_MIN else None
+                        if tw <= 0.5 and gl == "improbable":
+                            sin_hielo[day] = sin_hielo.get(day, 0) + pr        # nube sin hielo: no cuenta como nieve (mm)
+                        elif tw <= 0.5:
                             nieve[day] = nieve.get(day, 0) + pr * slr(tw) / 10.0  # cm
+                            if gl == "probable":
+                                nieve_prob[day] = nieve_prob.get(day, 0) + pr * slr(tw) / 10.0
                         elif tw > 1.0:
                             lluvia[day] = lluvia.get(day, 0) + pr
                         if t is not None and t > 0:
                             degh[day] = degh.get(day, 0) + t
+                    if pr is not None and pr >= fase.PR_MIN and t is not None:
+                        nodos, cap, glm = columna_hora(m, i, pr)
+                        fz = fase.fase_en_cota(nodos, z, pr, glm, cap) if nodos else {"fase": "UNKNOWN"}
+                        if fz.get("fase") in ENGELANTE:
+                            engel[day] = engel.get(day, 0) + pr
+                        elif set(fz.get("candidatas") or ()) & set(ENGELANTE):
+                            engel_pos[day] = engel_pos.get(day, 0) + pr
                 ventanas = {}
                 for n in sorted({noche(x) for x in tiempos if noche(x)}):
                     idx = [i for i, x in enumerate(tiempos) if noche(x) == n]
@@ -225,7 +296,8 @@ def main():
                         continue
                     ventanas[n] = (racha_max([v <= -2 for v in e]), racha_max([v <= -4 for v in e]),
                                    racha_max([v is not None and v <= -2 for v in f]), sum(v <= -2 for v in e))
-                por_m.append({"ventanas": ventanas, "nieve": nieve, "lluvia": lluvia, "degh": degh, "cub": cub})
+                por_m.append({"ventanas": ventanas, "nieve": nieve, "lluvia": lluvia, "degh": degh, "cub": cub,
+                              "nieve_prob": nieve_prob, "sin_hielo": sin_hielo, "engel": engel, "engel_pos": engel_pos})
             noches = sorted({n for pm in por_m for n in pm["ventanas"]})
             vent = {}
             for n in noches:

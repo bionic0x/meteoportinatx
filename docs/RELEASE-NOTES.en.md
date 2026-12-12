@@ -11,6 +11,7 @@
 About 105 PRs merged since 0.6.0. Published on Pages:
 
 - **Pyrenees:** fine terrain, cold pools and roads (#60); integrated orographic model from Ariège to Andorra (#61); Clima y Nieve Pirineos active with permission and attribution (#104).
+- **Precipitation phase (experimental, in the working branch):** cloud glaciation, phase by elevation, snowfall level `null` under ice-free cloud, foehn and wet-bulb interactions, and F3 with ice-free cloud; see `docs/PIRINEO-FASE-PRECIPITACION.md` (Spanish). Thresholds are uncalibrated HYPOTHESES.
 - **Official warnings:** per-zone scope, coverage by source, validity and “possible warning” (#65).
 - **Mobile and accessibility:** viewport, named charts, level as text and keyboard GPX upload (#63).
 - **Decide:** cycle audit sheet in “Investigate the event” (#58); Spanish level labels and triage fixes (#136, #138).

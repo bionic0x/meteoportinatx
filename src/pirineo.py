@@ -41,6 +41,7 @@ import knowledge_base as kb  # noqa: E402
 import pirineo_atmos as atmos  # noqa: E402
 import mf_obs  # noqa: E402  (verificación: archivo horario oficial de Météo-France)
 import meteo_france_obs as mf  # noqa: E402  (tiempo real: API DPObs, clave del propietario)
+import pirineo_fase as fase  # noqa: E402  (fase de la precipitación y glaciación de la nube, EXPERIMENTAL)
 import pirineo_orografia as oro  # noqa: E402  (relieve fino: cota efectiva y cubeta fría, EXPERIMENTAL)
 import pirineo_carreteras as roads  # noqa: E402  (estado oficial de las vías y exposición, EXPERIMENTAL)
 from zone_sources import area_matches  # noqa: E402  (nombres de área de MeteoAlarm, misma regla en ambos motores)
@@ -78,6 +79,10 @@ POIS = [
     ("les_angles", "Les Angles", 42.5772, 2.0747, "estacion", "Capcir", 1600),
     ("matemale", "Matemale", 42.5850, 2.1067, "pueblo", "Capcir", 1500),
     ("formigueres", "Formiguères", 42.6147, 2.1036, "pueblo", "Capcir", 1500),
+    # Cimas del cierre oeste del Capcir. Coordenadas ubicadas en el DEM por coincidencia de altitud (±8 m) con la cota
+    # citada (2412 y 2376 m): SUPUESTO, sin contrastar con una fuente toponímica.
+    ("mauri", "Serra de Mauri", 42.6259, 2.0215, "cima", "Capcir", 2412),
+    ("llaret", "Mont Llaret", 42.6643, 2.0462, "cima", "Capcir", 2376),
     ("llivia", "Llívia", 42.4644, 1.9806, "pueblo", "Cerdanya", 1224),
     ("bourg_madame", "Bourg-Madame", 42.4328, 1.9450, "pueblo", "Cerdanya", 1140),
     ("puigcerda", "Puigcerdà", 42.4317, 1.9278, "pueblo", "Cerdanya", 1202),
@@ -385,7 +390,7 @@ def profile_diag(h: dict) -> list[dict]:
             if None in (T, RH, Z):
                 continue
             td = pd._dewpoint(T, RH)
-            lev.append({"p": p, "z": Z, "T": T, "Tw": pd.wet_bulb(T, td, p)})
+            lev.append({"p": p, "z": Z, "T": T, "Tw": pd.wet_bulb(T, td, p), "RH": RH})
         # Superficie del modelo: los niveles de presión bajo el terreno son extrapolados y se descartan.
         zs = h.get("_elevation")
         t2, d2, sp = (h.get(v, [None])[k] if k < len(h.get(v, [])) else None
@@ -393,7 +398,8 @@ def profile_diag(h: dict) -> list[dict]:
         if zs is not None:
             lev = [x for x in lev if x["z"] > zs + 10]
             if None not in (t2, d2, sp):
-                lev.append({"p": sp, "z": zs, "T": t2, "Tw": pd.wet_bulb(t2, d2, sp), "sfc": True})
+                lev.append({"p": sp, "z": zs, "T": t2, "Tw": pd.wet_bulb(t2, d2, sp), "sfc": True,
+                            "RH": fase.rh_desde_td(t2, d2)})
         lev.sort(key=lambda x: x["z"])
         warm = warm_layer(lev)
         fz = _zero_height(lev, "T")
@@ -411,17 +417,69 @@ def profile_diag(h: dict) -> list[dict]:
             nbv = math.sqrt(n2) if n2 > 0 else 0.0
         fr = (ws7 / 3.6) / (nbv * 1000) if ws7 is not None and nbv else None      # U/(N·h), h ≈ 1000 m sobre los valles
         pr_h = h.get("precipitation", [None])[k] if k < len(h.get("precipitation", [])) else None
-        cotas_ok = wbz is not None and warm is None          # con capa cálida la cota de nieve no tiene sentido
+        # Fase de la precipitación: ¿hay hielo en la nube? Sin él no hay copos aunque Tw0 diga «nieve» (EXPERIMENTAL, H).
+        nodes = fase.columna(lev)
+        cap = fase.capas_nubosas(nodes) if nodes else None
+        glac = fase.glaciacion(cap, pr_h)
+        cotas, cota_estado, cota_cond = fase.cotas_compat(nodes, glac, warm)
+        fases = {str(z): fase.fase_en_cota(nodes, z, pr_h, glac, cap) for z in FASE_COTAS_M
+                 if zs is None or z >= zs}
+        if zs is not None and nodes and nodes[0].get("sfc"):
+            fases["superficie"] = fase.fase_en_cota(nodes, zs, pr_h, glac, cap)      # fondo del modelo (lago frío)
+        for zc, f in fases.items():       # enfriamiento evaporativo bajo la base de la nube (índice, no ΔT añadida: Tw ya lo contiene)
+            if f.get("fase") not in ("sin_precipitacion", "UNKNOWN") or f.get("candidatas"):
+                zz = zs if zc == "superficie" else float(zc)
+                if zz is not None:
+                    f["evap"] = fase.evap_subnube(nodes, zz, cap, pr_h)
+        eng_fase = any(f.get("fase") in ("lluvia_engelante", "llovizna_engelante", "hielo_granulado_posible")
+                       for f in fases.values())
+        eng_posible = any(set(f.get("candidatas") or ()) & {"lluvia_engelante", "llovizna_engelante", "hielo_granulado_posible"}
+                          for f in fases.values())
+        eng_warm = bool(warm) and (pr_h is None or pr_h > 0)
+        if eng_warm or eng_fase:
+            eng_estado = "si_segun_modelo"
+        elif eng_posible:
+            eng_estado = "posible"
+        elif pr_h is None or not any(f.get("fase") != "UNKNOWN" for f in fases.values()):
+            eng_estado = "UNKNOWN"                      # sin ninguna fase evaluable no se descarta nada
+        else:
+            eng_estado = "no_segun_modelo"
         out.append({"t": t, "isocero_m": _r(fz, 0), "tw0_m": _r(wbz, 0), "tw07_m": _r(tw07, 0),
-                    "cota_copo_m": _r(wbz - 300, 0) if cotas_ok else None,
-                    "cota_cuajado_m": _r(wbz - 100, 0) if cotas_ok else None,
-                    "cota_acum_m": _r(wbz + 200, 0) if cotas_ok else None,
+                    **cotas,
+                    "cota_estado": cota_estado, "cota_condicion": cota_cond,
+                    "glaciacion": glac, "nube": _nube_compacta(cap), "fase_cotas": fases,
                     "capa_calida": warm, "superficie_m": _r(zs, 0),
-                    "riesgo_engelante": bool(warm) and (pr_h is None or pr_h > 0),
+                    "riesgo_engelante": eng_warm or eng_fase, "riesgo_engelante_estado": eng_estado,
                     "slr": kuchera_slr(tmax + 273.15 if tmax is not None else None),
                     "viento700_kmh": ws7, "dir700": wd7, "flujo": _flow_sector(wd7), "froude": _r(fr, 2),
+                    "regimen_froude": fase.regimen_froude(_r(fr, 2)),
+                    "adveccion": fase.adveccion_termica(
+                        h.get("wind_direction_500hPa", [None])[k], h.get("wind_speed_500hPa", [None])[k], wd7, ws7,
+                        _dt850_6h(h, k)),
                     "pr_mm": h.get("precipitation", [None])[k]})
     return out
+
+
+FASE_COTAS_M = (1500, 1800, 2100, 2400)         # cotas de referencia para la fase de la precipitación
+
+
+def _dt850_6h(h: dict, k: int) -> float | None:
+    """Tendencia de la T a 850 hPa en las 6 h previas (°C), o None si falta algún extremo."""
+    t850 = h.get("temperature_850hPa") or []
+    if k < 6 or k >= len(t850) or t850[k] is None or t850[k - 6] is None:
+        return None
+    return round(t850[k] - t850[k - 6], 1)
+
+
+def _nube_compacta(cap: dict | None) -> dict | None:
+    """Base y tope estimados de la nube con su incertidumbre (5 niveles de presión: ±600–750 m)."""
+    if not cap:
+        return None
+    if cap.get("estado") != "OK":
+        return {"estado": cap.get("estado")}
+    return {"estado": "OK", "base_m": _r(cap.get("base_m"), 0), "tope_min_m": _r(cap["tope_min_m"], 0),
+            "tope_max_m": _r(cap["tope_max_m"], 0), "tope_censurado": cap["tope_censurado"],
+            "t_tope_c": {k: _r(v, 1) for k, v in cap["t_tope_c"].items()}}
 
 
 def warm_layer(lev: list[dict]) -> dict | None:
@@ -483,6 +541,23 @@ def _tkey(t) -> str | None:
     return tt.isoformat() if tt else None
 
 
+FOEHN_TW_LAPSE_K_KM = 6.0      # H: convención para reducir la Tw de barlovento a la altitud de sotavento (no medida)
+
+
+def _foehn_efecto_hora(ta: float, tb: float, ra: float | None, rb: float | None, za: float, zb: float,
+                       v700: float | None) -> dict:
+    """Tw a sotavento y su diferencia con barlovento (reducida a la altitud de sotavento): föhn = más cálido y seco.
+
+    Con Tw ≤ −2 °C el aire seco favorece fabricar nieve aunque T sea > 0; el viento fuerte la limita. Solo modelo."""
+    if ra is None or rb is None:
+        return fase.foehn_efecto({}, None, None, tb, v700)
+    p = lambda z: 1013.25 * (1 - 2.25577e-5 * z) ** 5.25588      # noqa: E731
+    tw_a = pd.wet_bulb(ta, pd._dewpoint(ta, ra), p(za))
+    tw_b = pd.wet_bulb(tb, pd._dewpoint(tb, rb), p(zb))
+    ref = None if tw_a is None else tw_a + FOEHN_TW_LAPSE_K_KM * (za - zb) / 1000
+    return fase.foehn_efecto({}, ref, tw_b, tb, v700)
+
+
 def foehn_diag(points: dict | None, pois: dict, prof: list[dict] | None) -> list[dict]:
     """Para cada par barlovento/sotavento: horas con flujo del norte y firma de föhn en CUALQUIER modelo.
     Sin perfil, sin puntos u horas comunes → estado UNKNOWN y horas None (no «0 h»)."""
@@ -515,7 +590,8 @@ def foehn_diag(points: dict | None, pois: dict, prof: list[dict] | None) -> list
                 dth = theta(tb[k], zb) - theta(ta[k], za)
                 drh = (ra[k] - rb[k]) if k < min(len(ra), len(rb)) and None not in (ra[k], rb[k]) else None
                 if north and dth >= 2 and drh is not None and drh >= 20:
-                    hits.append({"t": t, "dtheta": round(dth, 1), "dhr": drh, "v700": pr["viento700_kmh"], "modelo": m})
+                    hits.append({"t": t, "dtheta": round(dth, 1), "dhr": drh, "v700": pr["viento700_kmh"], "modelo": m,
+                                 "efecto": _foehn_efecto_hora(ta[k], tb[k], ra[k], rb[k], za, zb, pr["viento700_kmh"])})
             per_model[m] = len(hits)
             if len(hits) > len(best):
                 best = hits
@@ -1012,13 +1088,21 @@ def point_snow_levels(poi: dict, prof: dict, now) -> dict:
     alt = poi.get("alt_dem") or poi.get("alt_ref")
     if not cand:
         return {"vertiente": side, "perfil": None, "estado": "UNKNOWN", "cota_copo_m": None, "sobre_cota_copo": None}
-    # en la divisoria, la cota más baja (más desfavorable para nieve y hielo)
+    # en la divisoria, la cota más baja (más desfavorable para nieve y hielo); el riesgo se agrega de ambos perfiles
     k, pr = min(cand.items(), key=lambda kv: kv[1].get("cota_copo_m") if kv[1].get("cota_copo_m") is not None else 1e9)
     copo = pr.get("cota_copo_m")
+    orden = {"si_segun_modelo": 3, "posible": 2, "UNKNOWN": 1, "no_segun_modelo": 0}
+    peor = max((v.get("riesgo_engelante_estado") for v in cand.values()), key=lambda e: orden.get(e, 1), default=None)
+    eng = any(v.get("riesgo_engelante") for v in cand.values())
+    if alt is None or copo is None: sobre = None
+    elif pr.get("cota_estado") == "CENSURADA_SUPERFICIE" and alt < copo: sobre = None      # la cota es «≤ superficie», no «= superficie»
+    else: sobre = alt >= copo
     return {"vertiente": side, "perfil": k, "estado": "OK" if copo is not None else "UNKNOWN",
             "tw0_m": pr.get("tw0_m"), "cota_copo_m": copo, "cota_acum_m": pr.get("cota_acum_m"),
-            "capa_calida": pr.get("capa_calida"), "riesgo_engelante": pr.get("riesgo_engelante"),
-            "sobre_cota_copo": (alt >= copo) if (alt is not None and copo is not None) else None}
+            "capa_calida": pr.get("capa_calida"), "riesgo_engelante": eng,
+            "riesgo_engelante_estado": peor, "cota_estado": pr.get("cota_estado"),
+            "cota_condicion": pr.get("cota_condicion"), "glaciacion": (pr.get("glaciacion") or {}).get("estado"),
+            "sobre_cota_copo": sobre}
 
 
 def summarize_points(points: dict, pois: list[dict], prof) -> list[dict]:

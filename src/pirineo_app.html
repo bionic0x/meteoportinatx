@@ -508,6 +508,20 @@ nav.tabs .menu-label{display:block;color:var(--muted);padding:8px 10px 2px;font-
     "Isocero (sur)": "Freezing level (south)",
     "Tw 0 °C (sur / norte)": "Tw 0 °C (south / north)",
     "Cota de copo": "Snowfall level",
+    "(≤ superficie del modelo)": "(≤ model surface)",
+    " · hielo dudoso": " · ice doubtful",
+    "— (nube sin hielo)": "— (cloud without ice)",
+    "Hielo en la nube (modelo)": "Ice in the cloud (model)",
+    "hielo probable": "ice likely",
+    "hielo dudoso": "ice doubtful",
+    "hielo improbable ⚠ lluvia o llovizna engelante posible": "ice unlikely ⚠ freezing rain or drizzle possible",
+    "hielo UNKNOWN": "ice UNKNOWN",
+    "Fase a 2100 m (modelo)": "Phase at 2100 m (model)",
+    "lluvia engelante posible": "freezing rain possible",
+    "llovizna engelante posible": "freezing drizzle possible",
+    "hielo granulado posible": "ice pellets possible",
+    "sin precipitación": "no precipitation",
+    "fase UNKNOWN": "phase UNKNOWN",
     "Fase en el fondo": "Precipitation phase at valley floor",
     "Flujo 700 hPa": "700 hPa flow",
     "⚠ capa cálida": "⚠ warm layer",
@@ -855,7 +869,9 @@ function renderHeader(){
   $("now-kv").innerHTML = [
     ["Isocero (sur)", pr?.isocero_m!=null?`${n0(pr.isocero_m)} m`:"—"],
     ["Tw 0 °C (sur / norte)", pr?.tw0_m!=null?`${n0(pr.tw0_m)} / ${n0(pn?.tw0_m)} m`:"—"],
-    ["Cota de copo", pr?.cota_copo_m!=null?`${n0(pr.cota_copo_m)} m`:(pr?.capa_calida?"— (capa cálida)":"—")],
+    ["Cota de copo", pr?.cota_copo_m!=null?`${n0(pr.cota_copo_m)} m${pr.cota_estado==="CENSURADA_SUPERFICIE"?" (≤ superficie del modelo)":""}${pr.cota_condicion==="GLACIACION_DUDOSA"?" · hielo dudoso":""}`:(pr?.cota_estado==="SIN_HIELO"?"— (nube sin hielo)":pr?.capa_calida?"— (capa cálida)":"—")],
+    ...(pr?.glaciacion?[["Hielo en la nube (modelo)", {probable:"hielo probable",dudosa:"hielo dudoso",improbable:"hielo improbable ⚠ lluvia o llovizna engelante posible",UNKNOWN:"hielo UNKNOWN"}[pr.glaciacion.estado]||"hielo UNKNOWN"]]:[]),
+    ...(pr?.fase_cotas?.["2100"]?[["Fase a 2100 m (modelo)", ({nieve:"nieve",mixta:"mixta",lluvia:"lluvia",lluvia_engelante:"lluvia engelante posible",llovizna_engelante:"llovizna engelante posible",hielo_granulado_posible:"hielo granulado posible",sin_precipitacion:"sin precipitación"})[pr.fase_cotas["2100"].fase]||"fase UNKNOWN"]]:[]),
     ...(pr?.capa_calida?[["Fase en el fondo", `⚠ capa cálida ${n0(pr.capa_calida.base_m)}–${pr.capa_calida.tope_m!=null?n0(pr.capa_calida.tope_m):"?"} m sobre aire bajo cero: ${pr.riesgo_engelante?"riesgo de lluvia engelante o hielo":"sin precipitación prevista esta hora"}`]]:[]),
     ["Flujo 700 hPa", pr?.flujo?`${pr.flujo} ${n0(pr.viento700_kmh)} km/h`:"—"],
     ["Puigcerdà", `${n1(at("puigcerda"))} °C`], ["Pas de la Casa", `${n1(at("pas_casa"))} °C`], ["Tossa d'Alp", `${n1(at("tossa_alp"))} °C`]
@@ -906,7 +922,7 @@ function drawMap(){
     const hs=Math.max(0, Math.cos(alt)*Math.cos(slope)+Math.sin(alt)*Math.sin(slope)*Math.cos(az-aspect));
     let col=hypso(z), shade=0.35+0.75*hs;
     const lat=d.lat_n-i*d.step, lon=d.lon_w+j*d.step;
-    if(S.ov==="cota" && pr?.tw0_m!=null){ col=col.map(c=>c*0.55+40); if(z>=pr.cota_copo_m){ const f=z>=pr.cota_acum_m?0.85:z>=pr.cota_cuajado_m?0.6:0.35; col=col.map(c=>c*(1-f)+242*f); } }
+    if(S.ov==="cota" && pr?.tw0_m!=null){ col=col.map(c=>c*0.55+40); if(pr.cota_copo_m!=null && z>=pr.cota_copo_m){ const f=z>=pr.cota_acum_m?0.85:z>=pr.cota_cuajado_m?0.6:0.35; col=col.map(c=>c*(1-f)+242*f); } }
     else if(S.ov!=="relieve" && kG!=null){
       let v=null, R=null;
       if(S.ov==="temp"){ const tg=gridVal("temperature_2m",lat,lon,kG), ze=gridElev(lat,lon); v=tg==null?null:tg-0.0065*(z-(ze??z)); R=RAMP_T; }

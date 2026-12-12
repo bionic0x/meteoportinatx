@@ -89,6 +89,24 @@ class SlopeSnowLevels(unittest.TestCase):
         self.assertEqual((north["perfil"], north["sobre_cota_copo"]), ("norte", True))
         self.assertEqual((south["perfil"], south["sobre_cota_copo"]), ("sur", False))
 
+    def test_censored_level_is_not_below(self):
+        """Cota censurada = «≤ superficie»: un punto por debajo de ella no se declara «por debajo de la cota»."""
+        t = d.now_utc().strftime("%Y-%m-%dT%H:%M")
+        prof = {"norte": [{"t": t, "cota_copo_m": 1100, "cota_estado": "CENSURADA_SUPERFICIE"}]}
+        lv = pi.point_snow_levels({"id": "les_angles", "zona": "Capcir", "alt_dem": 900}, prof, d.now_utc())
+        self.assertIsNone(lv["sobre_cota_copo"])
+        lv = pi.point_snow_levels({"id": "les_angles", "zona": "Capcir", "alt_dem": 1500}, prof, d.now_utc())
+        self.assertIs(lv["sobre_cota_copo"], True)
+
+    def test_divide_pass_keeps_worst_freezing_rain_risk(self):
+        t = d.now_utc().strftime("%Y-%m-%dT%H:%M")
+        prof = {"norte": [{"t": t, "cota_copo_m": None, "riesgo_engelante": True, "riesgo_engelante_estado": "si_segun_modelo"}],
+                "sur": [{"t": t, "cota_copo_m": 1500, "riesgo_engelante": False, "riesgo_engelante_estado": "no_segun_modelo"}]}
+        lv = pi.point_snow_levels({"id": "envalira", "zona": "Andorra", "alt_dem": 2000}, prof, d.now_utc())
+        self.assertEqual(lv["vertiente"], "divisoria")
+        self.assertTrue(lv["riesgo_engelante"])
+        self.assertEqual(lv["riesgo_engelante_estado"], "si_segun_modelo")
+
     def test_pas_de_la_casa_is_north_side(self):
         self.assertEqual(pi.vertiente({"id": "pas_casa", "zona": "Andorra"}), "norte")
 
