@@ -79,6 +79,10 @@ POIS = [
     ("les_angles", "Les Angles", 42.5772, 2.0747, "estacion", "Capcir", 1600),
     ("matemale", "Matemale", 42.5850, 2.1067, "pueblo", "Capcir", 1500),
     ("formigueres", "Formiguères", 42.6147, 2.1036, "pueblo", "Capcir", 1500),
+    # Cimas del cierre oeste del Capcir. Coordenadas ubicadas en el DEM por coincidencia de altitud (±8 m) con la cota
+    # citada (2412 y 2376 m): SUPUESTO, sin contrastar con una fuente toponímica.
+    ("mauri", "Serra de Mauri", 42.6259, 2.0215, "cima", "Capcir", 2412),
+    ("llaret", "Mont Llaret", 42.6643, 2.0462, "cima", "Capcir", 2376),
     ("llivia", "Llívia", 42.4644, 1.9806, "pueblo", "Cerdanya", 1224),
     ("bourg_madame", "Bourg-Madame", 42.4328, 1.9450, "pueblo", "Cerdanya", 1140),
     ("puigcerda", "Puigcerdà", 42.4317, 1.9278, "pueblo", "Cerdanya", 1202),

@@ -113,6 +113,16 @@ class Orografia(unittest.TestCase):
         self.assertIsNone(oro.load(Path(f.name)))
         Path(f.name).unlink()
 
+    def test_mauri_y_llaret_tienen_la_misma_ficha_que_el_resto(self):
+        pts = oro.load()["puntos"]
+        for pid, alt in (("mauri", 2412), ("llaret", 2376)):
+            p = pts[pid]
+            self.assertEqual((p["zona"], p["tipo"], p["alt_ref"], p["fuente"]), ("Capcir", "cima", alt, "pirineo.POIS"))
+            self.assertEqual(len(p["p_oro_mmh"]), 16)
+            self.assertEqual(len(p["ascenso_ms"]), 16)
+            self.assertIn("SUPUESTO", p["nota_relieve"])
+            self.assertEqual(pirineo.vertiente({"id": pid, "zona": p["zona"]}), "norte")
+
     def test_puntos_del_json_cubren_pois_y_extras_tienen_vertiente(self):
         pts = oro.load()["puntos"]
         self.assertTrue({p[0] for p in pirineo.POIS} <= set(pts))
