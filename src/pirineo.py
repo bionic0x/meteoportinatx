@@ -422,6 +422,11 @@ def profile_diag(h: dict) -> list[dict]:
                  if zs is None or z >= zs}
         if zs is not None and nodes and nodes[0].get("sfc"):
             fases["superficie"] = fase.fase_en_cota(nodes, zs, pr_h, glac, cap)      # fondo del modelo (lago frío)
+        for zc, f in fases.items():       # enfriamiento evaporativo bajo la base de la nube (índice, no ΔT añadida: Tw ya lo contiene)
+            if f.get("fase") not in ("sin_precipitacion", "UNKNOWN") or f.get("candidatas"):
+                zz = zs if zc == "superficie" else float(zc)
+                if zz is not None:
+                    f["evap"] = fase.evap_subnube(nodes, zz, cap, pr_h)
         eng_fase = any(f.get("fase") in ("lluvia_engelante", "llovizna_engelante", "hielo_granulado_posible")
                        for f in fases.values())
         eng_posible = any(set(f.get("candidatas") or ()) & {"lluvia_engelante", "llovizna_engelante", "hielo_granulado_posible"}
@@ -443,11 +448,23 @@ def profile_diag(h: dict) -> list[dict]:
                     "riesgo_engelante": eng_warm or eng_fase, "riesgo_engelante_estado": eng_estado,
                     "slr": kuchera_slr(tmax + 273.15 if tmax is not None else None),
                     "viento700_kmh": ws7, "dir700": wd7, "flujo": _flow_sector(wd7), "froude": _r(fr, 2),
+                    "regimen_froude": fase.regimen_froude(_r(fr, 2)),
+                    "adveccion": fase.adveccion_termica(
+                        h.get("wind_direction_500hPa", [None])[k], h.get("wind_speed_500hPa", [None])[k], wd7, ws7,
+                        _dt850_6h(h, k)),
                     "pr_mm": h.get("precipitation", [None])[k]})
     return out
 
 
 FASE_COTAS_M = (1500, 1800, 2100, 2400)         # cotas de referencia para la fase de la precipitación
+
+
+def _dt850_6h(h: dict, k: int) -> float | None:
+    """Tendencia de la T a 850 hPa en las 6 h previas (°C), o None si falta algún extremo."""
+    t850 = h.get("temperature_850hPa") or []
+    if k < 6 or k >= len(t850) or t850[k] is None or t850[k - 6] is None:
+        return None
+    return round(t850[k] - t850[k - 6], 1)
 
 
 def _nube_compacta(cap: dict | None) -> dict | None:
@@ -520,6 +537,23 @@ def _tkey(t) -> str | None:
     return tt.isoformat() if tt else None
 
 
+FOEHN_TW_LAPSE_K_KM = 6.0      # H: convención para reducir la Tw de barlovento a la altitud de sotavento (no medida)
+
+
+def _foehn_efecto_hora(ta: float, tb: float, ra: float | None, rb: float | None, za: float, zb: float,
+                       v700: float | None) -> dict:
+    """Tw a sotavento y su diferencia con barlovento (reducida a la altitud de sotavento): föhn = más cálido y seco.
+
+    Con Tw ≤ −2 °C el aire seco favorece fabricar nieve aunque T sea > 0; el viento fuerte la limita. Solo modelo."""
+    if ra is None or rb is None:
+        return fase.foehn_efecto({}, None, None, tb, v700)
+    p = lambda z: 1013.25 * (1 - 2.25577e-5 * z) ** 5.25588      # noqa: E731
+    tw_a = pd.wet_bulb(ta, pd._dewpoint(ta, ra), p(za))
+    tw_b = pd.wet_bulb(tb, pd._dewpoint(tb, rb), p(zb))
+    ref = None if tw_a is None else tw_a + FOEHN_TW_LAPSE_K_KM * (za - zb) / 1000
+    return fase.foehn_efecto({}, ref, tw_b, tb, v700)
+
+
 def foehn_diag(points: dict | None, pois: dict, prof: list[dict] | None) -> list[dict]:
     """Para cada par barlovento/sotavento: horas con flujo del norte y firma de föhn en CUALQUIER modelo.
     Sin perfil, sin puntos u horas comunes → estado UNKNOWN y horas None (no «0 h»)."""
@@ -552,7 +586,8 @@ def foehn_diag(points: dict | None, pois: dict, prof: list[dict] | None) -> list
                 dth = theta(tb[k], zb) - theta(ta[k], za)
                 drh = (ra[k] - rb[k]) if k < min(len(ra), len(rb)) and None not in (ra[k], rb[k]) else None
                 if north and dth >= 2 and drh is not None and drh >= 20:
-                    hits.append({"t": t, "dtheta": round(dth, 1), "dhr": drh, "v700": pr["viento700_kmh"], "modelo": m})
+                    hits.append({"t": t, "dtheta": round(dth, 1), "dhr": drh, "v700": pr["viento700_kmh"], "modelo": m,
+                                 "efecto": _foehn_efecto_hora(ta[k], tb[k], ra[k], rb[k], za, zb, pr["viento700_kmh"])})
             per_model[m] = len(hits)
             if len(hits) > len(best):
                 best = hits

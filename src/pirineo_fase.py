@@ -253,9 +253,12 @@ def adveccion_termica(dir_alta, v_alta, dir_baja, v_baja, dT850_6h=None):
     return {"estado": sg, "veering_deg": round(d), "dT850_6h": dT850_6h}
 
 def foehn_efecto(hit, tw_barlo, tw_sota, t_sota, v700_kmh):
-    """Efectos derivados de un hit de foehn_diag; todo con datos del propio modelo."""
-    if None in (tw_barlo, tw_sota, t_sota): return {"estado": "UNKNOWN"}
-    out = {"estado": "OK", "dTw_c": round(tw_sota - tw_barlo, 1), "T_menos_Tw_sota_c": round(t_sota - tw_sota, 1)}
+    """Efectos derivados de un hit de foehn_diag; todo con datos del propio modelo.
+
+    tw_barlo debe venir ya reducido a la altitud del sotavento (convención del proyecto); sin él no hay dTw."""
+    if None in (tw_sota, t_sota): return {"estado": "UNKNOWN"}
+    out = {"estado": "OK", "dTw_c": None if tw_barlo is None else round(tw_sota - tw_barlo, 1),
+           "T_menos_Tw_sota_c": round(t_sota - tw_sota, 1)}
     out["seco_calido"] = out["T_menos_Tw_sota_c"] >= 3.0                 # H
     out["favorable_nieve_producida"] = bool(tw_sota <= -2.0)              # C (umbral de f3); el viento reduce la eficiencia
     out["viento_limita_produccion"] = bool(v700_kmh is not None and v700_kmh >= 36)

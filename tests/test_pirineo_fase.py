@@ -144,7 +144,8 @@ class Interacciones(unittest.TestCase):
         self.assertTrue(e["seco_calido"])
         self.assertTrue(e["favorable_nieve_producida"])
         self.assertTrue(e["viento_limita_produccion"])
-        self.assertEqual(fa.foehn_efecto({}, None, -3.0, 1.0, 50)["estado"], "UNKNOWN")
+        self.assertEqual(fa.foehn_efecto({}, -6.0, None, 1.0, 50)["estado"], "UNKNOWN")
+        self.assertIsNone(fa.foehn_efecto({}, None, -3.0, 1.0, 50)["dTw_c"])      # sin barlovento: sin dTw, no 0
 
     def test_foehn_sobre_fondo_frio(self):
         hit = {"t": "x"}
@@ -164,6 +165,30 @@ class Interacciones(unittest.TestCase):
         self.assertEqual(fa.regimen_froude(0.3)["regimen"], "bloqueado")
         self.assertEqual(fa.regimen_froude(1.4)["regimen"], "sobre_cima")
         self.assertEqual(fa.regimen_froude(None)["regimen"], "UNKNOWN")
+
+
+class Cableado(unittest.TestCase):
+    def test_el_hit_de_foehn_lleva_su_efecto_sobre_la_fase_y_la_produccion(self):
+        times = ["2026-11-10T06:00"]
+        mk = lambda T, RH: {"temperature_2m": [T], "relative_humidity_2m": [RH]}      # noqa: E731
+        pts = {"porte": {"time": times, "m": {"m": mk(-2.0, 95)}}, "puigcerda": {"time": times, "m": {"m": mk(8.0, 50)}}}
+        pois = {"porte": {"alt_dem": 1600, "alt_ref": 1600}, "puigcerda": {"alt_dem": 1200, "alt_ref": 1200}}
+        out = pi.foehn_diag(pts, pois, [{"t": times[0], "dir700": 350.0, "viento700_kmh": 60.0}])
+        hit = next(f for f in out if f["barlovento"] == "porte")["primeras"][0]
+        e = hit["efecto"]
+        self.assertEqual(e["estado"], "OK")
+        self.assertTrue(e["seco_calido"])                  # T − Tw ≥ 3 °C a sotavento
+        self.assertFalse(e["favorable_nieve_producida"])   # Tw a sotavento > −2 °C
+        self.assertTrue(e["viento_limita_produccion"])     # v700 ≥ 36 km/h
+        self.assertIsNotNone(e["dTw_c"])
+
+    def test_el_perfil_emite_evaporacion_regimen_y_adveccion(self):
+        d = perfil(1100, 3.0, 40, [(850, 1450, 1, 45), (700, 2950, -6, 92), (600, 4150, -15, 92), (500, 5400, -24, 60)], pr=0.3)
+        f = d["fase_cotas"]["1800"]
+        self.assertIn("evap", f)
+        self.assertIn(f["evap"]["estado"], ("OK", "UNKNOWN"))
+        self.assertIn("regimen", d["regimen_froude"])
+        self.assertIn("estado", d["adveccion"])
 
 
 if __name__ == "__main__":
