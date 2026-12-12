@@ -99,6 +99,7 @@
             snowLevel: finite(c.cota_copo_m) && c.estado === 'OK' ? c.cota_copo_m : null,
             side: c.vertiente === 'norte' || c.vertiente === 'sur' || c.vertiente === 'divisoria' ? c.vertiente : null,
             aboveSnowLevel: above, freezingRain: c.riesgo_engelante === true,
+            freezingRainState: typeof c.riesgo_engelante_estado === 'string' ? c.riesgo_engelante_estado : null,
             snow24: finite(m.nieve24_cm) && m.nieve24_cm >= 0 ? m.nieve24_cm : null,
             gust24: finite(m.racha24) && m.racha24 >= 0 ? m.racha24 : null,
             temp: finite(m.T) ? m.T : null,

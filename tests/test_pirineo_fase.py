@@ -1,0 +1,170 @@
+"""Fase de la precipitación y glaciación de la nube (Pirineo, EXPERIMENTAL; umbrales = HIPÓTESIS sin calibrar).
+
+Los perfiles son sintéticos y ILUSTRATIVOS: reproducen el patrón descrito por un pronosticador el 11/12/2026
+(isocero a ~2000 m, nube sin hielo), no son una validación con observaciones.
+"""
+import math
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+import pirineo as pi  # noqa: E402
+import pirineo_fase as fa  # noqa: E402
+
+
+def _td(t, rh):
+    g = math.log(rh / 100) + 17.62 * t / (243.12 + t)
+    return 243.12 * g / (17.62 - g)
+
+
+def perfil(zs, t2, rh2, niveles, pr=1.0):
+    """niveles: [(p hPa, z m, T °C, HR %)]; HR None = dato ausente."""
+    h = {"time": ["2026-12-11T12:00"], "precipitation": [pr], "_elevation": zs, "temperature_2m": [t2],
+         "dew_point_2m": [_td(t2, rh2) if rh2 else None],
+         "surface_pressure": [1013.25 * (1 - 2.25577e-5 * zs) ** 5.25588]}
+    for p, z, t, rh in niveles:
+        h.update({f"temperature_{p}hPa": [t], f"relative_humidity_{p}hPa": [rh], f"geopotential_height_{p}hPa": [z],
+                  f"wind_speed_{p}hPa": [40.0], f"wind_direction_{p}hPa": [340.0]})
+    return pi.profile_diag(h)[0]
+
+
+NUBE_BAJA = [(850, 1450, 3.5, 95), (700, 2950, -6.2, 50), (600, 4150, -14, 30), (500, 5400, -23, 25)]
+FRENTE_FRIO = [(850, 1400, 0.5, 98), (700, 2900, -8, 95), (600, 4100, -17, 90), (500, 5400, -27, 70)]
+
+
+class Glaciacion(unittest.TestCase):
+    def test_nube_baja_sin_hielo_no_da_cota_pero_si_engelante(self):
+        # CA-1 (ilustrativo, 11/12): Tw0 ~1800 m, isocero ~2000 m, tope de la nube a ~−6 °C
+        d = perfil(1100, 4.0, 95, NUBE_BAJA, pr=0.8)
+        self.assertEqual(d["glaciacion"]["estado"], "improbable")
+        self.assertIsNone(d["cota_copo_m"])
+        self.assertIsNone(d["cota_cuajado_m"])
+        self.assertIsNone(d["cota_acum_m"])
+        self.assertEqual(d["cota_estado"], "SIN_HIELO")
+        self.assertIsNotNone(d["isocero_m"])               # isocero y Tw0 siguen visibles
+        self.assertIsNotNone(d["tw0_m"])
+        self.assertEqual(d["fase_cotas"]["1500"]["fase"], "lluvia")
+        self.assertEqual(d["fase_cotas"]["2100"]["fase"], "lluvia_engelante")      # T < 0 °C bajo una nube sin hielo
+        self.assertTrue(d["riesgo_engelante"])
+        self.assertEqual(d["riesgo_engelante_estado"], "si_segun_modelo")          # «según el modelo», no observado
+
+    def test_frente_frio_profundo_conserva_la_cota_y_nieva(self):
+        # CA-2: misma isocero pero nube profunda y fría → comportamiento heredado (Tw0 − 300 m)
+        d = perfil(1000, 3.0, 90, FRENTE_FRIO, pr=1.5)
+        self.assertEqual(d["glaciacion"]["estado"], "probable")
+        self.assertEqual(d["cota_estado"], "OK")
+        self.assertEqual(d["cota_copo_m"], round(d["tw0_m"] - 300))
+        self.assertEqual(d["cota_acum_m"], round(d["tw0_m"] + 200))
+        self.assertEqual({d["fase_cotas"][z]["fase"] for z in ("1800", "2100", "2400")}, {"nieve"})
+        self.assertFalse(d["riesgo_engelante"])
+        self.assertEqual(d["riesgo_engelante_estado"], "no_segun_modelo")
+
+    def test_tope_entre_dos_niveles_es_dudosa_y_no_se_promedia(self):
+        d = perfil(1100, 1.0, 95, [(850, 1450, -1, 95), (700, 2950, -8, 95), (600, 4150, -14, 95), (500, 5400, -23, 40)])
+        self.assertEqual(d["glaciacion"]["estado"], "dudosa")
+        self.assertEqual(d["cota_condicion"], "GLACIACION_DUDOSA")
+        f = d["fase_cotas"]["2100"]
+        self.assertEqual(f["fase"], "UNKNOWN")              # las dos hipótesis difieren: ni se elige ni se promedia
+        self.assertEqual(f["candidatas"], ["lluvia_engelante", "nieve"])
+        self.assertEqual(d["riesgo_engelante_estado"], "posible")
+        self.assertFalse(d["riesgo_engelante"])             # «posible» no se presenta como hecho
+
+    def test_sin_humedad_en_altura_la_glaciacion_es_unknown_y_no_hay_cota_inventada(self):
+        # CA-3: HR ausente en los niveles de presión → ya no hay perfil: ni hielo ni cota se afirman
+        d = perfil(1000, 3.0, 90, [(p, z, t, None) for p, z, t, _ in FRENTE_FRIO], pr=1.5)
+        self.assertEqual(d["glaciacion"]["estado"], "UNKNOWN")
+        self.assertIsNone(d["cota_copo_m"])
+        self.assertNotEqual(d["cota_estado"], "SIN_HIELO")
+        self.assertNotEqual(d["riesgo_engelante_estado"], "no_segun_modelo")
+
+    def test_sin_niveles_altos_el_tope_no_se_acota_y_se_conserva_la_cota_heredada(self):
+        # solo 850 y 700 hPa húmedos: el tope queda fuera de lo resuelto → UNKNOWN, y la cota de Tw0 sigue como antes
+        d = perfil(1000, 3.0, 90, [(850, 1400, 0.5, 98), (700, 2900, -8, 95)], pr=1.5)
+        self.assertEqual(d["glaciacion"]["estado"], "UNKNOWN")
+        self.assertEqual(d["cota_condicion"], "GLACIACION_SIN_VERIFICAR")
+        self.assertIsNotNone(d["cota_copo_m"])
+
+    def test_umbral_de_la_cima_parametrico(self):
+        # CA-9: el estado cambia con la T de la cima (nodo húmedo a 700 hPa, nodo seco a 600 hPa 1,5 °C más frío)
+        casos = {-8.0: "improbable", -12.0: "dudosa", -16.0: "probable"}
+        for t_cima, esperado in casos.items():
+            with self.subTest(t_cima=t_cima):
+                niv = [(850, 1450, t_cima + 6, 95), (700, 2950, t_cima, 95), (600, 4150, t_cima - 1.5, 40),
+                       (500, 5400, t_cima - 9, 30)]
+                d = perfil(1100, 2.0, 95, niv, pr=0.8)
+                self.assertEqual(d["glaciacion"]["estado"], esperado)
+
+    def test_precipitacion_intensa_degrada_improbable_a_dudosa(self):
+        d = perfil(1100, 4.0, 95, NUBE_BAJA, pr=3.0)
+        self.assertEqual(d["glaciacion"]["estado"], "dudosa")
+
+    def test_no_hay_afirmacion_de_hecho_en_los_textos(self):
+        d = perfil(1100, 4.0, 95, NUBE_BAJA, pr=0.8)
+        self.assertNotIn("observad", str(d["glaciacion"]).lower())
+
+
+class FaseYCotas(unittest.TestCase):
+    def test_capa_calida_fina_sobre_fondo_helado_da_hielo_granulado_posible(self):
+        d = perfil(1100, -4.0, 95, [(850, 1450, 1.5, 95), (700, 2950, -8, 95), (600, 4150, -16, 90), (500, 5400, -26, 60)])
+        self.assertEqual(d["cota_estado"], "CAPA_CALIDA")
+        self.assertEqual(d["fase_cotas"]["superficie"]["fase"], "hielo_granulado_posible")
+        self.assertTrue(d["riesgo_engelante"])
+
+    def test_tw0_censurado_en_la_superficie_no_fabrica_una_cota_bajo_el_terreno(self):
+        d = perfil(1100, -3.0, 95, [(850, 1450, -5, 95), (700, 2950, -12, 95), (600, 4150, -20, 90), (500, 5400, -30, 40)])
+        self.assertEqual(d["cota_estado"], "CENSURADA_SUPERFICIE")
+        self.assertEqual(d["tw0_m"], 1100)
+        self.assertGreaterEqual(d["cota_copo_m"], 1100)     # Tw0 − 300 m = 800 m habría quedado bajo el terreno
+        self.assertGreaterEqual(d["cota_cuajado_m"], 1100)
+
+    def test_sin_precipitacion_no_hay_fase_ni_riesgo(self):
+        d = perfil(1100, 4.0, 95, NUBE_BAJA, pr=0.0)
+        self.assertEqual(d["fase_cotas"]["2100"]["fase"], "sin_precipitacion")
+        self.assertFalse(d["riesgo_engelante"])
+
+    def test_precipitacion_ausente_es_unknown_no_cero(self):
+        d = perfil(1100, 4.0, 95, NUBE_BAJA, pr=None)
+        self.assertEqual(d["fase_cotas"]["2100"]["fase"], "UNKNOWN")
+        self.assertNotEqual(d["riesgo_engelante_estado"], "no_segun_modelo")
+
+    def test_cota_bajo_la_superficie_del_modelo_es_unknown(self):
+        niv = FRENTE_FRIO
+        d = perfil(2000, -2.0, 90, niv, pr=1.0)
+        self.assertNotIn("1500", d["fase_cotas"])           # bajo la superficie del modelo: no se evalúa
+        self.assertIn("superficie", d["fase_cotas"])
+
+
+class Interacciones(unittest.TestCase):
+    def test_foehn_efecto_seco_calido_y_viento(self):
+        e = fa.foehn_efecto({}, tw_barlo=-6.0, tw_sota=-3.5, t_sota=1.0, v700_kmh=50)
+        self.assertEqual(e["dTw_c"], 2.5)
+        self.assertEqual(e["T_menos_Tw_sota_c"], 4.5)
+        self.assertTrue(e["seco_calido"])
+        self.assertTrue(e["favorable_nieve_producida"])
+        self.assertTrue(e["viento_limita_produccion"])
+        self.assertEqual(fa.foehn_efecto({}, None, -3.0, 1.0, 50)["estado"], "UNKNOWN")
+
+    def test_foehn_sobre_fondo_frio(self):
+        hit = {"t": "x"}
+        self.assertTrue(fa.foehn_fondo_frio(hit, 9, True, -6.0, 3.0, 0.8)["capa_calida_posible"])
+        self.assertEqual(fa.foehn_fondo_frio(hit, 16, True, -6.0, 3.0, 0.8)["estado"], "NO_APLICA")
+        self.assertEqual(fa.foehn_fondo_frio(hit, 9, False, -6.0, 3.0, 0.8)["estado"], "UNKNOWN")
+        self.assertEqual(fa.foehn_fondo_frio(None, 9, True, -6.0, 3.0, 0.8)["estado"], "NO_APLICA")
+
+    def test_adveccion_termica_solo_patron(self):
+        self.assertEqual(fa.adveccion_termica(250, 60, 200, 50, 2)["estado"], "calida")
+        self.assertEqual(fa.adveccion_termica(200, 60, 250, 50, -1)["estado"], "fria")
+        self.assertEqual(fa.adveccion_termica(200, 60, 250, 50, 2)["estado"], "no_concluyente")
+        self.assertEqual(fa.adveccion_termica(250, 10, 200, 10, 2)["estado"], "no_concluyente")
+        self.assertEqual(fa.adveccion_termica(None, 60, 200, 50)["estado"], "UNKNOWN")
+
+    def test_regimen_froude(self):
+        self.assertEqual(fa.regimen_froude(0.3)["regimen"], "bloqueado")
+        self.assertEqual(fa.regimen_froude(1.4)["regimen"], "sobre_cima")
+        self.assertEqual(fa.regimen_froude(None)["regimen"], "UNKNOWN")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -41,6 +41,7 @@ import knowledge_base as kb  # noqa: E402
 import pirineo_atmos as atmos  # noqa: E402
 import mf_obs  # noqa: E402  (verificación: archivo horario oficial de Météo-France)
 import meteo_france_obs as mf  # noqa: E402  (tiempo real: API DPObs, clave del propietario)
+import pirineo_fase as fase  # noqa: E402  (fase de la precipitación y glaciación de la nube, EXPERIMENTAL)
 import pirineo_orografia as oro  # noqa: E402  (relieve fino: cota efectiva y cubeta fría, EXPERIMENTAL)
 import pirineo_carreteras as roads  # noqa: E402  (estado oficial de las vías y exposición, EXPERIMENTAL)
 from zone_sources import area_matches  # noqa: E402  (nombres de área de MeteoAlarm, misma regla en ambos motores)
@@ -385,7 +386,7 @@ def profile_diag(h: dict) -> list[dict]:
             if None in (T, RH, Z):
                 continue
             td = pd._dewpoint(T, RH)
-            lev.append({"p": p, "z": Z, "T": T, "Tw": pd.wet_bulb(T, td, p)})
+            lev.append({"p": p, "z": Z, "T": T, "Tw": pd.wet_bulb(T, td, p), "RH": RH})
         # Superficie del modelo: los niveles de presión bajo el terreno son extrapolados y se descartan.
         zs = h.get("_elevation")
         t2, d2, sp = (h.get(v, [None])[k] if k < len(h.get(v, [])) else None
@@ -393,7 +394,8 @@ def profile_diag(h: dict) -> list[dict]:
         if zs is not None:
             lev = [x for x in lev if x["z"] > zs + 10]
             if None not in (t2, d2, sp):
-                lev.append({"p": sp, "z": zs, "T": t2, "Tw": pd.wet_bulb(t2, d2, sp), "sfc": True})
+                lev.append({"p": sp, "z": zs, "T": t2, "Tw": pd.wet_bulb(t2, d2, sp), "sfc": True,
+                            "RH": fase.rh_desde_td(t2, d2)})
         lev.sort(key=lambda x: x["z"])
         warm = warm_layer(lev)
         fz = _zero_height(lev, "T")
@@ -411,17 +413,52 @@ def profile_diag(h: dict) -> list[dict]:
             nbv = math.sqrt(n2) if n2 > 0 else 0.0
         fr = (ws7 / 3.6) / (nbv * 1000) if ws7 is not None and nbv else None      # U/(N·h), h ≈ 1000 m sobre los valles
         pr_h = h.get("precipitation", [None])[k] if k < len(h.get("precipitation", [])) else None
-        cotas_ok = wbz is not None and warm is None          # con capa cálida la cota de nieve no tiene sentido
+        # Fase de la precipitación: ¿hay hielo en la nube? Sin él no hay copos aunque Tw0 diga «nieve» (EXPERIMENTAL, H).
+        nodes = fase.columna(lev)
+        cap = fase.capas_nubosas(nodes) if nodes else None
+        glac = fase.glaciacion(cap, pr_h)
+        cotas, cota_estado, cota_cond = fase.cotas_compat(nodes, glac, warm)
+        fases = {str(z): fase.fase_en_cota(nodes, z, pr_h, glac, cap) for z in FASE_COTAS_M
+                 if zs is None or z >= zs}
+        if zs is not None and nodes and nodes[0].get("sfc"):
+            fases["superficie"] = fase.fase_en_cota(nodes, zs, pr_h, glac, cap)      # fondo del modelo (lago frío)
+        eng_fase = any(f.get("fase") in ("lluvia_engelante", "llovizna_engelante", "hielo_granulado_posible")
+                       for f in fases.values())
+        eng_posible = any(set(f.get("candidatas") or ()) & {"lluvia_engelante", "llovizna_engelante", "hielo_granulado_posible"}
+                          for f in fases.values())
+        eng_warm = bool(warm) and (pr_h is None or pr_h > 0)
+        if eng_warm or eng_fase:
+            eng_estado = "si_segun_modelo"
+        elif eng_posible:
+            eng_estado = "posible"
+        elif pr_h is None or not any(f.get("fase") != "UNKNOWN" for f in fases.values()):
+            eng_estado = "UNKNOWN"                      # sin ninguna fase evaluable no se descarta nada
+        else:
+            eng_estado = "no_segun_modelo"
         out.append({"t": t, "isocero_m": _r(fz, 0), "tw0_m": _r(wbz, 0), "tw07_m": _r(tw07, 0),
-                    "cota_copo_m": _r(wbz - 300, 0) if cotas_ok else None,
-                    "cota_cuajado_m": _r(wbz - 100, 0) if cotas_ok else None,
-                    "cota_acum_m": _r(wbz + 200, 0) if cotas_ok else None,
+                    **cotas,
+                    "cota_estado": cota_estado, "cota_condicion": cota_cond,
+                    "glaciacion": glac, "nube": _nube_compacta(cap), "fase_cotas": fases,
                     "capa_calida": warm, "superficie_m": _r(zs, 0),
-                    "riesgo_engelante": bool(warm) and (pr_h is None or pr_h > 0),
+                    "riesgo_engelante": eng_warm or eng_fase, "riesgo_engelante_estado": eng_estado,
                     "slr": kuchera_slr(tmax + 273.15 if tmax is not None else None),
                     "viento700_kmh": ws7, "dir700": wd7, "flujo": _flow_sector(wd7), "froude": _r(fr, 2),
                     "pr_mm": h.get("precipitation", [None])[k]})
     return out
+
+
+FASE_COTAS_M = (1500, 1800, 2100, 2400)         # cotas de referencia para la fase de la precipitación
+
+
+def _nube_compacta(cap: dict | None) -> dict | None:
+    """Base y tope estimados de la nube con su incertidumbre (5 niveles de presión: ±600–750 m)."""
+    if not cap:
+        return None
+    if cap.get("estado") != "OK":
+        return {"estado": cap.get("estado")}
+    return {"estado": "OK", "base_m": _r(cap.get("base_m"), 0), "tope_min_m": _r(cap["tope_min_m"], 0),
+            "tope_max_m": _r(cap["tope_max_m"], 0), "tope_censurado": cap["tope_censurado"],
+            "t_tope_c": {k: _r(v, 1) for k, v in cap["t_tope_c"].items()}}
 
 
 def warm_layer(lev: list[dict]) -> dict | None:
@@ -1018,6 +1055,8 @@ def point_snow_levels(poi: dict, prof: dict, now) -> dict:
     return {"vertiente": side, "perfil": k, "estado": "OK" if copo is not None else "UNKNOWN",
             "tw0_m": pr.get("tw0_m"), "cota_copo_m": copo, "cota_acum_m": pr.get("cota_acum_m"),
             "capa_calida": pr.get("capa_calida"), "riesgo_engelante": pr.get("riesgo_engelante"),
+            "riesgo_engelante_estado": pr.get("riesgo_engelante_estado"), "cota_estado": pr.get("cota_estado"),
+            "cota_condicion": pr.get("cota_condicion"), "glaciacion": (pr.get("glaciacion") or {}).get("estado"),
             "sobre_cota_copo": (alt >= copo) if (alt is not None and copo is not None) else None}
 
 
