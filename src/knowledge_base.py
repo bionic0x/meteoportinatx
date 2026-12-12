@@ -50,6 +50,33 @@ PRIORS: dict[str, dict[str, Any]] = {
         "scope": "Pirineo", "used_in": ["pirineo.snow_frac"],
         "calibrate_with": "Misma muestra que el umbral.",
     },
+    "cloud_top_ice_probable_c": {
+        "value": -15.0, "unit": "°C", "status": "HYPOTHESIS", "calibrated_locally": False,
+        "basis": "Convención de física de nubes: los cristales de hielo se forman en cimas frías; con el tope más cálido "
+                 "plausible ≤ −15 °C la glaciación se declara probable. Procedencia: física general y el relato de un "
+                 "pronosticador del foro de seguimiento del 11/12/2026 (cima ~4500 m con isocero a ~2000 m); SIN cita "
+                 "bibliográfica verificada en el repositorio (UNKNOWN).",
+        "scope": "Pirineo oriental; cima estimada con 5 niveles de presión (±600–750 m): es un intervalo, no una medida.",
+        "used_in": ["pirineo_fase.glaciacion"],
+        "calibrate_with": "Observaciones de fase y tipo de precipitación (AEMET, Meteocat, Météo-France) en episodios con "
+                          "isocero cerca de la cota; un solo episodio no calibra.",
+    },
+    "cloud_top_ice_unlikely_c": {
+        "value": -10.0, "unit": "°C", "status": "HYPOTHESIS", "calibrated_locally": False,
+        "basis": "Misma procedencia que cloud_top_ice_probable_c: si incluso el tope más frío plausible está por encima de "
+                 "−10 °C la glaciación se declara improbable (lluvia o llovizna sin hielo; engelante con T < 0 °C bajo la nube).",
+        "scope": "Pirineo oriental; la precipitación intensa (≥ 2 mm/h) degrada «improbable» a «dudosa».",
+        "used_in": ["pirineo_fase.glaciacion"],
+        "calibrate_with": "Misma muestra que cloud_top_ice_probable_c.",
+    },
+    "cloud_humid_node_rh_pct": {
+        "value": 90.0, "unit": "%", "status": "HYPOTHESIS", "calibrated_locally": False,
+        "basis": "Convención del proyecto: un nivel con HR ≥ 90 % cuenta como nube; < 75 % como aire seco; entre ambos es "
+                 "dudoso. La HR de Open-Meteo a bajas temperaturas puede ser respecto al agua o al hielo (UNKNOWN).",
+        "scope": "Niveles de presión del modelo (925–500 hPa) y superficie.",
+        "used_in": ["pirineo_fase.capas_nubosas"],
+        "calibrate_with": "Comparar tope estimado con imágenes de satélite o radiosondeos (no disponibles en el repo).",
+    },
 }
 
 SYNOPTIC_PRIORS: tuple[dict[str, Any], ...] = (

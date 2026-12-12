@@ -13,11 +13,13 @@ from __future__ import annotations
 
 import math
 
+import knowledge_base as kb
+
 # ---- parámetros ---------------------------------------------------------------------------------------------
-HR_NUBE = 90.0        # H  HR >= -> nodo húmedo (nube probable)
+HR_NUBE = kb.PRIORS["cloud_humid_node_rh_pct"]["value"]        # H  HR >= -> nodo húmedo (nube probable)
 HR_SECO = 75.0        # H  HR <  -> nodo seco (sin nube); entre ambos: dudoso (puede haber nube)
-T_GLAC_SI = -15.0     # H  tope más cálido plausible <= esto -> glaciación probable (cristales ~ -10..-15 °C, F)
-T_GLAC_NO = -10.0     # H  tope más frío plausible  >  esto -> glaciación improbable
+T_GLAC_SI = kb.PRIORS["cloud_top_ice_probable_c"]["value"]    # H  tope más cálido plausible <= esto -> glaciación probable (cristales ~ -10..-15 °C, F)
+T_GLAC_NO = kb.PRIORS["cloud_top_ice_unlikely_c"]["value"]   # H  tope más frío plausible  >  esto -> glaciación improbable
 PR_MIN = 0.1          # C  mm/h (igual que pirineo_orografia.PR_MIN_MMH)
 PR_PROFUNDA = 2.0     # H  mm/h: precipitación intensa sugiere nube más profunda que la resuelta por 5 niveles
 PR_LLOVIZNA = 1.0     # H  mm/h; llovizna solo con nube somera
