@@ -110,7 +110,7 @@ test('#8: point reports its slope snow level and freezing-rain risk; unknown sta
   const x=mountain();
   x.puntos[0].cotas={estado:'OK',vertiente:'sur',cota_copo_m:1500,sobre_cota_copo:true,riesgo_engelante:true};
   const f=M.project('esqui',x,'snapshot','font_romeu',NOW).forecast;
-  assert.equal(f.snowLevel,1500);assert.equal(f.side,'sur');assert.equal(f.aboveSnowLevel,true);assert.equal(f.freezingRain,true);
+  assert.equal(f.snowLevel,1500);assert.equal(f.side,'sur');assert.equal(f.aboveSnowLevel,true);assert.equal(f.freezingRain,true);assert.equal(f.freezingRainState,null);
   x.puntos[0].cotas={estado:'UNKNOWN',vertiente:'sur',cota_copo_m:null,sobre_cota_copo:null};
   const g=M.project('esqui',x,'snapshot','font_romeu',NOW).forecast;
   assert.equal(g.snowLevel,null);assert.equal(g.aboveSnowLevel,null);assert.equal(g.freezingRain,false);

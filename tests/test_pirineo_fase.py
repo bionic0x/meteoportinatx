@@ -191,5 +191,21 @@ class Cableado(unittest.TestCase):
         self.assertIn("estado", d["adveccion"])
 
 
+
+class TestRevision(unittest.TestCase):
+    def test_nube_sin_hielo_sin_precipitacion_no_se_descarta(self):
+        cap = {"estado": "OK", "tope_censurado": False, "t_tope_c": {"calida": -3.0, "fria": -4.0, "central": -3.5}}
+        self.assertEqual(fa.glaciacion(cap, 0.0)["estado"], "dudosa")
+        self.assertEqual(fa.glaciacion(cap, None)["estado"], "dudosa")
+        self.assertEqual(fa.glaciacion(cap, 0.5)["estado"], "improbable")
+
+    def test_glaciacion_unknown_evalua_ambas_hipotesis(self):
+        nodes = [{"z": 1800.0, "T": 1.0, "RH": 90.0, "Tw": 0.5, "sfc": True, "p": 820},
+                 {"z": 3000.0, "T": -8.0, "RH": 90.0, "Tw": -8.5, "sfc": False, "p": 700}]
+        r = fa.fase_en_cota(nodes, 2400.0, 1.0, {"estado": "UNKNOWN"}, None)
+        self.assertIn("fase_si_hielo", r)
+
+
+
 if __name__ == "__main__":
     unittest.main()

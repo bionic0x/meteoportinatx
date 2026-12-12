@@ -39,6 +39,14 @@ COTAS = [1700, 2000, 2300, 2600]
 URL = "https://ensemble-api.open-meteo.com/v1/ensemble?"
 
 
+def dato(serie, m, i):
+    """serie[m][i] o None: si la API no sirvió la variable (p. ej. un nivel de presión), es UNKNOWN, no un error."""
+    try:
+        return serie[m][i]
+    except (IndexError, TypeError):
+        return None
+
+
 def get(q):
     for i in range(5):
         try:
@@ -194,8 +202,13 @@ def main():
           "temperature_700hPa,relative_humidity_700hPa,geopotential_height_700hPa,wind_speed_700hPa,wind_direction_700hPa,"
           "temperature_600hPa,relative_humidity_600hPa,geopotential_height_600hPa,"
           "temperature_500hPa,relative_humidity_500hPa,geopotential_height_500hPa")
-    ens = get({"latitude": lat, "longitude": lon, "elevation": ",".join("nan" for _ in EST), "models": "ecmwf_ifs025",
-               "hourly": hv, "forecast_days": 10, "timezone": "GMT"})
+    q_ens = {"latitude": lat, "longitude": lon, "elevation": ",".join("nan" for _ in EST), "models": "ecmwf_ifs025",
+             "hourly": hv, "forecast_days": 10, "timezone": "GMT"}
+    try:
+        ens = get(q_ens)
+    except Exception:  # noqa: BLE001  los niveles 600/500 hPa son opcionales: sin ellos la glaciación queda UNKNOWN
+        q_ens["hourly"] = hv.split(",temperature_600hPa")[0]
+        ens = get(q_ens)
     gefs = get({"latitude": lat, "longitude": lon, "elevation": ",".join("nan" for _ in EST), "models": "gfs025",
                 "hourly": "precipitation", "forecast_days": 10, "timezone": "GMT"})
     icon = get({"latitude": lat, "longitude": lon, "elevation": ",".join("nan" for _ in EST), "models": "icon_eu_eps",
@@ -223,7 +236,8 @@ def main():
             if (m, i) not in cache_fase:
                 nodos = nodos_miembro(zs, T2[m][i], RH2[m][i],
                                       [(850, Z85[m][i], T85[m][i], R85[m][i]), (700, Z70[m][i], T70[m][i], R70[m][i]),
-                                       (600, Z60[m][i], T60[m][i], R60[m][i]), (500, Z50[m][i], T50[m][i], R50[m][i])])
+                                       (600, dato(Z60, m, i), dato(T60, m, i), dato(R60, m, i)),
+                                       (500, dato(Z50, m, i), dato(T50, m, i), dato(R50, m, i))])
                 cap = fase.capas_nubosas(nodos) if nodos else None
                 cache_fase[(m, i)] = (nodos, cap, fase.glaciacion(cap, pr))
             return cache_fase[(m, i)]

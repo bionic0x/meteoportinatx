@@ -76,5 +76,14 @@ class FaseNube(unittest.TestCase):
         self.assertEqual(f3.resumen_cota(antiguo, dias, 1)[0]["2026-12-11"]["p_engelante_segun_modelo"], 0.0)
 
 
+
+class TestNivelesAusentes(unittest.TestCase):
+    def test_dato_tolera_serie_vacia(self):
+        self.assertIsNone(f3.dato([], 0, 0))
+        self.assertIsNone(f3.dato([[1.0]], 0, 5))
+        self.assertEqual(f3.dato([[1.0, 2.0]], 0, 1), 2.0)
+
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -26,3 +26,9 @@ La «cota de nieve» del motor se deducía solo del cero de bulbo húmedo (`cota
 
 ## Cambio de contrato (aditivo)
 Campos nuevos en cada hora del perfil: `cota_estado`, `cota_condicion`, `glaciacion`, `nube`, `fase_cotas`, `riesgo_engelante_estado`, `regimen_froude`, `adveccion`. En los hits de föhn: `efecto`. `point_snow_levels` añade `riesgo_engelante_estado`, `cota_estado`, `cota_condicion` y `glaciacion`. Cambia de significado: `cota_copo_m` es `null` también con nube sin hielo, y la interfaz ya no pinta nieve en todo el relieve cuando es `null`.
+
+## Revisión independiente (12-12-2026): correcciones y límites que siguen abiertos
+
+Corregido tras la revisión de código: una cota censurada («≤ superficie del modelo») ya no se usa para declarar que un punto bajo está «por debajo de la cota» (`sobre_cota_copo` queda en `null`); en la divisoria se agrega el riesgo de lluvia engelante de **ambos** perfiles (el peor estado), no solo del perfil de la cota más baja; con glaciación sin verificar se evalúan las dos hipótesis (hielo y sin hielo) y, si dan fases distintas, la fase es UNKNOWN; una nube «improbable» sin precipitación evaluable pasa a «dudosa» (UNKNOWN no es cero); la tarjeta de decisión usa el estado tri-estado y ya no afirma «capa cálida» sin capa cálida; F3 tolera que la API no sirva 600/500 hPa (glaciación UNKNOWN, no error).
+
+Siguen abiertos (no corregidos en este cambio): `estado: "UNKNOWN"` de `cotas` aún no distingue «sin cota» de «sin dato» en la UI/observatorio; traducción de los valores de fase en `#now-kv`; `pirineo_core.schema.json` no documenta los campos nuevos; ~340 kB extra de JSON por ciclo (medidos con un perfil sintético); `sin_precipitacion` por cota sobre el tope de nube estimado; estado «sin contraste» de la advección en las primeras 6 h. La API de Open-Meteo sirvió 600/500 hPa del ensemble ECMWF en la ejecución real del 12-12 (OBSERVADO), pero no hay prueba automática contra la API.

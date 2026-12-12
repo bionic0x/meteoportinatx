@@ -1084,15 +1084,21 @@ def point_snow_levels(poi: dict, prof: dict, now) -> dict:
     alt = poi.get("alt_dem") or poi.get("alt_ref")
     if not cand:
         return {"vertiente": side, "perfil": None, "estado": "UNKNOWN", "cota_copo_m": None, "sobre_cota_copo": None}
-    # en la divisoria, la cota más baja (más desfavorable para nieve y hielo)
+    # en la divisoria, la cota más baja (más desfavorable para nieve y hielo); el riesgo se agrega de ambos perfiles
     k, pr = min(cand.items(), key=lambda kv: kv[1].get("cota_copo_m") if kv[1].get("cota_copo_m") is not None else 1e9)
     copo = pr.get("cota_copo_m")
+    orden = {"si_segun_modelo": 3, "posible": 2, "UNKNOWN": 1, "no_segun_modelo": 0}
+    peor = max((v.get("riesgo_engelante_estado") for v in cand.values()), key=lambda e: orden.get(e, 1), default=None)
+    eng = any(v.get("riesgo_engelante") for v in cand.values())
+    if alt is None or copo is None: sobre = None
+    elif pr.get("cota_estado") == "CENSURADA_SUPERFICIE" and alt < copo: sobre = None      # la cota es «≤ superficie», no «= superficie»
+    else: sobre = alt >= copo
     return {"vertiente": side, "perfil": k, "estado": "OK" if copo is not None else "UNKNOWN",
             "tw0_m": pr.get("tw0_m"), "cota_copo_m": copo, "cota_acum_m": pr.get("cota_acum_m"),
-            "capa_calida": pr.get("capa_calida"), "riesgo_engelante": pr.get("riesgo_engelante"),
-            "riesgo_engelante_estado": pr.get("riesgo_engelante_estado"), "cota_estado": pr.get("cota_estado"),
+            "capa_calida": pr.get("capa_calida"), "riesgo_engelante": eng,
+            "riesgo_engelante_estado": peor, "cota_estado": pr.get("cota_estado"),
             "cota_condicion": pr.get("cota_condicion"), "glaciacion": (pr.get("glaciacion") or {}).get("estado"),
-            "sobre_cota_copo": (alt >= copo) if (alt is not None and copo is not None) else None}
+            "sobre_cota_copo": sobre}
 
 
 def summarize_points(points: dict, pois: list[dict], prof) -> list[dict]:

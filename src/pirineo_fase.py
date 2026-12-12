@@ -128,6 +128,8 @@ def glaciacion(capas, pr=None):
     else: est, mot = "dudosa", f"T del tope entre {('<=' + format(th, '.1f')) if tl is None else format(tl, '.1f') + '…' + format(th, '.1f')} °C: intervalo cruza la banda {T_GLAC_SI:g}…{T_GLAC_NO:g}"
     if est == "improbable" and pr is not None and pr >= PR_PROFUNDA:
         est, mot = "dudosa", mot + f"; pero precipitación >= {PR_PROFUNDA} mm/h sugiere nube más profunda"
+    elif est == "improbable" and (pr is None or pr < PR_MIN):
+        est, mot = "dudosa", mot + "; sin precipitación evaluable en el modelo: no se descarta el hielo (UNKNOWN no es cero)"
     if est != "probable" and capas.get("capa_superior") and capas["capa_superior"]["t_c"] is not None \
             and capas["capa_superior"]["t_c"] <= T_GLAC_SI:
         est, mot = "dudosa", mot + "; capa superior fría separada por capa seca (siembra posible, sublimación incierta)"
@@ -212,7 +214,7 @@ def fase_en_cota(nodes, z, pr, glac, cap, fusion_m=0.0):
         return {"fase": "sin_precipitacion", "motivo": "cota por encima del tope de nube estimado (SUPUESTO)", "sobre_tope": True}
     if cap and cap.get("estado") == "OK" and z > cap["tope_min_m"]: extra["borde_de_nube"] = True
     g = (glac or {}).get("estado", "UNKNOWN")
-    escs = {"probable": [True], "improbable": [False], "dudosa": [True, False], "UNKNOWN": [True]}[g]
+    escs = {"probable": [True], "improbable": [False], "dudosa": [True, False], "UNKNOWN": [True, False]}[g]
     res = [_escenario(nodes, z, pr, h, cap, fusion_m) for h in escs]
     if g == "UNKNOWN": extra["glaciacion_sin_verificar"] = True
     if len(res) == 1: return {**res[0], **extra, "glaciacion": g}
