@@ -52,5 +52,29 @@ class Prevision(unittest.TestCase):
                                  "p_nieve_10d_ge10cm": 1.0, "p_nieve_10d_ge30cm": 0.0})
 
 
+class FaseNube(unittest.TestCase):
+    def test_nodos_miembro_descarta_niveles_incompletos_y_bajo_el_terreno(self):
+        niv = [(850, 1450, 3.5, 95), (700, 2950, -6.2, None), (600, 900, -1.0, 90), (500, 5400, -23, 25)]
+        nodos = f3.nodos_miembro(1100, 4.0, 95, niv)
+        self.assertEqual([round(n["z"]) for n in nodos], [1100, 1450, 5400])   # sin HR y bajo el terreno: fuera
+        self.assertTrue(nodos[0]["sfc"])
+        self.assertTrue(all(n["Tw"] is not None for n in nodos))
+        self.assertEqual(f3.nodos_miembro(None, 4.0, 95, niv), [])              # sin superficie del modelo: sin columna
+
+    def test_resumen_publica_engelante_y_sin_hielo_como_campos_aditivos(self):
+        dias = ["2026-12-11"]
+        pm = [{"nieve": {"2026-12-11": 2.0}, "lluvia": {}, "degh": {}, "cub": {"2026-12-11": [24, 24]},
+               "nieve_prob": {}, "sin_hielo": {"2026-12-11": 1.2}, "engel": {"2026-12-11": 0.8}, "engel_pos": {}} for _ in range(4)]
+        diario, _ = f3.resumen_cota(pm, dias, 4)
+        d = diario["2026-12-11"]
+        self.assertEqual(d["mm_sin_hielo_p50_p90"], [1.2, 1.2])
+        self.assertEqual(d["p_engelante_segun_modelo"], 1.0)
+        self.assertEqual(d["mm_engelante_p50_p90"], [0.8, 0.8])
+        self.assertEqual(d["nieve_cm_solo_glaciacion_probable_p10_p50_p90"], [0.0, 0.0, 0.0])
+        # compatibilidad: un resumen antiguo sin esos campos sigue funcionando
+        antiguo = [{"nieve": {}, "lluvia": {}, "degh": {}, "cub": {"2026-12-11": [24, 24]}}]
+        self.assertEqual(f3.resumen_cota(antiguo, dias, 1)[0]["2026-12-11"]["p_engelante_segun_modelo"], 0.0)
+
+
 if __name__ == "__main__":
     unittest.main()
