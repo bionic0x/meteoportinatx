@@ -1395,6 +1395,7 @@ def build(dem: dict | None = None) -> dict:
             "puntos": resumen,
             "series": points["puntos"] if points else {}, "perfil": prof, "atmosfera_detalle": atmos_detail,
             "foehn": foehn_diag(points["puntos"] if points else None, pmap, prof.get("norte")),
+            "regimen_diario": {k: fase.regimen_diario(v) for k, v in prof.items() if isinstance(v, list)},
             "orografia": relieve["orografia"], "cubeta_fria": relieve["cubeta_fria"],
             "carreteras": {"oficial": vias, "exposicion": relieve["exposicion"]},
             "inversion_obs": obs_inversion(obs_all), "obs": obs, "metar": metar, "avisos": warns, "aemet": aemet_txt,
