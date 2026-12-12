@@ -207,5 +207,44 @@ class TestRevision(unittest.TestCase):
 
 
 
+
+class TestRegimenDiario(unittest.TestCase):
+    def h(self, d, v=40.0, fr="sobre_cima", ad="neutra", pr=0.0, t="2026-12-12T12:00"):
+        return {"t": t, "dir700": d, "viento700_kmh": v, "regimen_froude": {"regimen": fr}, "adveccion": {"estado": ad}, "pr_mm": pr}
+
+    def test_sector_con_precipitacion_y_constancia(self):
+        hs = [self.h(0, pr=0.0), self.h(0, pr=0.0), self.h(90, pr=1.0), self.h(90, pr=2.0)]
+        r = fa.regimen_dia(hs)
+        self.assertEqual((r["sector"], r["sector_calculado_con"], r["constancia"]), ("E", "con_precipitacion", 1.0))
+
+    def test_sin_precipitacion_usa_todas_las_horas(self):
+        r = fa.regimen_dia([self.h(270), self.h(270), self.h(270)])
+        self.assertEqual((r["sector"], r["sector_calculado_con"]), ("W", "todas"))
+
+    def test_direccion_cambiante_baja_la_constancia(self):
+        r = fa.regimen_dia([self.h(0), self.h(180)])
+        self.assertLess(r["constancia"], 0.2)
+
+    def test_menos_de_la_mitad_de_datos_es_unknown(self):
+        r = fa.regimen_dia([self.h(0), self.h(None), self.h(None)])
+        self.assertEqual(r["estado"], "UNKNOWN")
+        self.assertEqual(fa.regimen_dia([])["estado"], "UNKNOWN")
+
+    def test_froude_mixto_no_se_promedia(self):
+        r = fa.regimen_dia([self.h(0, fr="bloqueado"), self.h(0, fr="sobre_cima")])
+        self.assertEqual(r["froude"], "mixto")
+        self.assertEqual(r["froude_horas"], {"bloqueado": 1, "sobre_cima": 1})
+
+    def test_froude_unknown_no_cuenta_como_estado(self):
+        r = fa.regimen_dia([self.h(0, fr="UNKNOWN"), self.h(0, fr="UNKNOWN")])
+        self.assertEqual(r["froude"], "UNKNOWN")
+
+    def test_regimen_diario_agrupa_por_dia(self):
+        r = fa.regimen_diario([self.h(0, t="2026-12-12T01:00"), self.h(90, t="2026-12-13T01:00")])
+        self.assertEqual(sorted(r), ["2026-12-12", "2026-12-13"])
+        self.assertEqual((r["2026-12-12"]["sector"], r["2026-12-13"]["sector"]), ("N", "E"))
+
+
+
 if __name__ == "__main__":
     unittest.main()
