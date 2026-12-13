@@ -256,6 +256,61 @@ def adveccion_termica(dir_alta, v_alta, dir_baja, v_baja, dT850_6h=None):
         return {"estado": "no_concluyente", "motivo": "cizalladura y tendencia de T850 discrepan", "veering_deg": round(d)}
     return {"estado": sg, "veering_deg": round(d), "dT850_6h": dT850_6h}
 
+# ---- B2) etiqueta diaria de régimen -------------------------------------------------------------------------------
+REG_MIN_FRAC = 0.5      # H: fracción mínima de horas con dato para etiquetar el día; por debajo, UNKNOWN
+REG_DOM_FRAC = 0.5      # H: un estado es «dominante» si supera esta fracción de las horas con dato; si no, «mixto»
+SECTORES_8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+
+def _dominante(valores):
+    """Estado dominante entre horas con dato. Devuelve (estado, conteo); «mixto» si ninguno supera REG_DOM_FRAC."""
+    cuenta = {}
+    for v in valores:
+        if v is not None: cuenta[v] = cuenta.get(v, 0) + 1
+    n = sum(cuenta.values())
+    if not n: return "UNKNOWN", {}
+    top, c = max(cuenta.items(), key=lambda kv: kv[1])
+    return (top if c / n > REG_DOM_FRAC else "mixto"), cuenta
+
+def regimen_dia(horas):
+    """Etiqueta de régimen de un día a partir de horas de perfil (dicts con dir700, viento700_kmh, regimen_froude,
+    adveccion, pr_mm). DESCRIPTIVA y EXPERIMENTAL: resume el flujo y el régimen del modelo, no predice nada.
+
+    - Sector: media circular de dir700 ponderada por la velocidad; si hay horas con precipitación (pr_mm ≥ PR_MIN) se usan
+      solo esas («con_precipitacion»), porque es el flujo que acompaña a la precipitación el que importa para el relieve.
+    - Constancia R (0–1): longitud de la resultante; R baja = dirección cambiante, el sector es poco informativo.
+    - Froude y advección: estado dominante, o «mixto»; UNKNOWN no se cuenta como ningún estado y no es calma.
+    Sin ≥ REG_MIN_FRAC de horas con dirección, todo es UNKNOWN."""
+    n = len(horas or [])
+    if not n: return {"estado": "UNKNOWN", "motivo": "sin horas"}
+    con_dir = [h for h in horas if h.get("dir700") is not None and h.get("viento700_kmh") is not None]
+    if len(con_dir) / n < REG_MIN_FRAC:
+        return {"estado": "UNKNOWN", "motivo": "menos de la mitad de las horas tiene viento a 700 hPa", "horas": n, "horas_con_dato": len(con_dir)}
+    lluvia = [h for h in con_dir if h.get("pr_mm") is not None and h["pr_mm"] >= PR_MIN]
+    uso, base = ("con_precipitacion", lluvia) if lluvia else ("todas", con_dir)
+    sx = sum(h["viento700_kmh"] * math.sin(math.radians(h["dir700"])) for h in base)
+    cy = sum(h["viento700_kmh"] * math.cos(math.radians(h["dir700"])) for h in base)
+    tot = sum(h["viento700_kmh"] for h in base)
+    if tot <= 0:
+        sector, R = None, 0.0
+    else:
+        d = (math.degrees(math.atan2(sx, cy)) + 360) % 360
+        sector, R = SECTORES_8[int(((d + 22.5) % 360) // 45)], round(math.hypot(sx, cy) / tot, 2)
+    fr, fr_c = _dominante([(h.get("regimen_froude") or {}).get("regimen") for h in base if (h.get("regimen_froude") or {}).get("regimen") != "UNKNOWN"])
+    ad, ad_c = _dominante([(h.get("adveccion") or {}).get("estado") for h in base
+                           if (h.get("adveccion") or {}).get("estado") in ("calida", "fria", "neutra")])
+    return {"estado": "OK", "sector": sector, "constancia": R, "sector_calculado_con": uso, "horas_base": len(base),
+            "horas": n, "horas_con_dato": len(con_dir), "froude": fr, "froude_horas": fr_c, "adveccion": ad, "adveccion_horas": ad_c,
+            "etiqueta": " · ".join(x for x in (sector, fr if fr != "UNKNOWN" else None, ("adv. " + ad) if ad not in ("UNKNOWN",) else None) if x),
+            "nota": "descriptivo: el relieve fino no se modula con este régimen todavía (HIPÓTESIS sin calibrar)"}
+
+def regimen_diario(perfil):
+    """{día UTC: regimen_dia(horas de ese día)} para una lista de horas de perfil con campo «t»."""
+    dias = {}
+    for h in perfil or []:
+        t = h.get("t")
+        if isinstance(t, str) and len(t) >= 10: dias.setdefault(t[:10], []).append(h)
+    return {d: regimen_dia(hs) for d, hs in sorted(dias.items())}
+
 def foehn_efecto(hit, tw_barlo, tw_sota, t_sota, v700_kmh):
     """Efectos derivados de un hit de foehn_diag; todo con datos del propio modelo.
 
