@@ -254,6 +254,41 @@ class Cubeta(unittest.TestCase):
             r = pirineo.relieve_diag(pois, {"sur": profile()}, {"escaldes": series(), "das": series()}, now=NOW)
         self.assertEqual(r["cubeta_fria"]["puntos"]["escaldes"]["estado"], "NO_CALIBRADO")
 
+    def test_abrigo_por_sector_en_el_diagnostico_del_punto(self):
+        doc = doc_stub()
+        doc["puntos"]["das"]["abrigo_grados"] = [12.0] * 16
+        doc["puntos"]["das"]["barrera_m"] = [800.0] * 16
+        with patch.object(oro, "load", return_value=doc):
+            r = pirineo.relieve_diag(POIS, {"sur": profile(d=270.0)}, None, now=NOW)
+        das, mas = r["orografia"]["puntos"]["das"]["abrigo"], r["orografia"]["puntos"]["masella"]["abrigo"]
+        self.assertEqual((das["estado"], das["abrigo_clase"], das["barrera_m"]), ("OK", "abrigado", 800))
+        self.assertIn("no velocidad del viento", das["texto"])
+        self.assertEqual((mas["estado"], mas["abrigo_clase"], mas["abrigo_grados"]), ("UNKNOWN", None, None))   # sin tabla: UNKNOWN, no 0
+
+    def test_abrigo_sin_direccion_es_unknown_y_interpola_en_circulo(self):
+        s = {"abrigo_grados": [0.0] * 15 + [16.0], "barrera_m": [0.0] * 15 + [100.0]}
+        self.assertEqual(oro.abrigo_sector(s, None)["estado"], "UNKNOWN")
+        self.assertEqual(oro.abrigo_sector(s, 348.75)["abrigo_grados"], 8.0)      # entre 337,5° y 0°
+        self.assertEqual(oro.abrigo_sector(s, 337.5)["abrigo_clase"], "abrigado")
+
+    def test_tablas_reales_llevan_abrigo_en_el_capcir_y_alrededores(self):
+        doc = oro.load()
+        for pid in ("les_angles", "matemale", "formigueres", "font_romeu", "das", "masella", "andorra_vella"):
+            a = doc["puntos"][pid]["abrigo_grados"]
+            self.assertEqual(len(a), 16)
+            self.assertTrue(all(isinstance(x, float) and x >= 0 for x in a), pid)
+        for pid in ("mauri", "llaret"):                                          # sin dato en GEO-01: UNKNOWN, no ceros
+            self.assertNotIn("abrigo_grados", doc["puntos"][pid])
+            self.assertEqual(oro.abrigo_sector(doc["puntos"][pid], 270.0)["estado"], "UNKNOWN")
+
+    def test_tablas_reales_son_reproducibles_desde_el_csv(self):
+        import csv
+        csv_path = Path(__file__).resolve().parents[1] / "docs" / "datos" / "sepi-geo01" / "exposure_by_sector.csv"
+        with csv_path.open(encoding="utf-8", newline="") as f:
+            fila = next(r for r in csv.DictReader(f) if r["punto"] == "les_angles" and r["variante"] == "V3"
+                        and r["sector_procedencia"] == "225.0")
+        self.assertEqual(oro.load()["puntos"]["les_angles"]["abrigo_grados"][10], round(float(fila["angulo_abrigo_grados"]), 1))
+
     def test_tablas_cargan_dentro_de_un_zipapp(self):
         import subprocess
         import tempfile

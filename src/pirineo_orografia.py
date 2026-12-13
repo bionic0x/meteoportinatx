@@ -75,6 +75,32 @@ def interp_dir(values: list[float], wdir: float | None) -> float | None:
     return values[i] * (1 - f) + values[(i + 1) % 16] * f
 
 
+# Abrigo por rumbo (HIPÓTESIS sin calibrar): elevación angular máxima del relieve a barlovento, hasta 20 km
+ABRIGO_ALTO_GRADOS = 10.0     # ≥ 10°: abrigado
+ABRIGO_BAJO_GRADOS = 4.0      # < 4°: expuesto; entre ambos, intermedio
+_RUMBOS = ("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO")
+
+
+def rumbo_texto(wdir: float) -> str:
+    return _RUMBOS[int(((wdir % 360.0) / 22.5) + 0.5) % 16]
+
+
+def abrigo_sector(sample: dict, wdir: float | None) -> dict:
+    """Abrigo del punto con el viento procedente de `wdir`: geometría del relieve, no velocidad del viento.
+
+    Sin tabla en el punto o sin dirección: UNKNOWN (no es «expuesto» ni «abrigado»).
+    """
+    ang, bar = sample.get("abrigo_grados"), sample.get("barrera_m")
+    a, b = interp_dir(ang, wdir), interp_dir(bar, wdir)
+    if a is None or b is None:
+        return {"estado": "UNKNOWN", "abrigo_grados": None, "barrera_m": None, "abrigo_clase": None,
+                "texto": "UNKNOWN · abrigo no disponible; no significa que el punto esté expuesto ni abrigado."}
+    clase = "abrigado" if a >= ABRIGO_ALTO_GRADOS else "expuesto" if a < ABRIGO_BAJO_GRADOS else "intermedio"
+    return {"estado": "OK", "abrigo_grados": round(a, 1), "barrera_m": round(b), "abrigo_clase": clase,
+            "texto": f"Con viento del {rumbo_texto(wdir)}: {clase} (el relieve a barlovento sube {a:.0f}° sobre el punto, "
+                     "hipótesis sin calibrar). Geometría del relieve, no velocidad del viento."}
+
+
 def forzamiento(sample: dict, doc: dict, wdir: float | None, u_ms: float | None) -> dict:
     """Forzamiento orográfico lineal (mm/h relativos, escalado con U) y factor de realce sin unidades."""
     if wdir is None or u_ms is None:
@@ -174,7 +200,7 @@ def diag_hora(sample: dict, doc: dict, ph: dict) -> dict:
     tw0, sfc = _num(ph.get("tw0_m")), _num(ph.get("superficie_m"))
     ce = cota_efectiva(_num(ph.get("cota_copo_m")), _num(ph.get("pr_mm")), forz,
                        None if None in (tw0, sfc) else tw0 - sfc)
-    return {"t": ph.get("t"), "flujo": ph.get("flujo"), **{k: forz.get(k) for k in ("p_oro_mmh", "realce", "posicion")},
+    return {"t": ph.get("t"), "flujo": ph.get("flujo"), "dir700": _num(ph.get("dir700")), **{k: forz.get(k) for k in ("p_oro_mmh", "realce", "posicion")},
             "cota_copo_m": ph.get("cota_copo_m"), **ce}
 
 
@@ -226,7 +252,8 @@ def diag_punto(sample: dict, doc: dict, prof: dict, sides: list[str], now: datet
     estado = "OK" if completo else "PARCIAL" if (validas or parciales) else "UNKNOWN"
     out = {"estado": estado, "horas_validas": len(validas), "horas_parciales": len(parciales),
            "horas_con_precipitacion": len(con_pr), "horas": len(horas), "sin_precipitacion_24h": seco,
-           "ahora": ahora, "min24": minimo}
+           "ahora": ahora, "min24": minimo,
+           "abrigo": abrigo_sector(sample, (ahora or {}).get("dir700"))}
     if len(sides) < n_esperado:
         out["motivo"] = "divisoria con un solo perfil disponible"
     return out
@@ -298,6 +325,10 @@ def selftest() -> None:
     assert cota_efectiva(None, 2.0, f)["estado"] == "UNKNOWN"
     assert cota_efectiva(1500, 0.0, f)["cota_copo_efectiva_m"] == 1500
     assert tmin_cubeta(-2.0, 3.0, 0, 3.0, doc)["tmin_est"] == -14.0
+    ab = {"abrigo_grados": [2.0] * 8 + [12.0] * 8, "barrera_m": [100.0] * 16}
+    assert abrigo_sector(ab, 0)["abrigo_clase"] == "expuesto" and abrigo_sector(ab, 270)["abrigo_clase"] == "abrigado"
+    assert abrigo_sector(ab, 270)["texto"].startswith("Con viento del O:")
+    assert abrigo_sector({}, 270)["estado"] == "UNKNOWN" and abrigo_sector(ab, None)["abrigo_clase"] is None
     assert tmin_cubeta(-2.0, 3.0, 100, 3.0, doc)["tmin_est"] == -2.0
     assert tmin_cubeta(-2.0, 3.0, None, 3.0, doc)["estado"] == "UNKNOWN"
     assert factor_noche(0, 20) == 0.0
