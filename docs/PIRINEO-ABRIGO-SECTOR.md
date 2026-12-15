@@ -15,3 +15,12 @@ Elevación angular máxima del relieve a barlovento: ≥ 10° abrigado, < 4° ex
 - Los puntos del DEM usan 20 km con un ángulo máximo; no distingue crestas cercanas de lejanas.
 - La consola (`pirineo_app.html`) aún no muestra esta línea: hoy solo está en la salida de datos (`abrigo.texto`).
 - No es un aviso oficial ni sustituye a AEMET, Protección Civil, Meteocat, SMA o Météo-France.
+
+## Ampliación 15-12-2026: cimas de remonte y carreteras
+- `scripts/build_abrigo_extra.py` (numpy y rasterio, fuera del núcleo) aplica el mismo método V3 a tres cimas de OpenStreetMap (Roc de la Calma, Roc d'Aude y Tossa dels Espiolets) y a las 475 muestras de carretera. Escribe `docs/datos/sepi-geo01/exposure_extra.csv`. Control: frente a la tabla V3 publicada, en cinco puntos de GEO-01, la diferencia media es de 0,13° y la máxima de 0,84°.
+- `build_abrigo_sector.py` escribe además:
+  - `cimas` y `cima_de_estacion`;
+  - `abrigo_grados` y `barrera_m` en cada muestra de carretera;
+  - `tuneles` (Envalira y Puymorens);
+  - `cubeta_candidata` en Les Angles y Formiguères.
+- Lo usan `relieve_prevision.py`, F3 y F3-C: `docs/RELIEVE-PREVISION.md` y `docs/CARRETERAS-F3C.md`.

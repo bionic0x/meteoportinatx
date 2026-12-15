@@ -52,5 +52,35 @@ class Core(unittest.TestCase):
         self.assertEqual(c["n_familias"], 2)
 
 
+def row_perfil(t2, t85, t70, zs=1250.0, n_members=12):
+    """Columna sintética en la superficie del modelo: 850 hPa a 1.550 m y 700 hPa a 3.050 m, HR 60 %."""
+    t0 = datetime(2026, 11, 30, 0, tzinfo=UTC)
+    h = {"time": [(t0 + timedelta(hours=k)).strftime("%Y-%m-%dT%H:%M") for k in range(48)]}
+    vals = {"temperature_2m": t2, "relative_humidity_2m": 60.0, "temperature_850hPa": t85, "relative_humidity_850hPa": 60.0,
+            "geopotential_height_850hPa": 1550.0, "temperature_700hPa": t70, "relative_humidity_700hPa": 60.0,
+            "geopotential_height_700hPa": 3050.0}
+    for var, v in vals.items():
+        h[var] = [v] * 48
+        for m in range(1, n_members):
+            h[f"{var}_member{m:02d}"] = [v] * 48
+    return {"hourly": h, "elevation": zs}
+
+
+class Perfil(unittest.TestCase):
+    def test_inversion_con_aire_templado_en_altura_no_da_ventana(self):
+        # Valle frío (−6 °C a 1.250 m) bajo aire templado (+6 °C a 1.550 m): a 1.900 m no hay Tw ≤ −2
+        res = x.model_windows_perfil(row_perfil(-6.0, 6.0, -2.0), 1900, date(2026, 11, 30))
+        self.assertEqual(res["2026-11-30"]["-2"], 0.0)
+
+    def test_columna_fria_da_ventana_y_bajo_superficie_es_unknown(self):
+        res = x.model_windows_perfil(row_perfil(-8.0, -9.0, -15.0), 1900, date(2026, 11, 30))
+        self.assertEqual(res["2026-11-30"]["-4"], 1.0)
+        self.assertEqual(x.model_windows_perfil(row_perfil(-8.0, -9.0, -15.0, zs=2101.0), 1900, date(2026, 11, 30)), {})
+
+    def test_modelos_sin_perfil_declarados(self):
+        self.assertFalse(x.MODELS["ukmo_global_ensemble_20km"][2])
+        self.assertTrue(x.MODELS["ecmwf_ifs025_ensemble"][2])
+
+
 if __name__ == "__main__":
     unittest.main()
