@@ -5,7 +5,7 @@
 ## Pregunta
 
 ¿Ordena mejor el modelo de relieve (Smith y Barstad) los rumbos que dejan nieve si se hacen dos cambios?
-1. Rebajar la humedad (Cw) de los sectores NE (45°) y E (90°).
+1. Rebajar la humedad (Cw) de los sectores NE (45°) y E (90°). Por la interpolación entre sectores, el factor afecta también a 22,5°, 67,5° y 112,5°.
 2. Alargar el tiempo de caída de los hidrometeoros (τf) con flujos de WNW a N. La nieve fría cae a ~1 m/s y deriva a sotavento de la divisoria (derrame o *spillover*). Hoy el modelo usa τc = τf = 1000 s en todas las direcciones.
 
 Viene de las discrepancias medidas en `docs/SABER-LOCAL-PIRINEO.md`:
@@ -19,22 +19,22 @@ El informe de calibración aportado por el usuario el 15-12-2026 proponía lo mi
 - **Script:** `scripts/experimento_recalibracion_relieve.py`. Resultado completo en `docs/datos/experimentos/recalibracion-relieve-2026-12.json`.
 - **Relieve:** Copernicus GLO-90 (AWS Open Data), muestreado a 0,01°. El script reproduce el modelo actual en los cuatro puntos de ajuste con una diferencia máxima de 0,06 mm/h.
 - **Rejilla de prueba:**
-  - factor de Cw del NE: 1; 0,75; 0,5; 0,35; 0,25; 0,15 y 0,1;
+  - factor de Cw del NE: 1; 0,75; 0,5; 0,35; 0,25; 0,15; 0,1; 0,05 y 0,02;
   - factor de Cw del E: 1; 0,75; 0,5; 0,35; 0,25 y 0,15;
   - τf de 1000 a 3500 s en 292,5°, 315°, 337,5° y 0°.
 - **Ajuste:** eficiencia de nieve por rumbo en las cuatro estaciones de Meteocat (XEMA) del dominio: Malniu, Cadí Nord, Núria y Ulldeter (bloque `empirico`, 2009–2026, de noviembre a abril).
   - **Métrica:** Spearman entre la eficiencia medida y el forzamiento del modelo en los 10 rumbos. Mide el orden, no cantidades.
 - **Validación espacial:** se deja fuera una estación cada vez (LOSO); la combinación se elige con las otras tres. Se limita τf a 2500 s como tope físico (copos a ~1 m/s desde ~2,5 km sobre la cresta).
-- **Control independiente, no usado en el ajuste:** precipitación diaria de Météo-France (QUOT RR, departamentos 09 y 66) en 14 estaciones situadas a menos de 3 km de un punto del modelo. Se usa el mismo rumbo a 700 hPa del sondeo de Barcelona, de noviembre a abril, 2009–2024.
+- **Control independiente, no usado en el ajuste:** precipitación diaria de Météo-France (QUOT RR, departamentos 09 y 66) en 14 estaciones situadas a menos de 3 km de un punto del modelo y con al menos 2200 días de datos. Se usa el mismo rumbo a 700 hPa del sondeo de Barcelona, de noviembre a abril, 2009–2024.
 
 ## Resultado
 
 | Configuración | Cw NE | Cw E | τf N–NW | Media XEMA | Media Météo-France | Météo-France mejoran / empeoran (±0,05) |
 |---|---|---|---|---|---|---|
 | Actual | ×1 | ×1 | 1000 s | 0,76 | −0,07 | — |
-| Prudente (la más cercana a la actual dentro de 0,02 del óptimo) | ×0,75 | ×0,5 | 2000 s | 0,89 | 0,01 | 9 / 1 |
+| Prudente (la más cercana a la actual a ≤0,02 del óptimo XEMA) | ×0,75 | ×0,5 | 2000 s | 0,89 | 0,01 | 9 / 1 |
 | **Elegida con tope físico** | ×0,1 | ×0,5 | 2500 s | **0,91** | **0,14** | **12 / 0** |
-| Óptimo sin tope | ×0,1 | ×0,35 | 3500 s | 0,91 | 0,15 | 12 / 1 |
+| Óptimo sin tope (τf en el borde de la rejilla) | ×0,1 | ×0,35 | 3500 s | 0,91 | 0,15 | 12 / 1 |
 
 **Validación dejando una estación fuera (τf ≤ 2500 s):**
 
@@ -43,41 +43,49 @@ El informe de calibración aportado por el usuario el 15-12-2026 proponía lo mi
 | Malniu | 0,25; 0,5; 2500 | 0,72 | 0,92 |
 | Cadí Nord | 0,1; 0,5; 2500 | 0,75 | 0,85 |
 | Núria | 0,1; 0,5; 2500 | 0,68 | 0,89 |
-| Ulldeter | 0,1; 0,5; 2500 | 0,90 | 0,95 |
+| Ulldeter | 0,02; 0,35; 2500 | 0,90 | 0,94 |
 
-La media en la estación dejada fuera pasa de 0,76 a 0,90, y las cuatro mejoran. La combinación elegida es casi la misma en los cuatro ajustes.
+La media en la estación dejada fuera pasa de 0,76 a 0,90, y las cuatro mejoran. Los cuatro ajustes eligen NE de ×0,02 a ×0,25, E de ×0,35 a ×0,5 y τf en el tope de 2500 s.
 
 **Discrepancias claras** (criterio de `saber_local_eficiencia.contraste`):
 - Desaparecen con la combinación elegida: Malniu NW (sombra del modelo, la estación recibe), Malniu E y Núria NE (realce del modelo, la estación recibe poco).
 - Queda Ulldeter N: el modelo sigue realzando el N y la estación recibe poco. Puede ser viento en la cresta.
 
-**Control de Météo-France** (ρ actual → elegida):
+**Control de Météo-France** (ρ actual → prudente → elegida; las 14 estaciones):
 
-| Estación | ρ actual | ρ elegida |
-|---|---|---|
-| L'Hospitalet | 0,25 | 0,51 |
-| Mont d'Olmes | 0,13 | 0,44 |
-| Verdun | 0,10 | 0,47 |
-| Ascou-Lavail | 0,09 | 0,39 |
-| Formiguères | −0,46 | −0,24 |
-| Orlu | −0,36 | −0,08 |
-| Dorres | −0,11 | 0,10 |
-| Latour-de-Carol | 0,16 | 0,14 |
-| Mont-Louis | −0,24 | −0,20 |
+| Estación | Actual | Prudente | Elegida |
+|---|---|---|---|
+| Ascou-Lavail | 0,09 | 0,21 | 0,39 |
+| Carcanières | −0,50 | −0,44 | −0,30 |
+| L'Hospitalet | 0,25 | 0,51 | 0,51 |
+| Mont d'Olmes | 0,13 | 0,19 | 0,44 |
+| Orlu | −0,36 | −0,28 | −0,08 |
+| Savignac (Ax) | 0,30 | 0,45 | 0,56 |
+| Tarascon | 0,09 | 0,29 | 0,37 |
+| Verdun | 0,10 | 0,30 | 0,47 |
+| Dorres | −0,11 | −0,12 | 0,10 |
+| Formiguères | −0,46 | −0,44 | −0,24 |
+| Latour-de-Carol | 0,16 | 0,14 | 0,14 |
+| Mont-Louis | −0,24 | −0,34 | −0,20 |
+| Sainte-Léocadie | 0,23 | 0,34 | 0,36 |
+| Targasonne | −0,68 | −0,68 | −0,58 |
 
-- Ninguna empeora.
-- La mejora más clara es en el Ariège.
-- Coincidencia con el informe del usuario: también proponía un recorte grande del NE (−93 %) y algo menor del E (−81 %). Las cifras no son comparables, porque los modelos son distintos.
+- **La mejora en Météo-France depende de la combinación.** Con la elegida mejoran 12 y no empeora ninguna. Con la prudente, que casi iguala la media de Meteocat, la media de Météo-France apenas pasa de −0,07 a 0,01. Sobre las 324 combinaciones, la correlación entre la media de Meteocat y la de Météo-France es baja (0,14 en la verificación independiente). Lo que más mejora el control es el recorte fuerte del NE.
+- **Aun con la elegida, 5 de 14 siguen con ρ negativo**, y la media de 0,14 es una concordancia débil.
+- Coincidencia con el informe del usuario: también proponía un recorte grande del NE y algo menor del E. Las cifras no son comparables y no se han podido verificar con los datos del repositorio.
 
 ## Lectura
 
-- **Sostenido por los datos:** con menos humedad del NE y del E y una caída más lenta de la nieve con WNW–N, el orden de rumbos mejora en las cuatro estaciones de ajuste. También mejora, sin haberse usado para ajustar, en la precipitación de 12 de 14 estaciones de Météo-France.
-- **No sostenido:** el valor exacto. Hay 33 combinaciones de 252 a menos de 0,02 de la mejor media XEMA; el factor del NE y τf están mal identificados más allá de ×0,25 y de 2000 s.
+- **Sostenido por los datos:** con menos humedad del NE y del E y una caída más lenta de la nieve con WNW–N, el orden de rumbos mejora en las cuatro estaciones de ajuste, también al dejar cada una fuera. El control de Météo-France lo apoya solo con el recorte fuerte del NE, y débilmente.
+- **No sostenido:** el valor exacto. Hay 49 combinaciones de 324 a menos de 0,02 de la mejor media de Meteocat. El factor del NE queda entre ×0,02 y ×0,25, y τf va al tope de 2500 s (sin tope seguiría subiendo, hasta el borde de la rejilla).
 - **El modelo sigue explicando mal la precipitación de los fondos y mesetas de la Cerdanya y el Capcir** (Formiguères −0,24, Mont-Louis −0,20, Targasonne −0,58). Allí manda la precipitación frontal y de otros procesos, no el realce del relieve. Ninguna de estas configuraciones lo arregla.
 
 ## Límites
 
-- Cuatro estaciones de ajuste es una muestra pequeña.
+- Cuatro estaciones de ajuste es una muestra pequeña. Con 10 rumbos por estación, el Spearman tiene un error típico de ~0,2–0,3: ninguna mejora por estación es significativa por sí sola; el argumento es que mejoran las cuatro.
+- **La hipótesis salió de las mismas estaciones.** Los sectores que se tocan (NE, E y τf con NW–N) se eligieron por las discrepancias de estas cuatro estaciones. La validación dejando una fuera protege el valor, no la elección de qué tocar, así que 0,76 → 0,90 sobrestima la mejora fuera de muestra. El contraste real es el de Météo-France, que es débil.
+- Las 14 estaciones de Météo-France no son independientes entre sí: muchas están en el mismo valle del Ariège.
+- La equivalencia del script con `build_orografia_pirineo.py` (misma fórmula salvo τc/τf separados) y la linealidad en Cw las comprobó el verificador independiente; no hay test automático, porque el CI no tiene numpy.
 - El rumbo es el del sondeo de Barcelona, a 150–250 km; en flujos del N puede desviarse 20–30°.
 - El aumento de espesor no es nieve nueva, y la precipitación de Météo-France no es solo orográfica.
 - U = 14 m/s y Nm fijos: no hay T500, número de Froude variable ni chorro. El derrame se representa solo con τf.
@@ -85,7 +93,7 @@ La media en la estación dejada fuera pasa de 0,76 a 0,90, y las cuatro mejoran.
 
 ## Siguiente paso propuesto (requiere aprobación)
 
-1. Regenerar `src/pirineo_orografia.json` con Cw NE ×0,1, Cw E ×0,5 y τf = 2500 s en WNW–N, en un PR aparte.
-2. Comprobar el cambio en las carreteras (Envalira, Puymorens, Toses) y en el selftest.
-3. Volver a ejecutar `scripts/saber_local_eficiencia.py --solo-contraste`.
+1. No fijar todavía una cifra. Rango candidato: Cw del NE ×0,1–0,25, Cw del E ×0,35–0,5 y τf de 2000–2500 s con WNW–N.
+2. Ampliar el contraste antes de decidir. Añadir estaciones que no hayan servido para formular la hipótesis: nivosas de Météo-France (Puigmal, Canigou) y del SMA de Andorra, y el rumbo de ERA5 a 700 hPa en vez del sondeo de Barcelona.
+3. Si el rango se sostiene, regenerar `src/pirineo_orografia.json` en un PR aparte y comprobar carreteras (Envalira, Puymorens, Toses), selftest y `scripts/saber_local_eficiencia.py --solo-contraste`.
 4. Seguir el cambio en los episodios del invierno 2026–27 antes de darlo por bueno.

@@ -1,7 +1,7 @@
 {
  "estado": "EXPERIMENTAL",
  "no_aplicado": "src/pirineo_orografia.json no se modifica",
- "generado": "2026-12-15T21:35Z",
+ "generado": "2026-12-15T21:40Z",
  "dem": "Copernicus GLO-90 (AWS Open Data), bilineal a 0,01°",
  "sha256_datos": "96e0096a0ee26a83",
  "rejilla": {
@@ -12,7 +12,9 @@
    0.35,
    0.25,
    0.15,
-   0.1
+   0.1,
+   0.05,
+   0.02
   ],
   "f_e": [
    1.0,
@@ -205,8 +207,8 @@
   "tau_f_max": 2500.0
  },
  "meseta_0_02": {
-  "n_combinaciones": 33,
-  "de": 252,
+  "n_combinaciones": 49,
+  "de": 324,
   "nota": "combinaciones a ≤0,02 de la mejor media XEMA; la más cercana a la actual es la candidata prudente",
   "candidata_prudente": {
    "f_ne": 0.75,
@@ -290,17 +292,17 @@
   },
   "ZC": {
    "elegido_con_las_otras": {
-    "f_ne": 0.1,
-    "f_e": 0.5,
+    "f_ne": 0.02,
+    "f_e": 0.35,
     "tau_f": 2500.0
    },
    "rho_fuera_actual": 0.9,
-   "rho_fuera_elegido": 0.95
+   "rho_fuera_elegido": 0.94
   }
  },
  "loso_cota_tau_f": 2500.0,
  "loso_media_actual": 0.762,
- "loso_media_elegido": 0.902,
+ "loso_media_elegido": 0.9,
  "solo_un_factor": {
   "ne_0,5": {
    "media_xema": 0.8,

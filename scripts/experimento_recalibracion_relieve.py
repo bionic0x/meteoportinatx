@@ -57,11 +57,11 @@ DIRS = [i * 22.5 for i in range(16)]
 U_REF, NM, TAU_C, TAU_BASE = 14.0, 0.004, 1000.0, 1000.0
 SECTOR_MOIST = {0: (0.0030, 1800), 45: (0.0035, 2000), 90: (0.0060, 2500), 135: (0.0070, 3000),
                 180: (0.0065, 3000), 225: (0.0060, 3000), 270: (0.0040, 2500), 315: (0.0035, 2000)}
-NIEVE_FRIA = (292.5, 315.0, 337.5, 0.0)
-TAU_F_MAX_FISICO = 2500.0                         # copos a ~1 m/s desde ~2,5 km sobre la cresta (informe: 2000–2500 s)          # direcciones donde se prueba τf largo (WNW a N)
-REJILLA = {"f_ne": (1.0, 0.75, 0.5, 0.35, 0.25, 0.15, 0.1), "f_e": (1.0, 0.75, 0.5, 0.35, 0.25, 0.15),
+NIEVE_FRIA = (292.5, 315.0, 337.5, 0.0)          # direcciones donde se prueba τf largo (WNW a N)
+TAU_F_MAX_FISICO = 2500.0                         # copos a ~1 m/s desde ~2,5 km sobre la cresta (informe: 2000–2500 s)
+REJILLA = {"f_ne": (1.0, 0.75, 0.5, 0.35, 0.25, 0.15, 0.1, 0.05, 0.02), "f_e": (1.0, 0.75, 0.5, 0.35, 0.25, 0.15),
            "tau_f": (1000.0, 1500.0, 2000.0, 2500.0, 3000.0, 3500.0)}
-# Estaciones Météo-France de control: a ≤3 km del punto del modelo y ≥2500 días con RR desde nov-2009.
+# Estaciones Météo-France de control: a ≤3 km del punto del modelo y ≥2200 días con RR desde nov-2009.
 MF_CONTROL = {
     "09023002": ("Ascou-Lavail", "ascou"), "09078002": ("Carcanières", "querigut"), "09139001": ("L'Hospitalet", "hospitalet"),
     "09206400": ("Mont d'Olmes", "mont_fourcat"), "09220001": ("Orlu", "orlu"), "09283002": ("Savignac (Ax)", "ax"),
