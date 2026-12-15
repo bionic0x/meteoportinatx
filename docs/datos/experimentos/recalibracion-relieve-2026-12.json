@@ -1,0 +1,557 @@
+{
+ "estado": "EXPERIMENTAL",
+ "no_aplicado": "src/pirineo_orografia.json no se modifica",
+ "generado": "2026-12-15T21:40Z",
+ "dem": "Copernicus GLO-90 (AWS Open Data), bilineal a 0,01°",
+ "sha256_datos": "96e0096a0ee26a83",
+ "rejilla": {
+  "f_ne": [
+   1.0,
+   0.75,
+   0.5,
+   0.35,
+   0.25,
+   0.15,
+   0.1,
+   0.05,
+   0.02
+  ],
+  "f_e": [
+   1.0,
+   0.75,
+   0.5,
+   0.35,
+   0.25,
+   0.15
+  ],
+  "tau_f": [
+   1000.0,
+   1500.0,
+   2000.0,
+   2500.0,
+   3000.0,
+   3500.0
+  ]
+ },
+ "tau_f_en": [
+  292.5,
+  315.0,
+  337.5,
+  0.0
+ ],
+ "reproduccion_modelo_actual": {
+  "Z3": {
+   "max_dif_mmh": 0.04
+  },
+  "Z9": {
+   "max_dif_mmh": 0.06
+  },
+  "DG": {
+   "max_dif_mmh": 0.03
+  },
+  "ZC": {
+   "max_dif_mmh": 0.03
+  }
+ },
+ "actual": {
+  "f_ne": 1.0,
+  "f_e": 1.0,
+  "tau_f": 1000.0,
+  "xema": {
+   "Z3": 0.72,
+   "Z9": 0.75,
+   "DG": 0.68,
+   "ZC": 0.9
+  },
+  "mf": {
+   "09023002": 0.09,
+   "09078002": -0.5,
+   "09139001": 0.25,
+   "09206400": 0.13,
+   "09220001": -0.36,
+   "09283002": 0.3,
+   "09306001": 0.09,
+   "09328001": 0.1,
+   "66062001": -0.11,
+   "66082004": -0.46,
+   "66095001": 0.16,
+   "66117001": -0.24,
+   "66181001": 0.23,
+   "66202001": -0.68
+  },
+  "media_xema": 0.762,
+  "media_mf": -0.071,
+  "mf_mejoran": 0,
+  "mf_empeoran": 0,
+  "discrepancias_xema": {
+   "Z3": [
+    {
+     "rumbo": "NW",
+     "tipo": "modelo_sombra_estacion_recibe",
+     "p_oro_mmh": 0.0,
+     "eficiencia": 1.06
+    },
+    {
+     "rumbo": "E",
+     "tipo": "modelo_realce_estacion_poco",
+     "p_oro_mmh": 2.7,
+     "eficiencia": 0.44
+    }
+   ],
+   "Z9": [],
+   "DG": [
+    {
+     "rumbo": "NE",
+     "tipo": "modelo_realce_estacion_poco",
+     "p_oro_mmh": 2.98,
+     "eficiencia": 0.46
+    }
+   ],
+   "ZC": [
+    {
+     "rumbo": "N",
+     "tipo": "modelo_realce_estacion_poco",
+     "p_oro_mmh": 3.91,
+     "eficiencia": 0.49
+    }
+   ]
+  }
+ },
+ "optimo_sin_cota": {
+  "f_ne": 0.1,
+  "f_e": 0.35,
+  "tau_f": 3500.0,
+  "xema": {
+   "Z3": 0.94,
+   "Z9": 0.85,
+   "DG": 0.92,
+   "ZC": 0.92
+  },
+  "mf": {
+   "09023002": 0.39,
+   "09078002": -0.28,
+   "09139001": 0.56,
+   "09206400": 0.51,
+   "09220001": 0.03,
+   "09283002": 0.56,
+   "09306001": 0.39,
+   "09328001": 0.39,
+   "66062001": 0.12,
+   "66082004": -0.25,
+   "66095001": 0.15,
+   "66117001": -0.31,
+   "66181001": 0.38,
+   "66202001": -0.48
+  },
+  "media_xema": 0.907,
+  "media_mf": 0.154,
+  "mf_mejoran": 12,
+  "mf_empeoran": 1,
+  "discrepancias_xema": {
+   "Z3": [],
+   "Z9": [],
+   "DG": [],
+   "ZC": [
+    {
+     "rumbo": "N",
+     "tipo": "modelo_realce_estacion_poco",
+     "p_oro_mmh": 2.19,
+     "eficiencia": 0.49
+    }
+   ]
+  }
+ },
+ "elegido_cota_fisica": {
+  "f_ne": 0.1,
+  "f_e": 0.5,
+  "tau_f": 2500.0,
+  "xema": {
+   "Z3": 0.93,
+   "Z9": 0.85,
+   "DG": 0.89,
+   "ZC": 0.95
+  },
+  "mf": {
+   "09023002": 0.39,
+   "09078002": -0.3,
+   "09139001": 0.51,
+   "09206400": 0.44,
+   "09220001": -0.08,
+   "09283002": 0.56,
+   "09306001": 0.37,
+   "09328001": 0.47,
+   "66062001": 0.1,
+   "66082004": -0.24,
+   "66095001": 0.14,
+   "66117001": -0.2,
+   "66181001": 0.36,
+   "66202001": -0.58
+  },
+  "media_xema": 0.905,
+  "media_mf": 0.139,
+  "mf_mejoran": 12,
+  "mf_empeoran": 0,
+  "discrepancias_xema": {
+   "Z3": [],
+   "Z9": [],
+   "DG": [],
+   "ZC": [
+    {
+     "rumbo": "N",
+     "tipo": "modelo_realce_estacion_poco",
+     "p_oro_mmh": 2.35,
+     "eficiencia": 0.49
+    }
+   ]
+  },
+  "tau_f_max": 2500.0
+ },
+ "meseta_0_02": {
+  "n_combinaciones": 49,
+  "de": 324,
+  "nota": "combinaciones a ≤0,02 de la mejor media XEMA; la más cercana a la actual es la candidata prudente",
+  "candidata_prudente": {
+   "f_ne": 0.75,
+   "f_e": 0.5,
+   "tau_f": 2000.0,
+   "xema": {
+    "Z3": 0.88,
+    "Z9": 0.85,
+    "DG": 0.88,
+    "ZC": 0.95
+   },
+   "mf": {
+    "09023002": 0.21,
+    "09078002": -0.44,
+    "09139001": 0.51,
+    "09206400": 0.19,
+    "09220001": -0.28,
+    "09283002": 0.45,
+    "09306001": 0.29,
+    "09328001": 0.3,
+    "66062001": -0.12,
+    "66082004": -0.44,
+    "66095001": 0.14,
+    "66117001": -0.34,
+    "66181001": 0.34,
+    "66202001": -0.68
+   },
+   "media_xema": 0.89,
+   "media_mf": 0.009,
+   "mf_mejoran": 9,
+   "mf_empeoran": 1,
+   "discrepancias_xema": {
+    "Z3": [],
+    "Z9": [],
+    "DG": [
+     {
+      "rumbo": "NE",
+      "tipo": "modelo_realce_estacion_poco",
+      "p_oro_mmh": 2.06,
+      "eficiencia": 0.46
+     }
+    ],
+    "ZC": [
+     {
+      "rumbo": "N",
+      "tipo": "modelo_realce_estacion_poco",
+      "p_oro_mmh": 3.29,
+      "eficiencia": 0.49
+     }
+    ]
+   }
+  }
+ },
+ "loso": {
+  "Z3": {
+   "elegido_con_las_otras": {
+    "f_ne": 0.25,
+    "f_e": 0.5,
+    "tau_f": 2500.0
+   },
+   "rho_fuera_actual": 0.72,
+   "rho_fuera_elegido": 0.92
+  },
+  "Z9": {
+   "elegido_con_las_otras": {
+    "f_ne": 0.1,
+    "f_e": 0.5,
+    "tau_f": 2500.0
+   },
+   "rho_fuera_actual": 0.75,
+   "rho_fuera_elegido": 0.85
+  },
+  "DG": {
+   "elegido_con_las_otras": {
+    "f_ne": 0.1,
+    "f_e": 0.5,
+    "tau_f": 2500.0
+   },
+   "rho_fuera_actual": 0.68,
+   "rho_fuera_elegido": 0.89
+  },
+  "ZC": {
+   "elegido_con_las_otras": {
+    "f_ne": 0.02,
+    "f_e": 0.35,
+    "tau_f": 2500.0
+   },
+   "rho_fuera_actual": 0.9,
+   "rho_fuera_elegido": 0.94
+  }
+ },
+ "loso_cota_tau_f": 2500.0,
+ "loso_media_actual": 0.762,
+ "loso_media_elegido": 0.9,
+ "solo_un_factor": {
+  "ne_0,5": {
+   "media_xema": 0.8,
+   "media_mf": 0.036
+  },
+  "e_0,5": {
+   "media_xema": 0.768,
+   "media_mf": -0.046
+  },
+  "tau_f_2000": {
+   "media_xema": 0.823,
+   "media_mf": -0.088
+  },
+  "ne_e_0,5": {
+   "media_xema": 0.818,
+   "media_mf": 0.05
+  }
+ },
+ "control_mf": {
+  "09023002": {
+   "nombre": "Ascou-Lavail",
+   "punto": "ascou",
+   "relativa": {
+    "W": 0.86,
+    "WNW": 1.2,
+    "NW": 1.45,
+    "NNW": 1.49,
+    "N": 0.89,
+    "NE": 0.33,
+    "E": 0.37,
+    "SE": 1.01,
+    "S": 0.93,
+    "SW": 0.88
+   }
+  },
+  "09078002": {
+   "nombre": "Carcanières",
+   "punto": "querigut",
+   "relativa": {
+    "W": 0.71,
+    "WNW": 0.95,
+    "NW": 0.96,
+    "NNW": 0.98,
+    "N": 0.65,
+    "NE": 0.4,
+    "E": 0.76,
+    "SE": 2.97,
+    "S": 1.74,
+    "SW": 1.12
+   }
+  },
+  "09139001": {
+   "nombre": "L'Hospitalet",
+   "punto": "hospitalet",
+   "relativa": {
+    "W": 0.64,
+    "WNW": 0.82,
+    "NW": 1.08,
+    "NNW": 1.36,
+    "N": 0.82,
+    "NE": 0.23,
+    "E": 0.36,
+    "SE": 2.5,
+    "S": 2.32,
+    "SW": 1.03
+   }
+  },
+  "09206400": {
+   "nombre": "Mont d'Olmes",
+   "punto": "mont_fourcat",
+   "relativa": {
+    "W": 0.91,
+    "WNW": 1.26,
+    "NW": 1.47,
+    "NNW": 1.74,
+    "N": 0.98,
+    "NE": 0.23,
+    "E": 0.37,
+    "SE": 0.86,
+    "S": 0.9,
+    "SW": 0.69
+   }
+  },
+  "09220001": {
+   "nombre": "Orlu",
+   "punto": "orlu",
+   "relativa": {
+    "W": 0.71,
+    "WNW": 1.09,
+    "NW": 1.36,
+    "NNW": 1.35,
+    "N": 0.93,
+    "NE": 0.29,
+    "E": 0.37,
+    "SE": 1.55,
+    "S": 1.22,
+    "SW": 0.99
+   }
+  },
+  "09283002": {
+   "nombre": "Savignac (Ax)",
+   "punto": "ax",
+   "relativa": {
+    "W": 0.68,
+    "WNW": 1.11,
+    "NW": 1.41,
+    "NNW": 1.59,
+    "N": 1.01,
+    "NE": 0.3,
+    "E": 0.27,
+    "SE": 1.16,
+    "S": 0.83,
+    "SW": 0.96
+   }
+  },
+  "09306001": {
+   "nombre": "Tarascon",
+   "punto": "tarascon",
+   "relativa": {
+    "W": 0.71,
+    "WNW": 1.09,
+    "NW": 1.5,
+    "NNW": 1.46,
+    "N": 0.9,
+    "NE": 0.27,
+    "E": null,
+    "SE": 1.43,
+    "S": 0.72,
+    "SW": 0.98
+   }
+  },
+  "09328001": {
+   "nombre": "Verdun",
+   "punto": "les_cabannes",
+   "relativa": {
+    "W": 0.86,
+    "WNW": 1.12,
+    "NW": 1.36,
+    "NNW": 1.38,
+    "N": 0.88,
+    "NE": 0.32,
+    "E": 0.42,
+    "SE": 1.1,
+    "S": 0.99,
+    "SW": 1.0
+   }
+  },
+  "66062001": {
+   "nombre": "Dorres",
+   "punto": "ur",
+   "relativa": {
+    "W": 0.89,
+    "WNW": 0.63,
+    "NW": 0.92,
+    "NNW": 0.99,
+    "N": 0.54,
+    "NE": 0.16,
+    "E": 0.18,
+    "SE": 2.84,
+    "S": 2.07,
+    "SW": 1.4
+   }
+  },
+  "66082004": {
+   "nombre": "Formiguères",
+   "punto": "est_formigueres",
+   "relativa": {
+    "W": 0.68,
+    "WNW": 0.87,
+    "NW": 1.2,
+    "NNW": 0.87,
+    "N": 0.57,
+    "NE": 0.41,
+    "E": 0.81,
+    "SE": 2.89,
+    "S": 1.9,
+    "SW": 1.12
+   }
+  },
+  "66095001": {
+   "nombre": "Latour-de-Carol",
+   "punto": "latour_carol",
+   "relativa": {
+    "W": 0.54,
+    "WNW": 0.38,
+    "NW": 0.72,
+    "NNW": 0.86,
+    "N": 0.41,
+    "NE": 0.04,
+    "E": null,
+    "SE": 3.94,
+    "S": 1.59,
+    "SW": 1.75
+   }
+  },
+  "66117001": {
+   "nombre": "Mont-Louis",
+   "punto": "mont_louis",
+   "relativa": {
+    "W": 0.66,
+    "WNW": 0.57,
+    "NW": 0.71,
+    "NNW": 0.6,
+    "N": 0.6,
+    "NE": 0.13,
+    "E": 0.89,
+    "SE": 3.37,
+    "S": 2.75,
+    "SW": 1.52
+   }
+  },
+  "66181001": {
+   "nombre": "Sainte-Léocadie",
+   "punto": "err",
+   "relativa": {
+    "W": 0.5,
+    "WNW": 0.29,
+    "NW": 0.78,
+    "NNW": 0.44,
+    "N": 0.41,
+    "NE": 0.03,
+    "E": 0.42,
+    "SE": 3.86,
+    "S": 2.94,
+    "SW": 1.84
+   }
+  },
+  "66202001": {
+   "nombre": "Targasonne",
+   "punto": "targasonne",
+   "relativa": {
+    "W": 0.9,
+    "WNW": 0.71,
+    "NW": 1.18,
+    "NNW": 0.82,
+    "N": 0.2,
+    "NE": 0.57,
+    "E": 0.53,
+    "SE": 2.22,
+    "S": 1.75,
+    "SW": 1.56
+   }
+  }
+ },
+ "limites": [
+  "4 estaciones de ajuste: muestra pequeña",
+  "Spearman mide el orden de los rumbos, no la cantidad de nieve ni de precipitación",
+  "el rumbo es el del sondeo de Barcelona (150–250 km)",
+  "la precipitación Météo-France incluye la frontal, no solo la orográfica",
+  "U = 14 m/s y Nm fijos: sin T500 ni Froude variable"
+ ]
+}
