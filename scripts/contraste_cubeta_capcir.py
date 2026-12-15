@@ -28,10 +28,12 @@ def contrastar(obs: list[dict], previsiones: list[dict]) -> dict:
             y = float(r["tmin_obs_c"])
         except (TypeError, ValueError):
             continue
-        prev = [p for p in previsiones if p.get("emitido_utc", "")[:10] <= r["noche"]]
+        prev = [p for p in previsiones if p.get("emitido_utc", "")[:16] < f"{r['noche']}T17:00"]   # antes de empezar la noche
         if not prev:
             continue
         c = ((prev[-1].get("estaciones", {}).get(r["estacion"]) or {}).get("cubeta_base") or {})
+        if isinstance(c, dict) and "noches" in c:
+            c = c["noches"]                                   # base anclada a la superficie del modelo
         c = c.get(r["noche"]) if isinstance(c, dict) else None
         if not isinstance(c, dict) or c.get("tmin_modelo_p50") is None or not c.get("tmin_cubeta_p50_p10"):
             continue

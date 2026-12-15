@@ -13,8 +13,10 @@ cota.
 
 **Perfil vertical (por defecto).** Como F3: se pide la columna del modelo en su superficie real (elevation=nan) con
 850 y 700 hPa, y T y Td se interpolan en altura dentro del perfil de cada miembro (`f3_prevision10d.perfil_en_cota`).
-Ve el aire templado en altura y las inversiones que el gradiente fijo no ve: con gradiente fijo, las noches del 15 y
-16-12-2026 salían con ventana en casi el 100 % de los miembros a 2.200 m cuando el perfil daba 0 %. Una cota bajo la
+Con gradiente fijo, la T a 2 m de la superficie del modelo se extrapola hacia arriba: si esa superficie está en un
+fondo frío (Masella: celda a 1.250 m), el frío de la cubeta se proyecta a las pistas. Emisión del 15-12-2026
+(`docs/datos/previsiones/20261215T0053Z/ventanas-innivacion.json`), Masella a 1.900 m, noches del 15 y el 16:
+0,07 y 0,22 con perfil frente a 0,99 con gradiente fijo. Una cota bajo la
 superficie del modelo o por encima de 700 hPa no tiene perfil: el miembro queda fuera esa noche (UNKNOWN, no 0).
 Solo IFS ENS, AIFS ENS y GEFS sirven niveles de presión completos en Open-Meteo; GEM y MOGREPS no (SIN_PERFIL), y
 ICON-EU-EPS y AIGEFS no sirven Td (SIN_TW). Ninguno se cuenta como «sin ventana».

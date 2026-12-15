@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Verificación de una emisión congelada de F3: ¿mejora el relieve (A, B) al modelo sin ajuste (bruto)?
 
-    python3 scripts/f3_verificar.py docs/datos/previsiones/20261215T0032Z/prevision.json \\
-        docs/datos/previsiones/20261215T0032Z/observado-nieve.csv [--salida informe.json]
+    python3 scripts/f3_verificar.py docs/datos/previsiones/<emisión>/prevision.json \\
+        docs/datos/previsiones/<emisión>/observado-nieve.csv [--salida informe.json]
 
 El CSV observado tiene una fila por estación y cota: `estacion,cota_m,desde,hasta,nieve_nueva_cm,fuente`.
 `nieve_nueva_cm` es la nieve NATURAL caída en [desde, hasta] (fechas UTC incluidas), no el espesor del parte:
@@ -11,6 +11,8 @@ el espesor mezcla nieve producida, compactación y fusión. Una fila sin valor e
 Para cada variante calcula, sobre las filas con dato:
   - error absoluto de la mediana (MAE) y sesgo medio (previsto − observado);
   - CRPS empírico con los tres cuantiles publicados (p10, p50, p90) como aproximación del reparto del ensemble;
+Si el periodo cubre todos los días publicados se usan los cuantiles del total por miembro; si es un subperiodo,
+la suma de cuantiles diarios (aproximación: sobrestima la dispersión). Cada fila dice qué método se usó.
   - acierto del intervalo p10–p90 (fracción de observaciones dentro).
 Con menos de 5 filas válidas el veredicto es INSUFICIENTE: no se declara ganador. No calibra nada por sí solo.
 """
@@ -46,6 +48,22 @@ def crps_tres(q, obs):
     return e1 - 0.5 * e2
 
 
+TOTALES = {"bruto": "nieve_10d_cm_p10_p50_p90", "A": "nieve_10d_cm_relieve_A_p10_p50_p90",
+           "B": "nieve_10d_cm_relieve_B_p10_p50_p90"}
+
+
+def cuantiles_periodo(cota: dict, desde: str, hasta: str, variante: str):
+    """Si [desde, hasta] cubre todos los días publicados, usa el total por miembro (cuantiles correctos del total);
+    si no, la suma de cuantiles diarios (aproximación declarada en `metodo`)."""
+    dias = sorted(cota.get("diario", {}))
+    if dias and desde <= dias[0] and hasta >= dias[-1]:
+        q = cota.get(TOTALES[variante])
+        if isinstance(q, list) and None not in q:
+            return q, "total_por_miembro"
+        return None, "total_por_miembro"
+    return suma_cuantiles(cota.get("diario", {}), desde, hasta, VARIANTES[variante]), "suma_cuantiles_diarios"
+
+
 def verificar(prev: dict, obs_rows: list[dict]) -> dict:
     res = {v: {"n": 0, "mae": 0.0, "sesgo": 0.0, "crps": 0.0, "dentro_p10_p90": 0} for v in VARIANTES}
     filas = []
@@ -59,9 +77,10 @@ def verificar(prev: dict, obs_rows: list[dict]) -> dict:
         if not cota:
             continue
         fila = {"estacion": r["estacion"], "cota_m": r["cota_m"], "observado_cm": y}
-        for v, clave in VARIANTES.items():
-            q = suma_cuantiles(cota.get("diario", {}), r["desde"], r["hasta"], clave)
+        for v in VARIANTES:
+            q, metodo = cuantiles_periodo(cota, r["desde"], r["hasta"], v)
             fila[v] = q
+            fila["metodo"] = metodo
             if q is None:
                 continue
             s = res[v]

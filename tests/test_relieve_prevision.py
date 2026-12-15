@@ -39,6 +39,11 @@ class Factores(unittest.TestCase):
         self.assertEqual((f["A"], f["B"]), (1.0, rel.SOMBRA_FACTOR))   # sombra con flujo
         f = rel.factores(S, DOC, 270.0, 10.0)                  # sombra sin flujo (< 8 m/s): no se resta
         self.assertEqual(f["B"], f["A"])
+        casi = dict(S, p_oro_mmh=[0.05] * 16)                  # forzamiento a mitad del umbral: B a mitad de camino
+        f = rel.factores(casi, DOC, 0.0, 50.4)
+        self.assertTrue(rel.SOMBRA_FACTOR < f["B"] < f["A"])
+        self.assertFalse(f["en_tope"])
+        self.assertTrue(rel.factores(dict(S, p_oro_mmh=[12.0] * 16), DOC, 0.0, 50.4)["en_tope"])
 
     def test_sin_viento_es_unknown(self):
         f = rel.factores(S, DOC, None, 40.0)
@@ -74,7 +79,9 @@ class Columnas(unittest.TestCase):
         r = rel.relleno_determinista(serie, 1700, 1760)
         self.assertEqual(r["estado"], "OK")
         self.assertEqual(r["dias"]["2026-12-23"]["horas"], 2)
-        self.assertGreater(r["dias"]["2026-12-23"]["nieve_cm"], 0)
+        self.assertEqual(r["dias"]["2026-12-23"]["nieve_cm"], "UNKNOWN")      # una hora sin precipitación: no suma 0
+        serie["precipitation"] = [1.0, 0.0]
+        self.assertGreater(rel.relleno_determinista(serie, 1700, 1760)["dias"]["2026-12-23"]["nieve_cm"], 0)
         self.assertEqual(rel.relleno_determinista(serie, 1500, 1827)["estado"], "NO_APLICA")
         self.assertEqual(rel.relleno_determinista(serie, 1500, None)["estado"], "NO_APLICA")
 
@@ -84,6 +91,17 @@ class Columnas(unittest.TestCase):
         self.assertEqual(rel.cubeta_punto({"cpi": 2.0, "cuenca": True}, DOC, -1.0, 0.0, 2.0)["estado"], "OK")
         self.assertEqual(rel.cubeta_punto({"cpi": 2.0}, DOC, -1.0, 0.0, 2.0)["estado"], "NO_APLICA")
         self.assertEqual(rel.cubeta_punto({"cpi": 2.0, "cuenca": True}, DOC, None, 0.0, 2.0)["estado"], "UNKNOWN")
+        sin = rel.cubeta_punto({"cpi": 2.9, "cuenca": True}, DOC, -1.0, 0.0, 2.0)
+        con = rel.cubeta_punto({"cpi": 2.9, "cuenca": True}, DOC, -1.0, 0.0, 2.0, inversion_modelo_c=4.0)
+        self.assertAlmostEqual(con["tmin_est"] - sin["tmin_est"], 4.0, places=1)   # la inversión del modelo no se cuenta dos veces
+        self.assertEqual(rel.cubeta_punto({"cpi": 2.9, "cuenca": True}, DOC, -1.0, 0.0, 2.0,
+                                          inversion_modelo_c=99.0)["tmin_est"], -1.0)
+
+    def test_escarcha_por_saturacion_sobre_hielo(self):
+        self.assertTrue(rel.escarcha_o_niebla(-6.0, -6.6))     # HR sobre agua ~95 %, saturado sobre hielo
+        self.assertFalse(rel.escarcha_o_niebla(-6.0, -12.0))
+        self.assertFalse(rel.escarcha_o_niebla(1.0, 1.0))
+        self.assertIsNone(rel.escarcha_o_niebla(None, -3.0))
 
 
 class TablasReales(unittest.TestCase):
@@ -119,6 +137,11 @@ class F3Relieve(unittest.TestCase):
         self.assertEqual(f3.cima_de(doc, "est_les_angles")["nombre"], "Roc d'Aude (Les Angles)")
         self.assertIsNone(f3.cima_de(doc, "est_arcalis"))
 
+    def test_viento_ausente_no_es_calma(self):
+        t = ["2026-12-21T10:00", "2026-12-21T11:00", "2026-12-21T12:00"]
+        v = f3.viento_diario(["2026-12-21"], t, [[None] * 3], [[None] * 3], 1, S, S)["2026-12-21"]
+        self.assertEqual((v["p_cima_3h_ge60kmh"], v["miembros"]), ("UNKNOWN", 0))
+
     def test_viento_sin_cima_es_unknown(self):
         t = ["2026-12-21T10:00", "2026-12-21T11:00", "2026-12-21T12:00"]
         W, D = [[100.0] * 3], [[0.0] * 3]
@@ -145,6 +168,10 @@ class Carreteras(unittest.TestCase):
         self.assertEqual(r["p50_p90"], [2.0, 2.0])
         self.assertEqual(r["por_tunel_p50_p90"], [0.0, 0.0])        # todo el tramo nevado lo evita el túnel
         self.assertEqual(f3c.resumen_km(seg, [[True] * 4], [True] * 4, road)["p50_p90"], "UNKNOWN")
+        casi = f3c.resumen_km(seg, [[False] * 4], [True, True, True, False], road)     # 3 de 3 km sin dato
+        self.assertEqual((casi["p50_p90"], casi["p_algun_tramo"], casi["estado"]), ("UNKNOWN", "UNKNOWN", "PARCIAL"))
+        falta = f3c.resumen_km(seg, [[False] * 4], [False] * 4, road, [[False, True, False, False]])
+        self.assertEqual(falta["km_unknown"], 2.0)             # un extremo sin dato basta para que el tramo sea UNKNOWN
 
     def test_mobilitat_lector(self):
         raw = ('<table><tr><td><img/> Color de la neu Negra</td><td></td><td><h3>FASE NEGRA CG4- Accés al Port</h3>'
@@ -156,6 +183,9 @@ class Carreteras(unittest.TestCase):
         self.assertEqual((items[1]["carretera"], items[1]["meteo"]), ("CG-2", False))
         with self.assertRaises(roads.FormatoDesconocido):
             roads.parse_mobilitat(b"<html><body>Manteniment</body></html>")
+        verde = (b'<table><tr><td>Color de la neu Verd</td><td></td><td><h3>FASE VERDA CG2</h3><p>Circulaci\xc3\xb3 normal</p>'
+                 b'</td></tr></table>')
+        self.assertFalse(roads.parse_mobilitat(verde)[0][0]["meteo"])   # fase verd: circulación normal
         st = roads.estado_oficial(lambda url: b"<html></html>")
         self.assertEqual(st["fuentes"]["mobilitat"]["estado"], "UNKNOWN")
 
@@ -187,6 +217,9 @@ class Ledgers(unittest.TestCase):
         obs = [{"estacion": "x", "cota_m": "2000", "desde": "2026-12-21", "hasta": "2026-12-21", "nieve_nueva_cm": "2"}]
         r = ver.verificar(prev, obs)
         self.assertEqual(r["veredicto"]["estado"], "INSUFICIENTE")
+        self.assertEqual(r["filas"][0]["metodo"], "total_por_miembro")
+        prev["estaciones"]["x"]["cotas"]["2000"]["nieve_10d_cm_p10_p50_p90"] = [0.5, 2.5, 9.0]
+        self.assertEqual(ver.verificar(prev, obs)["filas"][0]["bruto"], [0.5, 2.5, 9.0])   # total, no suma de cuantiles
         self.assertEqual(r["metricas"]["bruto"]["mae"], 0.0)
         self.assertAlmostEqual(ver.crps_tres([2.0, 2.0, 2.0], 2.0), 0.0)
         sin_dato = [{**obs[0], "nieve_nueva_cm": ""}]
@@ -197,6 +230,8 @@ class Ledgers(unittest.TestCase):
             "2026-12-21": {"tmin_cubeta_p50_p10": [-9.0, -12.0], "tmin_modelo_p50": -4.0}}}}}]
         obs = [{"noche": "2026-12-21", "estacion": "les-angles", "tmin_obs_c": "-10"}]
         self.assertEqual(cc.contrastar(obs, prevs)["estaciones"], {})          # emisión posterior a la noche: fuera
+        prevs[0]["emitido_utc"] = "2026-12-21T18:00+00:00"                     # ya empezada la noche: fuera
+        self.assertEqual(cc.contrastar(obs, prevs)["estaciones"], {})
         prevs[0]["emitido_utc"] = "2026-12-21T00:00+00:00"
         s = cc.contrastar(obs, prevs)["estaciones"]["les-angles"]
         self.assertEqual((s["mae_cubeta"], s["mae_modelo"], s["propuesta"]), (1.0, 6.0, "SIN_DECISION"))

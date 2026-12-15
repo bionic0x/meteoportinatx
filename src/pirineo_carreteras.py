@@ -155,7 +155,8 @@ def parse_mobilitat(raw: bytes) -> tuple[list[dict], dict]:
         fase = fase.group(1).lower() if fase and fase.group(1).lower() in FASES_NEU else None
         out.append({"fuente": "Mobilitat Andorra", "carretera": f"CG-{via.group(1)}" if via else None,
                     "tipo": f["tipo"], "titulo": titulo[:160], "texto": texto[:300], "fase_neu": fase,
-                    "meteo": bool(fase) or _is_meteo(f["tipo"] + " " + titulo + " " + texto)})
+                    # fase verd = circulación normal: no es evento; el tipo («Color de la neu …») no cuenta como texto
+                    "meteo": (fase not in (None, "verd")) or _is_meteo(titulo + " " + texto + ("" if fase else " " + f["tipo"]))})
     return out, {"registros": len(p.filas)}
 
 
