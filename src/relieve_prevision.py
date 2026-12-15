@@ -162,20 +162,30 @@ def relleno_determinista(serie: dict, z: float, zs: float | None) -> dict:
         tw = wet_bulb_psychro(tz, td, p) if td is not None else None
         d = dias.setdefault(t[:10], {"nieve_cm": 0.0, "tw_min": None, "horas": 0})
         d["horas"] += 1
-        if tw is None:
-            # HR ≤ 0 (dato imposible o ausente): sin Tw la fase es UNKNOWN y el día no puede sumar nieve
-            d["sin_tw"] = d.get("sin_tw", 0) + 1
-            continue
-        d["tw_min"] = tw if d["tw_min"] is None else min(d["tw_min"], tw)
         pr = P[i] if i < len(P) and P[i] is not None else None
         if pr is None:
             d["sin_precip"] = d.get("sin_precip", 0) + 1     # hora sin precipitación conocida: el día no suma 0
-        elif pr > 0 and tw <= 0.5:
+        if tw is None:
+            # HR ≤ 0 (dato imposible o ausente): sin Tw la fase es UNKNOWN. Solo una hora seca conocida (pr = 0) no
+            # puede sumar nieve; si llovía, la nieve del día es UNKNOWN. La Tw mínima del día queda parcial.
+            d["sin_tw"] = d.get("sin_tw", 0) + 1
+            if pr is not None and pr > 0:
+                d["nieve_unk"] = True
+            continue
+        d["tw_min"] = tw if d["tw_min"] is None else min(d["tw_min"], tw)
+        if pr is not None and pr > 0 and tw <= 0.5:
             slr = 12 if tw <= -5 else 10 if tw <= -2 else 7 if tw <= 0 else 5
             d["nieve_cm"] += pr * slr / 10.0
+
+    def tw_dia(v):
+        if v["tw_min"] is None or v.get("sin_tw"):
+            return {"tw_min": "UNKNOWN",
+                    **({"tw_min_parcial": round(v["tw_min"], 1)} if v["tw_min"] is not None else {})}
+        return {"tw_min": round(v["tw_min"], 1)}
+
     return {"estado": "OK", "zs": zs,
-            "dias": {k: {"nieve_cm": "UNKNOWN" if v.get("sin_precip") or v.get("sin_tw") else round(v["nieve_cm"], 1),
-                         "tw_min": "UNKNOWN" if v["tw_min"] is None else round(v["tw_min"], 1), "horas": v["horas"],
+            "dias": {k: {"nieve_cm": "UNKNOWN" if v.get("sin_precip") or v.get("nieve_unk") else round(v["nieve_cm"], 1),
+                         **tw_dia(v), "horas": v["horas"],
                          **({"horas_sin_precipitacion": v["sin_precip"]} if v.get("sin_precip") else {}),
                          **({"horas_sin_tw": v["sin_tw"]} if v.get("sin_tw") else {})}
                      for k, v in dias.items()}}

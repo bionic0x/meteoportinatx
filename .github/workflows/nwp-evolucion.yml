@@ -47,6 +47,9 @@ jobs:
             --informe work/evo/recuperacion.json > /dev/null || rc=$?
           test -s work/evo/recuperacion.json || { echo "no se pudo listar el archivo"; exit 1; }
           echo "REC_RC=$rc" >> "$GITHUB_ENV"   # captura rechazada: se analiza el resto y el job acaba en rojo
+          N="$(python -c 'import json; print(len(json.load(open("work/evo/recuperacion.json"))["recuperadas"]))')"
+          # sin capturas no hay análisis: es ausencia de datos, no estabilidad
+          if [ "$N" = "0" ]; then echo "::warning::ninguna captura recuperada en $DIAS días: análisis vacío (UNKNOWN)"; fi
       - name: Analyse run-to-run evolution
         run: |
           python scripts/nwp_evolucion.py analiza --root work/recuperado \

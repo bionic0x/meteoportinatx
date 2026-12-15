@@ -35,22 +35,38 @@ def captura(base: Path, marca: str, ficheros: dict) -> tuple:
 
 
 class Fuente:
-    """Releases simuladas: listado paginado y descarga por asset."""
+    """Releases simuladas: listado paginado de releases y de assets, y descarga por asset."""
 
-    def __init__(self, paquetes, extra_assets=()):
-        self.datos, assets = {}, list(extra_assets)
+    def __init__(self, paquetes, extra_assets=(), por_pagina=100, digest=True):
+        self.datos, self.assets, self.por_pagina = {}, list(extra_assets), por_pagina
         for t, m in paquetes:
             for f in (t, m):
                 url = f"https://api.github.com/assets/{f.name}"
                 self.datos[url] = f.read_bytes()
-                assets.append({"name": f.name, "url": url, "size": len(self.datos[url]),
-                               "digest": "sha256:" + ar.sha256(self.datos[url])})
-        self.rels = [{"tag_name": "archivo-nwp-2026-12", "assets": assets},
-                     {"tag_name": "v1.0", "assets": [{"name": "captura-20261201T000000Z.tar.gz", "url": "x"}]}]
+                self.assets.append({"name": f.name, "url": url, "size": len(self.datos[url]),
+                                    **({"digest": "sha256:" + ar.sha256(self.datos[url])} if digest else {})})
+        self.rels = [{"id": 7, "tag_name": "archivo-nwp-2026-12"},
+                     {"id": 8, "tag_name": "v1.0"}]                      # no es del archivo: se ignora
+        self.otros = [{"name": "captura-20261201T000000Z.tar.gz", "url": "x"}]
 
     def http(self, method, url, token, body=None, ctype=None):
-        assert method == "GET" and "/releases?" in url
-        return 200, (self.rels if "page=1" in url else [])
+        assert method == "GET"
+        base, q = url.split("?")
+        pagina = int(q.rsplit("page=", 1)[1])
+        if base.endswith("/releases"):
+            items = self.rels
+        elif base.endswith("/releases/7/assets"):
+            items = self.assets
+        elif base.endswith("/releases/8/assets"):
+            items = self.otros
+        else:
+            raise AssertionError(url)
+        # la API sirve 100 por página; aquí se simula con páginas de por_pagina, rellenando con nombres ajenos
+        n = self.por_pagina
+        trozo = items[(pagina - 1) * n:pagina * n]
+        if len(trozo) == n and n < 100:
+            trozo = trozo + [{"name": f"relleno-{i}", "url": "-"} for i in range(100 - n)]
+        return 200, trozo
 
     def bajar(self, asset, token):
         return self.datos[asset["url"]]
@@ -81,15 +97,89 @@ class Recuperar(unittest.TestCase):
             self.assertEqual(again["ficheros_nuevos"], 0)
 
     def test_tar_alterado_se_rechaza_sin_escribir(self):
+        for digest in (True, False):                    # sin digest de GitHub, la verificación SHA-256 propia
+            with self.subTest(digest=digest), tempfile.TemporaryDirectory() as d:
+                d = Path(d)
+                t, m = captura(d, "20261215T044100Z", {"operacional/m/a.json.gz": b"x"})
+                f = Fuente([(t, m)], digest=digest)
+                url = next(u for u in f.datos if u.endswith(".tar.gz"))
+                f.datos[url] = f.datos[url][:-4] + b"zzzz"
+                inf = recupera(f, d / "rec")
+                self.assertEqual(len(inf["rechazadas"]), 1)
+                self.assertFalse((d / "rec" / "operacional").exists())
+
+    def test_manifiesto_de_otra_captura_se_rechaza(self):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
             t, m = captura(d, "20261215T044100Z", {"operacional/m/a.json.gz": b"x"})
             f = Fuente([(t, m)])
-            url = next(u for u in f.datos if u.endswith(".tar.gz"))
-            f.datos[url] = f.datos[url][:-4] + b"zzzz"
+            url = next(u for u in f.datos if u.endswith(".manifest.json"))
+            man = json.loads(f.datos[url])
+            man["marca"] = "20261214T044100Z"
+            f.datos[url] = json.dumps(man).encode()
             inf = recupera(f, d / "rec")
-            self.assertEqual(len(inf["rechazadas"]), 1)
-            self.assertFalse((d / "rec" / "operacional").exists())
+            self.assertIn("no corresponde", inf["rechazadas"][0]["errores"][0])
+
+    def test_paginacion_de_assets(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            ps = [captura(d, m, {f"operacional/m/{m}.json.gz": b"x"})
+                  for m in ("20261213T044100Z", "20261214T044100Z", "20261215T044100Z")]
+            inf = recupera(Fuente(ps, por_pagina=2), d / "rec")           # 6 assets en 3 páginas
+            self.assertEqual(len(inf["recuperadas"]), 3)
+
+    def test_colision_fichero_directorio_rechaza_esa_captura_y_sigue(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            p1 = captura(d, "20261213T044100Z", {"op/m": b"fichero"})
+            p2 = captura(d, "20261214T044100Z", {"op/m/x.json.gz": b"dentro"})
+            p3 = captura(d, "20261215T044100Z", {"op/otro.json.gz": b"ok"})
+            inf = recupera(Fuente([p1, p2, p3]), d / "rec")
+            self.assertEqual(inf["recuperadas"], ["20261213T044100Z", "20261215T044100Z"])
+            self.assertEqual(inf["rechazadas"][0]["marca"], "20261214T044100Z")
+
+    def test_fallo_de_red_rechaza_esa_captura_y_sigue(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            ps = [captura(d, m, {f"op/{m}.json.gz": b"x"}) for m in ("20261214T044100Z", "20261215T044100Z")]
+            f = Fuente(ps)
+            real = f.bajar
+
+            def bajar(asset, token):
+                if asset["name"].startswith("captura-20261214") and asset["name"].endswith(".tar.gz"):
+                    raise OSError("conexión cortada")
+                return real(asset, token)
+            f.bajar = bajar
+            inf = recupera(f, d / "rec")
+            self.assertEqual(inf["recuperadas"], ["20261215T044100Z"])
+            self.assertIn("OSError", inf["rechazadas"][0]["errores"][0])
+
+    def test_enlace_previo_en_destino_no_se_sigue_ni_escribe_a_medias(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            fuera = d / "fuera"
+            fuera.mkdir()
+            dest = d / "rec"
+            dest.mkdir()
+            (dest / "z").symlink_to(fuera, target_is_directory=True)
+            t, m = captura(d, "20261215T044100Z", {"a/ok.json.gz": b"1", "z/mal.json.gz": b"2"})
+            r = ar.extraer(t.read_bytes(), json.loads(m.read_text()), dest)
+            self.assertTrue(r["errores"])
+            self.assertEqual(list(fuera.iterdir()), [])
+            self.assertFalse((dest / "a").exists())                     # nada escrito: todo se valida antes
+
+    def test_tope_de_tamano_extraido(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            t, m = captura(d, "20261215T044100Z", {"a.json.gz": b"x" * 100})
+            viejo = ar.MAX_DESCOMPRIMIDO
+            try:
+                ar.MAX_DESCOMPRIMIDO = 50
+                self.assertTrue(ar.verificar_bytes(t.read_bytes(), json.loads(m.read_text())))
+                r = ar.extraer(t.read_bytes(), json.loads(m.read_text()), d / "rec")
+                self.assertTrue(r["errores"])
+            finally:
+                ar.MAX_DESCOMPRIMIDO = viejo
 
     def test_ruta_que_sale_del_destino_se_rechaza(self):
         for nombre, tipo in (("../fuera.json.gz", tarfile.REGTYPE), ("/abs.json.gz", tarfile.REGTYPE),
@@ -139,6 +229,8 @@ class Recuperar(unittest.TestCase):
         self.assertFalse(fuera.has_header("Authorization"))
         dentro = h.redirect_request(req, None, 302, "Found", {}, "https://api.github.com/otra")
         self.assertTrue(dentro.has_header("Authorization"))
+        inseguro = h.redirect_request(req, None, 302, "Found", {}, "http://api.github.com/otra")
+        self.assertFalse(inseguro.has_header("Authorization"))
 
 
 class CircuitoEvo(unittest.TestCase):

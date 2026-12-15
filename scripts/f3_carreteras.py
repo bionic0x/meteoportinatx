@@ -169,7 +169,8 @@ def resumen_km(seg, flags_por_miembro, unk, road, unk_por_miembro=None):
 
 def km_arome(seg, cm_por_muestra, road, umbral_cm=0.5):
     """km de AROME con el criterio de `resumen_km`: un tramo tiene dato si sus dos extremos lo tienen y tiene nieve
-    si además alguno de los dos llega al umbral. Se publica por el puerto y, si hay túnel, por el túnel."""
+    si además alguno de los dos llega al umbral. Se publica por el puerto y, si hay túnel, por el túnel. Con más de
+    FRAC_UNK_MAX de km sin dato, `km_nieve` es "UNKNOWN" y la cifra pasa a `cota_inferior_km_nieve`."""
     mm = road["muestras"]
     out = {"km_nieve": 0.0, "km_con_dato": 0.0}
     tun = {"km_nieve_por_tunel": 0.0, "km_con_dato_por_tunel": 0.0}
@@ -185,7 +186,14 @@ def km_arome(seg, cm_por_muestra, road, umbral_cm=0.5):
             tun["km_nieve_por_tunel"] += k if nieve else 0.0
     if road.get("tuneles"):
         out.update(tun)
-    return {k: round(v, 1) for k, v in out.items()}
+    out = {k: round(v, 1) for k, v in out.items()}
+    total = sum(seg)
+    if total > 0 and 1 - out["km_con_dato"] / total > FRAC_UNK_MAX:     # como resumen_km: nunca 0 km por falta de datos
+        out["cota_inferior_km_nieve"] = out.pop("km_nieve")
+        out["km_nieve"], out["estado"] = "UNKNOWN", "PARCIAL"
+        if "km_nieve_por_tunel" in out:
+            out["cota_inferior_km_nieve_por_tunel"] = out.pop("km_nieve_por_tunel")
+    return out
 
 
 def main(argv=None):
@@ -267,7 +275,7 @@ def main(argv=None):
         for x in tt:
             if noche(x):
                 horas_noche[noche(x)] = horas_noche.get(noche(x), 0) + 1
-        sin_factor = 0                                             # horas-miembro-muestra con nieve sin factor de relieve
+        sin_factor = {dd: 0 for dd in dias}                        # por día: horas × miembro × muestra sin factor
         for m in range(nm):
             f_m = {k: {dd: [False] * len(mm) for dd in dias} for k in fl}
             u_m = {k: {dd: [False] * len(mm) for dd in dias} for k in fl}
@@ -316,7 +324,7 @@ def main(argv=None):
                             if tw <= 0.5:
                                 fv = f.get("C") if f.get("C") is not None else f.get("B")  # C (relieve residual) si existe
                                 if fv is None:                     # sin factor de relieve: bruto (×1), declarado
-                                    sin_factor += 1
+                                    sin_factor[dd] += 1
                                     fv = 1.0
                                 cm_h = pr * fv * slr(tw) / 10.0
                             else:
@@ -384,6 +392,8 @@ def main(argv=None):
                 [pct(cm_alto[dd], .1), pct(cm_alto[dd], .5), pct(cm_alto[dd], .9)] if ok else "UNKNOWN")
             if ok and len(cm_alto[dd]) < nm:
                 diario[dd]["nieve_punto_alto_miembros"] = len(cm_alto[dd])
+            if sin_factor[dd]:
+                diario[dd]["nieve_horas_miembro_muestra_sin_factor_relieve"] = sin_factor[dd]
         cm_arome = {}                                              # día → {muestra: cm} (solo con dato)
         for j, s in enumerate(mm):
             dt = det.get((rid, j))
@@ -398,7 +408,6 @@ def main(argv=None):
             "nombre": r["nombre"], "km": round(sum(seg), 1), "punto_alto_m": mm[j_alto]["z"],
             "muestras_sin_columna_valida": sum(unk), "muestras_sin_abrigo": sin_abrigo,
             "tuneles": r.get("tuneles", []), "diario": diario,
-            "horas_nieve_sin_factor_relieve": sin_factor,
             "cubeta_noches": ({nn: {"tmin_p50_p10": [pct(v, .5), pct(v, .1)], "miembros": len(v),
                                     "estado": "/".join(sorted(cub_estado)) or "UNKNOWN",
                                     f"p_le_{CUBETA_FUERTE_C:g}": round(sum(x <= CUBETA_FUERTE_C for x in v) / len(v), 2)}

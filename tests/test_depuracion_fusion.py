@@ -157,8 +157,16 @@ class RellenoDeterminista(unittest.TestCase):
                                          "temperature_2m": [-3.0, -3.0], "relative_humidity_2m": [95, 0],
                                          "precipitation": [1.0, 1.0]}, 1900, 1900)
         d = r["dias"]["2026-12-23"]
-        self.assertEqual(d["nieve_cm"], "UNKNOWN")
-        self.assertIsInstance(d["tw_min"], float)
+        self.assertEqual((d["nieve_cm"], d["tw_min"]), ("UNKNOWN", "UNKNOWN"))     # mínimo de horas incompletas
+        self.assertIsInstance(d["tw_min_parcial"], float)
+
+    def test_hora_seca_sin_tw_no_vuelve_unknown_la_nieve(self):
+        r = fc.rel.relleno_determinista({"time": ["2026-12-23T10:00", "2026-12-23T11:00"],
+                                         "temperature_2m": [-3.0, -3.0], "relative_humidity_2m": [95, 0],
+                                         "precipitation": [1.0, 0.0]}, 1900, 1900)
+        d = r["dias"]["2026-12-23"]
+        self.assertIsInstance(d["nieve_cm"], float)
+        self.assertEqual((d["tw_min"], d["horas_sin_tw"]), ("UNKNOWN", 1))
 
 
 class KmArome(unittest.TestCase):
@@ -169,7 +177,12 @@ class KmArome(unittest.TestCase):
 
     def test_extremo_sin_dato_no_cuenta_como_cero(self):
         r = fc.km_arome(self.seg, {0: 0.0, 1: 2.0, 3: 5.0}, self.road)
-        self.assertEqual((r["km_nieve"], r["km_con_dato"]), (1.0, 1.0))     # solo el tramo 0–1 tiene los dos extremos
+        self.assertEqual((r["cota_inferior_km_nieve"], r["km_con_dato"]), (1.0, 1.0))  # solo el tramo 0–1 tiene dato
+        self.assertEqual((r["km_nieve"], r["estado"]), ("UNKNOWN", "PARCIAL"))         # 2 de 3 km sin dato
+
+    def test_umbral_exacto_cuenta_como_nieve(self):
+        r = fc.km_arome(self.seg, {0: 0.0, 1: 0.5, 2: 0.0, 3: 0.0}, self.road)
+        self.assertEqual(r["km_nieve"], 2.0)
 
     def test_un_extremo_con_nieve_marca_el_tramo_y_el_tunel_lo_evita(self):
         r = fc.km_arome(self.seg, {0: 0.0, 1: 0.0, 2: 1.0, 3: 0.0}, self.road)
@@ -177,8 +190,8 @@ class KmArome(unittest.TestCase):
         self.assertEqual((r["km_nieve_por_tunel"], r["km_con_dato_por_tunel"]), (0.0, 1.0))
 
     def test_sin_tunel_no_publica_campos_de_tunel(self):
-        r = fc.km_arome(self.seg, {0: 1.0, 1: 1.0}, {"muestras": self.road["muestras"]})
-        self.assertEqual(r, {"km_nieve": 1.0, "km_con_dato": 1.0})
+        r = fc.km_arome(self.seg, {0: 1.0, 1: 0.0, 2: 0.0, 3: 0.0}, {"muestras": self.road["muestras"]})
+        self.assertEqual(r, {"km_nieve": 1.0, "km_con_dato": 3.0})
 
 
 if __name__ == "__main__":

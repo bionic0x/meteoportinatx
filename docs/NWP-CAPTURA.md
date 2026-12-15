@@ -140,9 +140,12 @@ La captura real no se activa desde el código: la activan dos **variables** del 
 
 | Variable | Valor | Efecto |
 |---|---|---|
-| `NWP_CAPTURE` | `activo` | habilita la captura cada 6 h (04:41, 10:41, 16:41, 22:41 UTC) |
-| `NWP_ARCHIVO` | `release` | archiva cada captura en la release mensual (§5.1) y habilita el análisis diario de NWP-EVO |
+| `NWP_CAPTURE` | `activo` | habilita la captura cada 6 h (04:41, 10:41, 16:41, 22:41 UTC). **Sola no basta:** hace falta además un archivo activo |
+| `NWP_ARCHIVO` | `release` | archivo en la release mensual (§5.1). Con `NWP_CAPTURE=activo`, habilita también el análisis diario de NWP-EVO (08:23 UTC, `nwp-evolucion.yml`) |
+| `GDRIVE_ARCHIVE` (alternativa) | `activo` | archivo en Drive (`docs/DATA-PERSIST.md` §7; necesita sus secretos). NWP-EVO no lee de Drive |
 | `NWP_ARCHIVO_DESDE` (opcional) | fecha UTC ISO de activación, p. ej. `2026-12-15T22:41:00Z` | la auditoría no cuenta como huecos los días anteriores |
+
+Mínimo recomendado: `NWP_CAPTURE=activo` y `NWP_ARCHIVO=release`.
 
 Antes de la primera pasada programada conviene lanzar a mano `nwp-capture.yml` en modo `release` y comprobar que
 la auditoría queda en verde. Al estar el repositorio público, **los assets archivados son públicos** (§5.3).

@@ -143,13 +143,18 @@ El módulo solo lee el archivo, nunca lo modifica. Las capturas sin ciclo verifi
    (10 por defecto). Cada par tar + manifiesto se verifica **antes** de escribir nada:
    - el SHA-256 del tar frente al manifiesto y frente al `digest` de GitHub;
    - el SHA-256 de cada fichero;
-   - solo ficheros regulares del manifiesto, sin rutas absolutas ni `..`, con un tope de tamaño.
+   - solo ficheros regulares del manifiesto, sin rutas absolutas ni `..`, sin seguir enlaces ya presentes en el
+     destino, con topes de tamaño y de número de entradas.
+
+   Todo se valida antes de la primera escritura. Estos SHA-256 vienen de la misma release, así que detectan
+   corrupción y subidas incompletas, **no** una manipulación por quien pueda escribir en las releases del repositorio.
 2. Las capturas se funden en orden cronológico en un solo árbol. Nunca se sobrescribe: si dos capturas traen el
    mismo ciclo con bytes distintos, se queda la primera (la congelada antes) y el conflicto se declara.
 3. `nwp_evolucion.py analiza` produce el informe. JSON, Markdown y balance de la recuperación quedan 30 días como
    artefacto `nwp-evolucion`, y el Markdown en el resumen del job.
 
-Una captura que no verifica se excluye: el análisis sigue con el resto y el job acaba en rojo. Una captura sin su
+Una captura que no verifica, o que falla al bajar o escribir, se excluye: el análisis sigue con el resto y el job
+acaba en rojo. Sin ninguna captura recuperada, el job avisa: un análisis vacío es UNKNOWN, no estabilidad. Una captura sin su
 manifiesto (subida interrumpida) se lista como incompleta. La programación solo corre con la captura activa
 (`NWP_CAPTURE=activo` y `NWP_ARCHIVO=release`); a mano funciona siempre. Volumen: unos 5 MB por captura, unos
 220 MB descargados por análisis de 10 días.

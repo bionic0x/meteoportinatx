@@ -38,9 +38,9 @@ faltaba.
 | R4 | Contraste de cubeta con emisiones posteriores a las 17 UTC | Lo resuelve `main` |
 | R7 | `round(None)` en temporadas | Lo resuelve 4ef69ba (`redondear`); se extiende a la correlación de La Molina |
 | R8 | Clave de AEMET en todo el job y reenviada a la URL de datos | El workflow lo resuelven `main` y 4ef69ba. **Aquí:** la clave solo viaja a `opendata.aemet.es` por HTTPS y una redirección a otro servidor no la hereda |
-| R5 | Variantes A y B iguales al bruto con relieve UNKNOWN | En `f3_prevision10d` lo resuelve #157. En F3-C la nieve sin factor de relieve sigue siendo bruta (×1), pero ahora se declara en `horas_nieve_sin_factor_relieve` |
-| R6 | `relleno_determinista` con HR = 0 rompía (`min(None, None)`) | **Corregido después:** sin Tw, la nieve y la Tw mínima del día son UNKNOWN (`horas_sin_tw`) |
-| R9 | km de AROME sin el criterio de extremos ni el túnel | **Corregido después:** `km_arome` usa el criterio de `resumen_km` y publica los km por el túnel |
+| R5 | Variantes A y B iguales al bruto con relieve UNKNOWN | En `f3_prevision10d` lo resuelve #157. En F3-C la nieve sin factor de relieve sigue siendo bruta (×1), pero ahora se declara por día en `nieve_horas_miembro_muestra_sin_factor_relieve` |
+| R6 | `relleno_determinista` con HR = 0 rompía (`min(None, None)`) | **Corregido después:** sin Tw, la Tw mínima del día es UNKNOWN (`tw_min_parcial`, `horas_sin_tw`), y la nieve también si esa hora tenía precipitación |
+| R9 | km de AROME sin el criterio de extremos ni el túnel | **Corregido después:** `km_arome` usa el criterio de `resumen_km` (también el de dato parcial) y publica los km por el túnel |
 | R10 | Viento ausente en `viento_diario` | Lo resuelve `main` |
 
 Las pruebas están en `tests/test_depuracion_fusion.py`. Las de R2 y R3 se comprobaron contra el código de `main`:
