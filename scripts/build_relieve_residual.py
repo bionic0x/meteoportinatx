@@ -32,6 +32,8 @@ sys.path.insert(0, str(REPO / "scripts"))
 from build_orografia_pirineo import DIRS, DOMAIN, NM, TAU, U_REF, bilinear, moisture, tau_f  # noqa: E402
 
 JSON = REPO / "src" / "pirineo_orografia.json"
+PARAMETROS = ("los de build_orografia_pirineo.py (U = 14 m/s, Cw/Hw por sector, τf por dirección; "
+              "recalibración de diciembre de 2026)")
 PASO_NODO = 0.25
 NODATA = -32767.0
 
@@ -148,7 +150,7 @@ def main():
     corr = float(np.corrcoef(a[:, 0], a[:, 1])[0, 1])
     doc["relieve_residual"] = {
         "dem": "Copernicus GLO-30 promediado a 0,01°", "modelo": "ECMWF IFS ENS 0,25° (superficie de Open-Meteo, elevation=nan)",
-        "orografia_modelo_nodos_m": tabla_nodos, "parametros": "los de build_orografia_pirineo.py (U = 14 m/s, Cw/Hw por sector)",
+        "orografia_modelo_nodos_m": tabla_nodos, "parametros": PARAMETROS,
         "residual_m": {"media": round(float(np.nanmean(resid))), "p5": round(float(np.nanpercentile(resid, 5))),
                        "p95": round(float(np.nanpercentile(resid, 95)))},
         "control_dem_completo": {"correlacion_con_p_oro_mmh": round(corr, 3), "n": len(ctrl),

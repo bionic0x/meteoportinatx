@@ -51,6 +51,14 @@ TAU_F_NIEVE_FRIA = 2500.0
 NIEVE_FRIA = (292.5, 315.0, 337.5, 0.0)
 
 
+CALIBRACION = {
+    "fecha": "2026-12-15", "documento": "docs/EXPERIMENTO-RECALIBRACION-RELIEVE.md",
+    "cambios": "Cw NE ×0,1 y E ×0,5; τf 2500 s en 292,5°–0° (antes Cw NE 0,0035, E 0,006 y τf 1000 s en todas)",
+    "validacion": "orden de rumbos (Spearman): XEMA dejando una estación fuera 0,76→0,90; precipitación "
+                  "Météo-France 14 estaciones −0,07→0,14; espesor Météo-France 5 estaciones 0,41→0,49",
+    "estado": "HIPÓTESIS con apoyo independiente débil a moderado; seguimiento en el invierno 2026–27"}
+
+
 def tau_f(d):
     return TAU_F_NIEVE_FRIA if d % 360 in NIEVE_FRIA else TAU
 
@@ -433,7 +441,7 @@ def main():
                           else f"npz local ({Path(a.dem_npz).name}; origen: {a.dem_origen or 'no declarado'}), malla 0,01° (~1 km)"),
            "dominio": DOMAIN,
            "modelo": {"nombre": "Smith y Barstad (2004), lineal", "U_ref_ms": U_REF, "Nm_s": NM, "tau_c_s": TAU,
-                      "tau_f_s": {str(d): tau_f(d) for d in DIRS},
+                      "tau_f_s": {str(d): tau_f(d) for d in DIRS}, "calibracion": CALIBRACION,
                       "direcciones": DIRS, "humedad_por_sector": {str(k): {"Cw": v[0], "Hw_m": v[1]} for k, v in SECTOR_MOIST.items()},
                       "nota": "mm/h forzados solo por el relieve; comparables entre direcciones y puntos, no absolutos; sin calibrar (HIPÓTESIS)"},
            "cubeta": {"cpi_ref_das": cpi_ref, "dtmax_ref_c": 20.0,

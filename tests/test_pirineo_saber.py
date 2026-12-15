@@ -65,7 +65,7 @@ class Tabla(unittest.TestCase):
         self.assertTrue({"levante_subregimenes", "lluvia_sobre_nieve_levante", "permeabilidad_collados"} <= ids)
         self.assertIn("levante_subregimenes", saber.lectura(doc, "formigueres", 125)["reglas"])
         self.assertIn("UNKNOWN", next(r for r in doc["reglas"] if r["id"] == "levante_subregimenes")["texto"])
-        self.assertIn("calibracion", oro.load()["modelo"])   # la recalibración del relieve va por su experimento, no por esta capa
+        self.assertIn("EXPERIMENTO-RECALIBRACION-RELIEVE", oro.load()["modelo"]["calibracion"]["documento"])   # va por su experimento, no por esta capa
 
     def test_empirico_publicado_y_coherente(self):
         emp = saber.load()["empirico"]

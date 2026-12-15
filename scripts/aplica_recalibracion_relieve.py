@@ -33,7 +33,6 @@ import build_orografia_pirineo as bo  # noqa: E402
 import build_relieve_residual as br  # noqa: E402
 
 JSON = ROOT / "src" / "pirineo_orografia.json"
-DOC = "docs/EXPERIMENTO-RECALIBRACION-RELIEVE.md"
 # Parámetros con los que se generó la tabla de noviembre de 2026.
 PREV_MOIST = {0: (0.0030, 1800), 45: (0.0035, 2000), 90: (0.0060, 2500), 135: (0.0070, 3000),
               180: (0.0065, 3000), 225: (0.0060, 3000), 270: (0.0040, 2500), 315: (0.0035, 2000)}
@@ -54,8 +53,10 @@ def main() -> None:
     ap.add_argument("--json", default=str(JSON))
     a = ap.parse_args()
     doc = json.loads(Path(a.json).read_text(encoding="utf-8"))
-    if "calibracion" in doc["modelo"]:
-        raise SystemExit("la recalibración ya está aplicada")
+    prev = {str(k): {"Cw": v[0], "Hw_m": v[1]} for k, v in PREV_MOIST.items()}
+    if "calibracion" in doc["modelo"] or doc["modelo"].get("humedad_por_sector") != prev:
+        raise SystemExit("la tabla no tiene los parámetros de noviembre de 2026: la recalibración ya está aplicada "
+                         "o el JSON se regeneró con los parámetros nuevos")
 
     spec = importlib.util.spec_from_file_location("exp", ROOT / "scripts" / "experimento_recalibracion_relieve.py")
     exp = importlib.util.module_from_spec(spec)
@@ -99,16 +100,10 @@ def main() -> None:
     m["tau_c_s"] = bo.TAU
     m["tau_f_s"] = {str(d): bo.tau_f(d) for d in bo.DIRS}
     m["humedad_por_sector"] = {str(k): {"Cw": v[0], "Hw_m": v[1]} for k, v in bo.SECTOR_MOIST.items()}
-    m["calibracion"] = {
-        "fecha": "2026-12-15", "documento": DOC,
-        "cambios": "Cw NE ×0,1 y E ×0,5; τf 2500 s en 292,5°–0° (antes Cw NE 0,0035, E 0,006 y τf 1000 s en todas)",
-        "metodo": "p_oro y p_oro_residual: factor exacto de Cw donde solo cambia Cw; diferencia de Smith y Barstad "
-                  "(τf nuevo − τf antiguo) donde cambia τf; el resto de la tabla no se rehace",
-        "validacion": "orden de rumbos (Spearman): XEMA dejando una estación fuera 0,76→0,90; precipitación "
-                      "Météo-France 14 estaciones −0,07→0,14; espesor Météo-France 5 estaciones 0,41→0,49",
-        "estado": "HIPÓTESIS con apoyo independiente débil a moderado; seguimiento en el invierno 2026–27"}
-    doc["relieve_residual"]["parametros"] = ("los de build_orografia_pirineo.py (U = 14 m/s, Cw/Hw por sector, "
-                                             "τf por dirección; recalibración de diciembre de 2026)")
+    m["calibracion"] = {**bo.CALIBRACION,
+                        "metodo": "p_oro y p_oro_residual: factor exacto de Cw donde solo cambia Cw; diferencia de Smith y "
+                                  "Barstad (τf nuevo − τf antiguo) donde cambia τf; el resto de la tabla no se rehace"}
+    doc["relieve_residual"]["parametros"] = br.PARAMETROS
     Path(a.json).write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     print(f"{len(muestras)} muestras actualizadas; factores Cw {sorted({round(f, 3) for f in factor.values()})}")
 
