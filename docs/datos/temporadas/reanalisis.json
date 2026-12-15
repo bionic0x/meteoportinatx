@@ -1,0 +1,1772 @@
+{
+ "generado": "2026-12-15",
+ "experimental": true,
+ "fuente": "ERA5 (precipitación) y ERA5-Land (nieve, temperatura) vía Open-Meteo; NAO y ONI de NOAA CPC",
+ "celdas": {
+  "arcalis": {
+   "era5": [
+    42.75,
+    1.5,
+    1475.0
+   ],
+   "era5_land": [
+    42.600006,
+    1.5,
+    2247.0
+   ]
+  },
+  "grandvalira": {
+   "era5": [
+    42.5,
+    1.75,
+    1845.0
+   ],
+   "era5_land": [
+    42.5,
+    1.699997,
+    2100.0
+   ]
+  },
+  "masella": {
+   "era5": [
+    42.25,
+    2.0,
+    1324.0
+   ],
+   "era5_land": [
+    42.300003,
+    1.9000092,
+    1354.0
+   ]
+  },
+  "font-romeu": {
+   "era5": [
+    42.5,
+    2.0,
+    1775.0
+   ],
+   "era5_land": [
+    42.5,
+    2.0,
+    1818.0
+   ]
+  }
+ },
+ "temporadas": {
+  "1979-80": {
+   "arcalis": {
+    "precip_mm": 466,
+    "precip_nov_ene_mm": 223,
+    "precip_feb_abr_mm": 243,
+    "nieve_media_cm": 74.8,
+    "t_media_c": -3.88
+   },
+   "grandvalira": {
+    "precip_mm": 308,
+    "precip_nov_ene_mm": 139,
+    "precip_feb_abr_mm": 169,
+    "nieve_media_cm": 47.4,
+    "t_media_c": -2.11
+   },
+   "masella": {
+    "precip_mm": 266,
+    "precip_nov_ene_mm": 77,
+    "precip_feb_abr_mm": 190,
+    "nieve_media_cm": 2.3,
+    "t_media_c": 1.89
+   },
+   "font-romeu": {
+    "precip_mm": 334,
+    "precip_nov_ene_mm": 148,
+    "precip_feb_abr_mm": 186,
+    "nieve_media_cm": 12.8,
+    "t_media_c": -0.2
+   },
+   "nao_dic_feb": 0.1,
+   "oni_dic_feb": 0.62
+  },
+  "1980-81": {
+   "arcalis": {
+    "precip_mm": 770,
+    "precip_nov_ene_mm": 507,
+    "precip_feb_abr_mm": 263,
+    "nieve_media_cm": 113.8,
+    "t_media_c": -4.17
+   },
+   "grandvalira": {
+    "precip_mm": 553,
+    "precip_nov_ene_mm": 352,
+    "precip_feb_abr_mm": 201,
+    "nieve_media_cm": 87.9,
+    "t_media_c": -2.7
+   },
+   "masella": {
+    "precip_mm": 374,
+    "precip_nov_ene_mm": 167,
+    "precip_feb_abr_mm": 206,
+    "nieve_media_cm": 10.5,
+    "t_media_c": 0.92
+   },
+   "font-romeu": {
+    "precip_mm": 550,
+    "precip_nov_ene_mm": 335,
+    "precip_feb_abr_mm": 215,
+    "nieve_media_cm": 59.7,
+    "t_media_c": -0.87
+   },
+   "nao_dic_feb": 0.69,
+   "oni_dic_feb": -0.27
+  },
+  "1981-82": {
+   "arcalis": {
+    "precip_mm": 607,
+    "precip_nov_ene_mm": 291,
+    "precip_feb_abr_mm": 316,
+    "nieve_media_cm": 96.8,
+    "t_media_c": -3.48
+   },
+   "grandvalira": {
+    "precip_mm": 503,
+    "precip_nov_ene_mm": 242,
+    "precip_feb_abr_mm": 261,
+    "nieve_media_cm": 80.3,
+    "t_media_c": -1.87
+   },
+   "masella": {
+    "precip_mm": 463,
+    "precip_nov_ene_mm": 202,
+    "precip_feb_abr_mm": 260,
+    "nieve_media_cm": 5.2,
+    "t_media_c": 1.93
+   },
+   "font-romeu": {
+    "precip_mm": 545,
+    "precip_nov_ene_mm": 250,
+    "precip_feb_abr_mm": 295,
+    "nieve_media_cm": 29.9,
+    "t_media_c": -0.07
+   },
+   "nao_dic_feb": 0.08,
+   "oni_dic_feb": -0.05
+  },
+  "1982-83": {
+   "arcalis": {
+    "precip_mm": 559,
+    "precip_nov_ene_mm": 303,
+    "precip_feb_abr_mm": 256,
+    "nieve_media_cm": 77.8,
+    "t_media_c": -3.84
+   },
+   "grandvalira": {
+    "precip_mm": 420,
+    "precip_nov_ene_mm": 246,
+    "precip_feb_abr_mm": 174,
+    "nieve_media_cm": 48.6,
+    "t_media_c": -2.15
+   },
+   "masella": {
+    "precip_mm": 382,
+    "precip_nov_ene_mm": 236,
+    "precip_feb_abr_mm": 146,
+    "nieve_media_cm": 3.6,
+    "t_media_c": 1.55
+   },
+   "font-romeu": {
+    "precip_mm": 413,
+    "precip_nov_ene_mm": 240,
+    "precip_feb_abr_mm": 173,
+    "nieve_media_cm": 16.4,
+    "t_media_c": -0.27
+   },
+   "nao_dic_feb": 0.95,
+   "oni_dic_feb": 2.14
+  },
+  "1983-84": {
+   "arcalis": {
+    "precip_mm": 549,
+    "precip_nov_ene_mm": 279,
+    "precip_feb_abr_mm": 270,
+    "nieve_media_cm": 75.4,
+    "t_media_c": -4.25
+   },
+   "grandvalira": {
+    "precip_mm": 428,
+    "precip_nov_ene_mm": 217,
+    "precip_feb_abr_mm": 212,
+    "nieve_media_cm": 58.3,
+    "t_media_c": -2.68
+   },
+   "masella": {
+    "precip_mm": 436,
+    "precip_nov_ene_mm": 223,
+    "precip_feb_abr_mm": 213,
+    "nieve_media_cm": 5.2,
+    "t_media_c": 1.02
+   },
+   "font-romeu": {
+    "precip_mm": 459,
+    "precip_nov_ene_mm": 244,
+    "precip_feb_abr_mm": 215,
+    "nieve_media_cm": 13.8,
+    "t_media_c": -0.87
+   },
+   "nao_dic_feb": 0.89,
+   "oni_dic_feb": -0.63
+  },
+  "1984-85": {
+   "arcalis": {
+    "precip_mm": 481,
+    "precip_nov_ene_mm": 249,
+    "precip_feb_abr_mm": 232,
+    "nieve_media_cm": 44.2,
+    "t_media_c": -4.74
+   },
+   "grandvalira": {
+    "precip_mm": 351,
+    "precip_nov_ene_mm": 191,
+    "precip_feb_abr_mm": 160,
+    "nieve_media_cm": 15.4,
+    "t_media_c": -2.77
+   },
+   "masella": {
+    "precip_mm": 299,
+    "precip_nov_ene_mm": 149,
+    "precip_feb_abr_mm": 150,
+    "nieve_media_cm": 1.3,
+    "t_media_c": 1.69
+   },
+   "font-romeu": {
+    "precip_mm": 343,
+    "precip_nov_ene_mm": 172,
+    "precip_feb_abr_mm": 171,
+    "nieve_media_cm": 5.6,
+    "t_media_c": -0.88
+   },
+   "nao_dic_feb": -0.7,
+   "oni_dic_feb": -1.01
+  },
+  "1985-86": {
+   "arcalis": {
+    "precip_mm": 580,
+    "precip_nov_ene_mm": 318,
+    "precip_feb_abr_mm": 262,
+    "nieve_media_cm": 75.4,
+    "t_media_c": -4.45
+   },
+   "grandvalira": {
+    "precip_mm": 454,
+    "precip_nov_ene_mm": 245,
+    "precip_feb_abr_mm": 210,
+    "nieve_media_cm": 54.0,
+    "t_media_c": -2.85
+   },
+   "masella": {
+    "precip_mm": 391,
+    "precip_nov_ene_mm": 173,
+    "precip_feb_abr_mm": 218,
+    "nieve_media_cm": 9.7,
+    "t_media_c": 0.89
+   },
+   "font-romeu": {
+    "precip_mm": 473,
+    "precip_nov_ene_mm": 251,
+    "precip_feb_abr_mm": 222,
+    "nieve_media_cm": 24.8,
+    "t_media_c": -1.22
+   },
+   "nao_dic_feb": 0.11,
+   "oni_dic_feb": -0.4
+  },
+  "1986-87": {
+   "arcalis": {
+    "precip_mm": 577,
+    "precip_nov_ene_mm": 296,
+    "precip_feb_abr_mm": 280,
+    "nieve_media_cm": 72.0,
+    "t_media_c": -3.86
+   },
+   "grandvalira": {
+    "precip_mm": 380,
+    "precip_nov_ene_mm": 186,
+    "precip_feb_abr_mm": 194,
+    "nieve_media_cm": 50.9,
+    "t_media_c": -2.11
+   },
+   "masella": {
+    "precip_mm": 311,
+    "precip_nov_ene_mm": 111,
+    "precip_feb_abr_mm": 199,
+    "nieve_media_cm": 4.9,
+    "t_media_c": 1.8
+   },
+   "font-romeu": {
+    "precip_mm": 378,
+    "precip_nov_ene_mm": 174,
+    "precip_feb_abr_mm": 204,
+    "nieve_media_cm": 17.5,
+    "t_media_c": -0.36
+   },
+   "nao_dic_feb": -0.3,
+   "oni_dic_feb": 1.18
+  },
+  "1987-88": {
+   "arcalis": {
+    "precip_mm": 592,
+    "precip_nov_ene_mm": 243,
+    "precip_feb_abr_mm": 349,
+    "nieve_media_cm": 61.6,
+    "t_media_c": -2.94
+   },
+   "grandvalira": {
+    "precip_mm": 420,
+    "precip_nov_ene_mm": 217,
+    "precip_feb_abr_mm": 203,
+    "nieve_media_cm": 38.1,
+    "t_media_c": -1.26
+   },
+   "masella": {
+    "precip_mm": 353,
+    "precip_nov_ene_mm": 207,
+    "precip_feb_abr_mm": 145,
+    "nieve_media_cm": 1.7,
+    "t_media_c": 2.88
+   },
+   "font-romeu": {
+    "precip_mm": 440,
+    "precip_nov_ene_mm": 231,
+    "precip_feb_abr_mm": 209,
+    "nieve_media_cm": 7.2,
+    "t_media_c": 0.78
+   },
+   "nao_dic_feb": 0.7,
+   "oni_dic_feb": 0.63
+  },
+  "1988-89": {
+   "arcalis": {
+    "precip_mm": 422,
+    "precip_nov_ene_mm": 123,
+    "precip_feb_abr_mm": 299,
+    "nieve_media_cm": 38.7,
+    "t_media_c": -3.16
+   },
+   "grandvalira": {
+    "precip_mm": 319,
+    "precip_nov_ene_mm": 85,
+    "precip_feb_abr_mm": 233,
+    "nieve_media_cm": 20.7,
+    "t_media_c": -1.36
+   },
+   "masella": {
+    "precip_mm": 264,
+    "precip_nov_ene_mm": 55,
+    "precip_feb_abr_mm": 210,
+    "nieve_media_cm": 1.6,
+    "t_media_c": 2.7
+   },
+   "font-romeu": {
+    "precip_mm": 346,
+    "precip_nov_ene_mm": 105,
+    "precip_feb_abr_mm": 242,
+    "nieve_media_cm": 4.7,
+    "t_media_c": 0.61
+   },
+   "nao_dic_feb": 1.26,
+   "oni_dic_feb": -1.64
+  },
+  "1989-90": {
+   "arcalis": {
+    "precip_mm": 394,
+    "precip_nov_ene_mm": 136,
+    "precip_feb_abr_mm": 258,
+    "nieve_media_cm": 8.0,
+    "t_media_c": -1.28
+   },
+   "grandvalira": {
+    "precip_mm": 300,
+    "precip_nov_ene_mm": 136,
+    "precip_feb_abr_mm": 164,
+    "nieve_media_cm": 4.2,
+    "t_media_c": 0.44
+   },
+   "masella": {
+    "precip_mm": 308,
+    "precip_nov_ene_mm": 154,
+    "precip_feb_abr_mm": 154,
+    "nieve_media_cm": 0.6,
+    "t_media_c": 3.94
+   },
+   "font-romeu": {
+    "precip_mm": 321,
+    "precip_nov_ene_mm": 147,
+    "precip_feb_abr_mm": 173,
+    "nieve_media_cm": 2.3,
+    "t_media_c": 2.15
+   },
+   "nao_dic_feb": 0.43,
+   "oni_dic_feb": 0.18
+  },
+  "1990-91": {
+   "arcalis": {
+    "precip_mm": 542,
+    "precip_nov_ene_mm": 238,
+    "precip_feb_abr_mm": 304,
+    "nieve_media_cm": 68.1,
+    "t_media_c": -4.52
+   },
+   "grandvalira": {
+    "precip_mm": 390,
+    "precip_nov_ene_mm": 146,
+    "precip_feb_abr_mm": 244,
+    "nieve_media_cm": 45.0,
+    "t_media_c": -2.73
+   },
+   "masella": {
+    "precip_mm": 347,
+    "precip_nov_ene_mm": 95,
+    "precip_feb_abr_mm": 252,
+    "nieve_media_cm": 5.0,
+    "t_media_c": 0.86
+   },
+   "font-romeu": {
+    "precip_mm": 411,
+    "precip_nov_ene_mm": 143,
+    "precip_feb_abr_mm": 268,
+    "nieve_media_cm": 18.0,
+    "t_media_c": -0.89
+   },
+   "nao_dic_feb": 0.71,
+   "oni_dic_feb": 0.35
+  },
+  "1991-92": {
+   "arcalis": {
+    "precip_mm": 451,
+    "precip_nov_ene_mm": 227,
+    "precip_feb_abr_mm": 224,
+    "nieve_media_cm": 67.5,
+    "t_media_c": -3.49
+   },
+   "grandvalira": {
+    "precip_mm": 382,
+    "precip_nov_ene_mm": 233,
+    "precip_feb_abr_mm": 149,
+    "nieve_media_cm": 54.3,
+    "t_media_c": -1.87
+   },
+   "masella": {
+    "precip_mm": 389,
+    "precip_nov_ene_mm": 279,
+    "precip_feb_abr_mm": 110,
+    "nieve_media_cm": 5.9,
+    "t_media_c": 1.72
+   },
+   "font-romeu": {
+    "precip_mm": 454,
+    "precip_nov_ene_mm": 307,
+    "precip_feb_abr_mm": 147,
+    "nieve_media_cm": 26.4,
+    "t_media_c": -0.22
+   },
+   "nao_dic_feb": 0.47,
+   "oni_dic_feb": 1.54
+  },
+  "1992-93": {
+   "arcalis": {
+    "precip_mm": 472,
+    "precip_nov_ene_mm": 191,
+    "precip_feb_abr_mm": 281,
+    "nieve_media_cm": 32.8,
+    "t_media_c": -3.17
+   },
+   "grandvalira": {
+    "precip_mm": 337,
+    "precip_nov_ene_mm": 115,
+    "precip_feb_abr_mm": 222,
+    "nieve_media_cm": 15.0,
+    "t_media_c": -1.39
+   },
+   "masella": {
+    "precip_mm": 303,
+    "precip_nov_ene_mm": 75,
+    "precip_feb_abr_mm": 228,
+    "nieve_media_cm": 1.8,
+    "t_media_c": 2.37
+   },
+   "font-romeu": {
+    "precip_mm": 383,
+    "precip_nov_ene_mm": 129,
+    "precip_feb_abr_mm": 254,
+    "nieve_media_cm": 7.3,
+    "t_media_c": 0.25
+   },
+   "nao_dic_feb": 0.86,
+   "oni_dic_feb": 0.13
+  },
+  "1993-94": {
+   "arcalis": {
+    "precip_mm": 620,
+    "precip_nov_ene_mm": 262,
+    "precip_feb_abr_mm": 358,
+    "nieve_media_cm": 66.7,
+    "t_media_c": -3.17
+   },
+   "grandvalira": {
+    "precip_mm": 404,
+    "precip_nov_ene_mm": 194,
+    "precip_feb_abr_mm": 210,
+    "nieve_media_cm": 46.4,
+    "t_media_c": -1.53
+   },
+   "masella": {
+    "precip_mm": 262,
+    "precip_nov_ene_mm": 127,
+    "precip_feb_abr_mm": 135,
+    "nieve_media_cm": 5.8,
+    "t_media_c": 2.05
+   },
+   "font-romeu": {
+    "precip_mm": 391,
+    "precip_nov_ene_mm": 184,
+    "precip_feb_abr_mm": 207,
+    "nieve_media_cm": 24.9,
+    "t_media_c": 0.3
+   },
+   "nao_dic_feb": 1.02,
+   "oni_dic_feb": 0.07
+  },
+  "1994-95": {
+   "arcalis": {
+    "precip_mm": 536,
+    "precip_nov_ene_mm": 285,
+    "precip_feb_abr_mm": 251,
+    "nieve_media_cm": 60.7,
+    "t_media_c": -2.75
+   },
+   "grandvalira": {
+    "precip_mm": 338,
+    "precip_nov_ene_mm": 196,
+    "precip_feb_abr_mm": 142,
+    "nieve_media_cm": 39.4,
+    "t_media_c": -0.95
+   },
+   "masella": {
+    "precip_mm": 216,
+    "precip_nov_ene_mm": 122,
+    "precip_feb_abr_mm": 94,
+    "nieve_media_cm": 1.9,
+    "t_media_c": 2.97
+   },
+   "font-romeu": {
+    "precip_mm": 324,
+    "precip_nov_ene_mm": 180,
+    "precip_feb_abr_mm": 144,
+    "nieve_media_cm": 11.8,
+    "t_media_c": 0.86
+   },
+   "nao_dic_feb": 1.36,
+   "oni_dic_feb": 0.88
+  },
+  "1995-96": {
+   "arcalis": {
+    "precip_mm": 643,
+    "precip_nov_ene_mm": 312,
+    "precip_feb_abr_mm": 331,
+    "nieve_media_cm": 92.7,
+    "t_media_c": -3.61
+   },
+   "grandvalira": {
+    "precip_mm": 531,
+    "precip_nov_ene_mm": 301,
+    "precip_feb_abr_mm": 230,
+    "nieve_media_cm": 75.8,
+    "t_media_c": -1.96
+   },
+   "masella": {
+    "precip_mm": 531,
+    "precip_nov_ene_mm": 304,
+    "precip_feb_abr_mm": 227,
+    "nieve_media_cm": 4.7,
+    "t_media_c": 2.04
+   },
+   "font-romeu": {
+    "precip_mm": 546,
+    "precip_nov_ene_mm": 303,
+    "precip_feb_abr_mm": 244,
+    "nieve_media_cm": 27.1,
+    "t_media_c": -0.06
+   },
+   "nao_dic_feb": -0.62,
+   "oni_dic_feb": -0.88
+  },
+  "1996-97": {
+   "arcalis": {
+    "precip_mm": 563,
+    "precip_nov_ene_mm": 468,
+    "precip_feb_abr_mm": 95,
+    "nieve_media_cm": 81.2,
+    "t_media_c": -1.24
+   },
+   "grandvalira": {
+    "precip_mm": 537,
+    "precip_nov_ene_mm": 476,
+    "precip_feb_abr_mm": 62,
+    "nieve_media_cm": 68.5,
+    "t_media_c": 0.31
+   },
+   "masella": {
+    "precip_mm": 496,
+    "precip_nov_ene_mm": 434,
+    "precip_feb_abr_mm": 62,
+    "nieve_media_cm": 7.5,
+    "t_media_c": 3.81
+   },
+   "font-romeu": {
+    "precip_mm": 528,
+    "precip_nov_ene_mm": 469,
+    "precip_feb_abr_mm": 58,
+    "nieve_media_cm": 37.7,
+    "t_media_c": 2.03
+   },
+   "nao_dic_feb": -0.07,
+   "oni_dic_feb": -0.41
+  },
+  "1997-98": {
+   "arcalis": {
+    "precip_mm": 488,
+    "precip_nov_ene_mm": 248,
+    "precip_feb_abr_mm": 239,
+    "nieve_media_cm": 47.3,
+    "t_media_c": -2.69
+   },
+   "grandvalira": {
+    "precip_mm": 386,
+    "precip_nov_ene_mm": 225,
+    "precip_feb_abr_mm": 161,
+    "nieve_media_cm": 25.6,
+    "t_media_c": -0.81
+   },
+   "masella": {
+    "precip_mm": 368,
+    "precip_nov_ene_mm": 232,
+    "precip_feb_abr_mm": 135,
+    "nieve_media_cm": 1.8,
+    "t_media_c": 3.17
+   },
+   "font-romeu": {
+    "precip_mm": 359,
+    "precip_nov_ene_mm": 197,
+    "precip_feb_abr_mm": 162,
+    "nieve_media_cm": 4.4,
+    "t_media_c": 1.12
+   },
+   "nao_dic_feb": -0.23,
+   "oni_dic_feb": 2.22
+  },
+  "1998-99": {
+   "arcalis": {
+    "precip_mm": 581,
+    "precip_nov_ene_mm": 297,
+    "precip_feb_abr_mm": 284,
+    "nieve_media_cm": 97.0,
+    "t_media_c": -3.97
+   },
+   "grandvalira": {
+    "precip_mm": 409,
+    "precip_nov_ene_mm": 227,
+    "precip_feb_abr_mm": 182,
+    "nieve_media_cm": 77.1,
+    "t_media_c": -2.31
+   },
+   "masella": {
+    "precip_mm": 287,
+    "precip_nov_ene_mm": 157,
+    "precip_feb_abr_mm": 130,
+    "nieve_media_cm": 7.8,
+    "t_media_c": 1.48
+   },
+   "font-romeu": {
+    "precip_mm": 407,
+    "precip_nov_ene_mm": 227,
+    "precip_feb_abr_mm": 180,
+    "nieve_media_cm": 41.2,
+    "t_media_c": -0.66
+   },
+   "nao_dic_feb": 0.64,
+   "oni_dic_feb": -1.51
+  },
+  "1999-00": {
+   "arcalis": {
+    "precip_mm": 507,
+    "precip_nov_ene_mm": 217,
+    "precip_feb_abr_mm": 290,
+    "nieve_media_cm": 71.2,
+    "t_media_c": -3.11
+   },
+   "grandvalira": {
+    "precip_mm": 350,
+    "precip_nov_ene_mm": 148,
+    "precip_feb_abr_mm": 202,
+    "nieve_media_cm": 42.9,
+    "t_media_c": -1.26
+   },
+   "masella": {
+    "precip_mm": 265,
+    "precip_nov_ene_mm": 106,
+    "precip_feb_abr_mm": 159,
+    "nieve_media_cm": 1.1,
+    "t_media_c": 2.95
+   },
+   "font-romeu": {
+    "precip_mm": 359,
+    "precip_nov_ene_mm": 157,
+    "precip_feb_abr_mm": 202,
+    "nieve_media_cm": 7.2,
+    "t_media_c": 0.75
+   },
+   "nao_dic_feb": 1.3,
+   "oni_dic_feb": -1.47
+  },
+  "2000-01": {
+   "arcalis": {
+    "precip_mm": 598,
+    "precip_nov_ene_mm": 316,
+    "precip_feb_abr_mm": 282,
+    "nieve_media_cm": 44.6,
+    "t_media_c": -2.77
+   },
+   "grandvalira": {
+    "precip_mm": 428,
+    "precip_nov_ene_mm": 234,
+    "precip_feb_abr_mm": 194,
+    "nieve_media_cm": 32.9,
+    "t_media_c": -0.99
+   },
+   "masella": {
+    "precip_mm": 374,
+    "precip_nov_ene_mm": 208,
+    "precip_feb_abr_mm": 166,
+    "nieve_media_cm": 2.4,
+    "t_media_c": 3.08
+   },
+   "font-romeu": {
+    "precip_mm": 426,
+    "precip_nov_ene_mm": 232,
+    "precip_feb_abr_mm": 194,
+    "nieve_media_cm": 9.1,
+    "t_media_c": 0.89
+   },
+   "nao_dic_feb": 0.04,
+   "oni_dic_feb": -0.76
+  },
+  "2001-02": {
+   "arcalis": {
+    "precip_mm": 464,
+    "precip_nov_ene_mm": 176,
+    "precip_feb_abr_mm": 288,
+    "nieve_media_cm": 68.8,
+    "t_media_c": -2.84
+   },
+   "grandvalira": {
+    "precip_mm": 374,
+    "precip_nov_ene_mm": 137,
+    "precip_feb_abr_mm": 238,
+    "nieve_media_cm": 54.8,
+    "t_media_c": -1.28
+   },
+   "masella": {
+    "precip_mm": 348,
+    "precip_nov_ene_mm": 111,
+    "precip_feb_abr_mm": 237,
+    "nieve_media_cm": 2.5,
+    "t_media_c": 2.25
+   },
+   "font-romeu": {
+    "precip_mm": 400,
+    "precip_nov_ene_mm": 149,
+    "precip_feb_abr_mm": 250,
+    "nieve_media_cm": 17.4,
+    "t_media_c": 0.47
+   },
+   "nao_dic_feb": 0.24,
+   "oni_dic_feb": -0.15
+  },
+  "2002-03": {
+   "arcalis": {
+    "precip_mm": 588,
+    "precip_nov_ene_mm": 355,
+    "precip_feb_abr_mm": 234,
+    "nieve_media_cm": 82.9,
+    "t_media_c": -3.5
+   },
+   "grandvalira": {
+    "precip_mm": 466,
+    "precip_nov_ene_mm": 264,
+    "precip_feb_abr_mm": 202,
+    "nieve_media_cm": 60.1,
+    "t_media_c": -1.95
+   },
+   "masella": {
+    "precip_mm": 366,
+    "precip_nov_ene_mm": 151,
+    "precip_feb_abr_mm": 215,
+    "nieve_media_cm": 6.8,
+    "t_media_c": 1.63
+   },
+   "font-romeu": {
+    "precip_mm": 465,
+    "precip_nov_ene_mm": 237,
+    "precip_feb_abr_mm": 228,
+    "nieve_media_cm": 24.1,
+    "t_media_c": -0.23
+   },
+   "nao_dic_feb": -0.05,
+   "oni_dic_feb": 0.9
+  },
+  "2003-04": {
+   "arcalis": {
+    "precip_mm": 682,
+    "precip_nov_ene_mm": 397,
+    "precip_feb_abr_mm": 285,
+    "nieve_media_cm": 97.2,
+    "t_media_c": -3.82
+   },
+   "grandvalira": {
+    "precip_mm": 505,
+    "precip_nov_ene_mm": 286,
+    "precip_feb_abr_mm": 219,
+    "nieve_media_cm": 80.2,
+    "t_media_c": -2.18
+   },
+   "masella": {
+    "precip_mm": 442,
+    "precip_nov_ene_mm": 166,
+    "precip_feb_abr_mm": 276,
+    "nieve_media_cm": 5.9,
+    "t_media_c": 1.71
+   },
+   "font-romeu": {
+    "precip_mm": 548,
+    "precip_nov_ene_mm": 292,
+    "precip_feb_abr_mm": 256,
+    "nieve_media_cm": 44.9,
+    "t_media_c": -0.55
+   },
+   "nao_dic_feb": 0.07,
+   "oni_dic_feb": 0.34
+  },
+  "2004-05": {
+   "arcalis": {
+    "precip_mm": 570,
+    "precip_nov_ene_mm": 308,
+    "precip_feb_abr_mm": 262,
+    "nieve_media_cm": 102.3,
+    "t_media_c": -5.02
+   },
+   "grandvalira": {
+    "precip_mm": 397,
+    "precip_nov_ene_mm": 217,
+    "precip_feb_abr_mm": 180,
+    "nieve_media_cm": 72.1,
+    "t_media_c": -3.11
+   },
+   "masella": {
+    "precip_mm": 200,
+    "precip_nov_ene_mm": 72,
+    "precip_feb_abr_mm": 128,
+    "nieve_media_cm": 3.7,
+    "t_media_c": 1.76
+   },
+   "font-romeu": {
+    "precip_mm": 410,
+    "precip_nov_ene_mm": 213,
+    "precip_feb_abr_mm": 197,
+    "nieve_media_cm": 25.3,
+    "t_media_c": -1.17
+   },
+   "nao_dic_feb": 0.89,
+   "oni_dic_feb": 0.62
+  },
+  "2005-06": {
+   "arcalis": {
+    "precip_mm": 507,
+    "precip_nov_ene_mm": 270,
+    "precip_feb_abr_mm": 237,
+    "nieve_media_cm": 75.0,
+    "t_media_c": -3.82
+   },
+   "grandvalira": {
+    "precip_mm": 376,
+    "precip_nov_ene_mm": 244,
+    "precip_feb_abr_mm": 132,
+    "nieve_media_cm": 62.4,
+    "t_media_c": -2.07
+   },
+   "masella": {
+    "precip_mm": 336,
+    "precip_nov_ene_mm": 216,
+    "precip_feb_abr_mm": 120,
+    "nieve_media_cm": 5.1,
+    "t_media_c": 2.31
+   },
+   "font-romeu": {
+    "precip_mm": 429,
+    "precip_nov_ene_mm": 283,
+    "precip_feb_abr_mm": 146,
+    "nieve_media_cm": 22.2,
+    "t_media_c": -0.26
+   },
+   "nao_dic_feb": 0.1,
+   "oni_dic_feb": -0.86
+  },
+  "2006-07": {
+   "arcalis": {
+    "precip_mm": 496,
+    "precip_nov_ene_mm": 108,
+    "precip_feb_abr_mm": 388,
+    "nieve_media_cm": 20.8,
+    "t_media_c": -1.78
+   },
+   "grandvalira": {
+    "precip_mm": 361,
+    "precip_nov_ene_mm": 65,
+    "precip_feb_abr_mm": 296,
+    "nieve_media_cm": 9.4,
+    "t_media_c": -0.22
+   },
+   "masella": {
+    "precip_mm": 276,
+    "precip_nov_ene_mm": 49,
+    "precip_feb_abr_mm": 227,
+    "nieve_media_cm": 1.1,
+    "t_media_c": 3.52
+   },
+   "font-romeu": {
+    "precip_mm": 359,
+    "precip_nov_ene_mm": 52,
+    "precip_feb_abr_mm": 306,
+    "nieve_media_cm": 3.9,
+    "t_media_c": 1.61
+   },
+   "nao_dic_feb": 0.36,
+   "oni_dic_feb": 0.62
+  },
+  "2007-08": {
+   "arcalis": {
+    "precip_mm": 449,
+    "precip_nov_ene_mm": 158,
+    "precip_feb_abr_mm": 291,
+    "nieve_media_cm": 24.2,
+    "t_media_c": -2.21
+   },
+   "grandvalira": {
+    "precip_mm": 326,
+    "precip_nov_ene_mm": 98,
+    "precip_feb_abr_mm": 228,
+    "nieve_media_cm": 9.9,
+    "t_media_c": -0.67
+   },
+   "masella": {
+    "precip_mm": 239,
+    "precip_nov_ene_mm": 65,
+    "precip_feb_abr_mm": 174,
+    "nieve_media_cm": 1.7,
+    "t_media_c": 3.04
+   },
+   "font-romeu": {
+    "precip_mm": 305,
+    "precip_nov_ene_mm": 92,
+    "precip_feb_abr_mm": 213,
+    "nieve_media_cm": 4.0,
+    "t_media_c": 0.99
+   },
+   "nao_dic_feb": 0.66,
+   "oni_dic_feb": -1.76
+  },
+  "2008-09": {
+   "arcalis": {
+    "precip_mm": 679,
+    "precip_nov_ene_mm": 332,
+    "precip_feb_abr_mm": 347,
+    "nieve_media_cm": 121.9,
+    "t_media_c": -4.09
+   },
+   "grandvalira": {
+    "precip_mm": 528,
+    "precip_nov_ene_mm": 265,
+    "precip_feb_abr_mm": 263,
+    "nieve_media_cm": 99.5,
+    "t_media_c": -2.4
+   },
+   "masella": {
+    "precip_mm": 454,
+    "precip_nov_ene_mm": 217,
+    "precip_feb_abr_mm": 237,
+    "nieve_media_cm": 11.3,
+    "t_media_c": 1.8
+   },
+   "font-romeu": {
+    "precip_mm": 558,
+    "precip_nov_ene_mm": 286,
+    "precip_feb_abr_mm": 273,
+    "nieve_media_cm": 50.4,
+    "t_media_c": -0.78
+   },
+   "nao_dic_feb": -0.08,
+   "oni_dic_feb": -0.89
+  },
+  "2009-10": {
+   "arcalis": {
+    "precip_mm": 538,
+    "precip_nov_ene_mm": 318,
+    "precip_feb_abr_mm": 220,
+    "nieve_media_cm": 69.2,
+    "t_media_c": -4.05
+   },
+   "grandvalira": {
+    "precip_mm": 402,
+    "precip_nov_ene_mm": 226,
+    "precip_feb_abr_mm": 176,
+    "nieve_media_cm": 52.4,
+    "t_media_c": -2.51
+   },
+   "masella": {
+    "precip_mm": 360,
+    "precip_nov_ene_mm": 152,
+    "precip_feb_abr_mm": 208,
+    "nieve_media_cm": 8.4,
+    "t_media_c": 1.52
+   },
+   "font-romeu": {
+    "precip_mm": 396,
+    "precip_nov_ene_mm": 205,
+    "precip_feb_abr_mm": 191,
+    "nieve_media_cm": 26.0,
+    "t_media_c": -0.97
+   },
+   "nao_dic_feb": -1.67,
+   "oni_dic_feb": 1.47
+  },
+  "2010-11": {
+   "arcalis": {
+    "precip_mm": 372,
+    "precip_nov_ene_mm": 164,
+    "precip_feb_abr_mm": 208,
+    "nieve_media_cm": 40.0,
+    "t_media_c": -2.72
+   },
+   "grandvalira": {
+    "precip_mm": 278,
+    "precip_nov_ene_mm": 101,
+    "precip_feb_abr_mm": 178,
+    "nieve_media_cm": 11.8,
+    "t_media_c": -0.92
+   },
+   "masella": {
+    "precip_mm": 306,
+    "precip_nov_ene_mm": 90,
+    "precip_feb_abr_mm": 216,
+    "nieve_media_cm": 1.7,
+    "t_media_c": 3.24
+   },
+   "font-romeu": {
+    "precip_mm": 310,
+    "precip_nov_ene_mm": 101,
+    "precip_feb_abr_mm": 209,
+    "nieve_media_cm": 3.9,
+    "t_media_c": 0.96
+   },
+   "nao_dic_feb": -0.67,
+   "oni_dic_feb": -1.29
+  },
+  "2011-12": {
+   "arcalis": {
+    "precip_mm": 557,
+    "precip_nov_ene_mm": 264,
+    "precip_feb_abr_mm": 293,
+    "nieve_media_cm": 50.0,
+    "t_media_c": -3.97
+   },
+   "grandvalira": {
+    "precip_mm": 402,
+    "precip_nov_ene_mm": 183,
+    "precip_feb_abr_mm": 220,
+    "nieve_media_cm": 27.8,
+    "t_media_c": -2.2
+   },
+   "masella": {
+    "precip_mm": 318,
+    "precip_nov_ene_mm": 153,
+    "precip_feb_abr_mm": 165,
+    "nieve_media_cm": 1.1,
+    "t_media_c": 2.13
+   },
+   "font-romeu": {
+    "precip_mm": 417,
+    "precip_nov_ene_mm": 189,
+    "precip_feb_abr_mm": 228,
+    "nieve_media_cm": 5.7,
+    "t_media_c": -0.27
+   },
+   "nao_dic_feb": 1.37,
+   "oni_dic_feb": -0.71
+  },
+  "2012-13": {
+   "arcalis": {
+    "precip_mm": 722,
+    "precip_nov_ene_mm": 321,
+    "precip_feb_abr_mm": 401,
+    "nieve_media_cm": 106.9,
+    "t_media_c": -4.01
+   },
+   "grandvalira": {
+    "precip_mm": 562,
+    "precip_nov_ene_mm": 212,
+    "precip_feb_abr_mm": 350,
+    "nieve_media_cm": 79.3,
+    "t_media_c": -2.26
+   },
+   "masella": {
+    "precip_mm": 394,
+    "precip_nov_ene_mm": 80,
+    "precip_feb_abr_mm": 314,
+    "nieve_media_cm": 3.6,
+    "t_media_c": 2.25
+   },
+   "font-romeu": {
+    "precip_mm": 556,
+    "precip_nov_ene_mm": 185,
+    "precip_feb_abr_mm": 372,
+    "nieve_media_cm": 31.4,
+    "t_media_c": -0.52
+   },
+   "nao_dic_feb": 0.02,
+   "oni_dic_feb": -0.24
+  },
+  "2013-14": {
+   "arcalis": {
+    "precip_mm": 763,
+    "precip_nov_ene_mm": 444,
+    "precip_feb_abr_mm": 319,
+    "nieve_media_cm": 101.7,
+    "t_media_c": -2.59
+   },
+   "grandvalira": {
+    "precip_mm": 499,
+    "precip_nov_ene_mm": 295,
+    "precip_feb_abr_mm": 204,
+    "nieve_media_cm": 80.3,
+    "t_media_c": -0.66
+   },
+   "masella": {
+    "precip_mm": 362,
+    "precip_nov_ene_mm": 168,
+    "precip_feb_abr_mm": 194,
+    "nieve_media_cm": 2.5,
+    "t_media_c": 3.7
+   },
+   "font-romeu": {
+    "precip_mm": 508,
+    "precip_nov_ene_mm": 296,
+    "precip_feb_abr_mm": 212,
+    "nieve_media_cm": 39.8,
+    "t_media_c": 1.17
+   },
+   "nao_dic_feb": 0.86,
+   "oni_dic_feb": -0.24
+  },
+  "2014-15": {
+   "arcalis": {
+    "precip_mm": 692,
+    "precip_nov_ene_mm": 356,
+    "precip_feb_abr_mm": 336,
+    "nieve_media_cm": 75.7,
+    "t_media_c": -3.43
+   },
+   "grandvalira": {
+    "precip_mm": 520,
+    "precip_nov_ene_mm": 295,
+    "precip_feb_abr_mm": 225,
+    "nieve_media_cm": 55.6,
+    "t_media_c": -1.72
+   },
+   "masella": {
+    "precip_mm": 386,
+    "precip_nov_ene_mm": 213,
+    "precip_feb_abr_mm": 173,
+    "nieve_media_cm": 3.1,
+    "t_media_c": 2.6
+   },
+   "font-romeu": {
+    "precip_mm": 553,
+    "precip_nov_ene_mm": 313,
+    "precip_feb_abr_mm": 240,
+    "nieve_media_cm": 19.1,
+    "t_media_c": -0.01
+   },
+   "nao_dic_feb": 1.66,
+   "oni_dic_feb": 0.73
+  },
+  "2015-16": {
+   "arcalis": {
+    "precip_mm": 549,
+    "precip_nov_ene_mm": 233,
+    "precip_feb_abr_mm": 316,
+    "nieve_media_cm": 70.1,
+    "t_media_c": -2.45
+   },
+   "grandvalira": {
+    "precip_mm": 380,
+    "precip_nov_ene_mm": 167,
+    "precip_feb_abr_mm": 214,
+    "nieve_media_cm": 44.2,
+    "t_media_c": -0.61
+   },
+   "masella": {
+    "precip_mm": 324,
+    "precip_nov_ene_mm": 104,
+    "precip_feb_abr_mm": 220,
+    "nieve_media_cm": 1.4,
+    "t_media_c": 3.64
+   },
+   "font-romeu": {
+    "precip_mm": 391,
+    "precip_nov_ene_mm": 165,
+    "precip_feb_abr_mm": 226,
+    "nieve_media_cm": 6.9,
+    "t_media_c": 1.27
+   },
+   "nao_dic_feb": 1.31,
+   "oni_dic_feb": 2.5
+  },
+  "2016-17": {
+   "arcalis": {
+    "precip_mm": 506,
+    "precip_nov_ene_mm": 228,
+    "precip_feb_abr_mm": 278,
+    "nieve_media_cm": 41.3,
+    "t_media_c": -1.61
+   },
+   "grandvalira": {
+    "precip_mm": 452,
+    "precip_nov_ene_mm": 202,
+    "precip_feb_abr_mm": 250,
+    "nieve_media_cm": 26.2,
+    "t_media_c": 0.04
+   },
+   "masella": {
+    "precip_mm": 405,
+    "precip_nov_ene_mm": 161,
+    "precip_feb_abr_mm": 244,
+    "nieve_media_cm": 3.3,
+    "t_media_c": 3.69
+   },
+   "font-romeu": {
+    "precip_mm": 479,
+    "precip_nov_ene_mm": 205,
+    "precip_feb_abr_mm": 274,
+    "nieve_media_cm": 14.0,
+    "t_media_c": 1.7
+   },
+   "nao_dic_feb": 0.65,
+   "oni_dic_feb": -0.08
+  },
+  "2017-18": {
+   "arcalis": {
+    "precip_mm": 756,
+    "precip_nov_ene_mm": 324,
+    "precip_feb_abr_mm": 433,
+    "nieve_media_cm": 103.8,
+    "t_media_c": -3.79
+   },
+   "grandvalira": {
+    "precip_mm": 567,
+    "precip_nov_ene_mm": 213,
+    "precip_feb_abr_mm": 353,
+    "nieve_media_cm": 78.3,
+    "t_media_c": -2.11
+   },
+   "masella": {
+    "precip_mm": 453,
+    "precip_nov_ene_mm": 100,
+    "precip_feb_abr_mm": 354,
+    "nieve_media_cm": 7.1,
+    "t_media_c": 1.99
+   },
+   "font-romeu": {
+    "precip_mm": 559,
+    "precip_nov_ene_mm": 204,
+    "precip_feb_abr_mm": 355,
+    "nieve_media_cm": 30.2,
+    "t_media_c": -0.42
+   },
+   "nao_dic_feb": 1.3,
+   "oni_dic_feb": -0.71
+  },
+  "2018-19": {
+   "arcalis": {
+    "precip_mm": 427,
+    "precip_nov_ene_mm": 243,
+    "precip_feb_abr_mm": 184,
+    "nieve_media_cm": 43.3,
+    "t_media_c": -1.94
+   },
+   "grandvalira": {
+    "precip_mm": 329,
+    "precip_nov_ene_mm": 186,
+    "precip_feb_abr_mm": 143,
+    "nieve_media_cm": 19.5,
+    "t_media_c": -0.28
+   },
+   "masella": {
+    "precip_mm": 271,
+    "precip_nov_ene_mm": 133,
+    "precip_feb_abr_mm": 138,
+    "nieve_media_cm": 1.6,
+    "t_media_c": 3.59
+   },
+   "font-romeu": {
+    "precip_mm": 323,
+    "precip_nov_ene_mm": 181,
+    "precip_feb_abr_mm": 142,
+    "nieve_media_cm": 6.9,
+    "t_media_c": 1.55
+   },
+   "nao_dic_feb": 0.5,
+   "oni_dic_feb": 0.99
+  },
+  "2019-20": {
+   "arcalis": {
+    "precip_mm": 628,
+    "precip_nov_ene_mm": 343,
+    "precip_feb_abr_mm": 285,
+    "nieve_media_cm": 59.5,
+    "t_media_c": -0.54
+   },
+   "grandvalira": {
+    "precip_mm": 552,
+    "precip_nov_ene_mm": 327,
+    "precip_feb_abr_mm": 225,
+    "nieve_media_cm": 41.0,
+    "t_media_c": 1.05
+   },
+   "masella": {
+    "precip_mm": 512,
+    "precip_nov_ene_mm": 289,
+    "precip_feb_abr_mm": 224,
+    "nieve_media_cm": 3.2,
+    "t_media_c": 4.17
+   },
+   "font-romeu": {
+    "precip_mm": 590,
+    "precip_nov_ene_mm": 356,
+    "precip_feb_abr_mm": 234,
+    "nieve_media_cm": 11.8,
+    "t_media_c": 2.19
+   },
+   "nao_dic_feb": 1.27,
+   "oni_dic_feb": 0.71
+  },
+  "2020-21": {
+   "arcalis": {
+    "precip_mm": 497,
+    "precip_nov_ene_mm": 289,
+    "precip_feb_abr_mm": 207,
+    "nieve_media_cm": 54.6,
+    "t_media_c": -2.93
+   },
+   "grandvalira": {
+    "precip_mm": 380,
+    "precip_nov_ene_mm": 220,
+    "precip_feb_abr_mm": 159,
+    "nieve_media_cm": 33.7,
+    "t_media_c": -1.05
+   },
+   "masella": {
+    "precip_mm": 328,
+    "precip_nov_ene_mm": 147,
+    "precip_feb_abr_mm": 181,
+    "nieve_media_cm": 2.2,
+    "t_media_c": 2.71
+   },
+   "font-romeu": {
+    "precip_mm": 381,
+    "precip_nov_ene_mm": 214,
+    "precip_feb_abr_mm": 167,
+    "nieve_media_cm": 12.4,
+    "t_media_c": 0.03
+   },
+   "nao_dic_feb": -0.42,
+   "oni_dic_feb": -0.99
+  },
+  "2021-22": {
+   "arcalis": {
+    "precip_mm": 672,
+    "precip_nov_ene_mm": 384,
+    "precip_feb_abr_mm": 288,
+    "nieve_media_cm": 93.2,
+    "t_media_c": -2.01
+   },
+   "grandvalira": {
+    "precip_mm": 499,
+    "precip_nov_ene_mm": 284,
+    "precip_feb_abr_mm": 215,
+    "nieve_media_cm": 60.6,
+    "t_media_c": -0.22
+   },
+   "masella": {
+    "precip_mm": 384,
+    "precip_nov_ene_mm": 155,
+    "precip_feb_abr_mm": 229,
+    "nieve_media_cm": 1.9,
+    "t_media_c": 3.43
+   },
+   "font-romeu": {
+    "precip_mm": 504,
+    "precip_nov_ene_mm": 280,
+    "precip_feb_abr_mm": 224,
+    "nieve_media_cm": 31.0,
+    "t_media_c": 0.99
+   },
+   "nao_dic_feb": 1.02,
+   "oni_dic_feb": -0.76
+  },
+  "2022-23": {
+   "arcalis": {
+    "precip_mm": 469,
+    "precip_nov_ene_mm": 256,
+    "precip_feb_abr_mm": 213,
+    "nieve_media_cm": 20.3,
+    "t_media_c": -1.09
+   },
+   "grandvalira": {
+    "precip_mm": 312,
+    "precip_nov_ene_mm": 142,
+    "precip_feb_abr_mm": 171,
+    "nieve_media_cm": 13.3,
+    "t_media_c": 0.81
+   },
+   "masella": {
+    "precip_mm": 233,
+    "precip_nov_ene_mm": 81,
+    "precip_feb_abr_mm": 151,
+    "nieve_media_cm": 1.5,
+    "t_media_c": 4.17
+   },
+   "font-romeu": {
+    "precip_mm": 324,
+    "precip_nov_ene_mm": 130,
+    "precip_feb_abr_mm": 194,
+    "nieve_media_cm": 5.5,
+    "t_media_c": 1.75
+   },
+   "nao_dic_feb": 0.68,
+   "oni_dic_feb": -0.55
+  },
+  "2023-24": {
+   "arcalis": {
+    "precip_mm": 581,
+    "precip_nov_ene_mm": 260,
+    "precip_feb_abr_mm": 321,
+    "nieve_media_cm": 18.0,
+    "t_media_c": -0.8
+   },
+   "grandvalira": {
+    "precip_mm": 427,
+    "precip_nov_ene_mm": 150,
+    "precip_feb_abr_mm": 276,
+    "nieve_media_cm": 9.1,
+    "t_media_c": 1.47
+   },
+   "masella": {
+    "precip_mm": 339,
+    "precip_nov_ene_mm": 76,
+    "precip_feb_abr_mm": 263,
+    "nieve_media_cm": 1.2,
+    "t_media_c": 4.98
+   },
+   "font-romeu": {
+    "precip_mm": 399,
+    "precip_nov_ene_mm": 134,
+    "precip_feb_abr_mm": 266,
+    "nieve_media_cm": 4.8,
+    "t_media_c": 2.82
+   },
+   "nao_dic_feb": 1.08,
+   "oni_dic_feb": 1.84
+  },
+  "2024-25": {
+   "arcalis": {
+    "precip_mm": 542,
+    "precip_nov_ene_mm": 255,
+    "precip_feb_abr_mm": 287,
+    "nieve_media_cm": 33.0,
+    "t_media_c": -1.83
+   },
+   "grandvalira": {
+    "precip_mm": 446,
+    "precip_nov_ene_mm": 159,
+    "precip_feb_abr_mm": 287,
+    "nieve_media_cm": 13.8,
+    "t_media_c": 0.35
+   },
+   "masella": {
+    "precip_mm": 441,
+    "precip_nov_ene_mm": 79,
+    "precip_feb_abr_mm": 362,
+    "nieve_media_cm": 1.3,
+    "t_media_c": 3.96
+   },
+   "font-romeu": {
+    "precip_mm": 447,
+    "precip_nov_ene_mm": 152,
+    "precip_feb_abr_mm": 294,
+    "nieve_media_cm": 4.7,
+    "t_media_c": 1.71
+   },
+   "nao_dic_feb": 0.76,
+   "oni_dic_feb": -0.46
+  },
+  "2025-26": {
+   "arcalis": {
+    "precip_mm": 763,
+    "precip_nov_ene_mm": 349,
+    "precip_feb_abr_mm": 414,
+    "nieve_media_cm": 85.6,
+    "t_media_c": -1.89
+   },
+   "grandvalira": {
+    "precip_mm": 672,
+    "precip_nov_ene_mm": 329,
+    "precip_feb_abr_mm": 342,
+    "nieve_media_cm": 66.3,
+    "t_media_c": 0.01
+   },
+   "masella": {
+    "precip_mm": 500,
+    "precip_nov_ene_mm": 292,
+    "precip_feb_abr_mm": 208,
+    "nieve_media_cm": 8.3,
+    "t_media_c": 3.44
+   },
+   "font-romeu": {
+    "precip_mm": 721,
+    "precip_nov_ene_mm": 375,
+    "precip_feb_abr_mm": 346,
+    "nieve_media_cm": 52.0,
+    "t_media_c": 0.95
+   },
+   "nao_dic_feb": -0.11,
+   "oni_dic_feb": -0.39
+  }
+ },
+ "resumen": {
+  "arcalis": {
+   "puestos": {
+    "1995-96": {
+     "precip_mm": 10,
+     "precip_nov_ene_mm": 16,
+     "precip_feb_abr_mm": 9,
+     "nieve_media_cm": 11,
+     "t_media_c": 30
+    },
+    "1996-97": {
+     "precip_mm": 22,
+     "precip_nov_ene_mm": 2,
+     "precip_feb_abr_mm": 47,
+     "nieve_media_cm": 14,
+     "t_media_c": 4
+    },
+    "1997-98": {
+     "precip_mm": 36,
+     "precip_nov_ene_mm": 32,
+     "precip_feb_abr_mm": 37,
+     "nieve_media_cm": 34,
+     "t_media_c": 15
+    },
+    "2015-16": {
+     "precip_mm": 25,
+     "precip_nov_ene_mm": 36,
+     "precip_feb_abr_mm": 12,
+     "nieve_media_cm": 23,
+     "t_media_c": 13
+    },
+    "2023-24": {
+     "precip_mm": 17,
+     "precip_nov_ene_mm": 28,
+     "precip_feb_abr_mm": 10,
+     "nieve_media_cm": 46,
+     "t_media_c": 2
+    },
+    "2025-26": {
+     "precip_mm": 2,
+     "precip_nov_ene_mm": 8,
+     "precip_feb_abr_mm": 2,
+     "nieve_media_cm": 12,
+     "t_media_c": 9
+    }
+   },
+   "correlaciones": {
+    "nao_precip": 0.13381789288155527,
+    "nao_nieve": -0.06744521185451571,
+    "oni_precip": -0.015620477337167465,
+    "oni_nieve": -0.06123068258337415
+   }
+  },
+  "grandvalira": {
+   "puestos": {
+    "1995-96": {
+     "precip_mm": 7,
+     "precip_nov_ene_mm": 5,
+     "precip_feb_abr_mm": 13,
+     "nieve_media_cm": 9,
+     "t_media_c": 30
+    },
+    "1996-97": {
+     "precip_mm": 6,
+     "precip_nov_ene_mm": 1,
+     "precip_feb_abr_mm": 47,
+     "nieve_media_cm": 11,
+     "t_media_c": 6
+    },
+    "1997-98": {
+     "precip_mm": 29,
+     "precip_nov_ene_mm": 20,
+     "precip_feb_abr_mm": 40,
+     "nieve_media_cm": 36,
+     "t_media_c": 15
+    },
+    "2015-16": {
+     "precip_mm": 31,
+     "precip_nov_ene_mm": 34,
+     "precip_feb_abr_mm": 21,
+     "nieve_media_cm": 27,
+     "t_media_c": 12
+    },
+    "2023-24": {
+     "precip_mm": 20,
+     "precip_nov_ene_mm": 36,
+     "precip_feb_abr_mm": 6,
+     "nieve_media_cm": 46,
+     "t_media_c": 1
+    },
+    "2025-26": {
+     "precip_mm": 1,
+     "precip_nov_ene_mm": 3,
+     "precip_feb_abr_mm": 3,
+     "nieve_media_cm": 12,
+     "t_media_c": 8
+    }
+   },
+   "correlaciones": {
+    "nao_precip": 0.0004029561569193309,
+    "nao_nieve": -0.0959111468647083,
+    "oni_precip": -0.04016584409959107,
+    "oni_nieve": -0.07083881161242103
+   }
+  },
+  "masella": {
+   "puestos": {
+    "1995-96": {
+     "precip_mm": 1,
+     "precip_nov_ene_mm": 2,
+     "precip_feb_abr_mm": 13,
+     "nieve_media_cm": 18,
+     "t_media_c": 30
+    },
+    "1996-97": {
+     "precip_mm": 4,
+     "precip_nov_ene_mm": 1,
+     "precip_feb_abr_mm": 47,
+     "nieve_media_cm": 7,
+     "t_media_c": 6
+    },
+    "1997-98": {
+     "precip_mm": 20,
+     "precip_nov_ene_mm": 7,
+     "precip_feb_abr_mm": 40,
+     "nieve_media_cm": 32,
+     "t_media_c": 15
+    },
+    "2015-16": {
+     "precip_mm": 30,
+     "precip_nov_ene_mm": 34,
+     "precip_feb_abr_mm": 16,
+     "nieve_media_cm": 40,
+     "t_media_c": 9
+    },
+    "2023-24": {
+     "precip_mm": 27,
+     "precip_nov_ene_mm": 42,
+     "precip_feb_abr_mm": 5,
+     "nieve_media_cm": 43,
+     "t_media_c": 1
+    },
+    "2025-26": {
+     "precip_mm": 3,
+     "precip_nov_ene_mm": 3,
+     "precip_feb_abr_mm": 22,
+     "nieve_media_cm": 5,
+     "t_media_c": 12
+    }
+   },
+   "correlaciones": {
+    "nao_precip": -0.2020828153138696,
+    "nao_nieve": -0.30421016731135714,
+    "oni_precip": -0.004651620629752845,
+    "oni_nieve": -0.0742177804020448
+   }
+  },
+  "font-romeu": {
+   "puestos": {
+    "1995-96": {
+     "precip_mm": 9,
+     "precip_nov_ene_mm": 7,
+     "precip_feb_abr_mm": 14,
+     "nieve_media_cm": 12,
+     "t_media_c": 27
+    },
+    "1996-97": {
+     "precip_mm": 11,
+     "precip_nov_ene_mm": 1,
+     "precip_feb_abr_mm": 47,
+     "nieve_media_cm": 7,
+     "t_media_c": 4
+    },
+    "1997-98": {
+     "precip_mm": 36,
+     "precip_nov_ene_mm": 26,
+     "precip_feb_abr_mm": 42,
+     "nieve_media_cm": 43,
+     "t_media_c": 12
+    },
+    "2015-16": {
+     "precip_mm": 31,
+     "precip_nov_ene_mm": 34,
+     "precip_feb_abr_mm": 20,
+     "nieve_media_cm": 35,
+     "t_media_c": 10
+    },
+    "2023-24": {
+     "precip_mm": 29,
+     "precip_nov_ene_mm": 41,
+     "precip_feb_abr_mm": 10,
+     "nieve_media_cm": 40,
+     "t_media_c": 1
+    },
+    "2025-26": {
+     "precip_mm": 1,
+     "precip_nov_ene_mm": 2,
+     "precip_feb_abr_mm": 3,
+     "nieve_media_cm": 2,
+     "t_media_c": 16
+    }
+   },
+   "correlaciones": {
+    "nao_precip": 0.005079133441715908,
+    "nao_nieve": -0.17463545641950542,
+    "oni_precip": -0.06576143106495422,
+    "oni_nieve": -0.13473528397392834
+   }
+  }
+ },
+ "n_temporadas": 47
+}
