@@ -368,7 +368,12 @@ def cmd_aemet(out, fin):
                      f"({est['nombre']}, {est.get('altitud')} m). © AEMET",
            "nota": "AEMET no publica el espesor de nieve en los valores climatológicos; se usan los días de nieve.",
            "estacion": {k: est.get(k) for k in ("indicativo", "nombre", "altitud", "latitud", "longitud")},
-           "n_temporadas": len(completas), "temporadas": completas}
+           "n_temporadas": len(completas), "temporadas": completas,
+           "cobertura_meses_nov_abr": {etiqueta(s): {c: sum(1 for k, v in meses.items() if temporada(k + "-01") == s
+                                                         and v[c] is not None)
+                                                     for c in ("dias_nieve", "precip_mm", "t_media_c")}
+                                       for s in sorted(temporadas)},
+           "campos_recibidos": sorted({k for r in filas for k in r})}
     if completas:
         dn = {k: v["dias_nieve"] for k, v in completas.items()}
         tm = {k: v["t_media_c"] for k, v in completas.items()}
