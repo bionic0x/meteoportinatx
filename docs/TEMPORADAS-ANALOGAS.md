@@ -32,7 +32,9 @@
   - Los valores absolutos del espesor de ERA5-Land no sirven a la cota de una estación; lo que vale es el orden de las temporadas (ver §3).
 - **Significación estadística.** Con 47 temporadas, |r| > 0,29 es significativo al 95 %; con 17, ρ > 0,48.
 - **Variable 38 de Meteocat.** El catálogo la declara en cm, pero viene en **mm hasta el 14-11-2021** y en cm desde el 15-11-2021. Es el mismo corte que corrige `scripts/sepi/fetch_data.py`; aquí lo hace `gneu_cm()`. Sin la corrección, Malniu tendría 7,7 m de nieve el 10-feb-2014.
-- **AEMET no publica el espesor de nieve** en sus valores climatológicos. Para La Molina se usan los días de nieve, que solo están completos de 1985-86 a 1996-97 y desde 2021-22. Cada campo usa solo las temporadas con sus 6 meses completos.
+- **AEMET no publica el espesor de nieve** en sus valores climatológicos. Para La Molina se usan los días de nieve. Solo hay 16 temporadas completas: 1967-68, 1973-74 a 1975-76, 1985-86 y 1987-88 a 1996-97, y 2025-26. Cada campo usa solo las temporadas con sus 6 meses completos.
+- **Météo-France: un día sin valor de espesor se descarta, no se cuenta como 0.** Las estaciones usadas sí registran ceros los días sin nieve, así que el riesgo de inflar la media es bajo, aunque no nulo.
+- **No se aplica el filtro de rampas espurias de `scripts/sepi/phase01.py`** a los espesores de Meteocat. La media diaria de 48 lecturas atenúa los picos aislados.
 
 ## 2. Resultados del reanálisis (47 temporadas)
 
@@ -51,7 +53,7 @@ Precipitación en mm en la celda de Grandvalira, separada en principio (noviembr
 **Lectura:**
 - **1996-97** fue la temporada con el principio más húmedo de la serie (#1–2 en las cuatro celdas). Le siguió el febrero a abril más seco de la serie en las cuatro celdas, y fue una de las más cálidas.
 - **2025-26** fue la temporada con más precipitación de la serie en Grandvalira y Font-Romeu. 1995-96 fue la #1 solo en la celda de Masella.
-- **Los Niños fuertes de la serie** (1997-98, 2015-16 y 2023-24) quedan en la mitad baja o al fondo en nieve. 2023-24 fue la más cálida de la serie en las cuatro celdas.
+- **Los Niños fuertes de la serie** (1997-98, 2015-16 y 2023-24) quedan en la mitad baja o al fondo en nieve. 2023-24 fue la más cálida de la serie en tres de las cuatro celdas y la segunda en Arcalís.
 
 **Correlaciones (1979-2026).** NAO de diciembre a febrero y ONI frente a cada variable de noviembre a abril:
 
@@ -63,7 +65,7 @@ Precipitación en mm en la celda de Grandvalira, separada en principio (noviembr
 | Font-Romeu | +0,01 | −0,17 | −0,07 | −0,13 |
 
 - **El Niño no explica la precipitación** de la temporada en esta zona.
-- **La NAO tiene una señal débil:** con NAO negativa hay algo más de nieve. Solo es significativa en la celda de Masella.
+- **La NAO tiene una señal débil:** con NAO negativa hay algo más de nieve. Solo en la celda de Masella supera por poco el umbral (−0,30 frente a 0,29). Con 16 contrastes sin corregir por comparaciones múltiples, cabe esperar un falso positivo, así que no se toma como señal robusta.
 - **El Pirineo oriental depende mucho del levante y de las bajas mediterráneas**, que el índice NAO no recoge. 2017-18, con NAO +1,30, fue la #4 en nieve de Arcalís.
 
 ## 3. ¿Ordena el reanálisis las temporadas como la nieve medida? (Meteocat, 2009-10 a 2025-26)
@@ -90,16 +92,16 @@ Espesor medio de diciembre a abril a las 06, en cm, con su puesto dentro de la s
 
 | Estación | Altitud | Serie | 1995-96 | 1996-97 | 1997-98 | 2015-16 | 2023-24 | 2025-26 |
 |---|---|---|---|---|---|---|---|---|
-| Font-Romeu | 1.964 m | 1983-96 (14) | 45 (#2) | 32 (#4) | — | — | — | — |
-| Les Angles | 2.108 m | 1989-2014 (24) | 68 (#6) | 74 (#5) | 42 (#14) | — | — | — |
-| Formiguères | 1.530 m | 1982-2004 (23) | 11 (#7) | 9 (#9) | 2 (#21) | — | — | — |
-| Formiguères | 1.495 m | 2005-26 (19) | — | — | — | — | 2 (#18) | 14 (#2) |
-| Canigou (nivose) | 2.160 m | 1996-2026 (27) | — | 128 (#5) | — | 32 (#21) | 6 (**#27, la peor**) | 150 (#2) |
-| Puigmal (nivose) | 2.461 m | 2009-26 (17) | — | — | — | 77 (#13) | 19 (**#17, la peor**) | 169 (#3) |
-| Font-Romeu Galinera | 2.144 m | 2007-26 (9) | — | — | — | — | — | 127 (#1) |
-| L'Hospitalet | 1.425 m | 1961-2004 (43) | 10 (#24) | 3 (#40) | 2 (**#43, la peor**) | — | — | — |
-| Beille | 1.789 m | 1991-2026 (31) | 45 (#19) | 20 (#30) | 28 (#25) | 46 (#18) | — | 67 (#11) |
-| Port d'Aula (nivose) | 2.140 m | 1995-2026 (28) | 152 (#9) | 156 (#8) | 112 (#18) | 123 (#15) | 56 (**#28, la peor**) | 179 (#7) |
+| Font-Romeu | 1.964 m | 1983-84 a 1996-97 (14) | 45 (#2) | 32 (#4) | — | — | — | — |
+| Les Angles | 2.108 m | 1989-90 a 2014-15 (24) | 68 (#6) | 74 (#5) | 42 (#14) | — | — | — |
+| Formiguères | 1.530 m | 1982-83 a 2004-05 (23) | 11 (#7) | 9 (#9) | 2 (#21) | — | — | — |
+| Formiguères | 1.495 m | 2005-06 a 2025-26 (19) | — | — | — | — | 2 (#18) | 14 (#2) |
+| Canigou (nivose) | 2.160 m | 1996-97 a 2025-26 (27) | — | 128 (#5) | — | 32 (#21) | 6 (**#27, la peor**) | 150 (#2) |
+| Puigmal (nivose) | 2.461 m | 2009-10 a 2025-26 (17) | — | — | — | 77 (#13) | 19 (**#17, la peor**) | 169 (#3) |
+| Font-Romeu Galinera | 2.144 m | 2007-08 a 2025-26 (9) | — | — | — | — | — | 127 (#1) |
+| L'Hospitalet | 1.425 m | 1961-62 a 2004-05 (43) | 10 (#24) | 3 (#40) | 2 (**#43, la peor**) | — | — | — |
+| Beille | 1.789 m | 1991-92 a 2025-26 (31) | 45 (#19) | 20 (#30) | 28 (#25) | 46 (#18) | — | 67 (#11) |
+| Port d'Aula (nivose) | 2.140 m | 1995-96 a 2025-26 (28) | 152 (#9) | 156 (#8) | 112 (#18) | 123 (#15) | 56 (**#28, la peor**) | 179 (#7) |
 
 **La Molina, estación 9585 de AEMET, 1.699 m:**
 
@@ -115,23 +117,53 @@ Espesor medio de diciembre a abril a las 06, en cm, con su puesto dentro de la s
 En La Molina, la correlación entre temperatura y días de nieve en las 15 temporadas con ambos datos completos es r = −0,34. Es débil por la muestra pequeña. El estudio de La Molina de 1956 a 1996 (Salvador Franch y otros, 2016) da r = −0,71 entre temperatura y nieve caída.
 
 **Lectura de las temporadas de los años noventa:**
-- **1995-96** fue muy buena y regular. Font-Romeu tuvo su segunda mejor temporada de 1983 a 1996, y La Molina recibió la segunda mayor precipitación de su serie.
+- **1995-96** fue muy buena y regular. Font-Romeu tuvo su segunda mejor temporada de su serie (1983-84 a 1996-97), y La Molina recibió la segunda mayor precipitación de su serie.
 - **1996-97** tuvo dos caras.
   - A partir de unos 2.000 m fue buena: Canigou #5, Les Angles #5, Port d'Aula #8. El principio récord de noviembre a enero cargó la nieve.
   - A cotas medias fue pobre: L'Hospitalet #40/43, Beille #30/31, La Molina penúltima en días de nieve. El final seco y cálido la fundió.
-- **1997-98, con Súper Niño, fue pobre en todas las estaciones medidas.** L'Hospitalet tuvo la peor temporada de sus 43 (1961-2004); Formiguères, la #21 de 23; Les Angles, la #14 de 24.
+- **1997-98, con Súper Niño, quedó entre la zona media y el fondo en todas las estaciones medidas.**
+  - Fondo: L'Hospitalet tuvo la peor temporada de sus 43 (1961-62 a 2004-05); Formiguères, la #21 de 23.
+  - Zona media: Les Angles #14 de 24, Port d'Aula #18 de 28, Beille #25 de 31.
+  - Ninguna estación la tiene en su mitad alta.
 - **2025-26 supera a 1996-97** en Canigou (150 frente a 128 cm). Allí solo 2008-09 fue mejor. «La mejor desde 1996» se sostiene en el Pirineo oriental.
 
 ## 5. Contexto de 2026-27
 
-- **El Niño es el más fuerte de la serie para septiembre a noviembre:** ONI +2,73, frente a +2,24 en 1997 y +2,28 en 2015. NAO de noviembre: +0,19.
-- **Arranque muy seco.**
-  - ERA5, del 1-nov al 8-dic: puesto 41–42 de 47 en Arcalís, Grandvalira y Font-Romeu.
-  - Nieve medida por Meteocat, media del 8 al 14 de diciembre: Bonaigua 12 cm (la peor de 18 temporadas), Malniu 0 cm (#16), Ulldeter 0 cm (#17).
+Las cifras de esta sección están en `reanalisis.json` (`contexto_actual`) y en `xema.json` (`arranque_actual`). Se generaron el 15-dic-2026.
+
+- **El Niño es el más fuerte de la serie para septiembre a noviembre.** ONI:
+
+| Año | 1982 | 1997 | 2015 | 2023 | **2026** |
+|---|---|---|---|---|---|
+| ONI sep-nov | +1,82 | +2,24 | +2,28 | +1,74 | **+2,73** |
+
+  NAO de noviembre de 2026: +0,19.
+- **Arranque muy seco.** Precipitación de ERA5 del 1-nov al 9-dic, comparada con la misma ventana de cada año (48 temporadas):
+
+| Celda | 2026 | Mediana 1991-2020 | Puesto |
+|---|---|---|---|
+| Arcalís | 72 mm | 121 mm | #45 |
+| Grandvalira | 56 mm | 93 mm | #42 |
+| Font-Romeu | 50 mm | 99 mm | #44 |
+| Masella | 52 mm | 78 mm | #30 |
+
+- **Nieve medida por Meteocat**, media del 8 al 14 de diciembre:
+
+| Estación | 2026 | Mediana 2009-2025 | Puesto |
+|---|---|---|---|
+| Bonaigua | 12 cm | 34 cm | #18 de 18, la peor |
+| Lac Redon | 2 cm | 34 cm | #16 de 17 |
+| Núria | 4 cm | 9 cm | #12 de 18 |
+| Cadí Nord | 11 cm | 15 cm | #11 de 18 |
+
+  Malniu y Ulldeter no tienen días suficientes en esa ventana: sin dato.
 - **Tendencia de fondo.** El espesor medio de diciembre a abril de ERA5-Land en Arcalís fue de 66–71 cm por década entre los años ochenta y los 2010. En lo que va de los 2020 es de 51 cm. En Grandvalira pasa de 46–53 a 33 cm.
 
 **Lectura de diagnóstico, no calibrada:**
-- Los dos Súper Niños medidos (1997-98 y 2015-16) y el Niño fuerte de 2023-24 fueron temporadas pobres. En los tres, lo que se repite es el calor, no la falta de precipitación.
+- Los dos Súper Niños medidos (1997-98 y 2015-16) y el Niño fuerte de 2023-24 fueron temporadas pobres o mediocres.
+  - 2015-16 y 2023-24 fueron muy cálidas.
+  - 1997-98 fue más templada que cálida: puestos 12–15 de 47 en temperatura. Su déficit fue sobre todo de precipitación en el final de la temporada.
+  - El calor es el factor que más se repite, pero no el único.
 - Con el arranque seco, el análogo apunta a una temporada con nieve natural por debajo de lo normal, sobre todo a cotas medias.
 - La muestra es de 3–5 casos y se mezcla con la tendencia al calentamiento. Un episodio de levante o un cambio de régimen, como en 1996-97 o 2017-18, puede cambiar el resultado. No hay base estadística para afirmar más.
 

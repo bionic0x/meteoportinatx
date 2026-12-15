@@ -48,6 +48,16 @@ class Temporadas(unittest.TestCase):
         self.assertEqual(tn.numero("12,5"), 12.5)
         self.assertIsNone(tn.numero(""))
 
+    def test_comparable_early_window(self):
+        d = {}
+        for y in (2024, 2025):
+            d.update({f"{y}-11-{i:02d}": 1.0 for i in range(1, 31)})
+            d.update({f"{y}-12-{i:02d}": 1.0 for i in range(1, 32)})
+        d["2026-11-01"] = 5.0  # temporada en curso con un solo día: no comparable con las demás
+        w = tn.acumulado_ventana(d, "2025-12-09")
+        self.assertEqual(w, {2024: 39.0, 2025: 39.0})
+        self.assertIsNone(tn.redondear(None))
+
     def test_seasonal_mean_requires_coverage(self):
         d = {f"1997-01-{i:02d}": 10.0 for i in range(1, 32)}
         d.update({f"1997-02-{i:02d}": 20.0 for i in range(1, 29)})
