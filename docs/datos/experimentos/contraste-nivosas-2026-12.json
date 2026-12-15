@@ -1,7 +1,7 @@
 {
  "estado": "EXPERIMENTAL",
  "no_aplicado": "src/pirineo_orografia.json no se modifica; aquí no se ajusta nada",
- "generado": "2026-12-15T21:47Z",
+ "generado": "2026-12-15T21:50Z",
  "sha256_datos": "a8ebba5bab810269",
  "configuraciones": {
   "actual": {
@@ -19,9 +19,24 @@
    "f_e": 0.5,
    "tau_f": 2500.0
   },
-  "rango_ne0,25_e0,5_tau2000": {
-   "f_ne": 0.25,
+  "rango_ne0,1_e0,35_tau2000": {
+   "f_ne": 0.1,
+   "f_e": 0.35,
+   "tau_f": 2000.0
+  },
+  "rango_ne0,1_e0,35_tau2500": {
+   "f_ne": 0.1,
+   "f_e": 0.35,
+   "tau_f": 2500.0
+  },
+  "rango_ne0,1_e0,5_tau2000": {
+   "f_ne": 0.1,
    "f_e": 0.5,
+   "tau_f": 2000.0
+  },
+  "rango_ne0,25_e0,35_tau2000": {
+   "f_ne": 0.25,
+   "f_e": 0.35,
    "tau_f": 2000.0
   },
   "rango_ne0,25_e0,35_tau2500": {
@@ -29,10 +44,15 @@
    "f_e": 0.35,
    "tau_f": 2500.0
   },
-  "rango_ne0,1_e0,35_tau2000": {
-   "f_ne": 0.1,
-   "f_e": 0.35,
+  "rango_ne0,25_e0,5_tau2000": {
+   "f_ne": 0.25,
+   "f_e": 0.5,
    "tau_f": 2000.0
+  },
+  "rango_ne0,25_e0,5_tau2500": {
+   "f_ne": 0.25,
+   "f_e": 0.5,
+   "tau_f": 2500.0
   }
  },
  "rho_por_estacion": {
@@ -40,58 +60,86 @@
    "actual": 0.3,
    "prudente": 0.49,
    "elegida": 0.52,
-   "rango_ne0,25_e0,5_tau2000": 0.44,
+   "rango_ne0,1_e0,35_tau2000": 0.56,
+   "rango_ne0,1_e0,35_tau2500": 0.56,
+   "rango_ne0,1_e0,5_tau2000": 0.52,
+   "rango_ne0,25_e0,35_tau2000": 0.47,
    "rango_ne0,25_e0,35_tau2500": 0.56,
-   "rango_ne0,1_e0,35_tau2000": 0.56
+   "rango_ne0,25_e0,5_tau2000": 0.44,
+   "rango_ne0,25_e0,5_tau2500": 0.52
   },
   "66204400": {
    "actual": 1.0,
    "prudente": 0.94,
    "elegida": 0.88,
-   "rango_ne0,25_e0,5_tau2000": 0.88,
+   "rango_ne0,1_e0,35_tau2000": 0.88,
+   "rango_ne0,1_e0,35_tau2500": 0.88,
+   "rango_ne0,1_e0,5_tau2000": 0.88,
+   "rango_ne0,25_e0,35_tau2000": 0.88,
    "rango_ne0,25_e0,35_tau2500": 0.88,
-   "rango_ne0,1_e0,35_tau2000": 0.88
+   "rango_ne0,25_e0,5_tau2000": 0.88,
+   "rango_ne0,25_e0,5_tau2500": 0.91
   },
   "66082004": {
    "actual": 0.69,
    "prudente": 0.72,
    "elegida": 0.8,
-   "rango_ne0,25_e0,5_tau2000": 0.74,
+   "rango_ne0,1_e0,35_tau2000": 0.82,
+   "rango_ne0,1_e0,35_tau2500": 0.82,
+   "rango_ne0,1_e0,5_tau2000": 0.74,
+   "rango_ne0,25_e0,35_tau2000": 0.82,
    "rango_ne0,25_e0,35_tau2500": 0.82,
-   "rango_ne0,1_e0,35_tau2000": 0.82
+   "rango_ne0,25_e0,5_tau2000": 0.74,
+   "rango_ne0,25_e0,5_tau2500": 0.8
   },
   "66004401": {
    "actual": 0.24,
    "prudente": 0.4,
    "elegida": 0.45,
-   "rango_ne0,25_e0,5_tau2000": 0.45,
+   "rango_ne0,1_e0,35_tau2000": 0.53,
+   "rango_ne0,1_e0,35_tau2500": 0.53,
+   "rango_ne0,1_e0,5_tau2000": 0.45,
+   "rango_ne0,25_e0,35_tau2000": 0.42,
    "rango_ne0,25_e0,35_tau2500": 0.42,
-   "rango_ne0,1_e0,35_tau2000": 0.53
+   "rango_ne0,25_e0,5_tau2000": 0.45,
+   "rango_ne0,25_e0,5_tau2500": 0.45
   },
   "66124402": {
    "actual": -0.16,
    "prudente": -0.38,
    "elegida": -0.21,
-   "rango_ne0,25_e0,5_tau2000": -0.21,
+   "rango_ne0,1_e0,35_tau2000": -0.15,
+   "rango_ne0,1_e0,35_tau2500": -0.06,
+   "rango_ne0,1_e0,5_tau2000": -0.21,
+   "rango_ne0,25_e0,35_tau2000": -0.21,
    "rango_ne0,25_e0,35_tau2500": -0.21,
-   "rango_ne0,1_e0,35_tau2000": -0.15
+   "rango_ne0,25_e0,5_tau2000": -0.21,
+   "rango_ne0,25_e0,5_tau2500": -0.21
   }
  },
  "media": {
   "actual": 0.414,
   "prudente": 0.434,
   "elegida": 0.488,
-  "rango_ne0,25_e0,5_tau2000": 0.46,
+  "rango_ne0,1_e0,35_tau2000": 0.528,
+  "rango_ne0,1_e0,35_tau2500": 0.546,
+  "rango_ne0,1_e0,5_tau2000": 0.476,
+  "rango_ne0,25_e0,35_tau2000": 0.476,
   "rango_ne0,25_e0,35_tau2500": 0.494,
-  "rango_ne0,1_e0,35_tau2000": 0.528
+  "rango_ne0,25_e0,5_tau2000": 0.46,
+  "rango_ne0,25_e0,5_tau2500": 0.494
  },
  "media_un_dia_despues": {
   "actual": -0.184,
   "prudente": -0.078,
   "elegida": 0.004,
-  "rango_ne0,25_e0,5_tau2000": -0.02,
+  "rango_ne0,1_e0,35_tau2000": 0.098,
+  "rango_ne0,1_e0,35_tau2500": 0.108,
+  "rango_ne0,1_e0,5_tau2000": -0.008,
+  "rango_ne0,25_e0,35_tau2000": 0.034,
   "rango_ne0,25_e0,35_tau2500": 0.046,
-  "rango_ne0,1_e0,35_tau2000": 0.098
+  "rango_ne0,25_e0,5_tau2000": -0.02,
+  "rango_ne0,25_e0,5_tau2500": -0.006
  },
  "estaciones": {
   "66067402": {
@@ -140,9 +188,13 @@
     "actual": 0.12,
     "prudente": 0.28,
     "elegida": 0.33,
-    "rango_ne0,25_e0,5_tau2000": 0.27,
+    "rango_ne0,1_e0,35_tau2000": 0.36,
+    "rango_ne0,1_e0,35_tau2500": 0.36,
+    "rango_ne0,1_e0,5_tau2000": 0.33,
+    "rango_ne0,25_e0,35_tau2000": 0.3,
     "rango_ne0,25_e0,35_tau2500": 0.36,
-    "rango_ne0,1_e0,35_tau2000": 0.36
+    "rango_ne0,25_e0,5_tau2000": 0.27,
+    "rango_ne0,25_e0,5_tau2500": 0.33
    }
   },
   "66204400": {
@@ -191,9 +243,13 @@
     "actual": 0.55,
     "prudente": 0.67,
     "elegida": 0.74,
-    "rango_ne0,25_e0,5_tau2000": 0.74,
+    "rango_ne0,1_e0,35_tau2000": 0.74,
+    "rango_ne0,1_e0,35_tau2500": 0.74,
+    "rango_ne0,1_e0,5_tau2000": 0.74,
+    "rango_ne0,25_e0,35_tau2000": 0.74,
     "rango_ne0,25_e0,35_tau2500": 0.74,
-    "rango_ne0,1_e0,35_tau2000": 0.74
+    "rango_ne0,25_e0,5_tau2000": 0.74,
+    "rango_ne0,25_e0,5_tau2500": 0.69
    }
   },
   "66082004": {
@@ -242,9 +298,13 @@
     "actual": -0.53,
     "prudente": -0.39,
     "elegida": -0.18,
-    "rango_ne0,25_e0,5_tau2000": -0.24,
+    "rango_ne0,1_e0,35_tau2000": -0.08,
+    "rango_ne0,1_e0,35_tau2500": -0.08,
+    "rango_ne0,1_e0,5_tau2000": -0.24,
+    "rango_ne0,25_e0,35_tau2000": -0.08,
     "rango_ne0,25_e0,35_tau2500": -0.08,
-    "rango_ne0,1_e0,35_tau2000": -0.08
+    "rango_ne0,25_e0,5_tau2000": -0.24,
+    "rango_ne0,25_e0,5_tau2500": -0.18
    }
   },
   "66004401": {
@@ -293,9 +353,13 @@
     "actual": -0.55,
     "prudente": -0.44,
     "elegida": -0.45,
-    "rango_ne0,25_e0,5_tau2000": -0.45,
+    "rango_ne0,1_e0,35_tau2000": -0.2,
+    "rango_ne0,1_e0,35_tau2500": -0.2,
+    "rango_ne0,1_e0,5_tau2000": -0.45,
+    "rango_ne0,25_e0,35_tau2000": -0.37,
     "rango_ne0,25_e0,35_tau2500": -0.37,
-    "rango_ne0,1_e0,35_tau2000": -0.2
+    "rango_ne0,25_e0,5_tau2000": -0.45,
+    "rango_ne0,25_e0,5_tau2500": -0.45
    }
   },
   "66124402": {
@@ -344,9 +408,13 @@
     "actual": -0.51,
     "prudente": -0.51,
     "elegida": -0.42,
-    "rango_ne0,25_e0,5_tau2000": -0.42,
+    "rango_ne0,1_e0,35_tau2000": -0.33,
+    "rango_ne0,1_e0,35_tau2500": -0.28,
+    "rango_ne0,1_e0,5_tau2000": -0.42,
+    "rango_ne0,25_e0,35_tau2000": -0.42,
     "rango_ne0,25_e0,35_tau2500": -0.42,
-    "rango_ne0,1_e0,35_tau2000": -0.33
+    "rango_ne0,25_e0,5_tau2000": -0.42,
+    "rango_ne0,25_e0,5_tau2500": -0.42
    }
   }
  },

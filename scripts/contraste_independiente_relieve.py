@@ -35,7 +35,7 @@ exp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(exp)
 efi = exp.efi
 
-# Nivosas y estaciones con espesor de Météo-France a ≤3,5 km de un punto del modelo, dentro del dominio.
+# Nivosas y estaciones con espesor de Météo-France a ≤3,6 km de un punto del modelo, dentro del dominio.
 NIVOSAS = {
     "66067402": ("Puigmal (nivosa, 2461 m)", "puigmal"),
     "66204400": ("Canigou (nivosa, 2160 m)", "canigo"),
@@ -48,9 +48,9 @@ CONFIGS = {
     "actual": (1.0, 1.0, 1000.0),
     "prudente": (0.75, 0.5, 2000.0),
     "elegida": (0.1, 0.5, 2500.0),
-    "rango_ne0,25_e0,5_tau2000": (0.25, 0.5, 2000.0),
-    "rango_ne0,25_e0,35_tau2500": (0.25, 0.35, 2500.0),
-    "rango_ne0,1_e0,35_tau2000": (0.1, 0.35, 2000.0),
+    # Las ocho esquinas del rango candidato NE ×0,1–0,25, E ×0,35–0,5, τf 2000–2500 s (la elegida es una).
+    **{f"rango_ne{ne}_e{e}_tau{int(tf)}".replace(".", ","): (ne, e, tf)
+       for ne in (0.1, 0.25) for e in (0.35, 0.5) for tf in (2000.0, 2500.0) if (ne, e, tf) != (0.1, 0.5, 2500.0)},
 }
 
 

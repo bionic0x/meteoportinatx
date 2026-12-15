@@ -93,25 +93,31 @@ La media en la estación dejada fuera pasa de 0,76 a 0,90, y las cuatro mejoran.
 
 ## Contraste independiente con espesores de Météo-France (15-12-2026)
 
-Estas estaciones **no sirvieron para formular la hipótesis ni para elegir los valores**. Aquí no se ajusta nada: se evalúan las configuraciones fijadas antes de mirarlas.
+Aquí no se ajusta nada: se evalúan configuraciones fijadas antes de mirar estas estaciones. Son la actual, la prudente, la elegida y las ocho esquinas del rango candidato.
 
 - **Script:** `scripts/contraste_independiente_relieve.py`. Resultado en `docs/datos/experimentos/contraste-nivosas-2026-12.json`.
-- **Datos:** espesor de nieve diario a las 06 UTC (NEIGETOT06) de Météo-France, de noviembre a abril, de 2009 a 2026. Las cinco estaciones están a menos de 3,5 km de un punto del modelo.
-- **Asignación al rumbo:** el aumento entre las 06 UTC de un día y las del siguiente se asigna al rumbo del día de llegada, que es el centrado en esa ventana. Con el desfase contrario (sensibilidad), el orden de rumbos deja de cuadrar en todas las configuraciones (media −0,18 en la actual), así que el resultado depende de alinear bien los días.
+- **Datos:** espesor de nieve diario a las 06 UTC (NEIGETOT06) de Météo-France, de noviembre a abril, de 2009 a 2026. Cinco estaciones a ≤3,6 km de un punto del modelo.
+- **Asignación al rumbo:** el aumento entre las 06 UTC de un día y las del siguiente (centrado hacia las 18 UTC) se asigna al rumbo del día de llegada, que está centrado hacia las 00 UTC: 6 h de desfase. Como sensibilidad se asigna el aumento un día después (18 h de desfase).
 
-| Estación | Actual | Prudente | Elegida | NE ×0,1, E ×0,35, τf 2000 s |
-|---|---|---|---|---|
-| Puigmal, nivosa (2461 m) | 0,30 | 0,49 | 0,52 | 0,56 |
-| Canigou, nivosa (2160 m) | 1,00 | 0,94 | 0,88 | 0,88 |
-| Formiguères (1495 m) | 0,69 | 0,72 | 0,80 | 0,82 |
-| Les Angles (2108 m, serie corta) | 0,24 | 0,40 | 0,45 | 0,53 |
-| Font-Romeu Galinera (2144 m, serie corta) | −0,16 | −0,38 | −0,21 | −0,15 |
-| **Media** | **0,41** | **0,43** | **0,49** | **0,53** |
+| Estación | Actual | Prudente | Elegida |
+|---|---|---|---|
+| Puigmal, nivosa (2461 m) | 0,30 | 0,49 | 0,52 |
+| Canigou, nivosa (2160 m) | 1,00 | 0,94 | 0,88 |
+| Formiguères (1495 m) | 0,69 | 0,72 | 0,80 |
+| Les Angles (2108 m, serie corta) | 0,24 | 0,40 | 0,45 |
+| Font-Romeu Galinera (2144 m, serie corta) | −0,16 | −0,38 | −0,21 |
+| **Media** | **0,41** | **0,43** | **0,49** |
 
-**Lectura:**
-- **El apoyo independiente es moderado.** Con la elegida mejoran tres de cinco estaciones (Puigmal, Formiguères y Les Angles) y la media pasa de 0,41 a 0,49.
-- **Empeora Canigou**, que con el modelo actual ya ordenaba perfectamente sus rumbos (1,00 → 0,88). Empeora un poco Font-Romeu Galinera, de serie corta.
-- **Dentro del rango candidato, lo mejor es un recorte fuerte del NE con E ×0,35** (0,53). Va en el mismo sentido que el control de precipitación.
+- **Las ocho esquinas del rango** dan medias de 0,46 a 0,55. No se distinguen entre sí ni de la elegida: con cinco estaciones y un error típico de ~0,2–0,3 por estación, esa diferencia es ruido. No hay ganador.
+- **Sensibilidad (aumento un día después):** las medias caen a −0,18 (actual), 0,00 (elegida) y −0,02 a 0,11 (rango). El orden entre configuraciones se mantiene: la actual es la peor y la mejora hasta la elegida es mayor (+0,19 frente a +0,07).
+
+**Lectura: apoyo independiente de débil a moderado.**
+- Con la elegida mejoran tres de cinco estaciones: Puigmal, Formiguères y Les Angles. La media pasa de 0,41 a 0,49.
+- Empeora Canigou, que con el modelo actual ya ordenaba perfectamente sus rumbos (1,00 → 0,88). Empeora un poco Font-Romeu Galinera, de serie corta.
+
+**Límites de este contraste:**
+- **Independencia parcial.** El punto del modelo del Puigmal está a 3,4 km del de Núria, que es una estación de ajuste y fue de donde salió la discrepancia del NE. Les Angles, Font-Romeu Galinera y Formiguères comparten el Capcir y su entorno, así que no son cinco muestras independientes. Formiguères ya estaba en el control de precipitación; aquí se usa su espesor.
+- **El sector que se recalibra es el peor muestreado.** El E tiene entre 18 días (Font-Romeu Galinera) y 61 (Puigmal); el NE, de 53 a 199. Con menos de 50 días, la eficiencia de un sector es muy ruidosa.
 - **Sigue pendiente:**
   - el rumbo de ERA5 a 700 hPa, que requiere clave del CDS;
   - los datos del servicio meteorológico de Andorra (SMA), cuyo acceso abierto no se ha comprobado (UNKNOWN).
@@ -119,6 +125,6 @@ Estas estaciones **no sirvieron para formular la hipótesis ni para elegir los v
 ## Siguiente paso propuesto (requiere aprobación)
 
 1. No fijar todavía una cifra. Rango candidato: Cw del NE ×0,1–0,25, Cw del E ×0,35–0,5 y τf de 2000–2500 s con WNW–N.
-2. Contraste con nivosas de Météo-France: hecho (sección anterior), con apoyo moderado. Pendientes: SMA de Andorra y rumbo de ERA5 a 700 hPa en vez del sondeo de Barcelona.
+2. Contraste con nivosas de Météo-France: hecho (sección anterior), con apoyo de débil a moderado. Pendientes: SMA de Andorra y rumbo de ERA5 a 700 hPa en vez del sondeo de Barcelona.
 3. Si el rango se sostiene, regenerar `src/pirineo_orografia.json` en un PR aparte y comprobar carreteras (Envalira, Puymorens, Toses), selftest y `scripts/saber_local_eficiencia.py --solo-contraste`.
 4. Seguir el cambio en los episodios del invierno 2026–27 antes de darlo por bueno.
