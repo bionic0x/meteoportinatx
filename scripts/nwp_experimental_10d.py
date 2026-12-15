@@ -9,12 +9,20 @@ Qué calcula, para cada estación, cota y noche (17–09 UTC = 18–10 h CET), d
 - conjunto: media **uniforme** de las familias presentes esa noche, con el número de familias declarado.
 
 Tw: ecuación psicrométrica (`weather_core.wet_bulb_psychro`) con T y Td del miembro y la presión estándar de la
-cota. ICON-EU-EPS y AIGEFS no traen Td en Open-Meteo: no aportan Tw y se declaran como ausentes, no como 0.
+cota.
 
-**Limitación física principal:** Open-Meteo baja la temperatura a la cota pedida con un gradiente fijo. No
-representa inversiones ni la cubeta fría: el valle frío y la ladera templada salen mal justo en las noches que
-importan. Es una fracción cruda de miembros, sin calibrar; no es una probabilidad ni un aviso. Experimental y en
-sombra: no entra en el motor ni en la web.
+**Perfil vertical (por defecto).** Como F3: se pide la columna del modelo en su superficie real (elevation=nan) con
+850 y 700 hPa, y T y Td se interpolan en altura dentro del perfil de cada miembro (`f3_prevision10d.perfil_en_cota`).
+Ve el aire templado en altura y las inversiones que el gradiente fijo no ve: con gradiente fijo, las noches del 15 y
+16-12-2026 salían con ventana en casi el 100 % de los miembros a 2.200 m cuando el perfil daba 0 %. Una cota bajo la
+superficie del modelo o por encima de 700 hPa no tiene perfil: el miembro queda fuera esa noche (UNKNOWN, no 0).
+Solo IFS ENS, AIFS ENS y GEFS sirven niveles de presión completos en Open-Meteo; GEM y MOGREPS no (SIN_PERFIL), y
+ICON-EU-EPS y AIGEFS no sirven Td (SIN_TW). Ninguno se cuenta como «sin ventana».
+
+**Referencia con gradiente fijo** (`--referencia-gradiente-fijo`): el cálculo anterior (Open-Meteo baja la T a la cota
+con un gradiente fijo, sin inversiones), para comparar. No entra en el conjunto.
+Es una fracción cruda de miembros, sin calibrar; no es una probabilidad ni un aviso. Experimental y en sombra: no
+entra en el motor ni en la web.
 """
 import argparse
 import json
@@ -27,6 +35,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from weather_core import pressure_hpa_at, wet_bulb_psychro  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from f3_prevision10d import perfil_en_cota, td  # noqa: E402
 
 UTC = timezone.utc
 N_HOURS = 4
@@ -45,13 +56,16 @@ SITES = {
     "soldeu": ("Soldeu / El Tarter", 42.577, 1.667, 1710, 2560),
     "arcalis": ("Ordino-Arcalís", 42.633, 1.483, 1940, 2625),
 }
-MODELS = {  # modelo: (familia, aporta Tw)
-    "ecmwf_ifs025_ensemble": ("ecmwf", True), "ecmwf_aifs025_ensemble": ("ecmwf", True),
-    "ncep_gefs_seamless": ("ncep", True), "ncep_aigefs025": ("ncep", False),
-    "dwd_icon_eu_eps": ("dwd", False), "gem_global_ensemble": ("cmc", True),
-    "ukmo_global_ensemble_20km": ("ukmo", True),
+MODELS = {  # modelo: (familia, aporta Tw, sirve perfil 850/700 hPa completo en Open-Meteo, comprobado el 15-12-2026)
+    "ecmwf_ifs025_ensemble": ("ecmwf", True, True), "ecmwf_aifs025_ensemble": ("ecmwf", True, True),
+    "ncep_gefs_seamless": ("ncep", True, True), "ncep_aigefs025": ("ncep", False, False),
+    "dwd_icon_eu_eps": ("dwd", False, False), "gem_global_ensemble": ("cmc", True, False),
+    "ukmo_global_ensemble_20km": ("ukmo", True, False),
 }
 FIELDS = ("temperature_2m", "dew_point_2m", "snowfall")
+FIELDS_PERFIL = ("temperature_2m", "relative_humidity_2m", "temperature_850hPa", "relative_humidity_850hPa",
+                 "geopotential_height_850hPa", "temperature_700hPa", "relative_humidity_700hPa",
+                 "geopotential_height_700hPa")
 URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
 
 
@@ -67,6 +81,51 @@ def fetch(model, pts, days=NIGHTS + 1):
     with urllib.request.urlopen(URL + "?" + urllib.parse.urlencode(q), timeout=180) as r:
         data = json.loads(r.read())
     return data if isinstance(data, list) else [data]
+
+
+def fetch_perfil(model, days=NIGHTS + 1):
+    """Una columna por estación en la superficie real del modelo (elevation=nan), con 850 y 700 hPa."""
+    q = {"latitude": ",".join(str(v[1]) for v in SITES.values()), "longitude": ",".join(str(v[2]) for v in SITES.values()),
+         "elevation": ",".join("nan" for _ in SITES), "models": model, "hourly": ",".join(FIELDS_PERFIL),
+         "forecast_days": days, "timezone": "UTC"}
+    with urllib.request.urlopen(URL + "?" + urllib.parse.urlencode(q), timeout=180) as r:
+        data = json.loads(r.read())
+    return dict(zip(SITES, data if isinstance(data, list) else [data]))
+
+
+def model_windows_perfil(row, z, today):
+    """Como `model_windows`, con Tw interpolada en el perfil del miembro. Miembro sin perfil en la cota: fuera."""
+    h = row.get("hourly") or {}
+    zs = row.get("elevation")
+    mids = list(members(h, "temperature_2m"))
+    cache = {var: members(h, var) for var in FIELDS_PERFIL}
+
+    def tw(mid, i):
+        def v(var):
+            ser = cache[var].get(mid)
+            return ser[i] if ser is not None and i < len(ser) else None
+        t2, rh2 = v("temperature_2m"), v("relative_humidity_2m")
+        if zs is None or t2 is None:
+            return None
+        niv = [(v("geopotential_height_850hPa"), v("temperature_850hPa"), v("relative_humidity_850hPa")),
+               (v("geopotential_height_700hPa"), v("temperature_700hPa"), v("relative_humidity_700hPa"))]
+        t, d = perfil_en_cota(zs, t2, td(t2, rh2), niv, z)
+        return None if t is None or d is None else wet_bulb_psychro(t, d, pressure_hpa_at(z))
+    res = {}
+    for n0, idxs in night_starts(h.get("time") or [], today):
+        hits = {thr: 0 for thr in THRESHOLDS}
+        n = 0
+        for mid in mids:
+            vals = [tw(mid, i) for i in idxs]
+            runs = {thr: longest_run(vals, thr) for thr in THRESHOLDS}
+            if any(r is None for r in runs.values()):
+                continue
+            n += 1
+            for thr in THRESHOLDS:
+                hits[thr] += runs[thr] >= N_HOURS
+        if n >= 10:
+            res[n0.date().isoformat()] = {"miembros": n, **{str(thr): round(hits[thr] / n, 3) for thr in THRESHOLDS}}
+    return res
 
 
 def members(hourly, var):
@@ -148,27 +207,43 @@ def combine(per_model):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--referencia-gradiente-fijo", action="store_true",
+                    help="calcula también el método anterior (gradiente fijo de Open-Meteo), solo para comparar")
     a = ap.parse_args(argv)
     now = datetime.now(UTC)
     today = now.date()
     pts = points()
-    per_model, status = {}, {}
-    for model, (family, has_tw) in MODELS.items():
+    per_model, status, ref_model = {}, {}, {}
+    for model, (family, has_tw, has_prof) in MODELS.items():
         if not has_tw:
             status[model] = {"familia": family, "estado": "SIN_TW", "motivo": "Open-Meteo no sirve Td: no aporta Tw (no es 0)"}
-            continue
-        try:
-            rows = fetch(model, pts)
-            per_model[model] = {p["id"]: model_windows(r, p["z"], today) for p, r in zip(pts, rows)}
-            status[model] = {"familia": family, "estado": "OK"}
-        except Exception as exc:
-            status[model] = {"familia": family, "estado": "UNKNOWN", "motivo": type(exc).__name__}
+        elif not has_prof:
+            status[model] = {"familia": family, "estado": "SIN_PERFIL",
+                             "motivo": "Open-Meteo no sirve el perfil 850/700 hPa completo: no aporta (no es 0)"}
+        else:
+            try:
+                cols = fetch_perfil(model)
+                per_model[model] = {p["id"]: model_windows_perfil(cols[p["site"]], p["z"], today) for p in pts}
+                status[model] = {"familia": family, "estado": "OK", "metodo": "perfil",
+                                 "superficie_modelo_m": {k: c.get("elevation") for k, c in cols.items()}}
+            except Exception as exc:
+                status[model] = {"familia": family, "estado": "UNKNOWN", "motivo": type(exc).__name__}
+        if a.referencia_gradiente_fijo and has_tw:
+            try:
+                rows = fetch(model, pts)
+                ref_model[model] = {p["id"]: model_windows(r, p["z"], today) for p, r in zip(pts, rows)}
+            except Exception as exc:  # noqa: BLE001
+                status.setdefault(model, {})["referencia"] = f"UNKNOWN ({type(exc).__name__})"
     doc = {"emitido_utc": now.isoformat(timespec="minutes"), "clase": "EXPERIMENTAL (sombra)",
            "definicion": f"fracción de miembros con >= {N_HOURS} h seguidas de Tw <= umbral en la noche 17–09 UTC",
+           "metodo": "Tw interpolada en el perfil 850/700 hPa de cada miembro (superficie real del modelo)",
            "advertencias": ["fracción cruda de miembros, sin calibrar; no es probabilidad ni aviso",
-                            "temperatura bajada a cada cota con gradiente fijo (Open-Meteo): no ve inversiones",
-                            "media uniforme por familia; no son pesos verificados"],
+                            "cota bajo la superficie del modelo o sobre 700 hPa: miembro fuera (UNKNOWN, no 0)",
+                            "solo familias con perfil (ECMWF, NCEP); media uniforme por familia, sin pesos verificados"],
            "modelos": status, "puntos": pts, "ventanas": combine(per_model)}
+    if ref_model:
+        doc["referencia_gradiente_fijo"] = {"nota": "método anterior; no ve inversiones; solo para comparar",
+                                            "ventanas": combine(ref_model)}
     a.out.mkdir(parents=True, exist_ok=True)
     f = a.out / f"ventanas-{today.isoformat()}.json"
     f.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

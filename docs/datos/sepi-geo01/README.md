@@ -12,3 +12,5 @@ Generadas por `scripts/build_terrain_derivatives.py`, `compare_orografia.py` y `
 | `verify_report.json` | Resultado de las comprobaciones de coherencia (no es la verificación independiente) |
 
 Unidades: metros, grados y el factor de vista del cielo sin unidades (1 = cielo libre). NODATA vacío = desconocido, nunca cero.
+
+**`exposure_extra.csv` (15-12-2026):** abrigo V3 de las cimas de remonte y de las muestras de carretera, más cinco puntos de control. Lo genera `scripts/build_abrigo_extra.py` con las teselas GLO-30 N42/N43 × E001/E002. Ver `docs/PIRINEO-ABRIGO-SECTOR.md`.

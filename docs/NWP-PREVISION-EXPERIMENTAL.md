@@ -75,3 +75,9 @@ m baja a 0,55–0,60 hasta el 04-12 y sube a 0,9 desde el 06-12.
 
 Contrastar cada noche con la Tw observada (Météo-France, XEMA y Clima y Nieve Pirineos con su control de calidad,
 NWP-04) por familia y franja de plazo. Hasta entonces, esta tabla solo describe lo que dicen los modelos.
+
+## Actualización 15-12-2026: perfil vertical en lugar de gradiente fijo
+
+`scripts/nwp_experimental_10d.py` interpola ahora T y Td en el perfil 850/700 hPa de cada miembro, en la superficie real del modelo, como F3. El gradiente fijo de Open-Meteo queda como referencia opcional (`--referencia-gradiente-fijo`). Con aire templado en altura, el gradiente fijo daba ventana en casi todos los miembros: en Masella a 1.900 m, las noches del 15 y el 16-12 salían con un 99 %, frente a un 7 % y un 30 % con el perfil.
+
+Solo IFS ENS, AIFS ENS y GEFS sirven el perfil completo. GEM y MOGREPS quedan SIN_PERFIL y no cuentan como «sin ventana». Detalle en `docs/RELIEVE-PREVISION.md`.

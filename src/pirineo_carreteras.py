@@ -5,9 +5,11 @@ Solo biblioteca estándar. Dos partes separadas, que nunca se mezclan:
   1. Estado oficial: incidencias de los servicios de tráfico con datos abiertos.
        - Servei Català de Trànsit (SCT), GML de incidencias de Cataluña.
        - Bison Futé / DIR Sud-Ouest, DATEX II de la red nacional francesa (RN20, RN22, RN320, RN116).
-     Sin fuente abierta automática (solo enlace): Mobilitat Andorra y la red departamental de los
-     Pirineos Orientales (Inforoute 66). Si una fuente falla, su estado es UNKNOWN: «sin incidencias» solo
-     se afirma con la fuente leída.
+       - Mobilitat Andorra: página pública de incidencias (HTML servido en el servidor), con la fase de
+         neu de cada vía (verd, groc, taronja, vermell, negre). Lector de HTML: si cambia el formato, UNKNOWN.
+     Sin fuente abierta automática (solo enlace): la red departamental de los Pirineos Orientales (Inforoute 66),
+     un mapa en JavaScript cuyo servicio interno no expone las capas fuera de su web. Si una fuente falla, su estado
+     es UNKNOWN: «sin incidencias» solo se afirma con la fuente leída.
   2. Exposición meteorológica (diagnóstico propio, no estado de la vía): km de calzada por encima de la cota
      de copo efectiva, tramos en cubeta fría (hielo probable con noche despejada) y puertos.
 
@@ -16,16 +18,19 @@ oficial de tráfico ni sustituye a SCT, DGT, Bison Futé, Inforoute 66 o Mobilit
 """
 from __future__ import annotations
 
+import html
 import math
 import re
 from concurrent.futures import ThreadPoolExecutor
+from html.parser import HTMLParser
 import xml.etree.ElementTree as ET
 
 BBOX = (42.15, 42.90, 1.40, 2.30)          # Cerdanya, Capcir, Andorra oriental, Carol y accesos (sin Garrotxa)
 SCT_URL = "https://www.gencat.cat/transit/opendata/incidenciesGML.xml"
 BF_URL = "https://tipi.bison-fute.gouv.fr/bison-fute-ouvert/publicationsDIR/Evenementiel-DIR/grt/RRN/content.xml"
-SIN_FEED = {"andorra": ("Mobilitat Andorra", "https://www.mobilitat.ad/totes-incidencies"),
-            "pyrenees_orientales": ("Inforoute 66 (red departamental)", "https://www.inforoute66.fr")}
+MOBILITAT_URL = "https://www.mobilitat.ad/totes-incidencies"
+SIN_FEED = {"pyrenees_orientales": ("Inforoute 66 (red departamental)", "https://www.inforoute66.fr")}
+FASES_NEU = ("verd", "groc", "taronja", "vermell", "vermella", "negre", "negra")
 # Palabras completas (no subcadenas: «ice» no debe casar con «service» ni «neu» con «neutralisation»)
 WEATHER_WORDS = ("neu", "neus", "nevada", "gel", "gelada", "glaç", "cadenes", "meteorològic", "meteorològica", "neige",
                  "verglas", "chaînes", "équipements spéciaux", "hivernal", "hivernals", "snow", "ice", "icy", "avalanche",
@@ -102,11 +107,64 @@ def parse_datex(raw: bytes) -> tuple[list[dict], dict]:
     return out, {"registros": n, "descartados_coordenadas": malos}
 
 
+class _FilasHTML(HTMLParser):
+    """Filas <tr> de la tabla de incidencias: texto de la primera celda, <h3> y párrafos."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.filas, self._fila, self._td, self._tag = [], None, -1, None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self._fila, self._td = {"tipo": "", "titulo": "", "texto": []}, -1
+        elif tag == "td" and self._fila is not None:
+            self._td += 1
+        self._tag = tag
+
+    def handle_endtag(self, tag):
+        if tag == "tr" and self._fila is not None:
+            if self._fila["titulo"]:
+                self.filas.append(self._fila)
+            self._fila = None
+        self._tag = None
+
+    def handle_data(self, data):
+        if self._fila is None or not data.strip():
+            return
+        t = " ".join(data.split())
+        if self._tag == "h3":
+            self._fila["titulo"] += t
+        elif self._td == 0:
+            self._fila["tipo"] = (self._fila["tipo"] + " " + t).strip()
+        elif self._tag == "p" or self._td >= 2:
+            self._fila["texto"].append(t)
+
+
+def parse_mobilitat(raw: bytes) -> tuple[list[dict], dict]:
+    """Incidencias de Mobilitat Andorra. Sin filas con título: FormatoDesconocido (UNKNOWN, no «sin incidencias»)."""
+    p = _FilasHTML()
+    p.feed(raw.decode("utf-8", errors="replace"))
+    if not p.filas:
+        raise FormatoDesconocido("sin filas de incidencias")
+    out = []
+    for f in p.filas:
+        titulo = html.unescape(f["titulo"])
+        texto = " ".join(f["texto"])
+        via = re.search(r"\bCG-?\s?(\d+)", titulo)
+        fase = re.search(r"color de la neu\s+(\w+)", f["tipo"], re.IGNORECASE)
+        fase = fase.group(1).lower() if fase and fase.group(1).lower() in FASES_NEU else None
+        out.append({"fuente": "Mobilitat Andorra", "carretera": f"CG-{via.group(1)}" if via else None,
+                    "tipo": f["tipo"], "titulo": titulo[:160], "texto": texto[:300], "fase_neu": fase,
+                    "meteo": bool(fase) or _is_meteo(f["tipo"] + " " + titulo + " " + texto)})
+    return out, {"registros": len(p.filas)}
+
+
 def estado_oficial(fetch) -> dict:
     """fetch(url) -> bytes. Cada fuente falla cerrada: error = UNKNOWN, nunca «sin incidencias»."""
     fuentes = {}
     feeds = (("sct", SCT_URL, parse_sct, "Servei Català de Trànsit"),
-             ("bison_fute", BF_URL, parse_datex, "Bison Futé / DIR Sud-Ouest (RRN)"))
+             ("bison_fute", BF_URL, parse_datex, "Bison Futé / DIR Sud-Ouest (RRN)"),
+             ("mobilitat", MOBILITAT_URL, parse_mobilitat, "Mobilitat Andorra"))
 
     def one(feed):
         key, url, parser, nombre = feed
@@ -121,7 +179,7 @@ def estado_oficial(fetch) -> dict:
         fuentes.update(dict(ex.map(one, feeds)))
     for key, (nombre, url) in SIN_FEED.items():
         fuentes[key] = {"nombre": nombre, "estado": "SIN_FEED", "enlace": url, "incidencias": None,
-                        "motivo": "sin fuente abierta automática: consulta manual"}
+                        "motivo": "mapa en JavaScript sin servicio abierto utilizable: consulta manual"}
     return {"nota": "estado oficial de las vías según cada servicio; UNKNOWN o SIN_FEED no significa vía libre",
             "fuentes": fuentes}
 
@@ -204,7 +262,7 @@ def selftest() -> None:
         raise OSError("red")
     st = estado_oficial(boom)
     assert st["fuentes"]["sct"]["estado"] == "UNKNOWN" and st["fuentes"]["sct"]["incidencias"] is None
-    assert st["fuentes"]["andorra"]["estado"] == "SIN_FEED"
+    assert st["fuentes"]["mobilitat"]["estado"] == "UNKNOWN" and st["fuentes"]["pyrenees_orientales"]["estado"] == "SIN_FEED"
     st = estado_oficial(lambda url: b"<raiz><formatoNuevo/></raiz>")      # XML válido sin registros: UNKNOWN
     assert st["fuentes"]["sct"]["estado"] == "UNKNOWN" and st["fuentes"]["bison_fute"]["estado"] == "UNKNOWN"
     roads = {"x": {"nombre": "X", "pais": "CAT", "etiquetas": [[0, "A"], [2, "Puerto"]],
