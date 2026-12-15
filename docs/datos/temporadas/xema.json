@@ -1107,5 +1107,35 @@
     }
    }
   }
+ },
+ "arranque_actual": {
+  "Z9": {
+   "ventana": "12-08..12-14",
+   "cm": 10.9,
+   "mediana_anteriores_cm": 14.6,
+   "puesto": 11,
+   "de": 18
+  },
+  "DG": {
+   "ventana": "12-08..12-14",
+   "cm": 4.4,
+   "mediana_anteriores_cm": 9.4,
+   "puesto": 12,
+   "de": 18
+  },
+  "Z1": {
+   "ventana": "12-08..12-14",
+   "cm": 11.7,
+   "mediana_anteriores_cm": 33.9,
+   "puesto": 18,
+   "de": 18
+  },
+  "VS": {
+   "ventana": "12-08..12-14",
+   "cm": 1.6,
+   "mediana_anteriores_cm": 33.5,
+   "puesto": 16,
+   "de": 17
+  }
  }
 }

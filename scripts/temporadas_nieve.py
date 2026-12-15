@@ -103,6 +103,27 @@ def spearman(a, b):
     return pearson(rangos(a), rangos(b))
 
 
+def redondear(x, n=2):
+    return None if x is None else round(x, n)
+
+
+def acumulado_ventana(diario, fin):
+    """Suma por temporada desde el 1-nov hasta el mismo día-mes que `fin` (ventana comparable entre años)."""
+    md = fin[5:10]
+    acc, dias = {}, {}
+    for f, v in diario.items():
+        s = temporada(f)
+        if s is None or v is None:
+            continue
+        en = (f[5:7] in ("11", "12") and f[5:10] <= md) if md >= "11-01" else (f[5:7] in ("11", "12")
+                                                                               or f[5:10] <= md)
+        if en:
+            acc[s] = acc.get(s, 0.0) + v
+            dias[s] = dias.get(s, 0) + 1
+    ndias = max(dias.values()) if dias else 0
+    return {s: v for s, v in acc.items() if dias[s] == ndias}
+
+
 def media_temporada(diario, minimo):
     """diario: {fecha: valor}. Media dic–abr por temporada, solo si hay al menos `minimo` días."""
     acc = {}
@@ -116,11 +137,33 @@ def media_temporada(diario, minimo):
 
 # ---------- red ----------
 
+CLAVE_HOST = "opendata.aemet.es"
+
+
+class _SinClaveFuera(urllib.request.HTTPRedirectHandler):
+    """Una redirección a otro servidor no hereda la cabecera api_key (urllib la copiaría)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        nuevo = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if nuevo is not None and urllib.parse.urlparse(newurl).hostname != urllib.parse.urlparse(req.full_url).hostname:
+            for k in [k for k in nuevo.headers if k.lower() == "api_key"]:
+                del nuevo.headers[k]
+        return nuevo
+
+
+_ABRIR = urllib.request.build_opener(_SinClaveFuera).open
+
+
+def cabeceras_clave(url, key):
+    """La clave solo viaja a opendata.aemet.es por HTTPS; la URL de datos la elige el servidor."""
+    u = urllib.parse.urlparse(url)
+    return {"api_key": key} if u.scheme == "https" and u.hostname == CLAVE_HOST else {}
+
+
 def get(url, timeout=600, headers=None):
     for intento in range(3):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={**UA, **(headers or {})}),
-                                        timeout=timeout) as r:
+            with _ABRIR(urllib.request.Request(url, headers={**UA, **(headers or {})}), timeout=timeout) as r:
                 return r.read()
         except Exception:
             if intento == 2:
@@ -214,6 +257,22 @@ def cmd_reanalisis(out, fin):
                                                list(serie("nieve_media_cm").values()))}}
     res["resumen"] = resumen
     res["n_temporadas"] = len(temporadas)
+    ultimo_nao = max(nao)
+    arranque = {}
+    for nombre, p in zip(CELDAS, pr):
+        ult = max(f for f, v in zip(p["daily"]["time"], p["daily"]["precipitation_sum"]) if v is not None)
+        w = acumulado_ventana(dict(zip(p["daily"]["time"], p["daily"]["precipitation_sum"])), ult)
+        s_act = temporada(ult)
+        if s_act in w:
+            hist = [w[k] for k in w if 1991 <= k <= 2020]
+            arranque[nombre] = {"hasta": ult, "precip_mm": round(w[s_act], 1),
+                                "mediana_1991_2020_mm": round(st.median(hist), 1),
+                                "puesto": puesto({etiqueta(k): v for k, v in w.items()}, etiqueta(s_act)),
+                                "de": len(w)}
+    res["contexto_actual"] = {
+        "oni_son": {str(y): oni.get(("SON", y)) for y in (1982, 1997, 2015, 2023, date.today().year)},
+        "nao_ultimo_mes": {"mes": f"{ultimo_nao[0]}-{ultimo_nao[1]:02d}", "valor": nao[ultimo_nao]},
+        "arranque_precip_era5": arranque}
     escribir(out, "reanalisis.json", res)
 
 
@@ -249,9 +308,23 @@ def cmd_xema(out, fin):
         res["estaciones"][e] = {
             "nombre": meta[e]["nom_estacio"], "altitud_m": float(meta[e]["altitud"]),
             "celda_era5_land_m": l_["elevation"], "n_temporadas": len(comunes),
-            "spearman_obs_era5_land": round(spearman([o[s] for s in comunes], [r[s] for s in comunes]), 2),
+            "spearman_obs_era5_land": redondear(spearman([o[s] for s in comunes], [r[s] for s in comunes])),
             "temporadas": {etiqueta(s): {"obs_cm": round(o[s], 1), "era5_land_cm": round(r[s], 1),
                                          "puesto_obs": puesto(ov, etiqueta(s))} for s in comunes}}
+    hoy = date.fromisoformat(fin)
+    md0, md1 = (hoy.replace(day=max(1, hoy.day - 6))).isoformat()[5:], fin[5:]
+    arr = {}
+    for e in ("Z3", "Z9", "DG", "ZC", "Z1", "VS"):
+        porA = {}
+        for f, v in obs.get(e, {}).items():
+            if f[:4] >= "2009" and md0 <= f[5:] <= md1:
+                porA.setdefault(int(f[:4]), []).append(v)
+        medias = {str(y): st.mean(v) for y, v in porA.items() if len(v) >= 4}
+        if fin[:4] in medias:
+            arr[e] = {"ventana": f"{md0}..{md1}", "cm": round(medias[fin[:4]], 1),
+                      "mediana_anteriores_cm": round(st.median([v for y, v in medias.items() if y != fin[:4]]), 1),
+                      "puesto": puesto(medias, fin[:4]), "de": len(medias)}
+    res["arranque_actual"] = arr
     escribir(out, "xema.json", res)
 
 
@@ -293,7 +366,7 @@ def aemet(ruta, key):
                           headers={"api_key": key, "Accept": "application/json"}).decode("utf-8-sig"))
     if int(meta.get("estado", 0)) != 200 or not meta.get("datos"):
         raise RuntimeError(f"AEMET estado={meta.get('estado')} {meta.get('descripcion')}")
-    raw = get(meta["datos"], headers={"api_key": key})
+    raw = get(meta["datos"], headers=cabeceras_clave(meta["datos"], key))
     for enc in ("utf-8-sig", "latin-1"):
         try:
             return json.loads(raw.decode(enc))
@@ -377,8 +450,8 @@ def cmd_aemet(out, fin):
                                                                  "de": len(ser)}
     comunes = sorted(set(series.get("t_media_c", {})) & set(series.get("dias_nieve", {})))
     if len(comunes) >= 8:
-        res["correlacion_t_dias_nieve"] = {"r": round(pearson([series["t_media_c"][k] for k in comunes],
-                                                              [series["dias_nieve"][k] for k in comunes]), 2),
+        res["correlacion_t_dias_nieve"] = {"r": redondear(pearson([series["t_media_c"][k] for k in comunes],
+                                                                  [series["dias_nieve"][k] for k in comunes])),
                                            "n": len(comunes)}
     escribir(out, "aemet_la_molina.json", res)
 

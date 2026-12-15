@@ -20,6 +20,7 @@ import argparse
 import csv
 import json
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 VARIANTES = {"bruto": "nieve_cm_p10_p50_p90", "A": "nieve_cm_relieve_A_p10_p50_p90", "B": "nieve_cm_relieve_B_p10_p50_p90"}
@@ -29,8 +30,14 @@ N_MIN = 5
 def suma_cuantiles(diario: dict, desde: str, hasta: str, clave: str):
     """Suma por día de p10, p50 y p90 en [desde, hasta]. Aproximación: la suma de cuantiles no es el cuantil de la
     suma (lo sobrestima en las colas); se declara. UNKNOWN si algún día del periodo falta o es UNKNOWN."""
-    dias = [d for d in sorted(diario) if desde <= d <= hasta]
-    if not dias:
+    try:
+        d0, d1 = date.fromisoformat(desde), date.fromisoformat(hasta)
+    except (TypeError, ValueError):
+        return None
+    if d1 < d0:
+        return None
+    dias = [(d0 + timedelta(days=k)).isoformat() for k in range((d1 - d0).days + 1)]
+    if any(d not in diario for d in dias):  # periodo no cubierto día a día por la emisión: UNKNOWN
         return None
     acc = [0.0, 0.0, 0.0]
     for d in dias:
@@ -54,9 +61,10 @@ TOTALES = {"bruto": "nieve_10d_cm_p10_p50_p90", "A": "nieve_10d_cm_relieve_A_p10
 
 def cuantiles_periodo(cota: dict, desde: str, hasta: str, variante: str):
     """Si [desde, hasta] cubre todos los días publicados, usa el total por miembro (cuantiles correctos del total);
-    si no, la suma de cuantiles diarios (aproximación declarada en `metodo`)."""
+    si no, la suma de cuantiles diarios (aproximación declarada en `metodo`). Un periodo observado que se sale de
+    los días publicados es UNKNOWN: no se compara con un total más corto."""
     dias = sorted(cota.get("diario", {}))
-    if dias and desde <= dias[0] and hasta >= dias[-1]:
+    if dias and desde == dias[0] and hasta == dias[-1]:
         q = cota.get(TOTALES[variante])
         if isinstance(q, list) and None not in q:
             return q, "total_por_miembro"
@@ -78,18 +86,18 @@ def verificar(prev: dict, obs_rows: list[dict]) -> dict:
             continue
         fila = {"estacion": r["estacion"], "cota_m": r["cota_m"], "observado_cm": y}
         for v in VARIANTES:
-            q, metodo = cuantiles_periodo(cota, r["desde"], r["hasta"], v)
-            fila[v] = q
-            fila["metodo"] = metodo
-            if q is None:
-                continue
+            fila[v], fila["metodo"] = cuantiles_periodo(cota, r["desde"], r["hasta"], v)
+        filas.append(fila)
+        if any(fila[v] is None for v in VARIANTES):  # las variantes se comparan sobre las mismas filas
+            continue
+        for v in VARIANTES:
+            q = fila[v]
             s = res[v]
             s["n"] += 1
             s["mae"] += abs(q[1] - y)
             s["sesgo"] += q[1] - y
             s["crps"] += crps_tres(q, y)
             s["dentro_p10_p90"] += q[0] <= y <= q[2]
-        filas.append(fila)
     for s in res.values():
         if s["n"]:
             for k in ("mae", "sesgo", "crps"):
