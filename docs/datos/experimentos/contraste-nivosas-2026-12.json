@@ -1,0 +1,359 @@
+{
+ "estado": "EXPERIMENTAL",
+ "no_aplicado": "src/pirineo_orografia.json no se modifica; aquí no se ajusta nada",
+ "generado": "2026-12-15T21:47Z",
+ "sha256_datos": "a8ebba5bab810269",
+ "configuraciones": {
+  "actual": {
+   "f_ne": 1.0,
+   "f_e": 1.0,
+   "tau_f": 1000.0
+  },
+  "prudente": {
+   "f_ne": 0.75,
+   "f_e": 0.5,
+   "tau_f": 2000.0
+  },
+  "elegida": {
+   "f_ne": 0.1,
+   "f_e": 0.5,
+   "tau_f": 2500.0
+  },
+  "rango_ne0,25_e0,5_tau2000": {
+   "f_ne": 0.25,
+   "f_e": 0.5,
+   "tau_f": 2000.0
+  },
+  "rango_ne0,25_e0,35_tau2500": {
+   "f_ne": 0.25,
+   "f_e": 0.35,
+   "tau_f": 2500.0
+  },
+  "rango_ne0,1_e0,35_tau2000": {
+   "f_ne": 0.1,
+   "f_e": 0.35,
+   "tau_f": 2000.0
+  }
+ },
+ "rho_por_estacion": {
+  "66067402": {
+   "actual": 0.3,
+   "prudente": 0.49,
+   "elegida": 0.52,
+   "rango_ne0,25_e0,5_tau2000": 0.44,
+   "rango_ne0,25_e0,35_tau2500": 0.56,
+   "rango_ne0,1_e0,35_tau2000": 0.56
+  },
+  "66204400": {
+   "actual": 1.0,
+   "prudente": 0.94,
+   "elegida": 0.88,
+   "rango_ne0,25_e0,5_tau2000": 0.88,
+   "rango_ne0,25_e0,35_tau2500": 0.88,
+   "rango_ne0,1_e0,35_tau2000": 0.88
+  },
+  "66082004": {
+   "actual": 0.69,
+   "prudente": 0.72,
+   "elegida": 0.8,
+   "rango_ne0,25_e0,5_tau2000": 0.74,
+   "rango_ne0,25_e0,35_tau2500": 0.82,
+   "rango_ne0,1_e0,35_tau2000": 0.82
+  },
+  "66004401": {
+   "actual": 0.24,
+   "prudente": 0.4,
+   "elegida": 0.45,
+   "rango_ne0,25_e0,5_tau2000": 0.45,
+   "rango_ne0,25_e0,35_tau2500": 0.42,
+   "rango_ne0,1_e0,35_tau2000": 0.53
+  },
+  "66124402": {
+   "actual": -0.16,
+   "prudente": -0.38,
+   "elegida": -0.21,
+   "rango_ne0,25_e0,5_tau2000": -0.21,
+   "rango_ne0,25_e0,35_tau2500": -0.21,
+   "rango_ne0,1_e0,35_tau2000": -0.15
+  }
+ },
+ "media": {
+  "actual": 0.414,
+  "prudente": 0.434,
+  "elegida": 0.488,
+  "rango_ne0,25_e0,5_tau2000": 0.46,
+  "rango_ne0,25_e0,35_tau2500": 0.494,
+  "rango_ne0,1_e0,35_tau2000": 0.528
+ },
+ "media_un_dia_despues": {
+  "actual": -0.184,
+  "prudente": -0.078,
+  "elegida": 0.004,
+  "rango_ne0,25_e0,5_tau2000": -0.02,
+  "rango_ne0,25_e0,35_tau2500": 0.046,
+  "rango_ne0,1_e0,35_tau2000": 0.098
+ },
+ "estaciones": {
+  "66067402": {
+   "nombre": "Puigmal (nivosa, 2461 m)",
+   "punto": "puigmal",
+   "dias_con_espesor": 6131,
+   "estado": "OK",
+   "relativa": {
+    "W": 0.45,
+    "WNW": 0.45,
+    "NW": 1.01,
+    "NNW": 1.6,
+    "N": 1.39,
+    "NE": 0.74,
+    "E": 0.99,
+    "SE": 1.53,
+    "S": 1.46,
+    "SW": 1.03
+   },
+   "dias": {
+    "W": 412,
+    "WNW": 366,
+    "NW": 331,
+    "NNW": 257,
+    "N": 449,
+    "NE": 199,
+    "E": 61,
+    "SE": 170,
+    "S": 83,
+    "SW": 600
+   },
+   "dias_15cm": {
+    "W": 5,
+    "WNW": 3,
+    "NW": 17,
+    "NNW": 15,
+    "N": 26,
+    "NE": 6,
+    "E": 1,
+    "SE": 9,
+    "S": 3,
+    "SW": 19
+   },
+   "cm_total": 5277,
+   "sensibilidad_un_dia_despues": {
+    "actual": 0.12,
+    "prudente": 0.28,
+    "elegida": 0.33,
+    "rango_ne0,25_e0,5_tau2000": 0.27,
+    "rango_ne0,25_e0,35_tau2500": 0.36,
+    "rango_ne0,1_e0,35_tau2000": 0.36
+   }
+  },
+  "66204400": {
+   "nombre": "Canigou (nivosa, 2160 m)",
+   "punto": "canigo",
+   "dias_con_espesor": 5749,
+   "estado": "OK",
+   "relativa": {
+    "W": 0.39,
+    "WNW": 0.36,
+    "NW": 0.79,
+    "NNW": 0.84,
+    "N": 0.9,
+    "NE": 1.55,
+    "E": 3.77,
+    "SE": 3.74,
+    "S": 1.49,
+    "SW": 0.82
+   },
+   "dias": {
+    "W": 375,
+    "WNW": 326,
+    "NW": 315,
+    "NNW": 235,
+    "N": 379,
+    "NE": 166,
+    "E": 50,
+    "SE": 151,
+    "S": 75,
+    "SW": 572
+   },
+   "dias_15cm": {
+    "W": 3,
+    "WNW": 3,
+    "NW": 8,
+    "NNW": 7,
+    "N": 9,
+    "NE": 8,
+    "E": 9,
+    "SE": 22,
+    "S": 4,
+    "SW": 16
+   },
+   "cm_total": 3904,
+   "sensibilidad_un_dia_despues": {
+    "actual": 0.55,
+    "prudente": 0.67,
+    "elegida": 0.74,
+    "rango_ne0,25_e0,5_tau2000": 0.74,
+    "rango_ne0,25_e0,35_tau2500": 0.74,
+    "rango_ne0,1_e0,35_tau2000": 0.74
+   }
+  },
+  "66082004": {
+   "nombre": "Formiguères (1495 m)",
+   "punto": "est_formigueres",
+   "dias_con_espesor": 4678,
+   "estado": "OK",
+   "relativa": {
+    "W": 0.41,
+    "WNW": 0.52,
+    "NW": 1.87,
+    "NNW": 2.38,
+    "N": 1.22,
+    "NE": 0.81,
+    "E": 1.41,
+    "SE": 0.62,
+    "S": 0.38,
+    "SW": 0.69
+   },
+   "dias": {
+    "W": 366,
+    "WNW": 332,
+    "NW": 298,
+    "NNW": 227,
+    "N": 401,
+    "NE": 183,
+    "E": 57,
+    "SE": 162,
+    "S": 73,
+    "SW": 546
+   },
+   "dias_15cm": {
+    "W": 1,
+    "WNW": 1,
+    "NW": 9,
+    "NNW": 9,
+    "N": 8,
+    "NE": 1,
+    "E": 2,
+    "SE": 1,
+    "S": 1,
+    "SW": 3
+   },
+   "cm_total": 1903,
+   "sensibilidad_un_dia_despues": {
+    "actual": -0.53,
+    "prudente": -0.39,
+    "elegida": -0.18,
+    "rango_ne0,25_e0,5_tau2000": -0.24,
+    "rango_ne0,25_e0,35_tau2500": -0.08,
+    "rango_ne0,1_e0,35_tau2000": -0.08
+   }
+  },
+  "66004401": {
+   "nombre": "Les Angles (2108 m)",
+   "punto": "les_angles",
+   "dias_con_espesor": 1197,
+   "estado": "OK",
+   "relativa": {
+    "W": 0.6,
+    "WNW": 0.47,
+    "NW": 1.86,
+    "NNW": 2.07,
+    "N": 0.67,
+    "NE": 0.42,
+    "E": 1.8,
+    "SE": 1.11,
+    "S": 1.54,
+    "SW": 0.94
+   },
+   "dias": {
+    "W": 114,
+    "WNW": 120,
+    "NW": 95,
+    "NNW": 82,
+    "N": 152,
+    "NE": 68,
+    "E": 23,
+    "SE": 70,
+    "S": 25,
+    "SW": 176
+   },
+   "dias_15cm": {
+    "W": 4,
+    "WNW": 1,
+    "NW": 8,
+    "NNW": 8,
+    "N": 4,
+    "NE": 2,
+    "E": 1,
+    "SE": 3,
+    "S": 2,
+    "SW": 8
+   },
+   "cm_total": 1850,
+   "sensibilidad_un_dia_despues": {
+    "actual": -0.55,
+    "prudente": -0.44,
+    "elegida": -0.45,
+    "rango_ne0,25_e0,5_tau2000": -0.45,
+    "rango_ne0,25_e0,35_tau2500": -0.37,
+    "rango_ne0,1_e0,35_tau2000": -0.2
+   }
+  },
+  "66124402": {
+   "nombre": "Font-Romeu Galinera (2144 m)",
+   "punto": "est_font_romeu",
+   "dias_con_espesor": 1070,
+   "estado": "OK",
+   "relativa": {
+    "W": 0.66,
+    "WNW": 0.88,
+    "NW": 1.84,
+    "NNW": 1.05,
+    "N": 0.3,
+    "NE": 0.28,
+    "E": 2.22,
+    "SE": 1.89,
+    "S": 1.28,
+    "SW": 1.16
+   },
+   "dias": {
+    "W": 132,
+    "WNW": 108,
+    "NW": 93,
+    "NNW": 89,
+    "N": 138,
+    "NE": 53,
+    "E": 18,
+    "SE": 58,
+    "S": 21,
+    "SW": 190
+   },
+   "dias_15cm": {
+    "W": 1,
+    "WNW": 2,
+    "NW": 4,
+    "NNW": 2,
+    "N": 0,
+    "NE": 0,
+    "E": 2,
+    "SE": 2,
+    "S": 1,
+    "SW": 4
+   },
+   "cm_total": 970,
+   "sensibilidad_un_dia_despues": {
+    "actual": -0.51,
+    "prudente": -0.51,
+    "elegida": -0.42,
+    "rango_ne0,25_e0,5_tau2000": -0.42,
+    "rango_ne0,25_e0,35_tau2500": -0.42,
+    "rango_ne0,1_e0,35_tau2000": -0.33
+   }
+  }
+ },
+ "limites": [
+  "el rumbo sigue siendo el del sondeo de Barcelona (ERA5 a 700 hPa requiere clave del CDS)",
+  "Les Angles y Font-Romeu Galinera tienen series cortas",
+  "las nivosas de cresta (Puigmal, Canigou) pierden nieve por viento",
+  "Formiguères ya estaba en el control de precipitación, aquí se usa su espesor"
+ ]
+}

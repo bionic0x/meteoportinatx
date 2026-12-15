@@ -35,5 +35,14 @@ class Experimento(unittest.TestCase):
         self.assertLessEqual(e["mf_empeoran"], e["mf_mejoran"])
 
 
+class ContrasteIndependiente(unittest.TestCase):
+    def test_sin_ajuste_y_configuraciones_fijadas(self):
+        r = json.loads((ROOT / "docs/datos/experimentos/contraste-nivosas-2026-12.json").read_text(encoding="utf-8"))
+        self.assertEqual(r["estado"], "EXPERIMENTAL")
+        self.assertEqual(r["configuraciones"]["elegida"], {"f_ne": 0.1, "f_e": 0.5, "tau_f": 2500.0})
+        self.assertGreaterEqual(len(r["rho_por_estacion"]), 3)
+        self.assertTrue(set(r["rho_por_estacion"]).isdisjoint({"Z3", "Z9", "DG", "ZC"}))   # no son las de ajuste
+
+
 if __name__ == "__main__":
     unittest.main()

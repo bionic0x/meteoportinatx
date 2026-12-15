@@ -91,9 +91,34 @@ La media en la estación dejada fuera pasa de 0,76 a 0,90, y las cuatro mejoran.
 - U = 14 m/s y Nm fijos: no hay T500, número de Froude variable ni chorro. El derrame se representa solo con τf.
 - No se ha comprobado el efecto en las carreteras ni en la cota.
 
+## Contraste independiente con espesores de Météo-France (15-12-2026)
+
+Estas estaciones **no sirvieron para formular la hipótesis ni para elegir los valores**. Aquí no se ajusta nada: se evalúan las configuraciones fijadas antes de mirarlas.
+
+- **Script:** `scripts/contraste_independiente_relieve.py`. Resultado en `docs/datos/experimentos/contraste-nivosas-2026-12.json`.
+- **Datos:** espesor de nieve diario a las 06 UTC (NEIGETOT06) de Météo-France, de noviembre a abril, de 2009 a 2026. Las cinco estaciones están a menos de 3,5 km de un punto del modelo.
+- **Asignación al rumbo:** el aumento entre las 06 UTC de un día y las del siguiente se asigna al rumbo del día de llegada, que es el centrado en esa ventana. Con el desfase contrario (sensibilidad), el orden de rumbos deja de cuadrar en todas las configuraciones (media −0,18 en la actual), así que el resultado depende de alinear bien los días.
+
+| Estación | Actual | Prudente | Elegida | NE ×0,1, E ×0,35, τf 2000 s |
+|---|---|---|---|---|
+| Puigmal, nivosa (2461 m) | 0,30 | 0,49 | 0,52 | 0,56 |
+| Canigou, nivosa (2160 m) | 1,00 | 0,94 | 0,88 | 0,88 |
+| Formiguères (1495 m) | 0,69 | 0,72 | 0,80 | 0,82 |
+| Les Angles (2108 m, serie corta) | 0,24 | 0,40 | 0,45 | 0,53 |
+| Font-Romeu Galinera (2144 m, serie corta) | −0,16 | −0,38 | −0,21 | −0,15 |
+| **Media** | **0,41** | **0,43** | **0,49** | **0,53** |
+
+**Lectura:**
+- **El apoyo independiente es moderado.** Con la elegida mejoran tres de cinco estaciones (Puigmal, Formiguères y Les Angles) y la media pasa de 0,41 a 0,49.
+- **Empeora Canigou**, que con el modelo actual ya ordenaba perfectamente sus rumbos (1,00 → 0,88). Empeora un poco Font-Romeu Galinera, de serie corta.
+- **Dentro del rango candidato, lo mejor es un recorte fuerte del NE con E ×0,35** (0,53). Va en el mismo sentido que el control de precipitación.
+- **Sigue pendiente:**
+  - el rumbo de ERA5 a 700 hPa, que requiere clave del CDS;
+  - los datos del servicio meteorológico de Andorra (SMA), cuyo acceso abierto no se ha comprobado (UNKNOWN).
+
 ## Siguiente paso propuesto (requiere aprobación)
 
 1. No fijar todavía una cifra. Rango candidato: Cw del NE ×0,1–0,25, Cw del E ×0,35–0,5 y τf de 2000–2500 s con WNW–N.
-2. Ampliar el contraste antes de decidir. Añadir estaciones que no hayan servido para formular la hipótesis: nivosas de Météo-France (Puigmal, Canigou) y del SMA de Andorra, y el rumbo de ERA5 a 700 hPa en vez del sondeo de Barcelona.
+2. Contraste con nivosas de Météo-France: hecho (sección anterior), con apoyo moderado. Pendientes: SMA de Andorra y rumbo de ERA5 a 700 hPa en vez del sondeo de Barcelona.
 3. Si el rango se sostiene, regenerar `src/pirineo_orografia.json` en un PR aparte y comprobar carreteras (Envalira, Puymorens, Toses), selftest y `scripts/saber_local_eficiencia.py --solo-contraste`.
 4. Seguir el cambio en los episodios del invierno 2026–27 antes de darlo por bueno.
