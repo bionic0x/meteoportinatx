@@ -1768,5 +1768,48 @@
    }
   }
  },
- "n_temporadas": 47
+ "n_temporadas": 47,
+ "contexto_actual": {
+  "oni_son": {
+   "1982": 1.82,
+   "1997": 2.24,
+   "2015": 2.28,
+   "2023": 1.74,
+   "2026": 2.73
+  },
+  "nao_ultimo_mes": {
+   "mes": "2026-11",
+   "valor": 0.1893
+  },
+  "arranque_precip_era5": {
+   "arcalis": {
+    "hasta": "2026-12-09",
+    "precip_mm": 72.4,
+    "mediana_1991_2020_mm": 121.4,
+    "puesto": 45,
+    "de": 48
+   },
+   "grandvalira": {
+    "hasta": "2026-12-09",
+    "precip_mm": 55.8,
+    "mediana_1991_2020_mm": 92.8,
+    "puesto": 42,
+    "de": 48
+   },
+   "masella": {
+    "hasta": "2026-12-09",
+    "precip_mm": 52.0,
+    "mediana_1991_2020_mm": 77.5,
+    "puesto": 30,
+    "de": 48
+   },
+   "font-romeu": {
+    "hasta": "2026-12-09",
+    "precip_mm": 50.0,
+    "mediana_1991_2020_mm": 99.1,
+    "puesto": 44,
+    "de": 48
+   }
+  }
+ }
 }

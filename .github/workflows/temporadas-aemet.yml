@@ -2,7 +2,7 @@ name: Temporadas · La Molina (AEMET)
 
 # Descarga los valores climatológicos mensuales de la estación de AEMET de La Molina (días de nieve,
 # precipitación y temperatura) con AEMET_API_KEY y los deja como artefacto. Nunca imprime la clave.
-# Se lanza a mano, o una vez en el PR que cambia este flujo o el script.
+# Se lanza a mano, o en los PR que cambian este flujo o el script (cada push los relanza).
 on:
   workflow_dispatch:
   pull_request:
@@ -15,11 +15,10 @@ permissions:
 
 jobs:
   la-molina:
-    # En PR de forks no hay secretos: el paso falla limpio con «sin AEMET_API_KEY».
+    # En PR de forks no hay secretos: el job se salta en lugar de fallar.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      AEMET_API_KEY: ${{ secrets.AEMET_API_KEY }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,6 +27,8 @@ jobs:
         with:
           python-version: '3.11'
       - name: Descargar La Molina
+        env:
+          AEMET_API_KEY: ${{ secrets.AEMET_API_KEY }}  # solo en este paso
         run: |
           set -o pipefail
           python scripts/temporadas_nieve.py aemet --out out | tee -a "$GITHUB_STEP_SUMMARY"
