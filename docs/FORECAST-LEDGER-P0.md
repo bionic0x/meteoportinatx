@@ -133,6 +133,7 @@ Toma el mismo bloqueo que el ciclo, copia `local/` y `journal/cycles.jsonl` del 
 Nada de esto lo puede hacer el código ni un agente:
 
 1. **Repositorio privado** para la copia duradera del ledger. Se **descarta una rama huérfana en el repositorio público**: publicaría las mediciones (fuera de alcance, ver abajo) y abre dudas de licencia PORTUS.
+   **Revisado el 2026-12-15 por el titular:** los ledgers y capturas `.jsonl` de `ledger/`, `archivo/` y `archive/` sí se versionan en este repositorio público (excepción en `.gitignore`), aceptando que quedan publicados. La cuestión de licencia (PORTUS y textos de incidencias de SCT, Bison Futé y Mobilitat) sigue abierta: es responsabilidad del titular, no está resuelta.
 2. **PAT de grano fino o deploy key de alcance mínimo** (solo escritura de contenidos en ese repositorio privado). **Nunca en el repositorio ni en prompts**; vigilar su caducidad.
 3. **Protección de rama** en el repositorio privado (sin force-push ni borrado). Git no es WORM.
 4. **Equipo Linux encendido** con el temporizador systemd instalado, `loginctl enable-linger <usuario>` (sin linger el servicio de usuario se detiene al cerrar sesión), reloj con NTP y **disco cifrado**.
