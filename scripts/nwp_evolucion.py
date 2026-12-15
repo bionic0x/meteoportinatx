@@ -80,7 +80,8 @@ VELOCIDAD = {"m/s": 1.0, "ms": 1.0, "km/h": 1 / 3.6, "kmh": 1 / 3.6, "kn": 0.514
 # ───────────────────────────── lectura ─────────────────────────────
 
 def _dt(s: str) -> datetime:
-    d = datetime.fromisoformat(s)
+    # Python 3.10 no acepta el sufijo «Z» en fromisoformat (lo hace desde 3.11)
+    d = datetime.fromisoformat(s[:-1] + "+00:00" if s.endswith("Z") else s)
     return d.replace(tzinfo=UTC) if d.tzinfo is None else d.astimezone(UTC)
 
 
