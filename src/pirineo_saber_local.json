@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "estado": "EXPERIMENTAL",
- "version": "0.1.2",
+ "version": "0.1.3",
  "nota": "Saber local de observadores expertos (testimonio) y eficiencia medida por rumbo (XEMA). Capa informativa: no modifica el forzamiento orográfico, la cota ni ningún peso del motor. Ausencia de testimonio = UNKNOWN, no 'nulo'.",
  "clases": {
   "muy_eficaz": "los observadores lo señalan como el régimen que deja las grandes nevadas",
@@ -152,6 +152,26 @@
    "autor": "Bonsoms et al. (2021), citado por auditoria_2026",
    "fecha": "2021",
    "titulo": "Climatología de nevadas del Pirineo catalán por tipos de tiempo (no consultado directamente por el proyecto)"
+  },
+  "calibracion_2026": {
+   "autor": "Informe de calibración aportado por el usuario",
+   "fecha": "2026-12-15",
+   "titulo": "Corrección física y calibración del modelo nivometeorológico pirenaico: desagregación de flujos orientales y spillover de noroeste (fuente secundaria; sus métricas no son reproducibles con los datos del proyecto)"
+  },
+  "lopez_bustins_2020": {
+   "autor": "López-Bustins et al. (2020), citado por calibracion_2026",
+   "fecha": "2020",
+   "titulo": "Índice WeMOi y episodios torrenciales en Cataluña, 1951–2016 (no consultado directamente por el proyecto)"
+  },
+  "bonsoms_2024_ros": {
+   "autor": "Bonsoms et al. (2024), citado por calibracion_2026",
+   "fecha": "2024",
+   "titulo": "Episodios de lluvia sobre nieve en el Pirineo, 1980–2019 (no consultado directamente por el proyecto)"
+  },
+  "contraste_calibracion": {
+   "autor": "MeteoPortinatx",
+   "fecha": "2026-12-15",
+   "titulo": "Contraste de la matriz de pesos de calibracion_2026 con la eficiencia XEMA por rumbo del bloque empirico y del análisis exploratorio (Spearman sobre 7 rumbos)"
   }
  },
  "zonas": {
@@ -760,6 +780,44 @@
     "infoclimat_2025",
     "muse_matt_2013"
    ]
+  },
+  {
+   "id": "levante_subregimenes",
+   "regimen": [
+    "NE",
+    "E",
+    "SE"
+   ],
+   "texto": "El levante no es un solo régimen. El informe de calibración distingue cuatro: NE continental seco (anticiclón europeo, sin baja mediterránea), E zonal débil o costero, retour d'est con baja cerrada en el golfo de León o Baleares, y llevantada ciclónica de ESE–SE con baja profunda. Solo los dos últimos cargan el Pirineo oriental. Según López-Bustins et al. (2020), ninguno de los 50 episodios torrenciales de Cataluña de 1951–2016 se dio con WeMOi positivo, y el 60 % con WeMOi ≤ −2 (Gloria: −3,93). El proyecto no calcula el WeMOi: sin él, el subrégimen es UNKNOWN.",
+   "fuentes": [
+    "calibracion_2026",
+    "lopez_bustins_2020"
+   ]
+  },
+  {
+   "id": "lluvia_sobre_nieve_levante",
+   "regimen": [
+    "E",
+    "SE",
+    "S"
+   ],
+   "texto": "Con llevantada cálida la cota puede subir a mitad del episodio y llover sobre la nieve recién caída: en Gloria la isocero subió a 1800–2000 m. Con flujo inicial de S/SW la cota puede empezar ya muy alta: en Jana superó los 2300 m y llovió en Núria antes de bajar a 1500 m. Según Bonsoms et al. (2024), la lluvia sobre nieve más intensa del Pirineo se da en otoño a 1800 m en el sector SE (45 mm/día). Un levante en otoño puede restar manto a cotas medias en vez de sumarlo.",
+   "fuentes": [
+    "calibracion_2026",
+    "bonsoms_2024_ros"
+   ]
+  },
+  {
+   "id": "permeabilidad_collados",
+   "regimen": [
+    "NW",
+    "NNW",
+    "N"
+   ],
+   "texto": "Con NW a N la nieve cruza la divisoria sobre todo por los collados bajos rodeados de cumbres altas. Orden de permeabilidad física del informe: Somport ≈ Quillane (hacia el Capcir) > Portalet > Puymorens (hacia el alto Carol) > Bonaigua > Port de Tavascán > Port de Vielha > Envalira. Es un índice geométrico de cotas sin calibrar; en este dominio interesan sobre todo Quillane, Puymorens, Envalira y el Port de Tavascán; ninguno es todavía un punto del modelo con este índice.",
+   "fuentes": [
+    "calibracion_2026"
+   ]
   }
  ],
  "contradicciones": [
@@ -808,6 +866,14 @@
    "fuentes": [
     "bonsoms_2021",
     "auditoria_2026"
+   ]
+  },
+  {
+   "id": "matriz_calibracion_vertiente_sur",
+   "texto": "La matriz calibrada del informe acierta el orden entre estaciones con cada régimen (Spearman 0,9 con SE y con NE) y el oeste (Bonaigua 0,95, Certascán 0,77), pero falla en la vertiente sur oriental: en Espot da N fuerte 0,51 frente a SE 0,24 y lo medido es SE 3,6 frente a N 0,2; en Cadí Nord lo medido (bloque empirico) es SE 4,4 frente a N 0,15, y el informe los pone casi a la par (0,48 frente a 0,35). Sobre 7 rumbos, el modelo actual ordena mejor Cadí Nord (0,63 frente a 0,32) y Ulldeter (0,93 frente a 0,57). La reactivación con NW en Cadí Nord y Espot que propone el informe no aparece en la eficiencia medida. Espot es una cresta venteada donde la erosión puede infravalorar el N.",
+   "fuentes": [
+    "calibracion_2026",
+    "contraste_calibracion"
    ]
   }
  ],

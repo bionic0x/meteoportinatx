@@ -96,6 +96,31 @@ El récord diario de Formiguères (83,0 mm el 22-01-2020, Gloria) también se co
 
 **Integrado como contexto, sin verificar aquí:** la geometría del eje (WNW 13 %, NW 50 %, NNW 79 %, N 97 % de componente perpendicular), el Froude idealizado, las normales XEMA por inversión (Certascán ~1445 mm), las cifras de Bonsoms et al. y las de episodios. **Sin respaldo primario:** la «regla del 10 %» de Tavascán frente a Baqueira y las normales INM 1961–90 de Esterri y Tavascán.
 
+## Informe de calibración de diciembre de 2026: qué se incorpora y qué no
+
+El usuario aportó un segundo informe que propone recalibrar el modelo: recortar el peso del NE seco y del E zonal, separar el levante en cuatro subregímenes por el índice WeMOi y sustituir la divisoria «todo o nada» por un desbordamiento continuo con NW–N.
+
+**No se aplica a los pesos**, por dos motivos:
+- **Su modelo de partida no es este.** Corrige pesos de 0 a 1 por rumbo (NE 0,65, E 0,90) y una máscara binaria de la divisoria; aquí el relieve se calcula con Smith y Barstad sobre el DEM, con humedad por sector (Cw del NE 0,0035, del SE 0,007).
+- **Sus métricas no son reproducibles:** no aporta datos, uno de los diez escenarios es sintético y ajusta 8 parámetros con 67 puntos.
+
+**Contraste de su matriz con la eficiencia medida** (Spearman sobre 7 rumbos: WNW, NW, NNW, N, NE, E y SE):
+
+| Estación | Matriz del informe | Modelo actual |
+|---|---|---|
+| Bonaigua | 0,95 | fuera del dominio |
+| Certascán | 0,77 | sin punto del modelo |
+| Espot | 0,25 | fuera del dominio |
+| Cadí Nord | 0,32 | 0,63 |
+| Ulldeter | 0,57 | 0,93 |
+
+Las cifras de Bonaigua, Certascán y Espot salen del análisis exploratorio no versionado; las de Cadí Nord y Ulldeter, del bloque `empirico`. El fallo del informe está en la vertiente sur oriental (contradicción `matriz_calibracion_vertiente_sur`).
+
+**Se incorpora como regla informativa:**
+- `levante_subregimenes`: cuatro subregímenes del levante y el umbral WeMOi. El proyecto no calcula el WeMOi, así que el subrégimen queda UNKNOWN.
+- `lluvia_sobre_nieve_levante`: con llevantada cálida la cota puede subir a 1800–2300 m y llover sobre la nieve.
+- `permeabilidad_collados`: orden geométrico de los collados por los que cruza la nieve con NW–N.
+
 ## Límites
 
 - **Distancia del sondeo:** Barcelona está a 150–250 km. En flujos del N el rumbo puede desviarse 20–30°.
@@ -107,6 +132,7 @@ El récord diario de Formiguères (83,0 mm el 22-01-2020, Gloria) también se co
 
 - **No se han cambiado** la humedad por sector (`Cw`, `Hw`) ni los pesos del realce. Las discrepancias sugieren bajar el peso del E y el NE puros y añadir derrame con NW en la divisoria. Cualquier cambio necesita validación con espesor y precipitación medidos, y aprobación.
 - **No se ha añadido la variable de aire frío en altura (T500)** para separar el norte convencional del fuerte.
+- **No se ha probado la recalibración del informe de diciembre de 2026.** El sentido del recorte del NE y del E coincide con las discrepancias medidas (Ulldeter N y NE, Malniu E, Núria NE), pero sus cifras no se pueden trasladar. Requiere un experimento aparte con validación dejando fuera una estación cada vez y control con Météo-France.
 - **Pendiente de lectura:**
   - los hilos de Nevasport 696889 y 1301375, y la página 1 del 1116127;
   - el hilo de los totalizadores de 2007 (según la auditoría, solo lista ubicaciones y altitudes, sin milímetros);
