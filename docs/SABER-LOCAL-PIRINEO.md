@@ -67,12 +67,34 @@ Dos de las cuatro (Malniu E y Núria NE) apuntan a que **el modelo sobrevalora e
   - el N en el Ripollès no es nulo en Núria (0,85).
 - **Contradicción abierta 1, el NW en Certascán.** Mostín (2008) dice que en Certascán y la Pleta del Prat el NW rinde «bastante poquito». Certascán no está en este dominio; el análisis exploratorio del proyecto (no versionado) daba NW (315°) y NNW tan eficaces como el N. Probablemente es una diferencia de definición de los sectores: los del foro no son el rumbo a 700 hPa.
 - **Contradicción abierta 2, el N en el oriental.** Mostín dice que el norte se diluye al este del Puymorens. neige84 y muse_matt dicen que el NW y el N-NW nievan en el Capcir. En los datos, Malniu tiene el N y el NNW por encima de su media.
+- **Contradicción abierta 3, el NW en Cadí Nord** (`nw_cadi_nord`). Bonsoms et al. (2021), citado por la auditoría de diciembre de 2026 y no consultado directamente, dice que los días de más de 15 cm en Cadí Nord los dominan flujos de NW. Con el viento a 700 hPa de Barcelona, esos días caen en SW (26) y SE (21) y ninguno en NW. No se promedia: la causa (tipo sinóptico frente a viento local, desfase del sondeo, periodo) está sin comprobar.
 - **Reglas cualitativas** (sin umbrales calibrados):
-  - norte convencional frente a norte fuerte: necesita T500 y el umbral no está cuantificado, así que hoy es UNKNOWN;
+  - norte convencional frente a norte fuerte: necesita T500. La auditoría da un umbral orientativo de −30 a −34 °C con un número de Froude teórico sin calibrar, así que en operación sigue siendo UNKNOWN;
+  - doble escalón con NW–N (`doble_escalon_oriental`): Ariège → Capcir → Cerdagne, con normales calculadas con Météo-France (abajo);
   - el viento barre la nieve tras los nortes;
   - la cota se desploma con SW en el Ara, el Cinca y el Ésera: es contexto fuera del dominio;
   - föhn en el Ariège con S o SW;
   - un levante extremo llega también al Pallars.
+
+## Auditoría de diciembre de 2026: qué se ha comprobado
+
+El usuario aportó un informe de auditoría del saber local. Es una fuente secundaria: lo que no se ha vuelto a calcular aquí sigue siendo SUPUESTO.
+
+**Comprobado con Météo-France** (QUOT RR de los departamentos 09 y 66, años 1991–2020 con al menos 350 días válidos, calculado el 15-12-2026):
+
+| Estación | Altitud | Años | Media anual | Informe |
+|---|---|---|---|---|
+| Ascou-Lavail (09023002) | 1090 m | 29 | 1261 mm | 1258,7–1259 ✓ |
+| L'Hospitalet (09139001) | 1425 m | 26 | 1183 mm | 924–931 ✗ |
+| Porté-Puymorens (66147001) | 1620 m | 22 (hasta 2012) | 823 mm | 885 (climatología comunal) ≈ |
+| Formiguères (66082004) | 1495 m | 15 (desde 2005) | 738 mm | 737,3 ✓ |
+| Mont-Louis (66117001) | 1600 m | 27 | 713 mm | — |
+| Latour-de-Carol (66095001) | 1246 m | 25 | 616 mm | — |
+| Sainte-Léocadie (66181001) | 1320 m | 26 | 557 mm | 559,1 ✓ |
+
+El récord diario de Formiguères (83,0 mm el 22-01-2020, Gloria) también se confirma. La cifra de L'Hospitalet del informe no coincide con esta serie; puede ser otra estación o periodo.
+
+**Integrado como contexto, sin verificar aquí:** la geometría del eje (WNW 13 %, NW 50 %, NNW 79 %, N 97 % de componente perpendicular), el Froude idealizado, las normales XEMA por inversión (Certascán ~1445 mm), las cifras de Bonsoms et al. y las de episodios. **Sin respaldo primario:** la «regla del 10 %» de Tavascán frente a Baqueira y las normales INM 1961–90 de Esterri y Tavascán.
 
 ## Límites
 
@@ -87,5 +109,5 @@ Dos de las cuatro (Malniu E y Núria NE) apuntan a que **el modelo sobrevalora e
 - **No se ha añadido la variable de aire frío en altura (T500)** para separar el norte convencional del fuerte.
 - **Pendiente de lectura:**
   - los hilos de Nevasport 696889 y 1301375, y la página 1 del 1116127;
-  - el hilo de los totalizadores de 2007;
+  - el hilo de los totalizadores de 2007 (según la auditoría, solo lista ubicaciones y altitudes, sin milímetros);
   - el foro de ClimayNievePirineos, que bloquea el acceso automático.
