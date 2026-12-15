@@ -14,11 +14,13 @@ Por muestra de cada vía (`pirineo_orografia.json`, trazado aproximado):
    que quede por debajo de la muestra. Sin ninguno: la muestra es UNKNOWN (no se extrapola bajo el terreno del modelo).
 2. Cota de copo = altura de Tw = 0 °C en el perfil − 300 m (regla del motor), menos la fusión con la precipitación
    realzada por el relieve de la muestra (`pirineo_orografia.cota_efectiva`). Nieve cayendo si la muestra está por encima.
-3. Nieve acumulada en la muestra: precipitación × factor de relieve B × relación nieve/agua según Tw (heurística de F3).
+3. Nieve acumulada en la muestra: precipitación × factor de relieve C (relieve residual; B si la muestra no tiene tabla
+   residual) × relación nieve/agua según Tw (heurística de F3).
 4. Ventisca: ≥ 3 h SEGUIDAS con viento a 700 hPa × k(abrigo de la muestra en ese rumbo) ≥ 60 km/h, T ≤ −2 °C en el
    tramo y ≥ 2 cm de nieve seca caídos en las 48 h previas desde el último mojado. Sin tabla de abrigo o sin viento:
    UNKNOWN (no «expuesta»). El viento de 700 hPa es de atmósfera libre: sobrestima en valle y no ve la canalización.
-5. Rehielo: T ≤ −1 °C hasta 18 h después de lluvia, aguanieve o fusión (T > +2 °C con nieve reciente).
+5. Rehielo: hasta 12 h después de lluvia, aguanieve o fusión (T > +2 °C con nieve reciente), con T ≤ −1 °C y cielo
+   poco nuboso (≤ 50 %) o T ≤ −3 °C con cualquier nubosidad (HIPÓTESIS).
 6. Hielo por niebla o escarcha: ≥ 3 h seguidas sin precipitación con T ≤ 0 °C y saturación sobre hielo o HR ≥ 95 %
    (`relieve_prevision.escarcha_o_niebla`, HIPÓTESIS). Con aire y no calzada: subestima la escarcha de cielo despejado.
 7. Cubeta fría: mínima nocturna en cada muestra de fondo de cuenca con su propio CPI (`tmin_cubeta`), descontando la
@@ -54,7 +56,9 @@ EXCLUIR = {"d613_pailheres"}           # cerrada en invierno
 COTA_COPO_DESCENSO = 300.0
 PR_MIN = 0.1
 VENTISCA_KMH, VENTISCA_H, VENTISCA_CM = 60.0, 3, 2.0
-REHIELO_T, REHIELO_H = -1.0, 18
+REHIELO_T, REHIELO_H = -1.0, 12
+REHIELO_T_CUBIERTO = -3.0     # con cielo cubierto (o nubosidad desconocida) hace falta más frío para rehelar
+REHIELO_NUBES_MAX = 50.0      # % de nubosidad: por debajo, el enfriamiento radiativo de la calzada rehiela antes
 CUBETA_FUERTE_C = -10.0
 NIEBLA_H = 3
 FRAC_UNK_MAX = 0.25          # más de un 25 % de km sin dato: la cifra se publica como cota inferior, no como valor
@@ -218,11 +222,12 @@ def main(argv=None):
            "clase": "EXPERIMENTAL (sombra) — no es el estado de la vía ni un aviso",
            "fuente": "Open-Meteo: ECMWF IFS ENS 0,25° (51) en nodos vecinos; AROME-France HD 1,3 km (días 0–2)",
            "hipotesis": {"k_abrigo": rel.K_ABRIGO, "ventisca": f"≥{VENTISCA_H} h con v700·k ≥ {VENTISCA_KMH} km/h y ≥ {VENTISCA_CM} cm en 48 h",
-                         "rehielo": f"T ≤ {REHIELO_T} °C hasta {REHIELO_H} h tras agua (aire, no calzada; sin sal ni secado)",
+                         "rehielo": (f"hasta {REHIELO_H} h tras agua: T ≤ {REHIELO_T} °C con nubosidad ≤ {REHIELO_NUBES_MAX:g} % "
+                                     f"o T ≤ {REHIELO_T_CUBIERTO} °C (aire, no calzada; sin sal ni secado)"),
                          "niebla": f"≥ {NIEBLA_H} h sin precipitación con T ≤ 0 °C y saturación sobre hielo o HR ≥ {rel.NIEBLA_HR_MIN} %",
                          "ventisca_temperatura": f"T ≤ {VENTISCA_T} °C y nieve seca desde el último mojado; horas seguidas",
                          "unknown": f"> {int(FRAC_UNK_MAX * 100)} % de km sin dato → cota inferior",
-                         "nieve": "factor de relieve B; relación nieve/agua de F3"},
+                         "nieve": "factor de relieve C (residual; B sin tabla residual); relación nieve/agua de F3"},
            "nodos": {f"{n[0]},{n[1]}": c["zs"] for n, c in celdas.items()}, "carreteras": {}}
     for rid, r in roads.items():
         mm = r["muestras"]
@@ -287,7 +292,8 @@ def main(argv=None):
                                 f_m["nieve"][dd][j] = True
                             tw = wet_bulb_psychro(t, d, pressure_hpa_at(s["z"]))
                             if tw <= 0.5:
-                                cm_h = pr * (f["B"] or 1.0) * slr(tw) / 10.0
+                                fv = f.get("C") if f.get("C") is not None else f["B"]      # C (relieve residual) si existe
+                                cm_h = pr * (fv or 1.0) * slr(tw) / 10.0
                             else:
                                 mojado = i
                     nieve_h.append(cm_h)
@@ -296,8 +302,13 @@ def main(argv=None):
                     reciente = sum(nieve_h[max(0, i - 48):i + 1])
                     if t is not None and t > 2 and reciente >= 1:
                         mojado = i
-                    if t is not None and t <= REHIELO_T and 0 < i - mojado <= REHIELO_H:
-                        f_m["rehielo"][dd][j] = True
+                    nub = c["cloud_cover"][m][i]
+                    despejado = nub is not None and nub <= REHIELO_NUBES_MAX
+                    if t is not None and 0 < i - mojado <= REHIELO_H:
+                        if t <= REHIELO_T_CUBIERTO or (t <= REHIELO_T and despejado):
+                            f_m["rehielo"][dd][j] = True
+                        elif t <= REHIELO_T and nub is None:
+                            u_m["rehielo"][dd][j] = True               # depende de la nubosidad y no la hay: UNKNOWN
                     eo = rel.escarcha_o_niebla(t, d)
                     niebla_run = niebla_run + 1 if (pr_raw is not None and pr < PR_MIN and eo) else 0
                     if niebla_run >= NIEBLA_H:

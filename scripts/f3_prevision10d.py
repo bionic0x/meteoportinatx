@@ -18,7 +18,10 @@ Relieve (`src/relieve_prevision.py`, EXPERIMENTAL): cada estación se calcula en
 `pirineo_orografia.json` (no en una coordenada genérica) y en sus cotas publicadas (base, mitad y techo) además de las
 fijas. La nieve se publica sin ajuste (bruto) y con dos variantes de relieve por miembro y hora, con el viento a
 700 hPa del propio miembro: A (realce de Smith–Barstad, ≥ 1) y B (A con reducción 0,7 en sombra). Viento en la cima
-de referencia y en la base, reducido por el abrigo del relieve. Para las cotas bajo la superficie del ensemble, en los
+de referencia y en la base, reducido por el abrigo del relieve. Variante C: como B, con el forzamiento sobre el relieve
+residual (DEM − orografía del modelo), que no repite el relieve que el ensemble ya resuelve; es la recomendada. Si el
+nodo del ensemble queda tras una barrera de relieve ≥ 300 m, A y B se marcan no fiables. Contraste con el cociente de
+precipitación de AROME entre el punto y el nodo en los días 0–2. Para las cotas bajo la superficie del ensemble, en los
 días 0–2, relleno determinista con AROME-France HD (1,3 km) si su superficie está a ≤ 150 m. Cubeta fría nocturna en
 las bases candidatas del Capcir (EN_CONTRASTE). Coeficientes sin calibrar (HIPÓTESIS).
 Ventana de innivación: noche (17–09 UTC) con ≥ 4 h seguidas de Tw ≤ −2 °C (y ≤ −4 °C). Probabilidad = fracción
@@ -197,10 +200,16 @@ def resumen_cota(por_m, dias, nm):
                        "p_nieve_ge15cm": round(sum(x >= 15 for x in nv) / nm, 2),
                        "p_lluvia_ge2mm": round(sum(x >= 2 for x in ll) / nm, 2),
                        "grados_hora_sobre0_mediana": pct(dh, .5)}
-        for var in ("A", "B"):            # variantes de relieve (aditivas: un resumen sin ellas sigue valiendo)
-            if any(f"nieve_{var}" in pm for pm in por_m):
-                vv = [pm.get(f"nieve_{var}", {}).get(day, 0.0) for pm in por_m]
+        for var in ("A", "B", "C"):       # variantes de relieve (aditivas: un resumen sin ellas sigue valiendo)
+            vv = [pm[f"nieve_{var}"].get(day, 0.0) for pm in por_m if f"nieve_{var}" in pm]
+            if not any(pm.get("relieve_disponible") or f"nieve_{var}" in pm for pm in por_m):
+                continue
+            if len(vv) >= max(1, nm / 2):  # miembros sin factor en alguna hora con nieve: fuera (no cuentan como 0)
                 diario[day][f"nieve_cm_relieve_{var}_p10_p50_p90"] = [pct(vv, .1), pct(vv, .5), pct(vv, .9)]
+                if len(vv) < nm:
+                    diario[day][f"miembros_relieve_{var}"] = len(vv)
+            else:
+                diario[day][f"nieve_cm_relieve_{var}_p10_p50_p90"] = "UNKNOWN"
         if cv < 1:
             diario[day]["cobertura_perfil"] = math.floor(cv * 100) / 100  # 0,998 se publica como 0,99, no como 1
     cv = cobertura(por_m, dias)
@@ -211,11 +220,17 @@ def resumen_cota(por_m, dias, nm):
     total = {"nieve_10d_cm_p10_p50_p90": [pct(tot, .1), pct(tot, .5), pct(tot, .9)],
              "p_nieve_10d_ge10cm": round(sum(x >= 10 for x in tot) / nm, 2),
              "p_nieve_10d_ge30cm": round(sum(x >= 30 for x in tot) / nm, 2)}
-    for var in ("A", "B"):
-        if any(f"nieve_{var}" in pm for pm in por_m):
-            tv = [sum(pm.get(f"nieve_{var}", {}).values()) for pm in por_m]
+    for var in ("A", "B", "C"):
+        if not any(pm.get("relieve_disponible") or f"nieve_{var}" in pm for pm in por_m):
+            continue
+        tv = [sum(pm[f"nieve_{var}"].values()) for pm in por_m if f"nieve_{var}" in pm]
+        if len(tv) >= max(1, nm / 2):
             total[f"nieve_10d_cm_relieve_{var}_p10_p50_p90"] = [pct(tv, .1), pct(tv, .5), pct(tv, .9)]
-            total[f"p_nieve_10d_ge30cm_relieve_{var}"] = round(sum(x >= 30 for x in tv) / nm, 2)
+            total[f"p_nieve_10d_ge30cm_relieve_{var}"] = round(sum(x >= 30 for x in tv) / len(tv), 2)
+            if len(tv) < nm:
+                total[f"miembros_relieve_{var}"] = len(tv)
+        else:
+            total[f"nieve_10d_cm_relieve_{var}_p10_p50_p90"] = "UNKNOWN"
     if cv < 1:
         total["cobertura_perfil"] = math.floor(cv * 100) / 100  # 0,998 se publica como 0,99, no como 1
     return diario, total
@@ -318,6 +333,40 @@ def cubeta_noches(sample, doc, tiempos, T2, CC, W70, nm, T85=None, zs=None):
     return res
 
 
+def contraste_arome(dt_punto, dt_nodo, cotas, cest):
+    """Días 0–2: cociente de precipitación AROME (1,3 km) entre el punto de la estación y el nodo del ensemble, frente
+    al factor efectivo de cada variante en el techo (mediana de nieve de la variante / mediana sin ajuste).
+    Es un contraste independiente del relieve lineal, no una verdad: AROME también es un modelo."""
+    if not dt_punto or not dt_nodo or "hourly" not in dt_punto or "hourly" not in dt_nodo:
+        return "UNKNOWN"
+
+    def diaria(dt):
+        out = {}
+        for t, p in zip(dt["hourly"]["time"], dt["hourly"].get("precipitation") or []):
+            d = out.setdefault(t[:10], [0.0, 0])
+            if p is None:
+                d[1] += 1
+            else:
+                d[0] += p
+        return {k: (None if v[1] else v[0]) for k, v in out.items()}
+    pp, pn = diaria(dt_punto), diaria(dt_nodo)
+    techo = (cotas.get(str(cest.get("techo"))) or {}).get("diario", {}) if cest else {}
+    res = {}
+    for day in sorted(pp):
+        a, b = pp.get(day), pn.get(day)
+        cociente = round(a / b, 2) if a is not None and b is not None and b >= 1.0 else "UNKNOWN"
+        f = {}
+        dd = techo.get(day)
+        if isinstance(dd, dict):
+            base = (dd.get("nieve_cm_p10_p50_p90") or [None, None])[1]
+            for v in ("A", "B", "C"):
+                q = dd.get(f"nieve_cm_relieve_{v}_p10_p50_p90")
+                f[f"factor_{v}"] = round(q[1] / base, 2) if q and base else "UNKNOWN"
+        res[day] = {"precip_arome_punto_mm": None if a is None else round(a, 1),
+                    "precip_arome_nodo_mm": None if b is None else round(b, 1), "cociente_arome": cociente, **f}
+    return res
+
+
 def main():
     doc = oro.load()
     coord = coordenadas(doc)
@@ -348,6 +397,14 @@ def main():
     except Exception:  # noqa: BLE001  sin relleno: las cotas bajo la superficie siguen UNKNOWN
         det = [None] * len(EST)
     ens = ens if isinstance(ens, list) else [ens]
+    try:   # AROME en el nodo que usó el ensemble, para el contraste de relieve de los días 0–2
+        nod = [(e.get("latitude"), e.get("longitude")) for e in ens]
+        dn = get({"latitude": ",".join(str(x[0]) for x in nod), "longitude": ",".join(str(x[1]) for x in nod),
+                  "elevation": ",".join("nan" for _ in nod), "models": RELLENO_MODELO, "hourly": "precipitation",
+                  "forecast_days": 3, "timezone": "GMT"}, url=URL_DET)
+        dtn = dict(zip(EST, dn if isinstance(dn, list) else [dn]))
+    except Exception:  # noqa: BLE001  sin contraste: UNKNOWN
+        dtn = {}
     gefs = gefs if isinstance(gefs, list) else [gefs]
     icon = icon if isinstance(icon, list) else [icon]
     out = {"emitido_utc": emitido, "clase": "EXPERIMENTAL (sombra) — no es aviso oficial",
@@ -378,8 +435,8 @@ def main():
 
         def relieve_hora(m, i):
             if (m, i) not in cache_rel:
-                f = rel.factores(sample, doc, D70[m][i], W70[m][i]) if sample and doc else {"A": None, "B": None}
-                cache_rel[(m, i)] = (f["A"], f["B"])
+                f = rel.factores(sample, doc, D70[m][i], W70[m][i]) if sample and doc else {"A": None, "B": None, "C": None}
+                cache_rel[(m, i)] = (f["A"], f["B"], f.get("C"))
             return cache_rel[(m, i)]
         CC = miembros(h, "cloud_cover")
 
@@ -402,7 +459,8 @@ def main():
             por_m = []  # por miembro: dict noche->(racha-2, racha-4, racha-2 fijo), dia->nieve, lluvia, deg-h
             for m in range(nm):
                 tw_e, tw_f, nieve, lluvia, degh, cub = [], [], {}, {}, {}, {}
-                nieve_a, nieve_b = {}, {}
+                nieve_a, nieve_b, nieve_c = {}, {}, {}
+                var_ok = {"A": True, "B": True, "C": True}      # una hora con nieve sin factor invalida la variante del miembro
                 nieve_prob, sin_hielo, engel, engel_pos = {}, {}, {}, {}
                 for i, iso in enumerate(tiempos):
                     niv = [(Z85[m][i], T85[m][i], R85[m][i]), (Z70[m][i], T70[m][i], R70[m][i])]
@@ -425,9 +483,12 @@ def main():
                             sin_hielo[day] = sin_hielo.get(day, 0) + pr        # nube sin hielo: no cuenta como nieve (mm)
                         elif tw <= 0.5:
                             nieve[day] = nieve.get(day, 0) + pr * slr(tw) / 10.0  # cm
-                            fa, fb = relieve_hora(m, i)
-                            nieve_a[day] = nieve_a.get(day, 0) + pr * (fa or 1.0) * slr(tw) / 10.0
-                            nieve_b[day] = nieve_b.get(day, 0) + pr * (fb or 1.0) * slr(tw) / 10.0
+                            fa, fb, fc = relieve_hora(m, i)
+                            for var, fx, acc in (("A", fa, nieve_a), ("B", fb, nieve_b), ("C", fc, nieve_c)):
+                                if fx is None:
+                                    var_ok[var] = False                     # sin factor: UNKNOWN, ni ×1 ni 0
+                                else:
+                                    acc[day] = acc.get(day, 0) + pr * fx * slr(tw) / 10.0
                             if gl == "probable":
                                 nieve_prob[day] = nieve_prob.get(day, 0) + pr * slr(tw) / 10.0
                         elif tw > 1.0:
@@ -454,7 +515,8 @@ def main():
                     ventanas[n] = (racha_max([v <= -2 for v in e]), racha_max([v <= -4 for v in e]),
                                    racha_max([v is not None and v <= -2 for v in f]), sum(v <= -2 for v in e))
                 por_m.append({"ventanas": ventanas, "nieve": nieve, "lluvia": lluvia, "degh": degh, "cub": cub,
-                              "nieve_A": nieve_a, "nieve_B": nieve_b,
+                              **{f"nieve_{v}": d for v, d in (("A", nieve_a), ("B", nieve_b), ("C", nieve_c)) if var_ok[v]},
+                              "relieve_disponible": bool(sample and doc),
                               "nieve_prob": nieve_prob, "sin_hielo": sin_hielo, "engel": engel, "engel_pos": engel_pos})
             noches = sorted({n for pm in por_m for n in pm["ventanas"]})
             vent = {}
@@ -474,15 +536,18 @@ def main():
         vd = {}
         for day in dias:
             idx = [i for i, x in enumerate(tiempos) if x[:10] == day]
-            wmax = [max((W70[m][i] or 0) for i in idx) for m in range(nm)]
+            # miembro con alguna hora sin dato: fuera ese día (un hueco no es calma); < mitad de miembros: UNKNOWN
+            wmax = [max(W70[m][i] for i in idx) for m in range(nm) if all(dato(W70, m, i) is not None for i in idx)]
+            gmax = [max(G10[m][i] for i in idx) for m in range(nm) if all(dato(G10, m, i) is not None for i in idx)]
             dirs = [D70[m][i] for m in range(nm) for i in idx if D70[m][i] is not None]
             sx = sum(math.sin(math.radians(x)) for x in dirs)
             cx = sum(math.cos(math.radians(x)) for x in dirs)
-            gmax = [max((G10[m][i] or 0) for i in idx) for m in range(nm)]
-            vd[day] = {"viento700_max_kmh_p50_p90": [pct(wmax, .5), pct(wmax, .9)],
-                       "p_viento700_ge60kmh": round(sum(w >= 60 for w in wmax) / nm, 2),
+            okw, okg = len(wmax) >= max(1, nm / 2), len(gmax) >= max(1, nm / 2)
+            vd[day] = {"viento700_max_kmh_p50_p90": [pct(wmax, .5), pct(wmax, .9)] if okw else "UNKNOWN",
+                       "p_viento700_ge60kmh": round(sum(w >= 60 for w in wmax) / len(wmax), 2) if okw else "UNKNOWN",
                        "direccion700_media": round(math.degrees(math.atan2(sx, cx)) % 360) if dirs else None,
-                       "racha10m_max_kmh_p50_p90_superficie_modelo": [pct(gmax, .5), pct(gmax, .9)]}
+                       "racha10m_max_kmh_p50_p90_superficie_modelo": [pct(gmax, .5), pct(gmax, .9)] if okg else "UNKNOWN",
+                       **({"miembros_viento": len(wmax)} if len(wmax) < nm else {})}
         inv = {}
         for n in sorted({noche(x) for x in tiempos if noche(x)}):
             idx = [i for i, x in enumerate(tiempos) if noche(x) == n]
@@ -508,11 +573,18 @@ def main():
         res["cima_viento"] = cima.get("nombre") if cima else "UNKNOWN"
         res["cubeta_base"] = cubeta_noches(sample, doc, tiempos, T2, CC, W70, nm, T85, zs)
         tope = list(cache_rel.values())          # solo se calcula en horas-miembro con nieve en alguna cota
+        bn = rel.barrera_nodo(sample, d.get("latitude"), d.get("longitude"))
         res["relieve_diagnostico"] = {
-            "frac_horas_nieve_A_en_tope": round(sum(1 for a, _ in tope if a is not None and a >= rel.REALCE_TOPE_DIAG)
+            "frac_horas_nieve_A_en_tope": round(sum(1 for a, _, _ in tope if a is not None and a >= rel.REALCE_TOPE_DIAG)
                                                  / len(tope), 2) if tope else "UNKNOWN",
-            "umbral_tope": rel.REALCE_TOPE_DIAG,
-            "nota": "fracción alta = posible doble conteo: el ensemble ya resuelve parte del relieve (sin calibrar)"}
+            "umbral_tope": rel.REALCE_TOPE_DIAG, "nodo_ensemble": [d.get("latitude"), d.get("longitude")],
+            "barrera_punto_nodo_m": bn.get("barrera_m"), "nodo_tras_barrera": bn.get("nodo_tras_barrera"),
+            "variante_recomendada": "C" if sample and sample.get("p_oro_residual_mmh") else "B",
+            "A_B_no_fiables": bool(bn.get("nodo_tras_barrera")),
+            "nota": ("nodo del ensemble tras una barrera de relieve: su precipitación es de otra vertiente y A/B pueden "
+                     "contar dos veces el relieve; usar C (relieve residual)" if bn.get("nodo_tras_barrera") else
+                     "fracción alta en el tope = posible doble conteo; C usa el relieve residual (sin calibrar)")}
+        res["contraste_arome_d0_2"] = contraste_arome(dt, dtn.get(slug), res["cotas"], cest)
         relleno = {}
         for zk, c in res["cotas"].items():
             if c.get("nieve_10d_cm_p10_p50_p90") != "UNKNOWN":

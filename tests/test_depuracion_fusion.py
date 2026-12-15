@@ -52,7 +52,18 @@ class SumaCuantiles(unittest.TestCase):
         obs = [{"estacion": "x", "cota_m": "1800", "desde": "2026-12-15", "hasta": "2026-12-15",
                 "nieve_nueva_cm": "2"}]
         res = ver.verificar(prev, obs)
-        self.assertEqual({v: res["metricas"][v]["n"] for v in ver.VARIANTES}, {"bruto": 0, "A": 0, "B": 0})
+        self.assertEqual({v: res["metricas"][v]["n"] for v in ver.VARIANTES}, {v: 0 for v in ver.VARIANTES})
+
+    def test_variante_no_publicada_no_descarta_la_fila(self):
+        # emisión anterior a la variante C: bruto, A y B se puntúan; C queda sin dato y fuera del veredicto
+        dia = {ver.VARIANTES[v]: [1, 2, 3] for v in ("bruto", "A", "B")}
+        prev = {"estaciones": {"x": {"cotas": {"1800": {"diario": {"2026-12-15": dia, "2026-12-16": dia}}}}}}
+        obs = [{"estacion": "x", "cota_m": "1800", "desde": "2026-12-15", "hasta": "2026-12-15",
+                "nieve_nueva_cm": "2"}] * 5
+        res = ver.verificar(prev, obs)
+        self.assertEqual({v: res["metricas"][v]["n"] for v in ver.VARIANTES}, {"bruto": 5, "A": 5, "B": 5, "C": 0})
+        self.assertEqual(res["veredicto"]["estado"], "OK")
+        self.assertNotEqual(res["veredicto"]["mejor_crps"], "C")
 
 
 class ContrasteCubeta(unittest.TestCase):

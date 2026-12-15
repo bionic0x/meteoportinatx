@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verificación de una emisión congelada de F3: ¿mejora el relieve (A, B) al modelo sin ajuste (bruto)?
+"""Verificación de una emisión congelada de F3: ¿mejora el relieve (A, B, C) al modelo sin ajuste (bruto)?
 
     python3 scripts/f3_verificar.py docs/datos/previsiones/<emisión>/prevision.json \\
         docs/datos/previsiones/<emisión>/observado-nieve.csv [--salida informe.json]
@@ -23,7 +23,8 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
-VARIANTES = {"bruto": "nieve_cm_p10_p50_p90", "A": "nieve_cm_relieve_A_p10_p50_p90", "B": "nieve_cm_relieve_B_p10_p50_p90"}
+VARIANTES = {"bruto": "nieve_cm_p10_p50_p90", "A": "nieve_cm_relieve_A_p10_p50_p90", "B": "nieve_cm_relieve_B_p10_p50_p90",
+             "C": "nieve_cm_relieve_C_p10_p50_p90"}
 N_MIN = 5
 
 
@@ -56,7 +57,7 @@ def crps_tres(q, obs):
 
 
 TOTALES = {"bruto": "nieve_10d_cm_p10_p50_p90", "A": "nieve_10d_cm_relieve_A_p10_p50_p90",
-           "B": "nieve_10d_cm_relieve_B_p10_p50_p90"}
+           "B": "nieve_10d_cm_relieve_B_p10_p50_p90", "C": "nieve_10d_cm_relieve_C_p10_p50_p90"}
 
 
 def cuantiles_periodo(cota: dict, desde: str, hasta: str, variante: str):
@@ -72,6 +73,13 @@ def cuantiles_periodo(cota: dict, desde: str, hasta: str, variante: str):
     return suma_cuantiles(cota.get("diario", {}), desde, hasta, VARIANTES[variante]), "suma_cuantiles_diarios"
 
 
+def variantes_presentes(cota: dict) -> list[str]:
+    """Variantes que la emisión publica en esta cota (en algún día o en el total), aunque su valor sea UNKNOWN."""
+    diario = cota.get("diario", {})
+    return [v for v in VARIANTES
+            if TOTALES[v] in cota or any(isinstance(d, dict) and VARIANTES[v] in d for d in diario.values())]
+
+
 def verificar(prev: dict, obs_rows: list[dict]) -> dict:
     res = {v: {"n": 0, "mae": 0.0, "sesgo": 0.0, "crps": 0.0, "dentro_p10_p90": 0} for v in VARIANTES}
     filas = []
@@ -85,12 +93,15 @@ def verificar(prev: dict, obs_rows: list[dict]) -> dict:
         if not cota:
             continue
         fila = {"estacion": r["estacion"], "cota_m": r["cota_m"], "observado_cm": y}
+        presentes = variantes_presentes(cota)
         for v in VARIANTES:
             fila[v], fila["metodo"] = cuantiles_periodo(cota, r["desde"], r["hasta"], v)
         filas.append(fila)
-        if any(fila[v] is None for v in VARIANTES):  # las variantes se comparan sobre las mismas filas
+        # Las variantes que la emisión publica se comparan sobre las mismas filas; una variante que la emisión
+        # no publica (p. ej. C en emisiones anteriores) no descarta la fila.
+        if not presentes or any(fila[v] is None for v in presentes):
             continue
-        for v in VARIANTES:
+        for v in presentes:
             q = fila[v]
             s = res[v]
             s["n"] += 1
@@ -103,11 +114,12 @@ def verificar(prev: dict, obs_rows: list[dict]) -> dict:
             for k in ("mae", "sesgo", "crps"):
                 s[k] = round(s[k] / s["n"], 2)
             s["dentro_p10_p90"] = round(s["dentro_p10_p90"] / s["n"], 2)
-    comunes = min(s["n"] for s in res.values())
+    con_dato = [s for s in res.values() if s["n"]]
+    comunes = min((s["n"] for s in con_dato), default=0)     # una variante ausente en la emisión (p. ej. C) no cuenta
     if comunes < N_MIN:
         veredicto = {"estado": "INSUFICIENTE", "motivo": f"{comunes} filas válidas comunes (< {N_MIN})"}
     else:
-        mejor = min(res, key=lambda v: res[v]["crps"])
+        mejor = min((v for v in res if res[v]["n"]), key=lambda v: res[v]["crps"])
         veredicto = {"estado": "OK", "mejor_crps": mejor,
                      "mejora_vs_bruto_crps": round(res["bruto"]["crps"] - res[mejor]["crps"], 2)}
     return {"metricas": res, "veredicto": veredicto, "filas": filas,

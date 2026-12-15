@@ -78,6 +78,6 @@ NWP-04) por familia y franja de plazo. Hasta entonces, esta tabla solo describe 
 
 ## Actualización 15-12-2026: perfil vertical en lugar de gradiente fijo
 
-`scripts/nwp_experimental_10d.py` interpola ahora T y Td en el perfil 850/700 hPa de cada miembro, en la superficie real del modelo, como F3. El gradiente fijo de Open-Meteo queda como referencia opcional (`--referencia-gradiente-fijo`). Con aire templado en altura, el gradiente fijo daba ventana en casi todos los miembros: en Masella a 1.900 m, las noches del 15 y el 16-12 salían con un 99 %, frente a un 7 % y un 30 % con el perfil.
+`scripts/nwp_experimental_10d.py` interpola ahora T y Td en el perfil 850/700 hPa de cada miembro, en la superficie real del modelo, como F3. El gradiente fijo de Open-Meteo queda como referencia opcional (`--referencia-gradiente-fijo`). Con aire templado en altura, el gradiente fijo daba ventana en casi todos los miembros: en Masella a 1.900 m, las noches del 15 y el 16-12 salían con un 100 %, frente a un 2 % y un 28 % con el perfil (emisión congelada `20261215T0840Z`). La causa es que la celda de Masella tiene la superficie a 1.250 m, en el fondo frío de la Cerdanya, y el gradiente fijo proyecta ese frío hacia arriba.
 
 Solo IFS ENS, AIFS ENS y GEFS sirven el perfil completo. GEM y MOGREPS quedan SIN_PERFIL y no cuentan como «sin ventana». Detalle en `docs/RELIEVE-PREVISION.md`.
