@@ -47,6 +47,7 @@ El modo no concede autoridad ni garantiza un número de agentes. Menos agentes b
 | Backend, ingesta, datos | `engineering-backend-architect`, `engineering-data-engineer`, `gis-spatial-data-engineer`, `testing-api-tester` |
 | Geoespacial, relieve, rutas | `gis-spatial-data-scientist`, `gis-analyst`, `academic-geographer` |
 | Meteorología, tormentas, nowcasting | `meteo-convective-nowcasting-analyst` |
+| Parte de esquí de mañana y a 10 días (Masella, Grandvalira, Font-Romeu, Les Angles) | `parte-esqui-pirineo`, agente propio en `.claude/agents/` ([ficha](docs/agency/07-AGENTE-PARTE-ESQUI.md)) |
 | Estadística y calibración | `academic-statistician`, `specialized-model-qa` |
 | Producto y mercado | `product-manager`, `product-sprint-prioritizer`, `product-trend-researcher`, `product-feedback-synthesizer` |
 | Seguridad, credenciales | los de la división `security/` (elige por perfil) |

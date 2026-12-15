@@ -10,7 +10,7 @@ Por **modelo × emisión**, un fichero `capturas/<pista>/<modelo>/…/<clave>.js
 | Bloque | Contenido |
 |---|---|
 | `original` | Respuesta de Open-Meteo **sin tocar**, con su SHA-256 y tamaño. Incluye todos los miembros, horas válidas, coordenadas y cota devueltas, y unidades. Basta para reproducir cualquier cálculo |
-| `tiempos` | `inicializacion_utc` y su estado (`OK`, `UNVERIFIED`, `INCOHERENTE`; ver NWP-06), `captura_utc` (reloj del sistema), `descarga_utc`, primera y última hora válida. **La hora de descarga nunca se toma como ciclo** |
+| `tiempos` | `inicializacion_utc` y su estado (`OK`, `UNVERIFIED`, `INCOHERENTE`, `MIXTO`; ver NWP-06 y §3.1), con `inicializacion_componentes` e `inicializacion_motivo` en deterministas y perfiles, `captura_utc` (reloj del sistema), `descarga_utc`, primera y última hora válida. **La hora de descarga nunca se toma como ciclo** |
 | `puntos` | Coordenadas y cota **pedidas** frente a las **devueltas** por el proveedor |
 | `variables_presentes` / `variables_ausentes` | T, Td, HR, presión en superficie, precipitación, nieve, viento, racha y dirección. Una serie entera a `null` cuenta como **ausente** (UNKNOWN), no como 0 |
 | `derivados.tw_c` | Tw psicrométrica por miembro y hora. Usa la presión en superficie del miembro si existe y, si no, la estándar de la cota, y declara cuál. Sin Td ni HR, Tw queda ausente |
@@ -41,6 +41,47 @@ que está en su carpeta.
 - **Índice por ejecución** (`indice/<captura>.json`, escritura exclusiva): SHA-256 de cada fichero y resultado
   por modelo (`escrito`, `omitido`, `tardio`, `CONFLICTO` o `UNKNOWN`). `verify` lo comprueba todo.
 - **Cortesía con el servicio:** 4 s entre peticiones y reintentos ante 429/5xx (15, 45 y 90 s). Uso no comercial.
+
+### 3.1 Ciclo de deterministas y perfiles (15-12-2026)
+
+Antes solo los ensembles tenían ciclo verificado: los deterministas y los perfiles caían siempre en `sin-ciclo/` y
+NWP-EVO los excluía. Ahora `nwp_capture.py` lee el `meta.json` de cada componente en `api.open-meteo.com`
+(`COMPONENTES_DET`), con hasta 3 intentos:
+
+- **Antes y después de la descarga.** `meta.json` dice cuál es la última pasada en el momento de la consulta, no a
+  cuál pertenece la respuesta ya bajada. Si la inicialización cambia entre las dos lecturas, el ciclo queda
+  `UNVERIFIED` (motivo «una pasada nueva entró durante la descarga»). Lo mismo se comprueba ahora en los ensembles.
+- **Modelos «seamless»** (mezcla de varios modelos): solo son `OK` si todos sus componentes comparten
+  inicialización; si no, `MIXTO`, con cada componente en `inicializacion_componentes`. La composición de cada
+  seamless es SUPUESTA, según la documentación de Open-Meteo.
+- Sin `meta.json` legible: `UNVERIFIED`. Un ciclo de más de 2 días antes del primer dato, o posterior a la descarga:
+  `INCOHERENTE`. Solo `OK` sirve como clave de ciclo; el resto sigue en `sin-ciclo/`.
+
+**Captura real de prueba (15-12-2026, ~18 UTC, OBSERVADO):**
+
+| Ciclo | Modelos |
+|---|---|
+| `OK` | ECMWF IFS (06Z), ICON-EU (15Z), AROME-France HD (12Z), AIFS (12Z), perfil ECMWF IFS 0,25° (06Z), perfil Météo-France seamless (sus 4 componentes a 12Z) |
+| `MIXTO` | GFS seamless (0,11° a 12Z y 0,25° a 06Z), ICON seamless (D2 y EU a 15Z, global a 12Z) |
+| `UNVERIFIED` | GFS operacional: una lectura de `meta.json` falló por el proxy de la sesión de prueba |
+
+`MIXTO` es un resultado honesto, no un fallo: mientras un componente ya está en el ciclo nuevo y otro no, la
+respuesta mezcla pasadas. En el ciclo siguiente puede salir `OK`.
+
+En la práctica los perfiles seamless salen casi siempre `MIXTO` (sus componentes publican a horas distintas): de
+los perfiles, solo el de ECMWF IFS 0,25° (un único componente) da un ciclo `OK` fiable.
+
+**Robustez tras la revisión (15-12-2026):**
+
+- Cada lectura de `meta.json` tiene un tiempo máximo de 10 s y la captura entera un presupuesto de 300 s para esas
+  lecturas (`PRESUPUESTO_META_S`). Agotado, cada lectura restante falla en el acto, sin reintentos ni esperas, y
+  el modelo queda `UNVERIFIED`: la captura no se come el tiempo del flujo.
+- Si la hora de modificación (`last_run_modification_time`) cambia durante la descarga, el ciclo queda
+  `UNVERIFIED` («el proveedor modificó la pasada durante la descarga»).
+- La misma pasada bajada dos veces solo difiere en `generationtime_ms`: si el resto del contenido coincide, el
+  registro se omite en vez de chocar con el que ya existe.
+- En la subida, un conflicto en un archivo ya publicado se anota como `CONFLICTO` y no detiene la subida del
+  resto (índices incluidos).
 
 ## 4. Primera captura real en local (30-11-2026, 13:50 UTC, solo prueba)
 

@@ -38,6 +38,8 @@
 
 Links upstream: `https://github.com/msitarzewski/agency-agents/blob/main/<archivo>`.
 
+**Agente propio (no upstream):** `parte-esqui-pirineo` (`.claude/agents/parte-esqui-pirineo.md`). Parte de esquí de mañana y a 10 días de Masella, Grandvalira por sectores, Font-Romeu y Les Angles. Ver `07-AGENTE-PARTE-ESQUI.md`.
+
 ## 3. Instrucciones por especialista (prompts específicos)
 
 ### Scientist / Model QA
