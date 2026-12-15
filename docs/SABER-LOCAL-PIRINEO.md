@@ -67,7 +67,7 @@ Dos de las cuatro (Malniu E y Núria NE) apuntan a que **el modelo sobrevalora e
   - el N en el Ripollès no es nulo en Núria (0,85).
 - **Contradicción abierta 1, el NW en Certascán.** Mostín (2008) dice que en Certascán y la Pleta del Prat el NW rinde «bastante poquito». Certascán no está en este dominio; el análisis exploratorio del proyecto (no versionado) daba NW (315°) y NNW tan eficaces como el N. Probablemente es una diferencia de definición de los sectores: los del foro no son el rumbo a 700 hPa.
 - **Contradicción abierta 2, el N en el oriental.** Mostín dice que el norte se diluye al este del Puymorens. neige84 y muse_matt dicen que el NW y el N-NW nievan en el Capcir. En los datos, Malniu tiene el N y el NNW por encima de su media.
-- **Contradicción abierta 3, el NW en Cadí Nord** (`nw_cadi_nord`). Bonsoms et al. (2021), citado por la auditoría de diciembre de 2026 y no consultado directamente, dice que los días de más de 15 cm en Cadí Nord los dominan flujos de NW. Con el viento a 700 hPa de Barcelona, esos días caen en SW (26) y SE (21) y ninguno en NW. No se promedia: la causa (tipo sinóptico frente a viento local, desfase del sondeo, periodo) está sin comprobar.
+- **Contradicción abierta 3, el NW en Cadí Nord** (`nw_cadi_nord`). Bonsoms et al. (2021), citado por la auditoría de diciembre de 2026 y no consultado directamente, dice que los días de más de 15 cm en Cadí Nord los dominan flujos de NW. Con el viento a 700 hPa de Barcelona, los días con ≥15 cm de aumento de espesor caen en SW (26) y SE (21) y ninguno en NW. No se promedia: la causa (aumento de espesor frente a nieve nueva en 24 h, tipo sinóptico frente a viento local, desfase del sondeo, periodo) está sin comprobar.
 - **Reglas cualitativas** (sin umbrales calibrados):
   - norte convencional frente a norte fuerte: necesita T500. La auditoría da un umbral orientativo de −30 a −34 °C con un número de Froude teórico sin calibrar, así que en operación sigue siendo UNKNOWN;
   - doble escalón con NW–N (`doble_escalon_oriental`): Ariège → Capcir → Cerdagne, con normales calculadas con Météo-France (abajo);
@@ -86,8 +86,8 @@ El usuario aportó un informe de auditoría del saber local. Es una fuente secun
 |---|---|---|---|---|
 | Ascou-Lavail (09023002) | 1090 m | 29 | 1261 mm | 1258,7–1259 ✓ |
 | L'Hospitalet (09139001) | 1425 m | 26 | 1183 mm | 924–931 ✗ |
-| Porté-Puymorens (66147001) | 1620 m | 22 (hasta 2012) | 823 mm | 885 (climatología comunal) ≈ |
-| Formiguères (66082004) | 1495 m | 15 (desde 2005) | 738 mm | 737,3 ✓ |
+| Porté-Puymorens (66147001) | 1620 m | 22 (hasta 2012) | 823 mm | 885 (climatología comunal): no comparable, otra fuente y periodo |
+| Formiguères (66082004) | 1495 m | 15 (2006–2020) | 738 mm | 737,3 ✓ |
 | Mont-Louis (66117001) | 1600 m | 27 | 713 mm | — |
 | Latour-de-Carol (66095001) | 1246 m | 25 | 616 mm | — |
 | Sainte-Léocadie (66181001) | 1320 m | 26 | 557 mm | 559,1 ✓ |

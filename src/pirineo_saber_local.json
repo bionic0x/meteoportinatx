@@ -804,7 +804,7 @@
   },
   {
    "id": "nw_cadi_nord",
-   "texto": "Literatura: en Cadí Nord los días de más de 15 cm dominan los flujos atlánticos de NW (r con la NAO −0,48 a −0,50 en noviembre–diciembre). Proyecto: con el viento a 700 hPa del sondeo de Barcelona, esos días caen sobre todo en SW (26) y SE (21) y ninguno en NW. No se promedia. Causas posibles, sin comprobar: tipo sinóptico de presión frente a viento local a 700 hPa, desfase entre el sondeo y el día en que la nivosa registra el aumento, y periodos distintos. Hasta resolverlo, el rumbo dominante de las grandes nevadas en Cadí Nord es UNKNOWN.",
+   "texto": "Literatura: en Cadí Nord los días con más de 15 cm de nieve nueva en 24 h los dominan los flujos atlánticos de NW (r con la NAO −0,48 a −0,50 en noviembre–diciembre). Proyecto: con el viento a 700 hPa del sondeo de Barcelona, los días con ≥15 cm de aumento de espesor caen sobre todo en SW (26) y SE (21) y ninguno en NW. No se promedia. Causas posibles, sin comprobar: aumento de espesor frente a nieve nueva (el viento y el asentamiento lo reducen), tipo sinóptico de presión frente a viento local a 700 hPa, desfase entre el sondeo y el día en que la nivosa registra el aumento, y periodos distintos. Hasta resolverlo, el rumbo dominante de las grandes nevadas en Cadí Nord es UNKNOWN.",
    "fuentes": [
     "bonsoms_2021",
     "auditoria_2026"
