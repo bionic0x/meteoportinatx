@@ -100,6 +100,7 @@ El ciclo supervisado para el archivo prospectivo de Portinatx incluye plantillas
 | `src/public_fetch.js` | Carga coherente por dominio y alternativa estática. |
 | `src/route_engine.js` y `src/pirineo_ruta.html` | Planificador GPX privado en navegador. |
 | `scripts/build_site.py`, `scripts/build.py` y `scripts/integrity.py` | Sitio, aplicación portátil e integridad SHA-256. |
+| `scripts/nwp_evolucion.py` | Evolución de las predicciones entre pasadas: deriva, vaivén y convergencia por nivel, variable y punto, con viento vectorial (experimental; [NWP-EVO](docs/NWP-EVOLUCION.md)). |
 | `tests/` | Regresiones sintéticas de motores, interfaces y contratos. |
 
 CI comprueba Python 3.10 y 3.11, pruebas JavaScript, integridad y construcción de la aplicación portátil. Las pruebas sintéticas no calibran un pronóstico ni garantizan la disponibilidad de fuentes externas.

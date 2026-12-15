@@ -32,6 +32,7 @@ validada científicamente. Referencia: `main` en `ba9783d`.
 | B1 | CLOUD-03: archivado en Google Drive | P0 | #112 | Implementado en simulación | **OAuth del titular** y prueba real |
 | B2 | NWP-05: captura prospectiva | P0 | #113 | Implementado; la captura programada sale `skipped` (0 datos acumulados) | **Activación del titular**: la vía Releases (#130, #131) ya no depende de Drive (B1) |
 | B3 | NWP-06: metadatos y calidad | P0 | #114 | Implementado en la sombra | Ninguno |
+| B3b | NWP-EVO: evolución entre pasadas (multinivel, vectorial, martingala) | P1 | — | Implementado con capturas sintéticas; sin datos reales | Depende de B2 (captura activa) |
 | B4 | OBS-03: Davis y QC B0–B3 | P0 | #115 | Conectores inertes, QC implementado, atribución verificada | **Cooperación de CYNP y MeteoCadí** |
 | B5 | Ampliación territorial | P1 | #116 | Arquitectura preparada; solo el oriental se publica | Metadatos de las estaciones P1 |
 | B6 | Ante/NEXUS | P0 | #117 | Equipos y criterios registrados | **Cuota de agentes (2-12) y host** |
