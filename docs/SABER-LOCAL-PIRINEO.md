@@ -45,7 +45,7 @@ Periodo del 31-10-2009 al 11-12-2026. La última columna es la correlación con 
 | Núria, 1.971 m (Núria, 0,2 km) | 0,34 | 0,25 | 0,70 | 0,77 | 0,85 | 0,46 | 1,40 | 2,78 | 2,92 | 1,65 | 0,68 |
 | Ulldeter, 2.413 m (Gra de Fajol, 0,6 km) | 0,29 | 0,11 | 0,02 | 0,34 | 0,49 | 0,72 | 2,85 | 5,95 | 3,39 | 1,32 | 0,90 |
 
-**El modelo de relieve ordena bien los rumbos** (ρ de 0,68 a 0,90). Discrepa en cuatro rumbos de tres estaciones:
+**Con el relieve de noviembre de 2026, el modelo ordenaba bien los rumbos** (ρ de 0,68 a 0,90). Tras la recalibración del 15-12-2026 (`docs/EXPERIMENTO-RECALIBRACION-RELIEVE.md`), el bloque `empirico` da 0,93 en Malniu, 0,85 en Cadí Nord, 0,89 en Núria y 0,95 en Ulldeter, y solo queda la discrepancia de Ulldeter con N. Antes discrepaba en cuatro rumbos de tres estaciones:
 
 | Estación | Rumbo | El modelo | La estación | Lectura |
 |---|---|---|---|---|
@@ -101,12 +101,12 @@ El récord diario de Formiguères (83,0 mm el 22-01-2020, Gloria) también se co
 El usuario aportó un segundo informe que propone recalibrar el modelo: recortar el peso del NE seco y del E zonal, separar el levante en cuatro subregímenes por el índice WeMOi y sustituir la divisoria «todo o nada» por un desbordamiento continuo con NW–N.
 
 **No se aplica a los pesos**, por dos motivos:
-- **Su modelo de partida no es este.** Corrige pesos de 0 a 1 por rumbo (NE 0,65, E 0,90) y una máscara binaria de la divisoria; aquí el relieve se calcula con Smith y Barstad sobre el DEM, con humedad por sector (Cw del NE 0,0035, del SE 0,007).
+- **Su modelo de partida no es este.** Corrige pesos de 0 a 1 por rumbo (NE 0,65, E 0,90) y una máscara binaria de la divisoria; aquí el relieve se calcula con Smith y Barstad sobre el DEM, con humedad por sector (antes de la recalibración, Cw del NE 0,0035 y del SE 0,007).
 - **Sus métricas no son reproducibles:** no aporta datos, uno de los diez escenarios es sintético y ajusta 8 parámetros con 67 puntos.
 
 **Contraste de su matriz con la eficiencia medida** (Spearman sobre 7 rumbos: WNW, NW, NNW, N, NE, E y SE):
 
-| Estación | Matriz del informe | Modelo actual |
+| Estación | Matriz del informe | Modelo de noviembre de 2026 |
 |---|---|---|
 | Bonaigua | 0,95 | fuera del dominio |
 | Certascán | 0,77 | sin punto del modelo |
@@ -132,7 +132,7 @@ Las cifras de Bonaigua, Certascán y Espot salen del análisis exploratorio no v
 
 - **No se han cambiado** la humedad por sector (`Cw`, `Hw`) ni los pesos del realce. Las discrepancias sugieren bajar el peso del E y el NE puros y añadir derrame con NW en la divisoria. Cualquier cambio necesita validación con espesor y precipitación medidos, y aprobación.
 - **No se ha añadido la variable de aire frío en altura (T500)** para separar el norte convencional del fuerte.
-- **No se ha probado la recalibración del informe de diciembre de 2026.** El sentido del recorte del NE y del E coincide con las discrepancias medidas (Ulldeter N y NE, Malniu E, Núria NE), pero sus cifras no se pueden trasladar. Requiere un experimento aparte con validación dejando fuera una estación cada vez y control con Météo-France.
+- **La recalibración propia del relieve ya está aplicada** (Cw del NE ×0,1, Cw del E ×0,5, τf 2500 s con WNW–N), con su experimento y su contraste independiente en `docs/EXPERIMENTO-RECALIBRACION-RELIEVE.md`. Las cifras del informe de calibración del usuario no se trasladaron, porque su modelo es distinto.
 - **Pendiente de lectura:**
   - los hilos de Nevasport 696889 y 1301375, y la página 1 del 1116127;
   - el hilo de los totalizadores de 2007 (según la auditoría, solo lista ubicaciones y altitudes, sin milímetros);

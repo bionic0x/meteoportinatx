@@ -11,12 +11,23 @@ class Experimento(unittest.TestCase):
     def setUp(self):
         self.r = json.loads(RES.read_text(encoding="utf-8"))
 
-    def test_no_aplicado_y_modelo_intacto(self):
+    def test_aplicada_la_configuracion_elegida(self):
+        """El relieve operativo lleva la configuración «elegida» del experimento, documentada en el JSON."""
         self.assertEqual(self.r["estado"], "EXPERIMENTAL")
-        moist = json.loads((ROOT / "src/pirineo_orografia.json").read_text(encoding="utf-8"))["modelo"]
-        self.assertEqual(moist["tau_s"], 1000.0)
-        self.assertEqual(moist["humedad_por_sector"]["45"]["Cw"], 0.0035)
-        self.assertEqual(moist["humedad_por_sector"]["90"]["Cw"], 0.006)
+        e = self.r["elegido_cota_fisica"]
+        m = json.loads((ROOT / "src/pirineo_orografia.json").read_text(encoding="utf-8"))["modelo"]
+        self.assertAlmostEqual(m["humedad_por_sector"]["45"]["Cw"], 0.0035 * e["f_ne"], places=9)
+        self.assertAlmostEqual(m["humedad_por_sector"]["90"]["Cw"], 0.006 * e["f_e"], places=9)
+        self.assertEqual(m["humedad_por_sector"]["135"]["Cw"], 0.007)                 # el SE no cambia
+        self.assertEqual(m["tau_c_s"], 1000.0)
+        self.assertEqual({k for k, v in m["tau_f_s"].items() if v == e["tau_f"]}, {"0.0", "292.5", "315.0", "337.5"})
+        self.assertIn("EXPERIMENTO-RECALIBRACION-RELIEVE", m["calibracion"]["documento"])
+
+    def test_el_contraste_publicado_coincide_con_la_prediccion(self):
+        """Tras aplicar, el contraste del bloque empírico reproduce lo que predijo el experimento."""
+        emp = json.loads((ROOT / "src/pirineo_saber_local.json").read_text(encoding="utf-8"))["empirico"]["estaciones"]
+        for k, rho in self.r["elegido_cota_fisica"]["xema"].items():
+            self.assertAlmostEqual(emp[k]["contraste_modelo"]["spearman"], rho, delta=0.03, msg=k)
 
     def test_reproduce_el_modelo_actual(self):
         for k, v in self.r["reproduccion_modelo_actual"].items():

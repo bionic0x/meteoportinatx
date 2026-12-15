@@ -29,9 +29,11 @@ from rasterio.merge import merge
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
-from build_orografia_pirineo import DIRS, DOMAIN, NM, TAU, U_REF, bilinear, moisture  # noqa: E402
+from build_orografia_pirineo import DIRS, DOMAIN, NM, TAU, U_REF, bilinear, moisture, tau_f  # noqa: E402
 
 JSON = REPO / "src" / "pirineo_orografia.json"
+PARAMETROS = ("los de build_orografia_pirineo.py (U = 14 m/s, Cw/Hw por sector, τf por dirección; "
+              "recalibración de diciembre de 2026)")
 PASO_NODO = 0.25
 NODATA = -32767.0
 
@@ -77,7 +79,7 @@ def interp_malla(la, lo, zs, lats, lons):
     return out
 
 
-def sb_con_signo(h, dx, dy, wdir, U, Cw, Hw, pad=60):
+def sb_con_signo(h, dx, dy, wdir, U, Cw, Hw, pad=60, tf=TAU):
     """Smith–Barstad con la perturbación de relieve con signo (residual), sin el recorte a ≥ 300 m del DEM completo."""
     h = np.pad(np.nan_to_num(h), pad, mode="linear_ramp", end_values=0)
     ny, nx = h.shape
@@ -88,7 +90,7 @@ def sb_con_signo(h, dx, dy, wdir, U, Cw, Hw, pad=60):
     s2 = np.where(sig == 0, 1e-18, sig ** 2)
     m2 = (NM ** 2 - s2) / s2 * (K ** 2 + L ** 2)
     m = np.where(m2 >= 0, np.sign(sig) * np.sqrt(np.abs(m2)), 1j * np.sqrt(np.abs(m2)))
-    P = Cw * 1j * sig * np.fft.fft2(h) / ((1 - 1j * m * Hw) * (1 + 1j * sig * TAU) * (1 + 1j * sig * TAU))
+    P = Cw * 1j * sig * np.fft.fft2(h) / ((1 - 1j * m * Hw) * (1 + 1j * sig * TAU) * (1 + 1j * sig * tf))
     return np.clip(np.real(np.fft.ifft2(P))[pad:-pad, pad:-pad] * 3600, 0, None)
 
 
@@ -122,8 +124,8 @@ def main():
     campos_res, campos_full = [], []
     for d in DIRS:
         cw, hw = moisture(d)
-        campos_res.append(sb_con_signo(resid, dx, dy, d, U_REF, cw, hw))
-        campos_full.append(sb_con_signo(np.clip(z - 300.0, 0, None), dx, dy, d, U_REF, cw, hw))
+        campos_res.append(sb_con_signo(resid, dx, dy, d, U_REF, cw, hw, tf=tau_f(d)))
+        campos_full.append(sb_con_signo(np.clip(z - 300.0, 0, None), dx, dy, d, U_REF, cw, hw, tf=tau_f(d)))
     doc = json.loads(JSON.read_text(encoding="utf-8"))
 
     def muestra(s):
@@ -148,7 +150,7 @@ def main():
     corr = float(np.corrcoef(a[:, 0], a[:, 1])[0, 1])
     doc["relieve_residual"] = {
         "dem": "Copernicus GLO-30 promediado a 0,01°", "modelo": "ECMWF IFS ENS 0,25° (superficie de Open-Meteo, elevation=nan)",
-        "orografia_modelo_nodos_m": tabla_nodos, "parametros": "los de build_orografia_pirineo.py (U = 14 m/s, Cw/Hw por sector)",
+        "orografia_modelo_nodos_m": tabla_nodos, "parametros": PARAMETROS,
         "residual_m": {"media": round(float(np.nanmean(resid))), "p5": round(float(np.nanpercentile(resid, 5))),
                        "p95": round(float(np.nanpercentile(resid, 95)))},
         "control_dem_completo": {"correlacion_con_p_oro_mmh": round(corr, 3), "n": len(ctrl),

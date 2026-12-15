@@ -40,10 +40,27 @@ DOMAIN = {"lat_s": 42.15, "lat_n": 43.05, "lon_w": 1.15, "lon_e": 2.65, "step": 
 DIRS = [i * 22.5 for i in range(16)]
 U_REF = 14.0
 NM = 0.004
-TAU = 1000.0
-# Humedad por sector (Cw kg m-3, Hw m): aire atlántico/polar más seco, mediterráneo más húmedo. HIPÓTESIS.
-SECTOR_MOIST = {0: (0.0030, 1800), 45: (0.0035, 2000), 90: (0.0060, 2500), 135: (0.0070, 3000),
+TAU = 1000.0          # τc, conversión nubosa (s)
+# Humedad por sector (Cw kg m-3, Hw m): aire atlántico/polar más seco, mediterráneo más húmedo.
+# Recalibrado en diciembre de 2026 (docs/EXPERIMENTO-RECALIBRACION-RELIEVE.md): Cw del NE ×0,1 (0,0035 → 0,00035)
+# y del E ×0,5 (0,0060 → 0,0030). Sigue siendo HIPÓTESIS con apoyo independiente débil a moderado.
+SECTOR_MOIST = {0: (0.0030, 1800), 45: (0.00035, 2000), 90: (0.0030, 2500), 135: (0.0070, 3000),
                 180: (0.0065, 3000), 225: (0.0060, 3000), 270: (0.0040, 2500), 315: (0.0035, 2000)}
+# τf, caída de los hidrometeoros (s): con WNW a N la nieve fría cae a ~1 m/s y deriva a sotavento (derrame).
+TAU_F_NIEVE_FRIA = 2500.0
+NIEVE_FRIA = (292.5, 315.0, 337.5, 0.0)
+
+
+CALIBRACION = {
+    "fecha": "2026-12-15", "documento": "docs/EXPERIMENTO-RECALIBRACION-RELIEVE.md",
+    "cambios": "Cw NE ×0,1 y E ×0,5; τf 2500 s en 292,5°–0° (antes Cw NE 0,0035, E 0,006 y τf 1000 s en todas)",
+    "validacion": "orden de rumbos (Spearman): XEMA dejando una estación fuera 0,76→0,90; precipitación "
+                  "Météo-France 14 estaciones −0,07→0,14; espesor Météo-France 5 estaciones 0,41→0,49",
+    "estado": "HIPÓTESIS con apoyo independiente débil a moderado; seguimiento en el invierno 2026–27"}
+
+
+def tau_f(d):
+    return TAU_F_NIEVE_FRIA if d % 360 in NIEVE_FRIA else TAU
 
 def _v(*pts):
     """Puntos intermedios sin nombre (trazado por el fondo de valle, camino de menor coste en malla de 0,0025°)."""
@@ -278,7 +295,7 @@ def moisture(d):
     return ca + (cb - ca) * f, ha + (hb - ha) * f
 
 
-def smith_barstad(z, dx, dy, wdir, U, Cw, Hw, pad=60):
+def smith_barstad(z, dx, dy, wdir, U, Cw, Hw, pad=60, tf=TAU):
     h = np.pad(np.clip(z - 300.0, 0, None), pad, mode="linear_ramp", end_values=0)
     ny, nx = h.shape
     K, L = np.meshgrid(2 * np.pi * np.fft.fftfreq(nx, dx), 2 * np.pi * np.fft.fftfreq(ny, dy))
@@ -288,7 +305,7 @@ def smith_barstad(z, dx, dy, wdir, U, Cw, Hw, pad=60):
     s2 = np.where(sig == 0, 1e-18, sig ** 2)
     m2 = (NM ** 2 - s2) / s2 * (K ** 2 + L ** 2)
     m = np.where(m2 >= 0, np.sign(sig) * np.sqrt(np.abs(m2)), 1j * np.sqrt(np.abs(m2)))
-    P = Cw * 1j * sig * np.fft.fft2(h) / ((1 - 1j * m * Hw) * (1 + 1j * sig * TAU) * (1 + 1j * sig * TAU))
+    P = Cw * 1j * sig * np.fft.fft2(h) / ((1 - 1j * m * Hw) * (1 + 1j * sig * TAU) * (1 + 1j * sig * tf))
     return np.clip(np.real(np.fft.ifft2(P))[pad:-pad, pad:-pad] * 3600, 0, None)      # mm/h
 
 
@@ -371,7 +388,7 @@ def main():
     fields, lift = [], []
     for d in DIRS:
         cw, hw = moisture(d)
-        fields.append(smith_barstad(z, dx, dy, d, U_REF, cw, hw))
+        fields.append(smith_barstad(z, dx, dy, d, U_REF, cw, hw, tf=tau_f(d)))
         th = math.radians(d)
         lift.append(gaussian_filter(-U_REF * math.sin(th) * gx - U_REF * math.cos(th) * gy, 1.5))   # m/s, >0 ascenso
     acc = d8_accumulation(z, dx / 1000, dy / 1000)
@@ -423,7 +440,8 @@ def main():
            "fuente_dem": ("Copernicus GLO-90 vía API de elevación de Open-Meteo, muestreado en malla 0,01° (~1 km)" if not a.dem_npz
                           else f"npz local ({Path(a.dem_npz).name}; origen: {a.dem_origen or 'no declarado'}), malla 0,01° (~1 km)"),
            "dominio": DOMAIN,
-           "modelo": {"nombre": "Smith y Barstad (2004), lineal", "U_ref_ms": U_REF, "Nm_s": NM, "tau_s": TAU,
+           "modelo": {"nombre": "Smith y Barstad (2004), lineal", "U_ref_ms": U_REF, "Nm_s": NM, "tau_c_s": TAU,
+                      "tau_f_s": {str(d): tau_f(d) for d in DIRS}, "calibracion": CALIBRACION,
                       "direcciones": DIRS, "humedad_por_sector": {str(k): {"Cw": v[0], "Hw_m": v[1]} for k, v in SECTOR_MOIST.items()},
                       "nota": "mm/h forzados solo por el relieve; comparables entre direcciones y puntos, no absolutos; sin calibrar (HIPÓTESIS)"},
            "cubeta": {"cpi_ref_das": cpi_ref, "dtmax_ref_c": 20.0,
