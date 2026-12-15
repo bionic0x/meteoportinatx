@@ -49,7 +49,9 @@ class Factores(unittest.TestCase):
         sres = dict(S, p_oro_residual_mmh=[1.0] * 8 + [0.0] * 8)
         f = rel.factores(sres, DOC, 0.0, 50.4)
         self.assertTrue(1.0 < f["C"] < f["A"])                 # menos realce: el modelo ya resuelve parte del relieve
-        self.assertEqual(rel.factores(sres, DOC, 270.0, 50.4)["C"], rel.SOMBRA_FACTOR)
+        self.assertEqual(rel.factores(sres, DOC, 270.0, 50.4)["C"], rel.SOMBRA_FACTOR)   # sombra del forzamiento completo
+        solo_residual_bajo = dict(S, p_oro_residual_mmh=[0.0] * 16)    # barlovento ya resuelto por el modelo
+        self.assertEqual(rel.factores(solo_residual_bajo, DOC, 0.0, 50.4)["C"], 1.0)       # ni realce ni sombra
         self.assertIsNone(rel.factores(S, DOC, 0.0, 50.4)["C"])   # sin tabla residual: C UNKNOWN, no 1
 
     def test_barrera_con_el_nodo(self):
@@ -133,6 +135,15 @@ class TablasReales(unittest.TestCase):
 
 
 class F3Relieve(unittest.TestCase):
+    def test_variante_sin_factor_no_cuenta_como_cero(self):
+        pm = [{"nieve": {"d": 10.0}, "nieve_A": {"d": 12.0}, "relieve_disponible": True, "lluvia": {}, "degh": {},
+               "cub": {"d": [24, 24]}} for _ in range(3)]
+        pm.append({"nieve": {"d": 10.0}, "relieve_disponible": True, "lluvia": {}, "degh": {}, "cub": {"d": [24, 24]}})
+        diario, total = f3.resumen_cota(pm, ["d"], 4)
+        self.assertEqual(total["nieve_10d_cm_relieve_A_p10_p50_p90"], [12.0, 12.0, 12.0])   # el miembro sin A sale fuera
+        self.assertEqual(total["miembros_relieve_A"], 3)
+        self.assertEqual(total["nieve_10d_cm_relieve_C_p10_p50_p90"], "UNKNOWN")           # ningún miembro con C
+
     def test_resumen_publica_variantes_aditivas(self):
         pm = [{"nieve": {"2026-12-21": 10.0}, "nieve_A": {"2026-12-21": 12.0}, "nieve_B": {"2026-12-21": 7.0},
                "lluvia": {}, "degh": {}, "cub": {"2026-12-21": [24, 24]}}]

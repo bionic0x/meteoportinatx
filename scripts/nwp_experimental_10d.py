@@ -15,8 +15,8 @@ cota.
 850 y 700 hPa, y T y Td se interpolan en altura dentro del perfil de cada miembro (`f3_prevision10d.perfil_en_cota`).
 Con gradiente fijo, la T a 2 m de la superficie del modelo se extrapola hacia arriba: si esa superficie está en un
 fondo frío (Masella: celda a 1.250 m), el frío de la cubeta se proyecta a las pistas. Emisión del 15-12-2026
-(`docs/datos/previsiones/20261215T0106Z/ventanas-innivacion.json`), Masella a 1.900 m, noches del 15 y el 16:
-0,05 y 0,39 con perfil frente a 0,99 con gradiente fijo. Open-Meteo no sirve 800 ni 750 hPa (sondeo en
+(`docs/datos/previsiones/20261215T0840Z/ventanas-innivacion.json`), Masella a 1.900 m, noches del 15 y el 16:
+0,02 y 0,28 con perfil frente a 1,00 con gradiente fijo. Open-Meteo no sirve 800 ni 750 hPa (sondeo en
 `docs/datos/sondeos/sondeo-20261215.json`): entre 850 y 700 hPa solo cabe interpolar. Una cota bajo la
 superficie del modelo o por encima de 700 hPa no tiene perfil: el miembro queda fuera esa noche (UNKNOWN, no 0).
 Solo IFS ENS, AIFS ENS y GEFS sirven niveles de presión completos en Open-Meteo; GEM y MOGREPS no (SIN_PERFIL), y

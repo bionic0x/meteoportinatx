@@ -12,14 +12,14 @@ La celda del ensemble ECMWF de 0,25° tiene la superficie a 1.827 m en la Cerdan
 |---|---|---|---|
 | 7 | Columnas válidas | `scripts/f3_carreteras.py`, `relieve_prevision.columna_valida` | Para cada muestra usa, de los 4 nodos de 0,25° que la rodean, el de superficie más alta por debajo de la muestra. Días 0–2: AROME-France HD por muestra (`arome_dias_0_2`) |
 | 8 | Ventisca con abrigo de cada tramo | `build_abrigo_extra.py` y `build_abrigo_sector.py` (`abrigo_grados` en 475 muestras) | ≥ 3 h **seguidas** con viento a 700 hPa × *k*(abrigo de la muestra) ≥ 60 km/h, T ≤ −2 °C y ≥ 2 cm de nieve **seca** (caída desde el último mojado) en 48 h |
-| 9b | Rehielo con nubosidad | `f3_carreteras.py` | Hasta 12 h tras agua o fusión: T ≤ −1 °C con nubosidad ≤ 50 %, o T ≤ −3 °C con cualquier nubosidad |
+| 9b | Rehielo con nubosidad | `f3_carreteras.py` | Hasta 12 h tras agua o fusión: T ≤ −1 °C con nubosidad ≤ 50 %, o T ≤ −3 °C con cualquier nubosidad. Sin nubosidad conocida y entre −1 y −3 °C: UNKNOWN |
 | 9 | Cubeta por muestra y niebla | `f3_carreteras.py` | Cubeta en cada muestra de cuenca con su propio CPI, menos la inversión que ya trae el perfil; solo noches completas. Escarcha o niebla: ≥ 3 h sin precipitación con T ≤ 0 °C y saturación sobre hielo o HR ≥ 95 % |
 | 10 | Ledger de incidencias | `scripts/ledger_carreteras.py` | `capturar` guarda las incidencias meteorológicas de SCT, Bison Futé y Mobilitat; `comparar` calcula POD, FAR y CSI frente a la emisión anterior de F3-C |
 | 11 | Fuentes y túneles | `src/pirineo_carreteras.py` (`parse_mobilitat`), `tuneles` en el JSON | Lector de Mobilitat Andorra con la fase de neu de cada vía. Km por el puerto y por el túnel (Envalira y Puymorens) |
 
-**Resultado medido el 15-12 (emisión `20261215T0106Z`; OBSERVADO en la salida):**
+**Resultado medido el 15-12 (emisión `20261215T0840Z`; OBSERVADO en la salida):**
 - Desaparece el UNKNOWN de la D118 (0 de 17,4 km) y casi todo el del Puymorens (3,9 de 25,2 km) y la CG-2 (1,1 de 18,2 km).
-- La RN20 del Ariège, la C-16, la N-260 de Toses y la RN116 tienen más de un 25 % de km sin dato. Salen como **PARCIAL**: la cifra se publica como cota inferior, no como valor.
+- La RN20 del Ariège, la C-16, la N-260 de Toses, la RN116 y la CG-3 tienen más de un 25 % de km sin dato. Salen como **PARCIAL**: la cifra se publica como cota inferior, no como valor.
 - La N-260 Puigcerdà–La Seu y la N-154 Puigcerdà–Llívia siguen **UNKNOWN**: ningún nodo vecino tiene la superficie por debajo del fondo de la Cerdanya, de 1.050 a 1.200 m. Para esos tramos solo queda AROME, en los días 0–2.
 
 ## 3. Salida por vía y día

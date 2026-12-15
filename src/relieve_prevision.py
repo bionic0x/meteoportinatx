@@ -8,8 +8,9 @@ Funciones puras, solo biblioteca estándar, sobre las tablas de `pirineo_orograf
   · A = `pirineo_orografia.forzamiento().realce` (Smith–Barstad; solo realza, nunca resta);
   · B = A, salvo en «sombra» (forzamiento < 0,1 mm/h con U700 ≥ 8 m/s): ahí baja de forma continua de A
     (en 0,1 mm/h) a 0,7 (en 0 mm/h), sin salto en el umbral.
-  · C = como B, pero con el forzamiento sobre el relieve RESIDUAL (DEM − orografía del modelo,
-    `p_oro_residual_mmh`): no vuelve a contar el relieve que el ensemble ya lleva. Es la variante recomendada.
+  · C = realce con el forzamiento sobre el relieve RESIDUAL (DEM − orografía del modelo, `p_oro_residual_mmh`), que no
+    vuelve a contar el relieve que el ensemble ya lleva; la sombra la decide el forzamiento completo, como en B.
+    Es la variante recomendada.
   · `en_tope`: A ≥ 1,8 (cerca del tope de 2). Diagnóstico de posible doble conteo: el ensemble de 0,25° ya
     resuelve parte de la orografía y Smith–Barstad se calcula sobre el relieve completo, no sobre el residual.
 - `k_abrigo` y `viento_efectivo`: viento a 700 hPa reducido por el abrigo del relieve a barlovento del punto.
@@ -58,7 +59,9 @@ def factores(sample: dict, doc: dict, wdir: float | None, wkmh: float | None) ->
     if isinstance(sample.get("p_oro_residual_mmh"), list) and len(sample["p_oro_residual_mmh"]) == 16:
         pr = oro.interp_dir(sample["p_oro_residual_mmh"], wdir) * max(0.0, u) / doc["modelo"]["U_ref_ms"]
         ar = min(oro.REALCE_MAX, 1.0 + oro.PESO_ORO * pr / oro.REALCE_REF_MMH)
-        c = round(_con_sombra(ar, pr, pr < SOMBRA_P_MAX_MMH and u >= SOMBRA_U_MIN_MS), 3)
+        # La sombra la decide el forzamiento COMPLETO: un residual pequeño casi siempre significa «relieve que el
+        # modelo ya resuelve», no sotavento. El residual solo da el realce.
+        c = round(_con_sombra(ar, p, sombra), 3)
     return {"estado": "OK", "bruto": 1.0, "A": a, "B": round(b, 3), "C": c, "p_oro_mmh": p, "sombra": sombra,
             "en_tope": a >= REALCE_TOPE_DIAG}
 

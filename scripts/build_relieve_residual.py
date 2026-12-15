@@ -93,6 +93,10 @@ def sb_con_signo(h, dx, dy, wdir, U, Cw, Hw, pad=60):
 
 
 def barrera(lats, lons, z, p, nodo, z_nodo, n=120):
+    """None si la recta sale del DEM: `bilinear` extrapolaría con el borde y daría una barrera inventada."""
+    for la, lo in (p, nodo):
+        if not (lats[0] <= la <= lats[-1] and lons[0] <= lo <= lons[-1]):
+            return None
     zs = [bilinear(lats, lons, z, p[0] + (nodo[0] - p[0]) * k / n, p[1] + (nodo[1] - p[1]) * k / n) for k in range(n + 1)]
     zs = [x for x in zs if x is not None and not math.isnan(x)]
     if not zs:
@@ -145,6 +149,8 @@ def main():
     doc["relieve_residual"] = {
         "dem": "Copernicus GLO-30 promediado a 0,01°", "modelo": "ECMWF IFS ENS 0,25° (superficie de Open-Meteo, elevation=nan)",
         "orografia_modelo_nodos_m": tabla_nodos, "parametros": "los de build_orografia_pirineo.py (U = 14 m/s, Cw/Hw por sector)",
+        "residual_m": {"media": round(float(np.nanmean(resid))), "p5": round(float(np.nanpercentile(resid, 5))),
+                       "p95": round(float(np.nanpercentile(resid, 95)))},
         "control_dem_completo": {"correlacion_con_p_oro_mmh": round(corr, 3), "n": len(ctrl),
                                  "nota": "mismo algoritmo con GLO-30 promediado frente a GLO-90 muestreado"},
         "nota": "realce sobre el relieve que el modelo no resuelve; HIPÓTESIS sin calibrar"}

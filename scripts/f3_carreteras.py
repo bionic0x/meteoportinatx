@@ -304,8 +304,11 @@ def main(argv=None):
                         mojado = i
                     nub = c["cloud_cover"][m][i]
                     despejado = nub is not None and nub <= REHIELO_NUBES_MAX
-                    if t is not None and 0 < i - mojado <= REHIELO_H and (t <= REHIELO_T_CUBIERTO or (t <= REHIELO_T and despejado)):
-                        f_m["rehielo"][dd][j] = True
+                    if t is not None and 0 < i - mojado <= REHIELO_H:
+                        if t <= REHIELO_T_CUBIERTO or (t <= REHIELO_T and despejado):
+                            f_m["rehielo"][dd][j] = True
+                        elif t <= REHIELO_T and nub is None:
+                            u_m["rehielo"][dd][j] = True               # depende de la nubosidad y no la hay: UNKNOWN
                     eo = rel.escarcha_o_niebla(t, d)
                     niebla_run = niebla_run + 1 if (pr_raw is not None and pr < PR_MIN and eo) else 0
                     if niebla_run >= NIEBLA_H:

@@ -32,34 +32,36 @@ Se aplican a la precipitación de cada miembro y hora que ya ha pasado el filtro
 ### 2.1 bis Relieve residual, barrera con el nodo y contraste con AROME
 
 `scripts/build_relieve_residual.py` (numpy, scipy y rasterio, fuera del núcleo) calcula, para cada punto y muestra de carretera:
-- **`p_oro_residual_mmh[16]`:** Smith–Barstad sobre el DEM (GLO-30 promediado a 0,01°) menos la orografía del ECMWF IFS ENS 0,25°. Esa orografía es la superficie de cada nodo según Open-Meteo, interpolada bilinealmente. El residual va de −553 a +663 m (percentiles 5 y 95).
+- **`p_oro_residual_mmh[16]`:** Smith–Barstad sobre el DEM (GLO-30 promediado a 0,01°) menos la orografía del ECMWF IFS ENS 0,25°. Esa orografía es la superficie de cada nodo según Open-Meteo, interpolada bilinealmente. El residual va de −553 a +663 m (percentiles 5 y 95, guardados en `relieve_residual.residual_m`). Las barreras cuya recta sale del DEM no se calculan: quedan UNKNOWN, no extrapoladas.
   - Control: con el mismo código sobre el DEM completo, la correlación con `p_oro_mmh` es de 1,000 en 2.096 pares. El método reproduce la tabla existente.
 - **`barrera_nodos`:** para cada uno de los 4 nodos vecinos, cuánto sube el relieve en la recta punto–nodo por encima del más alto de los dos extremos. F3 lee el nodo que usó el ensemble (latitud y longitud de la respuesta). Si queda tras una barrera de **≥ 300 m** (SUPUESTO), marca `A_B_no_fiables`.
 - **`contraste_arome_d0_2`:** en los días 0–2, el cociente de precipitación AROME entre el punto de la estación y el nodo del ensemble, frente al factor efectivo de A, B y C en el techo. Con días secos o un nodo con < 1 mm sale UNKNOWN. AROME también es un modelo: esto es contraste, no verdad.
 
-**Lectura del 15-12 (emisión `20261215T0106Z`, OBSERVADO en la salida, no verificado).** Mediana a 10 días en el techo:
+**Lectura del 15-12 (emisión `20261215T0840Z`, OBSERVADO en la salida, no verificado).** Mediana a 10 días en el techo:
 
 | Estación | Sin ajuste | B | C | Barrera con el nodo |
 |---|---|---|---|---|
-| Ordino-Arcalís | 97,9 cm | 144,4 cm | 127,4 cm | 410 m (nodo del Ariège) |
-| Les Angles | 36,6 cm | 46,8 cm | 41,3 cm | 248 m |
-| Pyrénées 2000 | 34,8 cm | 29,2 cm | 25,3 cm | 0 m |
-| Font-Romeu | 34,8 cm | 36,1 cm | 25,3 cm | 0 m |
-| Grandvalira (Pas) | 47,7 cm | 62,2 cm | 51,1 cm | 381 m |
+| Ordino-Arcalís | 114,3 cm | 164,4 cm | 148,3 cm | 410 m (nodo del Ariège) |
+| Les Angles | 41,3 cm | 53,0 cm | 45,4 cm | 248 m |
+| Pyrénées 2000 | 40,1 cm | 30,9 cm | 30,9 cm | 0 m |
+| Font-Romeu | 40,1 cm | 39,4 cm | 37,6 cm | 0 m |
+| Grandvalira (Pas) | 54,5 cm | 67,4 cm | 60,4 cm | 381 m |
 
-- **Ordino-Arcalís:** el doble conteo se reduce de ×1,47 a ×1,30, pero su nodo sigue siendo de otra vertiente, así que la cifra no es fiable en ninguna variante.
+- **Ordino-Arcalís:** el realce baja de ×1,44 (B) a ×1,30 (C), pero el nodo sigue en otra vertiente: ninguna variante es fiable allí.
+- **Sombra de C:** la decide el **forzamiento completo**, no el residual. Un residual pequeño casi siempre quiere decir «relieve que el modelo ya resuelve», no sotavento. Si se decidiera con el residual, C restaría nieve sin base física: en la versión previa, Font-Romeu salía con 25 cm frente a 35 cm sin ajuste.
+- **Contraste con AROME:** el mecanismo está en marcha, pero **aún no ha dado ningún dato** (0 casos). El día 15 es seco y los días 16 y 17 tienen horas sin precipitación en AROME (UNKNOWN). Hará falta un episodio con precipitación dentro de los días 0–2.
 - **Barreras:** 6 de 11 estaciones superan los 300 m con su nodo. El umbral es grosero y queda sin calibrar.
 
 ### 2.2 Ventanas de innivación con perfil (módulo 2)
 
 Solo IFS ENS, AIFS ENS y GEFS sirven el perfil 850/700 hPa completo en Open-Meteo: GEM solo da 850 hPa y MOGREPS ninguno (OBSERVADO en `docs/datos/sondeos/sondeo-20261215.json`). GEM y MOGREPS quedan **SIN_PERFIL**, e ICON-EU-EPS y AIGEFS **SIN_TW**. Ninguno cuenta como «sin ventana». El método anterior sigue disponible con `--referencia-gradiente-fijo`, solo para comparar.
 
-Diferencia medida en la emisión congelada (`20261215T0106Z/ventanas-innivacion.json`), fracción con ≥ 4 h de Tw ≤ −2 °C:
+Diferencia medida en la emisión congelada (`20261215T0840Z/ventanas-innivacion.json`), fracción con ≥ 4 h de Tw ≤ −2 °C:
 
 | Noche | Masella a 1.900 m, perfil | Masella a 1.900 m, gradiente fijo |
 |---|---|---|
-| 15–16 | 0,05 | 0,99 |
-| 16–17 | 0,39 | 0,99 |
+| 15–16 | 0,02 | 1,00 |
+| 16–17 | 0,28 | 1,00 |
 
 **Lectura:** la celda de Masella tiene la superficie a 1.250 m, en el fondo de la Cerdanya. El gradiente fijo proyecta hacia arriba la T a 2 m de esa cubeta y fabrica frío en las pistas. El perfil ve el aire más templado por encima de la inversión.
 
@@ -93,7 +95,7 @@ Al descenso de cubeta se le resta la inversión que el miembro ya trae entre la 
 
 ### 2.6 Verificación (módulo 6)
 
-La emisión del 15-12 a las 01:06 UTC está congelada en `docs/datos/previsiones/20261215T0106Z/`, junto con F3-C y las ventanas de innivación. Las `20261215T0041Z` (PR #153) y `20261215T0053Z` (PR #155) se conservan, hechas con el código de cada fase. `observado-nieve.csv` es la plantilla que hay que rellenar con la nieve natural caída del 15 al 24-12 en cada base y techo. No vale el espesor del parte, que mezcla nieve producida, compactación y fusión.
+La emisión del 15-12 a las 08:40 UTC está congelada en `docs/datos/previsiones/20261215T0840Z/`, junto con F3-C y las ventanas de innivación. Las `20261215T0041Z` (PR #153) y `20261215T0053Z` (PR #155) se conservan, hechas con el código de cada fase. `observado-nieve.csv` es la plantilla que hay que rellenar con la nieve natural caída del 15 al 24-12 en cada base y techo. No vale el espesor del parte, que mezcla nieve producida, compactación y fusión.
 
 Si el periodo cubre todos los días publicados, `f3_verificar.py` usa los cuantiles del **total por miembro**; si es un subperiodo, suma los cuantiles diarios, que es una aproximación que sobrestima la dispersión. Calcula para cada variante:
 
@@ -140,3 +142,13 @@ Dos agentes NEXUS revisaron el commit fusionado en el PR #153, en solo lectura: 
 - Sondeo de niveles de presión con evidencia: no hay 800 ni 750 hPa.
 
 **Pendiente:** calibrar k, la sombra, el umbral de barrera, la ventisca, el rehielo y la niebla. Hace falta acumular observaciones en los ledgers (`ledger_remontes.py`, `ledger_carreteras.py`, `observado-nieve.csv`). Ninguno se ejecuta solo: necesita un programador externo y almacenamiento persistente.
+
+**Tercera revisión (fase 2, `testing-reality-checker`):**
+- **Arreglado:**
+  - Ningún miembro sin factor de relieve en una hora con nieve cuenta ya como 0 o como ×1 en A, B o C: queda fuera, y se publica `miembros_relieve_*`.
+  - El bloque `viento` de F3 ya no trata un hueco como calma.
+  - La sombra de C la decide el forzamiento completo.
+  - En F3-C, el rehielo sin nubosidad conocida es UNKNOWN.
+  - Las barreras fuera del DEM no se calculan.
+  - El rango del residual queda guardado.
+- **Señalado y aceptado:** el control r = 1,000 solo prueba que el código reproduce la tabla existente, no que el residual sea correcto. La correlación entre el forzamiento completo y el residual es de 0,64.

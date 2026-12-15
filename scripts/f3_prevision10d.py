@@ -201,9 +201,15 @@ def resumen_cota(por_m, dias, nm):
                        "p_lluvia_ge2mm": round(sum(x >= 2 for x in ll) / nm, 2),
                        "grados_hora_sobre0_mediana": pct(dh, .5)}
         for var in ("A", "B", "C"):       # variantes de relieve (aditivas: un resumen sin ellas sigue valiendo)
-            if any(f"nieve_{var}" in pm for pm in por_m):
-                vv = [pm.get(f"nieve_{var}", {}).get(day, 0.0) for pm in por_m]
+            vv = [pm[f"nieve_{var}"].get(day, 0.0) for pm in por_m if f"nieve_{var}" in pm]
+            if not any(pm.get("relieve_disponible") or f"nieve_{var}" in pm for pm in por_m):
+                continue
+            if len(vv) >= max(1, nm / 2):  # miembros sin factor en alguna hora con nieve: fuera (no cuentan como 0)
                 diario[day][f"nieve_cm_relieve_{var}_p10_p50_p90"] = [pct(vv, .1), pct(vv, .5), pct(vv, .9)]
+                if len(vv) < nm:
+                    diario[day][f"miembros_relieve_{var}"] = len(vv)
+            else:
+                diario[day][f"nieve_cm_relieve_{var}_p10_p50_p90"] = "UNKNOWN"
         if cv < 1:
             diario[day]["cobertura_perfil"] = math.floor(cv * 100) / 100  # 0,998 se publica como 0,99, no como 1
     cv = cobertura(por_m, dias)
@@ -215,10 +221,16 @@ def resumen_cota(por_m, dias, nm):
              "p_nieve_10d_ge10cm": round(sum(x >= 10 for x in tot) / nm, 2),
              "p_nieve_10d_ge30cm": round(sum(x >= 30 for x in tot) / nm, 2)}
     for var in ("A", "B", "C"):
-        if any(f"nieve_{var}" in pm for pm in por_m):
-            tv = [sum(pm.get(f"nieve_{var}", {}).values()) for pm in por_m]
+        if not any(pm.get("relieve_disponible") or f"nieve_{var}" in pm for pm in por_m):
+            continue
+        tv = [sum(pm[f"nieve_{var}"].values()) for pm in por_m if f"nieve_{var}" in pm]
+        if len(tv) >= max(1, nm / 2):
             total[f"nieve_10d_cm_relieve_{var}_p10_p50_p90"] = [pct(tv, .1), pct(tv, .5), pct(tv, .9)]
-            total[f"p_nieve_10d_ge30cm_relieve_{var}"] = round(sum(x >= 30 for x in tv) / nm, 2)
+            total[f"p_nieve_10d_ge30cm_relieve_{var}"] = round(sum(x >= 30 for x in tv) / len(tv), 2)
+            if len(tv) < nm:
+                total[f"miembros_relieve_{var}"] = len(tv)
+        else:
+            total[f"nieve_10d_cm_relieve_{var}_p10_p50_p90"] = "UNKNOWN"
     if cv < 1:
         total["cobertura_perfil"] = math.floor(cv * 100) / 100  # 0,998 se publica como 0,99, no como 1
     return diario, total
@@ -448,6 +460,7 @@ def main():
             for m in range(nm):
                 tw_e, tw_f, nieve, lluvia, degh, cub = [], [], {}, {}, {}, {}
                 nieve_a, nieve_b, nieve_c = {}, {}, {}
+                var_ok = {"A": True, "B": True, "C": True}      # una hora con nieve sin factor invalida la variante del miembro
                 nieve_prob, sin_hielo, engel, engel_pos = {}, {}, {}, {}
                 for i, iso in enumerate(tiempos):
                     niv = [(Z85[m][i], T85[m][i], R85[m][i]), (Z70[m][i], T70[m][i], R70[m][i])]
@@ -471,10 +484,11 @@ def main():
                         elif tw <= 0.5:
                             nieve[day] = nieve.get(day, 0) + pr * slr(tw) / 10.0  # cm
                             fa, fb, fc = relieve_hora(m, i)
-                            nieve_a[day] = nieve_a.get(day, 0) + pr * (fa or 1.0) * slr(tw) / 10.0
-                            nieve_b[day] = nieve_b.get(day, 0) + pr * (fb or 1.0) * slr(tw) / 10.0
-                            if fc is not None:
-                                nieve_c[day] = nieve_c.get(day, 0) + pr * fc * slr(tw) / 10.0
+                            for var, fx, acc in (("A", fa, nieve_a), ("B", fb, nieve_b), ("C", fc, nieve_c)):
+                                if fx is None:
+                                    var_ok[var] = False                     # sin factor: UNKNOWN, ni ×1 ni 0
+                                else:
+                                    acc[day] = acc.get(day, 0) + pr * fx * slr(tw) / 10.0
                             if gl == "probable":
                                 nieve_prob[day] = nieve_prob.get(day, 0) + pr * slr(tw) / 10.0
                         elif tw > 1.0:
@@ -501,7 +515,8 @@ def main():
                     ventanas[n] = (racha_max([v <= -2 for v in e]), racha_max([v <= -4 for v in e]),
                                    racha_max([v is not None and v <= -2 for v in f]), sum(v <= -2 for v in e))
                 por_m.append({"ventanas": ventanas, "nieve": nieve, "lluvia": lluvia, "degh": degh, "cub": cub,
-                              "nieve_A": nieve_a, "nieve_B": nieve_b, **({"nieve_C": nieve_c} if nieve_c else {}),
+                              **{f"nieve_{v}": d for v, d in (("A", nieve_a), ("B", nieve_b), ("C", nieve_c)) if var_ok[v]},
+                              "relieve_disponible": bool(sample and doc),
                               "nieve_prob": nieve_prob, "sin_hielo": sin_hielo, "engel": engel, "engel_pos": engel_pos})
             noches = sorted({n for pm in por_m for n in pm["ventanas"]})
             vent = {}
@@ -521,15 +536,18 @@ def main():
         vd = {}
         for day in dias:
             idx = [i for i, x in enumerate(tiempos) if x[:10] == day]
-            wmax = [max((W70[m][i] or 0) for i in idx) for m in range(nm)]
+            # miembro con alguna hora sin dato: fuera ese día (un hueco no es calma); < mitad de miembros: UNKNOWN
+            wmax = [max(W70[m][i] for i in idx) for m in range(nm) if all(dato(W70, m, i) is not None for i in idx)]
+            gmax = [max(G10[m][i] for i in idx) for m in range(nm) if all(dato(G10, m, i) is not None for i in idx)]
             dirs = [D70[m][i] for m in range(nm) for i in idx if D70[m][i] is not None]
             sx = sum(math.sin(math.radians(x)) for x in dirs)
             cx = sum(math.cos(math.radians(x)) for x in dirs)
-            gmax = [max((G10[m][i] or 0) for i in idx) for m in range(nm)]
-            vd[day] = {"viento700_max_kmh_p50_p90": [pct(wmax, .5), pct(wmax, .9)],
-                       "p_viento700_ge60kmh": round(sum(w >= 60 for w in wmax) / nm, 2),
+            okw, okg = len(wmax) >= max(1, nm / 2), len(gmax) >= max(1, nm / 2)
+            vd[day] = {"viento700_max_kmh_p50_p90": [pct(wmax, .5), pct(wmax, .9)] if okw else "UNKNOWN",
+                       "p_viento700_ge60kmh": round(sum(w >= 60 for w in wmax) / len(wmax), 2) if okw else "UNKNOWN",
                        "direccion700_media": round(math.degrees(math.atan2(sx, cx)) % 360) if dirs else None,
-                       "racha10m_max_kmh_p50_p90_superficie_modelo": [pct(gmax, .5), pct(gmax, .9)]}
+                       "racha10m_max_kmh_p50_p90_superficie_modelo": [pct(gmax, .5), pct(gmax, .9)] if okg else "UNKNOWN",
+                       **({"miembros_viento": len(wmax)} if len(wmax) < nm else {})}
         inv = {}
         for n in sorted({noche(x) for x in tiempos if noche(x)}):
             idx = [i for i, x in enumerate(tiempos) if noche(x) == n]
