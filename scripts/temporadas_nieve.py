@@ -349,38 +349,37 @@ def cmd_aemet(out, fin):
             continue
         meses[mes] = {"dias_nieve": numero(r.get("n_nie")), "precip_mm": numero(r.get("p_mes")),
                         "t_media_c": numero(r.get("tm_mes")), "dias_granizo": numero(r.get("n_gra"))}
-    temporadas = {}
+    por_campo = {}
     for mes, v in meses.items():
         s = temporada(mes + "-01")
         if s is None:
             continue
-        t = temporadas.setdefault(s, {"meses": 0, "dias_nieve": 0.0, "precip_mm": 0.0, "t": []})
-        if v["dias_nieve"] is None or v["precip_mm"] is None or v["t_media_c"] is None:
-            continue
-        t["meses"] += 1
-        t["dias_nieve"] += v["dias_nieve"]
-        t["precip_mm"] += v["precip_mm"]
-        t["t"].append(v["t_media_c"])
-    completas = {etiqueta(s): {"dias_nieve": t["dias_nieve"], "precip_mm": round(t["precip_mm"], 1),
-                               "t_media_c": round(st.mean(t["t"]), 2)}
-                 for s, t in sorted(temporadas.items()) if t["meses"] == 6}
+        for c, x in v.items():
+            if x is not None:
+                por_campo.setdefault(c, {}).setdefault(s, []).append(x)
+    series = {}  # cada campo por separado, solo temporadas con los 6 meses de ese campo
+    for c, porS in por_campo.items():
+        f = st.mean if c == "t_media_c" else sum
+        series[c] = {etiqueta(s): round(f(xs), 2) for s, xs in sorted(porS.items()) if len(xs) == 6}
     res = {"fuente": f"AEMET OpenData, valores climatológicos mensuales, estación {est['indicativo']} "
                      f"({est['nombre']}, {est.get('altitud')} m). © AEMET",
-           "nota": "AEMET no publica el espesor de nieve en los valores climatológicos; se usan los días de nieve.",
+           "nota": ("AEMET no publica el espesor de nieve en los valores climatológicos; se usan los días de nieve "
+                    "(n_nie). Cada campo usa solo las temporadas con sus 6 meses (nov–abr) completos."),
            "estacion": {k: est.get(k) for k in ("indicativo", "nombre", "altitud", "latitud", "longitud")},
-           "n_temporadas": len(completas), "temporadas": completas,
-           "cobertura_meses_nov_abr": {etiqueta(s): {c: sum(1 for k, v in meses.items() if temporada(k + "-01") == s
-                                                         and v[c] is not None)
-                                                     for c in ("dias_nieve", "precip_mm", "t_media_c")}
-                                       for s in sorted(temporadas)},
-           "campos_recibidos": sorted({k for r in filas for k in r})}
-    if completas:
-        dn = {k: v["dias_nieve"] for k, v in completas.items()}
-        tm = {k: v["t_media_c"] for k, v in completas.items()}
-        res["puestos"] = {etiqueta(s): {"dias_nieve": puesto(dn, etiqueta(s)), "t_media_calida": puesto(tm, etiqueta(s))}
-                          for s in SELECCION if etiqueta(s) in completas}
-        ks = sorted(completas)
-        res["correlacion_t_dias_nieve"] = round(pearson([tm[k] for k in ks], [dn[k] for k in ks]), 2)
+           "n_temporadas": {c: len(v) for c, v in series.items()},
+           "series": series,
+           "meses": dict(sorted(meses.items()))}
+    res["puestos"] = {}
+    for c, ser in series.items():
+        for s in SELECCION:
+            if etiqueta(s) in ser:
+                res["puestos"].setdefault(etiqueta(s), {})[c] = {"valor": ser[etiqueta(s)], "puesto": puesto(ser, etiqueta(s)),
+                                                                 "de": len(ser)}
+    comunes = sorted(set(series.get("t_media_c", {})) & set(series.get("dias_nieve", {})))
+    if len(comunes) >= 8:
+        res["correlacion_t_dias_nieve"] = {"r": round(pearson([series["t_media_c"][k] for k in comunes],
+                                                              [series["dias_nieve"][k] for k in comunes]), 2),
+                                           "n": len(comunes)}
     escribir(out, "aemet_la_molina.json", res)
 
 
