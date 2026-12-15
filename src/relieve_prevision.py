@@ -8,6 +8,8 @@ Funciones puras, solo biblioteca estándar, sobre las tablas de `pirineo_orograf
   · A = `pirineo_orografia.forzamiento().realce` (Smith–Barstad; solo realza, nunca resta);
   · B = A, salvo en «sombra» (forzamiento < 0,1 mm/h con U700 ≥ 8 m/s): ahí baja de forma continua de A
     (en 0,1 mm/h) a 0,7 (en 0 mm/h), sin salto en el umbral.
+  · C = como B, pero con el forzamiento sobre el relieve RESIDUAL (DEM − orografía del modelo,
+    `p_oro_residual_mmh`): no vuelve a contar el relieve que el ensemble ya lleva. Es la variante recomendada.
   · `en_tope`: A ≥ 1,8 (cerca del tope de 2). Diagnóstico de posible doble conteo: el ensemble de 0,25° ya
     resuelve parte de la orografía y Smith–Barstad se calcula sobre el relieve completo, no sobre el residual.
 - `k_abrigo` y `viento_efectivo`: viento a 700 hPa reducido por el abrigo del relieve a barlovento del punto.
@@ -38,6 +40,7 @@ RELLENO_DZ_MAX_M = 150.0      # superficie del modelo determinista a ≤ 150 m d
 GRADIENTE_K_M = 0.0065        # solo para salvar ≤ 150 m de diferencia de cota en el relleno
 NIEBLA_HR_MIN = 95.0          # HIPÓTESIS: humedad para escarcha o niebla engelante sobre la calzada
 REALCE_TOPE_DIAG = 1.8        # A ≥ 1,8: diagnóstico «cerca del tope» (posible doble conteo con el modelo)
+BARRERA_NODO_M = 300.0        # HIPÓTESIS: nodo del ensemble tras ≥ 300 m de relieve → A y B no fiables (otra vertiente)
 CALIBRACION_N_MIN = 30        # registros mínimos por clase para publicar un k ajustado
 
 
@@ -46,13 +49,34 @@ def factores(sample: dict, doc: dict, wdir: float | None, wkmh: float | None) ->
     u = None if wkmh is None else max(0.0, wkmh) / 3.6
     f = oro.forzamiento(sample, doc, wdir, u)
     if f["estado"] != "OK":
-        return {"estado": "UNKNOWN", "bruto": 1.0, "A": None, "B": None, "p_oro_mmh": None}
+        return {"estado": "UNKNOWN", "bruto": 1.0, "A": None, "B": None, "C": None, "p_oro_mmh": None}
     a = f["realce"]
     p = f["p_oro_mmh"]
     sombra = p < SOMBRA_P_MAX_MMH and u >= SOMBRA_U_MIN_MS
-    b = SOMBRA_FACTOR + (a - SOMBRA_FACTOR) * (p / SOMBRA_P_MAX_MMH) if sombra else a   # continua en el umbral
-    return {"estado": "OK", "bruto": 1.0, "A": a, "B": round(b, 3), "p_oro_mmh": p, "sombra": sombra,
+    b = _con_sombra(a, p, sombra)
+    c = None
+    if isinstance(sample.get("p_oro_residual_mmh"), list) and len(sample["p_oro_residual_mmh"]) == 16:
+        pr = oro.interp_dir(sample["p_oro_residual_mmh"], wdir) * max(0.0, u) / doc["modelo"]["U_ref_ms"]
+        ar = min(oro.REALCE_MAX, 1.0 + oro.PESO_ORO * pr / oro.REALCE_REF_MMH)
+        c = round(_con_sombra(ar, pr, pr < SOMBRA_P_MAX_MMH and u >= SOMBRA_U_MIN_MS), 3)
+    return {"estado": "OK", "bruto": 1.0, "A": a, "B": round(b, 3), "C": c, "p_oro_mmh": p, "sombra": sombra,
             "en_tope": a >= REALCE_TOPE_DIAG}
+
+
+def _con_sombra(a: float, p: float, sombra: bool) -> float:
+    """En sombra, de a (con p = umbral) a SOMBRA_FACTOR (con p = 0), de forma continua."""
+    return SOMBRA_FACTOR + (a - SOMBRA_FACTOR) * (p / SOMBRA_P_MAX_MMH) if sombra else a
+
+
+def barrera_nodo(sample: dict | None, lat: float | None, lon: float | None) -> dict:
+    """Relieve entre el punto y el nodo que usó el ensemble (`barrera_nodos`). UNKNOWN sin tabla o sin nodo."""
+    if not sample or lat is None or lon is None:
+        return {"estado": "UNKNOWN", "barrera_m": None, "nodo_tras_barrera": None}
+    k = f"{round(lat * 4) / 4},{round(lon * 4) / 4}"
+    b = (sample.get("barrera_nodos") or {}).get(k)
+    if b is None:
+        return {"estado": "UNKNOWN", "nodo": k, "barrera_m": None, "nodo_tras_barrera": None}
+    return {"estado": "OK", "nodo": k, "barrera_m": b, "nodo_tras_barrera": b >= BARRERA_NODO_M}
 
 
 def k_abrigo(sample: dict | None, wdir: float | None, tabla: dict | None = None) -> float | None:
