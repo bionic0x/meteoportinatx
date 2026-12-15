@@ -45,6 +45,20 @@ class Factores(unittest.TestCase):
         self.assertFalse(f["en_tope"])
         self.assertTrue(rel.factores(dict(S, p_oro_mmh=[12.0] * 16), DOC, 0.0, 50.4)["en_tope"])
 
+    def test_variante_C_relieve_residual(self):
+        sres = dict(S, p_oro_residual_mmh=[1.0] * 8 + [0.0] * 8)
+        f = rel.factores(sres, DOC, 0.0, 50.4)
+        self.assertTrue(1.0 < f["C"] < f["A"])                 # menos realce: el modelo ya resuelve parte del relieve
+        self.assertEqual(rel.factores(sres, DOC, 270.0, 50.4)["C"], rel.SOMBRA_FACTOR)
+        self.assertIsNone(rel.factores(S, DOC, 0.0, 50.4)["C"])   # sin tabla residual: C UNKNOWN, no 1
+
+    def test_barrera_con_el_nodo(self):
+        s = {"barrera_nodos": {"42.75,1.5": 410, "42.5,1.5": 120}}
+        self.assertTrue(rel.barrera_nodo(s, 42.75, 1.5)["nodo_tras_barrera"])
+        self.assertFalse(rel.barrera_nodo(s, 42.5, 1.5)["nodo_tras_barrera"])
+        self.assertEqual(rel.barrera_nodo(s, 42.25, 1.5)["estado"], "UNKNOWN")
+        self.assertEqual(rel.barrera_nodo(None, 42.75, 1.5)["estado"], "UNKNOWN")
+
     def test_sin_viento_es_unknown(self):
         f = rel.factores(S, DOC, None, 40.0)
         self.assertEqual((f["estado"], f["A"], f["B"]), ("UNKNOWN", None, None))
@@ -136,6 +150,19 @@ class F3Relieve(unittest.TestCase):
         self.assertEqual(c["les-angles"][2]["nombre"], "Les Angles")
         self.assertEqual(f3.cima_de(doc, "est_les_angles")["nombre"], "Roc d'Aude (Les Angles)")
         self.assertIsNone(f3.cima_de(doc, "est_arcalis"))
+
+    def test_contraste_arome(self):
+        t = ["2026-12-15T10:00", "2026-12-15T11:00"]
+        punto = {"hourly": {"time": t, "precipitation": [2.0, 1.0]}}
+        nodo = {"hourly": {"time": t, "precipitation": [1.0, 1.0]}}
+        cotas = {"2200": {"diario": {"2026-12-15": {"nieve_cm_p10_p50_p90": [0, 2.0, 4], "nieve_cm_relieve_C_p10_p50_p90": [0, 3.0, 5]}}}}
+        r = f3.contraste_arome(punto, nodo, cotas, {"techo": 2200})["2026-12-15"]
+        self.assertEqual((r["cociente_arome"], r["factor_C"]), (1.5, 1.5))
+        seco = {"hourly": {"time": t, "precipitation": [0.2, 0.1]}}
+        self.assertEqual(f3.contraste_arome(punto, seco, cotas, {"techo": 2200})["2026-12-15"]["cociente_arome"], "UNKNOWN")
+        hueco = {"hourly": {"time": t, "precipitation": [1.0, None]}}
+        self.assertIsNone(f3.contraste_arome(hueco, nodo, cotas, {"techo": 2200})["2026-12-15"]["precip_arome_punto_mm"])
+        self.assertEqual(f3.contraste_arome(None, nodo, cotas, {}), "UNKNOWN")
 
     def test_viento_ausente_no_es_calma(self):
         t = ["2026-12-21T10:00", "2026-12-21T11:00", "2026-12-21T12:00"]
