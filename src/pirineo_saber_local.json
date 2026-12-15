@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "estado": "EXPERIMENTAL",
- "version": "0.1.1",
+ "version": "0.1.2",
  "nota": "Saber local de observadores expertos (testimonio) y eficiencia medida por rumbo (XEMA). Capa informativa: no modifica el forzamiento orográfico, la cota ni ningún peso del motor. Ausencia de testimonio = UNKNOWN, no 'nulo'.",
  "clases": {
   "muy_eficaz": "los observadores lo señalan como el régimen que deja las grandes nevadas",
@@ -136,6 +136,22 @@
    "fecha": "2026-12-15",
    "titulo": "Análisis exploratorio del proyecto (15-12-2026): espesor XEMA por rumbo a 700 hPa, incluidas estaciones fuera de este dominio (Certascán); no versionado",
    "url": null
+  },
+  "auditoria_2026": {
+   "autor": "Informe de auditoría nivometeorológica aportado por el usuario",
+   "fecha": "2026-12-15",
+   "titulo": "Auditoría nivometeorológica del saber local pirenaico: verificación instrumental, física atmosférica y síntesis crítica (fuente secundaria: sus cifras no verificadas aquí siguen siendo SUPUESTO)"
+  },
+  "mf_quot_rr": {
+   "autor": "MeteoPortinatx a partir de Météo-France",
+   "fecha": "2026-12-15",
+   "titulo": "Precipitación anual 1991–2020 calculada por el proyecto con QUOT RR de los departamentos 09 y 66 (años con ≥350 días válidos; Licence Ouverte 2.0)",
+   "url": "https://meteo.data.gouv.fr/datasets/donnees-climatologiques-de-base-quotidiennes"
+  },
+  "bonsoms_2021": {
+   "autor": "Bonsoms et al. (2021), citado por auditoria_2026",
+   "fecha": "2021",
+   "titulo": "Climatología de nevadas del Pirineo catalán por tipos de tiempo (no consultado directamente por el proyecto)"
   }
  },
  "zonas": {
@@ -675,9 +691,10 @@
     "N",
     "NE"
    ],
-   "texto": "Mostín distingue el norte convencional, que solo entra por collados bajos (Pas de la Casa, Grau Roig, Arcalís, Tavascán-Certascán…), del norte fuerte con aire frío en altura, que barre todo el eje axial pero nunca el Prepirineo. El umbral de «aire frío en altura» no está cuantificado: sin T500 la distinción queda UNKNOWN.",
+   "texto": "Mostín distingue el norte convencional, que solo entra por collados bajos (Pas de la Casa, Grau Roig, Arcalís, Tavascán-Certascán…), del norte fuerte con aire frío en altura, que barre todo el eje axial pero nunca el Prepirineo. La auditoría de 2026 lo traduce a un número de Froude idealizado (barrera de 2200 m): con T850/T500 −2/−22 °C y 10 m/s, Fr húmedo ≈ 0,5 (bloqueo); con −6/−34 °C y 22 m/s, Fr húmedo ≈ 1,5 (desbordamiento). Es un modelo teórico sin calibrar con observación: el umbral T500 de −30 a −34 °C es orientativo y sin T500 la distinción queda UNKNOWN.",
    "fuentes": [
-    "mostin_norte_2004"
+    "mostin_norte_2004",
+    "auditoria_2026"
    ]
   },
   {
@@ -727,15 +744,32 @@
    "fuentes": [
     "xema_rumbos"
    ]
+  },
+  {
+   "id": "doble_escalon_oriental",
+   "regimen": [
+    "NW",
+    "NNW",
+    "N"
+   ],
+   "texto": "Con flujos de NW a N la precipitación cae en dos escalones en menos de 40 km. Normales 1991–2020 calculadas con Météo-France: Ascou-Lavail 1261 mm, L'Hospitalet 1183 mm, Porté-Puymorens 823 mm (serie hasta 2012), Formiguères 738 mm, Mont-Louis 713 mm, Latour-de-Carol 616 mm y Sainte-Léocadie 557 mm. El Capcir recibe menos que el Ariège pero más que la cubeta de la Cerdagne: Mostín (el norte se diluye al este del Puymorens) e Infoclimat (el Capcir recibe de lleno) describen escalones distintos. El récord diario de Formiguères (83,0 mm, 22-01-2020) fue con levante (Gloria), no con norte.",
+   "fuentes": [
+    "mf_quot_rr",
+    "auditoria_2026",
+    "mostin_norte_2004",
+    "infoclimat_2025",
+    "muse_matt_2013"
+   ]
   }
  ],
  "contradicciones": [
   {
    "id": "nw_certascan",
-   "texto": "Mostín: con NW la Pleta del Prat y Certascán reciben «bastante poquito», hace falta N puro. Análisis exploratorio del proyecto con XEMA (Certascán, fuera de este dominio, no versionado): NW 315° y NNW rinden como el N; lo que falla es WNW/W. Probable diferencia de definición de sectores (foro frente a 700 hPa).",
+   "texto": "Mostín: con NW la Pleta del Prat y Certascán reciben «bastante poquito», hace falta N puro. Análisis exploratorio del proyecto con XEMA (Certascán, fuera de este dominio, no versionado): NW 315° y NNW rinden como el N; lo que falla es WNW/W. Probable diferencia de definición de sectores (foro frente a 700 hPa). La auditoría de 2026 propone una explicación geométrica con el eje de la cordillera a 285°–105°: la componente perpendicular es 13 % con WNW, 50 % con NW, 79 % con NNW y 97 % con N. Es coherente con lo medido, pero el ángulo del eje local de la divisoria del Pallars es un SUPUESTO del informe.",
    "fuentes": [
     "mostin_pallars_2008",
-    "xema_rumbos"
+    "xema_rumbos",
+    "auditoria_2026"
    ]
   },
   {
@@ -766,6 +800,14 @@
    "texto": "Testimonio: el SW llega debilitado a la vertiente sur oriental. XEMA Cadí Nord: 1,89 con SW. La estación está en la cara norte del Cadí y se trata como zona aparte; no representa La Molina ni Masella.",
    "fuentes": [
     "mostin_norte_2004"
+   ]
+  },
+  {
+   "id": "nw_cadi_nord",
+   "texto": "Literatura: en Cadí Nord los días con más de 15 cm de nieve nueva en 24 h los dominan los flujos atlánticos de NW (r con la NAO −0,48 a −0,50 en noviembre–diciembre). Proyecto: con el viento a 700 hPa del sondeo de Barcelona, los días con ≥15 cm de aumento de espesor caen sobre todo en SW (26) y SE (21) y ninguno en NW. No se promedia. Causas posibles, sin comprobar: aumento de espesor frente a nieve nueva (el viento y el asentamiento lo reducen), tipo sinóptico de presión frente a viento local a 700 hPa, desfase entre el sondeo y el día en que la nivosa registra el aumento, y periodos distintos. Hasta resolverlo, el rumbo dominante de las grandes nevadas en Cadí Nord es UNKNOWN.",
+   "fuentes": [
+    "bonsoms_2021",
+    "auditoria_2026"
    ]
   }
  ],

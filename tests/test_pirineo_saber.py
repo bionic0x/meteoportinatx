@@ -50,6 +50,15 @@ class Tabla(unittest.TestCase):
         self.assertNotEqual(b["testimonio"].get("clase"), "nulo")
         self.assertEqual(saber.lectura(doc, "pic_montcalm", 0)["estado"], "UNKNOWN")   # punto sin zona
 
+    def test_auditoria_doble_escalon_y_contradiccion_cadi(self):
+        doc = saber.load()
+        a = saber.lectura(doc, "formigueres", 340)          # NNW en el Capcir
+        self.assertIn("doble_escalon_oriental", a["reglas"])
+        self.assertNotIn("doble_escalon_oriental", saber.lectura(doc, "formigueres", 125).get("reglas", []))
+        cs = {c["id"]: c for c in doc["contradicciones"]}
+        self.assertIn("UNKNOWN", cs["nw_cadi_nord"]["texto"])                 # no se promedia ni se decide
+        self.assertTrue(all(f in doc["fuentes"] for c in cs.values() for f in c["fuentes"]))
+
     def test_empirico_publicado_y_coherente(self):
         emp = saber.load()["empirico"]
         self.assertEqual(emp["estado"], "EXPERIMENTAL")
