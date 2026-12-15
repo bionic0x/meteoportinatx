@@ -246,14 +246,19 @@ def cima_de(doc, sample_id):
 
 def viento_diario(dias, tiempos, W70, D70, nm, cima, base):
     """Por día: fracción de miembros con ≥ 3 h diurnas de viento a 700 hPa ≥ 60 y ≥ 90 km/h en la cima (con su
-    abrigo) y ≥ 60 km/h en la base (con el abrigo del punto de estación). Sin tabla de abrigo: UNKNOWN."""
+    abrigo) y ≥ 60 km/h en la base (con el abrigo del punto de estación). Sin tabla de abrigo: UNKNOWN.
+    Un miembro con alguna hora diurna sin viento o sin dirección queda fuera ese día (no cuenta como calma); con
+    menos de la mitad de miembros válidos, el día es UNKNOWN. Se publica el número de miembros usados."""
     out = {}
     for day in dias:
         idx = [i for i, x in enumerate(tiempos) if x[:10] == day and int(x[11:13]) in DIA_UTC]
         if not idx:
             continue
-        c60 = c90 = b60 = 0
+        c60 = c90 = b60 = n = 0
         for m in range(nm):
+            if any(dato(W70, m, i) is None or dato(D70, m, i) is None for i in idx):
+                continue
+            n += 1
             hc60 = hc90 = hb60 = 0
             for i in idx:
                 w, dd = W70[m][i], D70[m][i]
@@ -265,14 +270,21 @@ def viento_diario(dias, tiempos, W70, D70, nm, cima, base):
             c60 += hc60 >= 3
             c90 += hc90 >= 3
             b60 += hb60 >= 3
-        out[day] = {"p_cima_3h_ge60kmh": round(c60 / nm, 2) if cima else "UNKNOWN",
-                    "p_cima_3h_ge90kmh": round(c90 / nm, 2) if cima else "UNKNOWN",
-                    "p_base_3h_ge60kmh_con_abrigo": round(b60 / nm, 2) if base and base.get("abrigo_grados") else "UNKNOWN"}
+        if n < max(1, nm / 2):
+            out[day] = {"p_cima_3h_ge60kmh": "UNKNOWN", "p_cima_3h_ge90kmh": "UNKNOWN",
+                        "p_base_3h_ge60kmh_con_abrigo": "UNKNOWN", "miembros": n}
+            continue
+        out[day] = {"p_cima_3h_ge60kmh": round(c60 / n, 2) if cima else "UNKNOWN",
+                    "p_cima_3h_ge90kmh": round(c90 / n, 2) if cima else "UNKNOWN",
+                    "p_base_3h_ge60kmh_con_abrigo": round(b60 / n, 2) if base and base.get("abrigo_grados") else "UNKNOWN",
+                    "miembros": n}
     return out
 
 
-def cubeta_noches(sample, doc, tiempos, T2, CC, W70, nm):
-    """Mínima nocturna de cubeta en la base (T a 2 m en la superficie del modelo menos el descenso de cubeta)."""
+def cubeta_noches(sample, doc, tiempos, T2, CC, W70, nm, T85=None, zs=None):
+    """Mínima nocturna de cubeta en la base: T a 2 m en la superficie del modelo menos el descenso de cubeta, del que
+    se descuenta la inversión que el miembro ya trae entre la superficie y 850 hPa. Si la base queda por debajo de la
+    superficie del modelo, el resultado va «anclado» a esa superficie (`anclada_a_superficie_m`, `dz_base_m`)."""
     if not sample or not (sample.get("cubeta_candidata") or sample.get("cubeta_calibrable")):
         return "NO_APLICA"
     res = {}
@@ -290,13 +302,19 @@ def cubeta_noches(sample, doc, tiempos, T2, CC, W70, nm):
             nub = [dato(CC, m, k) for k in range(max(0, i0 - 6), i0 + 1)]
             nub = [x for x in nub if x is not None]
             w = dato(W70, m, i0)
+            t85 = dato(T85, m, i0) if T85 is not None else None
+            inv = max(0.0, t85 - tmin) if t85 is not None else None
             r = rel.cubeta_punto(sample, doc, tmin, sum(nub) / len(nub) if len(nub) >= 3 else None,
-                                 None if w is None else w / 3.6)
+                                 None if w is None else w / 3.6, inversion_modelo_c=inv)
             if r.get("tmin_est") is not None:
                 est.append(r["tmin_est"])
                 estado = r["estado"]
         res[n] = ({"tmin_cubeta_p50_p10": [pct(est, .5), pct(est, .1)], "tmin_modelo_p50": pct(crudo, .5),
-                   "estado": estado} if est else "UNKNOWN")
+                   "estado": estado, "miembros": len(est)} if est else "UNKNOWN")
+    base = sample.get("base_m")
+    if res and zs is not None and base is not None and base < zs:
+        return {"anclada_a_superficie_m": zs, "dz_base_m": round(base - zs), "noches": res,
+                "nota": "base bajo la superficie del modelo: la mínima es la de la superficie, corregida solo por cubeta"}
     return res
 
 
@@ -488,7 +506,13 @@ def main():
         res["viento"] = vd
         res["viento_relieve"] = viento_diario(dias, tiempos, W70, D70, nm, cima, sample)
         res["cima_viento"] = cima.get("nombre") if cima else "UNKNOWN"
-        res["cubeta_base"] = cubeta_noches(sample, doc, tiempos, T2, CC, W70, nm)
+        res["cubeta_base"] = cubeta_noches(sample, doc, tiempos, T2, CC, W70, nm, T85, zs)
+        tope = list(cache_rel.values())          # solo se calcula en horas-miembro con nieve en alguna cota
+        res["relieve_diagnostico"] = {
+            "frac_horas_nieve_A_en_tope": round(sum(1 for a, _ in tope if a is not None and a >= rel.REALCE_TOPE_DIAG)
+                                                 / len(tope), 2) if tope else "UNKNOWN",
+            "umbral_tope": rel.REALCE_TOPE_DIAG,
+            "nota": "fracción alta = posible doble conteo: el ensemble ya resuelve parte del relieve (sin calibrar)"}
         relleno = {}
         for zk, c in res["cotas"].items():
             if c.get("nieve_10d_cm_p10_p50_p90") != "UNKNOWN":

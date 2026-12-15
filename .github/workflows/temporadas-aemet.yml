@@ -32,7 +32,7 @@ jobs:
         run: |
           set -o pipefail
           python scripts/temporadas_nieve.py aemet --out out | tee -a "$GITHUB_STEP_SUMMARY"
-          python -c "import json;d=json.load(open('out/aemet_la_molina.json'));print('temporadas completas:',d['n_temporadas'])" | tee -a "$GITHUB_STEP_SUMMARY"
+          python -c "import json;d=json.load(open('out/aemet_la_molina.json'));print('temporadas completas por campo:',d['n_temporadas'])" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: temporadas-aemet-la-molina

@@ -99,11 +99,6 @@ def pearson(a, b):
     return sum((x - ma) * (y - mb) for x, y in zip(a, b)) / den if den else None
 
 
-def _r2(x):
-    """Correlación redondeada; sin definir (varianza nula) queda UNKNOWN, nunca rompe ni se toma por 0."""
-    return "UNKNOWN" if x is None else round(x, 2)
-
-
 def spearman(a, b):
     return pearson(rangos(a), rangos(b))
 
@@ -254,7 +249,7 @@ def cmd_xema(out, fin):
         res["estaciones"][e] = {
             "nombre": meta[e]["nom_estacio"], "altitud_m": float(meta[e]["altitud"]),
             "celda_era5_land_m": l_["elevation"], "n_temporadas": len(comunes),
-            "spearman_obs_era5_land": _r2(spearman([o[s] for s in comunes], [r[s] for s in comunes])),
+            "spearman_obs_era5_land": round(spearman([o[s] for s in comunes], [r[s] for s in comunes]), 2),
             "temporadas": {etiqueta(s): {"obs_cm": round(o[s], 1), "era5_land_cm": round(r[s], 1),
                                          "puesto_obs": puesto(ov, etiqueta(s))} for s in comunes}}
     escribir(out, "xema.json", res)
@@ -298,10 +293,7 @@ def aemet(ruta, key):
                           headers={"api_key": key, "Accept": "application/json"}).decode("utf-8-sig"))
     if int(meta.get("estado", 0)) != 200 or not meta.get("datos"):
         raise RuntimeError(f"AEMET estado={meta.get('estado')} {meta.get('descripcion')}")
-    # La URL de datos la elige el servidor: la clave solo viaja si sigue siendo opendata.aemet.es por HTTPS.
-    u = urllib.parse.urlparse(meta["datos"])
-    mismo = u.scheme == "https" and u.hostname == "opendata.aemet.es"
-    raw = get(meta["datos"], headers={"api_key": key} if mismo else {})
+    raw = get(meta["datos"], headers={"api_key": key})
     for enc in ("utf-8-sig", "latin-1"):
         try:
             return json.loads(raw.decode(enc))
@@ -357,34 +349,37 @@ def cmd_aemet(out, fin):
             continue
         meses[mes] = {"dias_nieve": numero(r.get("n_nie")), "precip_mm": numero(r.get("p_mes")),
                         "t_media_c": numero(r.get("tm_mes")), "dias_granizo": numero(r.get("n_gra"))}
-    temporadas = {}
+    por_campo = {}
     for mes, v in meses.items():
         s = temporada(mes + "-01")
         if s is None:
             continue
-        t = temporadas.setdefault(s, {"meses": 0, "dias_nieve": 0.0, "precip_mm": 0.0, "t": []})
-        if v["dias_nieve"] is None or v["precip_mm"] is None or v["t_media_c"] is None:
-            continue
-        t["meses"] += 1
-        t["dias_nieve"] += v["dias_nieve"]
-        t["precip_mm"] += v["precip_mm"]
-        t["t"].append(v["t_media_c"])
-    completas = {etiqueta(s): {"dias_nieve": t["dias_nieve"], "precip_mm": round(t["precip_mm"], 1),
-                               "t_media_c": round(st.mean(t["t"]), 2)}
-                 for s, t in sorted(temporadas.items()) if t["meses"] == 6}
+        for c, x in v.items():
+            if x is not None:
+                por_campo.setdefault(c, {}).setdefault(s, []).append(x)
+    series = {}  # cada campo por separado, solo temporadas con los 6 meses de ese campo
+    for c, porS in por_campo.items():
+        f = st.mean if c == "t_media_c" else sum
+        series[c] = {etiqueta(s): round(f(xs), 2) for s, xs in sorted(porS.items()) if len(xs) == 6}
     res = {"fuente": f"AEMET OpenData, valores climatológicos mensuales, estación {est['indicativo']} "
                      f"({est['nombre']}, {est.get('altitud')} m). © AEMET",
-           "nota": "AEMET no publica el espesor de nieve en los valores climatológicos; se usan los días de nieve.",
+           "nota": ("AEMET no publica el espesor de nieve en los valores climatológicos; se usan los días de nieve "
+                    "(n_nie). Cada campo usa solo las temporadas con sus 6 meses (nov–abr) completos."),
            "estacion": {k: est.get(k) for k in ("indicativo", "nombre", "altitud", "latitud", "longitud")},
-           "n_temporadas": len(completas), "temporadas": completas}
-    if completas:
-        dn = {k: v["dias_nieve"] for k, v in completas.items()}
-        tm = {k: v["t_media_c"] for k, v in completas.items()}
-        res["puestos"] = {etiqueta(s): {"dias_nieve": puesto(dn, etiqueta(s)), "t_media_calida": puesto(tm, etiqueta(s))}
-                          for s in SELECCION if etiqueta(s) in completas}
-        ks = sorted(completas)
-        r_ = pearson([tm[k] for k in ks], [dn[k] for k in ks]) if len(ks) >= 3 else None
-        res["correlacion_t_dias_nieve"] = "UNKNOWN" if r_ is None else round(r_, 2)
+           "n_temporadas": {c: len(v) for c, v in series.items()},
+           "series": series,
+           "meses": dict(sorted(meses.items()))}
+    res["puestos"] = {}
+    for c, ser in series.items():
+        for s in SELECCION:
+            if etiqueta(s) in ser:
+                res["puestos"].setdefault(etiqueta(s), {})[c] = {"valor": ser[etiqueta(s)], "puesto": puesto(ser, etiqueta(s)),
+                                                                 "de": len(ser)}
+    comunes = sorted(set(series.get("t_media_c", {})) & set(series.get("dias_nieve", {})))
+    if len(comunes) >= 8:
+        res["correlacion_t_dias_nieve"] = {"r": round(pearson([series["t_media_c"][k] for k in comunes],
+                                                              [series["dias_nieve"][k] for k in comunes]), 2),
+                                           "n": len(comunes)}
     escribir(out, "aemet_la_molina.json", res)
 
 
