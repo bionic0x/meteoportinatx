@@ -302,7 +302,18 @@ def aemet(ruta, key):
     raise RuntimeError("JSON de AEMET ilegible")
 
 
+def mes_aemet(fecha):
+    """AEMET da «AAAA-M» sin cero a la izquierda; el mes 13 es el resumen anual (se descarta)."""
+    try:
+        y, m = (int(x) for x in str(fecha).split("-")[:2])
+    except ValueError:
+        return None
+    return f"{y}-{m:02d}" if 1 <= m <= 12 else None
+
+
 def numero(v):
+    if str(v).strip().lower() == "ip":  # precipitación inapreciable
+        return 0.0
     try:
         return float(str(v).replace(",", "."))
     except (TypeError, ValueError):
@@ -333,10 +344,10 @@ def cmd_aemet(out, fin):
         time.sleep(2)
     meses = {}
     for r in filas:
-        f = r.get("fecha", "")
-        if len(f) < 6 or f.endswith("-13"):
+        mes = mes_aemet(r.get("fecha"))
+        if mes is None:
             continue
-        meses[f[:7]] = {"dias_nieve": numero(r.get("n_nie")), "precip_mm": numero(r.get("p_mes")),
+        meses[mes] = {"dias_nieve": numero(r.get("n_nie")), "precip_mm": numero(r.get("p_mes")),
                         "t_media_c": numero(r.get("tm_mes")), "dias_granizo": numero(r.get("n_gra"))}
     temporadas = {}
     for mes, v in meses.items():

@@ -39,6 +39,15 @@ class Temporadas(unittest.TestCase):
         self.assertAlmostEqual(tn.spearman([1, 2, 3, 4], [4, 3, 2, 1]), -1.0)
         self.assertIsNone(tn.pearson([1, 1, 1], [1, 2, 3]))  # varianza nula: sin correlación, no 0
 
+    def test_aemet_fields(self):
+        self.assertEqual(tn.mes_aemet("1957-1"), "1957-01")
+        self.assertEqual(tn.mes_aemet("1996-12"), "1996-12")
+        self.assertIsNone(tn.mes_aemet("1996-13"))  # resumen anual
+        self.assertIsNone(tn.mes_aemet(None))
+        self.assertEqual(tn.numero("Ip"), 0.0)  # inapreciable
+        self.assertEqual(tn.numero("12,5"), 12.5)
+        self.assertIsNone(tn.numero(""))
+
     def test_seasonal_mean_requires_coverage(self):
         d = {f"1997-01-{i:02d}": 10.0 for i in range(1, 32)}
         d.update({f"1997-02-{i:02d}": 20.0 for i in range(1, 29)})
