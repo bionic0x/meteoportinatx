@@ -135,11 +135,52 @@ python scripts/nwp_evolucion.py analiza --root RUTA/capturas --pista perfiles --
 
 El módulo solo lee el archivo, nunca lo modifica. Las capturas sin ciclo verificado se excluyen y se listan.
 
+### 5.1 Circuito con el archivo de NWP-05
+
+`nwp-evolucion.yml` (diario a las 08:23 UTC, tras la auditoría del archivo; también manual con `dias`):
+
+1. `nwp_archivo_release.py recuperar` baja de las releases `archivo-nwp-*` las capturas de los últimos N días
+   (10 por defecto). Cada par tar + manifiesto se verifica **antes** de escribir nada:
+   - el SHA-256 del tar frente al manifiesto y frente al `digest` de GitHub;
+   - el SHA-256 de cada fichero;
+   - solo ficheros regulares del manifiesto, sin rutas absolutas ni `..`, sin seguir enlaces ya presentes en el
+     destino, con topes de tamaño y de número de entradas.
+
+   Todo se valida antes de la primera escritura. Estos SHA-256 vienen de la misma release, así que detectan
+   corrupción y subidas incompletas, **no** una manipulación por quien pueda escribir en las releases del repositorio.
+2. Las capturas se funden en orden cronológico en un solo árbol. Nunca se sobrescribe: si dos capturas traen el
+   mismo ciclo con bytes distintos, se queda la primera (la congelada antes) y el conflicto se declara.
+3. `nwp_evolucion.py analiza` produce el informe. JSON, Markdown y balance de la recuperación quedan 30 días como
+   artefacto `nwp-evolucion`, y el Markdown en el resumen del job.
+
+Una captura que no verifica, o que falla al bajar o escribir, se excluye: el análisis sigue con el resto y el job
+acaba en rojo. Sin ninguna captura recuperada, el job avisa: un análisis vacío es UNKNOWN, no estabilidad. Una captura sin su
+manifiesto (subida interrumpida) se lista como incompleta. La programación solo corre con la captura activa
+(`NWP_CAPTURE=activo` y `NWP_ARCHIVO=release`); a mano funciona siempre. Volumen: unos 5 MB por captura, unos
+220 MB descargados por análisis de 10 días.
+
+En local (repositorio público; el token es opcional):
+```bash
+python scripts/nwp_archivo_release.py recuperar --repo bionic0x/meteoportinatx --dest /ruta/rec --desde 20261201
+python scripts/nwp_evolucion.py analiza --root /ruta/rec --md evo.md
+```
+
+**Primera prueba con datos reales (15-12-2026, OBSERVADO):** las dos capturas manuales archivadas (1 y 5 de
+diciembre) se recuperaron verificadas: 28 ficheros, sin conflictos. El análisis usó 8 capturas de 4 modelos y 4
+ciclos; todas las series salen INSUFICIENTE (hacen falta ≥ 3 pasadas por serie). Se excluyeron 18 capturas sin ciclo
+verificado (GFS, AROME-France HD, ICON-EU, ICON-EU-EPS…): hoy solo los ensembles con ciclo detectado aportan
+evolución. Ver §6.
+
 ## 6. Límites y siguiente paso
 
-- **Sin datos reales.** Las pruebas (`tests/test_nwp_evolucion.py`) usan capturas sintéticas con el formato
-  real. El primer análisis útil requiere activar NWP-05 y acumular al menos 3 pasadas por modelo. Para un veredicto
-  de martingala con potencia, hacen falta semanas.
+- **Casi sin datos reales.** Las pruebas (`tests/test_nwp_evolucion.py`, `tests/test_nwp_archivo_recuperar.py`)
+  usan capturas sintéticas con el formato real; el archivo real solo tiene dos capturas manuales (§5.1). El primer
+  análisis útil requiere activar la captura programada de NWP-05 y acumular al menos 3 pasadas por modelo. Para un
+  veredicto de martingala con potencia, hacen falta semanas.
+- **Modelos sin ciclo verificado.** NWP-05 guarda en `sin-ciclo/` las respuestas cuyo ciclo no puede fijar, y NWP-EVO
+  las excluye para no mezclar pasadas. Con las capturas actuales eso deja fuera a los deterministas (GFS, AROME,
+  ICON-EU) y a ICON-EU-EPS. Mejorar la detección de ciclo en `nwp_capture.py` es el siguiente paso con más
+  rendimiento (PROPUESTA; no hecho).
 - Los umbrales son supuestos y no están calibrados.
 - La clasificación es descriptiva: no dice qué pasada acertó. Eso solo lo puede decir el emparejamiento con
   observaciones en el ledger.
