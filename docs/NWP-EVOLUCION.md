@@ -24,12 +24,12 @@ el mismo sentido.
 | Dimensión | Qué cubre |
 |---|---|
 | Pasada × plazo | Ciclo verificado por NWP-06. Plazo = inicio de la ventana − ciclo. Se excluyen las ventanas que empiezan antes del ciclo, porque no son previsión pura |
-| Nivel | Superficie y 1000–500 hPa (pista `perfiles`). Un nivel cuya altura geopotencial queda bajo la superficie del modelo está extrapolado: se descarta (UNKNOWN) |
-| Variable | T, Td, HR, Tw (derivada en la captura), presión a nivel del mar, altura geopotencial, racha, viento, precipitación y nieve |
-| Derivados de columna | **Isocero**: primer paso de T > 0 a T ≤ 0 subiendo desde T a 2 m sobre la superficie del modelo, interpolado en altura geopotencial. Con la columna helada vale la superficie (valor censurado); sin paso hasta 500 hPa, UNKNOWN. **Gradiente 850–500 hPa** en °C/km (estabilidad) |
+| Nivel | Superficie y 1000–500 hPa (pista `perfiles`). Un nivel cuya altura geopotencial queda bajo la superficie del modelo está extrapolado y se descarta. Un nivel sin altura geopotencial con la que comprobarlo es UNKNOWN; no se da por bueno |
+| Variable | T, Td, HR, Tw (derivada en la captura), presión a nivel del mar, altura geopotencial, racha, viento, precipitación y nieve. Si el proveedor declara una unidad distinta de la esperada, la variable se descarta (UNKNOWN) |
+| Derivados de columna | **Isocero**: primer paso de T > 0 a T ≤ 0 subiendo desde T a 2 m sobre la superficie del modelo, interpolado en altura geopotencial. Una columna helada es un valor censurado y no entra en medias ni derivas. Sin paso hasta 500 hPa, UNKNOWN. **Columna helada** y **capa cálida en altura** (T > 0 sobre una capa ≤ 0, riesgo de lluvia engelante): fracción de miembros. **Gradiente 850–500 hPa** en °C/km (estabilidad) |
 | Vector | Viento como (u, v) en m/s. Media vectorial del conjunto. Dispersión = distancia cuadrática media al vector medio. Revisión = módulo del vector diferencia, con el giro de dirección si ambos superan 1 m/s |
-| Miembro | Media, desviación típica, p10 y p90 del conjunto. Un determinista tiene dispersión UNKNOWN, no 0 |
-| Modelo | Con la última pasada de cada modelo: dispersión entre modelos y acuerdo en el sentido del cambio |
+| Miembro | Media, desviación típica muestral (n − 1, también en el viento), p10 y p90 del conjunto. Un determinista tiene dispersión UNKNOWN, no 0 |
+| Modelo | Con la última pasada de cada modelo: dispersión entre modelos y acuerdo en el sentido del cambio. Declara el ciclo y el plazo de cada modelo, y si los ciclos son distintos |
 | Punto | Los de la captura: 6 estaciones con base y cima; un punto por estación en `perfiles` |
 
 **Ventanas temporales:**
@@ -43,8 +43,8 @@ el mismo sentido.
 |---|---|
 | `revisiones` | Diferencias de la media entre pasadas consecutivas; en el viento, el módulo del vector diferencia |
 | `neto`, `variacion_total` | Última − primera; suma de \|revisión\| |
-| `consistencia` | \|neto\| / variación total. Vale 1 en una deriva monótona y 0 en un vaivén puro |
-| `cambios_signo` | Fracción de revisiones consecutivas de sentido opuesto, entre las que superan ¼ del umbral. Es la idea de *jumpiness* de Zsótér, Buizza y Richardson (2009) |
+| `consistencia` | \|neto\| / variación total. Vale 1 en una deriva monótona y 0 en un vaivén puro. Sin ningún cambio no está definida (None) |
+| `cambios_signo` | Fracción de revisiones consecutivas de sentido opuesto, entre las que superan ¼ del umbral. Es la idea de *jumpiness* de Zsótér, Buizza y Richardson (2009). Sin pares que superen ese mínimo, None |
 | `pendiente_24h` | Mínimos cuadrados de la media frente a la hora del ciclo |
 | `dispersion_tendencia` | Converge (final < 0,8 × inicial), diverge (> 1,2 ×), estable o UNKNOWN |
 | `ultimo_salto_sobre_dispersion` | Última revisión / dispersión de la pasada anterior. Si pasa de 1, el salto sale de lo que el conjunto daba por posible |
@@ -71,32 +71,43 @@ el mismo sentido.
 | Nieve | 3 cm/día |
 | Isocero | 150 m |
 | Gradiente 850–500 hPa | 0,5 °C/km |
+| Columna helada y capa cálida | 0,25 (fracción de miembros) |
 
 ## 4. ¿Se puede predecir la próxima revisión?
 
 En un sistema bien calibrado, las previsiones sucesivas de un mismo instante forman una **martingala**: la
 siguiente revisión no se puede predecir y la última pasada es la mejor estimación. Extrapolar una deriva («si ha
-ido enfriando, seguirá enfriando») es un error frecuente. Por eso el módulo **no extrapola**: comprueba esa
-hipótesis con los datos.
+ido enfriando, seguirá enfriando») es un error frecuente (Hamill 2003). Por eso el módulo **no extrapola ni da una
+«revisión esperada»**: solo contrasta esa hipótesis con los datos.
 
-**Cálculo:**
-- Por modelo × variable × nivel, se calcula la autocorrelación r de las revisiones consecutivas, agregando todas
-  las series.
-- La banda del 95 % es ±1,96/√n_ef. El tamaño efectivo n_ef es conservador: el número de combinaciones distintas de
-  (punto, terna de pasadas consecutivas).
-- Las horas válidas de una misma pasada comparten su error, así que no cuentan como muestras independientes.
-- Con n_ef < 4, el veredicto es UNKNOWN.
+**Dos contrastes por pista × modelo × variable × nivel:**
+- **Autocorrelación** r de revisiones consecutivas. Si r es positivo, las revisiones son persistentes; si es
+  negativo, hay vaivén.
+- **Sesgo:** si la media de las revisiones es distinta de cero, las pasadas se corrigen siempre en el mismo sentido.
+  Un Pearson resta la media y no lo detectaría.
 
-**Lectura del resultado:**
+**Tamaño efectivo:**
+- Todos los puntos y horas válidas de una misma pasada comparten su error sinóptico, así que no son muestras
+  independientes.
+- n_ef es el número de ternas (para la autocorrelación) o de pares (para el sesgo) de pasadas distintas. No se
+  multiplica por puntos ni por horas.
+- Para el sesgo, primero se promedian las revisiones de cada par de pasadas.
+- Con n_ef < 5, el veredicto es UNKNOWN.
 
-| r | Veredicto |
-|---|---|
-| Dentro de la banda | Compatible con martingala: la última pasada es la mejor estimación |
-| Por encima | **Persistente:** las revisiones tienden a seguir a la anterior. Es señal de un sesgo sistemático o de una asimilación lenta del modelo |
-| Por debajo | **Vaivén:** cada revisión tiende a deshacer la anterior |
+**Comparaciones múltiples:** el nivel global del 5 % se reparte entre todas las pruebas del informe (Bonferroni).
 
-Solo con r significativo se publica `revision_esperada = r × última revisión`, marcada como experimental. **No es
-una previsión validada.** Sirve para formular la hipótesis y verificarla después en el ledger, no para decidir.
+**Comprobación por simulación:** se generaron paseos aleatorios, que son martingalas verdaderas, en 40 réplicas por
+configuración. La fracción de informes con algún falso positivo fue:
+- 0,05 con 6 puntos y 8 pasadas;
+- 0 con 6 puntos y 20 pasadas;
+- 0 con 1 punto y 20 pasadas.
+
+La primera versión, que multiplicaba por puntos, llegaba al 61 % por prueba. Esta comprobación la hizo una
+verificación independiente.
+
+**Lectura:** si no se detecta nada, el veredicto es «compatible con martingala (no lo demuestra)». Una
+autocorrelación o un sesgo detectados apuntan a un sesgo sistemático del modelo o a una asimilación lenta, y
+merecen verificarse en el ledger frente a observaciones.
 
 ## 5. Uso
 
@@ -111,6 +122,8 @@ python scripts/nwp_evolucion.py analiza --root RUTA/capturas --pista perfiles --
 **Salida:**
 - un JSON con `fuente`, `excluidos`, `resumen` (con las señales destacadas), `martingala`, `multimodelo` y
   `series` (con cada pasada y su evolución);
+- en `martingala`, por clave: `r`, `banda`, `sesgo_medio`, `t_sesgo`, `umbral_z`, `n_efectivo`, `n_pruebas` y el
+  veredicto;
 - un Markdown legible.
 
 El módulo solo lee el archivo, nunca lo modifica. Las capturas sin ciclo verificado se excluyen y se listan.

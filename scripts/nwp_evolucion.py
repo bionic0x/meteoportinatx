@@ -12,7 +12,9 @@ cómo ha ido cambiando la previsión del mismo instante (el «dprog/dt» de los 
 - **Multinivel:** superficie y niveles de presión (1000–500 hPa) de la pista `perfiles`. Un nivel cuya altura
   geopotencial queda por debajo de la superficie del modelo es extrapolado por el proveedor y se descarta (UNKNOWN).
   Derivados de columna por miembro: **isocero** (altura de 0 °C, interpolada en altura geopotencial y anclada en la
-  T a 2 m sobre la superficie del modelo) y **gradiente térmico 850–500 hPa** (°C/km, estabilidad).
+  T a 2 m sobre la superficie del modelo; la columna helada es un valor censurado y no entra en medias),
+  **fracción de columna helada**, **capa cálida en altura** (riesgo de lluvia engelante) y **gradiente térmico
+  850–500 hPa** (°C/km, estabilidad). Un nivel sin altura geopotencial para comprobarlo es UNKNOWN.
 - **Multivariable:** T, Td, HR, Tw (derivada en la captura), presión a nivel del mar, precipitación y nieve
   (acumuladas por día UTC con la convención de NWP-SOMBRA), racha, altura geopotencial.
 - **Vectorial:** el viento se trata como vector (u, v) en m/s, no como dos escalares: la media del conjunto es la
@@ -26,10 +28,10 @@ Buizza y Richardson 2009, «jumpiness»), pendiente por 24 h, evolución de la *
 
 **¿Se puede predecir la siguiente revisión?** En un sistema bien calibrado, las previsiones sucesivas del mismo
 instante forman una martingala: la siguiente revisión no es predecible y la última pasada es la mejor estimación.
-Por eso no se extrapola la deriva. Se mide, agregando por modelo × variable × nivel, la **autocorrelación de
-revisiones consecutivas** (r). Solo si r sale fuera de la banda ±1,96/√n se da una «revisión esperada» = r × última
-revisión, marcada como experimental. La banda usa un tamaño efectivo conservador (puntos × ternas de pasadas),
-no el número de horas válidas, que comparten el error de su pasada.
+Por eso no se extrapola la deriva ni se da una «revisión esperada». Se contrasta, por pista × modelo × variable ×
+nivel, si las revisiones son predecibles: **autocorrelación** de revisiones consecutivas y **sesgo** (media
+distinta de cero). El tamaño efectivo es el número de pasadas distintas, sin multiplicar por puntos ni horas,
+que comparten el error de su pasada, y el nivel global se reparte entre todas las pruebas (Bonferroni).
 
 Multimodelo: con la última pasada de cada modelo, dispersión entre modelos y acuerdo en el sentido del cambio
 neto (CONSENSO / DISCREPANCIA / UNKNOWN).
@@ -69,11 +71,14 @@ VARIABLES = {
     "racha": ("m/s", 4.0, "escalar"), "viento": ("m/s", 3.0, "vector"),
     "precip": ("mm/día", 3.0, "acumulado"), "nieve": ("cm/día", 3.0, "acumulado"),
     "isocero": ("m", 150.0, "escalar"), "gamma_850_500": ("°C/km", 0.5, "escalar"),
+    "columna_helada": ("fracción de miembros", 0.25, "escalar"), "capa_calida": ("fracción de miembros", 0.25, "escalar"),
 }
 SUPERFICIE = {"t": "temperature_2m", "td": "dew_point_2m", "hr": "relative_humidity_2m", "pmsl": "pressure_msl",
               "precip": "precipitation", "nieve": "snowfall", "racha": "wind_gusts_10m"}
 NIVEL_VAR = {"t": "temperature", "hr": "relative_humidity", "z": "geopotential_height"}
-N_EF_MIN = 4  # tamaño efectivo mínimo para dar un veredicto sobre la martingala
+N_EF_MIN = 5  # ternas de pasadas distintas mínimas para dar un veredicto sobre la martingala
+ALFA = 0.05   # nivel global; se reparte entre todas las pruebas (Bonferroni)
+UNIDAD_ESPERADA = {"t": "°C", "td": "°C", "hr": "%", "pmsl": "hPa", "precip": "mm", "nieve": "cm", "z": "m"}
 VELOCIDAD = {"m/s": 1.0, "ms": 1.0, "km/h": 1 / 3.6, "kmh": 1 / 3.6, "kn": 0.514444, "mph": 0.44704}
 
 
@@ -108,6 +113,12 @@ def carga(root, pista=None, modelo=None):
             continue
         regs.append(rec)
     return regs, excl
+
+
+def _unidad_ok(rec, var, esperada):
+    """Unidad declarada por el proveedor. Si la declara y no es la esperada, la variable se descarta (UNKNOWN)."""
+    u = (rec.get("unidades") or {}).get(var)
+    return esperada is None or u is None or str(u).replace(" ", "") == esperada
 
 
 def _factor_velocidad(rec, var):
@@ -149,6 +160,8 @@ def extrae(rec):
                 out[(pid, var, nivel)] = {"horas": horas, "miembros": miembros}
 
         for var, om in SUPERFICIE.items():
+            if not _unidad_ok(rec, om, UNIDAD_ESPERADA.get(var)):
+                continue
             s = _serie(h, om, modelo)
             if var == "racha":
                 f = _factor_velocidad(rec, om)
@@ -168,12 +181,15 @@ def extrae(rec):
         z = {p_: _serie(h, f"geopotential_height_{p_}hPa", modelo) for p_ in NIVELES}
 
         def valido(p_, m, k):
-            """False si el nivel está bajo la superficie del modelo (extrapolado). Sin datos para comprobar: True."""
+            """True solo si se puede comprobar: altura geopotencial y superficie del modelo conocidas y el nivel no
+            queda por debajo (extrapolado). Sin datos para comprobarlo: UNKNOWN, no se da por bueno."""
             zz = z[p_].get(m)
-            return not (sup is not None and zz and zz[k] is not None and zz[k] < sup)
+            return sup is not None and bool(zz) and k < len(zz) and zz[k] is not None and zz[k] >= sup
 
         for p_ in NIVELES:
             for var, om in NIVEL_VAR.items():
+                if not _unidad_ok(rec, f"{om}_{p_}hPa", UNIDAD_ESPERADA.get(var)):
+                    continue
                 s = _serie(h, f"{om}_{p_}hPa", modelo)
                 put(var, p_, {m: [x if x is not None and valido(p_, m, k) else None for k, x in enumerate(v)]
                               for m, v in s.items()})
@@ -189,12 +205,20 @@ def extrae(rec):
         t2 = _serie(h, "temperature_2m", modelo)
         if any(tniv.values()):
             miembros = set().union(*[set(v) for v in tniv.values()])
-            iso, gam = {}, {}
+            iso, hel, cal, gam = {}, {}, {}, {}
             for m in miembros:
-                iso[m] = [isocero(_columna(tniv, z, m, k, valido), sup, (t2.get(m) or [None] * n)[k])
-                          for k in range(n)]
+                iso[m], hel[m], cal[m] = [], [], []
+                for k in range(n):
+                    col = _columna(tniv, z, m, k, valido)
+                    t2k = (t2.get(m) or [None] * n)[k]
+                    valor, estado = isocero(col, sup, t2k)
+                    iso[m].append(valor if estado == "ok" else None)  # censurado o sin techo: no entra en medias
+                    hel[m].append(None if estado is None else 1.0 if estado == "helada" else 0.0)
+                    cal[m].append(capa_calida(col, sup, t2k))
                 gam[m] = [gradiente_850_500(tniv, z, m, k, valido) for k in range(n)]
             put("isocero", "col", iso)
+            put("columna_helada", "col", hel)
+            put("capa_calida", "col", cal)
             put("gamma_850_500", "col", gam)
     return out
 
@@ -209,20 +233,42 @@ def _columna(tniv, z, m, k, valido):
     return sorted(col)
 
 
+def _perfil_desde_superficie(col, superficie_m, t2m):
+    if superficie_m is None or t2m is None:
+        return []
+    return [(superficie_m + 2.0, t2m)] + [c for c in col if c[0] > superficie_m + 2.0]
+
+
 def isocero(col, superficie_m, t2m):
-    """Altura (m) del primer paso de T>0 a T≤0 subiendo desde la superficie. Columna helada → superficie
-    (valor censurado). Sin paso hasta el nivel más alto → None (por encima de 500 hPa, UNKNOWN). Sin datos → None."""
-    pts = list(col)
-    if superficie_m is not None and t2m is not None:
-        pts = [(superficie_m + 2.0, t2m)] + [c for c in pts if c[0] > superficie_m + 2.0]
-    if not pts:
-        return None
+    """(altura, estado) del primer paso de T>0 a T≤0 subiendo desde T a 2 m sobre la superficie del modelo.
+
+    estado: "ok" (interpolado en altura geopotencial), "helada" (columna ≤ 0 °C ya en superficie: valor censurado,
+    se da la superficie solo como referencia), "sobre_techo" (sin paso hasta el nivel más alto), None (sin datos).
+    Con capa cálida en altura cuenta el primer paso (el más bajo); la capa cálida se marca aparte.
+    """
+    pts = _perfil_desde_superficie(col, superficie_m, t2m)
+    if len(pts) < 2:
+        return None, None
     if pts[0][1] <= 0:
-        return round(pts[0][0], 1) if superficie_m is not None and t2m is not None else None
+        return round(pts[0][0], 1), "helada"
     for (z0, t0), (z1, t1) in zip(pts, pts[1:]):
         if t0 > 0 >= t1:
-            return round(z0 + (z1 - z0) * t0 / (t0 - t1), 1)
-    return None
+            return round(z0 + (z1 - z0) * t0 / (t0 - t1), 1), "ok"
+    return None, "sobre_techo"
+
+
+def capa_calida(col, superficie_m, t2m):
+    """1 si hay una capa con T > 0 °C por encima de otra con T ≤ 0 °C (riesgo de lluvia engelante), 0 si no."""
+    pts = _perfil_desde_superficie(col, superficie_m, t2m)
+    if len(pts) < 2:
+        return None
+    frio = False
+    for _, t in pts:
+        if t <= 0:
+            frio = True
+        elif frio:
+            return 1.0
+    return 0.0
 
 
 def gradiente_850_500(tniv, z, m, k, valido):
@@ -231,7 +277,7 @@ def gradiente_850_500(tniv, z, m, k, valido):
         z85, z50 = z[850][m][k], z[500][m][k]
     except (KeyError, IndexError, TypeError):
         return None
-    if None in (t85, t50, z85, z50) or not valido(850, m, k) or z50 <= z85:
+    if None in (t85, t50, z85, z50) or not valido(850, m, k) or not valido(500, m, k) or z50 <= z85:
         return None
     return round((t85 - t50) / (z50 - z85) * 1000.0, 3)
 
@@ -284,7 +330,8 @@ def resume_conjunto(vals, tipo):
     n = len(v)
     if tipo == "vector":
         mu = (sum(a for a, _ in v) / n, sum(b for _, b in v) / n)
-        disp = math.sqrt(sum((a - mu[0]) ** 2 + (b - mu[1]) ** 2 for a, b in v) / n) if n > 1 else None
+        # misma convención muestral (n − 1) que la desviación típica de los escalares
+        disp = math.sqrt(sum((a - mu[0]) ** 2 + (b - mu[1]) ** 2 for a, b in v) / (n - 1)) if n > 1 else None
         vel = math.hypot(*mu)
         dir_ = (math.degrees(math.atan2(-mu[0], -mu[1])) % 360) if vel > 0 else None
         return {"n": n, "u": round(mu[0], 2), "v": round(mu[1], 2), "velocidad": round(vel, 2),
@@ -347,8 +394,8 @@ def evoluciona(pasadas, tipo, umbral):
     total = sum(abs(r) for r in revs)
     res["neto"] = round(neto, 3)
     res["variacion_total"] = round(total, 3)
-    res["consistencia"] = round(abs(neto) / total, 3) if total > 0 else 1.0
-    res["cambios_signo"] = round(sum(1 for s in signos if s < 0) / len(signos), 3) if signos else 0.0
+    res["consistencia"] = round(abs(neto) / total, 3) if total > 0 else None  # sin cambios: no definida
+    res["cambios_signo"] = round(sum(1 for s in signos if s < 0) / len(signos), 3) if signos else None
     res["pendiente_24h"] = None if pend is None else round(pend, 3)
     disp = [p.get("dispersion") for p in pasadas]
     d_ok = [(x, d) for x, d in zip(dias, disp) if d is not None]
@@ -368,7 +415,7 @@ def evoluciona(pasadas, tipo, umbral):
         res["clasificacion"] = "ESTABLE"
     elif res["consistencia"] >= 0.7 and abs(neto) >= umbral:
         res["clasificacion"] = "DERIVA"
-    elif res["cambios_signo"] >= 0.5 and res["consistencia"] < 0.4:
+    elif res["cambios_signo"] is not None and res["cambios_signo"] >= 0.5 and res["consistencia"] < 0.4:
         res["clasificacion"] = "OSCILA"
     else:
         res["clasificacion"] = "MIXTA"
@@ -389,46 +436,83 @@ def correlacion(pares):
     return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / (sx * sy)
 
 
-def martingala(series):
-    """Autocorrelación agregada de revisiones consecutivas por modelo × variable × nivel.
+def _sesgo(xs):
+    """(media, t) de las revisiones. Desviación nula con media no nula: t infinito (deriva perfecta)."""
+    if len(xs) < 2:
+        return None, None
+    mu, sd = statistics.fmean(xs), statistics.stdev(xs)
+    return mu, (math.inf if mu else 0.0) if sd == 0 else mu / (sd / math.sqrt(len(xs)))
 
-    Las horas válidas de una misma pasada comparten su error, y las de un mismo punto también: no son muestras
-    independientes. La banda usa un tamaño efectivo conservador, n_ef = nº de combinaciones distintas
-    (punto, terna de pasadas consecutivas). Con n_ef < N_EF_MIN el veredicto es UNKNOWN.
+
+def martingala(series):
+    """¿Son predecibles las revisiones? Por pista × modelo × variable × nivel, dos contrastes:
+
+    - autocorrelación r de revisiones consecutivas (persistencia o vaivén);
+    - sesgo: media de las revisiones distinta de cero (las pasadas se corrigen siempre en el mismo sentido).
+
+    Todos los puntos y horas válidas de una misma pasada comparten su error sinóptico: no son muestras
+    independientes. El tamaño efectivo es el número de ternas (autocorrelación) o pares (sesgo) de pasadas
+    distintas, sin multiplicar por puntos ni horas. Para el sesgo se promedian primero las revisiones de cada par
+    de pasadas. El nivel global ALFA se reparte entre todas las pruebas (Bonferroni). No detectar nada no demuestra
+    que sea una martingala: solo que no hay evidencia en contra con esta muestra.
     """
-    pares, etiquetas = defaultdict(list), defaultdict(set)
+    pares, ternas, revs = defaultdict(list), defaultdict(set), defaultdict(lambda: defaultdict(list))
     for s in series:
         ev = s["evolucion"]
-        clave = (s["modelo"], s["variable"], s["nivel"])
+        clave = (s["pista"], s["modelo"], s["variable"], s["nivel"])
         ciclos_ = [p["ciclo"] for p in s["pasadas"]]
-        if VARIABLES[s["variable"]][2] == "vector":
-            uv = ev.get("revisiones_uv") or []
-            for i, (a, b) in enumerate(zip(uv, uv[1:])):
-                pares[clave].extend([(a[0], b[0]), (a[1], b[1])])
-                etiquetas[clave].add((s["punto"], tuple(ciclos_[i:i + 3])))
-        else:
-            r = ev.get("revisiones") or []
-            for i, ab in enumerate(zip(r, r[1:])):
-                pares[clave].append(ab)
-                etiquetas[clave].add((s["punto"], tuple(ciclos_[i:i + 3])))
+        vec = VARIABLES[s["variable"]][2] == "vector"
+        r = (ev.get("revisiones_uv") or []) if vec else (ev.get("revisiones") or [])
+        for i, x in enumerate(r):
+            comps = x if vec else [x]
+            for c, val in enumerate(comps):
+                revs[clave][(c, ciclos_[i], ciclos_[i + 1])].append(val)
+        for i, (a, b) in enumerate(zip(r, r[1:])):
+            pares[clave].extend(zip(a, b) if vec else [(a, b)])
+            ternas[clave].add(tuple(ciclos_[i:i + 3]))
+    claves = sorted(set(pares) | set(revs), key=lambda k: tuple(map(str, k)))
+    calc = {}
+    for clave in claves:
+        n_ef = len(ternas[clave])
+        r = correlacion(pares[clave]) if n_ef >= N_EF_MIN else None
+        por_comp = defaultdict(list)
+        for (c, _, _), vals in revs[clave].items():
+            por_comp[c].append(statistics.fmean(vals))
+        n_par = min((len(v) for v in por_comp.values()), default=0)
+        sesgos = [_sesgo(v) for v in por_comp.values()] if n_par >= N_EF_MIN else []
+        sesgos = [x for x in sesgos if x[1] is not None]
+        calc[clave] = (n_ef, r, n_par, max(sesgos, key=lambda x: abs(x[1])) if sesgos else (None, None))
+    n_pruebas = sum((c[1] is not None) + (c[3][1] is not None) for c in calc.values())
+    z = statistics.NormalDist().inv_cdf(1 - ALFA / (2 * max(n_pruebas, 1)))
     out = {}
-    for clave, pp in sorted(pares.items(), key=lambda kv: tuple(map(str, kv[0]))):
-        mod, var, niv = clave
-        n_ef = len(etiquetas[clave])
-        r = correlacion(pp) if n_ef >= N_EF_MIN else None
-        banda = 1.96 / math.sqrt(n_ef) if n_ef else None
-        if r is None:
-            veredicto = "UNKNOWN"
-        elif r > banda:
-            veredicto = "persistente: la siguiente revisión tiende a seguir a la anterior"
-        elif r < -banda:
-            veredicto = "vaivén: la siguiente revisión tiende a deshacer la anterior"
+    for clave, (n_ef, r, n_par, (mu, t)) in calc.items():
+        pista, mod, var, niv = clave
+        banda = z / math.sqrt(n_ef) if n_ef else None
+        auto = None if r is None else ("persistente" if r > banda else "vaiven" if r < -banda else "no_detectada")
+        sesgo = None if t is None else (("al_alza" if mu > 0 else "a_la_baja") if abs(t) > z else "no_detectado")
+        partes = []
+        if auto == "persistente":
+            partes.append("persistente: la siguiente revisión tiende a seguir a la anterior")
+        elif auto == "vaiven":
+            partes.append("vaivén: la siguiente revisión tiende a deshacer la anterior")
+        if sesgo in ("al_alza", "a_la_baja"):
+            partes.append("sesgo de revisión " + sesgo.replace("_", " ") + ": las pasadas se corrigen siempre en ese "
+                          "sentido")
+        if partes:
+            veredicto = "; ".join(partes)
+        elif auto is None and sesgo is None:
+            veredicto = "UNKNOWN (muestra insuficiente)"
         else:
-            veredicto = "compatible con martingala: revisiones no predecibles; la última pasada es la mejor estimación"
-        out[f"{mod}|{var}|{niv}"] = {"modelo": mod, "variable": var, "nivel": niv, "n_pares": len(pp),
-                                     "n_efectivo": n_ef, "r": None if r is None else round(r, 3),
-                                     "banda_95": None if banda is None else round(banda, 3), "veredicto": veredicto,
-                                     "significativo": r is not None and abs(r) > banda}
+            veredicto = ("sin autocorrelación ni sesgo detectados: compatible con martingala (no lo demuestra); "
+                         "la última pasada sigue siendo la referencia")
+        out["|".join(map(str, clave))] = {
+            "pista": pista, "modelo": mod, "variable": var, "nivel": niv, "n_pares": len(pares[clave]),
+            "n_efectivo": n_ef, "r": None if r is None else round(r, 3),
+            "banda": None if banda is None else round(banda, 3), "autocorrelacion": auto or "UNKNOWN",
+            "n_pares_pasadas": n_par, "sesgo_medio": None if mu is None else round(mu, 3),
+            "t_sesgo": None if t is None else (round(t, 2) if math.isfinite(t) else "infinito"),
+            "sesgo": sesgo or "UNKNOWN", "umbral_z": round(z, 2), "n_pruebas": n_pruebas,
+            "veredicto": veredicto, "significativo": bool(partes)}
     return out
 
 
@@ -457,9 +541,11 @@ def multimodelo(series):
             acuerdo = "CONSENSO" if len(set(sentidos)) == 1 else "DISCREPANCIA"
         else:
             acuerdo = "UNKNOWN"
+        ciclos_ = {m: p["ciclo"] for m, p in ult.items()}
         out.append({"punto": pt, "variable": var, "nivel": niv, "valida": val, "unidad": unidad,
-                    "modelos": sorted(ult), "dispersion_entre_modelos": round(dis, 3),
-                    "acuerdo_en_el_cambio": acuerdo})
+                    "modelos": sorted(ult), "ciclos": ciclos_, "plazos_h": {m: p["plazo_h"] for m, p in ult.items()},
+                    "ciclos_distintos": len(set(ciclos_.values())) > 1,
+                    "dispersion_entre_modelos": round(dis, 3), "acuerdo_en_el_cambio": acuerdo})
     return out
 
 
@@ -494,26 +580,10 @@ def construye_series(regs, paso_h=6):
     return series
 
 
-def anota_revision_esperada(series, mart):
-    for s in series:
-        m = mart.get(f"{s['modelo']}|{s['variable']}|{s['nivel']}")
-        ev = s["evolucion"]
-        if not m or not m["significativo"] or not ev.get("revisiones"):
-            ev["revision_esperada"] = None
-            continue
-        if VARIABLES[s["variable"]][2] == "vector":
-            du, dv = ev["revisiones_uv"][-1]
-            ev["revision_esperada"] = [round(m["r"] * du, 2), round(m["r"] * dv, 2)]
-        else:
-            ev["revision_esperada"] = round(m["r"] * ev["revisiones"][-1], 3)
-        ev["revision_esperada_nota"] = "experimental: r agregado × última revisión; no es una previsión validada"
-
-
 def analiza(root, pista=None, modelo=None, paso_h=6, clock=None):
     regs, excl = carga(root, pista, modelo)
     series = construye_series(regs, paso_h)
     mart = martingala(series)
-    anota_revision_esperada(series, mart)
     cuentas = defaultdict(int)
     for s in series:
         cuentas[s["evolucion"]["clasificacion"]] += 1
@@ -560,10 +630,11 @@ def markdown(inf):
     else:
         out.append("Ninguna señal supera su umbral (o faltan pasadas: con menos de 3 la clase es INSUFICIENTE).")
     out += ["", "## ¿Son predecibles las revisiones? (martingala)", "",
-            "| Modelo | Variable | Nivel | Pares | n efectivo | r | Banda 95 % | Veredicto |", "|---|---|---|---|---|---|---|---|"]
+            "| Pista | Modelo | Variable | Nivel | n efectivo | r | Banda | Sesgo medio | t | Veredicto |",
+            "|---|---|---|---|---|---|---|---|---|---|"]
     for m in inf["martingala"]:
-        out.append(f"| {m['modelo']} | {m['variable']} | {m['nivel']} | {m['n_pares']} | {m['n_efectivo']} | {m['r']} | "
-                   f"{m['banda_95']} | {m['veredicto']} |")
+        out.append(f"| {m['pista']} | {m['modelo']} | {m['variable']} | {m['nivel']} | {m['n_efectivo']} | {m['r']} | "
+                   f"{m['banda']} | {m['sesgo_medio']} | {m['t_sesgo']} | {m['veredicto']} |")
     disc = [m for m in inf["multimodelo"] if m["acuerdo_en_el_cambio"] == "DISCREPANCIA"]
     out += ["", f"## Multimodelo: {len(inf['multimodelo'])} comparaciones, {len(disc)} con discrepancia en el "
                 "sentido del cambio", ""]
