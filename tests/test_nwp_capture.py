@@ -205,9 +205,9 @@ class CicloDeterminista(unittest.TestCase):
         self.assertEqual(len(n), 1)
 
     def test_presupuesto_agotado_no_reintenta_ni_espera(self):
-        t = iter([0, 100, 400, 400, 400])
+        t = iter([0, 400])                                                         # la 1.ª lectura tarda 400 s
         f = cap.con_presupuesto(lambda url: {"last_run_initialisation_time": _ts(0)}, 300, reloj=lambda: next(t))
-        self.assertIsNotNone(cap.leer_inits(("a",), f, espera_s=60)["a"][0])        # t=100: dentro
+        self.assertIsNotNone(cap.leer_inits(("a",), f, espera_s=60)["a"][0])        # entra: aún no había gasto
         esperas = []
         dormir, cap.time.sleep = cap.time.sleep, esperas.append
         try:
@@ -215,6 +215,40 @@ class CicloDeterminista(unittest.TestCase):
         finally:
             cap.time.sleep = dormir
         self.assertEqual(esperas, [])                                              # ni reintenta ni espera
+
+    def test_presupuesto_cuenta_solo_las_lecturas_no_las_descargas(self):
+        reloj = [0.0]
+
+        def meta(url):
+            reloj[0] += 1                                                          # cada lectura: 1 s
+            return {"last_run_initialisation_time": _ts(0)}
+        f = cap.con_presupuesto(meta, 300, reloj=lambda: reloj[0])
+        for _ in range(20):
+            reloj[0] += 600                                                        # descargas largas entre lecturas
+            self.assertIsNotNone(cap.leer_inits(("a",), f)["a"][0])                # 20 s gastados de 300: sigue
+
+    def test_ensemble_reintenta_meta_json(self):
+        n = []
+
+        def meta(url):
+            n.append(url)
+            if len(n) == 2:                                                        # falla la 1.ª lectura de después
+                raise OSError("corte")
+            return {"last_run_initialisation_time": _ts(0)}
+        dormir, cap.time.sleep = cap.time.sleep, lambda s: None
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                viejo = cap.TRACKS
+                try:
+                    cap.TRACKS = {"t": {"ecmwf_ifs025_ensemble": ("ensemble", "ecmwf")}}
+                    res = cap.capture(Path(d), tracks=("t",), days=1, clock=lambda: NOW, meta_fetch=meta,
+                                      fetch=lambda url: fake_payload("ecmwf_ifs025_ensemble", "ensemble"))
+                finally:
+                    cap.TRACKS = viejo
+        finally:
+            cap.time.sleep = dormir
+        self.assertEqual(len(n), 3)                                                # antes, fallo, reintento
+        self.assertEqual(res[0]["ciclo_estado"], "OK")
 
     def test_carrera_en_un_determinista_dentro_de_capture(self):
         llamadas = []
