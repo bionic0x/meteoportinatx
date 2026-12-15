@@ -1,0 +1,1111 @@
+{
+ "generado": "2026-12-15",
+ "experimental": true,
+ "fuente": "Meteocat XEMA (variable 38, datos abiertos nzvn-apee) frente a ERA5-Land (Open-Meteo)",
+ "correccion_unidades": "valores anteriores al 2021-11-15 divididos entre 10 (mm → cm)",
+ "estaciones": {
+  "DG": {
+   "nombre": "Núria (1.971 m)",
+   "altitud_m": 1971.0,
+   "celda_era5_land_m": 1907.0,
+   "n_temporadas": 16,
+   "spearman_obs_era5_land": 0.79,
+   "temporadas": {
+    "2009-10": {
+     "obs_cm": 14.3,
+     "era5_land_cm": 20.4,
+     "puesto_obs": 6
+    },
+    "2010-11": {
+     "obs_cm": 13.5,
+     "era5_land_cm": 2.8,
+     "puesto_obs": 7
+    },
+    "2011-12": {
+     "obs_cm": 4.9,
+     "era5_land_cm": 1.8,
+     "puesto_obs": 13
+    },
+    "2012-13": {
+     "obs_cm": 19.2,
+     "era5_land_cm": 10.0,
+     "puesto_obs": 5
+    },
+    "2013-14": {
+     "obs_cm": 31.0,
+     "era5_land_cm": 7.9,
+     "puesto_obs": 4
+    },
+    "2014-15": {
+     "obs_cm": 7.4,
+     "era5_land_cm": 6.5,
+     "puesto_obs": 9
+    },
+    "2015-16": {
+     "obs_cm": 7.4,
+     "era5_land_cm": 2.4,
+     "puesto_obs": 10
+    },
+    "2016-17": {
+     "obs_cm": 33.7,
+     "era5_land_cm": 7.7,
+     "puesto_obs": 3
+    },
+    "2017-18": {
+     "obs_cm": 44.7,
+     "era5_land_cm": 14.6,
+     "puesto_obs": 2
+    },
+    "2018-19": {
+     "obs_cm": 3.1,
+     "era5_land_cm": 2.7,
+     "puesto_obs": 16
+    },
+    "2019-20": {
+     "obs_cm": 9.2,
+     "era5_land_cm": 7.2,
+     "puesto_obs": 8
+    },
+    "2020-21": {
+     "obs_cm": 3.4,
+     "era5_land_cm": 4.7,
+     "puesto_obs": 15
+    },
+    "2021-22": {
+     "obs_cm": 6.3,
+     "era5_land_cm": 6.6,
+     "puesto_obs": 11
+    },
+    "2022-23": {
+     "obs_cm": 4.3,
+     "era5_land_cm": 3.0,
+     "puesto_obs": 14
+    },
+    "2023-24": {
+     "obs_cm": 5.6,
+     "era5_land_cm": 1.7,
+     "puesto_obs": 12
+    },
+    "2025-26": {
+     "obs_cm": 60.0,
+     "era5_land_cm": 27.7,
+     "puesto_obs": 1
+    }
+   }
+  },
+  "VS": {
+   "nombre": "Lac Redon (2.245 m)",
+   "altitud_m": 2245.0,
+   "celda_era5_land_m": 2124.0,
+   "n_temporadas": 17,
+   "spearman_obs_era5_land": 0.88,
+   "temporadas": {
+    "2009-10": {
+     "obs_cm": 112.0,
+     "era5_land_cm": 67.8,
+     "puesto_obs": 8
+    },
+    "2010-11": {
+     "obs_cm": 122.1,
+     "era5_land_cm": 29.7,
+     "puesto_obs": 6
+    },
+    "2011-12": {
+     "obs_cm": 44.4,
+     "era5_land_cm": 10.7,
+     "puesto_obs": 16
+    },
+    "2012-13": {
+     "obs_cm": 172.8,
+     "era5_land_cm": 93.8,
+     "puesto_obs": 1
+    },
+    "2013-14": {
+     "obs_cm": 157.1,
+     "era5_land_cm": 90.3,
+     "puesto_obs": 3
+    },
+    "2014-15": {
+     "obs_cm": 85.0,
+     "era5_land_cm": 50.7,
+     "puesto_obs": 10
+    },
+    "2015-16": {
+     "obs_cm": 94.0,
+     "era5_land_cm": 45.9,
+     "puesto_obs": 9
+    },
+    "2016-17": {
+     "obs_cm": 83.3,
+     "era5_land_cm": 30.0,
+     "puesto_obs": 11
+    },
+    "2017-18": {
+     "obs_cm": 171.4,
+     "era5_land_cm": 85.0,
+     "puesto_obs": 2
+    },
+    "2018-19": {
+     "obs_cm": 76.8,
+     "era5_land_cm": 17.5,
+     "puesto_obs": 12
+    },
+    "2019-20": {
+     "obs_cm": 116.9,
+     "era5_land_cm": 36.5,
+     "puesto_obs": 7
+    },
+    "2020-21": {
+     "obs_cm": 62.9,
+     "era5_land_cm": 40.7,
+     "puesto_obs": 13
+    },
+    "2021-22": {
+     "obs_cm": 155.5,
+     "era5_land_cm": 73.2,
+     "puesto_obs": 4
+    },
+    "2022-23": {
+     "obs_cm": 49.8,
+     "era5_land_cm": 17.9,
+     "puesto_obs": 15
+    },
+    "2023-24": {
+     "obs_cm": 32.9,
+     "era5_land_cm": 13.5,
+     "puesto_obs": 17
+    },
+    "2024-25": {
+     "obs_cm": 54.3,
+     "era5_land_cm": 17.0,
+     "puesto_obs": 14
+    },
+    "2025-26": {
+     "obs_cm": 151.1,
+     "era5_land_cm": 50.7,
+     "puesto_obs": 5
+    }
+   }
+  },
+  "Z1": {
+   "nombre": "Bonaigua (2.262 m)",
+   "altitud_m": 2262.0,
+   "celda_era5_land_m": 2082.0,
+   "n_temporadas": 17,
+   "spearman_obs_era5_land": 0.85,
+   "temporadas": {
+    "2009-10": {
+     "obs_cm": 122.5,
+     "era5_land_cm": 68.2,
+     "puesto_obs": 7
+    },
+    "2010-11": {
+     "obs_cm": 89.4,
+     "era5_land_cm": 29.5,
+     "puesto_obs": 13
+    },
+    "2011-12": {
+     "obs_cm": 108.5,
+     "era5_land_cm": 14.2,
+     "puesto_obs": 9
+    },
+    "2012-13": {
+     "obs_cm": 251.3,
+     "era5_land_cm": 96.8,
+     "puesto_obs": 1
+    },
+    "2013-14": {
+     "obs_cm": 215.3,
+     "era5_land_cm": 91.2,
+     "puesto_obs": 2
+    },
+    "2014-15": {
+     "obs_cm": 155.3,
+     "era5_land_cm": 57.6,
+     "puesto_obs": 5
+    },
+    "2015-16": {
+     "obs_cm": 93.7,
+     "era5_land_cm": 52.7,
+     "puesto_obs": 12
+    },
+    "2016-17": {
+     "obs_cm": 110.3,
+     "era5_land_cm": 31.0,
+     "puesto_obs": 8
+    },
+    "2017-18": {
+     "obs_cm": 187.2,
+     "era5_land_cm": 85.5,
+     "puesto_obs": 3
+    },
+    "2018-19": {
+     "obs_cm": 104.4,
+     "era5_land_cm": 19.0,
+     "puesto_obs": 10
+    },
+    "2019-20": {
+     "obs_cm": 84.0,
+     "era5_land_cm": 35.0,
+     "puesto_obs": 14
+    },
+    "2020-21": {
+     "obs_cm": 100.1,
+     "era5_land_cm": 42.4,
+     "puesto_obs": 11
+    },
+    "2021-22": {
+     "obs_cm": 168.5,
+     "era5_land_cm": 77.7,
+     "puesto_obs": 4
+    },
+    "2022-23": {
+     "obs_cm": 32.8,
+     "era5_land_cm": 17.7,
+     "puesto_obs": 17
+    },
+    "2023-24": {
+     "obs_cm": 53.6,
+     "era5_land_cm": 13.5,
+     "puesto_obs": 16
+    },
+    "2024-25": {
+     "obs_cm": 81.0,
+     "era5_land_cm": 19.2,
+     "puesto_obs": 15
+    },
+    "2025-26": {
+     "obs_cm": 155.3,
+     "era5_land_cm": 55.1,
+     "puesto_obs": 6
+    }
+   }
+  },
+  "Z2": {
+   "nombre": "Boí (2.537 m)",
+   "altitud_m": 2537.0,
+   "celda_era5_land_m": 1993.0,
+   "n_temporadas": 17,
+   "spearman_obs_era5_land": 0.57,
+   "temporadas": {
+    "2009-10": {
+     "obs_cm": 137.3,
+     "era5_land_cm": 53.7,
+     "puesto_obs": 3
+    },
+    "2010-11": {
+     "obs_cm": 54.1,
+     "era5_land_cm": 8.5,
+     "puesto_obs": 12
+    },
+    "2011-12": {
+     "obs_cm": 34.4,
+     "era5_land_cm": 6.1,
+     "puesto_obs": 15
+    },
+    "2012-13": {
+     "obs_cm": 100.9,
+     "era5_land_cm": 63.3,
+     "puesto_obs": 6
+    },
+    "2013-14": {
+     "obs_cm": 140.6,
+     "era5_land_cm": 68.5,
+     "puesto_obs": 2
+    },
+    "2014-15": {
+     "obs_cm": 77.0,
+     "era5_land_cm": 28.1,
+     "puesto_obs": 8
+    },
+    "2015-16": {
+     "obs_cm": 48.4,
+     "era5_land_cm": 21.7,
+     "puesto_obs": 13
+    },
+    "2016-17": {
+     "obs_cm": 113.9,
+     "era5_land_cm": 20.7,
+     "puesto_obs": 5
+    },
+    "2017-18": {
+     "obs_cm": 146.0,
+     "era5_land_cm": 60.9,
+     "puesto_obs": 1
+    },
+    "2018-19": {
+     "obs_cm": 64.3,
+     "era5_land_cm": 12.0,
+     "puesto_obs": 10
+    },
+    "2019-20": {
+     "obs_cm": 131.8,
+     "era5_land_cm": 16.9,
+     "puesto_obs": 4
+    },
+    "2020-21": {
+     "obs_cm": 63.6,
+     "era5_land_cm": 25.5,
+     "puesto_obs": 11
+    },
+    "2021-22": {
+     "obs_cm": 27.0,
+     "era5_land_cm": 45.4,
+     "puesto_obs": 17
+    },
+    "2022-23": {
+     "obs_cm": 31.4,
+     "era5_land_cm": 12.2,
+     "puesto_obs": 16
+    },
+    "2023-24": {
+     "obs_cm": 38.4,
+     "era5_land_cm": 8.7,
+     "puesto_obs": 14
+    },
+    "2024-25": {
+     "obs_cm": 65.2,
+     "era5_land_cm": 6.7,
+     "puesto_obs": 9
+    },
+    "2025-26": {
+     "obs_cm": 88.8,
+     "era5_land_cm": 31.5,
+     "puesto_obs": 7
+    }
+   }
+  },
+  "Z3": {
+   "nombre": "Malniu (2.229 m)",
+   "altitud_m": 2229.0,
+   "celda_era5_land_m": 1984.0,
+   "n_temporadas": 17,
+   "spearman_obs_era5_land": 0.87,
+   "temporadas": {
+    "2009-10": {
+     "obs_cm": 24.3,
+     "era5_land_cm": 43.2,
+     "puesto_obs": 9
+    },
+    "2010-11": {
+     "obs_cm": 10.1,
+     "era5_land_cm": 8.8,
+     "puesto_obs": 13
+    },
+    "2011-12": {
+     "obs_cm": 7.5,
+     "era5_land_cm": 17.9,
+     "puesto_obs": 16
+    },
+    "2012-13": {
+     "obs_cm": 50.2,
+     "era5_land_cm": 67.4,
+     "puesto_obs": 3
+    },
+    "2013-14": {
+     "obs_cm": 46.6,
+     "era5_land_cm": 74.0,
+     "puesto_obs": 5
+    },
+    "2014-15": {
+     "obs_cm": 25.6,
+     "era5_land_cm": 50.9,
+     "puesto_obs": 8
+    },
+    "2015-16": {
+     "obs_cm": 9.1,
+     "era5_land_cm": 27.7,
+     "puesto_obs": 14
+    },
+    "2016-17": {
+     "obs_cm": 35.8,
+     "era5_land_cm": 23.7,
+     "puesto_obs": 6
+    },
+    "2017-18": {
+     "obs_cm": 58.9,
+     "era5_land_cm": 70.7,
+     "puesto_obs": 1
+    },
+    "2018-19": {
+     "obs_cm": 20.4,
+     "era5_land_cm": 15.9,
+     "puesto_obs": 12
+    },
+    "2019-20": {
+     "obs_cm": 34.5,
+     "era5_land_cm": 28.7,
+     "puesto_obs": 7
+    },
+    "2020-21": {
+     "obs_cm": 23.1,
+     "era5_land_cm": 28.0,
+     "puesto_obs": 10
+    },
+    "2021-22": {
+     "obs_cm": 46.9,
+     "era5_land_cm": 55.3,
+     "puesto_obs": 4
+    },
+    "2022-23": {
+     "obs_cm": 8.4,
+     "era5_land_cm": 9.9,
+     "puesto_obs": 15
+    },
+    "2023-24": {
+     "obs_cm": 5.6,
+     "era5_land_cm": 7.7,
+     "puesto_obs": 17
+    },
+    "2024-25": {
+     "obs_cm": 21.5,
+     "era5_land_cm": 10.6,
+     "puesto_obs": 11
+    },
+    "2025-26": {
+     "obs_cm": 56.3,
+     "era5_land_cm": 64.0,
+     "puesto_obs": 2
+    }
+   }
+  },
+  "Z5": {
+   "nombre": "Certascan (2.398 m)",
+   "altitud_m": 2398.0,
+   "celda_era5_land_m": 1924.0,
+   "n_temporadas": 17,
+   "spearman_obs_era5_land": 0.71,
+   "temporadas": {
+    "2009-10": {
+     "obs_cm": 101.8,
+     "era5_land_cm": 49.0,
+     "puesto_obs": 9
+    },
+    "2010-11": {
+     "obs_cm": 91.5,
+     "era5_land_cm": 13.8,
+     "puesto_obs": 13
+    },
+    "2011-12": {
+     "obs_cm": 123.3,
+     "era5_land_cm": 19.5,
+     "puesto_obs": 8
+    },
+    "2012-13": {
+     "obs_cm": 178.0,
+     "era5_land_cm": 90.4,
+     "puesto_obs": 2
+    },
+    "2013-14": {
+     "obs_cm": 188.3,
+     "era5_land_cm": 83.8,
+     "puesto_obs": 1
+    },
+    "2014-15": {
+     "obs_cm": 96.5,
+     "era5_land_cm": 58.6,
+     "puesto_obs": 10
+    },
+    "2015-16": {
+     "obs_cm": 95.5,
+     "era5_land_cm": 24.9,
+     "puesto_obs": 11
+    },
+    "2016-17": {
+     "obs_cm": 124.8,
+     "era5_land_cm": 26.1,
+     "puesto_obs": 7
+    },
+    "2017-18": {
+     "obs_cm": 163.3,
+     "era5_land_cm": 73.8,
+     "puesto_obs": 3
+    },
+    "2018-19": {
+     "obs_cm": 91.8,
+     "era5_land_cm": 17.7,
+     "puesto_obs": 12
+    },
+    "2019-20": {
+     "obs_cm": 134.0,
+     "era5_land_cm": 10.6,
+     "puesto_obs": 5
+    },
+    "2020-21": {
+     "obs_cm": 79.6,
+     "era5_land_cm": 29.3,
+     "puesto_obs": 14
+    },
+    "2021-22": {
+     "obs_cm": 150.1,
+     "era5_land_cm": 59.2,
+     "puesto_obs": 4
+    },
+    "2022-23": {
+     "obs_cm": 35.5,
+     "era5_land_cm": 13.4,
+     "puesto_obs": 17
+    },
+    "2023-24": {
+     "obs_cm": 48.6,
+     "era5_land_cm": 10.6,
+     "puesto_obs": 16
+    },
+    "2024-25": {
+     "obs_cm": 72.9,
+     "era5_land_cm": 16.5,
+     "puesto_obs": 15
+    },
+    "2025-26": {
+     "obs_cm": 133.7,
+     "era5_land_cm": 51.7,
+     "puesto_obs": 6
+    }
+   }
+  },
+  "Z6": {
+   "nombre": "Sasseuva (2.226 m)",
+   "altitud_m": 2226.0,
+   "celda_era5_land_m": 1502.0,
+   "n_temporadas": 17,
+   "spearman_obs_era5_land": 0.73,
+   "temporadas": {
+    "2009-10": {
+     "obs_cm": 62.7,
+     "era5_land_cm": 25.0,
+     "puesto_obs": 15
+    },
+    "2010-11": {
+     "obs_cm": 66.6,
+     "era5_land_cm": 6.5,
+     "puesto_obs": 14
+    },
+    "2011-12": {
+     "obs_cm": 76.0,
+     "era5_land_cm": 9.1,
+     "puesto_obs": 10
+    },
+    "2012-13": {
+     "obs_cm": 127.5,
+     "era5_land_cm": 52.6,
+     "puesto_obs": 2
+    },
+    "2013-14": {
+     "obs_cm": 106.4,
+     "era5_land_cm": 44.8,
+     "puesto_obs": 3
+    },
+    "2014-15": {
+     "obs_cm": 94.9,
+     "era5_land_cm": 31.3,
+     "puesto_obs": 5
+    },
+    "2015-16": {
+     "obs_cm": 84.9,
+     "era5_land_cm": 11.2,
+     "puesto_obs": 8
+    },
+    "2016-17": {
+     "obs_cm": 80.0,
+     "era5_land_cm": 16.7,
+     "puesto_obs": 9
+    },
+    "2017-18": {
+     "obs_cm": 136.7,
+     "era5_land_cm": 30.5,
+     "puesto_obs": 1
+    },
+    "2018-19": {
+     "obs_cm": 88.9,
+     "era5_land_cm": 12.0,
+     "puesto_obs": 7
+    },
+    "2019-20": {
+     "obs_cm": 67.8,
+     "era5_land_cm": 2.9,
+     "puesto_obs": 12
+    },
+    "2020-21": {
+     "obs_cm": 66.7,
+     "era5_land_cm": 14.4,
+     "puesto_obs": 13
+    },
+    "2021-22": {
+     "obs_cm": 106.2,
+     "era5_land_cm": 27.7,
+     "puesto_obs": 4
+    },
+    "2022-23": {
+     "obs_cm": 41.6,
+     "era5_land_cm": 9.5,
+     "puesto_obs": 17
+    },
+    "2023-24": {
+     "obs_cm": 50.9,
+     "era5_land_cm": 7.3,
+     "puesto_obs": 16
+    },
+    "2024-25": {
+     "obs_cm": 74.0,
+     "era5_land_cm": 6.7,
+     "puesto_obs": 11
+    },
+    "2025-26": {
+     "obs_cm": 94.0,
+     "era5_land_cm": 16.7,
+     "puesto_obs": 6
+    }
+   }
+  },
+  "Z7": {
+   "nombre": "Espot (2.519 m)",
+   "altitud_m": 2519.0,
+   "celda_era5_land_m": 1713.0,
+   "n_temporadas": 17,
+   "spearman_obs_era5_land": -0.03,
+   "temporadas": {
+    "2009-10": {
+     "obs_cm": 38.7,
+     "era5_land_cm": 42.3,
+     "puesto_obs": 5
+    },
+    "2010-11": {
+     "obs_cm": 13.5,
+     "era5_land_cm": 6.5,
+     "puesto_obs": 11
+    },
+    "2011-12": {
+     "obs_cm": 27.8,
+     "era5_land_cm": 6.3,
+     "puesto_obs": 7
+    },
+    "2012-13": {
+     "obs_cm": 12.2,
+     "era5_land_cm": 49.4,
+     "puesto_obs": 13
+    },
+    "2013-14": {
+     "obs_cm": 16.7,
+     "era5_land_cm": 54.9,
+     "puesto_obs": 10
+    },
+    "2014-15": {
+     "obs_cm": 19.6,
+     "era5_land_cm": 23.1,
+     "puesto_obs": 8
+    },
+    "2015-16": {
+     "obs_cm": 13.4,
+     "era5_land_cm": 14.6,
+     "puesto_obs": 12
+    },
+    "2016-17": {
+     "obs_cm": 57.9,
+     "era5_land_cm": 17.7,
+     "puesto_obs": 1
+    },
+    "2017-18": {
+     "obs_cm": 37.7,
+     "era5_land_cm": 44.8,
+     "puesto_obs": 6
+    },
+    "2018-19": {
+     "obs_cm": 17.5,
+     "era5_land_cm": 11.1,
+     "puesto_obs": 9
+    },
+    "2019-20": {
+     "obs_cm": 47.1,
+     "era5_land_cm": 7.2,
+     "puesto_obs": 3
+    },
+    "2020-21": {
+     "obs_cm": 8.3,
+     "era5_land_cm": 18.2,
+     "puesto_obs": 16
+    },
+    "2021-22": {
+     "obs_cm": 12.1,
+     "era5_land_cm": 39.1,
+     "puesto_obs": 14
+    },
+    "2022-23": {
+     "obs_cm": 5.9,
+     "era5_land_cm": 8.7,
+     "puesto_obs": 17
+    },
+    "2023-24": {
+     "obs_cm": 11.5,
+     "era5_land_cm": 7.0,
+     "puesto_obs": 15
+    },
+    "2024-25": {
+     "obs_cm": 46.0,
+     "era5_land_cm": 5.1,
+     "puesto_obs": 4
+    },
+    "2025-26": {
+     "obs_cm": 55.3,
+     "era5_land_cm": 25.3,
+     "puesto_obs": 2
+    }
+   }
+  },
+  "Z8": {
+   "nombre": "el Port del Comte (2.316 m)",
+   "altitud_m": 2316.0,
+   "celda_era5_land_m": 1328.0,
+   "n_temporadas": 14,
+   "spearman_obs_era5_land": 0.28,
+   "temporadas": {
+    "2009-10": {
+     "obs_cm": 20.1,
+     "era5_land_cm": 5.0,
+     "puesto_obs": 5
+    },
+    "2010-11": {
+     "obs_cm": 17.0,
+     "era5_land_cm": 1.0,
+     "puesto_obs": 7
+    },
+    "2011-12": {
+     "obs_cm": 4.7,
+     "era5_land_cm": 0.5,
+     "puesto_obs": 13
+    },
+    "2012-13": {
+     "obs_cm": 12.5,
+     "era5_land_cm": 1.8,
+     "puesto_obs": 9
+    },
+    "2013-14": {
+     "obs_cm": 18.8,
+     "era5_land_cm": 1.1,
+     "puesto_obs": 6
+    },
+    "2014-15": {
+     "obs_cm": 1.4,
+     "era5_land_cm": 1.5,
+     "puesto_obs": 14
+    },
+    "2015-16": {
+     "obs_cm": 12.6,
+     "era5_land_cm": 0.5,
+     "puesto_obs": 8
+    },
+    "2016-17": {
+     "obs_cm": 35.0,
+     "era5_land_cm": 1.8,
+     "puesto_obs": 2
+    },
+    "2017-18": {
+     "obs_cm": 60.2,
+     "era5_land_cm": 4.1,
+     "puesto_obs": 1
+    },
+    "2018-19": {
+     "obs_cm": 23.5,
+     "era5_land_cm": 0.9,
+     "puesto_obs": 4
+    },
+    "2019-20": {
+     "obs_cm": 31.1,
+     "era5_land_cm": 0.7,
+     "puesto_obs": 3
+    },
+    "2020-21": {
+     "obs_cm": 5.5,
+     "era5_land_cm": 1.4,
+     "puesto_obs": 12
+    },
+    "2021-22": {
+     "obs_cm": 10.1,
+     "era5_land_cm": 0.8,
+     "puesto_obs": 11
+    },
+    "2022-23": {
+     "obs_cm": 12.3,
+     "era5_land_cm": 1.1,
+     "puesto_obs": 10
+    }
+   }
+  },
+  "Z9": {
+   "nombre": "Cadí Nord (2.145 m) - Prat d'Aguiló",
+   "altitud_m": 2145.0,
+   "celda_era5_land_m": 1589.0,
+   "n_temporadas": 17,
+   "spearman_obs_era5_land": 0.75,
+   "temporadas": {
+    "2009-10": {
+     "obs_cm": 79.4,
+     "era5_land_cm": 13.2,
+     "puesto_obs": 6
+    },
+    "2010-11": {
+     "obs_cm": 52.5,
+     "era5_land_cm": 2.0,
+     "puesto_obs": 10
+    },
+    "2011-12": {
+     "obs_cm": 16.1,
+     "era5_land_cm": 1.1,
+     "puesto_obs": 17
+    },
+    "2012-13": {
+     "obs_cm": 64.1,
+     "era5_land_cm": 4.4,
+     "puesto_obs": 8
+    },
+    "2013-14": {
+     "obs_cm": 95.5,
+     "era5_land_cm": 3.0,
+     "puesto_obs": 5
+    },
+    "2014-15": {
+     "obs_cm": 28.8,
+     "era5_land_cm": 3.7,
+     "puesto_obs": 14
+    },
+    "2015-16": {
+     "obs_cm": 28.3,
+     "era5_land_cm": 1.6,
+     "puesto_obs": 15
+    },
+    "2016-17": {
+     "obs_cm": 96.6,
+     "era5_land_cm": 4.4,
+     "puesto_obs": 4
+    },
+    "2017-18": {
+     "obs_cm": 102.3,
+     "era5_land_cm": 8.3,
+     "puesto_obs": 3
+    },
+    "2018-19": {
+     "obs_cm": 74.5,
+     "era5_land_cm": 2.1,
+     "puesto_obs": 7
+    },
+    "2019-20": {
+     "obs_cm": 105.4,
+     "era5_land_cm": 2.8,
+     "puesto_obs": 2
+    },
+    "2020-21": {
+     "obs_cm": 48.0,
+     "era5_land_cm": 2.6,
+     "puesto_obs": 12
+    },
+    "2021-22": {
+     "obs_cm": 58.2,
+     "era5_land_cm": 2.4,
+     "puesto_obs": 9
+    },
+    "2022-23": {
+     "obs_cm": 36.9,
+     "era5_land_cm": 1.9,
+     "puesto_obs": 13
+    },
+    "2023-24": {
+     "obs_cm": 21.8,
+     "era5_land_cm": 1.5,
+     "puesto_obs": 16
+    },
+    "2024-25": {
+     "obs_cm": 51.6,
+     "era5_land_cm": 1.4,
+     "puesto_obs": 11
+    },
+    "2025-26": {
+     "obs_cm": 121.3,
+     "era5_land_cm": 10.5,
+     "puesto_obs": 1
+    }
+   }
+  },
+  "ZB": {
+   "nombre": "Salòria (2.451 m)",
+   "altitud_m": 2451.0,
+   "celda_era5_land_m": 1701.0,
+   "n_temporadas": 16,
+   "spearman_obs_era5_land": 0.09,
+   "temporadas": {
+    "2009-10": {
+     "obs_cm": 15.7,
+     "era5_land_cm": 37.6,
+     "puesto_obs": 4
+    },
+    "2010-11": {
+     "obs_cm": 14.2,
+     "era5_land_cm": 7.1,
+     "puesto_obs": 6
+    },
+    "2011-12": {
+     "obs_cm": 11.4,
+     "era5_land_cm": 9.7,
+     "puesto_obs": 12
+    },
+    "2012-13": {
+     "obs_cm": 13.5,
+     "era5_land_cm": 55.9,
+     "puesto_obs": 8
+    },
+    "2013-14": {
+     "obs_cm": 32.8,
+     "era5_land_cm": 60.0,
+     "puesto_obs": 3
+    },
+    "2014-15": {
+     "obs_cm": 4.6,
+     "era5_land_cm": 34.8,
+     "puesto_obs": 15
+    },
+    "2015-16": {
+     "obs_cm": 11.9,
+     "era5_land_cm": 16.0,
+     "puesto_obs": 11
+    },
+    "2016-17": {
+     "obs_cm": 13.9,
+     "era5_land_cm": 19.5,
+     "puesto_obs": 7
+    },
+    "2017-18": {
+     "obs_cm": 36.3,
+     "era5_land_cm": 54.2,
+     "puesto_obs": 2
+    },
+    "2018-19": {
+     "obs_cm": 4.2,
+     "era5_land_cm": 12.5,
+     "puesto_obs": 16
+    },
+    "2019-20": {
+     "obs_cm": 65.9,
+     "era5_land_cm": 10.0,
+     "puesto_obs": 1
+    },
+    "2020-21": {
+     "obs_cm": 5.6,
+     "era5_land_cm": 20.7,
+     "puesto_obs": 14
+    },
+    "2021-22": {
+     "obs_cm": 10.0,
+     "era5_land_cm": 46.6,
+     "puesto_obs": 13
+    },
+    "2022-23": {
+     "obs_cm": 13.4,
+     "era5_land_cm": 9.0,
+     "puesto_obs": 9
+    },
+    "2023-24": {
+     "obs_cm": 12.0,
+     "era5_land_cm": 6.9,
+     "puesto_obs": 10
+    },
+    "2024-25": {
+     "obs_cm": 14.2,
+     "era5_land_cm": 6.1,
+     "puesto_obs": 5
+    }
+   }
+  },
+  "ZC": {
+   "nombre": "Ulldeter (2.413 m)",
+   "altitud_m": 2413.0,
+   "celda_era5_land_m": 1907.0,
+   "n_temporadas": 17,
+   "spearman_obs_era5_land": 0.37,
+   "temporadas": {
+    "2009-10": {
+     "obs_cm": 7.8,
+     "era5_land_cm": 20.4,
+     "puesto_obs": 13
+    },
+    "2010-11": {
+     "obs_cm": 11.0,
+     "era5_land_cm": 2.8,
+     "puesto_obs": 12
+    },
+    "2011-12": {
+     "obs_cm": 54.7,
+     "era5_land_cm": 1.8,
+     "puesto_obs": 3
+    },
+    "2012-13": {
+     "obs_cm": 23.5,
+     "era5_land_cm": 10.0,
+     "puesto_obs": 9
+    },
+    "2013-14": {
+     "obs_cm": 14.8,
+     "era5_land_cm": 7.9,
+     "puesto_obs": 11
+    },
+    "2014-15": {
+     "obs_cm": 54.3,
+     "era5_land_cm": 6.5,
+     "puesto_obs": 4
+    },
+    "2015-16": {
+     "obs_cm": 6.4,
+     "era5_land_cm": 2.4,
+     "puesto_obs": 14
+    },
+    "2016-17": {
+     "obs_cm": 46.6,
+     "era5_land_cm": 7.7,
+     "puesto_obs": 5
+    },
+    "2017-18": {
+     "obs_cm": 44.6,
+     "era5_land_cm": 14.6,
+     "puesto_obs": 6
+    },
+    "2018-19": {
+     "obs_cm": 3.2,
+     "era5_land_cm": 2.7,
+     "puesto_obs": 16
+    },
+    "2019-20": {
+     "obs_cm": 80.5,
+     "era5_land_cm": 7.2,
+     "puesto_obs": 1
+    },
+    "2020-21": {
+     "obs_cm": 15.4,
+     "era5_land_cm": 4.7,
+     "puesto_obs": 10
+    },
+    "2021-22": {
+     "obs_cm": 26.4,
+     "era5_land_cm": 6.6,
+     "puesto_obs": 8
+    },
+    "2022-23": {
+     "obs_cm": 5.0,
+     "era5_land_cm": 3.0,
+     "puesto_obs": 15
+    },
+    "2023-24": {
+     "obs_cm": 1.0,
+     "era5_land_cm": 1.7,
+     "puesto_obs": 17
+    },
+    "2024-25": {
+     "obs_cm": 34.8,
+     "era5_land_cm": 2.1,
+     "puesto_obs": 7
+    },
+    "2025-26": {
+     "obs_cm": 59.5,
+     "era5_land_cm": 27.7,
+     "puesto_obs": 2
+    }
+   }
+  }
+ }
+}
