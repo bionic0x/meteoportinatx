@@ -99,6 +99,11 @@ def pearson(a, b):
     return sum((x - ma) * (y - mb) for x, y in zip(a, b)) / den if den else None
 
 
+def _r2(x):
+    """Correlación redondeada; sin definir (varianza nula) queda UNKNOWN, nunca rompe ni se toma por 0."""
+    return "UNKNOWN" if x is None else round(x, 2)
+
+
 def spearman(a, b):
     return pearson(rangos(a), rangos(b))
 
@@ -249,7 +254,7 @@ def cmd_xema(out, fin):
         res["estaciones"][e] = {
             "nombre": meta[e]["nom_estacio"], "altitud_m": float(meta[e]["altitud"]),
             "celda_era5_land_m": l_["elevation"], "n_temporadas": len(comunes),
-            "spearman_obs_era5_land": round(spearman([o[s] for s in comunes], [r[s] for s in comunes]), 2),
+            "spearman_obs_era5_land": _r2(spearman([o[s] for s in comunes], [r[s] for s in comunes])),
             "temporadas": {etiqueta(s): {"obs_cm": round(o[s], 1), "era5_land_cm": round(r[s], 1),
                                          "puesto_obs": puesto(ov, etiqueta(s))} for s in comunes}}
     escribir(out, "xema.json", res)
@@ -293,7 +298,10 @@ def aemet(ruta, key):
                           headers={"api_key": key, "Accept": "application/json"}).decode("utf-8-sig"))
     if int(meta.get("estado", 0)) != 200 or not meta.get("datos"):
         raise RuntimeError(f"AEMET estado={meta.get('estado')} {meta.get('descripcion')}")
-    raw = get(meta["datos"], headers={"api_key": key})
+    # La URL de datos la elige el servidor: la clave solo viaja si sigue siendo opendata.aemet.es por HTTPS.
+    u = urllib.parse.urlparse(meta["datos"])
+    mismo = u.scheme == "https" and u.hostname == "opendata.aemet.es"
+    raw = get(meta["datos"], headers={"api_key": key} if mismo else {})
     for enc in ("utf-8-sig", "latin-1"):
         try:
             return json.loads(raw.decode(enc))
@@ -375,7 +383,8 @@ def cmd_aemet(out, fin):
         res["puestos"] = {etiqueta(s): {"dias_nieve": puesto(dn, etiqueta(s)), "t_media_calida": puesto(tm, etiqueta(s))}
                           for s in SELECCION if etiqueta(s) in completas}
         ks = sorted(completas)
-        res["correlacion_t_dias_nieve"] = round(pearson([tm[k] for k in ks], [dn[k] for k in ks]), 2)
+        r_ = pearson([tm[k] for k in ks], [dn[k] for k in ks]) if len(ks) >= 3 else None
+        res["correlacion_t_dias_nieve"] = "UNKNOWN" if r_ is None else round(r_, 2)
     escribir(out, "aemet_la_molina.json", res)
 
 

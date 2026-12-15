@@ -28,7 +28,8 @@ def contrastar(obs: list[dict], previsiones: list[dict]) -> dict:
             y = float(r["tmin_obs_c"])
         except (TypeError, ValueError):
             continue
-        prev = [p for p in previsiones if p.get("emitido_utc", "")[:10] <= r["noche"]]
+        # La noche empieza a las 17 UTC (f3_prevision10d.noche): solo emisiones anteriores a ese instante.
+        prev = [p for p in previsiones if p.get("emitido_utc", "")[:16] < r["noche"] + "T17:00"]
         if not prev:
             continue
         c = ((prev[-1].get("estaciones", {}).get(r["estacion"]) or {}).get("cubeta_base") or {})

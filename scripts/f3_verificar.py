@@ -18,6 +18,7 @@ import argparse
 import csv
 import json
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 VARIANTES = {"bruto": "nieve_cm_p10_p50_p90", "A": "nieve_cm_relieve_A_p10_p50_p90", "B": "nieve_cm_relieve_B_p10_p50_p90"}
@@ -27,8 +28,14 @@ N_MIN = 5
 def suma_cuantiles(diario: dict, desde: str, hasta: str, clave: str):
     """Suma por día de p10, p50 y p90 en [desde, hasta]. Aproximación: la suma de cuantiles no es el cuantil de la
     suma (lo sobrestima en las colas); se declara. UNKNOWN si algún día del periodo falta o es UNKNOWN."""
-    dias = [d for d in sorted(diario) if desde <= d <= hasta]
-    if not dias:
+    try:
+        d0, d1 = date.fromisoformat(desde), date.fromisoformat(hasta)
+    except (TypeError, ValueError):
+        return None
+    if d1 < d0:
+        return None
+    dias = [(d0 + timedelta(days=k)).isoformat() for k in range((d1 - d0).days + 1)]
+    if any(d not in diario for d in dias):  # periodo no cubierto por completo por la emisión: UNKNOWN
         return None
     acc = [0.0, 0.0, 0.0]
     for d in dias:
@@ -60,17 +67,18 @@ def verificar(prev: dict, obs_rows: list[dict]) -> dict:
             continue
         fila = {"estacion": r["estacion"], "cota_m": r["cota_m"], "observado_cm": y}
         for v, clave in VARIANTES.items():
-            q = suma_cuantiles(cota.get("diario", {}), r["desde"], r["hasta"], clave)
-            fila[v] = q
-            if q is None:
-                continue
+            fila[v] = suma_cuantiles(cota.get("diario", {}), r["desde"], r["hasta"], clave)
+        filas.append(fila)
+        if any(fila[v] is None for v in VARIANTES):  # se comparan las variantes sobre las mismas filas
+            continue
+        for v in VARIANTES:
+            q = fila[v]
             s = res[v]
             s["n"] += 1
             s["mae"] += abs(q[1] - y)
             s["sesgo"] += q[1] - y
             s["crps"] += crps_tres(q, y)
             s["dentro_p10_p90"] += q[0] <= y <= q[2]
-        filas.append(fila)
     for s in res.values():
         if s["n"]:
             for k in ("mae", "sesgo", "crps"):

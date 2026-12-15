@@ -18,8 +18,6 @@ jobs:
     # En PR de forks no hay secretos: el paso falla limpio con «sin AEMET_API_KEY».
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      AEMET_API_KEY: ${{ secrets.AEMET_API_KEY }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,6 +26,9 @@ jobs:
         with:
           python-version: '3.11'
       - name: Descargar La Molina
+        # La clave solo existe en este paso, no en las acciones de terceros del resto del job.
+        env:
+          AEMET_API_KEY: ${{ secrets.AEMET_API_KEY }}
         run: |
           set -o pipefail
           python scripts/temporadas_nieve.py aemet --out out | tee -a "$GITHUB_STEP_SUMMARY"

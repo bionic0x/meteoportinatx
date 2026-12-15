@@ -222,10 +222,12 @@ def main(argv=None):
                 for i, iso in enumerate(tt):
                     dd = iso[:10]
                     t, d = t_en(prof[n][m][i], s["z"])
-                    pr = max(0.0, c["precipitation"][m][i] or 0.0)
+                    pr_raw = c["precipitation"][m][i]
+                    # Precipitación ausente: la hora queda sin cobertura (UNKNOWN), no se cuenta como seca.
+                    pr = None if pr_raw is None else max(0.0, pr_raw)
                     wd, wk = c["wind_direction_700hPa"][m][i], c["wind_speed_700hPa"][m][i]
                     cm_h = 0.0
-                    if pr >= PR_MIN and h0[n][m][i] is not None and t is not None:
+                    if pr is not None and pr >= PR_MIN and h0[n][m][i] is not None and t is not None:
                         f = rel.factores(s, doc, wd, wk)
                         fb = f["B"] or 1.0
                         h = h0[n][m][i]
@@ -250,7 +252,7 @@ def main(argv=None):
                         mojado = i
                     if t is not None and t <= REHIELO_T and 0 < i - mojado <= REHIELO_H:
                         f_m["rehielo"][dd][j] = True
-                    niebla_run = niebla_run + 1 if (pr < PR_MIN and rel.hielo_por_niebla(t, rh_de(t, d))) else 0
+                    niebla_run = niebla_run + 1 if (pr is not None and pr < PR_MIN and rel.hielo_por_niebla(t, rh_de(t, d))) else 0
                     if niebla_run >= NIEBLA_H:
                         f_m["niebla"][dd][j] = True
                     ve = rel.viento_efectivo(s, wd, wk)
