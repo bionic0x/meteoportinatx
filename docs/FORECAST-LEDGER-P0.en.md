@@ -133,6 +133,7 @@ Takes the same lock as the cycle, copies `local/` and `journal/cycles.jsonl` fro
 None of this can be done by code or by an agent:
 
 1. **Private repository** for the durable ledger copy. **An orphan branch in the public repository is rejected**: it would publish the measurements (out of scope, see below) and raises PORTUS licence questions.
+   **Revised on 2026-12-15 by the owner:** the `.jsonl` ledgers and captures in `ledger/`, `archivo/` and `archive/` are versioned in this public repository (exception in `.gitignore`), accepting that they are published. The licence question (PORTUS and incident texts from SCT, Bison Futé and Mobilitat) remains open and is the owner's responsibility.
 2. **Fine-grained PAT or deploy key with minimal scope** (contents write on that private repository only). **Never in the repository or in prompts**; monitor its expiry.
 3. **Branch protection** on the private repository (no force-push or deletion). Git is not WORM.
 4. **Always-on Linux machine** with the systemd timer installed, `loginctl enable-linger <user>` (without linger the user service stops at logout), NTP-synchronised clock and an **encrypted disk**.

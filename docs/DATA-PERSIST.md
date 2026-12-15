@@ -43,7 +43,7 @@ ciclo con el extracto nival.
 | Opción | Coste | Durabilidad | Encaje | Veredicto |
 |---|---|---|---|---|
 | **A. Repositorio privado de GitHub** + workflow programado | Gratis | Alta, pero Git no es WORM: hay que proteger la rama | Ya elegido en `FORECAST-LEDGER-P0.md` §5.5. Unos 400 MB al año caben varios años (GitHub recomienda repositorios < 5 GB) | **Recomendada** |
-| B. Rama huérfana en este repositorio público | Gratis | Alta | **Descartada** en `FORECAST-LEDGER-P0.md`: publica mediciones y abre dudas de licencia (PORTUS) | No |
+| B. Rama en este repositorio público | Gratis | Alta | Descartada en `FORECAST-LEDGER-P0.md` por publicar mediciones y por licencia (PORTUS); **el titular la reabrió el 2026-12-15** para los `.jsonl` de `ledger/`, `archivo/` y `archive/` (rama `datos/ledger-carreteras`). La licencia sigue sin resolver | Aceptada por el titular, sin sustituir a A |
 | C. Artefactos de GitHub Actions | Gratis | **90 días como máximo** | Solo sirve de búfer | No como archivo |
 | D. Almacenamiento de objetos (R2, B2, S3) | Capa gratuita, pero con alta en un proveedor que puede pedir medio de pago | Alta | Requiere **consentimiento expreso** (proveedor externo o de pago) | Alternativa si A se queda corto |
 | E. Zenodo (DOI) con congelaciones por temporada | Gratis | Muy alta, inmutable | Para publicar conjuntos cerrados, no para ingesta cada 6 h | Complemento de A, al cerrar cada temporada |
