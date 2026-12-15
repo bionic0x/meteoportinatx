@@ -69,7 +69,7 @@ PERFIL_VARS = PERFIL_SUPERFICIE + tuple(f"{v}_{p}hPa" for p in PERFIL_NIVELES fo
 TRACKS["perfiles"] = {"ecmwf_ifs025": ("perfil", "ecmwf"), "ncep_gfs_seamless": ("perfil", "ncep"),
                       "icon_seamless": ("perfil", "dwd"), "meteofrance_seamless": ("perfil", "meteofrance")}
 # Ciclo de los deterministas y perfiles (15-12-2026): `meta.json` de cada componente en api.open-meteo.com
-# (OBSERVADO: ECMWF IFS, IFS 0,25°, AIFS, GFS 0,11° y 0,25°, ICON-EU con redirección a `_native`, AROME-France HD).
+# (OBSERVADO para los 12 componentes de abajo; los de DWD redirigen a `<nombre>_native` en el mismo host).
 # Un modelo «seamless» mezcla varios: solo tiene ciclo si TODOS sus componentes declaran la misma inicialización
 # (composición SUPUESTA según la documentación de Open-Meteo); si no, MIXTO, con cada componente declarado.
 META_DET_URL = "https://api.open-meteo.com/data/{}/static/meta.json"
@@ -84,6 +84,8 @@ COMPONENTES_DET = {
     "meteofrance_seamless": ("meteofrance_arome_france_hd", "meteofrance_arome_france0025",
                              "meteofrance_arpege_europe", "meteofrance_arpege_world025"),
 }
+META_TIMEOUT_S = 10          # espera máxima por meta.json (pesa poco: si tarda, es un corte)
+PRESUPUESTO_META_S = 300     # tope global de lecturas de meta.json por captura; agotado → UNVERIFIED
 MAX_LATE_H = 36          # ciclo verificado más antiguo que esto respecto a la captura: no se guarda (TARDIO)
 
 
@@ -156,20 +158,52 @@ def _epoch(v):
     return datetime.fromtimestamp(v, UTC) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
+def _meta_json(url):
+    """meta.json con espera corta propia (el de pirineo_meta espera 22 s)."""
+    req = urllib.request.Request(url, headers={"User-Agent": "MeteoPortinatx-NWP05/0.1 (+research; noncommercial)"})
+    with urllib.request.urlopen(req, timeout=META_TIMEOUT_S) as r:
+        raw = r.read(5_000_001)
+    if len(raw) > 5_000_000:
+        raise ValueError("meta.json demasiado grande")
+    return json.loads(raw)
+
+
+class _SinPresupuesto(TimeoutError):
+    pass
+
+
+def con_presupuesto(meta_fetch, segundos, reloj=time.monotonic):
+    """Envuelve meta_fetch con un tope global: agotado, cada lectura falla en el acto (→ UNVERIFIED)."""
+    limite = reloj() + segundos
+
+    def f(url):
+        if reloj() > limite:
+            raise _SinPresupuesto("presupuesto de meta.json agotado")
+        return meta_fetch(url)
+    return f
+
+
+def _leer(meta_fetch, url, intentos, espera_s):
+    """dict de meta.json o None tras los intentos. Sin presupuesto, no se reintenta."""
+    for k in range(intentos):
+        try:
+            m = meta_fetch(url)
+            return m if isinstance(m, dict) else {}
+        except _SinPresupuesto:
+            return None
+        except Exception:  # noqa: BLE001 — meta.json ilegible: el ciclo queda sin verificar, no se inventa
+            if k + 1 < intentos:
+                time.sleep(espera_s * (k + 1))
+    return None
+
+
 def leer_inits(componentes, meta_fetch, intentos=3, espera_s=2.0):
-    """{componente: (inicialización, disponibilidad)} desde meta.json; None si no se pudo leer tras los intentos."""
+    """{componente: (inicialización, disponibilidad, modificación)} desde meta.json; None si no se pudo leer."""
     out = {}
     for c in componentes:
-        out[c] = (None, None)
-        for k in range(intentos):
-            try:
-                m = meta_fetch(META_DET_URL.format(c))
-                m = m if isinstance(m, dict) else {}
-                out[c] = (_epoch(m.get("last_run_initialisation_time")), _epoch(m.get("last_run_availability_time")))
-                break
-            except Exception:  # noqa: BLE001 — meta.json ilegible: el ciclo queda sin verificar, no se inventa
-                if k + 1 < intentos:
-                    time.sleep(espera_s * (k + 1))
+        m = _leer(meta_fetch, META_DET_URL.format(c), intentos, espera_s) or {}
+        out[c] = (_epoch(m.get("last_run_initialisation_time")), _epoch(m.get("last_run_availability_time")),
+                  _epoch(m.get("last_run_modification_time")))
     return out
 
 
@@ -179,12 +213,15 @@ def ciclo_determinista(model, antes, despues, raw, downloaded):
     Componentes con ciclos distintos: MIXTO. Ciclo de más de 2 días antes del primer dato o posterior a la
     descarga: INCOHERENTE. Solo «OK» sirve como clave de ciclo."""
     meta = {"ciclo_utc": None, "ciclo_estado": "UNVERIFIED", "descargado_utc": downloaded,
-            "ciclo_componentes": {c: (i.isoformat() if i else None) for c, (i, _) in despues.items()}}
-    if any(i is None for i, _ in list(antes.values()) + list(despues.values())):
+            "ciclo_componentes": {c: (v[0].isoformat() if v[0] else None) for c, v in despues.items()}}
+    if any(v[0] is None for v in list(antes.values()) + list(despues.values())):
         return {**meta, "ciclo_motivo": "meta.json ilegible o sin inicialización"}
-    if {c: i for c, (i, _) in antes.items()} != {c: i for c, (i, _) in despues.items()}:
+    if {c: v[0] for c, v in antes.items()} != {c: v[0] for c, v in despues.items()}:
         return {**meta, "ciclo_motivo": "una pasada nueva entró durante la descarga"}
-    inits = {i for i, _ in despues.values()}
+    # Misma pasada, pero el proveedor escribió en medio (modificación distinta): la respuesta puede ser parcial.
+    if {c: v[2:3] for c, v in antes.items()} != {c: v[2:3] for c, v in despues.items()}:
+        return {**meta, "ciclo_motivo": "el proveedor modificó la pasada durante la descarga"}
+    inits = {v[0] for v in despues.values()}
     if len(inits) > 1:
         return {**meta, "ciclo_estado": "MIXTO", "ciclo_motivo": "componentes con inicializaciones distintas"}
     c = inits.pop()
@@ -193,7 +230,7 @@ def ciclo_determinista(model, antes, despues, raw, downloaded):
     first_t = datetime.fromisoformat(rows[0]["hourly"]["time"][0]).replace(tzinfo=UTC)
     dl = datetime.fromisoformat(downloaded)
     ok = first_t - timedelta(days=2) <= c <= dl
-    avail = [a for _, a in despues.values() if a is not None]
+    avail = [v[1] for v in despues.values() if v[1] is not None]
     return {**meta, "ciclo_utc": c.isoformat(), "ciclo_estado": "OK" if ok else "INCOHERENTE",
             "publicacion_utc": max(avail).isoformat() if ok and avail else None,
             **({} if ok else {"ciclo_motivo": "ciclo incoherente con el eje de datos o la descarga"})}
@@ -268,6 +305,13 @@ def lateness_h(rec):
     return (datetime.fromisoformat(t["captura_utc"]) - datetime.fromisoformat(t["inicializacion_utc"])).total_seconds() / 3600
 
 
+def contenido_sha(payload):
+    """SHA-256 del contenido sin `generationtime_ms` (cambia en cada petición aunque los datos sean los mismos)."""
+    rows = payload if isinstance(payload, list) else [payload]
+    limpio = [{k: v for k, v in r.items() if k != "generationtime_ms"} if isinstance(r, dict) else r for r in rows]
+    return sha256(json.dumps(limpio, sort_keys=True, separators=(",", ":")).encode())
+
+
 def write_record(root, rec):
     """Escritura exclusiva. Devuelve 'escrito', 'omitido' (mismo original) o lanza en conflicto o TARDIO."""
     late = lateness_h(rec)
@@ -279,8 +323,9 @@ def write_record(root, rec):
     f = Path(root) / rel
     if f.exists():
         old = json.loads(gzip.decompress(f.read_bytes()))
-        if old["original"]["sha256"] == rec["original"]["sha256"]:
-            return "omitido"
+        if (old["original"]["sha256"] == rec["original"]["sha256"]
+                or contenido_sha(old["original"]["json"]) == contenido_sha(rec["original"]["json"])):
+            return "omitido"                     # el mismo ciclo bajado otra vez: se queda la primera captura
         raise FileExistsError(f"{rel}: misma clave con otro contenido; no se sobrescribe")
     f.parent.mkdir(parents=True, exist_ok=True)
     data = gzip.compress(json.dumps(rec, ensure_ascii=False, separators=(",", ":")).encode(), mtime=0)
@@ -305,19 +350,16 @@ def write_index(root, captured, results):
     return f
 
 
-def _ens_init(model, meta_fetch):
+def _ens_init(model, meta_fetch, intentos=3, espera_s=2.0):
     """Inicialización del ensemble leída antes de la descarga (mismo meta.json que usa pirineo_meta)."""
     url = pm._meta_url(model)
-    try:
-        c = _epoch((meta_fetch(url) or {}).get("last_run_initialisation_time")) if url else None
-    except Exception:  # noqa: BLE001
-        c = None
+    c = _epoch((_leer(meta_fetch, url, intentos, espera_s) or {}).get("last_run_initialisation_time")) if url else None
     return c.isoformat() if c else None
 
 
 def capture(root, tracks=("operacional", "experimental"), days=10, fetch=None, clock=None, meta_fetch=None):
     fetch = fetch or _get_bytes
-    meta_fetch = meta_fetch or pm._get_json
+    meta_fetch = con_presupuesto(meta_fetch or _meta_json, PRESUPUESTO_META_S)
     captured = (clock or (lambda: datetime.now(UTC)))().astimezone(UTC).replace(microsecond=0)
     pts_all = points()
     results = []
@@ -387,7 +429,14 @@ def upload(root, store):
     root = Path(root)
     files = sorted(p for p in root.rglob("*") if p.is_file() and p.parts[len(root.parts)] != "indice")
     files += sorted((root / "indice").glob("*.json"))
-    return {str(p.relative_to(root)): store.put(f"capturas/{p.relative_to(root)}", p.read_bytes()) for p in files}
+    from archive_store import Conflict
+    out = {}
+    for p in files:
+        try:
+            out[str(p.relative_to(root))] = store.put(f"capturas/{p.relative_to(root)}", p.read_bytes())
+        except Conflict:
+            out[str(p.relative_to(root))] = "CONFLICTO"    # se queda lo ya archivado; el resto sigue subiendo
+    return out
 
 
 PAUSE_S = 4.0              # cortesía con el servicio gratuito: una petición pesada cada pocos segundos

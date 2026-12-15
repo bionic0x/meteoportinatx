@@ -112,6 +112,24 @@ class Capture(unittest.TestCase):
         res = self.run_capture(fetch=fetch)
         self.assertEqual([r["estado"] for r in res if r["modelo"] == "gem_global_ensemble"], ["UNKNOWN"])
 
+    def test_upload_conflict_does_not_stop_the_rest(self):
+        import archive_store
+
+        class Store:
+            def __init__(self):
+                self.subidos = []
+
+            def put(self, rel, data):
+                if "ecmwf_ifs025_ensemble" in rel:
+                    raise archive_store.Conflict("otro contenido")
+                self.subidos.append(rel)
+                return "subido"
+        self.run_capture()
+        st = Store()
+        rep = cap.upload(self.root, st)
+        self.assertIn("CONFLICTO", rep.values())
+        self.assertTrue(any(r.startswith("capturas/indice/") for r in st.subidos))   # los índices llegan
+
     def test_upload_never_overwrites(self):
         import archive_store as st
         self.run_capture()
@@ -155,8 +173,85 @@ class CicloDeterminista(unittest.TestCase):
     raw = fake_payload("icon_eu", "determinista")
     dl = "2026-12-01T07:10:00+00:00"
 
-    def inits(self, **por_comp):
-        return {c: (datetime.fromtimestamp(_ts(h), UTC) if h is not None else None, None) for c, h in por_comp.items()}
+    def inits(self, mod=None, avail=None, **por_comp):
+        f = (lambda h: datetime.fromtimestamp(_ts(h), UTC) if h is not None else None)
+        return {c: (f(h), f(avail), f(mod)) for c, h in por_comp.items()}
+
+    def test_cota_inferior_de_dos_dias(self):
+        viejo = {"dwd_icon_eu": (datetime(2026, 11, 28, 0, tzinfo=UTC), None, None)}
+        m = cap.ciclo_determinista("icon_eu", viejo, viejo, self.raw, self.dl)
+        self.assertEqual(m["ciclo_estado"], "INCOHERENTE")
+
+    def test_falta_la_lectura_de_antes(self):
+        m = cap.ciclo_determinista("icon_eu", self.inits(dwd_icon_eu=None), self.inits(dwd_icon_eu=0), self.raw, self.dl)
+        self.assertEqual(m["ciclo_estado"], "UNVERIFIED")
+        self.assertIn("ilegible", m["ciclo_motivo"])
+
+    def test_modificacion_durante_la_descarga(self):
+        m = cap.ciclo_determinista("icon_eu", self.inits(dwd_icon_eu=0, mod=4), self.inits(dwd_icon_eu=0, mod=5),
+                                   self.raw, self.dl)
+        self.assertEqual(m["ciclo_estado"], "UNVERIFIED")
+        self.assertIn("modificó", m["ciclo_motivo"])
+
+    def test_publicacion_es_la_ultima_disponibilidad(self):
+        a = {"ncep_gfs013": (datetime.fromtimestamp(_ts(0), UTC), datetime.fromtimestamp(_ts(4), UTC), None),
+             "ncep_gfs025": (datetime.fromtimestamp(_ts(0), UTC), datetime.fromtimestamp(_ts(5), UTC), None)}
+        m = cap.ciclo_determinista("ncep_gfs_seamless", a, a, self.raw, self.dl)
+        self.assertEqual(m["publicacion_utc"], "2026-12-01T05:00:00+00:00")
+
+    def test_una_lectura_correcta_no_reintenta(self):
+        n = []
+        cap.leer_inits(("dwd_icon_eu",), lambda url: n.append(url) or {"last_run_initialisation_time": _ts(0)})
+        self.assertEqual(len(n), 1)
+
+    def test_presupuesto_agotado_no_reintenta_ni_espera(self):
+        t = iter([0, 100, 400, 400, 400])
+        f = cap.con_presupuesto(lambda url: {"last_run_initialisation_time": _ts(0)}, 300, reloj=lambda: next(t))
+        self.assertIsNotNone(cap.leer_inits(("a",), f, espera_s=60)["a"][0])        # t=100: dentro
+        esperas = []
+        dormir, cap.time.sleep = cap.time.sleep, esperas.append
+        try:
+            self.assertEqual(cap.leer_inits(("b",), f, espera_s=60)["b"], (None, None, None))  # t=400: fuera
+        finally:
+            cap.time.sleep = dormir
+        self.assertEqual(esperas, [])                                              # ni reintenta ni espera
+
+    def test_carrera_en_un_determinista_dentro_de_capture(self):
+        llamadas = []
+
+        def meta(url):
+            llamadas.append(url)
+            return {"last_run_initialisation_time": _ts(0 if len(llamadas) == 1 else 3)}
+        with tempfile.TemporaryDirectory() as d:
+            viejo = cap.TRACKS
+            try:
+                cap.TRACKS = {"t": {"meteofrance_arome_france_hd": ("determinista", "meteofrance")}}
+                res = cap.capture(Path(d), tracks=("t",), days=1, clock=lambda: NOW, meta_fetch=meta,
+                                  fetch=lambda url: fake_payload("meteofrance_arome_france_hd", "d"))
+            finally:
+                cap.TRACKS = viejo
+            self.assertEqual(len(llamadas), 2)                                    # antes y después
+            self.assertEqual(res[0]["ciclo_estado"], "UNVERIFIED")
+            self.assertIn("/sin-ciclo/", res[0]["ruta"])
+
+    def test_mismo_ciclo_con_otro_generationtime_se_omite(self):
+        with tempfile.TemporaryDirectory() as d:
+            def fetch_con(g):
+                def f(url):
+                    rows = json.loads(fake_payload("icon_eu", "d"))
+                    for r in rows:
+                        r["generationtime_ms"] = g
+                    return json.dumps(rows).encode()
+                return f
+            viejo = cap.TRACKS
+            try:
+                cap.TRACKS = {"t": {"icon_eu": ("determinista", "dwd")}}
+                kw = dict(tracks=("t",), days=1, meta_fetch=lambda url: {"last_run_initialisation_time": _ts(0)})
+                r1 = cap.capture(Path(d), fetch=fetch_con(0.04), clock=lambda: NOW, **kw)
+                r2 = cap.capture(Path(d), fetch=fetch_con(0.03), clock=lambda: NOW + timedelta(hours=1), **kw)
+            finally:
+                cap.TRACKS = viejo
+            self.assertEqual((r1[0]["estado"], r2[0]["estado"]), ("escrito", "omitido"))
 
     def test_un_componente_estable_es_ok(self):
         a = self.inits(dwd_icon_eu=0)
@@ -195,7 +290,7 @@ class CicloDeterminista(unittest.TestCase):
         r = cap.leer_inits(("dwd_icon_eu",), meta, espera_s=0)
         self.assertEqual(r["dwd_icon_eu"][0], datetime.fromtimestamp(_ts(0), UTC))
         siempre = cap.leer_inits(("dwd_icon_eu",), lambda url: (_ for _ in ()).throw(OSError("x")), espera_s=0)
-        self.assertEqual(siempre["dwd_icon_eu"], (None, None))
+        self.assertEqual(siempre["dwd_icon_eu"], (None, None, None))
 
     def test_captura_guarda_por_ciclo_y_declara_componentes(self):
         with tempfile.TemporaryDirectory() as d:

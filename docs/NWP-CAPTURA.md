@@ -68,6 +68,21 @@ NWP-EVO los excluía. Ahora `nwp_capture.py` lee el `meta.json` de cada componen
 `MIXTO` es un resultado honesto, no un fallo: mientras un componente ya está en el ciclo nuevo y otro no, la
 respuesta mezcla pasadas. En el ciclo siguiente puede salir `OK`.
 
+En la práctica los perfiles seamless salen casi siempre `MIXTO` (sus componentes publican a horas distintas): de
+los perfiles, solo el de ECMWF IFS 0,25° (un único componente) da un ciclo `OK` fiable.
+
+**Robustez tras la revisión (15-12-2026):**
+
+- Cada lectura de `meta.json` tiene un tiempo máximo de 10 s y la captura entera un presupuesto de 300 s para esas
+  lecturas (`PRESUPUESTO_META_S`). Agotado, cada lectura restante falla en el acto, sin reintentos ni esperas, y
+  el modelo queda `UNVERIFIED`: la captura no se come el tiempo del flujo.
+- Si la hora de modificación (`last_run_modification_time`) cambia durante la descarga, el ciclo queda
+  `UNVERIFIED` («el proveedor modificó la pasada durante la descarga»).
+- La misma pasada bajada dos veces solo difiere en `generationtime_ms`: si el resto del contenido coincide, el
+  registro se omite en vez de chocar con el que ya existe.
+- En la subida, un conflicto en un archivo ya publicado se anota como `CONFLICTO` y no detiene la subida del
+  resto (índices incluidos).
+
 ## 4. Primera captura real en local (30-11-2026, 13:50 UTC, solo prueba)
 
 | Modelo | Resultado | Ciclo | Ausentes |

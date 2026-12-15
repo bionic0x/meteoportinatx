@@ -7,7 +7,7 @@ se tocan.
 
 ## 1. Qué hace
 
-- Parte operativo de **mañana (D+1)** y proyección a **10 días (D+1 a D+10)** de cuatro áreas:
+- Parte orientativo de **mañana (D+1)** y proyección a **10 días (D+1 a D+10)** de cuatro áreas:
   - Masella;
   - Grandvalira, desglosada en Pas de la Casa, Grau Roig y el resto, con el estado de los enlaces;
   - Font-Romeu Pyrénées 2000;
@@ -30,8 +30,9 @@ abierta antes de que existiera el archivo), lanza un subagente `general-purpose`
 
 | Prompt original | En el agente | Motivo (`CLAUDE.md` §6) |
 |---|---|---|
-| «Alertas» de viento ≥ 50 km/h | «Riesgo de cierre de remontes expuestos (diagnóstico, no aviso oficial)». Los avisos oficiales vigentes se citan tal cual, con fuente | No presentar un diagnóstico como aviso oficial |
-| Riesgo de aludes de cualquier fuente | Solo del boletín oficial (BERA, BPA de ICGC/Meteocat, Andorra) | Sin autoridad operativa propia |
+| «Alertas» de viento ≥ 50 km/h | «Riesgo de cierre de remontes expuestos (diagnóstico, no aviso oficial)». Umbral SUPUESTO, orientativo. Los avisos oficiales vigentes se citan tal cual, con fuente | No presentar un diagnóstico como aviso oficial |
+| «Previsión de apertura» de pistas a 10 días | Solo ampliaciones anunciadas por la estación; sin anuncio, «Dato no publicado» | No extrapolar aperturas desde la nieve prevista |
+| Riesgo de aludes de cualquier fuente | Solo del boletín oficial (BERA, BPA de ICGC/Meteocat, Andorra); de D+3 a D+10, «Dato no publicado» | Sin autoridad operativa propia |
 | Opiniones con nombre de usuario | Sin nombres ni datos personales; citas de una frase como máximo | Privacidad y derechos de autor |
 | «Dato no publicado / no accesible» | Se mantiene, y equivale a UNKNOWN: nunca cero ni calma | UNKNOWN no es cero |
 | Fuentes externas | Igual, más contraste con F3, F3-C y NWP-EVO del repositorio, etiquetado «experimental, sin calibrar» y nunca como relleno | Aprovechar lo propio sin mezclarlo con lo oficial |
