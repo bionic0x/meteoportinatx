@@ -8,18 +8,18 @@
 
 1. **Testimonios (saber local).** Lo que dicen observadores expertos sobre qué régimen de flujo hace nevar en cada zona.
    - Fuentes: Marco Lobera «Mostín» (ClimayNievePirineos, Nevasport, Tiempo.com), muse_matt (meteopirineu.com) y los foreros de Infoclimat, Nevasport e ICI Occitanie.
-   - Hay 13 zonas, con los puntos del modelo de relieve que cubre cada una.
+   - Hay 14 zonas, con los puntos del modelo de relieve que cubre cada una. La cara norte del Cadí (Cadí Nord) va aparte: no representa La Molina ni Masella.
    - Cada zona tiene una clase por rumbo: `muy_eficaz`, `eficaz`, `debil`, `nulo` o `foehn`.
    - Cada clase tiene al menos una fuente trazable, con autor, fecha y enlace. **Un testimonio sin fuente invalida la tabla entera.**
    - Un rumbo sin testimonio es UNKNOWN, no «nulo».
 2. **Eficiencia medida** (bloque `empirico`, generado por `scripts/saber_local_eficiencia.py`):
    - **Qué se mide:** el aumento diario del espesor medio en las cuatro estaciones nivológicas de la XEMA que caen dentro del dominio del modelo, frente al rumbo a 700 hPa del radiosondeo de Barcelona.
    - **Periodo:** meses de noviembre a abril, de 2009 a 2026.
-   - **Contraste con el modelo:** correlación de rangos (Spearman) con el forzamiento de Smith y Barstad (`p_oro_mmh`) del punto del modelo más cercano.
+   - **Contraste con el modelo:** correlación de rangos (Spearman) con el forzamiento de Smith y Barstad (`p_oro_mmh`) del punto del modelo más cercano, promediado sobre los rumbos de 22,5° de cada sector, igual que la medida.
 
 `src/pirineo_saber.py` hace la lectura. Para cada punto del relieve y el rumbo a 700 hPa de la hora actual, `pirineo.relieve_diag` publica en `orografia.puntos.<id>.saber_local`:
 - la zona;
-- el testimonio y sus fuentes;
+- el testimonio y los `id` de sus fuentes (el detalle de fuentes y reglas va una sola vez en `orografia.saber_local`);
 - la eficiencia medida, si hay estación XEMA;
 - la discrepancia con el modelo en ese rumbo;
 - las reglas cualitativas aplicables.
@@ -41,29 +41,31 @@ Periodo del 31-10-2009 al 11-12-2026. La última columna es la correlación con 
 | Estación XEMA (punto del modelo, distancia) | W | WNW | NW | NNW | N | NE | E | SE | S | SW | ρ con el modelo |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Malniu, 2.229 m (Puigpedrós, 2,8 km) | 0,34 | 0,35 | 1,06 | 1,64 | 1,27 | 0,05 | 0,44 | 2,44 | 2,09 | 1,14 | 0,72 |
-| Cadí Nord, 2.145 m (Comabona, 1,4 km) | 0,54 | 0,27 | 0,24 | 0,41 | 0,15 | 0,36 | 1,08 | 4,37 | 3,31 | 1,89 | 0,67 |
+| Cadí Nord, 2.145 m (Comabona, 1,4 km) | 0,54 | 0,27 | 0,24 | 0,41 | 0,15 | 0,36 | 1,08 | 4,37 | 3,31 | 1,89 | 0,75 |
 | Núria, 1.971 m (Núria, 0,2 km) | 0,34 | 0,25 | 0,70 | 0,77 | 0,85 | 0,46 | 1,40 | 2,78 | 2,92 | 1,65 | 0,68 |
-| Ulldeter, 2.413 m (Gra de Fajol, 0,6 km) | 0,29 | 0,11 | 0,02 | 0,34 | 0,49 | 0,72 | 2,85 | 5,95 | 3,39 | 1,32 | 0,94 |
+| Ulldeter, 2.413 m (Gra de Fajol, 0,6 km) | 0,29 | 0,11 | 0,02 | 0,34 | 0,49 | 0,72 | 2,85 | 5,95 | 3,39 | 1,32 | 0,90 |
 
-**El modelo de relieve ordena bien los rumbos** (ρ de 0,67 a 0,94). Discrepa en cinco rumbos de cuatro estaciones:
+**El modelo de relieve ordena bien los rumbos** (ρ de 0,68 a 0,90). Discrepa en cuatro rumbos de tres estaciones:
 
 | Estación | Rumbo | El modelo | La estación | Lectura |
 |---|---|---|---|---|
 | Malniu | **NW** | Sin forzamiento (0,0) | 1,06 | Derrame sobre la divisoria, que el modelo lineal no recoge |
 | Malniu | **E** | Realce (2,66) | 0,44 | El levante puro no carga la divisoria norte |
-| Cadí Nord | **SW** | Sombra (0,09) | 1,89 | La cara norte del Cadí recibe con SW |
-| Núria | **NE** | Realce (3,74) | 0,46 | El retour d'est puro rinde poco en el Ripollès |
+| Núria | **NE** | Realce (media del sector ≥ 2) | 0,46 | El retour d'est puro rinde poco en el Ripollès |
 | Ulldeter | **N** | Realce (2,95) | 0,49 | El N apenas llega a Vallter, como dice Mostín |
 
-La pauta común es que **el modelo sobrevalora el E y el NE puros frente al SE**. Ya lo recogía `modelo-orografico-regimenes-y-cota`: hace falta componente SE (110–135°) para cargar la Tosa, La Molina, Masella y el Cadí.
+Dos de las cuatro (Malniu E y Núria NE) apuntan a que **el modelo sobrevalora el E y el NE puros frente al SE**, coherente con `modelo-orografico-regimenes-y-cota`. Con dos casos no es una pauta establecida. La de Ulldeter con N es de otro tipo, y la de Malniu con NW apunta a la falta de derrame.
 
 ## Testimonios y contradicciones
 
 - **Coinciden con los datos:**
-  - el levante (SE) manda en Vallter, Núria, Cadí, La Molina y Masella;
+  - el levante (SE) manda en Vallter, Núria y el Cadí;
   - el NW es débil en el Pirineo oriental de vertiente sur;
   - el W y el WNW son débiles en todas las estaciones.
-- **Contradicción abierta 1, el NW en Certascán.** Mostín (2008) dice que en Certascán y la Pleta del Prat el NW rinde «bastante poquito». Certascán no está en este dominio, pero el análisis previo del proyecto daba NW (315°) y NNW tan eficaces como el N. Probablemente es una diferencia de definición de los sectores: los del foro no son el rumbo a 700 hPa.
+- **No coinciden del todo** (están en `contradicciones`):
+  - el SW, que el testimonio da como débil, queda por encima de la media en Núria (1,65), Ulldeter (1,32) y Cadí Nord (1,89), aunque muy por debajo del SE;
+  - el N en el Ripollès no es nulo en Núria (0,85).
+- **Contradicción abierta 1, el NW en Certascán.** Mostín (2008) dice que en Certascán y la Pleta del Prat el NW rinde «bastante poquito». Certascán no está en este dominio; el análisis exploratorio del proyecto (no versionado) daba NW (315°) y NNW tan eficaces como el N. Probablemente es una diferencia de definición de los sectores: los del foro no son el rumbo a 700 hPa.
 - **Contradicción abierta 2, el N en el oriental.** Mostín dice que el norte se diluye al este del Puymorens. neige84 y muse_matt dicen que el NW y el N-NW nievan en el Capcir. En los datos, Malniu tiene el N y el NNW por encima de su media.
 - **Reglas cualitativas** (sin umbrales calibrados):
   - norte convencional frente a norte fuerte: necesita T500 y el umbral no está cuantificado, así que hoy es UNKNOWN;

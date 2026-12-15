@@ -34,13 +34,23 @@ def load(path: Path | None = None) -> dict | None:
         doc = json.loads(raw.decode("utf-8"))
     except (OSError, ValueError):
         return None
-    if doc.get("schema") != 1 or tuple(doc.get("sectores") or ()) != SECTORES or not isinstance(doc.get("zonas"), dict):
+    try:
+        if doc.get("schema") != 1 or tuple(doc.get("sectores") or ()) != SECTORES or not isinstance(doc.get("zonas"), dict):
+            return None
+        fuentes = doc.get("fuentes") or {}
+        if not isinstance(fuentes, dict):
+            return None
+        for z in doc["zonas"].values():
+            if not isinstance(z.get("puntos"), list):
+                return None
+            for t in (z.get("testimonio") or {}).values():
+                if t.get("clase") not in CLASES or not t.get("fuentes") or any(f not in fuentes for f in t["fuentes"]):
+                    return None                # testimonio sin clase válida o sin fuente trazable: no se publica
+        for r in doc.get("reglas") or []:
+            if not isinstance(r.get("regimen"), list) or any(f not in fuentes for f in r.get("fuentes", [])):
+                return None
+    except (AttributeError, TypeError):        # JSON válido con forma inesperada: UNKNOWN, no excepción
         return None
-    fuentes = doc.get("fuentes") or {}
-    for z in doc["zonas"].values():
-        for t in (z.get("testimonio") or {}).values():
-            if t.get("clase") not in CLASES or not t.get("fuentes") or any(f not in fuentes for f in t["fuentes"]):
-                return None                    # testimonio sin clase válida o sin fuente trazable: no se publica
     return doc
 
 
@@ -71,8 +81,7 @@ def lectura(doc: dict | None, punto: str, wdir: float | None) -> dict:
         return {**out, "motivo": "sin rumbo a 700 hPa"}
     t = (z.get("testimonio") or {}).get(s)
     if t:
-        out["testimonio"] = {"clase": t["clase"], "nota": t.get("nota"),
-                             "fuentes": [{"id": f, **doc["fuentes"][f]} for f in t["fuentes"]]}
+        out["testimonio"] = {"clase": t["clase"], "nota": t.get("nota"), "fuentes": list(t["fuentes"])}
         out["estado"] = "OK"
     else:
         out["testimonio"] = {"clase": None, "texto": "UNKNOWN · sin testimonio para este rumbo; no significa que no nieve"}
@@ -94,7 +103,7 @@ def lectura(doc: dict | None, punto: str, wdir: float | None) -> dict:
             out["estado"] = "OK"
     reglas = [r for r in doc.get("reglas", []) if s in r.get("regimen", [])]
     if reglas:
-        out["reglas"] = [{"id": r["id"], "texto": r["texto"]} for r in reglas]
+        out["reglas"] = [r["id"] for r in reglas]          # texto y fuentes, una sola vez en resumen()
     return out
 
 
@@ -105,6 +114,8 @@ def resumen(doc: dict | None) -> dict:
     return {"estado": doc.get("estado"), "version": doc.get("version"), "nota": doc.get("nota"),
             "zonas": len(doc["zonas"]), "fuentes": len(doc.get("fuentes") or {}),
             "empirico": {"estado": emp.get("estado"), "periodo": emp.get("periodo"), "generado": emp.get("generado")},
+            "fuentes_detalle": doc.get("fuentes") or {},
+            "reglas": [{"id": r["id"], "texto": r["texto"], "fuentes": r.get("fuentes", [])} for r in doc.get("reglas", [])],
             "contradicciones": doc.get("contradicciones", [])}
 
 
@@ -121,13 +132,20 @@ def selftest() -> None:
                         "contraste_modelo": {"spearman": 0.6, "discrepancias": [{"rumbo": "E", "tipo": "modelo_realce_estacion_poco"}]}}}}}
     a = lectura(doc, "p", 0)
     assert a["estado"] == "OK" and a["testimonio"]["clase"] == "eficaz" and a["medido"][0]["eficiencia_relativa"] == 1.8
-    assert a["reglas"][0]["id"] == "r"
+    assert a["reglas"] == ["r"] and a["testimonio"]["fuentes"] == ["f"]
     b = lectura(doc, "p", 90)                 # sin testimonio, con medida
     assert b["testimonio"]["clase"] is None and b["estado"] == "OK" and b["medido"][0]["discrepancia_modelo"] == "modelo_realce_estacion_poco"
     c = lectura(doc, "p", 270)                # ni testimonio ni medida: UNKNOWN, no 'nulo'
     assert c["estado"] == "UNKNOWN" and c["testimonio"]["clase"] is None
     assert lectura(doc, "otro", 0)["estado"] == "UNKNOWN" and lectura(None, "p", 0)["estado"] == "UNKNOWN"
     assert lectura(doc, "p", None)["estado"] == "UNKNOWN"
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        for malo in ("[]", '{"schema": 1, "sectores": %s, "zonas": {"z": []}}' % json.dumps(list(SECTORES)),
+                     '{"schema": 1, "sectores": %s, "zonas": {"z": {"puntos": [], "testimonio": {"N": "x"}}}}' % json.dumps(list(SECTORES))):
+            f = Path(td) / "m.json"
+            f.write_text(malo, encoding="utf-8")
+            assert load(f) is None
     real = load()
     assert real is not None, "src/pirineo_saber_local.json no carga o tiene un testimonio sin fuente"
     import pirineo_orografia as oro

@@ -103,6 +103,31 @@ class Integracion(unittest.TestCase):
         self.assertIn("saber_local", p)
         self.assertIsNone(p.get("min24"))                   # sin perfil: la cota sigue UNKNOWN
 
+    def test_con_perfil_real_la_capa_no_cambia_realce_ni_cota(self):
+        from datetime import datetime, timedelta, timezone
+        from unittest.mock import patch
+        import pirineo
+        now = datetime(2026, 11, 26, 3, 0, tzinfo=timezone.utc)
+        perfil = [{"t": (now + timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M"), "cota_copo_m": 1500, "pr_mm": 2.0,
+                   "viento700_kmh": 50.0, "dir700": 125.0, "flujo": "SE"} for h in range(24)]
+        pois = [{"id": "masella", "lat": 42.35, "lon": 1.9, "zona": "Cerdanya"}]
+        con = pirineo.relieve_diag(pois, {"sur": perfil}, None, now=now)["orografia"]["puntos"]
+        with patch.object(pirineo.saber, "load", return_value=None):
+            sin = pirineo.relieve_diag(pois, {"sur": perfil}, None, now=now)["orografia"]["puntos"]
+        self.assertEqual(sin["masella"]["saber_local"]["estado"], "UNKNOWN")
+        quita = lambda d: {k: v for k, v in d.items() if k != "saber_local"}    # noqa: E731
+        self.assertEqual({k: quita(v) for k, v in con.items()}, {k: quita(v) for k, v in sin.items()})
+        sl = con["masella"]["saber_local"]
+        self.assertEqual((sl["rumbo"], sl["testimonio"]["clase"]), ("SE", "muy_eficaz"))
+        self.assertTrue(all(isinstance(f, str) for f in sl["testimonio"]["fuentes"]))   # solo ids por punto
+
+    def test_json_con_forma_inesperada_es_unknown(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "m.json"
+            for malo in ("[]", json.dumps({"schema": 1, "sectores": list(saber.SECTORES), "zonas": {"z": []}})):
+                p.write_text(malo, encoding="utf-8")
+                self.assertIsNone(saber.load(p))
+
     def test_tabla_carga_dentro_de_un_zipapp(self):
         src = ROOT / "src"
         with tempfile.TemporaryDirectory() as td:

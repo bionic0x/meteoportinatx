@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "estado": "EXPERIMENTAL",
- "version": "0.1.0",
+ "version": "0.1.1",
  "nota": "Saber local de observadores expertos (testimonio) y eficiencia medida por rumbo (XEMA). Capa informativa: no modifica el forzamiento orográfico, la cota ni ningún peso del motor. Ausencia de testimonio = UNKNOWN, no 'nulo'.",
  "clases": {
   "muy_eficaz": "los observadores lo señalan como el régimen que deja las grandes nevadas",
@@ -134,7 +134,7 @@
   "xema_rumbos": {
    "autor": "MeteoPortinatx",
    "fecha": "2026-12-15",
-   "titulo": "Eficiencia por rumbo con XEMA y radiosondeo de Barcelona (bloque empirico)",
+   "titulo": "Análisis exploratorio del proyecto (15-12-2026): espesor XEMA por rumbo a 700 hPa, incluidas estaciones fuera de este dominio (Certascán); no versionado",
    "url": null
   }
  },
@@ -402,7 +402,8 @@
      "clase": "eficaz",
      "fuentes": [
       "mostin_norte_2004",
-      "muse_matt_2013"
+      "muse_matt_2013",
+      "muse_matt_capcir_2012"
      ],
      "nota": "llega hasta Les Angles; el viento barre lo expuesto (Matemale, Réal); Esposolla y Formiguères conservan"
     },
@@ -572,11 +573,7 @@
     "tossa_alp",
     "toses",
     "est_la_molina",
-    "est_masella",
-    "comabona"
-   ],
-   "estaciones_xema": [
-    "Z9"
+    "est_masella"
    ],
    "testimonio": {
     "N": {
@@ -658,6 +655,16 @@
      ]
     }
    }
+  },
+  "cadi_cara_norte": {
+   "nombre": "Cara norte del Cadí (Prat d'Aguiló, Comabona)",
+   "puntos": [
+    "comabona"
+   ],
+   "estaciones_xema": [
+    "Z9"
+   ],
+   "testimonio": {}
   }
  },
  "reglas": [
@@ -716,7 +723,7 @@
     "E",
     "SE"
    ],
-   "texto": "Un levante extremo puede cargar también la cabecera del Pallars (Certascán ganó unos 68 cm de espesor con Gloria, enero de 2020, según la XEMA), aunque el levante normal apenas llegue allí.",
+   "texto": "Un levante extremo puede cargar también la cabecera del Pallars: en el análisis exploratorio del proyecto, Certascán (fuera de este dominio) ganó unos 68 cm de espesor XEMA en la ventana del 18 al 24 de enero de 2020 (Gloria), aunque el levante normal apenas llegue allí. Dato no versionado; la ventana puede incluir nieve de otros días.",
    "fuentes": [
     "xema_rumbos"
    ]
@@ -725,11 +732,41 @@
  "contradicciones": [
   {
    "id": "nw_certascan",
-   "texto": "Mostín: con NW la Pleta del Prat y Certascán reciben «bastante poquito», hace falta N puro. XEMA (Certascán, fuera del dominio del modelo): NW 315° y NNW rinden como el N; lo que falla es WNW/W. Probable diferencia de definición de sectores (foro frente a 700 hPa)."
+   "texto": "Mostín: con NW la Pleta del Prat y Certascán reciben «bastante poquito», hace falta N puro. Análisis exploratorio del proyecto con XEMA (Certascán, fuera de este dominio, no versionado): NW 315° y NNW rinden como el N; lo que falla es WNW/W. Probable diferencia de definición de sectores (foro frente a 700 hPa).",
+   "fuentes": [
+    "mostin_pallars_2008",
+    "xema_rumbos"
+   ]
   },
   {
    "id": "n_oriental",
-   "texto": "Mostín: el norte se diluye al este del Puymorens. neige84 y muse_matt: los flujos de NO y N-NW nievan en el Capcir. XEMA Malniu (divisoria de la Cerdanya): N y NNW eficaces."
+   "texto": "Mostín: el norte se diluye al este del Puymorens. neige84 y muse_matt: los flujos de NO y N-NW nievan en el Capcir. XEMA Malniu (divisoria de la Cerdanya): N y NNW por encima de su media.",
+   "fuentes": [
+    "mostin_norte_2004",
+    "infoclimat_2025",
+    "muse_matt_2012"
+   ]
+  },
+  {
+   "id": "sw_ripolles",
+   "texto": "Testimonio: el SW llega debilitado al Ripollès. XEMA: Núria 1,65 y Ulldeter 1,32 con SW (por encima de su media, aunque muy por debajo del SE).",
+   "fuentes": [
+    "mostin_norte_2004"
+   ]
+  },
+  {
+   "id": "n_ripolles",
+   "texto": "Testimonio: el N no entra en el Ripollès salvo norte fuerte («nulo»). XEMA: Núria 0,85 con N (algo por debajo de su media, no nulo); Ulldeter 0,49.",
+   "fuentes": [
+    "mostin_norte_2004"
+   ]
+  },
+  {
+   "id": "sw_cadi",
+   "texto": "Testimonio: el SW llega debilitado a la vertiente sur oriental. XEMA Cadí Nord: 1,89 con SW. La estación está en la cara norte del Cadí y se trata como zona aparte; no representa La Molina ni Masella.",
+   "fuentes": [
+    "mostin_norte_2004"
+   ]
   }
  ],
  "empirico": {
@@ -748,7 +785,7 @@
    4
   ],
   "sha256_datos": "8f4bfbdd91b8e6a1",
-  "metodo": "aumento diario del espesor XEMA (variable 38, mm hasta el 14-11-2021) frente al rumbo a 700 hPa del radiosondeo de Barcelona; eficiencia 1,0 = media de la estación; contraste Spearman con p_oro_mmh",
+  "metodo": "aumento diario del espesor XEMA (variable 38, mm hasta el 14-11-2021) frente al rumbo a 700 hPa del radiosondeo de Barcelona; eficiencia 1,0 = media de la estación; contraste Spearman con p_oro_mmh promediado en cada sector",
   "limites": [
    "Barcelona está a 150–250 km: el rumbo puede desviarse 20–30° en flujos del N",
    "el aumento de espesor no es nieve nueva; el viento la redistribuye (crestas)",
@@ -873,16 +910,9 @@
     },
     "cm_total": 2948,
     "contraste_modelo": {
-     "spearman": 0.67,
+     "spearman": 0.75,
      "n_rumbos": 10,
-     "discrepancias": [
-      {
-       "rumbo": "SW",
-       "tipo": "modelo_sombra_estacion_recibe",
-       "p_oro_mmh": 0.09,
-       "eficiencia": 1.89
-      }
-     ]
+     "discrepancias": []
     }
    },
    "DG": {
@@ -935,7 +965,7 @@
       {
        "rumbo": "NE",
        "tipo": "modelo_realce_estacion_poco",
-       "p_oro_mmh": 3.74,
+       "p_oro_mmh": 3.0,
        "eficiencia": 0.46
       }
      ]
@@ -988,13 +1018,13 @@
     },
     "cm_total": 3028,
     "contraste_modelo": {
-     "spearman": 0.94,
+     "spearman": 0.9,
      "n_rumbos": 10,
      "discrepancias": [
       {
        "rumbo": "N",
        "tipo": "modelo_realce_estacion_poco",
-       "p_oro_mmh": 2.95,
+       "p_oro_mmh": 3.91,
        "eficiencia": 0.49
       }
      ]

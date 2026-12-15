@@ -40,8 +40,8 @@ CORTE_MM = "2021-11-14"                      # último día con la variable 38 e
 INC_MIN, INC_MAX = 3.0, 120.0
 MESES = (11, 12, 1, 2, 3, 4)
 SECTORES = ("W", "WNW", "NW", "NNW", "N", "NE", "E", "SE", "S", "SW")
-ANGULO = {"N": 0.0, "NE": 45.0, "E": 90.0, "SE": 135.0, "S": 180.0, "SW": 225.0, "W": 270.0,
-          "WNW": 292.5, "NW": 315.0, "NNW": 337.5}
+_N16 = ("N", "N", "NE", "NE", "E", "SE", "SE", "SE", "S", "SW", "SW", "SW", "W", "WNW", "NW", "NNW")
+GRUPO = {s: [i for i, g in enumerate(_N16) if g == s] for s in ("W", "WNW", "NW", "NNW", "N", "NE", "E", "SE", "S", "SW")}
 # Estaciones XEMA dentro del dominio del modelo de relieve y su punto más cercano (distancia medida, km).
 ESTACIONES = {
     "Z3": {"nombre": "Malniu", "alt_m": 2229, "punto": "puigpedros", "dist_km": 2.8},
@@ -53,8 +53,7 @@ ESTACIONES = {
 
 def sector(wdir: float) -> str:
     """Diez rumbos: los 16 de 22,5° agrupados (NNE→N, NE y ENE→NE, ESE/SE/SSE→SE, SSW/SW/WSW→SW)."""
-    n16 = ("N", "N", "NE", "NE", "E", "SE", "SE", "SE", "S", "SW", "SW", "SW", "W", "WNW", "NW", "NNW")
-    return n16[int(((wdir % 360.0) + 11.25) // 22.5) % 16]
+    return _N16[int(((wdir % 360.0) + 11.25) // 22.5) % 16]
 
 
 def corrige_unidad(fecha: str, valor: float) -> float:
@@ -130,7 +129,7 @@ def spearman(a: list[float], b: list[float]) -> float | None:
 def contraste(rel: dict, p_oro: list[float]) -> dict:
     """Spearman entre eficiencia medida y forzamiento del modelo, y rumbos donde discrepan claramente."""
     sec = [s for s in SECTORES if rel.get(s) is not None]
-    mod = [p_oro[int(ANGULO[s] / 22.5)] for s in sec]
+    mod = [round(sum(p_oro[i] for i in GRUPO[s]) / len(GRUPO[s]), 2) for s in sec]   # mismo grupo que la medida
     emp = [rel[s] for s in sec]
     disc = []
     for s, m, e in zip(sec, mod, emp):
@@ -181,7 +180,19 @@ def descarga_sondeos(desde: str) -> dict[str, tuple[float, float]]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--desde", default="2009-10-31")
+    ap.add_argument("--solo-contraste", action="store_true", help="recalcula el contraste con el bloque empírico ya guardado")
     args = ap.parse_args()
+    if args.solo_contraste:
+        doc = json.loads(SABER.read_text(encoding="utf-8"))
+        oro = json.loads(ORO.read_text(encoding="utf-8"))["puntos"]
+        for e in doc["empirico"]["estaciones"].values():
+            if e.get("estado") == "OK":
+                e["contraste_modelo"] = contraste(e["relativa"], oro[e["punto"]]["p_oro_mmh"])
+                print(e["nombre"], e["contraste_modelo"]["spearman"], [(x["rumbo"], x["tipo"]) for x in e["contraste_modelo"]["discrepancias"]])
+        doc["empirico"]["metodo"] = doc["empirico"]["metodo"].replace("contraste Spearman con p_oro_mmh",
+                                                                      "contraste Spearman con p_oro_mmh promediado en cada sector")
+        SABER.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        return
     codigos = sorted({c for k, e in ESTACIONES.items() for c in [k] + e.get("incluye", [])})
     esp = descarga_espesor(codigos, args.desde)
     for k, e in ESTACIONES.items():          # Ulldeter: serie empalmada Z4 (2009-11) + ZC
@@ -204,7 +215,7 @@ def main() -> None:
         "generado": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
         "periodo": [args.desde, max(flujo)], "meses": list(MESES), "sha256_datos": huella,
         "metodo": "aumento diario del espesor XEMA (variable 38, mm hasta el 14-11-2021) frente al rumbo a 700 hPa del "
-                  "radiosondeo de Barcelona; eficiencia 1,0 = media de la estación; contraste Spearman con p_oro_mmh",
+                  "radiosondeo de Barcelona; eficiencia 1,0 = media de la estación; contraste Spearman con p_oro_mmh promediado en cada sector",
         "limites": ["Barcelona está a 150–250 km: el rumbo puede desviarse 20–30° en flujos del N",
                     "el aumento de espesor no es nieve nueva; el viento la redistribuye (crestas)",
                     "el punto del modelo es una cima cercana, no la estación"],
