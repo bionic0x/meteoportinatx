@@ -43,6 +43,7 @@ import mf_obs  # noqa: E402  (verificación: archivo horario oficial de Météo-
 import meteo_france_obs as mf  # noqa: E402  (tiempo real: API DPObs, clave del propietario)
 import pirineo_fase as fase  # noqa: E402  (fase de la precipitación y glaciación de la nube, EXPERIMENTAL)
 import pirineo_orografia as oro  # noqa: E402  (relieve fino: cota efectiva y cubeta fría, EXPERIMENTAL)
+import pirineo_saber as saber  # noqa: E402  (saber local de observadores y eficiencia XEMA por rumbo, informativo)
 import pirineo_carreteras as roads  # noqa: E402  (estado oficial de las vías y exposición, EXPERIMENTAL)
 from zone_sources import area_matches  # noqa: E402  (nombres de área de MeteoAlarm, misma regla en ambos motores)
 
@@ -1163,6 +1164,7 @@ def relieve_diag(pois: list[dict], prof, series: dict | None, now=None) -> dict:
         return {"orografia": unk, "cubeta_fria": unk, "exposicion": unk}
     pmap = {p["id"]: p for p in pois}
     prof = prof if isinstance(prof, dict) else {"sur": prof or []}
+    saber_doc = saber.load()
     orog, cub, cotas, esqui = {}, {}, {}, {}
     for pid, sample in doc["puntos"].items():
         # Puntos de pirineo.POIS: posición y vertiente del motor. Puntos adicionales del modelo de relieve (cimas,
@@ -1175,7 +1177,9 @@ def relieve_diag(pois: list[dict], prof, series: dict | None, now=None) -> dict:
         sides = oro.perfiles_del_punto(vert, prof)
         d = oro.diag_punto(sample, doc, prof, sides, now, n_esperado=2 if vert == "divisoria" else 1)
         orog[pid] = {"nombre": sample.get("nombre"), "tipo": sample.get("tipo"), "zona": sample.get("zona"),
-                     "vertiente": vert, "cpi": sample["cpi"], **d}
+                     "vertiente": vert, "cpi": sample["cpi"], **d,
+                     # Informativo: testimonio y eficiencia medida con el rumbo de ahora; no altera realce ni cota.
+                     "saber_local": saber.lectura(saber_doc, pid, (d.get("ahora") or {}).get("dir700"))}
         if sample.get("tipo") == "estacion_esqui":
             esqui[pid] = {"nombre": sample.get("nombre"), "zona": sample.get("zona"), "fuente": sample.get("fuente"),
                           **oro.estacion_esqui(sample, d)}
@@ -1197,7 +1201,7 @@ def relieve_diag(pois: list[dict], prof, series: dict | None, now=None) -> dict:
         return "PARCIAL" if st & {"OK", "PARCIAL"} else "UNKNOWN"     # algún punto sin dato: el conjunto no es OK
     return {"orografia": {"version": oro.VERSION, "estado": global_state(orog), "fuente_dem": doc["fuente_dem"],
                           "modelo": doc["modelo"]["nombre"], "generado": doc["generado"], "dominio": doc.get("dominio"),
-                          "puntos": orog,
+                          "puntos": orog, "saber_local": saber.resumen(saber_doc),
                           "estaciones_esqui": {"nota": "parte del desnivel esquiable sobre la cota de copo efectiva mínima en "
                                                        "24 h; no es el estado de las pistas ni su espesor de nieve",
                                                "estaciones": esqui}},
@@ -1536,7 +1540,8 @@ def selftest() -> int:
     check("Meteociel: cabecera «Heure UTC» no se convierte", mcu[1]["t"].startswith("2026-10-25T18:00"))
     check("AEMET montaña: isocero «3.900 m» → 3900", _aemet_iso([{"cabecera": "Altitud de la isoterma de 0 ºC en la atmósfera libre", "texto": "3.900 m"}]) == 3900)
     for name, fn in (("relieve fino: interpolación por rumbo, fusión, föhn, cubeta y tablas de relieve (~1 km)", oro.selftest),
-                     ("carreteras: SCT/DATEX II, fallo cerrado (UNKNOWN) y exposición sobre la cota", roads.selftest)):
+                     ("carreteras: SCT/DATEX II, fallo cerrado (UNKNOWN) y exposición sobre la cota", roads.selftest),
+                     ("saber local: rumbos, testimonio con fuente, UNKNOWN sin testimonio y zonas sobre puntos reales", saber.selftest)):
         try:
             fn()
             check(name, True)

@@ -1,0 +1,1005 @@
+{
+ "schema": 1,
+ "estado": "EXPERIMENTAL",
+ "version": "0.1.0",
+ "nota": "Saber local de observadores expertos (testimonio) y eficiencia medida por rumbo (XEMA). Capa informativa: no modifica el forzamiento orográfico, la cota ni ningún peso del motor. Ausencia de testimonio = UNKNOWN, no 'nulo'.",
+ "clases": {
+  "muy_eficaz": "los observadores lo señalan como el régimen que deja las grandes nevadas",
+  "eficaz": "nieva bien de forma habitual",
+  "debil": "llega debilitado: nevadas pequeñas o solo con episodios potentes",
+  "nulo": "no llega o apenas: sombra pluviométrica",
+  "foehn": "sotavento con föhn: viento, subida de temperatura y fusión (redoux)"
+ },
+ "sectores": [
+  "W",
+  "WNW",
+  "NW",
+  "NNW",
+  "N",
+  "NE",
+  "E",
+  "SE",
+  "S",
+  "SW"
+ ],
+ "fuentes": {
+  "mostin_norte_2004": {
+   "autor": "Marco Lobera (Mostín)",
+   "fecha": "2004-11-16",
+   "titulo": "Explicación situaciones de norte en los Pirineos",
+   "url": "https://foro.tiempo.com/explicacion-situaciones-de-norte-en-los-pirineos-t17120.0.html"
+  },
+  "mostin_pallars_2008": {
+   "autor": "Mostín",
+   "fecha": "2008-03-07",
+   "titulo": "Pluviometría del Pallars Sobirà. Pleta del Prat y Certascán",
+   "url": "https://www.nevasport.com/phorum/read.php?48%2C1353690%2Cpage=1"
+  },
+  "mostin_andorra_2007": {
+   "autor": "Mostín",
+   "fecha": "2007-05-23",
+   "titulo": "Hilo de Nevasport (datos de febrero de 1996 en Andorra)",
+   "url": "https://www.nevasport.com/phorum/read.php?48,1062513,page=2"
+  },
+  "mostin_innivacion_2010": {
+   "autor": "Mostín y otros",
+   "fecha": "2010-01-19",
+   "titulo": "Punto más nivoso de España y Pirineo francés (p. 3)",
+   "url": "https://www.nevasport.com/phorum/read.php?48%2C1116127%2Cpage=3"
+  },
+  "mostin_grandes": {
+   "autor": "Mostín",
+   "fecha": null,
+   "titulo": "Tradicionalmente cuál de las 3 grandes…",
+   "url": "https://nevasport.com/phorum/read.php?3%2C3702097="
+  },
+  "mostin_aran": {
+   "autor": "Mostín",
+   "fecha": null,
+   "titulo": "Metereología del Valle de Arán (Neus de Lleida)",
+   "url": "https://nevasport.com/phorum/read.php?77%2C3158548%2C3164018="
+  },
+  "mostin_cota_2010": {
+   "autor": "Mostín",
+   "fecha": "2010-01",
+   "titulo": "Foro CYNP: desplomes de cota con SW",
+   "url": "http://www.climaynievepirineos.com/foro/viewtopic.php?postdays=0&postorder=asc&start=375&t=939"
+  },
+  "mostin_pineta_2008": {
+   "autor": "Mostín",
+   "fecha": "2008-04-25",
+   "titulo": "Pineta, abril de 2008",
+   "url": "http://www.climaynievepirineos.com/d/250408/250408.htm"
+  },
+  "aemet_blog_2017": {
+   "autor": "AEMET",
+   "fecha": "2017-01-18",
+   "titulo": "La red nivometeorológica de AEMET en los Pirineos navarro y aragonés",
+   "url": "https://aemetblog.es/"
+  },
+  "muse_matt_2012": {
+   "autor": "muse_matt (meteopirineu.com)",
+   "fecha": "2012-12-03",
+   "titulo": "Primera gran nevada en el Pirineo Oriental 1-12-2012",
+   "url": "https://www.nevasport.com/reportajes/art/37658/Primera-gran-nevada-en-el-Pirineo-Oriental-1-12-2012/"
+  },
+  "muse_matt_2013": {
+   "autor": "muse_matt",
+   "fecha": "2013-01-04",
+   "titulo": "Estado nivoso Pirineo Central-Oriental (3 y 4/01/2013)",
+   "url": "https://foro.tiempo.com/estado-nivoso-pirineo-centraloriental-3-y-4012013-t140076.0.html"
+  },
+  "muse_matt_capcir_2012": {
+   "autor": "muse_matt",
+   "fecha": "2012-12-26",
+   "titulo": "Estado nivoso Pirineo Oriental 26-12-2012",
+   "url": "https://www.nevasport.com/reportajes/art/37900/Estado-nivoso-Pirineo-Oriental-26122012/"
+  },
+  "muse_matt_ax_2015": {
+   "autor": "muse_matt",
+   "fecha": "2015-12-08",
+   "titulo": "Nevasport (Ax 3 Domaines)",
+   "url": "https://nevasport.com/phorum/read.php?95%2C3558463%2C3568662="
+  },
+  "infoclimat_2025": {
+   "autor": "neige84, ced67, costa66 (Infoclimat)",
+   "fecha": "2025-11-26",
+   "titulo": "Automne-hiver 2025-2026 dans les Pyrénées",
+   "url": "https://forums.infoclimat.fr/f/topic/60532-automne-hiver-2025-2026-dans-les-pyr%C3%A9n%C3%A9es/?page=6"
+  },
+  "infoclimat_retour_2025": {
+   "autor": "Arkus, MidiPy (Infoclimat)",
+   "fecha": "2024-2025",
+   "titulo": "Automne-hiver 2024-2025 dans le massif pyrénéen (p. 11)",
+   "url": "https://forums.infoclimat.fr/f/topic/59597-automne-hiver-2024-2025-dans-le-massif-pyr%C3%A9n%C3%A9en/?page=11"
+  },
+  "infoclimat_cerdagne": {
+   "autor": "acrid vintaquatre (Infoclimat)",
+   "fecha": null,
+   "titulo": "Des données climatiques pour la Cerdagne et le Capcir ?",
+   "url": "https://forums.infoclimat.fr/f/topic/9164-des-donn%C3%A9es-climatiques-pour-la-cerdagne-et-le-capcir/"
+  },
+  "nevasport_molina_2018": {
+   "autor": "D@vid y head59 (Nevasport)",
+   "fecha": "2018-02-07",
+   "titulo": "Alp 2500 es la estación con más nieve del sur de Europa (comentarios)",
+   "url": "https://www.nevasport.com/noticias/art/54780/Alp-2500-es-la-estacion-con-mas-nieve-del-sur-de-Europa/"
+  },
+  "ici_ax": {
+   "autor": "Stéphane Fabert en ICI Occitanie",
+   "fecha": null,
+   "titulo": "Que faire à Ax-les-Thermes… quand la neige vient à manquer ?",
+   "url": "https://www.ici.fr/emissions/l-info-d-ici-ici-occitanie/que-faire-a-ax-les-thermes-et-ax-3-domaines-en-dehors-du-ski-et-quand-la-neige-vient-a-manquer-3144890"
+  },
+  "xema_rumbos": {
+   "autor": "MeteoPortinatx",
+   "fecha": "2026-12-15",
+   "titulo": "Eficiencia por rumbo con XEMA y radiosondeo de Barcelona (bloque empirico)",
+   "url": null
+  }
+ },
+ "zonas": {
+  "andorra_norte": {
+   "nombre": "Andorra norte (Ordino-Arcalís)",
+   "puntos": [
+    "arcalis",
+    "est_arcalis",
+    "ordino",
+    "la_cortinada",
+    "pic_tristaina",
+    "pic_font_blanca"
+   ],
+   "testimonio": {
+    "N": {
+     "clase": "muy_eficaz",
+     "fuentes": [
+      "mostin_norte_2004",
+      "mostin_andorra_2007"
+     ],
+     "nota": "entra con el norte convencional; según Mostín, más nieve de norte que en Pas de la Casa"
+    },
+    "NNW": {
+     "clase": "eficaz",
+     "fuentes": [
+      "mostin_innivacion_2010"
+     ]
+    },
+    "NW": {
+     "clase": "debil",
+     "fuentes": [
+      "mostin_grandes"
+     ],
+     "nota": "menos que las estaciones occidentales"
+    },
+    "E": {
+     "clase": "debil",
+     "fuentes": [
+      "mostin_aran"
+     ],
+     "nota": "las llevantades llegan algo a Andorra"
+    },
+    "SE": {
+     "clase": "debil",
+     "fuentes": [
+      "mostin_aran"
+     ]
+    }
+   }
+  },
+  "andorra_pas_grau_roig": {
+   "nombre": "Pas de la Casa, Grau Roig y Envalira",
+   "puntos": [
+    "pas_casa",
+    "grau_roig",
+    "envalira",
+    "est_gv_pas",
+    "pic_envalira",
+    "pic_cabaneta"
+   ],
+   "testimonio": {
+    "N": {
+     "clase": "muy_eficaz",
+     "fuentes": [
+      "mostin_norte_2004",
+      "mostin_grandes"
+     ]
+    },
+    "NE": {
+     "clase": "eficaz",
+     "fuentes": [
+      "mostin_grandes"
+     ]
+    },
+    "NW": {
+     "clase": "debil",
+     "fuentes": [
+      "mostin_grandes"
+     ],
+     "nota": "no tan potente como en el oeste"
+    },
+    "E": {
+     "clase": "debil",
+     "fuentes": [
+      "mostin_aran"
+     ],
+     "nota": "algo, mucho menos que Vallter"
+    },
+    "SE": {
+     "clase": "debil",
+     "fuentes": [
+      "mostin_aran"
+     ]
+    },
+    "SW": {
+     "clase": "debil",
+     "fuentes": [
+      "mostin_grandes"
+     ],
+     "nota": "algo, sobre todo en Grau Roig"
+    }
+   }
+  },
+  "andorra_soldeu": {
+   "nombre": "Soldeu, El Tarter, Canillo y Encamp",
+   "puntos": [
+    "soldeu",
+    "el_tarter",
+    "canillo",
+    "encamp",
+    "est_gv_soldeu"
+   ],
+   "testimonio": {
+    "N": {
+     "clase": "debil",
+     "fuentes": [
+      "mostin_norte_2004",
+      "mostin_grandes"
+     ],
+     "nota": "mínimo con norte convencional y venteado; entra con norte fuerte"
+    },
+    "SW": {
+     "clase": "debil",
+     "fuentes": [
+      "mostin_grandes"
+     ],
+     "nota": "algo más que la cara norte, siempre menos que Cerler o Boí"
+    }
+   }
+  },
+  "andorra_pal": {
+   "nombre": "Pal-Arinsal y La Massana",
+   "puntos": [
+    "arinsal",
+    "est_pal_arinsal",
+    "la_massana"
+   ],
+   "testimonio": {
+    "N": {
+     "clase": "debil",
+     "fuentes": [
+      "mostin_norte_2004"
+     ],
+     "nota": "llega mínimamente con norte convencional"
+    }
+   }
+  },
+  "puymorens_carol": {
+   "nombre": "Puymorens, Porté y alto Carol",
+   "puntos": [
+    "porte",
+    "col_puymorens",
+    "porta",
+    "est_porte",
+    "hospitalet",
+    "pic_mina"
+   ],
+   "testimonio": {
+    "N": {
+     "clase": "muy_eficaz",
+     "fuentes": [
+      "mostin_norte_2004",
+      "muse_matt_2012"
+     ],
+     "nota": "muchísima más nieve que en La Molina tras un norte; muy venteada"
+    },
+    "NNW": {
+     "clase": "eficaz",
+     "fuentes": [
+      "muse_matt_2012"
+     ]
+    }
+   }
+  },
+  "ariege": {
+   "nombre": "Alto Ariège (Ax, Ascou, Mérens)",
+   "puntos": [
+    "ax",
+    "ascou",
+    "orlu",
+    "merens",
+    "luzenac",
+    "les_cabannes",
+    "tarascon",
+    "est_ax3d",
+    "est_ascou",
+    "col_pailheres"
+   ],
+   "testimonio": {
+    "N": {
+     "clase": "muy_eficaz",
+     "fuentes": [
+      "muse_matt_2012",
+      "mostin_norte_2004"
+     ],
+     "nota": "nieve continua hasta 600–800 m; el viento se lleva parte"
+    },
+    "NNW": {
+     "clase": "eficaz",
+     "fuentes": [
+      "muse_matt_2012"
+     ]
+    },
+    "NW": {
+     "clase": "eficaz",
+     "fuentes": [
+      "muse_matt_ax_2015"
+     ]
+    },
+    "S": {
+     "clase": "foehn",
+     "fuentes": [
+      "ici_ax"
+     ],
+     "nota": "vent du sud tras grandes nevadas: redoux clásico"
+    },
+    "SW": {
+     "clase": "foehn",
+     "fuentes": [
+      "ici_ax",
+      "mostin_innivacion_2010"
+     ]
+    }
+   }
+  },
+  "donezan_sault": {
+   "nombre": "Donezan y Pays de Sault",
+   "puntos": [
+    "mijanes",
+    "querigut",
+    "camurac",
+    "est_mijanes",
+    "est_camurac"
+   ],
+   "testimonio": {
+    "N": {
+     "clase": "eficaz",
+     "fuentes": [
+      "muse_matt_2012",
+      "muse_matt_2013"
+     ],
+     "nota": "acumula, pero el viento barre el altiplano"
+    }
+   }
+  },
+  "capcir": {
+   "nombre": "Capcir",
+   "puntos": [
+    "les_angles",
+    "matemale",
+    "formigueres",
+    "real",
+    "puyvalador",
+    "est_les_angles",
+    "est_formigueres",
+    "est_puyvalador",
+    "mauri",
+    "llaret",
+    "pic_madres",
+    "puig_peric"
+   ],
+   "testimonio": {
+    "N": {
+     "clase": "eficaz",
+     "fuentes": [
+      "mostin_norte_2004",
+      "muse_matt_2013"
+     ],
+     "nota": "llega hasta Les Angles; el viento barre lo expuesto (Matemale, Réal); Esposolla y Formiguères conservan"
+    },
+    "NNW": {
+     "clase": "eficaz",
+     "fuentes": [
+      "infoclimat_2025"
+     ]
+    },
+    "NW": {
+     "clase": "eficaz",
+     "fuentes": [
+      "infoclimat_2025"
+     ],
+     "nota": "el 66 «sort clairement gagnant» con flujos de NO (neige84, 2025)"
+    },
+    "E": {
+     "clase": "eficaz",
+     "fuentes": [
+      "mostin_aran"
+     ]
+    },
+    "SE": {
+     "clase": "eficaz",
+     "fuentes": [
+      "mostin_aran"
+     ]
+    },
+    "NE": {
+     "clase": "debil",
+     "fuentes": [
+      "infoclimat_retour_2025"
+     ],
+     "nota": "retour d'est: frío canalizado del NE, pocos cm"
+    },
+    "SW": {
+     "clase": "debil",
+     "fuentes": [
+      "mostin_norte_2004"
+     ]
+    }
+   }
+  },
+  "cerdagne_meseta": {
+   "nombre": "Meseta de Font-Romeu, Eyne y Mont-Louis",
+   "puntos": [
+    "font_romeu",
+    "bolquere",
+    "odeillo",
+    "targasonne",
+    "eyne",
+    "llo",
+    "st_pierre_forcats",
+    "mont_louis",
+    "la_llagonne",
+    "est_font_romeu",
+    "est_pyrenees2000",
+    "est_cambre_aze",
+    "cambre_aze",
+    "puig_tossa"
+   ],
+   "testimonio": {
+    "N": {
+     "clase": "debil",
+     "fuentes": [
+      "mostin_norte_2004"
+     ],
+     "nota": "el norte convencional se diluye al este del Puymorens"
+    },
+    "E": {
+     "clase": "muy_eficaz",
+     "fuentes": [
+      "mostin_aran",
+      "mostin_norte_2004"
+     ]
+    },
+    "SE": {
+     "clase": "muy_eficaz",
+     "fuentes": [
+      "mostin_aran"
+     ]
+    },
+    "NE": {
+     "clase": "debil",
+     "fuentes": [
+      "infoclimat_retour_2025"
+     ]
+    },
+    "SW": {
+     "clase": "debil",
+     "fuentes": [
+      "mostin_norte_2004"
+     ]
+    }
+   }
+  },
+  "cerdanya_fondo": {
+   "nombre": "Fondo de la Cerdanya y Cerdagne baja",
+   "puntos": [
+    "puigcerda",
+    "llivia",
+    "bourg_madame",
+    "bellver",
+    "das",
+    "alp",
+    "bolvir",
+    "guils",
+    "ur",
+    "enveitg",
+    "estavar",
+    "err",
+    "saillagouse",
+    "latour_carol",
+    "urus",
+    "martinet",
+    "prullans",
+    "lles"
+   ],
+   "testimonio": {
+    "N": {
+     "clase": "nulo",
+     "fuentes": [
+      "muse_matt_2012",
+      "muse_matt_2013"
+     ],
+     "nota": "el llano queda sin nieve tras los nortes"
+    },
+    "NW": {
+     "clase": "nulo",
+     "fuentes": [
+      "infoclimat_cerdagne"
+     ]
+    },
+    "E": {
+     "clase": "eficaz",
+     "fuentes": [
+      "mostin_norte_2004"
+     ],
+     "nota": "vocación mediterránea: nieva sobre todo con levante («o sol, o nieve»)"
+    },
+    "SE": {
+     "clase": "eficaz",
+     "fuentes": [
+      "mostin_norte_2004"
+     ]
+    }
+   }
+  },
+  "cerdanya_divisoria": {
+   "nombre": "Cerdanya, divisoria norte (Malniu, Puigpedrós)",
+   "puntos": [
+    "puigpedros",
+    "roc_colom",
+    "pic_calm_colomer",
+    "tossa_plana_lles"
+   ],
+   "estaciones_xema": [
+    "Z3"
+   ],
+   "testimonio": {}
+  },
+  "cerdanya_sur_tosa": {
+   "nombre": "La Molina, Masella, Tosa d'Alp y Cadí",
+   "puntos": [
+    "masella",
+    "la_molina",
+    "tossa_alp",
+    "toses",
+    "est_la_molina",
+    "est_masella",
+    "comabona"
+   ],
+   "estaciones_xema": [
+    "Z9"
+   ],
+   "testimonio": {
+    "N": {
+     "clase": "debil",
+     "fuentes": [
+      "muse_matt_2012"
+     ],
+     "nota": "La Molina se pela por el viento del N; Masella aguanta mejor por el bosque"
+    },
+    "E": {
+     "clase": "muy_eficaz",
+     "fuentes": [
+      "mostin_norte_2004",
+      "nevasport_molina_2018"
+     ],
+     "nota": "viven de las llevantadas y de los cañones"
+    },
+    "SE": {
+     "clase": "muy_eficaz",
+     "fuentes": [
+      "mostin_norte_2004",
+      "nevasport_molina_2018"
+     ],
+     "nota": "el reparto cambia mucho entre sectores (Puigllançada, Alabaus, Coma Oriola)"
+    },
+    "SW": {
+     "clase": "debil",
+     "fuentes": [
+      "mostin_norte_2004"
+     ]
+    }
+   }
+  },
+  "ripolles": {
+   "nombre": "Ripollès (Núria, Vallter, Puigmal)",
+   "puntos": [
+    "nuria",
+    "puigmal",
+    "gra_fajol",
+    "pic_noufonts",
+    "pic_infern",
+    "puig_redon",
+    "pic_orri",
+    "toses_poble",
+    "planoles",
+    "ribes"
+   ],
+   "estaciones_xema": [
+    "DG",
+    "ZC"
+   ],
+   "testimonio": {
+    "N": {
+     "clase": "nulo",
+     "fuentes": [
+      "mostin_norte_2004"
+     ],
+     "nota": "no entra salvo norte fuerte"
+    },
+    "E": {
+     "clase": "muy_eficaz",
+     "fuentes": [
+      "mostin_norte_2004",
+      "mostin_aran"
+     ],
+     "nota": "Vallter sobre todo; los levantes de verdad son poco frecuentes"
+    },
+    "SE": {
+     "clase": "muy_eficaz",
+     "fuentes": [
+      "mostin_norte_2004",
+      "mostin_aran"
+     ]
+    },
+    "SW": {
+     "clase": "debil",
+     "fuentes": [
+      "mostin_norte_2004"
+     ]
+    }
+   }
+  }
+ },
+ "reglas": [
+  {
+   "id": "norte_convencional_fuerte",
+   "regimen": [
+    "NNW",
+    "N",
+    "NE"
+   ],
+   "texto": "Mostín distingue el norte convencional, que solo entra por collados bajos (Pas de la Casa, Grau Roig, Arcalís, Tavascán-Certascán…), del norte fuerte con aire frío en altura, que barre todo el eje axial pero nunca el Prepirineo. El umbral de «aire frío en altura» no está cuantificado: sin T500 la distinción queda UNKNOWN.",
+   "fuentes": [
+    "mostin_norte_2004"
+   ]
+  },
+  {
+   "id": "viento_tras_norte",
+   "regimen": [
+    "NNW",
+    "N"
+   ],
+   "texto": "Tras un norte, el viento barre altiplanos y caras expuestas (Capcir, Plateau de Sault, La Molina baja, Puymorens) y la nieve queda en el bosque y en los pueblos abrigados. Afecta también a los aumentos de espesor medidos por nivosas.",
+   "fuentes": [
+    "muse_matt_2012",
+    "muse_matt_2013",
+    "infoclimat_2025"
+   ]
+  },
+  {
+   "id": "desplome_cota_sw",
+   "regimen": [
+    "SW",
+    "S"
+   ],
+   "texto": "Con SW frío y aire frío retenido en valles, la cota se desploma 200–300 m más en el Ara, el Cinca y el Ésera (y en Pineta, hasta 500–1000 m frente a valles vecinos) que en Tena o el Aragón. Fuera del dominio del modelo de relieve; se conserva como regla de contexto.",
+   "fuentes": [
+    "mostin_cota_2010",
+    "mostin_pineta_2008",
+    "aemet_blog_2017"
+   ]
+  },
+  {
+   "id": "foehn_ariege",
+   "regimen": [
+    "S",
+    "SW"
+   ],
+   "texto": "En el Ariège el vent du sud tras grandes nevadas produce el redoux clásico.",
+   "fuentes": [
+    "ici_ax"
+   ]
+  },
+  {
+   "id": "levante_extremo",
+   "regimen": [
+    "E",
+    "SE"
+   ],
+   "texto": "Un levante extremo puede cargar también la cabecera del Pallars (Certascán ganó unos 68 cm de espesor con Gloria, enero de 2020, según la XEMA), aunque el levante normal apenas llegue allí.",
+   "fuentes": [
+    "xema_rumbos"
+   ]
+  }
+ ],
+ "contradicciones": [
+  {
+   "id": "nw_certascan",
+   "texto": "Mostín: con NW la Pleta del Prat y Certascán reciben «bastante poquito», hace falta N puro. XEMA (Certascán, fuera del dominio del modelo): NW 315° y NNW rinden como el N; lo que falla es WNW/W. Probable diferencia de definición de sectores (foro frente a 700 hPa)."
+  },
+  {
+   "id": "n_oriental",
+   "texto": "Mostín: el norte se diluye al este del Puymorens. neige84 y muse_matt: los flujos de NO y N-NW nievan en el Capcir. XEMA Malniu (divisoria de la Cerdanya): N y NNW eficaces."
+  }
+ ],
+ "empirico": {
+  "estado": "EXPERIMENTAL",
+  "generado": "2026-12-15T15:28Z",
+  "periodo": [
+   "2009-10-31",
+   "2026-12-11"
+  ],
+  "meses": [
+   11,
+   12,
+   1,
+   2,
+   3,
+   4
+  ],
+  "sha256_datos": "8f4bfbdd91b8e6a1",
+  "metodo": "aumento diario del espesor XEMA (variable 38, mm hasta el 14-11-2021) frente al rumbo a 700 hPa del radiosondeo de Barcelona; eficiencia 1,0 = media de la estación; contraste Spearman con p_oro_mmh",
+  "limites": [
+   "Barcelona está a 150–250 km: el rumbo puede desviarse 20–30° en flujos del N",
+   "el aumento de espesor no es nieve nueva; el viento la redistribuye (crestas)",
+   "el punto del modelo es una cima cercana, no la estación"
+  ],
+  "sectores": [
+   "W",
+   "WNW",
+   "NW",
+   "NNW",
+   "N",
+   "NE",
+   "E",
+   "SE",
+   "S",
+   "SW"
+  ],
+  "estaciones": {
+   "Z3": {
+    "nombre": "Malniu",
+    "alt_m": 2229,
+    "punto": "puigpedros",
+    "dist_km": 2.8,
+    "estado": "OK",
+    "relativa": {
+     "W": 0.34,
+     "WNW": 0.35,
+     "NW": 1.06,
+     "NNW": 1.64,
+     "N": 1.27,
+     "NE": 0.05,
+     "E": 0.44,
+     "SE": 2.44,
+     "S": 2.09,
+     "SW": 1.14
+    },
+    "dias": {
+     "W": 428,
+     "WNW": 369,
+     "NW": 337,
+     "NNW": 260,
+     "N": 444,
+     "NE": 201,
+     "E": 61,
+     "SE": 184,
+     "S": 82,
+     "SW": 615
+    },
+    "dias_15cm": {
+     "W": 1,
+     "WNW": 3,
+     "NW": 10,
+     "NNW": 14,
+     "N": 15,
+     "NE": 0,
+     "E": 1,
+     "SE": 15,
+     "S": 4,
+     "SW": 16
+    },
+    "cm_total": 3447,
+    "contraste_modelo": {
+     "spearman": 0.72,
+     "n_rumbos": 10,
+     "discrepancias": [
+      {
+       "rumbo": "NW",
+       "tipo": "modelo_sombra_estacion_recibe",
+       "p_oro_mmh": 0.0,
+       "eficiencia": 1.06
+      },
+      {
+       "rumbo": "E",
+       "tipo": "modelo_realce_estacion_poco",
+       "p_oro_mmh": 2.66,
+       "eficiencia": 0.44
+      }
+     ]
+    }
+   },
+   "Z9": {
+    "nombre": "Cadí Nord – Prat d'Aguiló",
+    "alt_m": 2145,
+    "punto": "comabona",
+    "dist_km": 1.4,
+    "estado": "OK",
+    "relativa": {
+     "W": 0.54,
+     "WNW": 0.27,
+     "NW": 0.24,
+     "NNW": 0.41,
+     "N": 0.15,
+     "NE": 0.36,
+     "E": 1.08,
+     "SE": 4.37,
+     "S": 3.31,
+     "SW": 1.89
+    },
+    "dias": {
+     "W": 428,
+     "WNW": 368,
+     "NW": 337,
+     "NNW": 260,
+     "N": 445,
+     "NE": 197,
+     "E": 61,
+     "SE": 185,
+     "S": 83,
+     "SW": 626
+    },
+    "dias_15cm": {
+     "W": 2,
+     "WNW": 2,
+     "NW": 0,
+     "NNW": 1,
+     "N": 0,
+     "NE": 1,
+     "E": 1,
+     "SE": 21,
+     "S": 8,
+     "SW": 26
+    },
+    "cm_total": 2948,
+    "contraste_modelo": {
+     "spearman": 0.67,
+     "n_rumbos": 10,
+     "discrepancias": [
+      {
+       "rumbo": "SW",
+       "tipo": "modelo_sombra_estacion_recibe",
+       "p_oro_mmh": 0.09,
+       "eficiencia": 1.89
+      }
+     ]
+    }
+   },
+   "DG": {
+    "nombre": "Núria",
+    "alt_m": 1971,
+    "punto": "nuria",
+    "dist_km": 0.2,
+    "estado": "OK",
+    "relativa": {
+     "W": 0.34,
+     "WNW": 0.25,
+     "NW": 0.7,
+     "NNW": 0.77,
+     "N": 0.85,
+     "NE": 0.46,
+     "E": 1.4,
+     "SE": 2.78,
+     "S": 2.92,
+     "SW": 1.65
+    },
+    "dias": {
+     "W": 419,
+     "WNW": 358,
+     "NW": 328,
+     "NNW": 256,
+     "N": 442,
+     "NE": 197,
+     "E": 57,
+     "SE": 173,
+     "S": 82,
+     "SW": 598
+    },
+    "dias_15cm": {
+     "W": 0,
+     "WNW": 1,
+     "NW": 4,
+     "NNW": 4,
+     "N": 5,
+     "NE": 2,
+     "E": 1,
+     "SE": 13,
+     "S": 4,
+     "SW": 18
+    },
+    "cm_total": 2402,
+    "contraste_modelo": {
+     "spearman": 0.68,
+     "n_rumbos": 10,
+     "discrepancias": [
+      {
+       "rumbo": "NE",
+       "tipo": "modelo_realce_estacion_poco",
+       "p_oro_mmh": 3.74,
+       "eficiencia": 0.46
+      }
+     ]
+    }
+   },
+   "ZC": {
+    "nombre": "Ulldeter",
+    "alt_m": 2413,
+    "punto": "gra_fajol",
+    "dist_km": 0.6,
+    "incluye": [
+     "Z4"
+    ],
+    "estado": "OK",
+    "relativa": {
+     "W": 0.29,
+     "WNW": 0.11,
+     "NW": 0.02,
+     "NNW": 0.34,
+     "N": 0.49,
+     "NE": 0.72,
+     "E": 2.85,
+     "SE": 5.95,
+     "S": 3.39,
+     "SW": 1.32
+    },
+    "dias": {
+     "W": 419,
+     "WNW": 371,
+     "NW": 338,
+     "NNW": 256,
+     "N": 447,
+     "NE": 200,
+     "E": 60,
+     "SE": 184,
+     "S": 81,
+     "SW": 620
+    },
+    "dias_15cm": {
+     "W": 1,
+     "WNW": 1,
+     "NW": 0,
+     "NNW": 2,
+     "N": 4,
+     "NE": 3,
+     "E": 4,
+     "SE": 29,
+     "S": 6,
+     "SW": 18
+    },
+    "cm_total": 3028,
+    "contraste_modelo": {
+     "spearman": 0.94,
+     "n_rumbos": 10,
+     "discrepancias": [
+      {
+       "rumbo": "N",
+       "tipo": "modelo_realce_estacion_poco",
+       "p_oro_mmh": 2.95,
+       "eficiencia": 0.49
+      }
+     ]
+    }
+   }
+  }
+ }
+}
