@@ -26,6 +26,11 @@ build/
 state.json
 cycles/
 *.jsonl
+# Ledgers y capturas de datos: se versionan aunque sean .jsonl (decisión del titular, 2026-12-15,
+# que deja sin efecto para este repositorio el descarte de FORECAST-LEDGER-P0 §5.5). Los secretos siguen ignorados.
+!ledger/**/*.jsonl
+!archivo/**/*.jsonl
+!archive/**/*.jsonl
 site.previous/
 
 # Local Node tooling for browser regressions
