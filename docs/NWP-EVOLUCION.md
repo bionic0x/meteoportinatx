@@ -96,14 +96,21 @@ ido enfriando, seguirá enfriando») es un error frecuente (Hamill 2003). Por es
 
 **Comparaciones múltiples:** el nivel global del 5 % se reparte entre todas las pruebas del informe (Bonferroni).
 
-**Comprobación por simulación:** se generaron paseos aleatorios, que son martingalas verdaderas, en 40 réplicas por
-configuración. La fracción de informes con algún falso positivo fue:
-- 0,05 con 6 puntos y 8 pasadas;
-- 0 con 6 puntos y 20 pasadas;
-- 0 con 1 punto y 20 pasadas.
+**Comprobación por simulación (SUPUESTO de independencia entre réplicas, solo T a 850 hPa perturbada, el mismo dato
+en todos los puntos):** se generaron paseos aleatorios, que son martingalas verdaderas, y se contó la fracción de
+informes completos con algún falso positivo.
 
-La primera versión, que multiplicaba por puntos, llegaba al 61 % por prueba. Esta comprobación la hizo una
-verificación independiente.
+| Configuración | Réplicas | Informes con algún falso positivo | IC 95 % (Wilson) |
+|---|---|---|---|
+| 6 puntos, 8 pasadas | 40 | 2 (0,05) | 0,01–0,17 |
+| 6 puntos, 20 pasadas | 40 | 0 | 0–0,09 |
+| 1 punto, 20 pasadas | 40 | 0 | 0–0,09 |
+| 6 puntos, 8 pasadas (verificación independiente) | 100 | 0 | 0–0,04 |
+| 6 puntos, 20 pasadas (verificación independiente) | 100 | 1 | 0,002–0,05 |
+
+La primera versión, que multiplicaba por puntos, llegaba al 61 % por prueba. La prueba
+`test_paseo_aleatorio_con_varios_puntos_no_da_falso_positivo` fija un caso; la simulación completa no está en el
+repositorio porque tarda varios minutos. No se ha probado con ruido independiente por punto ni con datos reales.
 
 **Lectura:** si no se detecta nada, el veredicto es «compatible con martingala (no lo demuestra)». Una
 autocorrelación o un sesgo detectados apuntan a un sesgo sistemático del modelo o a una asimilación lenta, y

@@ -36,6 +36,24 @@ class SumaCuantiles(unittest.TestCase):
     def test_periodo_completo_suma(self):
         self.assertEqual(ver.suma_cuantiles(self.diario, "2026-12-15", "2026-12-16", "p"), [2, 4, 6])
 
+    def test_total_por_miembro_solo_si_el_periodo_coincide(self):
+        k = ver.VARIANTES["bruto"]
+        cota = {"diario": {"2026-12-15": {k: [1, 2, 3]}, "2026-12-16": {k: [1, 2, 3]}},
+                ver.TOTALES["bruto"]: [1.5, 4, 7]}
+        self.assertEqual(ver.cuantiles_periodo(cota, "2026-12-15", "2026-12-16", "bruto"),
+                         ([1.5, 4, 7], "total_por_miembro"))
+        q, _ = ver.cuantiles_periodo(cota, "2026-12-15", "2026-12-30", "bruto")  # más largo que la emisión
+        self.assertIsNone(q)
+
+    def test_variantes_sobre_las_mismas_filas(self):
+        dia = {ver.VARIANTES["bruto"]: [1, 2, 3], ver.VARIANTES["A"]: [1, 2, 3], ver.VARIANTES["B"]: None}
+        diario = {"2026-12-15": dia, "2026-12-16": dia}  # periodo de un día dentro de dos: suma diaria
+        prev = {"estaciones": {"x": {"cotas": {"1800": {"diario": diario}}}}}
+        obs = [{"estacion": "x", "cota_m": "1800", "desde": "2026-12-15", "hasta": "2026-12-15",
+                "nieve_nueva_cm": "2"}]
+        res = ver.verificar(prev, obs)
+        self.assertEqual({v: res["metricas"][v]["n"] for v in ver.VARIANTES}, {"bruto": 0, "A": 0, "B": 0})
+
 
 class ContrasteCubeta(unittest.TestCase):
     def test_emision_posterior_al_inicio_de_la_noche_no_se_usa(self):
@@ -49,8 +67,18 @@ class ContrasteCubeta(unittest.TestCase):
 
 class Temporadas(unittest.TestCase):
     def test_correlacion_sin_definir_es_unknown(self):
-        self.assertEqual(tn._r2(tn.pearson([1, 1, 1], [2, 3, 4])), "UNKNOWN")
-        self.assertEqual(tn._r2(0.123), 0.12)
+        self.assertIsNone(tn.redondear(tn.pearson([1, 1, 1], [2, 3, 4])))  # null en el JSON, no rompe ni es 0
+        self.assertEqual(tn.redondear(0.123), 0.12)
+
+    def test_redireccion_a_otro_servidor_pierde_la_clave(self):
+        import io
+        import urllib.request
+        req = urllib.request.Request("https://opendata.aemet.es/x", headers={"api_key": "SECRETO-DE-PRUEBA"})
+        h = tn._SinClaveFuera()
+        fuera = h.redirect_request(req, io.BytesIO(), 302, "Found", {}, "https://otro.example/y")
+        self.assertNotIn("api_key", {k.lower() for k in fuera.headers})
+        dentro = h.redirect_request(req, io.BytesIO(), 302, "Found", {}, "https://opendata.aemet.es/z")
+        self.assertIn("api_key", {k.lower() for k in dentro.headers})
 
     def test_clave_aemet_no_viaja_a_otro_servidor(self):
         llamadas = []

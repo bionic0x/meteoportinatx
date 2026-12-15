@@ -137,11 +137,33 @@ def media_temporada(diario, minimo):
 
 # ---------- red ----------
 
+CLAVE_HOST = "opendata.aemet.es"
+
+
+class _SinClaveFuera(urllib.request.HTTPRedirectHandler):
+    """Una redirección a otro servidor no hereda la cabecera api_key (urllib la copiaría)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        nuevo = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if nuevo is not None and urllib.parse.urlparse(newurl).hostname != urllib.parse.urlparse(req.full_url).hostname:
+            for k in [k for k in nuevo.headers if k.lower() == "api_key"]:
+                del nuevo.headers[k]
+        return nuevo
+
+
+_ABRIR = urllib.request.build_opener(_SinClaveFuera).open
+
+
+def cabeceras_clave(url, key):
+    """La clave solo viaja a opendata.aemet.es por HTTPS; la URL de datos la elige el servidor."""
+    u = urllib.parse.urlparse(url)
+    return {"api_key": key} if u.scheme == "https" and u.hostname == CLAVE_HOST else {}
+
+
 def get(url, timeout=600, headers=None):
     for intento in range(3):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={**UA, **(headers or {})}),
-                                        timeout=timeout) as r:
+            with _ABRIR(urllib.request.Request(url, headers={**UA, **(headers or {})}), timeout=timeout) as r:
                 return r.read()
         except Exception:
             if intento == 2:
@@ -344,7 +366,7 @@ def aemet(ruta, key):
                           headers={"api_key": key, "Accept": "application/json"}).decode("utf-8-sig"))
     if int(meta.get("estado", 0)) != 200 or not meta.get("datos"):
         raise RuntimeError(f"AEMET estado={meta.get('estado')} {meta.get('descripcion')}")
-    raw = get(meta["datos"], headers={"api_key": key})
+    raw = get(meta["datos"], headers=cabeceras_clave(meta["datos"], key))
     for enc in ("utf-8-sig", "latin-1"):
         try:
             return json.loads(raw.decode(enc))
@@ -428,8 +450,8 @@ def cmd_aemet(out, fin):
                                                                  "de": len(ser)}
     comunes = sorted(set(series.get("t_media_c", {})) & set(series.get("dias_nieve", {})))
     if len(comunes) >= 8:
-        res["correlacion_t_dias_nieve"] = {"r": round(pearson([series["t_media_c"][k] for k in comunes],
-                                                              [series["dias_nieve"][k] for k in comunes]), 2),
+        res["correlacion_t_dias_nieve"] = {"r": redondear(pearson([series["t_media_c"][k] for k in comunes],
+                                                                  [series["dias_nieve"][k] for k in comunes])),
                                            "n": len(comunes)}
     escribir(out, "aemet_la_molina.json", res)
 
