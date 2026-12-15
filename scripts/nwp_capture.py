@@ -35,7 +35,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -68,6 +68,22 @@ PERFIL_VARS = PERFIL_SUPERFICIE + tuple(f"{v}_{p}hPa" for p in PERFIL_NIVELES fo
                                          "geopotential_height"))
 TRACKS["perfiles"] = {"ecmwf_ifs025": ("perfil", "ecmwf"), "ncep_gfs_seamless": ("perfil", "ncep"),
                       "icon_seamless": ("perfil", "dwd"), "meteofrance_seamless": ("perfil", "meteofrance")}
+# Ciclo de los deterministas y perfiles (15-12-2026): `meta.json` de cada componente en api.open-meteo.com
+# (OBSERVADO: ECMWF IFS, IFS 0,25°, AIFS, GFS 0,11° y 0,25°, ICON-EU con redirección a `_native`, AROME-France HD).
+# Un modelo «seamless» mezcla varios: solo tiene ciclo si TODOS sus componentes declaran la misma inicialización
+# (composición SUPUESTA según la documentación de Open-Meteo); si no, MIXTO, con cada componente declarado.
+META_DET_URL = "https://api.open-meteo.com/data/{}/static/meta.json"
+COMPONENTES_DET = {
+    "ecmwf_ifs": ("ecmwf_ifs",),
+    "ecmwf_ifs025": ("ecmwf_ifs025",),
+    "ecmwf_aifs025_single": ("ecmwf_aifs025_single",),
+    "icon_eu": ("dwd_icon_eu",),
+    "meteofrance_arome_france_hd": ("meteofrance_arome_france_hd",),
+    "ncep_gfs_seamless": ("ncep_gfs013", "ncep_gfs025"),
+    "icon_seamless": ("dwd_icon_d2", "dwd_icon_eu", "dwd_icon"),
+    "meteofrance_seamless": ("meteofrance_arome_france_hd", "meteofrance_arome_france0025",
+                             "meteofrance_arpege_europe", "meteofrance_arpege_world025"),
+}
 MAX_LATE_H = 36          # ciclo verificado más antiguo que esto respecto a la captura: no se guarda (TARDIO)
 
 
@@ -136,6 +152,53 @@ def derive_tw(h, model, elevation_m):
     return out, sorted(sources)
 
 
+def _epoch(v):
+    return datetime.fromtimestamp(v, UTC) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def leer_inits(componentes, meta_fetch, intentos=3, espera_s=2.0):
+    """{componente: (inicialización, disponibilidad)} desde meta.json; None si no se pudo leer tras los intentos."""
+    out = {}
+    for c in componentes:
+        out[c] = (None, None)
+        for k in range(intentos):
+            try:
+                m = meta_fetch(META_DET_URL.format(c))
+                m = m if isinstance(m, dict) else {}
+                out[c] = (_epoch(m.get("last_run_initialisation_time")), _epoch(m.get("last_run_availability_time")))
+                break
+            except Exception:  # noqa: BLE001 — meta.json ilegible: el ciclo queda sin verificar, no se inventa
+                if k + 1 < intentos:
+                    time.sleep(espera_s * (k + 1))
+    return out
+
+
+def ciclo_determinista(model, antes, despues, raw, downloaded):
+    """Ciclo de un determinista o perfil. meta.json se lee ANTES y DESPUÉS de bajar los datos: si un componente
+    cambia de pasada en medio, no se sabe a cuál pertenece la respuesta (UNVERIFIED). Sin meta.json: UNVERIFIED.
+    Componentes con ciclos distintos: MIXTO. Ciclo de más de 2 días antes del primer dato o posterior a la
+    descarga: INCOHERENTE. Solo «OK» sirve como clave de ciclo."""
+    meta = {"ciclo_utc": None, "ciclo_estado": "UNVERIFIED", "descargado_utc": downloaded,
+            "ciclo_componentes": {c: (i.isoformat() if i else None) for c, (i, _) in despues.items()}}
+    if any(i is None for i, _ in list(antes.values()) + list(despues.values())):
+        return {**meta, "ciclo_motivo": "meta.json ilegible o sin inicialización"}
+    if {c: i for c, (i, _) in antes.items()} != {c: i for c, (i, _) in despues.items()}:
+        return {**meta, "ciclo_motivo": "una pasada nueva entró durante la descarga"}
+    inits = {i for i, _ in despues.values()}
+    if len(inits) > 1:
+        return {**meta, "ciclo_estado": "MIXTO", "ciclo_motivo": "componentes con inicializaciones distintas"}
+    c = inits.pop()
+    rows = json.loads(raw)
+    rows = rows if isinstance(rows, list) else [rows]
+    first_t = datetime.fromisoformat(rows[0]["hourly"]["time"][0]).replace(tzinfo=UTC)
+    dl = datetime.fromisoformat(downloaded)
+    ok = first_t - timedelta(days=2) <= c <= dl
+    avail = [a for _, a in despues.values() if a is not None]
+    return {**meta, "ciclo_utc": c.isoformat(), "ciclo_estado": "OK" if ok else "INCOHERENTE",
+            "publicacion_utc": max(avail).isoformat() if ok and avail else None,
+            **({} if ok else {"ciclo_motivo": "ciclo incoherente con el eje de datos o la descarga"})}
+
+
 def build_record(raw: bytes, model, track, kind, family, pts, captured, cycle_meta):
     payload = json.loads(raw)
     rows = payload if isinstance(payload, list) else [payload]
@@ -168,7 +231,10 @@ def build_record(raw: bytes, model, track, kind, family, pts, captured, cycle_me
                     "inicializacion_utc": cycle_meta.get("ciclo_utc"), "inicializacion_estado": cycle_meta.get("ciclo_estado"),
                     "publicacion_utc": cycle_meta.get("publicacion_utc"),
                     "inicializacion_inferida_utc": cycle_meta.get("ciclo_inferido_utc"),
-                    "descarga_utc": cycle_meta.get("descargado_utc"), "primera_valida_utc": first, "ultima_valida_utc": last},
+                    "descarga_utc": cycle_meta.get("descargado_utc"), "primera_valida_utc": first, "ultima_valida_utc": last,
+                    **({"inicializacion_componentes": cycle_meta["ciclo_componentes"]}
+                       if cycle_meta.get("ciclo_componentes") else {}),
+                    **({"inicializacion_motivo": cycle_meta["ciclo_motivo"]} if cycle_meta.get("ciclo_motivo") else {})},
         "puntos": ret_points, "miembros": members,
         "variables_presentes": sorted(present), "variables_ausentes": sorted(set(variables) - present),
         **({"perfil": {"niveles_hpa": list(PERFIL_NIVELES), "reduccion_a_cota": "ninguna (elevation=nan)",
@@ -239,6 +305,16 @@ def write_index(root, captured, results):
     return f
 
 
+def _ens_init(model, meta_fetch):
+    """Inicialización del ensemble leída antes de la descarga (mismo meta.json que usa pirineo_meta)."""
+    url = pm._meta_url(model)
+    try:
+        c = _epoch((meta_fetch(url) or {}).get("last_run_initialisation_time")) if url else None
+    except Exception:  # noqa: BLE001
+        c = None
+    return c.isoformat() if c else None
+
+
 def capture(root, tracks=("operacional", "experimental"), days=10, fetch=None, clock=None, meta_fetch=None):
     fetch = fetch or _get_bytes
     meta_fetch = meta_fetch or pm._get_json
@@ -250,6 +326,9 @@ def capture(root, tracks=("operacional", "experimental"), days=10, fetch=None, c
             pts = perfil_points(pts_all) if kind == "perfil" else pts_all
             res = {"pista": track, "modelo": model}
             try:
+                comps = COMPONENTES_DET.get(model) if kind != "ensemble" else None
+                antes = leer_inits(comps, meta_fetch) if comps else None
+                ens_antes = _ens_init(model, meta_fetch) if kind == "ensemble" else None
                 raw = fetch(build_url(model, kind, pts, days))
                 downloaded = datetime.now(UTC).isoformat(timespec="seconds")
                 meta = {"ciclo_utc": None, "ciclo_estado": "UNVERIFIED", "descargado_utc": downloaded}
@@ -257,6 +336,14 @@ def capture(root, tracks=("operacional", "experimental"), days=10, fetch=None, c
                     try:
                         parsed = pm.parse_ensemble(json.loads(raw), model, pts)
                         meta = pm.model_metadata(model, parsed, meta_fetch, downloaded)
+                        if meta.get("ciclo_estado") == "OK" and ens_antes != meta.get("ciclo_utc"):
+                            meta = {**meta, "ciclo_estado": "UNVERIFIED", "publicacion_utc": None,
+                                    "ciclo_motivo": "una pasada nueva entró durante la descarga"}
+                    except Exception as exc:  # noqa: BLE001 — el original se guarda igual; el ciclo queda sin verificar
+                        res["aviso"] = f"metadatos: {type(exc).__name__}"
+                elif comps:
+                    try:
+                        meta = ciclo_determinista(model, antes, leer_inits(comps, meta_fetch), raw, downloaded)
                     except Exception as exc:  # noqa: BLE001 — el original se guarda igual; el ciclo queda sin verificar
                         res["aviso"] = f"metadatos: {type(exc).__name__}"
                 rec = build_record(raw, model, track, kind, family, pts, captured, meta)

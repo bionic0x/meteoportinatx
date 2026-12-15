@@ -146,5 +146,88 @@ class Fetch(unittest.TestCase):
             cap._get_bytes("https://x", sleep=lambda s: None, opener=opener)
 
 
+def _ts(h):
+    return int(datetime(2026, 12, 1, h, tzinfo=UTC).timestamp())
+
+
+class CicloDeterminista(unittest.TestCase):
+    """Deterministas y perfiles: ciclo desde meta.json, leído antes y después de la descarga."""
+    raw = fake_payload("icon_eu", "determinista")
+    dl = "2026-12-01T07:10:00+00:00"
+
+    def inits(self, **por_comp):
+        return {c: (datetime.fromtimestamp(_ts(h), UTC) if h is not None else None, None) for c, h in por_comp.items()}
+
+    def test_un_componente_estable_es_ok(self):
+        a = self.inits(dwd_icon_eu=0)
+        m = cap.ciclo_determinista("icon_eu", a, a, self.raw, self.dl)
+        self.assertEqual((m["ciclo_estado"], m["ciclo_utc"]), ("OK", "2026-12-01T00:00:00+00:00"))
+
+    def test_pasada_nueva_durante_la_descarga_no_se_verifica(self):
+        m = cap.ciclo_determinista("icon_eu", self.inits(dwd_icon_eu=0), self.inits(dwd_icon_eu=3), self.raw, self.dl)
+        self.assertEqual(m["ciclo_estado"], "UNVERIFIED")
+        self.assertIsNone(m["ciclo_utc"])
+
+    def test_seamless_con_componentes_distintos_es_mixto(self):
+        a = self.inits(dwd_icon_d2=3, dwd_icon_eu=0, dwd_icon=0)
+        m = cap.ciclo_determinista("icon_seamless", a, a, self.raw, self.dl)
+        self.assertEqual((m["ciclo_estado"], m["ciclo_utc"]), ("MIXTO", None))
+        self.assertEqual(m["ciclo_componentes"]["dwd_icon_d2"], "2026-12-01T03:00:00+00:00")
+
+    def test_seamless_con_el_mismo_ciclo_es_ok(self):
+        a = self.inits(ncep_gfs013=0, ncep_gfs025=0)
+        self.assertEqual(cap.ciclo_determinista("ncep_gfs_seamless", a, a, self.raw, self.dl)["ciclo_estado"], "OK")
+
+    def test_sin_meta_o_ciclo_futuro(self):
+        sin = self.inits(dwd_icon_eu=None)
+        self.assertEqual(cap.ciclo_determinista("icon_eu", sin, sin, self.raw, self.dl)["ciclo_estado"], "UNVERIFIED")
+        fut = self.inits(dwd_icon_eu=12)                                  # posterior a la descarga de las 07:10
+        self.assertEqual(cap.ciclo_determinista("icon_eu", fut, fut, self.raw, self.dl)["ciclo_estado"], "INCOHERENTE")
+
+    def test_meta_json_reintenta_y_luego_es_unknown(self):
+        fallos = iter([OSError("cortado"), {"last_run_initialisation_time": _ts(0)}])
+
+        def meta(url):
+            x = next(fallos)
+            if isinstance(x, Exception):
+                raise x
+            return x
+        r = cap.leer_inits(("dwd_icon_eu",), meta, espera_s=0)
+        self.assertEqual(r["dwd_icon_eu"][0], datetime.fromtimestamp(_ts(0), UTC))
+        siempre = cap.leer_inits(("dwd_icon_eu",), lambda url: (_ for _ in ()).throw(OSError("x")), espera_s=0)
+        self.assertEqual(siempre["dwd_icon_eu"], (None, None))
+
+    def test_captura_guarda_por_ciclo_y_declara_componentes(self):
+        with tempfile.TemporaryDirectory() as d:
+            res = cap.capture(Path(d), tracks=("operacional",), days=1, clock=lambda: NOW,
+                              fetch=lambda url: fake_payload(url.split("models=")[1].split("&")[0],
+                                                             "ensemble" if "ensemble-api" in url else "d"),
+                              meta_fetch=lambda url: {"last_run_initialisation_time": _ts(0)})
+            r = next(x for x in res if x["modelo"] == "meteofrance_arome_france_hd")
+            self.assertEqual((r["ciclo_estado"], r["ruta"]),
+                             ("OK", "operacional/meteofrance_arome_france_hd/2026/12/01/0000Z.json.gz"))
+            rec = json.loads(gzip.decompress((Path(d) / r["ruta"]).read_bytes()))
+            self.assertEqual(rec["tiempos"]["inicializacion_componentes"],
+                             {"meteofrance_arome_france_hd": "2026-12-01T00:00:00+00:00"})
+
+    def test_ensemble_con_pasada_nueva_durante_la_descarga(self):
+        llamadas = []
+
+        def meta(url):
+            llamadas.append(url)
+            return {"last_run_initialisation_time": _ts(0 if len(llamadas) == 1 else 6)}
+        with tempfile.TemporaryDirectory() as d:
+            pm_ens = {"ecmwf_ifs025_ensemble": ("ensemble", "ecmwf")}
+            viejo = cap.TRACKS
+            try:
+                cap.TRACKS = {"t": pm_ens}
+                res = cap.capture(Path(d), tracks=("t",), days=1, clock=lambda: NOW, meta_fetch=meta,
+                                  fetch=lambda url: fake_payload("ecmwf_ifs025_ensemble", "ensemble"))
+            finally:
+                cap.TRACKS = viejo
+            self.assertEqual(res[0]["ciclo_estado"], "UNVERIFIED")
+            self.assertIn("/sin-ciclo/", res[0]["ruta"])
+
+
 if __name__ == "__main__":
     unittest.main()

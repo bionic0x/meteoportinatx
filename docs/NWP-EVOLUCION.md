@@ -178,9 +178,10 @@ evolución. Ver §6.
   análisis útil requiere activar la captura programada de NWP-05 y acumular al menos 3 pasadas por modelo. Para un
   veredicto de martingala con potencia, hacen falta semanas.
 - **Modelos sin ciclo verificado.** NWP-05 guarda en `sin-ciclo/` las respuestas cuyo ciclo no puede fijar, y NWP-EVO
-  las excluye para no mezclar pasadas. Con las capturas actuales eso deja fuera a los deterministas (GFS, AROME,
-  ICON-EU) y a ICON-EU-EPS. Mejorar la detección de ciclo en `nwp_capture.py` es el siguiente paso con más
-  rendimiento (PROPUESTA; no hecho).
+  las excluye para no mezclar pasadas. Las dos capturas archivadas de diciembre son anteriores a la detección de
+  ciclo de los deterministas (`docs/NWP-CAPTURA.md` §3.1): en ellas quedan fuera GFS, AROME, ICON-EU e ICON-EU-EPS.
+  Desde el 15-12-2026, ECMWF IFS, ICON-EU, AROME-France HD, AIFS y los perfiles con ciclo común entran como pasadas;
+  los seamless con componentes desfasados (`MIXTO`) y ICON-EU-EPS (meta.json congelado) siguen fuera.
 - Los umbrales son supuestos y no están calibrados.
 - La clasificación es descriptiva: no dice qué pasada acertó. Eso solo lo puede decir el emparejamiento con
   observaciones en el ledger.
