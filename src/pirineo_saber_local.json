@@ -870,7 +870,7 @@
   },
   {
    "id": "matriz_calibracion_vertiente_sur",
-   "texto": "La matriz calibrada del informe acierta el orden entre estaciones con cada régimen (Spearman 0,9 con SE y con NE) y el oeste (Bonaigua 0,95, Certascán 0,77), pero falla en la vertiente sur oriental: en Espot da N fuerte 0,51 frente a SE 0,24 y lo medido es SE 3,6 frente a N 0,2; en Cadí Nord lo medido (bloque empirico) es SE 4,4 frente a N 0,15, y el informe los pone casi a la par (0,48 frente a 0,35). Sobre 7 rumbos, el modelo actual ordena mejor Cadí Nord (0,63 frente a 0,32) y Ulldeter (0,93 frente a 0,57). La reactivación con NW en Cadí Nord y Espot que propone el informe no aparece en la eficiencia medida. Espot es una cresta venteada donde la erosión puede infravalorar el N.",
+   "texto": "La matriz calibrada del informe acierta el orden entre estaciones con cada régimen (Spearman 0,9 con SE y con NE) y el oeste (Bonaigua 0,95, Certascán 0,77), pero falla en la vertiente sur oriental: en Espot da N fuerte 0,51 frente a SE 0,24 y lo medido es SE 3,6 frente a N 0,2; en Cadí Nord lo medido (bloque empirico) es SE 4,4 frente a N 0,15, y el informe los pone casi a la par (0,48 frente a 0,35). Sobre 7 rumbos, el relieve de noviembre de 2026 ya ordenaba mejor Cadí Nord (0,63 frente a 0,32) y Ulldeter (0,93 frente a 0,57). La reactivación con NW en Cadí Nord y Espot que propone el informe no aparece en la eficiencia medida. Espot es una cresta venteada donde la erosión puede infravalorar el N.",
    "fuentes": [
     "calibracion_2026",
     "contraste_calibracion"
@@ -956,22 +956,9 @@
     },
     "cm_total": 3447,
     "contraste_modelo": {
-     "spearman": 0.72,
+     "spearman": 0.93,
      "n_rumbos": 10,
-     "discrepancias": [
-      {
-       "rumbo": "NW",
-       "tipo": "modelo_sombra_estacion_recibe",
-       "p_oro_mmh": 0.0,
-       "eficiencia": 1.06
-      },
-      {
-       "rumbo": "E",
-       "tipo": "modelo_realce_estacion_poco",
-       "p_oro_mmh": 2.66,
-       "eficiencia": 0.44
-      }
-     ]
+     "discrepancias": []
     }
    },
    "Z9": {
@@ -1018,7 +1005,7 @@
     },
     "cm_total": 2948,
     "contraste_modelo": {
-     "spearman": 0.75,
+     "spearman": 0.85,
      "n_rumbos": 10,
      "discrepancias": []
     }
@@ -1067,16 +1054,9 @@
     },
     "cm_total": 2402,
     "contraste_modelo": {
-     "spearman": 0.68,
+     "spearman": 0.89,
      "n_rumbos": 10,
-     "discrepancias": [
-      {
-       "rumbo": "NE",
-       "tipo": "modelo_realce_estacion_poco",
-       "p_oro_mmh": 3.0,
-       "eficiencia": 0.46
-      }
-     ]
+     "discrepancias": []
     }
    },
    "ZC": {
@@ -1126,13 +1106,13 @@
     },
     "cm_total": 3028,
     "contraste_modelo": {
-     "spearman": 0.9,
+     "spearman": 0.95,
      "n_rumbos": 10,
      "discrepancias": [
       {
        "rumbo": "N",
        "tipo": "modelo_realce_estacion_poco",
-       "p_oro_mmh": 3.91,
+       "p_oro_mmh": 2.35,
        "eficiencia": 0.49
       }
      ]

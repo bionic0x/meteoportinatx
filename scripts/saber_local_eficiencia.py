@@ -189,8 +189,9 @@ def main() -> None:
             if e.get("estado") == "OK":
                 e["contraste_modelo"] = contraste(e["relativa"], oro[e["punto"]]["p_oro_mmh"])
                 print(e["nombre"], e["contraste_modelo"]["spearman"], [(x["rumbo"], x["tipo"]) for x in e["contraste_modelo"]["discrepancias"]])
-        doc["empirico"]["metodo"] = doc["empirico"]["metodo"].replace("contraste Spearman con p_oro_mmh",
-                                                                      "contraste Spearman con p_oro_mmh promediado en cada sector")
+        if "promediado en cada sector" not in doc["empirico"]["metodo"]:      # idempotente
+            doc["empirico"]["metodo"] = doc["empirico"]["metodo"].replace("contraste Spearman con p_oro_mmh",
+                                                                          "contraste Spearman con p_oro_mmh promediado en cada sector")
         SABER.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         return
     codigos = sorted({c for k, e in ESTACIONES.items() for c in [k] + e.get("incluye", [])})

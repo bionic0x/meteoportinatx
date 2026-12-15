@@ -1,6 +1,6 @@
 # Experimento de recalibración del relieve (diciembre de 2026)
 
-**Estado:** EXPERIMENTAL. No modifica `src/pirineo_orografia.json` ni ningún peso que use el motor. Para aplicarlo hace falta regenerar el relieve y una aprobación expresa.
+**Estado:** APLICADO el 15-12-2026 a petición expresa del usuario («Adelante con la implementación total»), con la configuración «elegida»: Cw del NE ×0,1, Cw del E ×0,5 y τf = 2500 s en WNW–N. Sigue siendo HIPÓTESIS con apoyo independiente débil a moderado. Detalle de la aplicación al final de este documento.
 
 ## Pregunta
 
@@ -128,3 +128,43 @@ Aquí no se ajusta nada: se evalúan configuraciones fijadas antes de mirar esta
 2. Contraste con nivosas de Météo-France: hecho (sección anterior), con apoyo de débil a moderado. Pendientes: SMA de Andorra y rumbo de ERA5 a 700 hPa en vez del sondeo de Barcelona.
 3. Si el rango se sostiene, regenerar `src/pirineo_orografia.json` en un PR aparte y comprobar carreteras (Envalira, Puymorens, Toses), selftest y `scripts/saber_local_eficiencia.py --solo-contraste`.
 4. Seguir el cambio en los episodios del invierno 2026–27 antes de darlo por bueno.
+
+## Aplicación al relieve operativo (15-12-2026)
+
+**Por qué la «elegida» y no otra del rango.** Es la que se fijó antes del contraste independiente. Elegir ahora la mejor esquina con las nivosas de Météo-France sería ajustar con el control y se perdería su independencia.
+
+**Cómo se aplicó** (`scripts/aplica_recalibracion_relieve.py`). Solo cambian `p_oro_mmh` y `p_oro_residual_mmh` de los 131 puntos y las 475 muestras de carretera, y los metadatos del modelo (`modelo.calibracion`, `tau_c_s`, `tau_f_s`, `humedad_por_sector`). CPI, ascenso, abrigo, barreras y carreteras no se rehacen.
+- **Donde solo cambia Cw** (22,5° a 112,5°): el valor antiguo se multiplica por Cw nuevo / Cw antiguo. Es exacto, porque el campo es lineal en Cw.
+- **Donde cambia τf** (292,5°, 315°, 337,5° y 0°): se suma la diferencia entre Smith y Barstad con τf nuevo y con τf antiguo. Se calcula en el mismo tipo de relieve de cada campo: GLO-90 para el completo; GLO-30 menos la orografía del ECMWF guardada en el JSON para el residual.
+- **Generadores actualizados con los mismos parámetros:** `build_orografia_pirineo.py` (SECTOR_MOIST, `tau_f()`) y `build_relieve_residual.py`, para que una regeneración futura dé el mismo modelo.
+
+**Comprobación.** Tras aplicar, el contraste del bloque `empirico` (`scripts/saber_local_eficiencia.py --solo-contraste`) reproduce la predicción del experimento:
+
+| Estación | ρ antes | ρ después |
+|---|---|---|
+| Malniu | 0,72 | 0,93 |
+| Cadí Nord | 0,75 | 0,85 |
+| Núria | 0,68 | 0,89 |
+| Ulldeter | 0,90 | 0,95 |
+
+Desaparecen tres de las cuatro discrepancias claras. Queda la de Ulldeter con N: el modelo da 2,35 mm/h y la eficiencia medida es 0,49.
+
+**Efecto en puntos** (mm/h a U = 14 m/s, relieve completo):
+- Derrame nuevo a sotavento con NW: Malniu (Puigpedrós) 0 → 0,74; Porté 0,03 → 1,06; Formiguères 0,32 → 1,09; Font-Romeu 0 → 0,45.
+- Con NNW: Font-Romeu 0,39 → 1,41 y Mont-Louis 0,06 → 1,11.
+- Puigcerdà recibe por primera vez algo con N (0 → 0,29).
+- Barlovento con N: baja, porque parte de la nieve cae más lejos (Porté 3,96 → 2,96; Formiguères 3,50 → 2,50).
+- NE: casi desaparece (Núria 3,74 → 0,37; Formiguères 2,68 → 0,27).
+- E: se reduce a la mitad (Ulldeter 6,87 → 3,44).
+- El SE no cambia.
+
+**Efecto en carreteras** (máximo del realce residual, el que usa la previsión, en mm/h):
+
+| Carretera | N | NNW | NW | NE | E | SE |
+|---|---|---|---|---|---|---|
+| CG-2 Envalira | 1,8 → 1,1 | 1,2 → 0,8 | 0,3 → 0,6 | 1,4 → 0,1 | 0,0 → 0,0 | 3,1 → 3,1 |
+| RN20 Puymorens | 1,7 → 0,9 | 1,1 → 0,8 | 0,8 → 0,6 | 0,4 → 0,0 | 0,5 → 0,2 | 2,1 → 2,1 |
+| N-260 Toses | 0,9 → 0,5 | 1,1 → 0,4 | 1,5 → 0,5 | 0,5 → 0,1 | 0,6 → 0,3 | 2,5 → 2,5 |
+| D118 Capcir | 1,2 → 0,6 | 1,0 → 0,5 | 0,4 → 0,5 | 0,5 → 0,1 | 3,3 → 1,7 | 2,4 → 2,4 |
+
+**Límite nuevo.** En el realce residual, el que usa la previsión de carretera, el τf largo reparte la nieve a sotavento y rebaja los máximos de N–NW en los puertos. La validación se hizo con el relieve completo, no con el residual: este efecto no está validado por separado. Hay que seguirlo en los episodios de norte del invierno 2026–27. Revertir es volver a los parámetros de `PREV_MOIST` y `PREV_TAU_F` del script de aplicación, o al JSON del commit anterior.
