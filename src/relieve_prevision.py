@@ -158,10 +158,15 @@ def relleno_determinista(serie: dict, z: float, zs: float | None) -> dict:
         if i >= len(T) or i >= len(H) or T[i] is None or H[i] is None:
             continue
         tz = T[i] - GRADIENTE_K_M * (z - zs)
-        tw = wet_bulb_psychro(tz, _td(tz, H[i]), p)
-        d = dias.setdefault(t[:10], {"nieve_cm": 0.0, "tw_min": tw, "horas": 0})
+        td = _td(tz, H[i])
+        tw = wet_bulb_psychro(tz, td, p) if td is not None else None
+        d = dias.setdefault(t[:10], {"nieve_cm": 0.0, "tw_min": None, "horas": 0})
         d["horas"] += 1
-        d["tw_min"] = min(d["tw_min"], tw)
+        if tw is None:
+            # HR ≤ 0 (dato imposible o ausente): sin Tw la fase es UNKNOWN y el día no puede sumar nieve
+            d["sin_tw"] = d.get("sin_tw", 0) + 1
+            continue
+        d["tw_min"] = tw if d["tw_min"] is None else min(d["tw_min"], tw)
         pr = P[i] if i < len(P) and P[i] is not None else None
         if pr is None:
             d["sin_precip"] = d.get("sin_precip", 0) + 1     # hora sin precipitación conocida: el día no suma 0
@@ -169,9 +174,10 @@ def relleno_determinista(serie: dict, z: float, zs: float | None) -> dict:
             slr = 12 if tw <= -5 else 10 if tw <= -2 else 7 if tw <= 0 else 5
             d["nieve_cm"] += pr * slr / 10.0
     return {"estado": "OK", "zs": zs,
-            "dias": {k: {"nieve_cm": "UNKNOWN" if v.get("sin_precip") else round(v["nieve_cm"], 1),
-                         "tw_min": round(v["tw_min"], 1), "horas": v["horas"],
-                         **({"horas_sin_precipitacion": v["sin_precip"]} if v.get("sin_precip") else {})}
+            "dias": {k: {"nieve_cm": "UNKNOWN" if v.get("sin_precip") or v.get("sin_tw") else round(v["nieve_cm"], 1),
+                         "tw_min": "UNKNOWN" if v["tw_min"] is None else round(v["tw_min"], 1), "horas": v["horas"],
+                         **({"horas_sin_precipitacion": v["sin_precip"]} if v.get("sin_precip") else {}),
+                         **({"horas_sin_tw": v["sin_tw"]} if v.get("sin_tw") else {})}
                      for k, v in dias.items()}}
 
 

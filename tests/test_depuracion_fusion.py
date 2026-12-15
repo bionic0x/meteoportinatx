@@ -22,6 +22,7 @@ ver = cargar("f3_verificar")
 f3 = cargar("f3_prevision10d")
 cc = cargar("contraste_cubeta_capcir")
 tn = cargar("temporadas_nieve")
+fc = cargar("f3_carreteras")
 
 
 class SumaCuantiles(unittest.TestCase):
@@ -139,6 +140,45 @@ class Temporadas(unittest.TestCase):
             tn.get = orig
         self.assertIn("api_key", llamadas[0][1])
         self.assertNotIn("api_key", llamadas[1][1])
+
+
+class RellenoDeterminista(unittest.TestCase):
+    """R6: HR = 0 no deja calcular Tw; antes rompía con TypeError en min(None, None)."""
+
+    def test_humedad_cero_es_unknown_y_no_rompe(self):
+        r = fc.rel.relleno_determinista({"time": ["2026-12-23T10:00", "2026-12-23T11:00"],
+                                         "temperature_2m": [-3.0, -3.0], "relative_humidity_2m": [0, 0],
+                                         "precipitation": [1.0, 1.0]}, 1900, 1900)
+        d = r["dias"]["2026-12-23"]
+        self.assertEqual((d["nieve_cm"], d["tw_min"], d["horas_sin_tw"]), ("UNKNOWN", "UNKNOWN", 2))
+
+    def test_una_hora_sin_tw_no_suma_cero(self):
+        r = fc.rel.relleno_determinista({"time": ["2026-12-23T10:00", "2026-12-23T11:00"],
+                                         "temperature_2m": [-3.0, -3.0], "relative_humidity_2m": [95, 0],
+                                         "precipitation": [1.0, 1.0]}, 1900, 1900)
+        d = r["dias"]["2026-12-23"]
+        self.assertEqual(d["nieve_cm"], "UNKNOWN")
+        self.assertIsInstance(d["tw_min"], float)
+
+
+class KmArome(unittest.TestCase):
+    """R9: los km de AROME siguen el criterio de resumen_km y se publican por el túnel."""
+    road = {"muestras": [{"km": 0.0}, {"km": 1.0}, {"km": 2.0}, {"km": 3.0}],
+            "tuneles": [{"km_puerto_evitado": [1.0, 3.0]}]}
+    seg = [1.0, 1.0, 1.0]
+
+    def test_extremo_sin_dato_no_cuenta_como_cero(self):
+        r = fc.km_arome(self.seg, {0: 0.0, 1: 2.0, 3: 5.0}, self.road)
+        self.assertEqual((r["km_nieve"], r["km_con_dato"]), (1.0, 1.0))     # solo el tramo 0–1 tiene los dos extremos
+
+    def test_un_extremo_con_nieve_marca_el_tramo_y_el_tunel_lo_evita(self):
+        r = fc.km_arome(self.seg, {0: 0.0, 1: 0.0, 2: 1.0, 3: 0.0}, self.road)
+        self.assertEqual((r["km_nieve"], r["km_con_dato"]), (2.0, 3.0))
+        self.assertEqual((r["km_nieve_por_tunel"], r["km_con_dato_por_tunel"]), (0.0, 1.0))
+
+    def test_sin_tunel_no_publica_campos_de_tunel(self):
+        r = fc.km_arome(self.seg, {0: 1.0, 1: 1.0}, {"muestras": self.road["muestras"]})
+        self.assertEqual(r, {"km_nieve": 1.0, "km_con_dato": 1.0})
 
 
 if __name__ == "__main__":

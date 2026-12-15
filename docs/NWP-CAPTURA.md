@@ -133,6 +133,21 @@ Decisión del titular (1-dic-2026): arrancar el archivo sin esperar a Drive y fu
 - **Antes de ampliar el archivo** (perfiles verticales, F1): estimar el tamaño por ciclo. Si un tar pasara de
   ~200 MB o la release mensual de 1000 assets, partir por pista o por semana.
 
+### 5.4 Activar la captura programada (decisión del titular)
+
+La captura real no se activa desde el código: la activan dos **variables** del repositorio (no secretos). En GitHub:
+*Settings → Secrets and variables → Actions → pestaña Variables → New repository variable*:
+
+| Variable | Valor | Efecto |
+|---|---|---|
+| `NWP_CAPTURE` | `activo` | habilita la captura cada 6 h (04:41, 10:41, 16:41, 22:41 UTC) |
+| `NWP_ARCHIVO` | `release` | archiva cada captura en la release mensual (§5.1) y habilita el análisis diario de NWP-EVO |
+| `NWP_ARCHIVO_DESDE` (opcional) | fecha UTC ISO de activación, p. ej. `2026-12-15T22:41:00Z` | la auditoría no cuenta como huecos los días anteriores |
+
+Antes de la primera pasada programada conviene lanzar a mano `nwp-capture.yml` en modo `release` y comprobar que
+la auditoría queda en verde. Al estar el repositorio público, **los assets archivados son públicos** (§5.3).
+Para pararlo, basta con borrar o cambiar `NWP_CAPTURE`.
+
 En local:
 ```bash
 python scripts/nwp_capture.py capture --out /ruta/privada --dias 10

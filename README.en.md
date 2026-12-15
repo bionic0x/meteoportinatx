@@ -100,7 +100,7 @@ The supervised cycle for the Portinatx prospective archive includes systemd temp
 | `src/public_fetch.js` | Consistent domain loading and static fallback. |
 | `src/route_engine.js` and `src/pirineo_ruta.html` | Private in-browser GPX route planner. |
 | `scripts/build_site.py`, `scripts/build.py` and `scripts/integrity.py` | Website, portable application and SHA-256 integrity. |
-| `scripts/nwp_evolucion.py` | Run-to-run forecast evolution: drift, flip-flop and convergence by level, variable and point, with vector wind (experimental; [NWP-EVO](docs/NWP-EVOLUCION.md), Spanish). |
+| `scripts/nwp_evolucion.py` | Run-to-run forecast evolution: drift, flip-flop and convergence by level, variable and point, with vector wind (experimental; [NWP-EVO](docs/NWP-EVOLUCION.md), Spanish). Daily analysis from the NWP-05 archive via `nwp-evolucion.yml`. |
 | `tests/` | Synthetic engine, interface and contract regressions. |
 
 CI checks Python 3.10 and 3.11, JavaScript tests, integrity and the portable application build. Synthetic tests do not calibrate a forecast or guarantee external source availability.
