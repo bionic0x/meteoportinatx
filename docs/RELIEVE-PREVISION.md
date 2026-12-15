@@ -35,7 +35,8 @@ Se aplican a la precipitación de cada miembro y hora que ya ha pasado el filtro
 - **`p_oro_residual_mmh[16]`:** Smith–Barstad sobre el DEM (GLO-30 promediado a 0,01°) menos la orografía del ECMWF IFS ENS 0,25°. Esa orografía es la superficie de cada nodo según Open-Meteo, interpolada bilinealmente. El residual va de −553 a +663 m (percentiles 5 y 95, guardados en `relieve_residual.residual_m`). Las barreras cuya recta sale del DEM no se calculan: quedan UNKNOWN, no extrapoladas.
   - Control: con el mismo código sobre el DEM completo, la correlación con `p_oro_mmh` es de 1,000 en 2.096 pares. El método reproduce la tabla existente.
 - **`barrera_nodos`:** para cada uno de los 4 nodos vecinos, cuánto sube el relieve en la recta punto–nodo por encima del más alto de los dos extremos. F3 lee el nodo que usó el ensemble (latitud y longitud de la respuesta). Si queda tras una barrera de **≥ 300 m** (SUPUESTO), marca `A_B_no_fiables`.
-- **`contraste_arome_d0_2`:** en los días 0–2, el cociente de precipitación AROME entre el punto de la estación y el nodo del ensemble, frente al factor efectivo de A, B y C en el techo. Con días secos o un nodo con < 1 mm sale UNKNOWN. AROME también es un modelo: esto es contraste, no verdad.
+- **`contraste_arome_d0_2`:** en los días 0–2, el cociente de precipitación AROME entre el punto de la estación y el nodo del ensemble, frente al factor efectivo de A, B y C en el techo. Con días secos o un nodo con < 1 mm sale UNKNOWN. AROME también es un modelo: esto es contraste, no verdad. Si el resumen de una variante es UNKNOWN (menos de la mitad de miembros con factor), su factor también es UNKNOWN; la emisión no se interrumpe.
+- **`variante_recomendada`:** C si hay tabla residual y la emisión publica C; si no, B si se publica; si ninguna, UNKNOWN.
 
 **Lectura del 15-12 (emisión `20261215T0840Z`, OBSERVADO en la salida, no verificado).** Mediana a 10 días en el techo:
 

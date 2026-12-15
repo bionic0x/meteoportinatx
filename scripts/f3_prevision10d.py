@@ -333,6 +333,19 @@ def cubeta_noches(sample, doc, tiempos, T2, CC, W70, nm, T85=None, zs=None):
     return res
 
 
+def publicada(cotas, var):
+    """True si la variante tiene algún resumen diario publicado (lista), no solo UNKNOWN."""
+    return any(isinstance(dd, dict) and isinstance(dd.get(f"nieve_cm_relieve_{var}_p10_p50_p90"), list)
+               for c in (cotas or {}).values() if isinstance(c, dict) for dd in (c.get("diario") or {}).values())
+
+
+def recomendada(cotas, hay_residual):
+    """C si hay tabla residual y C se publica; si no, B si se publica; si ninguna, UNKNOWN."""
+    if hay_residual and publicada(cotas, "C"):
+        return "C"
+    return "B" if publicada(cotas, "B") else "UNKNOWN"
+
+
 def contraste_arome(dt_punto, dt_nodo, cotas, cest):
     """Días 0–2: cociente de precipitación AROME (1,3 km) entre el punto de la estación y el nodo del ensemble, frente
     al factor efectivo de cada variante en el techo (mediana de nieve de la variante / mediana sin ajuste).
@@ -358,10 +371,13 @@ def contraste_arome(dt_punto, dt_nodo, cotas, cest):
         f = {}
         dd = techo.get(day)
         if isinstance(dd, dict):
-            base = (dd.get("nieve_cm_p10_p50_p90") or [None, None])[1]
+            # Un resumen puede ser el texto "UNKNOWN" (menos de la mitad de miembros con factor): no es una lista
+            bq = dd.get("nieve_cm_p10_p50_p90")
+            base = bq[1] if isinstance(bq, list) and len(bq) == 3 else None
             for v in ("A", "B", "C"):
                 q = dd.get(f"nieve_cm_relieve_{v}_p10_p50_p90")
-                f[f"factor_{v}"] = round(q[1] / base, 2) if q and base else "UNKNOWN"
+                ok = isinstance(q, list) and len(q) == 3 and q[1] is not None and base
+                f[f"factor_{v}"] = round(q[1] / base, 2) if ok else "UNKNOWN"
         res[day] = {"precip_arome_punto_mm": None if a is None else round(a, 1),
                     "precip_arome_nodo_mm": None if b is None else round(b, 1), "cociente_arome": cociente, **f}
     return res
@@ -579,7 +595,7 @@ def main():
                                                  / len(tope), 2) if tope else "UNKNOWN",
             "umbral_tope": rel.REALCE_TOPE_DIAG, "nodo_ensemble": [d.get("latitude"), d.get("longitude")],
             "barrera_punto_nodo_m": bn.get("barrera_m"), "nodo_tras_barrera": bn.get("nodo_tras_barrera"),
-            "variante_recomendada": "C" if sample and sample.get("p_oro_residual_mmh") else "B",
+            "variante_recomendada": recomendada(res["cotas"], bool(sample and sample.get("p_oro_residual_mmh"))),
             "A_B_no_fiables": bool(bn.get("nodo_tras_barrera")),
             "nota": ("nodo del ensemble tras una barrera de relieve: su precipitación es de otra vertiente y A/B pueden "
                      "contar dos veces el relieve; usar C (relieve residual)" if bn.get("nodo_tras_barrera") else
