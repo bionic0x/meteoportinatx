@@ -78,10 +78,13 @@ class ContrastesAndorraYEra5(unittest.TestCase):
         self.assertEqual(m.a_sondeo(-10.0, 0.0)[0], 90.0)        # hacia el oeste: viene del E
         self.assertEqual(m.a_sondeo(10.0, 10.0)[0], 225.0)       # hacia el NE: viene del SW
         self.assertEqual(m.peticion(2020)["pressure_level"], ["700"])
-        u = m.peticion_unica(2009, 2025)                          # una sola espera en la cola del CDS
-        self.assertEqual(u["year"][0], "2009")
-        self.assertEqual(u["year"][-1], "2026")
+        bl = m.bloques(2009, 2025)                                 # bloques bajo el límite de coste del CDS
+        self.assertEqual(bl, [(2009, 2012), (2013, 2016), (2017, 2020), (2021, 2024), (2025, 2025)])
+        u = m.peticion_unica(*bl[0])
+        self.assertEqual((u["year"][0], u["year"][-1]), ("2009", "2013"))
         self.assertEqual(sorted(u["month"]), ["01", "02", "03", "04", "11", "12"])
+        campos = len(u["year"]) * len(u["month"]) * len(u["day"]) * len(u["time"]) * len(u["variable"])
+        self.assertLess(campos, 5000)                                # la petición de 17 temporadas (~13 400) se rechazó
         reqs = m.peticiones(2020)                                 # meses exactos de la temporada 2020-21
         self.assertEqual([(r["year"], r["month"]) for _, r in reqs], [(["2020"], ["11", "12"]), (["2021"], ["01", "02", "03", "04"])])
 

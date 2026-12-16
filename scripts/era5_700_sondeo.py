@@ -30,11 +30,18 @@ def peticion(y: int, meses: tuple[str, ...] = MESES) -> dict:
             "data_format": "netcdf", "download_format": "unarchived"}
 
 
+POR_BLOQUE = 4      # temporadas por petición: ~3 700 campos; las 17 temporadas de una vez (~13 400) superan el límite de coste del CDS
+
+
 def peticion_unica(desde: int, hasta: int) -> dict:
-    """Una sola petición para todas las temporadas: una sola espera en la cola del CDS (~13 400 campos)."""
+    """Una petición para las temporadas desde..hasta (años desde..hasta+1, los seis meses; se filtra al leer)."""
     r = peticion(desde, MESES)
     r["year"] = [str(y) for y in range(desde, hasta + 2)]
     return r
+
+
+def bloques(desde: int, hasta: int, n: int = POR_BLOQUE) -> list[tuple[int, int]]:
+    return [(y, min(y + n - 1, hasta)) for y in range(desde, hasta + 1, n)]
 
 
 def peticiones(temporada: int) -> list[tuple[str, dict]]:
@@ -75,7 +82,7 @@ def main() -> None:
     ap.add_argument("--desde", type=int, default=2009)
     ap.add_argument("--hasta", type=int, default=2025, help="temporada inicial de la última (2025 = 2025-26)")
     ap.add_argument("--por-temporada", action="store_true",
-                    help="dos peticiones por temporada en vez de una sola (más esperas en la cola del CDS)")
+                    help="dos peticiones por temporada en vez de bloques de POR_BLOQUE temporadas (más esperas en la cola)")
     a = ap.parse_args()
     cache = Path(a.cache)
     cache.mkdir(parents=True, exist_ok=True)
@@ -83,15 +90,16 @@ def main() -> None:
     cliente = cdsapi.Client(quiet=True)
     serie = {}
     if not a.por_temporada:
-        nc = cache / f"era5_700_{a.desde}-{a.hasta + 1}.nc"
-        if not nc.exists():
-            tmp = nc.with_suffix(".part")
-            cliente.retrieve("reanalysis-era5-pressure-levels", peticion_unica(a.desde, a.hasta), str(tmp))
-            tmp.rename(nc)
-        for y in range(a.desde, a.hasta + 1):
-            s = lee(nc, y)
-            serie.update(s)
-            print(f"{y}-{y + 1}: {len(s)} instantes")
+        for y0, y1 in bloques(a.desde, a.hasta):
+            nc = cache / f"era5_700_bloque_{y0}-{y1 + 1}.nc"
+            if not nc.exists():
+                tmp = nc.with_suffix(".part")
+                cliente.retrieve("reanalysis-era5-pressure-levels", peticion_unica(y0, y1), str(tmp))
+                tmp.rename(nc)
+            for y in range(y0, y1 + 1):
+                s = lee(nc, y)
+                serie.update(s)
+                print(f"{y}-{y + 1}: {len(s)} instantes", flush=True)
         Path(a.out).write_text(json.dumps(dict(sorted(serie.items()))), encoding="utf-8")
         print(f"{a.out}: {len(serie)} instantes")
         return
