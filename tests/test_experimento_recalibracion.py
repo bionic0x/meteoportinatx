@@ -62,5 +62,37 @@ class ContrasteIndependiente(unittest.TestCase):
         self.assertEqual(sum(k.startswith("rango_") for k in r["configuraciones"]), 7)  # 8 esquinas, una es la elegida
 
 
+class ContrastesAndorraYEra5(unittest.TestCase):
+    def test_sma_publicado_sin_ajuste(self):
+        r = json.loads((ROOT / "docs/datos/experimentos/contraste-sma-andorra-2026-12.json").read_text(encoding="utf-8"))
+        self.assertEqual(r["configuraciones"]["elegida"], {"f_ne": 0.1, "f_e": 0.5, "tau_f": 2500.0})
+        self.assertGreaterEqual(len(r["rho_espesor"]), 5)
+        self.assertIn("neu", " ".join(r["limites"]))                       # la interpretación de la variable consta
+
+    def test_era5_rumbo_meteorologico(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("era5", ROOT / "scripts/era5_700_sondeo.py")
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        self.assertEqual(m.a_sondeo(0.0, -10.0), [0.0, 10.0])    # sopla hacia el sur: viene del N
+        self.assertEqual(m.a_sondeo(-10.0, 0.0)[0], 90.0)        # hacia el oeste: viene del E
+        self.assertEqual(m.a_sondeo(10.0, 10.0)[0], 225.0)       # hacia el NE: viene del SW
+        self.assertEqual(m.peticion(2020)["pressure_level"], ["700"])
+        reqs = m.peticiones(2020)                                 # meses exactos de la temporada 2020-21
+        self.assertEqual([(r["year"], r["month"]) for _, r in reqs], [(["2020"], ["11", "12"]), (["2021"], ["01", "02", "03", "04"])])
+
+    def test_sma_columnas_fecha_y_celdas_vacias(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("sma", ROOT / "scripts/contraste_sma_andorra.py")
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        filas = [["1/21/2020", "", "", "", "0.490", "", "4.8"],     # M/D/AAAA; espesor en m; precipitación
+                 ["1/22/2020 1", "", "", "", "", "", "3.4"],        # espesor vacío: no es cero
+                 ["12/3/2019", "", "", "", "9.900", "", "-1"]]      # fuera de rango: se descarta
+        esp, rr = m.series(filas)
+        self.assertEqual(esp, {"2020-01-21": 49.0})
+        self.assertEqual(rr, {"2020-01-21": 4.8, "2020-01-22": 3.4})
+
+
 if __name__ == "__main__":
     unittest.main()
