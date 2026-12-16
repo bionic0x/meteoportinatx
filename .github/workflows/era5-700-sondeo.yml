@@ -1,0 +1,50 @@
+name: ERA5 700 hPa como sondeo para los contrastes del relieve (manual)
+
+# Manual. Necesita el secreto CDSAPI_KEY (token personal del CDS) y la licencia de
+# reanalysis-era5-pressure-levels aceptada en el perfil del CDS. Descarga u y v a 700 hPa (00 y 12 UTC,
+# noviembre–abril 2009-10 a 2025-26, caja del Pirineo oriental) y publica la serie con el formato del sondeo:
+#   - como artefacto del workflow;
+#   - en la rama datos/era5-700 (docs/datos/sondeos/era5_700_pirineo.json), nunca en main.
+# No toca la web ni el modelo. Los contrastes se repiten después con --sondeos (docs/EXPERIMENTO-RECALIBRACION-RELIEVE.md).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # solo para empujar la rama datos/era5-700
+
+concurrency:
+  group: era5-700-sondeo
+  cancel-in-progress: false
+
+jobs:
+  descarga:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      CDSAPI_URL: https://cds.climate.copernicus.eu/api
+      CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Falla cerrado sin clave
+        run: test -n "$CDSAPI_KEY" || { echo "CDSAPI_KEY no definido; no se descarga nada"; exit 1; }
+      - run: pip install cdsapi netCDF4 numpy
+      - name: Descarga y serie
+        run: python -u scripts/era5_700_sondeo.py --cache "$RUNNER_TEMP/era5" --out era5_700_pirineo.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: era5_700_pirineo
+          path: era5_700_pirineo.json
+          if-no-files-found: error
+      - name: Publica en la rama datos/era5-700
+        run: |
+          git config user.name "meteoportinatx-datos"
+          git config user.email "datos@users.noreply.github.com"
+          git checkout -B datos/era5-700
+          mkdir -p docs/datos/sondeos
+          mv era5_700_pirineo.json docs/datos/sondeos/
+          git add docs/datos/sondeos/era5_700_pirineo.json
+          git commit -q -m "ERA5 700 hPa del Pirineo oriental como sondeo ($(date -u +%Y-%m-%d))"
+          git push -q -f origin datos/era5-700

@@ -62,5 +62,23 @@ class ContrasteIndependiente(unittest.TestCase):
         self.assertEqual(sum(k.startswith("rango_") for k in r["configuraciones"]), 7)  # 8 esquinas, una es la elegida
 
 
+class ContrastesAndorraYEra5(unittest.TestCase):
+    def test_sma_publicado_sin_ajuste(self):
+        r = json.loads((ROOT / "docs/datos/experimentos/contraste-sma-andorra-2026-12.json").read_text(encoding="utf-8"))
+        self.assertEqual(r["configuraciones"]["elegida"], {"f_ne": 0.1, "f_e": 0.5, "tau_f": 2500.0})
+        self.assertGreaterEqual(len(r["rho_espesor"]), 5)
+        self.assertIn("neu", " ".join(r["limites"]))                       # la interpretación de la variable consta
+
+    def test_era5_rumbo_meteorologico(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("era5", ROOT / "scripts/era5_700_sondeo.py")
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        self.assertEqual(m.a_sondeo(0.0, -10.0), [0.0, 10.0])    # sopla hacia el sur: viene del N
+        self.assertEqual(m.a_sondeo(-10.0, 0.0)[0], 90.0)        # hacia el oeste: viene del E
+        self.assertEqual(m.a_sondeo(10.0, 10.0)[0], 225.0)       # hacia el NE: viene del SW
+        self.assertEqual(m.peticion(2020)["pressure_level"], ["700"])
+
+
 if __name__ == "__main__":
     unittest.main()

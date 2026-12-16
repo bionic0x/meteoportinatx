@@ -122,10 +122,62 @@ Aquí no se ajusta nada: se evalúan configuraciones fijadas antes de mirar esta
   - el rumbo de ERA5 a 700 hPa, que requiere clave del CDS;
   - los datos del servicio meteorológico de Andorra (SMA), cuyo acceso abierto no se ha comprobado (UNKNOWN).
 
+## Contraste con el Servei Meteorològic d'Andorra (16-12-2026)
+
+Estas estaciones no intervinieron ni en la hipótesis ni en el ajuste. No se ajusta nada: se evalúan las mismas configuraciones que con las nivosas de Météo-France.
+
+- **Script:** `scripts/contraste_sma_andorra.py`. Resultado en `docs/datos/experimentos/contraste-sma-andorra-2026-12.json`.
+- **Datos:** formulario público de climatología del SMA (www.meteo.ad, datos diarios, se cita la fuente: Servei Meteorològic Nacional d'Andorra).
+  - La variable `neu` está rotulada en la web como «nieve nueva (cm)», pero sus valores son el espesor total en metros (Ransol pasó de 0,23 a 0,49 durante Gloria). Se trata como espesor, con el mismo método que XEMA.
+  - El espesor solo cubre 2018-19 a 2023-24 (4 a 6 temporadas); la precipitación es más larga.
+  - El SMA declara su base de datos en revisión.
+- **Estaciones:** 13, a ≤3,6 km de un punto del modelo. Con espesor útil, 8; con precipitación, 11.
+
+| Red | Actual (noviembre) | Prudente | Elegida (aplicada) | Esquinas del rango |
+|---|---|---|---|---|
+| SMA, espesor (8) | 0,53 | 0,63 | 0,64 | 0,64–0,65 |
+| SMA, precipitación (11) | 0,20 | 0,17 | 0,24 | 0,23–0,25 |
+
+**Espesor, por estación (actual → elegida):**
+- Mejoran seis: Ransol 0,52 → 0,66, Bony de les Neres 0,48 → 0,78, Sorteny 0,70 → 0,77, Coll d'Ordino 0,19 → 0,55, Grau Roig 0,57 → 0,70 y La Solana 0,66 → 0,71.
+- Empeoran dos: Engolasters 0,34 → 0,24 y Tossa d'Espiolets 0,80 → 0,73.
+
+**Precipitación:**
+- Mejoran las estaciones altas y de collado: Envalira 0,47 → 0,75, Les Salines 0,47 → 0,76 y Grau Roig 0,17 → 0,39.
+- Empeoran las de fondo de valle: La Comella 0,77 → 0,62, Engolasters 0,43 → 0,12, La Margineda 0,65 → 0,57 y FEDA 0,63 → 0,33.
+- Las cumbres con pluviómetro (Sorteny, Tossa d'Espiolets, Ransol, Bony de les Neres) siguen con ρ negativo. Probablemente es subcaptación de la nieve: Sorteny marca 0 mm durante Gloria mientras su espesor sube casi 90 cm.
+
+**Lectura:**
+- En espesor, el apoyo independiente es moderado: es la red más numerosa (8 estaciones) y la mejora media (+0,11) es la mayor de los controles.
+- En precipitación es mixto. El cambio ayuda arriba y perjudica en los fondos de Andorra, donde el punto del modelo puede estar a cientos de metros de altitud de la estación.
+- La prudente empeora la precipitación: otra vez, el apoyo viene del recorte fuerte del NE.
+
+**Límites:**
+- Varias estaciones comparten punto del modelo (Encamp, Escaldes, Andorra la Vella), así que no son independientes.
+- Las series de espesor son cortas.
+- La interpretación de `neu` como espesor es un SUPUESTO razonado, no documentado por el SMA.
+
+## Contraste con el rumbo de ERA5 a 700 hPa (preparado, pendiente de ejecutar)
+
+Todos los contrastes usan el rumbo del sondeo de Barcelona, a 150–250 km. Para comprobar que no dependen de él:
+- `scripts/era5_700_sondeo.py` pide al CDS u y v a 700 hPa (00 y 12 UTC, noviembre–abril 2009-10 a 2025-26, caja del Pirineo oriental) y escribe la media vectorial de la caja con el formato del sondeo.
+- El workflow manual `.github/workflows/era5-700-sondeo.yml` lo ejecuta con el secreto `CDSAPI_KEY` (y la licencia de ERA5 aceptada en el CDS). Publica la serie como artefacto y en la rama `datos/era5-700`, nunca en main.
+- `scripts/contrastes_por_rumbo.py` repite los cinco contrastes (XEMA, espesor y precipitación de Météo-France, espesor y precipitación del SMA) con cualquier serie de rumbo. Con el sondeo de Barcelona reproduce las cifras publicadas:
+
+| Red | Actual | Elegida |
+|---|---|---|
+| XEMA | 0,76 | 0,91 |
+| Espesor Météo-France | 0,41 | 0,49 |
+| Precipitación Météo-France | −0,07 | 0,14 |
+| Espesor SMA | 0,53 | 0,64 |
+| Precipitación SMA | 0,20 | 0,24 |
+
+La API de Open-Meteo no sirve para esto: su archivo histórico devuelve vacío el viento a 700 hPa.
+
 ## Siguiente paso propuesto (requiere aprobación)
 
 1. No fijar todavía una cifra. Rango candidato: Cw del NE ×0,1–0,25, Cw del E ×0,35–0,5 y τf de 2000–2500 s con WNW–N.
-2. Contraste con nivosas de Météo-France: hecho (sección anterior), con apoyo de débil a moderado. Pendientes: SMA de Andorra y rumbo de ERA5 a 700 hPa en vez del sondeo de Barcelona.
+2. Contraste con nivosas de Météo-France: hecho (sección anterior), con apoyo de débil a moderado. SMA de Andorra: hecho (apoyo moderado en espesor, mixto en precipitación). Rumbo de ERA5: preparado; falta ejecutar el workflow con la clave del CDS.
 3. Si el rango se sostiene, regenerar `src/pirineo_orografia.json` en un PR aparte y comprobar carreteras (Envalira, Puymorens, Toses), selftest y `scripts/saber_local_eficiencia.py --solo-contraste`.
 4. Seguir el cambio en los episodios del invierno 2026–27 antes de darlo por bueno.
 
