@@ -246,7 +246,8 @@ class TestRegimenDiario(unittest.TestCase):
         r = fa.regimen_dia([b, b])
         self.assertEqual(r["froude_capa_hpa"], "700-600")
         self.assertIn("Fr capa 700-600 hPa", r["etiqueta"])
-        self.assertEqual(fa.regimen_dia([a, b])["froude_capa_hpa"], "mixta")   # capas distintas: no se disimula
+        self.assertEqual(fa.regimen_dia([a, b])["froude_capa_hpa"], "mixta")
+        self.assertIn("Fr capa mixta", fa.regimen_dia([a, b])["etiqueta"])   # capas distintas: no se disimula
         self.assertIsNone(fa.regimen_dia([self.h(0)])["froude_capa_hpa"])       # sin capa declarada: None, no inventada
 
     def test_froude_unknown_no_cuenta_como_estado(self):

@@ -309,7 +309,7 @@ def regimen_dia(horas):
                            if (h.get("adveccion") or {}).get("estado") in ("calida", "fria", "neutra")])
     return {"estado": "OK", "sector": sector, "constancia": R, "sector_calculado_con": uso, "horas_base": len(base),
             "horas": n, "horas_con_dato": len(con_dir), "froude": fr, "froude_horas": fr_c, "froude_capa_hpa": fr_capa, "froude_capa_horas": capas, "adveccion": ad, "adveccion_horas": ad_c,
-            "etiqueta": " · ".join(x for x in (sector, fr if fr != "UNKNOWN" else None, ("adv. " + ad) if ad not in ("UNKNOWN",) else None, ("Fr capa " + fr_capa + " hPa") if fr_capa not in (None, "850-700") else None) if x),
+            "etiqueta": " · ".join(x for x in (sector, fr if fr != "UNKNOWN" else None, ("adv. " + ad) if ad not in ("UNKNOWN",) else None, (("Fr capa mixta" if fr_capa == "mixta" else "Fr capa " + fr_capa + " hPa") if fr_capa not in (None, "850-700") else None)) if x),
             "nota": "descriptivo: el relieve fino no se modula con este régimen todavía (HIPÓTESIS sin calibrar)"}
 
 def regimen_diario(perfil):

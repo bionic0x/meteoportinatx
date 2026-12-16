@@ -192,7 +192,9 @@ def resumen_cota(por_m, dias, nm):
         eg = [pm.get("engel", {}).get(day, 0.0) for pm in por_m]
         ep = [pm.get("engel_pos", {}).get(day, 0.0) for pm in por_m]
         es = [pm.get("engel_sub", {}).get(day, 0.0) for pm in por_m]
-        # fracción de la precipitación que cae con Tw ≤ 0,5 °C en esta cota (mediana y p10–p90 de los miembros con ≥ FRAC_MM_MIN mm)
+        # fracción de la precipitación que cae con Tw ≤ 0,5 °C en esta cota (mediana y p10–p90 de los miembros con ≥ FRAC_MM_MIN mm).
+        # Mínimo de miembros max(3, 20 %): HIPÓTESIS (arbitrario). Base distinta de nieve_cm: incluye mm con glaciación «improbable»
+        # y no distingue Tw 0,5–1,0 °C ni horas con pr < FRAC_PR_MIN
         fr = [pm["pr_nv"].get(day, 0.0) / pm["pr_tot"][day] for pm in por_m
               if "pr_tot" in pm and pm["pr_tot"].get(day, 0.0) >= FRAC_MM_MIN]
         frac = ({"pct_p10_p50_p90": [pct([x * 100 for x in fr], q) for q in (.1, .5, .9)], "miembros": len(fr)}
@@ -488,7 +490,7 @@ def main():
                 nieve_a, nieve_b, nieve_c = {}, {}, {}
                 var_ok = {"A": True, "B": True, "C": True}      # una hora con nieve sin factor invalida la variante del miembro
                 nieve_prob, sin_hielo, engel, engel_pos, engel_sub = {}, {}, {}, {}, {}
-                pr_tot, pr_nv = {}, {}      # mm con precipitación ≥ PR_MIN_FRAC y mm de ellos con Tw ≤ 0,5 (fracción de nieve)
+                pr_tot, pr_nv = {}, {}      # mm con precipitación ≥ FRAC_PR_MIN y mm de ellos con Tw ≤ 0,5 (fracción de nieve)
                 for i, iso in enumerate(tiempos):
                     niv = [(Z85[m][i], T85[m][i], R85[m][i]), (Z70[m][i], T70[m][i], R70[m][i])]
                     t, dd = perfil_en_cota(zs, T2[m][i], td(T2[m][i], RH2[m][i]), niv, z)
