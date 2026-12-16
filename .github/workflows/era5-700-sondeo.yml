@@ -6,6 +6,8 @@ name: ERA5 700 hPa como sondeo para los contrastes del relieve (manual)
 #   - como artefacto del workflow;
 #   - en la rama datos/era5-700 (docs/datos/sondeos/era5_700_pirineo.json), nunca en main.
 # La rama datos/era5-700 es desechable: cada ejecución la rehace con un commit huérfano que solo lleva el JSON.
+# No repite trabajo: reutiliza la caché y los trabajos ya enviados desde la cuenta del CDS (en cola o terminados);
+# si se agota el tiempo, relanzar se engancha a los que siguen en cola.
 # No toca la web ni el modelo. Los contrastes se repiten después con --sondeos (docs/EXPERIMENTO-RECALIBRACION-RELIEVE.md).
 on:
   workflow_dispatch:
@@ -26,7 +28,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install cdsapi netCDF4 numpy
+      - run: pip install "ecmwf-datastores-client>=0.4" netCDF4 numpy
       - name: Recupera descargas de ejecuciones anteriores
         uses: actions/cache/restore@v4
         with:
