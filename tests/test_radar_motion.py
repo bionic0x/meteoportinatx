@@ -143,5 +143,35 @@ class EngineIntegration(unittest.TestCase):
         self.assertFalse(any("velocidad de acercamiento" in e for e in ch.evidence))
 
 
+class Benchmark(unittest.TestCase):
+    def test_fss_perfecto_y_nulo(self):
+        a = blob(40, 40)
+        self.assertEqual(rm.fss(a, a, GEOM), 1.0)
+        self.assertIsNone(rm.fss([0] * len(a), [0] * len(a), GEOM))         # sin eco en ambos: UNKNOWN, no 1
+        self.assertLess(rm.fss(a, blob(40, 70), GEOM), 0.05)                 # ecos disjuntos
+
+    def test_desplazamiento_conocido_la_advection_gana_a_la_persistencia(self):
+        # eco que avanza 2 celdas cada 10 min: la advección acierta y la persistencia (campo quieto) falla a 30 min
+        fr = frames(moving(n=8, dj=2, cj=5))
+        r = rm.episode_skill(fr, GEOM, leads=(10, 30))
+        self.assertGreater(r["30"]["n_puntuados"], 0)
+        self.assertGreater(r["30"]["csi_lagrangiana"], r["30"]["csi_euleriana"])
+        self.assertGreater(r["30"]["fss_lagrangiana"], r["30"]["fss_euleriana"])
+
+    def test_sin_movimiento_no_puntua_a_favor_de_nadie(self):
+        # campo vacío: MOTION_UNKNOWN; los pares se cuentan como sin_movimiento y no se puntúan
+        fr = frames([[0] * (GEOM["nlat"] * GEOM["nlon"])] * 6)
+        r = rm.episode_skill(fr, GEOM, leads=(10,))
+        self.assertEqual(r["10"]["n_puntuados"], 0)
+        self.assertEqual(r["10"]["pares"], r["10"]["sin_movimiento"])
+        self.assertIsNone(r["10"]["csi_lagrangiana"])
+
+    def test_pocos_episodios_no_afirman_habilidad(self):
+        b = rm.benchmark({"ep1": frames(moving(n=8, dj=2, cj=5)), "ep2": frames(moving(n=8, dj=2, cj=8))}, GEOM, leads=(30,))
+        self.assertFalse(b["validated_skill"])
+        self.assertEqual(b["por_lead"]["30"]["estado"], "INSUFICIENTE_EPISODIOS")
+        self.assertEqual(b["por_lead"]["30"]["episodios_puntuados"], 2)
+
+
 if __name__ == "__main__":
     unittest.main()

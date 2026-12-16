@@ -230,3 +230,100 @@ def window_skill(frames: list[dict], geom: dict) -> dict:
         return {**out, "estado": "MOTION_UNKNOWN", "csi_lagrangiana": None}
     return {**out, "estado": "OK", "csi_lagrangiana": csi(advect(base, geom, m, lead), last),
             "nota": "una sola muestra de la ventana actual; no es una medida de habilidad"}
+
+
+# ---- benchmark por episodios (#10) ---------------------------------------------------------------------------------
+LEADS_MIN = (10, 30, 60, 120)
+LEAD_TOL_MIN = 5.0           # tolerancia al emparejar el frame objetivo con base + lead
+MIN_EPISODES = 5             # por debajo, el agregado se declara INSUFICIENTE_EPISODIOS (no hay habilidad que afirmar)
+FSS_WINDOW = 3               # vecindad (celdas) del FSS: ventana (2·n+1)²
+
+
+def fss(pred: list[int], obs: list[int], geom: dict, thr: int = RAIN_DBZ, n: int = FSS_WINDOW) -> float | None:
+    """Fractions Skill Score (Roberts y Lean 2008) con vecindad cuadrada. None si no hay eco en ninguno de los dos."""
+    nlat, nlon = geom["nlat"], geom["nlon"]
+    def frac(field):
+        # suma acumulada 2D para fracciones por vecindad
+        acc = [[0] * (nlon + 1) for _ in range(nlat + 1)]
+        for i in range(nlat):
+            row = 0
+            for j in range(nlon):
+                row += 1 if field[i * nlon + j] >= thr else 0
+                acc[i + 1][j + 1] = acc[i][j + 1] + row
+        out = []
+        for i in range(nlat):
+            i0, i1 = max(0, i - n), min(nlat, i + n + 1)
+            for j in range(nlon):
+                j0, j1 = max(0, j - n), min(nlon, j + n + 1)
+                s = acc[i1][j1] - acc[i0][j1] - acc[i1][j0] + acc[i0][j0]
+                out.append(s / ((i1 - i0) * (j1 - j0)))
+        return out
+    fp, fo = frac(pred), frac(obs)
+    den = sum(a * a + b * b for a, b in zip(fp, fo))
+    if den == 0:
+        return None
+    return round(1 - sum((a - b) ** 2 for a, b in zip(fp, fo)) / den, 3)
+
+
+def _episode_frames(frames: list[dict], geom: dict) -> list[tuple[datetime, list[int]]]:
+    out = []
+    for f in frames:
+        t, g = _parse(f.get("time")), decode(f.get("grid") or "", geom["nlat"], geom["nlon"])
+        if t and g is not None and not f.get("dup"):
+            out.append((t, g))
+    out.sort(key=lambda x: x[0])
+    return out
+
+
+def episode_skill(frames: list[dict], geom: dict, leads=LEADS_MIN) -> dict:
+    """Un episodio: para cada base con ≥2 frames previos y cada lead con frame objetivo (±LEAD_TOL_MIN), compara la
+    advección con el vector estimado hasta la base contra la persistencia euleriana (campo quieto). Si el movimiento
+    es MOTION_UNKNOWN en esa base, el par cuenta como `sin_movimiento` y NO se puntúa a favor de ninguno."""
+    usable = _episode_frames(frames, geom)
+    res = {str(L): {"pares": 0, "sin_movimiento": 0, "csi_lagr": [], "csi_eul": [], "fss_lagr": [], "fss_eul": []} for L in leads}
+    for k in range(2, len(usable)):
+        tb, base = usable[k]
+        hist = [{"time": t.isoformat(), "grid": base64.b64encode(bytes(g)).decode(), "dup": False} for t, g in usable[:k + 1]]
+        m = estimate_motion(hist, geom)
+        for L in leads:
+            tgt = min((x for x in usable[k + 1:]), key=lambda x: abs((x[0] - tb).total_seconds() / 60 - L), default=None)
+            if tgt is None or abs((tgt[0] - tb).total_seconds() / 60 - L) > LEAD_TOL_MIN:
+                continue
+            r = res[str(L)]
+            r["pares"] += 1
+            if m.get("estado") != "OK":
+                r["sin_movimiento"] += 1
+                continue
+            pred = advect(base, geom, m, L)
+            for key, field in (("lagr", pred), ("eul", base)):
+                for name, fn in (("csi", lambda a, b: csi(a, b)), ("fss", lambda a, b: fss(a, b, geom))):
+                    v = fn(field, tgt[1])
+                    if v is not None:
+                        r[f"{name}_{key}"].append(v)
+    out = {}
+    for L, r in res.items():
+        mean = lambda xs: round(sum(xs) / len(xs), 3) if xs else None
+        out[L] = {"pares": r["pares"], "sin_movimiento": r["sin_movimiento"], "n_puntuados": len(r["csi_lagr"]),
+                  "csi_lagrangiana": mean(r["csi_lagr"]), "csi_euleriana": mean(r["csi_eul"]),
+                  "fss_lagrangiana": mean(r["fss_lagr"]), "fss_euleriana": mean(r["fss_eul"])}
+    return out
+
+
+def benchmark(episodes: dict[str, list[dict]], geom: dict, leads=LEADS_MIN) -> dict:
+    """Benchmark a 10/30/60/120 min contra persistencia euleriana sobre episodios independientes (clave = id de episodio).
+    Nunca afirma habilidad (`validated_skill: False`): con menos de MIN_EPISODES episodios con pares puntuados el estado es
+    INSUFICIENTE_EPISODIOS, y las cifras son descriptivas. Los datos deben ser frames archivados reales (#7); con
+    campos sintéticos solo comprueba el arnés."""
+    per = {ep: episode_skill(fr, geom, leads) for ep, fr in sorted(episodes.items())}
+    agg = {}
+    for L in (str(x) for x in leads):
+        rows = [(ep, d[L]) for ep, d in per.items() if d[L]["n_puntuados"] > 0]
+        win = [ep for ep, d in rows if (d["csi_lagrangiana"] or 0) > (d["csi_euleriana"] or 0)]
+        agg[L] = {"episodios_puntuados": len(rows),
+                  "episodios_donde_gana_lagrangiana": len(win),
+                  "csi_lagrangiana_media_por_episodio": round(sum(d["csi_lagrangiana"] or 0 for _, d in rows) / len(rows), 3) if rows else None,
+                  "csi_euleriana_media_por_episodio": round(sum(d["csi_euleriana"] or 0 for _, d in rows) / len(rows), 3) if rows else None,
+                  "estado": "INSUFICIENTE_EPISODIOS" if len(rows) < MIN_EPISODES else "DESCRIPTIVO"}
+    return {"validated_skill": False, "min_episodios": MIN_EPISODES, "episodios": per, "por_lead": agg,
+            "nota": "descriptivo: la media se hace por episodio (los pares de un episodio no son independientes); los informes oficiales prevalecen"}
+
