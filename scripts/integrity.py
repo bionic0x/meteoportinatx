@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +35,34 @@ def manifest_text():
                    for path, rel in sorted(source_paths(), key=lambda pair: pair[1]))
 
 
+def manifest_problems(current, expected):
+    """Explain malformed, duplicate, missing, changed and noncanonical entries."""
+    def parse(text):
+        entries = {}
+        counts = Counter()
+        invalid = []
+        for number, line in enumerate(text.splitlines(), 1):
+            digest, sep, path = line.partition('  ')
+            if not sep or len(digest) != 64 or any(c not in '0123456789abcdef' for c in digest) or not path:
+                invalid.append(number)
+                continue
+            counts[path] += 1
+            entries[path] = digest
+        return entries, counts, invalid
+
+    old, counts, invalid = parse(current)
+    new, _, _ = parse(expected)
+    problems = []
+    problems.extend(f'invalid line {n}' for n in invalid)
+    problems.extend(f'duplicate: {p}' for p in sorted(counts) if counts[p] > 1)
+    problems.extend(f'missing: {p}' for p in sorted(new.keys() - old.keys()))
+    problems.extend(f'unexpected: {p}' for p in sorted(old.keys() - new.keys()))
+    problems.extend(f'changed: {p}' for p in sorted(old.keys() & new.keys()) if old[p] != new[p])
+    if not problems and current != expected:
+        problems.append('noncanonical ordering or line endings')
+    return problems
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     x = ap.add_mutually_exclusive_group(required=True)
@@ -47,9 +76,7 @@ def main(argv=None):
         return 0
     current = MANIFEST.read_text(encoding='utf-8') if MANIFEST.exists() else ''
     if current != expected:
-        old = {line.split('  ',1)[-1]:line.split('  ',1)[0] for line in current.splitlines()}
-        new = {line.split('  ',1)[-1]:line.split('  ',1)[0] for line in expected.splitlines()}
-        problems = sorted({*old,*new} - {p for p in old.keys() & new.keys() if old[p]==new[p]})
+        problems = manifest_problems(current, expected)
         print('SHA256 integrity mismatch:', ', '.join(problems[:20]),file=sys.stderr)
         return 1
     print(f'PASS: {len(expected.splitlines())} SHA-256 files match current tree')
