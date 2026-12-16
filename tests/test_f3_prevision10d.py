@@ -71,6 +71,13 @@ class FaseNube(unittest.TestCase):
         self.assertEqual(d["p_engelante_segun_modelo"], 1.0)
         self.assertEqual(d["mm_engelante_p50_p90"], [0.8, 0.8])
         self.assertEqual(d["nieve_cm_solo_glaciacion_probable_p10_p50_p90"], [0.0, 0.0, 0.0])
+        # reparto por mecanismo: la hipótesis subenfriada no cuenta como «según el modelo» pero sí como «posible»
+        sub = [{**x, "engel": {}, "engel_sub": {"2026-12-11": 0.8}} for x in pm]
+        d2 = f3.resumen_cota(sub, dias, 4)[0]["2026-12-11"]
+        self.assertEqual(d2["p_engelante_segun_modelo"], 0.0)
+        self.assertEqual(d2["p_engelante_subenfriada_sin_capa_calida"], 1.0)
+        self.assertEqual(d2["mm_engelante_subenfriada_p50_p90"], [0.8, 0.8])
+        self.assertEqual(d2["p_engelante_posible"], 1.0)
         # compatibilidad: un resumen antiguo sin esos campos sigue funcionando
         antiguo = [{"nieve": {}, "lluvia": {}, "degh": {}, "cub": {"2026-12-11": [24, 24]}}]
         self.assertEqual(f3.resumen_cota(antiguo, dias, 1)[0]["2026-12-11"]["p_engelante_segun_modelo"], 0.0)

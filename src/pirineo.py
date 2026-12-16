@@ -1106,13 +1106,15 @@ def point_snow_levels(poi: dict, prof: dict, now) -> dict:
     orden = {"si_segun_modelo": 3, "posible": 2, "UNKNOWN": 1, "no_segun_modelo": 0}
     peor = max((v.get("riesgo_engelante_estado") for v in cand.values()), key=lambda e: orden.get(e, 1), default=None)
     eng = any(v.get("riesgo_engelante") for v in cand.values())
+    mec = ("capa_calida" if eng else "subenfriada_sin_hielo"
+           if any(v.get("riesgo_engelante_mecanismo") == "subenfriada_sin_hielo" for v in cand.values()) else None)
     if alt is None or copo is None: sobre = None
     elif pr.get("cota_estado") == "CENSURADA_SUPERFICIE" and alt < copo: sobre = None      # la cota es «≤ superficie», no «= superficie»
     else: sobre = alt >= copo
     return {"vertiente": side, "perfil": k, "estado": "OK" if copo is not None else "UNKNOWN",
             "tw0_m": pr.get("tw0_m"), "cota_copo_m": copo, "cota_acum_m": pr.get("cota_acum_m"),
             "capa_calida": pr.get("capa_calida"), "riesgo_engelante": eng,
-            "riesgo_engelante_estado": peor, "cota_estado": pr.get("cota_estado"),
+            "riesgo_engelante_estado": peor, "riesgo_engelante_mecanismo": mec, "cota_estado": pr.get("cota_estado"),
             "cota_condicion": pr.get("cota_condicion"), "glaciacion": (pr.get("glaciacion") or {}).get("estado"),
             "sobre_cota_copo": sobre}
 

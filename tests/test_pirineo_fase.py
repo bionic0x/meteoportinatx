@@ -249,9 +249,6 @@ class TestRegimenDiario(unittest.TestCase):
 
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class FroudePuntosAltos(unittest.TestCase):
     """Froude sin 850 hPa (punto alto): capa 700–600 hPa declarada, nunca inventada ni 0."""
@@ -268,7 +265,22 @@ class FroudePuntosAltos(unittest.TestCase):
         self.assertIsNotNone(d["froude"])
         self.assertIsInstance(d["regimen_froude"], dict)
 
-    def test_sin_niveles_suficientes_es_unknown(self):
-        d = perfil(3200, -8.0, 90, self.ALTO[:2] + [])   # solo 700 sobre el terreno... y 850 bajo
+    def test_solo_700_sin_capa_superior_es_unknown(self):
+        d = perfil(1100, 4.0, 90, [self.ALTO[1]])          # solo 700 hPa: no hay pareja para N
         self.assertIsNone(d["froude"])
         self.assertIsNone(d["froude_capa_hpa"])
+
+    def test_sin_700_sobre_el_terreno_es_unknown(self):
+        d = perfil(3200, -8.0, 90, self.ALTO)              # 850 y 700 quedan bajo la superficie
+        self.assertIsNone(d["froude"])
+        self.assertIsNone(d["froude_capa_hpa"])
+
+    def test_estabilidad_nula_no_da_froude_cero(self):
+        iso = [(850, 1450, 0.0, 90), (700, 2950, -16.0, 60), (600, 4150, -25.0, 40)]   # θ decrece: N² ≤ 0
+        d = perfil(1100, 4.0, 90, iso)
+        self.assertIsNone(d["froude"])
+
+
+if __name__ == "__main__":
+    unittest.main()
+
