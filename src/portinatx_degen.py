@@ -2644,8 +2644,13 @@ def sea_model_check(sea_obs: Channel, marine: SourceResult | None, portus: Sourc
     """Modelo frente a boya SOLO emparejados: misma boya (modelo en su posición) y misma hora (±30 min).
     Sin pareja válida → NO_COMPARABLE; nunca máximo de 72 h frente a la última lectura."""
     now = now or now_utc()
-    sea_obs.metrics["sea_model_pairing"] = "NO_COMPARABLE"
+    sea_obs.metrics.pop("sea_model_pairing", None)
     sea_obs.metrics.pop("sea_model_pairs", None)
+    # A suspended source has no pairing attempt; UNKNOWN is not a failed
+    # comparison. In particular do not emit an empty PORTUS pairing object.
+    if portus and portus.status == "deshabilitado":
+        return
+    sea_obs.metrics["sea_model_pairing"] = "NO_COMPARABLE"
     if not (marine and marine.status == "ok" and portus and portus.status == "ok"):
         return
     buoys = (marine.payload or {}).get("_buoys") or {}

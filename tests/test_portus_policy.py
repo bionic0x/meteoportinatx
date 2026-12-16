@@ -26,6 +26,28 @@ class PortusHold(unittest.TestCase):
             self.assertFalse(ch.available)
         self.assertEqual(d.marine_source_recency(source)["freshness"], "UNKNOWN")
 
+    def test_suspended_portus_pairing_does_not_block_safe_public_core(self):
+        src = d.src_portus()
+        sea = d.ch_sea_obs(src)
+        # Reproduce the actual cycle order, even with an available model.
+        model = d.SourceResult("marine", "ok", payload={"_buoys": {}})
+        sea.metrics.update(sea_model_pairing="PAIRED", sea_model_pairs=[{"obs_hs": 2}])
+        d.sea_model_check(sea, model, src)
+        self.assertIsNone(d.sea_pairing_public(sea.metrics))
+        self.assertFalse(sea.available)
+        self.assertIsNone(sea.data_time)
+        require_public_safe("core", {
+            "portus_policy": HOLD,
+            "sources": [{"name": "portus", "status": src.status, "data_time": src.data_time}],
+            "channels": [{"name": sea.name, "available": sea.available, "data_time": sea.data_time}],
+            "hazard": {"mar": {"estado": "UNKNOWN"}, "viento": {"estado": "UNKNOWN"}},
+        })
+        # A true pairing (even a legacy object) must still fail closed.
+        with self.assertRaisesRegex(ValueError, "PORTUS P0"):
+            require_public_safe("core", {"portus_policy": HOLD, "channels": [
+                {"name": sea.name, "pareo_modelo": {"estado": "NO_COMPARABLE", "pares": []}}
+            ]})
+
     def test_historical_wave_ledger_not_used_in_export(self):
         state = {"buoy_ledger": {"Boya Dragonera": {"2026-12-01T00": 401}}}
         with patch.object(d, "forensic_waves", side_effect=AssertionError("restricted derivation")):
