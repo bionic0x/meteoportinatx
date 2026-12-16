@@ -1,5 +1,6 @@
 """Contrato de comparación del explorador. Sin red."""
 import sys
+from datetime import datetime
 import unittest
 from pathlib import Path
 from unittest.mock import patch, MagicMock
@@ -42,6 +43,32 @@ class Compare(unittest.TestCase):
             self.assertEqual(row["time"], ["2026-12-16T00:00", "2026-12-16T03:00"])
             self.assertEqual(row["m"][model]["snowfall"], [0, None])
             self.assertEqual(row["m"][model]["temperature_2m"], [1, 4])
+
+    def test_partial_fields_and_utc_anchor(self):
+        issues, stored = [], []
+        start = datetime(2026, 12, 16, 23)
+
+        def get(url):
+            q = parse_qs(urlsplit(url).query)
+            self.assertEqual(q["start_hour"], ["2026-12-16T23:00"])
+            self.assertEqual(q["end_hour"], ["2026-12-17T00:00"])
+            self.assertNotIn("forecast_hours", q)
+            if "temperature_2m" in q["hourly"][0]:
+                raise TimeoutError()
+            times = ["2026-12-16T23:00", "2026-12-17T00:00"]
+            if "pressure_msl" in q["hourly"][0]:
+                times[1] = "2026-12-17T01:00"
+            return [{"hourly": {"time": times, "temperature_850hPa": [0, 1]}}
+                    for _ in q["latitude"][0].split(",")]
+
+        data = v2.af.run(hours=2, get=get, start=start, sleep=lambda _: None,
+                         on_block=lambda d: stored.append(set(d)),
+                         on_error=lambda k, exc: issues.append((k, type(exc))))
+        self.assertIn("perfiles", data)
+        self.assertEqual(len(stored), 1)
+        self.assertNotIn("sinoptica", data)
+        self.assertNotIn("meso", data)
+        self.assertEqual(issues, [("meso", TimeoutError), ("sinoptica", ValueError)])
 
     def test_front_has_support(self):
         af = v2.af

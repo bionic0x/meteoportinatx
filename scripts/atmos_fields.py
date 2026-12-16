@@ -28,7 +28,7 @@ import sys
 import time
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -135,13 +135,17 @@ def _get(url):
         return json.loads(r.read(40_000_000))
 
 
-def fetch_points(coords, variables, model, hours, get=_get, sleep=time.sleep, chunk=100, elevation=None):
+def fetch_points(coords, variables, model, hours, get=_get, sleep=time.sleep, chunk=100, elevation=None, start=None):
     """Lista de respuestas (una por punto) en el orden de `coords`, en bloques de `chunk` puntos."""
     out = []
     for k in range(0, len(coords), chunk):
         part = coords[k:k + chunk]
         q = {"latitude": ",".join(f"{a:.4f}" for a, _ in part), "longitude": ",".join(f"{b:.4f}" for _, b in part),
              "hourly": ",".join(variables), "models": model, "forecast_hours": hours, "timezone": "UTC"}
+        if start is not None:
+            del q["forecast_hours"]
+            q["start_hour"] = start.strftime("%Y-%m-%dT%H:00")
+            q["end_hour"] = (start + timedelta(hours=hours - 1)).strftime("%Y-%m-%dT%H:00")
         if elevation is not None:
             q["elevation"] = ",".join(map(str, elevation[k:k + chunk]))
         sleep(PAUSE_S)
@@ -149,6 +153,10 @@ def fetch_points(coords, variables, model, hours, get=_get, sleep=time.sleep, ch
         res = res if isinstance(res, list) else [res]
         if len(res) != len(part):
             raise ValueError(f"{len(res)} respuestas para {len(part)} puntos")
+        if start is not None:
+            expected = [(start + timedelta(hours=i)).strftime("%Y-%m-%dT%H:00") for i in range(hours)]
+            if any(row["hourly"]["time"] != expected for row in res):
+                raise ValueError("Horas incompatibles con la consulta UTC")
         out += res
     return out
 
@@ -213,24 +221,41 @@ def build_profiles(points, rows, every=3):
             "tiempos": [times[k] for k in keep], **prof}
 
 
-def run(model="icon_eu", hours=48, get=_get, sleep=time.sleep, meso_step=MESO_STEP):
+def run(model="icon_eu", hours=48, get=_get, sleep=time.sleep, meso_step=MESO_STEP,
+        start=None, on_block=None, on_error=None):
     import pirineo as pr
     meso_lat, meso_lon = axis(MESO_BOX[0], MESO_BOX[1], meso_step), axis(MESO_BOX[2], MESO_BOX[3], meso_step)
     syn_lat, syn_lon = axis(SYN_BOX[0], SYN_BOX[1], SYN_STEP), axis(SYN_BOX[2], SYN_BOX[3], SYN_STEP)
     pois = {p[0]: {"id": p[0], "nombre": p[1], "lat": p[2], "lon": p[3]} for p in pr.POIS}
     cut = [pois[c] for c in pr.CORTE if c in pois]
-    meso_rows = fetch_points([(a, b) for a in meso_lat for b in meso_lon], MESO_VARS, model, hours, get, sleep)
-    syn_rows = fetch_points([(a, b) for a in syn_lat for b in syn_lon], SYN_VARS, model, hours, get, sleep)
-    prof_rows = fetch_points([(p["lat"], p["lon"]) for p in cut], PROF_VARS, model, hours, get, sleep)
-    times = meso_rows[0]["hourly"]["time"]
-    if not times or any(r["hourly"]["time"] != times for r in meso_rows + syn_rows + prof_rows):
-        raise ValueError("Horas incompatibles entre campos y perfiles")
-    return {"version": "asi-01/0.3", "modelo": model, "generado_utc": datetime.now(UTC).isoformat(timespec="seconds"),
-            "fuente": "Open-Meteo (CC BY 4.0), uso no comercial", "nota": "Experimental; diagnóstico, no aviso ni análisis oficial.",
-            "umbral_frente_k_100km": FRONT_GRAD,
-            "meso": derive_meso(build_grid(meso_lat, meso_lon, meso_rows, MESO_VARS)),
-            "sinoptica": derive_syn(build_grid(syn_lat, syn_lon, syn_rows, SYN_VARS)),
-            "perfiles": build_profiles(cut, prof_rows)}
+    result = {"version": "asi-01/0.3", "modelo": model, "generado_utc": datetime.now(UTC).isoformat(timespec="seconds"),
+              "fuente": "Open-Meteo (CC BY 4.0), uso no comercial", "nota": "Experimental; diagnóstico, no aviso ni análisis oficial.",
+              "umbral_frente_k_100km": FRONT_GRAD}
+    blocks = [
+        ("perfiles", [(p["lat"], p["lon"]) for p in cut], PROF_VARS, lambda rows: build_profiles(cut, rows)),
+        ("meso", [(a, b) for a in meso_lat for b in meso_lon], MESO_VARS,
+         lambda rows: derive_meso(build_grid(meso_lat, meso_lon, rows, MESO_VARS))),
+        ("sinoptica", [(a, b) for a in syn_lat for b in syn_lon], SYN_VARS,
+         lambda rows: derive_syn(build_grid(syn_lat, syn_lon, rows, SYN_VARS))),
+    ]
+    times = None
+    for name, coords, variables, transform in blocks:
+        try:
+            rows = fetch_points(coords, variables, model, hours, get, sleep, start=start)
+            axis_hours = rows[0]["hourly"]["time"]
+            if not axis_hours or (times is not None and axis_hours != times) or any(
+                    r["hourly"]["time"] != axis_hours for r in rows):
+                raise ValueError("Horas incompatibles entre campos y perfiles")
+            result[name] = transform(rows)
+            times = axis_hours
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, IndexError) as exc:
+            if on_error is None:
+                raise
+            on_error(name, exc)
+            continue
+        if on_block is not None:
+            on_block(result)
+    return result
 
 
 def main(argv=None):

@@ -196,6 +196,11 @@ nav.tabs a{padding:6px 8px;letter-spacing:.04em}
 #point-meta{color:var(--accent);font-weight:600}
 #point-models td{text-align:right;font-variant-numeric:tabular-nums}
 #map{cursor:crosshair}
+#water-sim input{width:7em;background:var(--panel2);border:1px solid #718c98;padding:6px;border-radius:4px}
+#water-sim,#water-result,#thermal-slots{margin-top:12px}
+#thermal-slots td,#thermal-slots th{text-align:center}
+#thermal-slots .cold{color:var(--accent);font-weight:bold;background:#173439}
+#space-controls{margin-block:12px}
 :root{--muted:#aec3cb}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 @media(max-width:720px){
@@ -303,7 +308,18 @@ nav.tabs a{padding:6px 8px;letter-spacing:.04em}
           <label>Altitud <input id="scenario-z" type="range" min="1000" max="3000" step="50" value="2000"></label>
           <label>Umbral de bulbo húmedo <select id="scenario-tw"><option value="-2">−2 °C</option><option value="-4">−4 °C</option><option value="-6">−6 °C</option></select></label>
           <p id="scenario-result" aria-live="polite"></p>
+          <div id="thermal-slots" class="tbl"></div>
           <p class="src">Hipótesis por hora seleccionada. Gradiente de −6,5 °C/km y depresión del rocío constante. Tw ≈ T − (T − Td)/3. La inversión puede invalidar el cálculo. El umbral indica potencial térmico, sin predecir producción.</p>
+        </details>
+        <details id="water-sim"><summary>Simular agua, energía y espesor</summary>
+          <p class="src">Escenario hipotético para una máquina. Elige el tiempo efectivo de funcionamiento y la superficie cubierta. El cálculo es independiente de la previsión y del estado de las pistas.</p>
+          <div class="ctrl">
+            <label>Duración (h) <input type="number" min="0" max="24" step="0.5" id="water-hours" value="4"></label>
+            <label>Superficie (m²) <input type="number" min="1" max="1000000" id="water-area" value="1500"></label>
+            <label>Caudal (l/s) <input type="number" min="0.1" max="12" step="0.1" id="water-flow" value="5"></label>
+          </div>
+          <output id="water-result" class="kv" aria-live="polite"></output>
+          <p class="src">Supuestos centrales de GEO-05 · rendimiento 75 %, densidad 400 kg/m³, potencia 22 kW y bombeo 0,7 kWh/m³. Reparto uniforme sin fusión, compactación ni límite de suministro.</p>
         </details>
       </article>
 
@@ -314,6 +330,11 @@ nav.tabs a{padding:6px 8px;letter-spacing:.04em}
   </section>
   <section class="card explore" id="space">
     <h2>Atmósfera y relieve</h2>
+    <div class="ctrl" id="space-controls">
+      <button class="btn" id="space-prev" aria-label="Hora anterior">← 3 h</button>
+      <label>Hora local <select id="space-hour"></select></label>
+      <button class="btn" id="space-next" aria-label="Hora siguiente">3 h →</button>
+    </div>
     <div id="live-cut" class="tbl"></div><p class="src" id="live-cut-note"></p>
     <p id="space-state" role="status">Sin campos para esta hora.</p>
     <div id="space-views" hidden>
@@ -1580,6 +1601,7 @@ function spanishWarnings(c){
 /* V2. Todas las búsquedas se hacen por hora UTC y por punto, sin sustituir el modelo. */
 let packetV2 = null;
 async function loadSpace(issued) {
+  if (packetV2?.issued===issued) return;
   packetV2 = null;
   try {
     const r = await fetch("api/espacio.json", {cache:"no-store"});
@@ -1619,20 +1641,60 @@ function pointReadout(point, time) {
     <div><span>Espesor</span><b>${cm}</b></div><div><span>Pistas abiertas</span><b>${open}</b></div></div>
     <p class="src">${valid ? esc(row.fuente.nombre)+" · "+fmtT(row.fuente.consultado) : "Sin parte vigente para este punto"}</p>`;
 }
+function waterBalance() {
+  const inputs=["water-hours","water-area","water-flow"].map($);
+  const out=$("water-result");
+  if(inputs.some(el=>!el.validity.valid || !Number.isFinite(el.valueAsNumber))){
+    out.textContent="Revisa la duración, la superficie y el caudal.";
+    return;
+  }
+  const [hours,area,flow]=inputs.map(el=>el.valueAsNumber);
+  const water=hours*flow*3.6;
+  const energy=hours*22+water*.7;
+  const depth=100*water*1000*.75/400/area;
+  out.innerHTML=[["Agua",water,"m³"],["Energía",energy,"kWh"],["Espesor medio",depth,"cm"]]
+    .map(([label,v,u])=>`<div><span>${label}</span><b>${n1(v)} ${u}</b></div>`).join("");
+}
+$("water-sim").addEventListener("input",waterBalance);
+waterBalance();
+
 function simulate(p,time) {
   const z = +$("scenario-z").value, base = p.alt_dem??p.alt_ref;
-  const val = k=>sample(D.series?.[p.id], S.model, time, k);
-  const t = val("temperature_2m"), td = val("dew_point_2m");
-  const temperature = t==null || base==null ? null : t-.0065*(z-base);
-  const wet = temperature==null || td==null || td>t ? null : temperature-(t-td)/3;
+  const threshold=+$("scenario-tw").value;
+  function thermal(at) {
+    const val = k=>sample(D.series?.[p.id], S.model, at, k);
+    const t = val("temperature_2m"), td = val("dew_point_2m");
+    const temperature = t==null || base==null ? null : t-.0065*(z-base);
+    const wet = temperature==null || td==null || td>t ? null : temperature-(t-td)/3;
+    return {temperature,wet};
+  }
+  const {temperature,wet}=thermal(time);
   $("scenario-result").textContent = z+" m · "+(temperature==null?"sin temperatura":n1(temperature)+" °C")+
-    (wet==null?" · potencial desconocido":" · Tw "+n1(wet)+" °C · "+(wet<=+$("scenario-tw").value?"cumple":"no cumple")+" el umbral");
+    (wet==null?" · potencial desconocido":" · Tw "+n1(wet)+" °C · "+(wet<=threshold?"cumple":"no cumple")+" el umbral");
+  const slots=S.times.slice(S.k,S.k+8);
+  $("thermal-slots").innerHTML=slots.length ? `<table><caption>Bulbo húmedo estimado · muestras puntuales cada 3 h</caption>
+    <thead><tr>${slots.map(t=>`<th scope="col">${fmtT(t)}</th>`).join("")}</tr></thead>
+    <tbody><tr>${slots.map(t=>{
+      const w=thermal(t).wet;
+      if(w==null) return "<td>Sin dato</td>";
+      const ok=w<=threshold;
+      return `<td class="${ok?"cold":""}">${n1(w)} °C<br>${ok?"Cumple":"Supera"}</td>`;
+    }).join("")}</tr></tbody></table>` : "";
 }
 function renderExplorer() {
   const core = D.core, time = S.times[S.k];
+  const clock=$("space-hour");
+  if(clock.axis!==S.times){
+    clock.replaceChildren(...S.times.map((t,i)=>new Option(fmtT(t),i)));
+    clock.axis=S.times;
+  }
+  clock.value=String(S.k);
+  $("space-prev").disabled=S.k===0;
+  $("space-next").disabled=S.k>=S.times.length-1;
+  clock.disabled=!S.times.length;
   if (!core?.pois?.length) {
     $("space-views").hidden=true;
-    for(const id of ["point-models","point-ski","point-meta","scenario-result","focus-point","compare-point"]) $(id).replaceChildren();
+    for(const id of ["point-models","point-ski","point-meta","scenario-result","thermal-slots","focus-point","compare-point"]) $(id).replaceChildren();
     return;
   }
   setPoints("focus-point", core.pois, "masella");
@@ -1643,7 +1705,8 @@ function renderExplorer() {
   const modelName = m=>names[m] || "Modelo sin nombre";
   const age = ageH(core.issued);
   const usable = age != null && age>=0 && age<=8;
-  const extras = usable ? packetV2?.extra : null;
+  const packet = usable && packetV2?.issued===core.issued ? packetV2 : null;
+  const extras = packet?.extra;
   $("point-meta").textContent = point.nombre+" · "+n0(point.alt_dem??point.alt_ref)+" m · "+fmtT(time)+" · "+modelName(S.model)+
     (usable?"":" · ciclo antiguo o sin verificar")+
     (point.lat>42.68?" · coordenadas de referencia. Cobertura de avisos limitada a los ámbitos publicados.":"");
@@ -1654,17 +1717,27 @@ function renderExplorer() {
   }).join("");
   $("point-ski").innerHTML = pointReadout(point,time)+(other && point.id!==other.id ? pointReadout(other,time) : "");
   simulate(point,time);
-  const f = usable && packetV2?.fields;
+  const f = packet?.fields;
   const block = $("space-views");
   block.hidden=true;
   $("space-state").textContent="Sin campos compatibles con esta hora y ciclo.";
   if (!f || !window.renderASI || f.modelo!=="icon_eu" || !(ageH(f.generado_utc)>=0 && ageH(f.generado_utc)<=8)) return;
-  const k=f.meso.tiempos.indexOf(time);
-  if (k<0 || f.sinoptica.tiempos[k]!==time || f.perfiles.tiempos[k]!==time) return;
-  window.renderASI(f,k,point);
+  const visible=window.renderASI(f,time,point);
+  if (!visible.length) return;
   block.hidden=false;
-  $("space-state").textContent="ICON-EU · "+fmtT(time)+" · generado "+fmtT(f.generado_utc)+" · "+f.fuente;
+  const namesByLayer = {perfiles:"corte térmico", meso:"superficie y relieve 3D", sinoptica:"frentes"};
+  const missing = Object.keys(namesByLayer).filter(key=>!visible.includes(key));
+  $("space-state").textContent="ICON-EU · "+fmtT(time)+" · generado "+fmtT(f.generado_utc)+" · "+f.fuente+
+    (missing.length ? " · Sin datos de "+missing.map(k=>namesByLayer[k]).join(", ") : "");
 }
+function spaceTime(k) {
+  if(!Number.isInteger(k)||k<0||k>=S.times.length) return;
+  S.k=k;
+  renderAll();
+}
+$("space-prev").onclick=()=>spaceTime(S.k-1);
+$("space-next").onclick=()=>spaceTime(S.k+1);
+$("space-hour").onchange=e=>spaceTime(Number(e.target.value));
 for(const id of ["focus-point","compare-point","asi-var","asi-exa","asi-rot","scenario-z","scenario-tw"]){
   $(id).addEventListener("input",()=>{
     if(id.startsWith("scenario")) {const p=poi($("focus-point").value); if(p)simulate(p,S.times[S.k]);return;}

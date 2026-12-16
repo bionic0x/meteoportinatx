@@ -210,20 +210,38 @@ async function init() {
   catch (e) { document.querySelectorAll(".asi-need").forEach(n => { n.insertAdjacentHTML("afterbegin", `<p class="pend">${t("nodata")}</p>`); }); }
 }
 if ($("space-views")) {
-  window.renderASI = (fields, index, point) => {
+  window.renderASI = (fields, time, point) => {
+    const visible = [];
+    function layer(key, ids, draw) {
+      step = fields[key]?.tiempos?.indexOf(time) ?? -1;
+      const cards = ids.map(id=>$(id).closest("article"));
+      for(const el of cards) el.hidden = true;
+      if(step < 0) return;
+      try {
+        draw();
+        for(const el of cards) el.hidden = false;
+        visible.push(key);
+      } catch (error) {
+        console.warn("Capa incompleta",key,error);
+      }
+    }
     F = fields;
-    step = index;
     if (!$("asi-var").options.length) {
       for (const [key,label] of Object.entries(VARS)) $("asi-var").add(new Option(label[L()],key));
     }
-    drawSurface(); drawFronts(); drawSection(); draw3D();
-    const g=F.meso, c=$("asi-surf"), ctx=c.getContext("2d");
-    const pos=(coord,axis)=>((coord-axis[0])/(axis[1]-axis[0])+.5)/axis.length;
-    const px=560*pos(point.lon,g.lons), py=300*(1-pos(point.lat,g.lats));
-    ctx.beginPath(); ctx.arc(px,py,6,0,Math.PI*2);
-    ctx.strokeStyle="#fff"; ctx.lineWidth=5; ctx.stroke();
-    ctx.strokeStyle="#112331"; ctx.lineWidth=2; ctx.stroke();
-    c.setAttribute("aria-label", c.getAttribute("aria-label")+" · "+point.nombre);
+    layer("perfiles", ["asi-cut"], drawSection);
+    layer("sinoptica", ["asi-front"], drawFronts);
+    layer("meso", ["asi-surf","asi-3d"], () => {
+      drawSurface(); draw3D();
+      const g=F.meso, c=$("asi-surf"), ctx=c.getContext("2d");
+      const pos=(coord,axis)=>((coord-axis[0])/(axis[1]-axis[0])+.5)/axis.length;
+      const px=560*pos(point.lon,g.lons), py=300*(1-pos(point.lat,g.lats));
+      ctx.beginPath(); ctx.arc(px,py,6,0,Math.PI*2);
+      ctx.strokeStyle="#fff"; ctx.lineWidth=5; ctx.stroke();
+      ctx.strokeStyle="#112331"; ctx.lineWidth=2; ctx.stroke();
+      c.setAttribute("aria-label", c.getAttribute("aria-label")+" · "+point.nombre);
+    });
+    return visible;
   };
   return;
 }

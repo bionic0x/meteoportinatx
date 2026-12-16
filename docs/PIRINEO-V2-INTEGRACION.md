@@ -58,3 +58,17 @@ no la inicialización de cada proveedor. El esquema `pirineo-v2/1` contiene los 
 Medir cobertura real de GFS y GEM y consumo de cuota de Open-Meteo. Validar el primer DEM y los desvíos de cota.
 Contrastar los frentes con análisis independientes. Revisar rendimiento en móvil físico y accesibilidad completa.
 Faltan una fuente autorizada de partes actualizados y calibración local de la simulación.
+
+## Continuidad de las capas
+
+La exportación opcional toma la primera hora UTC de las series del motor y fija inicio y fin de cada consulta.
+Una respuesta con horas distintas se excluye. Se escribe el resultado de cada bloque válido mediante reemplazo
+atómico. Superficie y 3D dependen de la misma malla. El corte térmico y la sinóptica pueden mostrarse por separado.
+Los controles de hora del mapa y de Atmósfera y relieve comparten selección. Las anotaciones del despliegue
+identifican los bloques guardados y la cobertura por modelo. Las comprobaciones de descarga no acreditan precisión.
+
+El simulador térmico muestra hasta ocho muestras separadas por tres horas. El cumplimiento del umbral en dos
+muestras no garantiza continuidad entre ellas. El segundo simulador utiliza el escenario central de
+`scripts/geo05_simulador.py` para una máquina a caudal elegido. Con 4 h, 5 l/s y 1500 m², el balance teórico da
+72 m³ de agua, 138,4 kWh y 9 cm uniformes. La duración es una hipótesis del usuario. No se calcula a partir
+de las muestras térmicas ni representa la producción de una estación.
