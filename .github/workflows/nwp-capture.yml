@@ -3,13 +3,14 @@ name: NWP-05 prospective forecast capture (simulation by default)
 # docs/NWP-CAPTURA.md. Freezes each model's current issue (original response + separated times + derived Tw)
 # per model, cycle, member, valid hour and point, in two separate tracks (operacional / experimental).
 # - simulacion (manual): capture + integrity check in the runner; nothing is kept or uploaded.
-# - real: every 6 h, ONLY when the owner sets NWP_CAPTURE=activo AND an archive is active:
+# - real: every 2 h (GitHub drops or delays many scheduled runs: in 1-16 Dec 2026 only ~1.4 of 4 daily runs fired),
+#   ONLY when the owner sets NWP_CAPTURE=activo AND an archive is active:
 #   GDRIVE_ARCHIVE=activo (Drive, docs/DATA-PERSIST.md §7) and/or NWP_ARCHIVO=release (GitHub Releases,
 #   scripts/nwp_archivo_release.py; no own credentials). Neither archive ever overwrites.
 # - release (manual): the real end-to-end test of the Releases archive.
 on:
   schedule:
-    - cron: '41 4,10,16,22 * * *'   # a few hours after the 00/06/12/18 UTC cycles are usually served
+    - cron: '41 */2 * * *'   # every 2 h: GitHub skips many scheduled runs; a cycle seen twice is kept once by NWP-EVO
   workflow_dispatch:
     inputs:
       modo:

@@ -137,7 +137,7 @@ El módulo solo lee el archivo, nunca lo modifica. Las capturas sin ciclo verifi
 
 ### 5.1 Circuito con el archivo de NWP-05
 
-`nwp-evolucion.yml` (diario a las 08:23 UTC, tras la auditoría del archivo; también manual con `dias`):
+`nwp-evolucion.yml` se lanza **al terminar bien cada captura** (`workflow_run`, que no depende del cron de GitHub), con un cron diario a las 08:23 UTC como respaldo; también manual con `dias`. Motivo: entre el 1 y el 16-12-2026 GitHub solo lanzó unas 1,4 de las 4 capturas programadas al día, y el cron diario de NWP-EVO no llegó a dispararse nunca (OBSERVADO):
 
 1. `nwp_archivo_release.py recuperar` baja de las releases `archivo-nwp-*` las capturas de los últimos N días
    (10 por defecto). Cada par tar + manifiesto se verifica **antes** de escribir nada:
