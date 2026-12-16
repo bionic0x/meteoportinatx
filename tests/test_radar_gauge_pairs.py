@@ -1,0 +1,59 @@
+"""Archivo de pares radar–pluviómetro (#21): idempotencia, descarte de malformados, ausencia ≠ 0."""
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import radar_gauge_pairs as rg  # noqa: E402
+
+
+def core(pares, cid="c1"):
+    return {"cycle_id": cid, "engine": "x", "governance": {"bias_radar_gauge": {"n": 0, "pares_nuevos": pares}}}
+
+
+P = {"t": "2026-12-16T10:00:00+00:00", "reading": "10:00", "gauge": 2.0, "station": "A", "dist_km": 3.0, "at": "pluviometro",
+     "marshall_palmer": 1.5}
+
+
+class Pares(unittest.TestCase):
+    def setUp(self):
+        self.f = Path(tempfile.mkdtemp()) / "x" / "pares.jsonl"
+
+    def test_anade_y_es_idempotente(self):
+        self.assertEqual(rg.anadir(core([P]), self.f), 1)
+        self.assertEqual(rg.anadir(core([P], "c2"), self.f), 0)          # misma lectura: no se repite
+        self.assertEqual(len(self.f.read_text().splitlines()), 1)
+        self.assertEqual(json.loads(self.f.read_text())["ciclo"], "c1")
+
+    def test_lectura_nueva_si_se_anade(self):
+        rg.anadir(core([P]), self.f)
+        self.assertEqual(rg.anadir(core([{**P, "reading": "10:10"}]), self.f), 1)
+
+    def test_sin_pares_no_escribe_nada(self):
+        self.assertEqual(rg.anadir(core([]), self.f), 0)
+        self.assertFalse(self.f.exists())                                  # ausencia = UNKNOWN, no un archivo de ceros
+        self.assertEqual(rg.anadir({"governance": {}}, self.f), 0)
+
+    def test_malformados_se_descartan_sin_rellenar(self):
+        malo = {**P, "gauge": None}
+        self.assertEqual(rg.anadir(core([malo, "x", {**P, "station": None}]), self.f), 0)
+
+    def test_el_motor_publica_solo_los_pares_de_este_ciclo(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+        import portinatx_degen as d
+        from datetime import datetime, timezone
+        gauges = type("G", (), {"available": True, "metrics": {"stations": [
+            {"nombre": "A", "t": "10:00", "rate": 2.0, "near": True, "dist_km": 3.0, "radar_qpe": {"marshall_palmer": 1.5}}]}})()
+        radar = type("R", (), {"available": True, "metrics": {}})()
+        st = {}
+        t = datetime(2026, 12, 16, 10, 0, tzinfo=timezone.utc)
+        b1 = d.update_bias(st, t, radar, gauges)
+        self.assertEqual(len(b1["pares_nuevos"]), 1)
+        b2 = d.update_bias(st, t, radar, gauges)                           # misma lectura: no es nueva
+        self.assertEqual(b2["pares_nuevos"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()
