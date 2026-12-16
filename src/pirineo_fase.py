@@ -192,6 +192,9 @@ def _escenario(nodes, z, pr, hielo, cap, fusion_m=0.0):
         if Tz > 0: f = "lluvia"
         elif zb is not None and zb > z and Am is not None and Am >= req and Ap >= A_NIEVE: f = "hielo_granulado_posible"
         else: f = "lluvia_engelante"
+        # Sin capa cálida por encima el agua líquida a T<=0 no viene de una fusión: es agua subenfriada que depende de
+        # la hipótesis «sin hielo en la nube» (prior sin calibrar). Se etiqueta aparte para no contarla como engelante clásico.
+        if f == "lluvia_engelante" and not (zb is not None and zb > z): info["mecanismo"] = "subenfriada_sin_hielo"
         ok = cap and cap.get("estado") == "OK"
         if f in ("lluvia", "lluvia_engelante") and pr < PR_LLOVIZNA and ok:
             if cap["espesor_max_m"] is not None and cap["espesor_max_m"] <= ESP_LLOVIZNA:

@@ -409,12 +409,21 @@ def profile_diag(h: dict) -> list[dict]:
         tw07 = _zero_height([{**x, "Tw": None if x["Tw"] is None else x["Tw"] - SNOW_TW_C} for x in lev], "Tw")
         tmax = max((x["T"] for x in lev if 500 <= x["p"] <= 850), default=None)      # 925 hPa queda bajo el terreno
         ws7, wd7 = h.get("wind_speed_700hPa", [None])[k], h.get("wind_direction_700hPa", [None])[k]
-        l85 = next((x for x in lev if x["p"] == 850), None)
-        l70 = next((x for x in lev if x["p"] == 700), None)
+        # N de la capa: 850–700 hPa si 850 está sobre el terreno; si no (puntos altos, p. ej. 1,80 E), la pareja de niveles
+        # de presión más baja que sí lo esté. Capa más alta = N distinta: se declara en froude_capa_hpa.
+        presn = [x for x in lev if not x.get("sfc") and x["p"] in (850, 700, 600, 500)]
+        por_p = {x["p"]: x for x in presn}
+        pareja = None
+        if 700 in por_p:
+            if 850 in por_p: pareja = (por_p[850], por_p[700])
+            else:
+                alta = por_p.get(600) or por_p.get(500)
+                pareja = (por_p[700], alta) if alta else None
         nbv = None
-        if l85 and l70:
-            th85, th70 = (l85["T"] + 273.15) * (1000 / 850) ** 0.286, (l70["T"] + 273.15) * (1000 / 700) ** 0.286
-            n2 = 9.81 / ((th85 + th70) / 2) * (th70 - th85) / max(1.0, l70["z"] - l85["z"])
+        if pareja:
+            lo, hi = pareja
+            th_lo, th_hi = (lo["T"] + 273.15) * (1000 / lo["p"]) ** 0.286, (hi["T"] + 273.15) * (1000 / hi["p"]) ** 0.286
+            n2 = 9.81 / ((th_lo + th_hi) / 2) * (th_hi - th_lo) / max(1.0, hi["z"] - lo["z"])
             nbv = math.sqrt(n2) if n2 > 0 else 0.0
         fr = (ws7 / 3.6) / (nbv * 1000) if ws7 is not None and nbv else None      # U/(N·h), h ≈ 1000 m sobre los valles
         pr_h = h.get("precipitation", [None])[k] if k < len(h.get("precipitation", [])) else None
@@ -432,10 +441,11 @@ def profile_diag(h: dict) -> list[dict]:
                 zz = zs if zc == "superficie" else float(zc)
                 if zz is not None:
                     f["evap"] = fase.evap_subnube(nodes, zz, cap, pr_h)
-        eng_fase = any(f.get("fase") in ("lluvia_engelante", "llovizna_engelante", "hielo_granulado_posible")
-                       for f in fases.values())
-        eng_posible = any(set(f.get("candidatas") or ()) & {"lluvia_engelante", "llovizna_engelante", "hielo_granulado_posible"}
-                          for f in fases.values())
+        _ENG = ("lluvia_engelante", "llovizna_engelante", "hielo_granulado_posible")
+        # engelante clásico (capa cálida sobre aire bajo cero) frente a agua subenfriada sin capa cálida (hipótesis de nube sin hielo)
+        eng_fase = any(f.get("fase") in _ENG and f.get("mecanismo") != "subenfriada_sin_hielo" for f in fases.values())
+        eng_sub = any(f.get("fase") in _ENG and f.get("mecanismo") == "subenfriada_sin_hielo" for f in fases.values())
+        eng_posible = eng_sub or any(set(f.get("candidatas") or ()) & set(_ENG) for f in fases.values())
         eng_warm = bool(warm) and (pr_h is None or pr_h > 0)
         if eng_warm or eng_fase:
             eng_estado = "si_segun_modelo"
@@ -451,8 +461,9 @@ def profile_diag(h: dict) -> list[dict]:
                     "glaciacion": glac, "nube": _nube_compacta(cap), "fase_cotas": fases,
                     "capa_calida": warm, "superficie_m": _r(zs, 0),
                     "riesgo_engelante": eng_warm or eng_fase, "riesgo_engelante_estado": eng_estado,
+                    "riesgo_engelante_mecanismo": ("capa_calida" if (eng_warm or eng_fase) else "subenfriada_sin_hielo" if eng_sub else None),
                     "slr": kuchera_slr(tmax + 273.15 if tmax is not None else None),
-                    "viento700_kmh": ws7, "dir700": wd7, "flujo": _flow_sector(wd7), "froude": _r(fr, 2),
+                    "viento700_kmh": ws7, "dir700": wd7, "flujo": _flow_sector(wd7), "froude": _r(fr, 2), "froude_capa_hpa": [pareja[0]["p"], pareja[1]["p"]] if (pareja and fr is not None) else None,
                     "regimen_froude": fase.regimen_froude(_r(fr, 2)),
                     "adveccion": fase.adveccion_termica(
                         h.get("wind_direction_500hPa", [None])[k], h.get("wind_speed_500hPa", [None])[k], wd7, ws7,
