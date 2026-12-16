@@ -11,8 +11,8 @@ Qué comprueba (sin escribir nada en GitHub):
 2. **Huella:** el `digest` SHA-256 que calcula GitHub para cada tar coincide con `tar_sha256` del manifiesto
    (se descargan solo los manifiestos, que pesan ~2 kB). Las N capturas más recientes se descargan enteras y se
    verifican fichero a fichero (`nwp_archivo_release.verificar`).
-3. **Huecos:** la captura programada corre a las 04:41, 10:41, 16:41 y 22:41 UTC. Entre dos capturas
-   consecutivas no deben pasar más de 9 h (6 h + margen por retrasos del planificador de GitHub). Cada intervalo
+3. **Huecos:** la captura programada corre cada 2 h (a los :41 de las horas pares, UTC), pero GitHub descarta
+   o retrasa muchas ejecuciones. Entre dos capturas consecutivas no deben pasar más de 9 h. Cada intervalo
    mayor es un hueco: **no se puede rellenar**, porque la captura es prospectiva y un pronóstico pasado no se
    reconstruye. Se registra para que la evaluación lo trate como UNKNOWN, no como dato.
 4. **Volumen:** bytes por release y proyección mensual. Límites de GitHub: < 2 GiB por fichero y 1000 assets por

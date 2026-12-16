@@ -133,7 +133,7 @@ un gradiente fijo.
 `nwp-capture.yml`:
 - modo `simulacion` (manual): captura y verificación en el runner, sin guardar nada;
 - modo `release` (manual): prueba real de extremo a extremo del archivo en Releases;
-- modo `real`: cada 6 h, solo con `NWP_CAPTURE=activo` **y** al menos un archivo activo, `GDRIVE_ARCHIVE=activo`
+- modo `real`: cada 2 h (a los :41 de las horas pares), solo con `NWP_CAPTURE=activo` **y** al menos un archivo activo, `GDRIVE_ARCHIVE=activo`
   o `NWP_ARCHIVO=release`.
 
 ### 5.1 Archivo en Releases de GitHub (Fase 0, sin credenciales propias)
@@ -188,8 +188,8 @@ La captura real no se activa desde el código: la activan dos **variables** del 
 
 | Variable | Valor | Efecto |
 |---|---|---|
-| `NWP_CAPTURE` | `activo` | habilita la captura cada 6 h (04:41, 10:41, 16:41, 22:41 UTC). **Sola no basta:** hace falta además un archivo activo |
-| `NWP_ARCHIVO` | `release` | archivo en la release mensual (§5.1). Con `NWP_CAPTURE=activo`, habilita también el análisis diario de NWP-EVO (08:23 UTC, `nwp-evolucion.yml`) |
+| `NWP_CAPTURE` | `activo` | habilita la captura cada 2 h (a los :41 de las horas pares, UTC). GitHub descarta o retrasa muchas ejecuciones programadas: del 1 al 16-12-2026 solo llegaron unas 1,4 de las 4 diarias previstas. Una misma pasada capturada dos veces se archiva dos veces y NWP-EVO conserva la primera. **Sola no basta:** hace falta además un archivo activo |
+| `NWP_ARCHIVO` | `release` | archivo en la release mensual (§5.1). Con `NWP_CAPTURE=activo`, habilita también NWP-EVO (`nwp-evolucion.yml`), que se lanza tras cada captura correcta y, como respaldo, a diario a las 08:23 UTC |
 | `GDRIVE_ARCHIVE` (alternativa) | `activo` | archivo en Drive (`docs/DATA-PERSIST.md` §7; necesita sus secretos). NWP-EVO no lee de Drive |
 | `NWP_ARCHIVO_DESDE` (opcional) | fecha UTC ISO de activación, p. ej. `2026-12-15T22:41:00Z` | la auditoría no cuenta como huecos los días anteriores |
 
