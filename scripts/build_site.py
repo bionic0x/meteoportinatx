@@ -95,6 +95,8 @@ def build_site(port_home: Path, pir_home: Path, target: Path, max_age_h: float =
                 shutil.copy2(ROOT / "src" / "pirineo_atmos.js", dest / "pirineo_atmos.js")
                 (dest / "v2").mkdir()
                 shutil.copy2(ROOT / "src" / "pirineo_v2_app.html", dest / "v2" / "index.html")
+                (dest / "clasica").mkdir()
+                shutil.copy2(ROOT / "src" / "pirineo_clasica.html", dest / "clasica" / "index.html")
                 reports[domain]["esqui"] = stage_ski_report(home, dest / "api")
                 (dest / "ruta").mkdir()
                 shutil.copy2(ROOT / "src" / "pirineo_ruta.html", dest / "ruta" / "index.html")

@@ -80,6 +80,6 @@ const [chrome, file] = process.argv.slice(1);
 class PirineoLanguageBrowser(unittest.TestCase):
     def test_switch_and_persistence(self):
         chrome = require_browser(self)
-        proc = subprocess.run([NODE, '-e', JS, chrome, str(ROOT / 'src/pirineo_app.html')],
+        proc = subprocess.run([NODE, '-e', JS, chrome, str(ROOT / 'src/pirineo_clasica.html')],
                               cwd=ROOT, capture_output=True, text=True, timeout=40, env=os.environ.copy())
         self.assertEqual(proc.returncode, 0, proc.stderr)
