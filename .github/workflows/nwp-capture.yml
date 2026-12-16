@@ -8,6 +8,11 @@ name: NWP-05 prospective forecast capture (simulation by default)
 #   GDRIVE_ARCHIVE=activo (Drive, docs/DATA-PERSIST.md §7) and/or NWP_ARCHIVO=release (GitHub Releases,
 #   scripts/nwp_archivo_release.py; no own credentials). Neither archive ever overwrites.
 # - release (manual): the real end-to-end test of the Releases archive.
+# Chain (`relanzar` job): GitHub fires very few scheduled runs on this repository (none between 04:51 and 18:00 UTC on
+# 16-12-2026 with a 2 h cron), so each real run waits ~110 min and dispatches the next one itself (workflow_dispatch is
+# allowed with GITHUB_TOKEN). It skips if another capture run is already queued or running, so cron and chain never
+# double up; the cron stays as the fallback that restarts the chain if it breaks. The `evo` job dispatches NWP-EVO
+# right after a successful archive (the run itself stays open while `relanzar` waits).
 on:
   schedule:
     - cron: '41 */2 * * *'   # every 2 h: GitHub skips many scheduled runs; a cycle seen twice is kept once by NWP-EVO
@@ -80,3 +85,43 @@ jobs:
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
           GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
         run: python scripts/nwp_capture.py upload --root work/capturas --backend gdrive
+
+  evo:
+    needs: capture
+    if: ${{ needs.capture.result == 'success' && (github.event_name == 'schedule' || inputs.modo == 'real') && vars.NWP_ARCHIVO == 'release' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write   # solo para lanzar nwp-evolucion.yml
+    timeout-minutes: 5
+    steps:
+      - name: Dispatch NWP-EVO on the fresh archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/nwp-evolucion.yml/dispatches" -f ref="${{ github.event.repository.default_branch }}"
+
+  relanzar:
+    needs: capture
+    if: ${{ always() && (github.event_name == 'schedule' || inputs.modo == 'real') && vars.NWP_CAPTURE == 'activo' && (vars.GDRIVE_ARCHIVE == 'activo' || vars.NWP_ARCHIVO == 'release') }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write   # solo para lanzar la siguiente captura
+    timeout-minutes: 130
+    steps:
+      - name: Wait ~110 min (the cron is unreliable on this repository)
+        run: sleep 6600
+      - name: Dispatch the next capture unless another run is already queued or running
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          REF: ${{ github.event.repository.default_branch }}
+        run: |
+          otros=0
+          for st in queued in_progress waiting pending; do
+            n=$(gh api "repos/$REPO/actions/workflows/nwp-capture.yml/runs?status=$st&per_page=20" \
+                  --jq "[.workflow_runs[] | select(.id != $RUN_ID)] | length")
+            otros=$((otros + n))
+          done
+          if [ "$otros" -gt 0 ]; then echo "ya hay $otros captura(s) en cola o en curso: no se relanza"; exit 0; fi
+          gh api -X POST "repos/$REPO/actions/workflows/nwp-capture.yml/dispatches" -f ref="$REF" -f 'inputs[modo]=real'
+          echo "siguiente captura lanzada"

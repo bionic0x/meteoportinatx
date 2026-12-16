@@ -4,12 +4,9 @@ name: NWP-EVO forecast evolution analysis (daily, read-only)
 # the archivo-nwp-* releases (each tar verified against its SHA-256 manifest BEFORE anything is written; never
 # overwrites; an archived cycle seen twice keeps the first capture), runs scripts/nwp_evolucion.py and keeps the report
 # as a 30-day artifact plus the job summary. Writes nothing to GitHub. Experimental diagnosis, not a warning.
-# Runs after every successful capture (workflow_run: does not depend on GitHub's unreliable cron), plus a daily cron
-# as a fallback, only while capture is enabled (NWP_CAPTURE=activo and NWP_ARCHIVO=release); manual runs always work.
+# Dispatched by nwp-capture.yml (`evo` job) right after every successful archived capture, plus a daily cron as a
+# fallback, only while capture is enabled (NWP_CAPTURE=activo and NWP_ARCHIVO=release); manual runs always work.
 on:
-  workflow_run:
-    workflows: ['NWP-05 prospective forecast capture (simulation by default)']
-    types: [completed]
   schedule:
     - cron: '23 8 * * *'   # fallback, after the 07:17 archive audit
   workflow_dispatch:
@@ -27,7 +24,7 @@ concurrency:
 
 jobs:
   analiza:
-    if: ${{ github.event_name == 'workflow_dispatch' || (vars.NWP_CAPTURE == 'activo' && vars.NWP_ARCHIVO == 'release' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')) }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (vars.NWP_CAPTURE == 'activo' && vars.NWP_ARCHIVO == 'release') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
