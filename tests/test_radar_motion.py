@@ -172,6 +172,25 @@ class Benchmark(unittest.TestCase):
         self.assertEqual(b["por_lead"]["30"]["estado"], "INSUFICIENTE_EPISODIOS")
         self.assertEqual(b["por_lead"]["30"]["episodios_puntuados"], 2)
 
+    def test_ocho_episodios_son_descriptivos_y_nunca_validan(self):
+        eps = {f"e{i}": frames(moving(n=8, dj=2, cj=5)) for i in range(6)}
+        r = rm.benchmark(eps, GEOM, leads=(30,))
+        self.assertEqual(r["por_lead"]["30"]["estado"], "DESCRIPTIVO")
+        self.assertFalse(r["validated_skill"])
+
+    def test_csi_none_no_cuenta_como_cero(self):
+        fake = {"30": {"n_puntuados": 3, "csi_lagrangiana": 0.5, "csi_euleriana": None}}
+        from unittest.mock import patch
+        with patch.object(rm, "episode_skill", return_value=fake):
+            r = rm.benchmark({"a": [], "b": []}, GEOM, leads=(30,))
+        self.assertEqual(r["por_lead"]["30"]["episodios_puntuados"], 0)
+        self.assertIsNone(r["por_lead"]["30"]["csi_euleriana_media_por_episodio"])
+
+    def test_fss_intermedio_con_valor_fijado(self):
+        a, b = blob(40, 40), blob(40, 42)
+        v = rm.fss(a, b, GEOM)
+        self.assertTrue(0.05 < v < 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()

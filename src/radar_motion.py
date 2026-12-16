@@ -317,13 +317,15 @@ def benchmark(episodes: dict[str, list[dict]], geom: dict, leads=LEADS_MIN) -> d
     per = {ep: episode_skill(fr, geom, leads) for ep, fr in sorted(episodes.items())}
     agg = {}
     for L in (str(x) for x in leads):
-        rows = [(ep, d[L]) for ep, d in per.items() if d[L]["n_puntuados"] > 0]
-        win = [ep for ep, d in rows if (d["csi_lagrangiana"] or 0) > (d["csi_euleriana"] or 0)]
+        # solo episodios con ambos CSI definidos: un None (sin eco) no se convierte en 0
+        rows = [(ep, d[L]) for ep, d in per.items()
+                if d[L]["n_puntuados"] > 0 and d[L]["csi_lagrangiana"] is not None and d[L]["csi_euleriana"] is not None]
+        win = [ep for ep, d in rows if d["csi_lagrangiana"] > d["csi_euleriana"]]
         agg[L] = {"episodios_puntuados": len(rows),
                   "episodios_donde_gana_lagrangiana": len(win),
-                  "csi_lagrangiana_media_por_episodio": round(sum(d["csi_lagrangiana"] or 0 for _, d in rows) / len(rows), 3) if rows else None,
-                  "csi_euleriana_media_por_episodio": round(sum(d["csi_euleriana"] or 0 for _, d in rows) / len(rows), 3) if rows else None,
+                  "csi_lagrangiana_media_por_episodio": round(sum(d["csi_lagrangiana"] for _, d in rows) / len(rows), 3) if rows else None,
+                  "csi_euleriana_media_por_episodio": round(sum(d["csi_euleriana"] for _, d in rows) / len(rows), 3) if rows else None,
                   "estado": "INSUFICIENTE_EPISODIOS" if len(rows) < MIN_EPISODES else "DESCRIPTIVO"}
     return {"validated_skill": False, "min_episodios": MIN_EPISODES, "episodios": per, "por_lead": agg,
-            "nota": "descriptivo: la media se hace por episodio (los pares de un episodio no son independientes); los informes oficiales prevalecen"}
+            "nota": "descriptivo: media solo sobre pares con eco en predicción u observación (los pares sin eco en ambos no cuentan); la media se hace por episodio (los pares de un episodio no son independientes); MIN_EPISODES es un mínimo operativo, no un umbral estadístico; los informes oficiales prevalecen"}
 
