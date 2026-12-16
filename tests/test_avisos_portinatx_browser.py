@@ -63,7 +63,8 @@ const [chrome, file] = process.argv.slice(1);
    };
    const partial={...all,radar:{estado:'UNKNOWN',nivel:'—'}};
    const missing={...all}; delete missing.radar;
-   return [render(all),render(partial),render({...partial,viento:{estado:'OBSERVED',nivel:'alert'}}),render(missing),render({})];
+   const hold={...all,mar:{estado:'UNKNOWN',nivel:'—'},viento:{estado:'UNKNOWN',nivel:'—'}};
+   return [render(all),render(partial),render({...partial,viento:{estado:'OBSERVED',nivel:'alert'}}),render(missing),render({}),render(hold)];
   });
   assert.match(hazard[0].text, /Calma/);
   assert.match(hazard[1].text, /Sin verificar.*cobertura parcial/);
@@ -73,6 +74,7 @@ const [chrome, file] = process.argv.slice(1);
   assert.match(hazard[2].cls, /l-alert/);
   assert.match(hazard[3].text, /Sin verificar/);
   assert.match(hazard[4].text, /Sin verificar/);
+  assert.match(hazard[5].text, /Sin verificar.*cobertura parcial/);
  } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exit(1)});
 '''

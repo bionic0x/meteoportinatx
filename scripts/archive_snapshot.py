@@ -16,9 +16,13 @@ import gzip
 import hashlib
 import io
 import json
+import sys
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from portus_policy import AFFECTED, require_public_safe  # noqa: E402
 
 BASE_URL = "https://bionic0x.github.io/meteoportinatx/"
 PARTS = {"portinatx": ["core", "radar", "series", "atmos", "sat", "mar", "modx", "forense"],
@@ -85,6 +89,8 @@ def collect(base_url, with_nivo, now, getter=fetch):
             name = f"{dom}/{p}.json.gz"
             try:
                 raw = getter(f"{base_url}{dom}/api/{p}.json")
+                if dom == "portinatx" and p in AFFECTED:
+                    require_public_safe(p, json.loads(raw))
                 files[name] = gz(raw)
                 if p == "core":
                     meta["emision"][dom] = json.loads(raw).get("issued")

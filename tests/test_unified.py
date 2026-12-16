@@ -18,6 +18,7 @@ sys.path.insert(0, str(SRC))
 import nowcast
 import portinatx_degen as coastal
 import pirineo as mountain
+from portus_policy import AFFECTED, HOLD
 
 spec = importlib.util.spec_from_file_location("site_builder", ROOT / "scripts" / "build_site.py")
 site_builder = importlib.util.module_from_spec(spec)
@@ -42,7 +43,10 @@ class Integration(unittest.TestCase):
                                     ("pirineo", self.m_home, site_builder.PIR)):
             d = home / "app"; d.mkdir(parents=True, exist_ok=True)
             for name in names:
-                (d / f"{name}.json").write_text(json.dumps({"issued": t, "domain": domain, "part": name}))
+                obj = {"issued": t, "domain": domain, "part": name}
+                if domain == "portinatx" and name in AFFECTED:
+                    obj["portus_policy"] = HOLD
+                (d / f"{name}.json").write_text(json.dumps(obj))
 
     def test_domain_paths_are_isolated(self):
         self.seed()
@@ -68,6 +72,13 @@ class Integration(unittest.TestCase):
         self.assertEqual(nowcast.PAGES["/pirineo/clasica/"], "pirineo_clasica.html")
         self.assertIn('url=../', (SRC / "pirineo_v2_app.html").read_text())      # /pirineo/v2/ redirige a /pirineo/
         self.assertIn('"../api/"', (SRC / "pirineo_clasica.html").read_text())
+
+    def test_site_rejects_portus_legacy_payload(self):
+        self.seed()
+        file = self.p_home / "app" / "series.json"
+        file.write_text(json.dumps({"portus": {"Boya Dragonera": {"rows": [{"hm0": 2}]}}}))
+        with self.assertRaisesRegex(ValueError, "PORTUS P0"):
+            site_builder.build_site(self.p_home, self.m_home, self.root / "site")
 
     def test_site_publishes_v2_and_only_a_valid_ski_report(self):
         self.seed()

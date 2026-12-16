@@ -14,8 +14,11 @@ Convención: `VERIFIED_PUBLIC` = documentación oficial consultada; no significa
 | Presentación histórica CyNP | contexto red y foro | `INDIRECT`, discusión histórica 2006, no demuestra acceso 2026 ni licencia | https://foro.tiempo.com/presentacion-web-sobre-el-clima-de-los-pirineos-t47767.0.html |
 | Nevasport seguimiento 2026–27 | análisis de modelos por comunidad | `SECONDARY` posts no son mediciones oficiales; separar predicción y observación | https://www.nevasport.com/phorum/read.php?48%2C4698611%2C4701183%2Cquote=1 |
 | Meteoforum.cat Nov 2026 | reportes locales / fotos | `SECONDARY`; permisos de reutilización sin verificar | https://www.meteoforum.cat/thread/596-seguiment-meteorol%C3%B2gic-novembre-2026/ |
-| Puertos del Estado PORTUS (series históricas) | oceanografía y meteorología | `VERIFIED_PUBLIC` acceso gratuito con finalidad declarada, sin transferencia a terceros y con atribución; no equivale a licencia abierta | https://www.puertos.es/servicios/oceanografia/faqs |
-| PORTUS (consulta en tiempo real de MeteoPortinatx) | boyas, viento, nivel del mar | `IN_CODE` condiciones del endpoint concreto y derecho de redistribución sin verificar; no presumir CC BY ni extender automáticamente la restricción del histórico | `src/portinatx_degen.py:src_portus`; https://portus.puertos.es/ |
+| Puertos del Estado PORTUS, descargas históricas | oceanografía | `VERIFIED_PUBLIC` términos de descarga: uso limitado al propósito declarado, sin cesión a terceros y con atribución | https://bancodatos.puertos.es/BD/peticiones/Manual_Usuario_Descargaportus.pdf (p. 2) |
+| PORTUS, API interna en tiempo real | boyas, viento, nivel del mar | `BLOCKED` P0: adquisición y redistribución suspendidas hasta autorización verificable del endpoint y alcance | https://portus.puertos.es/ |
+| SOCIB | oceanografía | `IN_CODE` revisar licencia y cita exacta del producto HF/OPeNDAP, incluida atribución visible | https://www.socib.es/data/ |
+| EMODnet Bathymetry | batimetría | `IN_CODE` verificar producto, versión, atribución y licencia; términos generales CC BY 4.0 para productos EMODnet, posibles excepciones de datos fuente | https://emodnet.ec.europa.eu/en/terms-use-emodnet-online-services-data-and-data-products |
+| Meteocat XEMA | observaciones | `IN_CODE` resolver contradicción de derechos por conjunto/endpoints antes de ampliar redistribución | https://www.meteo.cat/ |
 | Agency Agents | roles de revisión | `VERIFIED_PUBLIC` README + perfiles y licencia MIT; NO motor autónomo alojado | https://github.com/msitarzewski/agency-agents |
 
 ## Lo que hace falta antes de aceptar datos de comunidad
@@ -30,6 +33,6 @@ Convención: `VERIFIED_PUBLIC` = documentación oficial consultada; no significa
 
 Primero AEMET OpenData y productos abiertos verificables de Météo-France y EUMETNET; después Catálogo SMA/Meteocat según documentación específica; por último contribuciones voluntarias y, solo si se permite, estaciones CNP. **No es necesario construir de cero un radar europeo si ya hay compuesto OPERA accesible y usable según licencia**. La implementación concreta y la cobertura real de cada producto quedan por validar con llamadas de prueba y límites de cuota.
 
-## PORTUS: decisión de cumplimiento pendiente (16-12-2026)
+## Incidencia P0 PORTUS (16-12-2026)
 
-La FAQ oficial limita específicamente el servicio de descarga de series históricas a la finalidad de la descarga y no autoriza la cesión a terceros. Esto **no prueba por sí solo** que la misma cláusula rija todos los servicios de datos en tiempo real. Inventariar el endpoint exacto, su producto, las condiciones aplicables y los campos redistribuidos en Pages/API/archivo; obtener permiso documentado o excluir de la proyección pública los datos restringidos. No abrir una vía de publicación o archivo adicional de PORTUS hasta aclararlo. El uso local, almacenamiento privado y productos derivados también requieren comprobar sus condiciones concretas. No se ha modificado la publicación existente en este PR.
+Se suspende cautelarmente la adquisición, incluidas cachés, y la redistribución de mediciones y derivados directos de PORTUS. El manual oficial de descargas históricas no demuestra por sí solo las condiciones de la API interna en tiempo real. No se afirma una infracción jurídica probada. Véase [decisión y criterios de reactivación](../PORTUS-P0-2026-12-16.md).

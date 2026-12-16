@@ -22,7 +22,10 @@ def fake_getter(fail=()):
             raise OSError("caída")
         if "NIVO" in url:
             return gzip.compress(NIVO.encode())
-        return json.dumps({"issued": "2026-11-29T12:00:00+00:00", "url": url}).encode()
+        value = {"issued": "2026-11-29T12:00:00+00:00", "url": url}
+        if "/portinatx/api/" in url and url.rsplit("/", 1)[-1].removesuffix(".json") in a.AFFECTED:
+            value["portus_policy"] = "SUSPENDED_PENDING_PERMISSION"
+        return json.dumps(value).encode()
     return get
 
 
@@ -49,6 +52,16 @@ class Snapshot(unittest.TestCase):
         self.assertEqual(m["ficheros"]["pirineo/grid.json.gz"], {"estado": "AUSENTE"})
         self.assertIn("pirineo/grid.json.gz: OSError", meta["errores"])
         self.assertEqual(meta["emision"]["portinatx"], "2026-11-29T12:00:00+00:00")
+
+    def test_archive_never_copies_old_portus_series(self):
+        def getter(url):
+            if url.endswith("/portinatx/api/mar.json"):
+                return json.dumps({"boyas": {"old": [{"hm0": 2}]}}).encode()
+            return fake_getter()(url)
+        files, meta = a.collect("https://x/", False, self.now, getter)
+        self.assertIsNone(files["portinatx/mar.json.gz"])
+        self.assertIn("portinatx/mar.json.gz: ValueError", meta["errores"])
+        self.assertIsNotNone(files["portinatx/radar.json.gz"])
 
     def test_manifests_are_chained(self):
         with tempfile.TemporaryDirectory() as root:

@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 import nowcast_backend as backend
 import portinatx_degen as producer
+from portus_policy import AFFECTED, HOLD
 
 
 class PersistentBackend(unittest.TestCase):
@@ -44,6 +45,8 @@ class PersistentBackend(unittest.TestCase):
             core.update({"puntos":[{"id":"font_romeu","alt":1800}],"sources":[],"series":{}})
         for part in backend.PARTS[domain]:
             value = core if part=="core" else ({"secret":""} if part!="extended" else {"status":"UNKNOWN"})
+            if domain == "portinatx" and part in AFFECTED:
+                value["portus_policy"] = HOLD
             (self.app / (part + ".json")).write_text(json.dumps(value,ensure_ascii=False))
         return core
 
@@ -67,6 +70,37 @@ class PersistentBackend(unittest.TestCase):
         manifest = self.store.public / "portinatx" / pointer["version"] / "manifest.json"
         self.assertEqual(pointer["sha256"], backend._sha(manifest.read_bytes()))
         self.assertEqual(json.loads(manifest.read_bytes())["parts"]["core"], backend._sha(data))
+
+    def test_portus_legacy_and_active_payloads_cannot_be_published(self):
+        for part, payload in (
+            ("core", {"sources": [{"name": "portus", "status": "ok"}]}),
+            ("series", {"portus": {"Boya Dragonera": {"rows": [{"hm0": 2}]}}}),
+            ("mar", {"boyas": {"Boya Dragonera": [{"hm0": 2}]}}),
+            ("forense", {"oleaje": {"model": {"pico_obs": 2}}}),
+        ):
+            with self.subTest(part=part):
+                self.fixture("portinatx")
+                file = self.app / (part + ".json")
+                obj = json.loads(file.read_text())
+                obj.pop("portus_policy")
+                file.write_text(json.dumps(obj))
+                with self.assertRaisesRegex(ValueError, "PORTUS P0"):
+                    self.store.publish("portinatx", self.app)
+                obj.update(payload, portus_policy=HOLD)
+                file.write_text(json.dumps(obj))
+                with self.assertRaisesRegex(ValueError, "PORTUS P0"):
+                    self.store.publish("portinatx", self.app)
+
+    def test_portus_old_current_pointer_is_not_served(self):
+        self.fixture("portinatx")
+        self.store.publish("portinatx", self.app)
+        _, _, pointer = self.store.read_public("portinatx", "core")
+        folder = self.store.public / "portinatx" / pointer["version"]
+        file = folder / "mar.json"
+        # Simulate a pre-hold snapshot on disk, not a rewrite in production.
+        file.write_text(json.dumps({"boyas": {"old": [{"hm0": 2}]}}))
+        with self.assertRaisesRegex(ValueError, "PORTUS P0"):
+            self.store.read_public("portinatx", "mar")
 
     def test_fail_closed_missing_part_keeps_previous_snapshot(self):
         self.fixture("pirineo")

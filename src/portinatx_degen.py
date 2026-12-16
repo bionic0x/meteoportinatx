@@ -139,6 +139,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 import radar_motion  # noqa: E402  (#10: advección de ecos, stdlib)
+from portus_policy import AFFECTED as PORTUS_AFFECTED, HOLD as PORTUS_HOLD
 
 VERSION = "0.6.1"
 UTC = timezone.utc
@@ -1223,12 +1224,11 @@ def src_meteoclimatic() -> SourceResult:
                         payload={"stations": st})
 
 
-# ── PORTUS · Puertos del Estado (boyas y estaciones costeras, sin clave) ─
+# ── PORTUS · P0: conector en cuarentena hasta autorización del servicio concreto ─
 def _portus_post(path: str, body: list) -> Any:
-    raw = http_get(CFG["portus_base"] + path, data=json.dumps(body).encode(), timeout=40, retries=1,
-                   headers={"User-Agent": "Mozilla/5.0", "Content-Type": "application/json",
-                            "Origin": "https://portus.puertos.es", "Referer": "https://portus.puertos.es/"})
-    return json.loads(raw) if raw else None
+    # Preserve the parser and fixtures, but prohibit all requests (also direct
+    # callers). No spoofed Origin/Referer or environment override.
+    raise PermissionError("PORTUS: suspended pending verified access and redistribution rights")
 
 
 def _portus_series(sid: int, vtypes: list[str]) -> list[dict]:
@@ -1258,6 +1258,13 @@ def _portus_series(sid: int, vtypes: list[str]) -> list[dict]:
 
 
 def src_portus() -> SourceResult:
+    # Bypass the old cache as well as the network. Missing observations are UNKNOWN.
+    return SourceResult(name="portus", status="deshabilitado",
+                        detail="PORTUS suspendido por permiso pendiente de verificar; UNKNOWN")
+
+
+def _portus_legacy_parser() -> SourceResult:
+    """Retained only for review; _portus_post prevents any live request."""
     out, errs, refs = {}, [], {}
     ref_cols = ("nivelMedio", "nivelCeroHidrog", "cotaElipsoidal", "ceroGeoNacional")
     for sid, name in {**CFG["portus_buoys"], **CFG["portus_wind"]}.items():
@@ -3025,7 +3032,7 @@ SOURCES = [
     ("socib_boya", "obs", src_socib), ("radar", "obs", src_radar),
     ("rayos_mtg_li", "obs", src_lightning),
     ("meteoclimatic", "obs", src_meteoclimatic),
-    ("portus", "obs", cached_source("portus", 20, src_portus)),
+    ("portus", "obs", src_portus),  # P0: no cached PORTUS observation can escape the hold
     ("openmeteo_det", "model", cached_source("openmeteo_det", 15, src_openmeteo_det)),
     ("openmeteo_ens", "ensemble", cached_source("openmeteo_ens", 60, src_openmeteo_ens)),
     ("marine", "model", cached_source("marine", 60, src_marine)),
@@ -4399,7 +4406,7 @@ def _rumbo(deg: float) -> str:
 
 
 def forensic_bundle(state: dict, srcs: dict, modx_windows: dict | None) -> dict:
-    fm, fw = srcs.get("forense_modelos"), srcs.get("forense_mar")
+    fm = srcs.get("forense_modelos")
     now = now_utc()
     pairs = forensic_pairs(state, fm.payload["points"], now) if fm and fm.status == "ok" else []
     scores = forensic_scores(pairs)
@@ -4407,7 +4414,9 @@ def forensic_bundle(state: dict, srcs: dict, modx_windows: dict | None) -> dict:
     fg = srcs.get("forense_malla")
     core = forensic_core_shift(state, fg.payload) if fg and fg.status == "ok" else []
     lag = forensic_lag(state, fm.payload["points"]) if fm and fm.status == "ok" else {}
-    waves = forensic_waves(state, fw.payload["buoys"]) if fw and fw.status == "ok" else {}
+    # Keep historical observations intact on disk, but do not derive or export
+    # wave scores from PORTUS while its reuse rights remain unresolved.
+    waves = {}
     L = learn(scores, waves)
     day = now.astimezone(MADRID).date().isoformat()
     hist = state.setdefault("learn_hist", {})
@@ -4724,8 +4733,11 @@ def build_app(snap: dict, state: dict) -> dict[str, dict]:
     sat = {"layers": {}, "bbox": None, "status": srcs["satelite"].status if "satelite" in srcs else "—"}
     if ok("satelite"):
         sat = {**srcs["satelite"].payload, "status": "ok"}
-    return {"core": core, "radar": radar, "series": series, "atmos": atmos, "sat": sat,
-            "mar": build_mar(srcs, ok), "modx": (modx := build_modx(srcs, ok)), "forense": build_forense(snap, modx)}
+    parts = {"core": core, "radar": radar, "series": series, "atmos": atmos, "sat": sat,
+             "mar": build_mar(srcs, ok), "modx": (modx := build_modx(srcs, ok)), "forense": build_forense(snap, modx)}
+    for part in PORTUS_AFFECTED:
+        parts[part]["portus_policy"] = PORTUS_HOLD
+    return parts
 
 
 def build_forense(snap: dict, modx: dict) -> dict:
@@ -4984,13 +4996,13 @@ CATALOG = [   # (fuente, acceso, estado de validación)
     ("Open-Meteo Marine (oleaje modelizado, no rompiente)", "sin clave", "probado en vivo"),
     ("RainViewer z7 Universal Blue → dBZ (tabla oficial) + QPE Marshall–Palmer y tropical", "sin clave (100 pet./min)", "probado en vivo 18/10"),
     ("Meteoclimatic feed XML ESIBA (lluvia diaria, T, viento)", "sin clave (condiciones de uso del feed)", "probado en vivo 18/10"),
-    ("PORTUS Puertos del Estado: boyas 2720/2630/2820, puertos 4815/4814, 3856, 4802", "sin clave", "probado en vivo 18/10"),
+    ("PORTUS Puertos del Estado: boyas 2720/2630/2820, puertos 4815/4814, 3856, 4802", "suspendido", "P0: permiso del servicio y redistribución sin verificar"),
     ("WU PWS ISANTJ159 (API oficial)", "WU_API_KEY (solo con PWS propia)", "documentado; no se lee la web pública"),
     ("SOCIB boya Canal de Ibiza (OPeNDAP ascii)", "SOCIB_BUOY_URL", "pendiente de URL de v1.2.1"),
     ("EUMETSAT MTG-LI EO:EUM:DAT:0691", "EUMETSAT_KEY/SECRET + netCDF4", "experimental, sin probar"),
     ("EMODnet batimetría (static)", "sin clave", "probado en vivo"),
     ("IDEIB BTIB curvas 5 m (static)", "sin clave", "metadatos OK; consultas caídas el 16/10"),
-    ("Nivel del mar de mareógrafos PORTUS", "—", "el tipo WATER devuelve 500: pendiente"),
+    ("Nivel del mar de mareógrafos PORTUS", "suspendido", "P0: permiso sin verificar"),
 ]
 
 

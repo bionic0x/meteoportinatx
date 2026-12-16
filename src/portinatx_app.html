@@ -391,6 +391,7 @@ select,details summary,input[type=range]{min-height:24px}
       </article>
       <article class="card">
         <h2>Boyas y mareógrafo · PORTUS</h2>
+        <p class="src" id="portus-hold-note"></p>
         <div class="tbl" style="margin-top:8px"><table id="t-buoy"><thead><tr><th>Boya</th><th class="num">km</th><th class="num">Hs</th><th class="num">Hmax</th><th class="num">Tp</th><th class="num">De °</th><th class="num">Agua °C</th><th class="num">Corriente</th></tr></thead><tbody></tbody></table></div>
         <p class="src" id="buoy-pair" style="font-size:.75rem;color:var(--muted)"></p>
         <div class="maphead" style="margin-top:14px"><h2>Nivel del mar · marea meteorológica</h2><span id="surge-st"></span></div>
@@ -1615,6 +1616,11 @@ const tUTC = t => +new Date(/Z|[+-]\d\d:?\d\d$/.test(t) ? t : t+"Z");
 /* ── pestaña Mar ── */
 function renderMar(){
   const M=S.mar; if(!M) return;
+  const held = M.portus_policy === "SUSPENDED_PENDING_PERMISSION";
+  $("portus-hold-note").innerHTML = held
+    ? uiText("PORTUS suspendido mientras se verifica el permiso de reutilización. Observaciones UNKNOWN; no indica calma. ", "PORTUS suspended pending verification of reuse permission. Observations UNKNOWN; this does not mean calm. ")
+      + '<a href="https://portus.puertos.es/" rel="noopener noreferrer" target="_blank">PORTUS · Puertos del Estado</a>'
+    : uiText("Estado de permiso no acreditado en esta emisión histórica.", "Permission status not established in this historical forecast.");
   $("mar-st").innerHTML = ST("oleaje_multi"); $("surge-st").innerHTML = ST("surge"); $("hf-st").innerHTML = ST("radar_hf");
   const mlab = m => M.modelos_info?.[m] || m, coarse = m => /025|gwam/.test(m);
   if (M.time && M.waves){
