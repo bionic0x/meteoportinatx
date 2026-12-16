@@ -41,6 +41,23 @@ def validated_export(home: Path, required: tuple[str, ...], max_age_h: float) ->
     return parsed, {"issued": issued, "age_hours": round(max(age_h, 0), 2), "parts": len(required), "state": "AVAILABLE"}
 
 
+def stage_ski_report(home: Path, api: Path) -> str:
+    """Parte de esquí opcional: solo se publica si valida; si no, la consola lo muestra como UNKNOWN."""
+    source = home / "app" / "esqui.json"
+    if not source.is_file():
+        return "NO_INSTALADO"
+    sys.path.insert(0, str(ROOT / "src"))
+    import pirineo_esqui
+    try:
+        errors = pirineo_esqui.validar(json.loads(source.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        errors = ["ilegible"]
+    if errors:
+        return "RECHAZADO: " + "; ".join(errors[:3])
+    shutil.copy2(source, api / "esqui.json")
+    return "PUBLICADO"
+
+
 def build_site(port_home: Path, pir_home: Path, target: Path, max_age_h: float = 24) -> dict:
     # Validate *both* domains before changing output; no partial release.
     specs = {"portinatx": (port_home, PORT, "portinatx_app.html"),
@@ -76,6 +93,9 @@ def build_site(port_home: Path, pir_home: Path, target: Path, max_age_h: float =
             if domain == "pirineo":
                 shutil.copy2(ROOT / "src" / "pirineo_observatory.js", dest / "pirineo_observatory.js")
                 shutil.copy2(ROOT / "src" / "pirineo_atmos.js", dest / "pirineo_atmos.js")
+                (dest / "v2").mkdir()
+                shutil.copy2(ROOT / "src" / "pirineo_v2_app.html", dest / "v2" / "index.html")
+                reports[domain]["esqui"] = stage_ski_report(home, dest / "api")
                 (dest / "ruta").mkdir()
                 shutil.copy2(ROOT / "src" / "pirineo_ruta.html", dest / "ruta" / "index.html")
                 shutil.copy2(ROOT / "src" / "route_engine.js", dest / "ruta" / "route_engine.js")

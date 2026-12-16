@@ -41,14 +41,30 @@ abierta antes de que existiera el archivo), lanza un subagente `general-purpose`
 
 ## 3. Límites conocidos
 
-- **No ejecutado todavía.** El agente está escrito, pero no se ha lanzado. El perfil no es una capacidad medida: la
-  calidad del parte depende de qué fuentes respondan.
-- **Red de las sesiones cloud.** Ninguna de las webs de las estaciones ni de los agregadores está en la lista de
-  hosts permitidos de esta sesión: solo `www.meteo.ad`, `www.meteo.cat` y los servicios de datos ya listados. En la
-  nube, el agente devolverá la mayoría de los datos como «no accesible». Para usarlo de verdad hace falta una sesión
-  local o añadir esos hosts al entorno, y eso lo decide el titular.
+- **Primera ejecución: 16-12-2026**, en sesión cloud y con salida `parte-esqui/1` (§4). Respondieron masella.com,
+  grandvalira.com, altiservice.com, meteo.ad, infonieve.es, snow-forecast.com y skiinfo.fr. No respondieron
+  lesangles.com, forfaits.altiservice.com, bpa.icgc.cat, donneespubliques.meteofrance.fr, lamolina.cat ni
+  ordinoarcalis.com, y ningún boletín de aludes devolvió nivel: los seis macizos quedaron en null. El parte validó con
+  `pirineo_esqui.py validar`. No se ha guardado en el repositorio (datos de terceros, ver más abajo). El perfil no es
+  una capacidad medida: la calidad del parte depende de qué fuentes respondan ese día.
+- **Red de las sesiones cloud.** El entorno permite ya las webs de Masella, Grandvalira, Altiservice, Les Angles
+  (www) y varios agregadores, pero no los subdominios de forfaits ni los de los boletines de aludes. Ampliarlos lo
+  decide el titular.
 - **El informe de ejemplo** que acompañaba al prompt (parte del 16 al 25 de diciembre de 2026) **no se ha
   incorporado**. Son cifras de terceros, fechadas y no verificadas aquí. Guardarlas como dato del repositorio
   contradiría la regla de no inventar ni congelar datos ajenos sin licencia (`06-FUENTES-Y-LICENCIAS.md`).
 - **Grandvalira por sectores:** F3 tiene puntos `grandvalira` y `grandvalira-soldeu`, pero no un punto propio para
   Grau Roig. El contraste propio de Grau Roig es UNKNOWN.
+
+## 4. Entrada en la consola `/pirineo/v2/` (16-12-2026)
+
+- El agente puede entregar el parte como JSON con el contrato `parte-esqui/1` (perfil §6 bis; esquema y validación en
+  `src/pirineo_esqui.py`).
+- `python3 src/pirineo_esqui.py instalar parte.json` lo valida y lo escribe de forma atómica en
+  `$PIRINEO_HOME/app/esqui.json`. Si no valida, el parte anterior queda intacto.
+- El servidor local lo sirve en `/pirineo/api/esqui.json` como parte **opcional**: no cuenta para «datos completos» y,
+  si falta, la consola muestra UNKNOWN. `scripts/build_site.py` solo lo publica si valida; el manifiesto dice
+  `NO_INSTALADO`, `RECHAZADO` o `PUBLICADO`.
+- Publicarlo en Pages exige que exista en el estado del despliegue. Hoy el flujo de despliegue no lo genera, porque
+  el agente no corre en CI. Decidir si se publica, y con qué licencias, corresponde al titular.
+- Detalle de la consola: `docs/PIRINEO-V2-CONSOLA.md`.

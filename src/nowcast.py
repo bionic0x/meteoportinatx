@@ -27,11 +27,15 @@ PARTS = {
     "portinatx": frozenset(("core", "radar", "series", "atmos", "sat", "mar", "modx", "forense")),
     "pirineo": frozenset(("core", "dem", "grid", "series", "extended")),
 }
+# Partes opcionales: no cuentan para «ready» y su ausencia es 404 (UNKNOWN en la consola), no 503.
+# esqui = parte de esquí redactado por el agente e instalado con src/pirineo_esqui.py.
+OPTIONAL_PARTS = {"portinatx": frozenset(), "pirineo": frozenset(("esqui",))}
 PAGES = {"/": "nowcast_hub.html", "/index.html": "nowcast_hub.html",
          "/portinatx/": "portinatx_app.html", "/portinatx/index.html": "portinatx_app.html",
          "/pirineo/": "pirineo_app.html", "/pirineo/index.html": "pirineo_app.html",
          "/dispositivo/": "device_app.html", "/dispositivo/index.html": "device_app.html",
          "/decidir/": "decision_app.html", "/decidir/index.html": "decision_app.html",
+         "/pirineo/v2/": "pirineo_v2_app.html", "/pirineo/v2/index.html": "pirineo_v2_app.html",
          "/pirineo/ruta/": "pirineo_ruta.html", "/pirineo/ruta/index.html": "pirineo_ruta.html"}
 
 
@@ -79,7 +83,7 @@ def export(domain: str) -> dict:
 
 def read_data(domain: str, part: str) -> bytes:
     """Closed allowlist: no traversal, no credential or state-file access."""
-    if domain not in PARTS or part not in PARTS[domain]:
+    if domain not in PARTS or (part not in PARTS[domain] and part not in OPTIONAL_PARTS[domain]):
         raise KeyError("Unknown domain or part")
     return (home(domain) / "app" / f"{part}.json").read_bytes()
 
@@ -246,6 +250,7 @@ def regression(root: Path) -> int:
         [sys.executable, str(root / "src" / "portinatx_degen.py"), "selftest"],
         [sys.executable, str(root / "src" / "pirineo.py"), "selftest"],
         [sys.executable, str(root / "src" / "pirineo_meta.py"), "selftest"],
+        [sys.executable, str(root / "src" / "pirineo_esqui.py"), "selftest"],
         [sys.executable, "-m", "unittest", "discover", "-s", str(root / "tests"), "-v"],
     ]
     for command in commands:
