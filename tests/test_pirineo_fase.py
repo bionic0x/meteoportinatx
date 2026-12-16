@@ -47,8 +47,11 @@ class Glaciacion(unittest.TestCase):
         self.assertIsNotNone(d["tw0_m"])
         self.assertEqual(d["fase_cotas"]["1500"]["fase"], "lluvia")
         self.assertEqual(d["fase_cotas"]["2100"]["fase"], "lluvia_engelante")      # T < 0 °C bajo una nube sin hielo
-        self.assertTrue(d["riesgo_engelante"])
-        self.assertEqual(d["riesgo_engelante_estado"], "si_segun_modelo")          # «según el modelo», no observado
+        # Sin capa cálida por encima, el agua a T<0 es subenfriada por hipótesis (nube sin hielo): «posible», no «según el modelo».
+        self.assertEqual(d["fase_cotas"]["2100"]["mecanismo"], "subenfriada_sin_hielo")
+        self.assertFalse(d["riesgo_engelante"])
+        self.assertEqual(d["riesgo_engelante_estado"], "posible")
+        self.assertEqual(d["riesgo_engelante_mecanismo"], "subenfriada_sin_hielo")
 
     def test_frente_frio_profundo_conserva_la_cota_y_nieva(self):
         # CA-2: misma isocero pero nube profunda y fría → comportamiento heredado (Tw0 − 300 m)
@@ -246,5 +249,38 @@ class TestRegimenDiario(unittest.TestCase):
 
 
 
+
+class FroudePuntosAltos(unittest.TestCase):
+    """Froude sin 850 hPa (punto alto): capa 700–600 hPa declarada, nunca inventada ni 0."""
+    ALTO = [(850, 1450, 3.5, 90), (700, 2950, -6.2, 60), (600, 4150, -14, 40), (500, 5400, -23, 30)]
+
+    def test_con_850_usa_850_700(self):
+        d = perfil(1100, 4.0, 90, self.ALTO)
+        self.assertEqual(d["froude_capa_hpa"], [850, 700])
+        self.assertIsNotNone(d["froude"])
+
+    def test_sin_850_sobre_el_terreno_usa_700_600(self):
+        d = perfil(2282, -2.0, 90, self.ALTO)       # 850 hPa (1450 m) queda bajo la superficie del modelo
+        self.assertEqual(d["froude_capa_hpa"], [700, 600])
+        self.assertIsNotNone(d["froude"])
+        self.assertIsInstance(d["regimen_froude"], dict)
+
+    def test_solo_700_sin_capa_superior_es_unknown(self):
+        d = perfil(1100, 4.0, 90, [self.ALTO[1]])          # solo 700 hPa: no hay pareja para N
+        self.assertIsNone(d["froude"])
+        self.assertIsNone(d["froude_capa_hpa"])
+
+    def test_sin_700_sobre_el_terreno_es_unknown(self):
+        d = perfil(3200, -8.0, 90, self.ALTO)              # 850 y 700 quedan bajo la superficie
+        self.assertIsNone(d["froude"])
+        self.assertIsNone(d["froude_capa_hpa"])
+
+    def test_estabilidad_nula_no_da_froude_cero(self):
+        iso = [(850, 1450, 0.0, 90), (700, 2950, -16.0, 60), (600, 4150, -25.0, 40)]   # θ decrece: N² ≤ 0
+        d = perfil(1100, 4.0, 90, iso)
+        self.assertIsNone(d["froude"])
+
+
 if __name__ == "__main__":
     unittest.main()
+

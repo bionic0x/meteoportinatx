@@ -11,7 +11,7 @@
 Unos 105 PRs fusionados desde 0.6.0. Publicado en Pages:
 
 - **Pirineo:** relieve fino, cubeta fría y carreteras (#60); modelo orográfico integrado del Ariège a Andorra (#61); Clima y Nieve Pirineos activo con permiso y atribución (#104).
-- **Fase de la precipitación (experimental, en la rama de trabajo):** glaciación de la nube, fase por cota, cota de copo `null` con nube sin hielo, interacciones de föhn y bulbo húmedo y F3 con nube sin hielo; ver `docs/PIRINEO-FASE-PRECIPITACION.md`. Umbrales = HIPÓTESIS sin calibrar.
+- **Fase de la precipitación (experimental, en la rama de trabajo):** glaciación de la nube, fase por cota, cota de copo `null` con nube sin hielo, interacciones de föhn y bulbo húmedo y F3 con nube sin hielo; ver `docs/PIRINEO-FASE-PRECIPITACION.md`. Umbrales = HIPÓTESIS sin calibrar. Revisión 16-12: Froude con capa 700–600 hPa en puntos altos y engelante clásico separado del agua subenfriada sin capa cálida (cambia el significado de `p_engelante_segun_modelo` en F3).
 - **Avisos oficiales:** ámbito por zona, cobertura por fuente, vigencia y «posible aviso» (#65).
 - **Móvil y accesibilidad:** viewport, gráficas con nombre, nivel como texto y GPX con teclado (#63).
 - **Decidir:** ficha de auditoría del ciclo en «Investigar el episodio» (#58); niveles en español y correcciones del triaje (#136, #138).

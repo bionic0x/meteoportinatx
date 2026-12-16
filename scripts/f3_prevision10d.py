@@ -190,12 +190,15 @@ def resumen_cota(por_m, dias, nm):
         sh = [pm.get("sin_hielo", {}).get(day, 0.0) for pm in por_m]
         eg = [pm.get("engel", {}).get(day, 0.0) for pm in por_m]
         ep = [pm.get("engel_pos", {}).get(day, 0.0) for pm in por_m]
+        es = [pm.get("engel_sub", {}).get(day, 0.0) for pm in por_m]
         diario[day] = {"nieve_cm_p10_p50_p90": [pct(nv, .1), pct(nv, .5), pct(nv, .9)],
                        "nieve_cm_solo_glaciacion_probable_p10_p50_p90": [pct(npb, .1), pct(npb, .5), pct(npb, .9)],
                        "mm_sin_hielo_p50_p90": [pct(sh, .5), pct(sh, .9)],
                        "mm_engelante_p50_p90": [pct(eg, .5), pct(eg, .9)],
                        "p_engelante_segun_modelo": round(sum(x > 0 for x in eg) / nm, 2),
-                       "p_engelante_posible": round(sum(x > 0 or y > 0 for x, y in zip(eg, ep)) / nm, 2),
+                       "p_engelante_subenfriada_sin_capa_calida": round(sum(x > 0 for x in es) / nm, 2),
+                       "mm_engelante_subenfriada_p50_p90": [pct(es, .5), pct(es, .9)],
+                       "p_engelante_posible": round(sum(x > 0 or y > 0 or z > 0 for x, y, z in zip(eg, ep, es)) / nm, 2),
                        "p_nieve_ge5cm": round(sum(x >= 5 for x in nv) / nm, 2),
                        "p_nieve_ge15cm": round(sum(x >= 15 for x in nv) / nm, 2),
                        "p_lluvia_ge2mm": round(sum(x >= 2 for x in ll) / nm, 2),
@@ -477,7 +480,7 @@ def main():
                 tw_e, tw_f, nieve, lluvia, degh, cub = [], [], {}, {}, {}, {}
                 nieve_a, nieve_b, nieve_c = {}, {}, {}
                 var_ok = {"A": True, "B": True, "C": True}      # una hora con nieve sin factor invalida la variante del miembro
-                nieve_prob, sin_hielo, engel, engel_pos = {}, {}, {}, {}
+                nieve_prob, sin_hielo, engel, engel_pos, engel_sub = {}, {}, {}, {}, {}
                 for i, iso in enumerate(tiempos):
                     niv = [(Z85[m][i], T85[m][i], R85[m][i]), (Z70[m][i], T70[m][i], R70[m][i])]
                     t, dd = perfil_en_cota(zs, T2[m][i], td(T2[m][i], RH2[m][i]), niv, z)
@@ -514,7 +517,9 @@ def main():
                     if pr is not None and pr >= fase.PR_MIN and t is not None:
                         nodos, cap, glm = columna_hora(m, i, pr)
                         fz = fase.fase_en_cota(nodos, z, pr, glm, cap) if nodos else {"fase": "UNKNOWN"}
-                        if fz.get("fase") in ENGELANTE:
+                        if fz.get("fase") in ENGELANTE and fz.get("mecanismo") == "subenfriada_sin_hielo":
+                            engel_sub[day] = engel_sub.get(day, 0) + pr      # hipótesis sin hielo, sin capa cálida
+                        elif fz.get("fase") in ENGELANTE:
                             engel[day] = engel.get(day, 0) + pr
                         elif set(fz.get("candidatas") or ()) & set(ENGELANTE):
                             engel_pos[day] = engel_pos.get(day, 0) + pr
@@ -533,7 +538,7 @@ def main():
                 por_m.append({"ventanas": ventanas, "nieve": nieve, "lluvia": lluvia, "degh": degh, "cub": cub,
                               **{f"nieve_{v}": d for v, d in (("A", nieve_a), ("B", nieve_b), ("C", nieve_c)) if var_ok[v]},
                               "relieve_disponible": bool(sample and doc),
-                              "nieve_prob": nieve_prob, "sin_hielo": sin_hielo, "engel": engel, "engel_pos": engel_pos})
+                              "nieve_prob": nieve_prob, "sin_hielo": sin_hielo, "engel": engel, "engel_pos": engel_pos, "engel_sub": engel_sub})
             noches = sorted({n for pm in por_m for n in pm["ventanas"]})
             vent = {}
             for n in noches:
