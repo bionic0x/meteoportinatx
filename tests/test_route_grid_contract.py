@@ -104,7 +104,8 @@ class GridPublishing(unittest.TestCase):
         for kind in ("short", "duplicate"):
             cells = fake_open_meteo("")
             for cell in cells:
-                axis = cell["hourly"]["time"]
+                axis = list(cell["hourly"]["time"])
+                cell["hourly"]["time"] = axis
                 if kind == "short":
                     axis.pop()
                 else:
