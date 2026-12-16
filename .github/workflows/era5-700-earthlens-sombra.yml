@@ -1,0 +1,65 @@
+name: ERA5 700 hPa · sombra earthlens frente a la vía actual (manual, experimental)
+
+# Prueba acotada decidida el 16-12-2026 (docs/EARTHLENS-SOMBRA.md). Descarga UN mes de u y v a 700 hPa por dos vías:
+#   - la actual (ecmwf-datastores, misma petición que scripts/era5_700_sondeo.py);
+#   - earthlens 0.35.1 (catálogo tipado, sin agregación);
+# y compara con puertas PASS/FAIL (scripts/era5_700_earthlens_sombra.py). Solo sube el informe de métricas como
+# artefacto: ningún dato ERA5 crudo, ningún commit, no toca la web ni el motor. earthlens es GPL-3.0-only y solo se
+# instala aquí. Necesita el secreto CDSAPI_KEY y la licencia de reanalysis-era5-pressure-levels aceptada en el CDS.
+on:
+  workflow_dispatch:
+    inputs:
+      mes:
+        description: "Mes cerrado AAAA-MM"
+        required: true
+        default: "2025-01"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: era5-700-earthlens-sombra
+  cancel-in-progress: false
+
+jobs:
+  sombra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r scripts/requirements-earthlens-sombra.txt
+      - name: Valida el mes
+        env:
+          MES: ${{ inputs.mes }}
+        run: |
+          [[ "$MES" =~ ^[0-9]{4}-(0[1-9]|1[0-2])$ ]] || { echo "mes no válido: $MES"; exit 1; }
+      - name: Descarga por las dos vías (la clave solo existe en este paso)
+        env:
+          CDSAPI_URL: https://cds.climate.copernicus.eu/api
+          CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
+          MES: ${{ inputs.mes }}
+        run: |
+          test -n "$CDSAPI_KEY" || { echo "CDSAPI_KEY no definido; no se descarga nada"; exit 1; }
+          python -u scripts/era5_700_earthlens_sombra.py descargar --mes "$MES" --staging "$RUNNER_TEMP/sombra"
+      - name: Compara (puertas G1–G6)
+        run: |
+          set +e
+          python - "$RUNNER_TEMP/sombra/rutas.json" <<'PY'
+          import json, subprocess, sys
+          r = json.load(open(sys.argv[1]))
+          rc = subprocess.call([sys.executable, "scripts/era5_700_earthlens_sombra.py", "comparar",
+                                "--legado", *r["actual"], "--earthlens", *r["earthlens"], "--out", "informe_sombra.json"])
+          sys.exit(rc)
+          PY
+          echo "rc=$?" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: informe-sombra-earthlens-${{ inputs.mes }}
+          path: informe_sombra.json
+          if-no-files-found: warn
+      - name: Veredicto
+        run: python -c "import json,sys; v=json.load(open('informe_sombra.json'))['veredicto']; print(v); sys.exit(0 if v=='PASS' else 2)"
