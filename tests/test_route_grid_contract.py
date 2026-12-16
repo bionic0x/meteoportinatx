@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 import urllib.error
+import urllib.parse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -35,17 +36,18 @@ def fake_open_meteo(url, timeout=60, start=datetime(2026, 11, 11, tzinfo=timezon
     """Una respuesta por celda (lat-mayor, como la consulta), con campos analíticos para poder comprobar el resultado."""
     cells = []
     t = [(start + timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M") for h in range(N_HOURS)]
-    for la in LATS:
-        for lo in LONS:
-            hourly = {"time": t}
-            hourly["temperature_2m"] = [5 + 10 * (la - 42.30) + 0.1 * h for h in range(N_HOURS)]
-            hourly["dew_point_2m"] = [x - 2 for x in hourly["temperature_2m"]]
-            hourly["precipitation"] = [1.0 if 3 <= h < 6 else 0.0 for h in range(N_HOURS)]      # 3 mm en el bloque k=3
-            hourly["snowfall"] = [0.0] * N_HOURS
-            hourly["wind_speed_10m"] = [20.0] * N_HOURS
-            hourly["wind_gusts_10m"] = [30.0 + h for h in range(N_HOURS)]
-            hourly["freezing_level_height"] = [2400.0] * N_HOURS
-            cells.append({"elevation": 1500.0 + 100 * (lo - 1.45), "hourly": hourly})
+    q = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+    coords = zip(map(float, q["latitude"][0].split(",")), map(float, q["longitude"][0].split(",")))
+    for la, lo in coords:
+        hourly = {"time": t}
+        hourly["temperature_2m"] = [5 + 10 * (la - 42.30) + 0.1 * h for h in range(N_HOURS)]
+        hourly["dew_point_2m"] = [x - 2 for x in hourly["temperature_2m"]]
+        hourly["precipitation"] = [1.0 if 3 <= h < 6 else 0.0 for h in range(N_HOURS)]      # 3 mm en el bloque k=3
+        hourly["snowfall"] = [0.0] * N_HOURS
+        hourly["wind_speed_10m"] = [20.0] * N_HOURS
+        hourly["wind_gusts_10m"] = [30.0 + h for h in range(N_HOURS)]
+        hourly["freezing_level_height"] = [2400.0] * N_HOURS
+        cells.append({"elevation": 1500.0 + 100 * (lo - 1.45), "hourly": hourly})
     return cells
 
 
@@ -60,10 +62,39 @@ class GridPublishing(unittest.TestCase):
         self.assertEqual(len(g["time"]), 16)
         for v in ("temperature_2m", "dew_point_2m", "wind_speed_10m", "wind_gusts_10m", "precipitation", "freezing_level_height"):
             self.assertEqual(len(g["fields"][v]), 16, v)
-            self.assertTrue(all(len(r) == 128 for r in g["fields"][v]), v)
-        self.assertEqual(len(g["elev"]), 128)
+            self.assertTrue(all(len(r) == 176 for r in g["fields"][v]), v)
+        self.assertEqual(len(g["elev"]), 176)
         self.assertIn("(t_k-1 h, t_k+2 h]", g["acumulado"]["semantica"])
         json.dumps(g, allow_nan=False)
+
+    def test_north_extent_and_order(self):
+        g = self.grid()
+        self.assertEqual(g["lats"], LATS + [42.70, 42.75, 42.80])
+        self.assertEqual(g["lons"], LONS)
+        self.assertAlmostEqual(g["fields"]["temperature_2m"][0][-1], 10.0)
+        self.assertAlmostEqual(g["fields"]["temperature_2m"][0][64], 7.0)
+
+    def test_north_failure_preserves_original_footprint(self):
+        def get(url, timeout):
+            if "42.70" in url:
+                raise TimeoutError()
+            return fake_open_meteo(url)
+
+        with patch.object(pirineo.pd, "get_json", side_effect=get):
+            g = pirineo.src_grid_om()
+        self.assertEqual(g["lats"], LATS)
+        self.assertEqual(len(g["elev"]), 128)
+        self.assertIn("sin cobertura", g["norte"])
+        self.assertTrue(all(len(row) == 128 for field in g["fields"].values() for row in field))
+
+    def test_discontinuous_time_and_missing_precipitation(self):
+        cells = fake_open_meteo("?latitude=42.30&longitude=1.45")
+        h = cells[0]["hourly"]
+        h["precipitation"][4] = None
+        self.assertIsNone(pirineo.route_grid(cells, [42.3], [1.45], "test")["fields"]["precipitation"][1][0])
+        h["time"][4] = h["time"][3]
+        with self.assertRaisesRegex(ValueError, "consecutivas"):
+            pirineo.route_grid(cells, [42.3], [1.45], "test")
 
     def test_three_hour_sums_and_instants(self):
         g = self.grid()
@@ -72,8 +103,8 @@ class GridPublishing(unittest.TestCase):
         self.assertEqual(g["fields"]["wind_gusts_10m"][2][5], 36.0)     # instantáneo en h=6, sin suma
 
     def test_wrong_cell_count_fails_closed(self):
-        with patch.object(pirineo.pd, "get_json", side_effect=lambda *a, **k: fake_open_meteo(*a)[:100]):
-            with self.assertRaisesRegex(ValueError, "128"):
+        with patch.object(pirineo.pd, "get_json", side_effect=lambda *a, **k: fake_open_meteo(*a)[:-1]):
+            with self.assertRaisesRegex(ValueError, "64"):
                 pirineo.src_grid_om()
 
     def test_missing_optional_series_remains_unknown(self):
@@ -203,7 +234,7 @@ class QuotaExhausted(unittest.TestCase):
     def test_real_429_body_delivered_as_json_is_rejected(self):
         self.assertTrue(self.real["cuerpo"]["error"])
         with patch.object(pirineo.pd, "get_json", return_value=self.real["cuerpo"]):
-            with self.assertRaisesRegex(ValueError, "128"):
+            with self.assertRaisesRegex(ValueError, "64"):
                 pirineo.src_grid_om()
 
     def test_cache_keeps_previous_grid_up_to_six_hours_then_fails(self):

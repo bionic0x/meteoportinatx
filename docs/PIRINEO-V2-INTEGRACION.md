@@ -50,8 +50,7 @@ no la inicialización de cada proveedor. El esquema `pirineo-v2/1` contiene los 
 - El generador filtra θe con pesos binomiales antes del gradiente, enmascara el terreno y exige
   otra celda adyacente para dibujar un frente. El criterio experimental todavía requiere verificación meteorológica.
 - El DEM alcanza 42,80° N. Las cuatro nuevas series reutilizan las muestras orográficas de las mismas coordenadas.
-  Ascou, Mijanès y Camurac son aproximadas. El corte, la malla de rutas de 128 celdas y el ámbito de los avisos
-  se mantienen. Aude queda sin cobertura departamental. La ausencia de avisos no acredita seguridad.
+  Ascou, Mijanès y Camurac son aproximadas. Se mantienen el corte y el ámbito de los avisos. La cobertura de rutas depende de la malla disponible. Aude queda sin cobertura departamental. La ausencia de avisos no acredita seguridad.
 
 ## Verificación pendiente en explotación
 
@@ -72,3 +71,19 @@ muestras no garantiza continuidad entre ellas. El segundo simulador utiliza el e
 `scripts/geo05_simulador.py` para una máquina a caudal elegido. Con 4 h, 5 l/s y 1500 m², el balance teórico da
 72 m³ de agua, 138,4 kWh y 9 cm uniformes. La duración es una hipótesis del usuario. No se calcula a partir
 de las muestras térmicas ni representa la producción de una estación.
+
+
+## Rutas y previsión por estación
+
+El motor pide AROME HD en dos bloques de 64 celdas y un bloque septentrional opcional de 48.
+Si falla el norte, conserva la extensión anterior. En Pages, cuando falla la malla base, se aprovechan
+las 48 horas de superficie de ICON-EU del mismo ciclo antes de reducirlas a pasos de 3 h.
+No se suman valores instantáneos espaciados tres horas ni se rellenan huecos entre modelos.
+El registro de fuentes del motor conserva el resultado original de AROME. La malla publicada declara
+el modelo realmente usado. El verificador carga el motor JS y compara los archivos servidos con el paquete generado.
+
+En Nieve y esquí, la tabla automática muestra la nieve prevista de ocho bloques consecutivos,
+los extremos de temperatura y la racha máxima de las ocho muestras. Exige un ciclo de hasta ocho horas
+incluida la edad de la caché. Los campos incompletos quedan sin cifra. El operador de cada estación
+sigue siendo la fuente de aperturas, espesores y precios. Las consultas de más de 30 horas quedan excluidas
+de las cifras operativas. Las muestras térmicas de madrugada pertenecen a la noche iniciada el día anterior.

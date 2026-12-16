@@ -214,6 +214,13 @@ nav.tabs a{padding:6px 8px;letter-spacing:.04em}
  .chart svg,#ch-cut svg{min-width:550px}
  #ch-cut svg,#live-cut svg{min-width:900px}
  .explore label,.explore select{width:100%}
+ #ski-forecast thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #ski-forecast,#ski-forecast tbody{display:block}
+ #ski-forecast tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);padding-block:10px}
+ #ski-forecast tbody th{grid-column:1/-1;color:var(--accent);font-size:16px;letter-spacing:0;text-transform:none}
+ #ski-forecast td,#ski-forecast tbody th{border:0;padding:4px 0}
+ #ski-forecast td::before{display:block;content:attr(data-label);font-size:14px;color:var(--muted)}
+ #ski-forecast td{font-size:16px;font-variant-numeric:tabular-nums}
 }
 </style></head><body>
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -424,10 +431,26 @@ nav.tabs a{padding:6px 8px;letter-spacing:.04em}
   </div>
 
   <div class="tab" id="tab-esqui" hidden>
+    <section class="card explore">
+      <div class="maphead"><h2>Tiempo en estaciones · 24 h</h2>
+        <label>Modelo <select id="ski-model"></select></label>
+      </div>
+      <p class="src" id="ski-window"></p>
+      <div class="tbl"><table id="ski-forecast">
+        <thead><tr><th>Estación o sector</th><th>Cota del modelo</th><th>Nieve nueva</th><th>Temperatura</th><th>Racha máxima</th></tr></thead>
+        <tbody></tbody></table></div>
+      <p class="src">Resumen automático de ocho bloques de 3 h. Temperaturas y rachas muestreadas al inicio de cada bloque. Si falta una muestra se omite el resultado de esa variable. La apertura y el espesor se consultan por separado.</p>
+    </section>
     <section class="card" id="ski-head">
       <div class="maphead"><h2>Parte de esquí · mañana y 10 días</h2><span id="ski-st"></span></div>
       <div id="ski-summary"><p class="empty">Sin parte de esquí cargado.</p></div>
       <p class="src" id="ski-aviso">Parte orientativo y experimental redactado por un agente a partir de fuentes públicas. No es un aviso oficial. Confirma estado y precios en la web de cada estación.</p>
+      <div class="ctrl" aria-label="Webs de las estaciones">
+        <a href="https://www.masella.com/" rel="noopener" target="_blank">Masella ↗</a>
+        <a href="https://www.grandvalira.com/" rel="noopener" target="_blank">Grandvalira ↗</a>
+        <a href="https://www.altiservice.com/" rel="noopener" target="_blank">Font-Romeu Pyrénées 2000 ↗</a>
+        <a href="https://www.lesangles.com/" rel="noopener" target="_blank">Les Angles ↗</a>
+      </div>
     </section>
       <section class="card">
         <div class="maphead"><h2>Estaciones · dominio esquiable</h2><span id="ski-dom-st"></span></div>
@@ -447,8 +470,8 @@ nav.tabs a{padding:6px 8px;letter-spacing:.04em}
         <div class="tbl"><table id="t-peaks"><thead><tr><th>Punto</th><th class="num">Alt. m</th><th class="num">T °C</th><th class="num">Nieve 24/72 h</th><th class="num">Racha 24 h</th><th>Ventisca</th><th>Fase</th></tr></thead><tbody></tbody></table></div>
         <p class="src">Para esquí de montaña y raquetas: modelo en la altitud real del punto. La decisión de itinerario depende del boletín de aludes, la visibilidad y la experiencia; esta tabla no la sustituye.</p>
         <h3 style="margin-top:12px">Ventanas de frío para producir nieve</h3>
-        <div class="tbl"><table id="t-cold"><thead><tr><th>Estación</th><th>Noches con Tw ≤ −2 °C (72 h)</th><th class="num">Tw mín °C</th></tr></thead><tbody></tbody></table></div>
-        <p class="src">Bulbo húmedo de modelo en la cota de referencia de la estación. Umbral −2 °C SUPUESTO y orientativo; los cañones dependen de cada instalación.</p>
+        <div class="tbl"><table id="t-cold"><thead><tr><th>Estación</th><th>Noche de inicio · muestras con Tw ≤ −2 °C</th><th class="num">Tw mín °C</th></tr></thead><tbody></tbody></table></div>
+        <p class="src">Muestras de 19 a 08 h locales, agrupadas por la fecha de inicio. No garantizan frío continuo. Umbral −2 °C SUPUESTO y orientativo; los cañones dependen de cada instalación.</p>
       </article>
     </section>
     <section class="card">
@@ -1235,6 +1258,7 @@ function legendFor(pr){
   if(S.ov==="prec"){ h+=RAMP_P.map(([v,c])=>sw(c,v)).join("")+"<span>mm en 3 h</span>"+sw([245,248,250],"nieve probable (sobre la cota de copo)"); note="Precipitación de AROME HD en 3 h. Fase según la cota de copo del perfil."; }
   if(S.ov==="racha"){ h+=RAMP_G.map(([v,c])=>sw(c,v)).join("")+"<span>km/h</span>"; note="Racha de AROME HD a 10 m. En collados y crestas la aceleración real puede superar la del modelo."; }
   if(["temp","prec","racha"].includes(S.ov)) note+=gridK()==null?" Sin malla para esta hora.":" Fuera de la malla se muestra solo el relieve.";
+  if(D.grid?.modelo==="icon_eu") note=note.replace("AROME HD","ICON-EU (respaldo)").replace("0,05°","0,08°");
   if(S.cont) h+=ln(css("--contour-i"),"curvas cada 100 m (gruesas cada 500 m)");
   h+=`<span>▲ cima · ● pueblo o estación · <span style="color:var(--ice)">●</span> collado</span>`;
   $("legend").innerHTML=h; $("map-note").innerHTML=(note?esc(note)+" ":"")+`Relieve: <span data-source-text>${esc(D.dem?.fuente||"—")}</span>, remuestreado a ${esc(D.dem?.step)}°. <span data-source-text>${esc(ST("dem").replace(/<[^>]+>/g,""))}</span>`;
@@ -1511,24 +1535,89 @@ function skiStateHtml(){
 }
 const fmtDay = d => { if(!d) return "—"; const t=new Date(d+"T12:00:00Z"); return isNaN(t)?esc(d):new Intl.DateTimeFormat(window.meteoLocale?.()||"es-ES",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}).format(t); };
 function skiRows(){ const out=[]; for(const e of SKI.data?.estaciones||[]){ out.push({...e, lvl:0}); for(const s of e.sectores||[]) out.push({...s, practica:e.practica, fuente:s.fuente||e.fuente, lvl:1, parent:e.nombre}); } return out; }
+function stationWeather(serie,model,times) {
+  function complete(key) {
+    const values=times.map(t=>sample(serie,model,t,key));
+    return values.length===8 && values.every(Number.isFinite) ? values : null;
+  }
+  const temp=complete("temperature_2m"), gust=complete("wind_gusts_10m"), snow=complete("snowfall");
+  return {
+    low:temp ? Math.min(...temp) : null,
+    high:temp ? Math.max(...temp) : null,
+    gust:gust && gust.every(v=>v>=0) ? Math.max(...gust) : null,
+    snow:snow && snow.every(v=>v>=0) ? snow.reduce((a,b)=>a+b,0) : null
+  };
+}
+function renderStationWeather() {
+  const c=D.core, control=$("ski-model"), body=$("ski-forecast").tBodies[0];
+  const age=ageH(c?.issued), cached=c?.fuentes_edad_min?.puntos??0;
+  body.replaceChildren();
+  control.disabled=true;
+  $("ski-window").textContent="Sin ciclo reciente con 24 h de previsión verificable.";
+  if(!c?.modelos?.length || age==null || age<0 || !Number.isFinite(cached) || cached<0 || age+cached/60>8) {
+    control.replaceChildren();
+    return;
+  }
+  const start=S.times.findIndex(t=>Date.parse(t+"Z")+2*3600e3>Date.now());
+  if(start<0) return;
+  const times=S.times.slice(start,start+8);
+  const first=Date.parse(times[0]+"Z");
+  if(times.length!==8 || times.some((t,k)=>Date.parse(t+"Z")!==first+k*3*3600e3)) return;
+  const prev=control.value;
+  const extras=packetV2?.issued===c.issued ? packetV2.extra : null;
+  const labels={...c.modelo_nombre,gfs_global:"GFS global · experimental",gem_global:"GEM global · experimental"};
+  const models=[...new Set([...c.modelos,...Object.keys(extras||{})])];
+  control.replaceChildren(...models.map(m=>new Option(labels[m]||"Modelo sin nombre",m)));
+  control.value=models.includes(prev)?prev:S.model;
+  control.disabled=false;
+  const shift=h=>fmtT(new Date(first+h*3600e3).toISOString());
+  const offset=control.value==="metno"?0:-1;
+  const extra=extras?.[control.value];
+  $("ski-window").textContent="Previsión de "+(extra?"Open-Meteo":c.modelo_puntos||"modelo")+" · ciclo "+fmtT(c.issued)+
+    " · nieve de "+shift(offset)+" a "+shift(24+offset)+" (hora local).";
+  const points=c.pois.filter(p=>p.tipo==="estacion"||p.id==="bolquere");
+  body.innerHTML=points.map(p=>{
+    const row=stationWeather((extra||D.series)?.[p.id],control.value,times);
+    const label=p.id==="bolquere"?"Pyrénées 2000 · Bolquère":p.nombre;
+    const temp=row.low==null?"—":n1(row.low)+" a "+n1(row.high)+" °C";
+    return `<tr><th scope="row">${esc(label)}</th><td data-label="Cota del modelo">${n0(p.alt_dem??p.alt_ref)} m</td>
+      <td data-label="Nieve nueva">${row.snow==null?"—":n1(row.snow)+" cm"}</td><td data-label="Temperatura">${temp}</td>
+      <td data-label="Racha máxima">${row.gust==null?"—":n0(row.gust)+" km/h"}</td></tr>`;
+  }).join("");
+}
+$("ski-model").onchange=renderStationWeather;
+function skiSourceCurrent(row) {
+  const age=ageH(row?.fuente?.consultado);
+  return !skiStale() && age!=null && age>=0 && age<=SKI_MAX_AGE_H;
+}
+function skiNight(utc) {
+  const date=new Date(utc+"Z");
+  if(!Number.isFinite(+date))return null;
+  const h=Number(new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",hourCycle:"h23"}).format(date));
+  if(h>8 && h<19)return null;
+  // El tramo posterior a medianoche pertenece a la noche iniciada el día anterior.
+  if(h<=8)date.setUTCHours(date.getUTCHours()-12);
+  return fmtT(date.toISOString(),{weekday:"short",day:"2-digit",month:"short"});
+}
 function renderSkiMini(){
   const el=$("ski-mini"); if(!SKI.data){ el.innerHTML=`<p class="empty">${SKI.state==="ERROR"?"UNKNOWN · el parte de esquí no se pudo leer.":"Sin parte de esquí cargado: el estado de pistas y remontes es UNKNOWN. El motor sigue dando nieve, cotas y viento por área."}</p>`; return; }
-  const rows=skiRows().filter(r=>r.lvl===0);
+  const rows=skiRows().filter(r=>r.lvl===0 && skiSourceCurrent(r));
   el.innerHTML=`<p class="ev">${skiStateHtml()} · mañana ${fmtDay(SKI.data.manana)}</p><div class="tbl"><table><thead><tr><th>Estación</th><th class="num">Pistas</th><th class="num">Espesor cm</th></tr></thead><tbody>${rows.map(r=>`<tr><td><span data-source-text>${esc(r.nombre)}</span></td><td class="num">${pair(r.estado?.pistas_abiertas,r.estado?.pistas_total)}</td><td class="num">${pair(r.estado?.espesor_min_cm,r.estado?.espesor_max_cm)}</td></tr>`).join("")}</tbody></table></div>`+(SKI.data.resumen?`<p data-source-text>${esc(SKI.data.resumen.length>320?SKI.data.resumen.slice(0,320)+"…":SKI.data.resumen)}</p>`:"");
 }
 function renderSki(){
   const c=D.core; if($("tab-esqui").hidden) return;
+  renderStationWeather();
   const P=SKI.data; $("ski-st").innerHTML=skiStateHtml();
-  if(P?.aviso) $("ski-aviso").innerHTML=`<span data-source-text>${esc(P.aviso)}</span>`;
   $("ski-summary").innerHTML = P ? `<p><b>Mañana ${fmtDay(P.manana)}</b> · horizonte hasta ${fmtDay((P.proyeccion||[]).map(d=>d.fecha).sort().pop()||P.manana)}</p>${P.resumen?`<p data-source-text>${esc(P.resumen)}</p>`:""}${skiStale()?'<p class="banner">Este parte tiene más de '+SKI_MAX_AGE_H+' h: puede no reflejar el estado actual. Úsalo solo como contexto.</p>':""}`
-    : `<div class="pov-unknown">UNKNOWN · no hay parte de esquí cargado. El estado de pistas, remontes, enlaces y forfait no lo calcula el motor: lo redacta el agente <code>parte-esqui-pirineo</code> y se instala con <code>python3 src/pirineo_esqui.py instalar parte.json</code>. Lo que sí sigue disponible abajo: nieve, cota y viento por área (motor) y enlaces a los boletines de aludes.</div>`;
+    : '<div class="pov-unknown">Sin parte operativo. Consulta pistas, remontes y forfait en la web de cada estación.</div>';
+  $("ski-aviso").textContent=P?.aviso||"Confirma la apertura directamente con el operador.";
   // Dominio por estación y sector
   const rows=skiRows();
-  $("t-ski").querySelector("tbody").innerHTML = rows.length ? rows.map(r=>{ const s=r.estado||{}; const f=r.forfait||{}; const un=s.ultima_nevada;
+  $("t-ski").querySelector("tbody").innerHTML = rows.length ? rows.map(r=>{ const s=skiSourceCurrent(r)?r.estado||{}:{}; const f=skiSourceCurrent(r)?r.forfait||{}:{}; const un=s.ultima_nevada;
     const fa=ageH(r.fuente?.consultado);
     return `<tr class="${r.lvl?"sub":""}"><td>${r.lvl?"↳ ":""}<span data-source-text>${esc(r.nombre)}</span> ${r.practica&&r.practica!=="alpino"?`<span class="ev">${esc({nordico:"nórdico",travesia:"travesía",raquetas:"raquetas",freeride:"freeride"}[r.practica]||r.practica)}</span>`:""}</td><td class="num">${pair(s.pistas_abiertas,s.pistas_total)}</td><td class="num">${pair(s.km_abiertos,s.km_total)}</td><td class="num">${pair(s.remontes_abiertos,s.remontes_total)}</td><td class="num">${pair(s.cota_min_m,s.cota_max_m)}</td><td class="num">${pair(s.espesor_min_cm,s.espesor_max_cm)}</td><td style="white-space:normal;min-width:140px">${s.calidad?`<span data-source-text>${esc(s.calidad)}</span>`:NP}${un?` · ${un.fecha?fmtDay(un.fecha):"fecha ?"}${un.cm!=null?" · "+n0(un.cm)+" cm":""}`:""}${s.horario?`<br><span class="ev" data-source-text>${esc(s.horario)}</span>`:""}${s.restricciones?`<details><summary>notas y restricciones</summary><span class="ev" data-source-text>${esc(s.restricciones)}</span></details>`:""}</td><td class="num">${r.lvl?"":f.adulto_online_eur!=null||f.adulto_taquilla_eur!=null?`${f.adulto_online_eur!=null?n0(f.adulto_online_eur)+" € online":""}${f.adulto_taquilla_eur!=null?" "+n0(f.adulto_taquilla_eur)+" € taquilla":""}`:NP}</td><td class="num">${safeUrl(r.fuente?.url)?`<a href="${esc(safeUrl(r.fuente.url))}" target="_blank" rel="noopener" title="${esc(r.fuente.nombre)}">fuente</a>`:""} <span class="ev ${fa!=null&&fa>SKI_MAX_AGE_H?"stale":""}">${ageTxt(fa)}</span></td></tr>`; }).join("")
     : '<tr><td colspan="9" class="empty">UNKNOWN · sin parte de esquí: no se sabe qué pistas ni remontes están abiertos.</td></tr>';
-  const links=(P?.estaciones||[]).flatMap(e=>(e.enlaces||[]).map(l=>({...l,est:e.nombre})));
+  const links=(P?.estaciones||[]).filter(skiSourceCurrent).flatMap(e=>(e.enlaces||[]).map(l=>({...l,est:e.nombre})));
   $("ski-links").innerHTML = links.length ? `<h3 style="margin-top:10px">Enlaces esquiables</h3><ul class="plain">${links.map(l=>`<li><span data-source-text>${esc(l.nombre)}</span> · <span class="st st-${l.estado==="abierto"?"ok":l.estado==="cerrado"?"old":"unk"}">${l.estado==="desconocido"?"NO PUBLICADO":esc(l.estado.toUpperCase())}</span>${l.nota?` · <span class="ev" data-source-text>${esc(l.nota)}</span>`:""}</li>`).join("")}</ul>` : "";
   $("ski-dom-st").innerHTML=P?`<span class="ev">${rows.length} filas</span>`:"";
   // Aludes
@@ -1551,11 +1640,18 @@ function renderSki(){
   $("t-peaks").querySelector("tbody").innerHTML=pk.map(p=>{ const m=pm(p.id)||{}, s=pm(p.id,sm)||{}; return `<tr><td>${esc(p.nombre)} <span class="ev">${esc(p.tipo)}</span></td><td class="num">${n0(p.alt_dem??p.alt_ref)}</td><td class="num">${n1(m.T)}</td><td class="num">${s.nieve24_cm==null?"UNKNOWN":n1(s.nieve24_cm)} / ${s.nieve72_cm==null?"UNKNOWN":n1(s.nieve72_cm)}</td><td class="num">${m.racha24==null?"UNKNOWN":n0(m.racha24)}</td><td>${m.ventisca_h==null?"—":m.ventisca_h?m.ventisca_h+" h":"no"}</td><td>${fase(p.id)}</td></tr>`; }).join("")||'<tr><td colspan="7" class="empty">UNKNOWN</td></tr>';
   // Ventanas de frío: Tw del modelo por bloques de 3 h en la cota de referencia de cada estación.
   const st=(c?.pois||[]).filter(p=>p.tipo==="estacion");
-  $("t-cold").querySelector("tbody").innerHTML=st.map(p=>{ const ser=D.series?.[p.id]; const mm=ser?.m?.[S.model]||ser?.m?.[Object.keys(ser?.m||{})[0]]; const T=mm?.temperature_2m, Td=mm?.dew_point_2m;
+  $("t-cold").querySelector("tbody").innerHTML=st.map(p=>{ const ser=D.series?.[p.id]; const mm=ser?.m?.[S.model]; const T=mm?.temperature_2m, Td=mm?.dew_point_2m;
     if(!ser||!T||!Td) return `<tr><td>${esc(p.nombre)}</td><td>UNKNOWN</td><td class="num">—</td></tr>`;
-    const tw=T.map((t,i)=>t==null||Td[i]==null?null:t-(t-Td[i])/3); // aproximación de un tercio de la depresión: SUPUESTO
-    const nights=new Set(); let mn=null; ser.time.forEach((t,i)=>{ const v=tw[i]; if(v==null) return; if(mn==null||v<mn) mn=v; const hl=+fmtT(t,{hour:"2-digit",hour12:false}); if(v<=-2&&(hl>=19||hl<=8)) nights.add(fmtT(t,{weekday:"short",day:"2-digit"})); });
-    return `<tr><td>${esc(p.nombre)}</td><td>${nights.size?[...nights].slice(0,4).join(", "):"ninguna con dato"}</td><td class="num">${mn==null?"—":n1(mn)}</td></tr>`; }).join("");
+    const nights=new Set(); let mn=null;
+    ser.time.forEach((t,i)=>{
+      const night=skiNight(t);
+      if(!night || !Number.isFinite(T[i]) || !Number.isFinite(Td[i]) || Td[i]>T[i]) return;
+      const wet=T[i]-(T[i]-Td[i])/3;
+      mn=mn==null?wet:Math.min(mn,wet);
+      if(wet<=-2)nights.add(night);
+    });
+    const text=mn==null?"sin dato":nights.size?[...nights].join(", "):"sin muestras bajo el umbral";
+    return `<tr><td>${esc(p.nombre)}</td><td>${esc(text)}</td><td class="num">${mn==null?"—":n1(mn)}</td></tr>`; }).join("");
   // Proyección
   const PR=(P?.proyeccion||[]).slice().sort((a,b)=>a.fecha.localeCompare(b.fecha)||String(a.estacion).localeCompare(String(b.estacion)));
   const est=id=>id==="*"||!id?"todas":(P.estaciones||[]).find(e=>e.id===id)?.nombre||id;
@@ -1610,6 +1706,7 @@ async function loadSpace(issued) {
     if (packet.schema !== "pirineo-v2/1" || packet.issued !== issued || D.core?.issued !== issued) return;
     packetV2 = packet;
     renderExplorer();
+    if(S.tab==="esqui")renderStationWeather();
   } catch { /* La consola funciona también sin los campos opcionales. */ }
 }
 function sample(series, model, time, key) {
@@ -1627,8 +1724,7 @@ function setPoints(id, points, initial) {
 }
 function pointReadout(point, time) {
   const row = skiRows().find(r=>r.poi === point.id);
-  const age = ageH(row?.fuente?.consultado);
-  const valid = !skiStale() && skiAge() >= 0 && age != null && age >= 0 && age <= SKI_MAX_AGE_H;
+  const valid = skiSourceCurrent(row);
   const state = valid ? row?.estado : null;
   const area = Object.entries(ORO_POI).find(([,id])=>id===point.id)?.[0];
   const info = D.core.orografia?.estaciones_esqui?.estaciones?.[area];

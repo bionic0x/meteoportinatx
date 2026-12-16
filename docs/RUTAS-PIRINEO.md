@@ -44,7 +44,7 @@ Tormentas y rayos, niebla y visibilidad, **crecidas y cruces de cauces**, aludes
 ## Límites conocidos
 
 - Un solo modelo determinista, sin probabilidades; 3 h de resolución temporal: los chubascos breves se diluyen.
-- Dominio de la rejilla: lat 42,30–42,65, lon 1,45–2,20 (Cerdanya, Capcir, Andorra y alrededores). El Pirineo central y oscense quedan fuera: se marcan como sin datos.
+- Dominio de la rejilla: AROME HD a 0,05°, lat 42,30–42,80 (42,65 si falla el bloque norte), lon 1,45–2,20 (Cerdanya, Capcir, Andorra y alrededores). El Pirineo central y oscense quedan fuera: se marcan como sin datos.
 - Los factores de actividad (1,0 / 0,75 / 1,7 / 0,6) son orientativos, sin calibrar.
 - Los cortes de nivel de lluvia y nieve se recuerdan de convenciones usuales, no se han contrastado con el glosario oficial.
 - **Rejilla real comprobada (2026-12-08)** con el `grid.json` publicado (fixture en `tests/fixtures/`): 128 celdas en orden latitud-mayor, 7 variables, 16 bloques de 3 h (48 h), tiempos UTC. Pero en el modelo real **`freezing_level_height` llega vacío** en todas las celdas, y `snowfall` también sale vacío (es una suma de 3 h que vale null si falta una hora; sin la respuesta cruda no se sabe si el modelo no lo da o si falta una hora): el motor usa siempre 6,5 K/km (perfil «estándar», no isocero), y el último bloque de lluvia queda incompleto (UNKNOWN, no cero). La respuesta cruda de Open-Meteo no se pudo guardar: la única petición de prueba devolvió 429.
@@ -53,7 +53,7 @@ Tormentas y rayos, niebla y visibilidad, **crecidas y cruces de cauces**, aludes
 
 ## Rejilla real, cuota, cambio de hora y rendimiento (issue #32)
 
-- **Cuota (429):** si Open-Meteo responde 429, `src_grid_om` lanza la excepción y `build()` publica `{"status": "error: …"}`, que el motor rechaza («Rejilla inválida») y la página muestra como error: **falla cerrado**, nunca se publica el cuerpo del error como rejilla. Con caché local de menos de 6 h se sirve la rejilla anterior marcada; en el despliegue de Pages no hay caché de la rejilla, así que el 429 deja el planificador sin datos hasta el siguiente ciclo. Tests: `tests/test_route_grid_contract.py` (`QuotaExhausted`, con la respuesta 429 real).
+- **Cuota (429):** si Open-Meteo responde 429, `src_grid_om` lanza la excepción y `build()` publica `{"status": "error: …"}`, que el motor rechaza («Rejilla inválida») y la página muestra como error: **falla cerrado**, nunca se publica el cuerpo del error como rejilla. Con caché local de menos de 6 h se sirve la rejilla anterior marcada; en el despliegue de Pages no hay caché de la rejilla, si no hay respaldo válido, el planificador queda sin datos hasta el siguiente ciclo. Tests: `tests/test_route_grid_contract.py` (`QuotaExhausted`, con la respuesta 429 real).
 - **Cambio de hora:** la rejilla se pide con `timezone=UTC` y el motor trabaja en milisegundos UTC; la hora local (`Europe/Madrid`) solo se aplica al mostrar. Tests en marzo y octubre de 2026: bloques de 3 h reales, sin horas locales duplicadas ni perdidas, y una rejilla con la hora local repetida se rechaza.
 - **Tamaño de `grid.json` (2026-12-08):** 69 303 B sin comprimir; 13 638 B transferidos con gzip (GitHub Pages lo sirve comprimido).
 - **Tiempo del motor (Node 22, contenedor de 4 núcleos, 30 repeticiones, mediana / p95):** `JSON.parse` + `createGrid` 0,4 / 0,7 ms; leer y preparar un GPX de 2500 puntos (~170 km, 859 muestras) 3,0 / 7,7 ms; `evaluateRoute` + `summarize` 6,1 / 15,3 ms.
@@ -70,3 +70,12 @@ Tormentas y rayos, niebla y visibilidad, **crecidas y cruces de cauces**, aludes
 `node tests/test_route_engine.cjs` (22 pruebas) · `python3 -m unittest tests.test_route_engine tests.test_route_grid_contract tests.test_route_page_browser`. El de navegador se omite sin Node, Playwright y Chrome.
 
 **Endurecimiento del contrato de rejilla:** se exigen 48 horas UTC consecutivas. Las series ausentes, cortas o inválidas quedan en null, incluida la isocero y los acumulados incompletos. El cliente HTTP compartido no reintenta un 429. No se añade otra petición de modelo para rellenar la isocero; se conserva el gradiente estándar como estimación de incertidumbre.
+## Verificación de la malla en Pages
+
+AROME HD se descarga por bloques contiguos de 64, 64 y 48 puntos. Si el bloque opcional del norte
+no coincide con las 48 horas UTC de la base, se conservan las 128 celdas originales. La cobertura completa
+alcanza 176 celdas. Si falla la base, Pages puede usar la malla horaria ICON-EU de ASI a 0,08° del
+mismo ciclo sin pedir datos adicionales. La interfaz identifica el respaldo y su límite geográfico.
+El motor no mezcla proveedores. La falta de una hora de lluvia deja el bloque sin acumulado.
+Se comprueban la forma, la secuencia temporal y las muestras utilizables. Una rejilla sin datos de temperatura,
+precipitación o rachas no se acepta. El número de celdas no acredita que estén disponibles todas las variables.
