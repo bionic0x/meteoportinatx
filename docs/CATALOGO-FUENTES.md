@@ -63,7 +63,13 @@ Se rechaza (`invalido`) si: falta una clave, hay claves no previstas, `schema` �
 
 ## Sidecar adicional: ERA5-Land Pirineo (manual y experimental)
 
-El generador `scripts/sidecar_era5land_pirineo.py` calcula tablas mensuales de lluvia diaria en días húmedos para puntos del Pirineo a partir de series temporales ERA5-Land. Su convención de acumulados y la estructura CSV se validan de forma sintética; **no se ha ejecutado ninguna petición real al CDS**. Antes de uso operativo hay que ejecutar `--probe` y comprobar cobertura, periodos, metadatos, condiciones de licencia y atribución.
+El generador `scripts/sidecar_era5land_pirineo.py` calcula tablas mensuales de lluvia diaria en días húmedos para puntos del Pirineo a partir de series temporales ERA5-Land. Su convención de acumulados y la estructura CSV se validan de forma sintética; Primera ejecución real (16-12-2026, workflow manual, 25 min): `--probe` correcto (acumulado horario detectado) y `data/sidecar/climatologia_era5land_pirineo.json` generado para 1991–2020 (OBSERVADO al revisarlo):
+
+- 34 puntos, los mismos que `pirineo.POIS`, con 12 meses cada uno y unos 10.957 días por punto. Sin valores negativos ni meses vacíos. Último día: 30-12-2020 (el 31 no entra como día UTC completo).
+- Varios puntos comparten celda de 0,1° y, por tanto, valores idénticos (Andorra la Vella, Escaldes y La Massana; Grau Roig, Envalira y Pas de la Casa; Masella, La Molina y Tosa d'Alp). Es la resolución del reanálisis, no un error.
+- Diciembre, como orden de magnitud: días húmedos (≥ 1 mm) entre el 23 % (Masella) y el 38 % (Ordino); máximo diario del periodo entre 37 y 65 mm. La celda suaviza los extremos de una estación real.
+
+Licencia CC-BY de Copernicus C3S (DOI 10.24381/ee82e357): citar y atribuir. La clave del CDS vive solo en el secreto `CDSAPI_KEY` del repositorio.
 
 Comandos de referencia: `python scripts/sidecar_era5land_pirineo.py --probe` y `python scripts/sidecar_era5land_pirineo.py --from-dir DIR --out data/sidecar`. El workflow `.github/workflows/sidecar-era5land.yml` es exclusivamente manual y genera un artefacto para revisión; no modifica el sitio ni Render.
 
