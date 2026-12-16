@@ -617,7 +617,7 @@ select,details summary,input[type=range]{min-height:24px}
  "Precipitación persistente (training): humedad, flujo a 850, lentitud de las células e inestabilidad. Sin validar.": "Persistent precipitation (training): moisture, 850 hPa flux, slow cell motion and instability. Not validated.",
  "Respuesta hidrológica de la cala: antecedente, intensidad medida y lluvia prevista a 3 h. Pesos fijados con 2 observaciones del propietario (18 y 19/10): n=2.": "Hydrological response of the bay: antecedent rain, measured intensity and forecast rain over 3 h. Weights set from 2 owner observations (18 and 19 October): n=2.",
  "Deterministas de IA (ECMWF AIFS, NOAA AIGFS) a 25 km y paso de 6 h: la lluvia horaria es el total de 6 h repartido. Útiles para la escala sinóptica; no resuelven la convección. Se verifican junto a los físicos.": "AI deterministic models (ECMWF AIFS, NOAA AIGFS) at 25 km and 6-hour intervals: hourly rain is the 6-hour total distributed across the interval. Useful at synoptic scale; they do not resolve convection. Verified alongside physical models.",
- "Superensemble de 5 sistemas (IFS ENS, GEFS, AIFS ENS, AIGEFS, WeatherNext 2): fracción de miembros que superan el umbral en el punto, con el mismo peso por sistema. No es una probabilidad calibrada: sin corrección de sesgo ni vecindad.": "Five-system superensemble (IFS ENS, GEFS, AIFS ENS, AIGEFS, WeatherNext 2): fraction of members exceeding the threshold at the point, with equal weight per system. Not a calibrated probability: no bias correction or neighbourhood adjustment.",
+ "Superensemble de 5 sistemas (IFS ENS, GEFS, AIFS ENS, AIGEFS, WeatherNext 2): fracción de miembros que superan el umbral en el punto, ponderadas por institución en las emisiones nuevas (ver método de la emisión). No es una probabilidad calibrada: sin corrección de sesgo ni vecindad.": "Five-system superensemble (IFS ENS, GEFS, AIFS ENS, AIGEFS, WeatherNext 2): fraction of members exceeding the threshold at the point, weighted by institution in new forecasts (see the forecast method). Not a calibrated probability: no bias correction or neighbourhood adjustment.",
  "Hs de 7 modelos de oleaje en el mismo punto frente a la bocana. La dispersión entre modelos es incertidumbre, no ruido; en este episodio los modelos han infraestimado las boyas.": "Hs from seven wave models at the same point off the bay entrance. Model spread is uncertainty, not noise; during this episode models underestimated the buoys.",
  "Nivel del mar observado (mareógrafo del puerto de Ibiza) y modelizado (marea + barómetro inverso) como anomalía respecto a su media común; residuo = obs − modelo. Los ceros de referencia no coinciden: solo se comparan variaciones.": "Observed sea level (Ibiza port tide gauge) and modelled sea level (tide + inverse barometer) as anomalies relative to their common means; residual = observation − model. Reference datums differ: only variations are compared.",
  "Corriente superficial medida por el radar HF de SOCIB en el canal de Ibiza (celdas con QC = 1). Cubre el canal SW, no la costa norte.": "Surface current measured by SOCIB HF radar in the Ibiza Channel (cells with QC = 1). Covers the SW channel, not the north coast.",
@@ -951,16 +951,21 @@ function renderAxes(){
   if (o.fuente_oficial && o.fuente_oficial !== "AEMET_CAP+METEOALARM")
     $("off-src").innerHTML = `<b>⚠ ${esc(o.fuente_oficial_nota || o.fuente_oficial)}</b> · ` + esc($("off-src").textContent);
   // peligro local
-  const hz = c.hazard || {}; let top = -1;
+  const hz = c.hazard || {}; let top = -1, partial = false;
   const names = {lluvia_pluviometros:"Lluvia (pluviómetros)",lluvia_metar_aemet:"Lluvia (METAR/AEMET)",radar:"Radar",rayos:"Rayos",viento:"Viento",mar:"Mar",runoff:"Escorrentía",flooding:"Anegamiento"};
   $("haz-chips").innerHTML = Object.entries(hz).map(([k,v]) => {
     const lv = v.estado==="OBSERVED" ? v.nivel : v.estado==="NONE" ? "quiet" : "unknown";
+    if (LV.indexOf(lv) < 0) partial = true;
     if (LV.indexOf(lv) > top) top = LV.indexOf(lv);
-    const tag = v.estado==="UNKNOWN" ? "Desconocido (UNKNOWN)" : v.estado==="NONE" ? "no" : LV_ES[lv];
+    const tag = LV.indexOf(lv) < 0 ? "Desconocido (UNKNOWN)" : v.estado==="NONE" ? "no" : LV_ES[lv];
     return `<span class="chip"><b>${esc(names[k]||k)}</b>${pill(lv, tag)}${v.local?'<span title="señal local">•L</span>':""}</span>`;
   }).join("");
-  const lvH = top < 0 ? "unknown" : LV[top];
-  setAxis("ax-haz", lvH); $("haz-level").innerHTML = pill(lvH);
+  // Una señal positiva no desaparece por falta de otro canal, pero la calma exige cobertura.
+  partial = partial || Object.keys(names).some(k => !(k in hz));
+  const lvH = top < 0 || (top === 0 && partial) ? "unknown" : LV[top];
+  setAxis("ax-haz", lvH);
+  $("haz-level").innerHTML = pill(lvH) + (partial
+    ? ` <span class="ev">${uiText("cobertura parcial","partial coverage")}</span>` : "");
   // precaución
   const p = c.precaution; setAxis("ax-pre", p.level);
   $("pre-level").innerHTML = pill(p.level) + ` <span style="font-size:.8rem;color:var(--muted);font-family:var(--f-body);font-weight:400">${esc(p.transition)}</span>`;
@@ -1694,13 +1699,16 @@ function renderModelsX(){
   if (SE?.sistemas){
     const w=SW.w, rows=Object.values(SE.sistemas).sort((a,b)=>(a.familia==="IA")-(b.familia==="IA"));
     const prob = P => ["1","5","10","30"].map(t=>`<td class="num">${pctTxt(P?.[t])}</td>`).join("");
+    const weighting = SE.metodo_conjunto === "institution_equal_v1"
+      ? uiText("mismo peso por institución", "equal weight per institution")
+      : uiText("método histórico/no declarado", "historical/undeclared method");
     $("t-sens").querySelector("tbody").innerHTML = rows.map(s=>{ const v=s.ventanas?.[w]||{}; return `<tr><td><span class="fam-${s.familia}">${s.familia==="IA"?"IA · ":""}</span>${esc(s.nombre)}</td><td class="num">${s.n}</td><td class="num">${n1(v.p50)}</td><td class="num">${n1(v.p90)}</td><td class="num">${n1(v.max)}</td>${prob(v.prob)}</tr>`; }).join("")
       + Object.entries(SE.por_familia||{}).map(([f,P])=>`<tr><td><i>Media ${f}</i></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>${prob(P[w])}</tr>`).join("")
-      + `<tr><td><b>Conjunto</b> <span class="ev">mismo peso por sistema</span></td><td class="num">${rows.reduce((a,s)=>a+s.n,0)}</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>${prob(SE.conjunto?.[w])}</tr>`;
+      + `<tr><td><b>Conjunto</b> <span class="ev">${weighting}</span></td><td class="num">${rows.reduce((a,s)=>a+s.n,0)}</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>${prob(SE.conjunto?.[w])}</tr>`;
     const T=(SE.time||[]).map(tUTC), ser=[], lg=[];
     rows.forEach((s,i)=>{ const col=s.familia==="IA"?["#c58cff","#e07be0","#9d7bff"][i%3]:PAL[i%PAL.length]; ser.push({pts:T.map((t,k)=>[t,s.mediana_h?.[k]]), color:col, w:1.6, dash:s.familia==="IA"?"5 3":null}); lg.push([col, `${s.nombre} · mediana`, s.familia==="IA"]); });
     $("ch-sens").innerHTML = lineChart({label:"Superensemble: lluvia horaria por sistema, en mm/h", series:ser, xmin:Date.now(), xmax:Date.now()+72*3600e3, yfmt:v=>v.toFixed(1), yLabel:"mm/h", h:130, nowLine:false}) + legend(lg);
-    $("sens-note").textContent = uiText(`${X.superens_fuente||""}. Columnas ≥1…≥30: fracción de miembros con al menos esos mm en la ventana, en el punto. Estimación diagnóstica sin calibrar: 25 km de malla, cota inferior en convección.`,`${X.superens_fuente||""}. Columns ≥1…≥30: fraction of members with at least that many mm in the window at the point. Uncalibrated diagnostic estimate: 25 km grid, lower bound in convection.`);
+    $("sens-note").textContent = uiText(`${X.superens_fuente||""}. Columnas ≥1…≥30: fracción de miembros con al menos esos mm en la ventana, en el punto. Estimación diagnóstica sin calibrar; la resolución y el desplazamiento de la convección limitan la habilidad puntual.`,`${X.superens_fuente||""}. Columns ≥1…≥30: fraction of members with at least that many mm in the window at the point. Uncalibrated diagnostic estimate; grid resolution and convective displacement limit point skill.`);
   }
 }
 document.querySelectorAll("[data-sw]").forEach(b=>b.addEventListener("click",()=>{ SW.w=b.dataset.sw; document.querySelectorAll("[data-sw]").forEach(x=>x.setAttribute("aria-pressed",x===b)); renderModelsX(); }));
