@@ -60,7 +60,7 @@ e377b10164419c907c4a0e8ec34e3e4bbe318349cad3a89e11bc93cf28030043  docs/DECISION-
 7c744fec2c5e9aa50af724789a7d21e28d3cd4bc748e2c152960db6e1fcbe67f  docs/DESPLIEGUE-WEB.md
 267ddc89b230c0b3ebf17139548c77795187cef9335ed3dd7e439231915e32d3  docs/DISPOSITIVO-SENSORES.en.md
 1ab96911da96485c01fa259041ba6f1e416747407c74f7782b32f3d0c6716755  docs/DISPOSITIVO-SENSORES.md
-be29ce17e2ee505057e9dc8787a3a4b421bd6dc2b90204e906088c2572246ac7  docs/ESTADO-PROYECTO-2026-12-07.md
+e5f1b5da279b583eda0caea7aaf59dff4b237ef538ae3dae59b37ee88a6e6ea5  docs/ESTADO-PROYECTO-2026-12-07.md
 38acef40e99f4234b36f8a934f31455a9c46416253f3831023da7bc85a75a372  docs/EVALUACION-MODELO-USOS-POTENCIAL.en.md
 578e8f3b1aaebc864762e016e5a2c266353e97ab3f53e825071c3075417fae43  docs/EVALUACION-MODELO-USOS-POTENCIAL.md
 f1964bcbd392ff7385ee2290eb55c4ef04624f31f08fbd97e21b77cd2bea4473  docs/EVALUACION-USUARIOS-P1.en.md
@@ -341,7 +341,8 @@ fd226caf621a09eec1754b30a4ba8b2a2750d4219e1f75fa0ab521ae4ec7a1a5  docs/ux-review
 0e05d0cc099e13b91a6303034cadcf5cdd00cf4605ef4c7b2ed8002fc2cba2cb  docs/ux-review/05-movil-accesibilidad-auditoria.md
 725edc14ae4b593dd159e5754c373c00c4a8f7e5e785fe143458741734e351f8  docs/ux-review/UI-00/BRIEF-NEXUS.md
 4b1883a3efc1a8283eb61b928399e7cfb6ed1741427e5d7cb201dff1fcdb02a6  docs/ux-review/UI-00/MATRIZ.md
-22a94a72dd530a7ee0915c4d43982ef23208d307f9e74e8aae6564eb0443c490  docs/ux-review/UI-00/README.md
+169c88a38520b9c54442e7b0d12e9ba0f7b9f652c3224395e55f4db5f4cada68  docs/ux-review/UI-00/README.md
+e149f1aacfba2c9ff6d59ce684ac0f72345f3017c88b4d38a2b0385a8f69b743  docs/ux-review/UI-00/REVISION-INDEPENDIENTE.md
 6b3b6f03dee3464a0a258bc9c86e4779bf96347194d8230a098e585d5fb88ec7  docs/ux-review/UI-00/capturas/capturas.json
 136f7a75c4b67836bcee0d5f7fb0cd5b3d03f0d85122cd84fd487c3d838c69c0  docs/ux-review/UI-00/capturas/decidir-1440.png
 7e5d3578ac87dd11f279cbe1acef69402e394f40b06b04d5137704c69086efc3  docs/ux-review/UI-00/capturas/decidir-390.png
@@ -414,7 +415,7 @@ cf0b38e4af6721a68f72c5f145d7a73cc9eae451d86f55feb60935f9eafddadb  docs/ux-review
 763077e80647fb435f2af07ba626f179a2dd865d11a82c7a64250460c911a6ed  docs/ux-review/UI-00/contratos/portinatx_radar.schema.json
 f81ad881a2af4dec2d61c33eaf17de9b7726411d58e526388e2132cf47d4ba03  docs/ux-review/UI-00/contratos/portinatx_sat.schema.json
 3a69bf2aa10bd96fc4d0a5e123a56cfa51fd9c9b1d892fbebdd3565707c1342a  docs/ux-review/UI-00/contratos/portinatx_series.schema.json
-d2b91a652b2156ab1fc7e7302cca76a74807526b645a23e2f325f5992244efa6  docs/ux-review/UI-00/fixtures/escenarios.json
+4bd8c3341fdecb0506acd54d20fdb4e240ef804d86f72062f77adb3184cfb639  docs/ux-review/UI-00/fixtures/escenarios.json
 b3e74f073cb8d60a009adde54cc8080270e24fb07be57a9492ed295e1176d6c3  docs/ux-review/img/a11y-decidir-320-text-spacing.png
 415e7074822cb5ae73f53adb08ac8c9f52ec766afd11876049506cfe30d34d35  docs/ux-review/img/a11y-decidir-foco-teclado.png
 226259ac40292abf3cf16a61676b5c9c2bb9ca6705b1c345f69d1587d0618b0a  docs/ux-review/img/a11y-pirineo-320-text-spacing.png

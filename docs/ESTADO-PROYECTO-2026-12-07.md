@@ -43,7 +43,7 @@ El código está sano: 730 pruebas en verde con navegador real, ninguna saltada;
 | #18 Paridad y fuente oficial | Parcial, casi resuelta | Paridad por commit, no por versión; clave AEMET caduca el 2027-02-02 | Sí: redesplegar |
 | #23 Render Free | Parcial | Redesplegar (va por detrás de `main`) y monitor de disponibilidad que tolere el arranque en frío (unir con #18) | Sí: Render |
 | #32 Rejilla y navegador | Parcial (2 de 6) | Rejilla real (hoy Open-Meteo responde 429), fixture real, DST, rendimiento móvil | Sí, si hace falta cuota |
-| #77 Épica vNext | Abierta (G0 hecho) | G1–G5; propuesta: cerrar y abrir una issue por puerta | Sí: G1 |
+| #77 Épica vNext | Abierta (G0 con revisión independiente NEEDS WORK, ver `docs/ux-review/UI-00/REVISION-INDEPENDIENTE.md`; aceptación de G0 pendiente del dueño) | G1–G5; propuesta: cerrar y abrir una issue por puerta | Sí: G1 |
 
 Defecto sin issue que requiere criterio científico: el canal radar marca «seguimiento» por un eco a ≤60 km aunque no haya ecos a ≤30 km (`src/portinatx_degen.py`, canal radar). El código lo presenta como diseño; cambiarlo es decisión del dueño.
 

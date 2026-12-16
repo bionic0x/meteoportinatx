@@ -43,7 +43,7 @@
   {
    "id": "F6-foehn-norte-nieve-pirineo",
    "proposito": "Contraste entre vertientes: nieve en la francesa y föhn seco en la Cerdanya.",
-   "pirineo.core": {"foehn": [{"par": "Puymorens → Cerdanya", "barlovento": "porte", "sotavento": "puigcerda", "estado": "OK", "horas": 9}, {"par": "Envalira → valle de Andorra", "estado": "UNKNOWN", "horas": 0}],
+   "pirineo.core": {"foehn": [{"par": "Puymorens → Cerdanya", "barlovento": "porte", "sotavento": "puigcerda", "estado": "OK", "horas": 9}, {"par": "Envalira → valle de Andorra", "estado": "UNKNOWN", "horas": null}],
      "avisos": [{"pais": "france", "nivel": "amarillo", "evento": "Vigilance jaune neige-verglas", "zona": "Ariège"}]},
    "esperado_ui": "Mapa y corte que muestren las dos vertientes; el par sin estación de Andorra aparece como desconocido, no como «sin föhn»."
   },
