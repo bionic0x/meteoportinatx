@@ -216,7 +216,7 @@ def window_skill(frames: list[dict], geom: dict) -> dict:
     advección (lagrangiana) contra persistencia euleriana. Muestra única: descriptivo, no skill."""
     usable = [(_parse(f.get("time")), decode(f.get("grid") or "", geom["nlat"], geom["nlon"]))
               for f in frames if not f.get("dup")]
-    usable = [(t, g) for t, g in usable if t and g is not None]
+    usable = sorted(((t, g) for t, g in usable if t and g is not None), key=lambda x: x[0])
     if len(usable) < 3:
         return {"estado": "INSUFICIENTE", "motivo": "menos de tres frames distintos"}
     t_last, last = usable[-1]
@@ -284,7 +284,7 @@ def episode_skill(frames: list[dict], geom: dict, leads=LEADS_MIN) -> dict:
     for k in range(2, len(usable)):
         tb, base = usable[k]
         hist = [{"time": t.isoformat(), "grid": base64.b64encode(bytes(g)).decode(), "dup": False} for t, g in usable[:k + 1]]
-        m = estimate_motion(hist, geom)
+        m = estimate_motion(hist, geom, now=tb)
         for L in leads:
             tgt = min((x for x in usable[k + 1:]), key=lambda x: abs((x[0] - tb).total_seconds() / 60 - L), default=None)
             if tgt is None or abs((tgt[0] - tb).total_seconds() / 60 - L) > LEAD_TOL_MIN:
@@ -294,16 +294,19 @@ def episode_skill(frames: list[dict], geom: dict, leads=LEADS_MIN) -> dict:
             if m.get("estado") != "OK":
                 r["sin_movimiento"] += 1
                 continue
-            pred = advect(base, geom, m, L)
-            for key, field in (("lagr", pred), ("eul", base)):
-                for name, fn in (("csi", lambda a, b: csi(a, b)), ("fss", lambda a, b: fss(a, b, geom))):
-                    v = fn(field, tgt[1])
-                    if v is not None:
-                        r[f"{name}_{key}"].append(v)
+            actual_lead = (tgt[0] - tb).total_seconds() / 60
+            pred = advect(base, geom, m, actual_lead)
+            for name, fn in (("csi", csi), ("fss", lambda a, b: fss(a, b, geom))):
+                lagr, eul = fn(pred, tgt[1]), fn(base, tgt[1])
+                # Compare on exactly the same samples; undefined is not zero.
+                if lagr is not None and eul is not None:
+                    r[f"{name}_lagr"].append(lagr)
+                    r[f"{name}_eul"].append(eul)
     out = {}
     for L, r in res.items():
         mean = lambda xs: round(sum(xs) / len(xs), 3) if xs else None
         out[L] = {"pares": r["pares"], "sin_movimiento": r["sin_movimiento"], "n_puntuados": len(r["csi_lagr"]),
+                  "n_fss_puntuados": len(r["fss_lagr"]),
                   "csi_lagrangiana": mean(r["csi_lagr"]), "csi_euleriana": mean(r["csi_eul"]),
                   "fss_lagrangiana": mean(r["fss_lagr"]), "fss_euleriana": mean(r["fss_eul"])}
     return out
@@ -327,5 +330,5 @@ def benchmark(episodes: dict[str, list[dict]], geom: dict, leads=LEADS_MIN) -> d
                   "csi_euleriana_media_por_episodio": round(sum(d["csi_euleriana"] for _, d in rows) / len(rows), 3) if rows else None,
                   "estado": "INSUFICIENTE_EPISODIOS" if len(rows) < MIN_EPISODES else "DESCRIPTIVO"}
     return {"validated_skill": False, "min_episodios": MIN_EPISODES, "episodios": per, "por_lead": agg,
-            "nota": "descriptivo: media solo sobre pares con eco en predicción u observación (los pares sin eco en ambos no cuentan); la media se hace por episodio (los pares de un episodio no son independientes); MIN_EPISODES es un mínimo operativo, no un umbral estadístico; los informes oficiales prevalecen"}
+            "nota": "descriptivo: media sobre las mismas muestras para ambas estrategias, solo cuando ambas métricas están definidas; la media se hace por episodio (los pares de un episodio no son independientes); MIN_EPISODES es un mínimo operativo, no un umbral estadístico; los informes oficiales prevalecen"}
 
