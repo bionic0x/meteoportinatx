@@ -821,18 +821,30 @@ def src_wu() -> SourceResult:
                          P=fnum(m.get("pressureMax")), U=fnum(m.get("windspeedAvg")),
                          G=fnum(m.get("windgustHigh")), D=fnum(ob.get("winddirAvg")),
                          RR=fnum(m.get("precipRate"))))
-    pts = [p for p in pts if p.t]
+    def usable(p):
+        return p.t is not None and any(v is not None for v in (p.T, p.Td, p.P, p.U, p.G, p.D, p.RR))
+
+    pts = [p for p in pts if usable(p)]
     cur = get_json(f"{base}/current?stationId={st}&format=json&units=m&numericPrecision=decimal&apiKey={key}")
     c = (cur.get("observations") or [{}])[0]
-    cm = c.get("metric", {})
-    pts.append(Point(t=parse_time(c.get("obsTimeUtc")) or now_utc(), T=fnum(cm.get("temp")),
-                     Td=fnum(cm.get("dewpt")), P=fnum(cm.get("pressure")),
-                     U=fnum(cm.get("windSpeed")), G=fnum(cm.get("windGust")),
-                     D=fnum(c.get("winddir")), RR=fnum(cm.get("precipRate"))))
+    cm = c.get("metric") or {}
+    current = Point(t=parse_time(c.get("obsTimeUtc")), T=fnum(cm.get("temp")),
+                    Td=fnum(cm.get("dewpt")), P=fnum(cm.get("pressure")),
+                    U=fnum(cm.get("windSpeed")), G=fnum(cm.get("windGust")),
+                    D=fnum(c.get("winddir")), RR=fnum(cm.get("precipRate")))
+    current_valid = usable(current)
+    if current_valid:
+        pts.append(current)
+    if not pts:
+        return SourceResult(name="wu_pws", status="error",
+                            detail=f"{st}: sin muestras con hora y valores verificables")
     pts.sort(key=lambda p: p.t)
+    # La hora de descarga no es la de observación. Un total sin hora no se publica.
+    total = fnum(cm.get("precipTotal")) if current_valid and current.t == pts[-1].t else None
     return SourceResult(name="wu_pws", status="ok", data_time=pts[-1].t.isoformat(),
-                        detail=f"{st}: {len(pts)} muestras, total hoy {cm.get('precipTotal')} mm",
-                        payload={"series": {st: pts}, "precip_total": fnum(cm.get("precipTotal"))})
+                        detail=f"{st}: {len(pts)} muestras, total hoy {total} mm"
+                        + ("" if current_valid else " · muestra actual descartada (hora o valores ausentes)"),
+                        payload={"series": {st: pts}, "precip_total": total})
 
 
 def src_socib() -> SourceResult:
@@ -1540,11 +1552,19 @@ def src_lightning() -> SourceResult:
                                 "dtend": end.strftime("%Y-%m-%dT%H:%M:%SZ")})
     found = get_json(f"https://api.eumetsat.int/data/search-products/1.0.0/os?{q}", headers=auth)
     flashes: list[tuple[datetime, float]] = []
+    product_times = []
+    failures = 0
     for feat in found.get("features", []):
         try:
             href = feat["properties"]["links"]["data"][0]["href"]
-            t0 = parse_time(feat["properties"]["date"].split("/")[0])
+            dates = feat["properties"]["date"].split("/")
+            t0 = parse_time(dates[0])
+            t1 = parse_time(dates[1]) if len(dates) == 2 else t0
+            if t0 is None or t1 is None or t1 < t0 or t1 > end + timedelta(minutes=10):
+                raise ValueError("hora de producto no verificable")
             blob = http_get(href, headers=auth, timeout=60)
+            product_flashes = []
+            decoded = False
             with zipfile.ZipFile(io.BytesIO(blob)) as zf, tempfile.TemporaryDirectory() as td:
                 for nm in zf.namelist():
                     if not nm.endswith(".nc"):
@@ -1552,13 +1572,26 @@ def src_lightning() -> SourceResult:
                     p = zf.extract(nm, td)
                     with netCDF4.Dataset(p) as ds:
                         la, lo = ds.variables["latitude"][:], ds.variables["longitude"][:]
+                        if len(la) != len(lo):
+                            raise ValueError("coordenadas MTG-LI inconsistentes")
                         for a, b in zip(la, lo):
-                            flashes.append((t0, haversine_km(SITE["lat"], SITE["lon"], float(a), float(b))))
+                            product_flashes.append((t0, haversine_km(SITE["lat"], SITE["lon"], float(a), float(b))))
+                    decoded = True
+            if not decoded:
+                raise ValueError("producto sin NetCDF")
+            # Solo un producto realmente leído puede acreditar cobertura/hora.
+            flashes.extend(product_flashes)
+            product_times.append(t1)
         except Exception:
-            continue
-    return SourceResult(name="rayos_mtg_li", status="ok", data_time=end.isoformat(),
-                        detail=f"{len(flashes)} flashes en 40 min (dominio completo)",
-                        payload={"flashes": [(t.isoformat(), d) for t, d in flashes if d <= 100]})
+            failures += 1
+    if not product_times:
+        return SourceResult(name="rayos_mtg_li", status="error",
+                            detail=f"sin productos MTG-LI fechados y legibles ({failures} fallos): UNKNOWN")
+    return SourceResult(name="rayos_mtg_li", status="ok", data_time=max(product_times).isoformat(),
+                        detail=f"{len(flashes)} flashes en {len(product_times)} productos de la consulta de 40 min"
+                        + (f" · cobertura parcial ({failures} fallos)" if failures else ""),
+                        payload={"flashes": [(t.isoformat(), d) for t, d in flashes if d <= 100],
+                                 "coverage_partial": failures > 0})
 
 
 # ════════════════════════════════════════════════════════════════════════
@@ -1918,8 +1951,12 @@ def ch_lightning(src: SourceResult | None) -> Channel:
     ch.level = 3 if n30 >= 50 else 2 if (n30 >= 10 or jump) else 1 if n60 >= 1 else 0
     n_loc = sum(1 for _, d in fl if d <= CFG["local_obs_km"])
     ch.local = n_loc >= 3
-    ch.evidence.append(f"flashes 40 min: {n30} ≤30 km, {n60} ≤60 km; últimos 10 min {recent}"
+    ch.evidence.append(f"flashes en productos consultados (40 min): {n30} ≤30 km, {n60} ≤60 km; últimos 10 min {recent}"
                        f"{' · SALTO DE RAYOS' if jump else ''}")
+    if src.payload.get("coverage_partial"):
+        ch.evidence.append("cobertura MTG-LI parcial: no permite inferir ausencia de rayos")
+        if ch.level == 0:
+            ch.available = False
     return ch
 
 
@@ -3324,7 +3361,7 @@ INDEX_STATUS = {
     "modelos_ia": ("DIAGNÓSTICO", "Deterministas de IA (ECMWF AIFS, NOAA AIGFS) a 25 km y paso de 6 h: la lluvia horaria es el total de 6 h repartido. "
                                   "Útiles para la escala sinóptica; no resuelven la convección. Se verifican junto a los físicos."),
     "superens": ("EXPERIMENTAL", "Superensemble de 5 sistemas (IFS ENS, GEFS, AIFS ENS, AIGEFS, WeatherNext 2): fracción de miembros que superan el umbral en el punto, "
-                                 "con el mismo peso por sistema. No es una probabilidad calibrada: sin corrección de sesgo ni vecindad."),
+                                 "ponderadas por institución en las emisiones nuevas (ver método de la emisión). No es una probabilidad calibrada: sin corrección de sesgo ni vecindad."),
     "oleaje_multi": ("DIAGNÓSTICO", "Hs de 7 modelos de oleaje en el mismo punto frente a la bocana. La dispersión entre modelos es incertidumbre, no ruido; "
                                     "en este episodio los modelos han infraestimado las boyas."),
     "surge": ("DIAGNÓSTICO", "Nivel del mar observado (mareógrafo del puerto de Ibiza) y modelizado (marea + barómetro inverso) como anomalía respecto a su media común; "
@@ -3703,6 +3740,33 @@ def ens_stats(members: list[list], times: list[str], now: datetime, thresholds=(
     return out
 
 
+# Agrupación institucional conservadora, no una estimación de independencia estadística.
+SUPER_ENS_INSTITUTION = {
+    "ecmwf_ifs025": "ECMWF",
+    "ecmwf_aifs025_ensemble": "ECMWF",
+    "ncep_gefs025": "NOAA",
+    "ncep_aigefs025": "NOAA",
+    "google_weathernext2_ensemble": "Google",
+}
+
+
+def pool_superens(systems: dict) -> tuple[dict, dict]:
+    """Igual peso por institución disponible; igual peso por sistema dentro de ella."""
+    groups = {}
+    for model, stats in systems.items():
+        groups.setdefault(SUPER_ENS_INSTITUTION[model], []).append(stats)
+    ths = list(next(iter(systems.values()))["ventanas"]["0-24"]["prob"])
+    windows = ("0-24", "24-48", "48-72")
+    by_institution = {
+        institution: {w: {th: sum(s["ventanas"][w]["prob"][th] for s in ss) / len(ss)
+                          for th in ths} for w in windows}
+        for institution, ss in groups.items()
+    }
+    pooled = {w: {th: round(sum(p[w][th] for p in by_institution.values()) / len(by_institution), 3)
+                  for th in ths} for w in windows}
+    return pooled, by_institution
+
+
 def src_superens() -> SourceResult:
     models = list(SUPER_ENS)
     h = _om_multi("https://ensemble-api.open-meteo.com/v1/ensemble",
@@ -3723,21 +3787,20 @@ def src_superens() -> SourceResult:
         hourly = list(zip(*[[x or 0 for x in s] for s in pr]))
         st["mediana_h"] = [_r(_pct(sorted(c), 0.5), 2) for c in hourly]
         st["p90_h"] = [_r(_pct(sorted(c), 0.9), 2) for c in hourly]
-        systems[m] = {"nombre": SUPER_ENS[m][0], "familia": SUPER_ENS[m][1], **st}
+        systems[m] = {"nombre": SUPER_ENS[m][0], "familia": SUPER_ENS[m][1],
+                      "institucion": SUPER_ENS_INSTITUTION[m], **st}
     if not systems:
         raise RuntimeError("ensembles sin miembros")
     ths = list(next(iter(systems.values()))["ventanas"]["0-24"]["prob"])
-    pooled = {}
-    for w in ("0-24", "24-48", "48-72"):                 # mismo peso por SISTEMA, no por miembro
-        pooled[w] = {th: round(sum(s["ventanas"][w]["prob"][th] for s in systems.values()) / len(systems), 3)
-                     for th in ths}
+    pooled, by_institution = pool_superens(systems)
     fam = {f: [s for s in systems.values() if s["familia"] == f] for f in ("física", "IA")}
     by_family = {f: {w: {th: round(sum(s["ventanas"][w]["prob"][th] for s in ss) / len(ss), 3) for th in ths}
                      for w in ("0-24", "24-48", "48-72")} for f, ss in fam.items() if ss}
     n = sum(s["n"] for s in systems.values())
     return SourceResult(name="superensemble", status="ok", kind="ensemble", data_time=now_utc().isoformat(),
-                        detail=f"{len(systems)} sistemas · {n} miembros", payload={
-                            "time": times, "sistemas": systems, "conjunto": pooled, "por_familia": by_family})
+                        detail=f"{len(systems)} sistemas · {len(by_institution)} instituciones · {n} miembros",
+                        payload={"time": times, "sistemas": systems, "conjunto": pooled, "por_familia": by_family,
+                                 "por_institucion": by_institution, "metodo_conjunto": "institution_equal_v1"})
 
 
 def src_marine_x() -> SourceResult:
