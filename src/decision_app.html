@@ -245,9 +245,9 @@ function render(profile, packet){
    [['Datos disponibles','sin dato']];
  details.forEach(([name,value])=>{const li=document.createElement('li'),s=document.createElement('span'),v=document.createElement('em');s.textContent=name;v.textContent=value;li.append(s,v);list.appendChild(li)});
  set('guidance',x.guidance);set('qualification',x.available?'Diagnóstico del último ciclo; el estado de cada sensor debe revisarse en su fuente.':'Datos obsoletos o ausentes: consultar boletines oficiales vigentes.');
- $('deep-link').href=pages[kind.domain]+(profile==='barca'?'#mar':profile==='meteo'?'#forense':profile==='esqui'?'#corte':'');
+ $('deep-link').href=pages[kind.domain]+(profile==='barca'?'#mar':profile==='meteo'?'#forense':profile==='esqui'?'#esqui':'');
  $('official-link').href=official[kind.domain];
- $('follow').href=pages[kind.domain]+(kind.domain==='portinatx'?'#vigilancia':'#puntos');
+ $('follow').href=pages[kind.domain]+(kind.domain==='portinatx'?'#vigilancia':'#territorio');
  $('investigate').href=pages[kind.domain]+(kind.domain==='portinatx'?'#forense':'#diagnostico');
  for(const b of document.querySelectorAll('.profile')){const on=b.dataset.profile===profile;b.setAttribute('aria-pressed',String(on));if(on&&b.parentElement.scrollWidth>b.parentElement.clientWidth)b.parentElement.scrollLeft=Math.max(0,b.offsetLeft-b.parentElement.offsetLeft-12);}
 }
