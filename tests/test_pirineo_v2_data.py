@@ -2,6 +2,8 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch, MagicMock
+from urllib.error import URLError, HTTPError
 from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -9,6 +11,21 @@ import pirineo_v2 as v2
 
 
 class Compare(unittest.TestCase):
+    def test_transient_error_and_quota(self):
+        client = v2.pirineo.pd
+        reply = MagicMock()
+        reply.__enter__.return_value.read.return_value = b'{"ok":true}'
+        url = "https://example.org/forecast"
+        with patch.object(client.time, "sleep"), patch.object(client.urllib.request, "urlopen") as request:
+            request.side_effect = [URLError("timeout"), reply]
+            self.assertTrue(v2.fetch(url)["ok"])
+            self.assertEqual(request.call_count, 2)
+            request.reset_mock()
+            request.side_effect = HTTPError(url, 429, "quota", {}, None)
+            with self.assertRaises(RuntimeError):
+                v2.fetch(url)
+            self.assertEqual(request.call_count, 1)
+
     def test_exact_coordinates_and_incomplete_snow(self):
         points = [{"id": "test", "lat": 42.7986, "lon": 1.9155, "alt_dem": 1205, "alt_ref": 1219}]
 
