@@ -147,6 +147,25 @@ Analiza exactamente estas cuatro áreas:
 Cierra con: «Parte experimental y orientativo de MeteoPortinatx. No es un aviso oficial: consulta los avisos de
 AEMET, Meteocat, meteo.ad y Météo-France y el boletín oficial de aludes antes de salir.»
 
+### 6 bis. Salida para la consola (`esqui.json`)
+
+Si quien te invoca pide el parte **para la consola** (`/pirineo/v2/`, pestaña «Nieve y esquí»), entrega además, o
+en su lugar, un único bloque ```json que cumpla el contrato `parte-esqui/1` de `src/pirineo_esqui.py` (lee su
+docstring, `validar()` y `ejemplo()`; las cifras del ejemplo son sintéticas, no las copies). Reglas del contrato:
+
+- dato no publicado o host bloqueado = `null`, nunca 0 ni texto de relleno;
+- `fuente` con `nombre`, `url` https (o null) y `consultado` ISO 8601 con zona horaria en cada estación y boletín;
+- `aludes[]` solo de BERA, ICGC/Meteocat o Andorra, con `nivel` 1–5 solo si el boletín lo publica; en `proyeccion[]`,
+  `aludes` es null más allá de D+2;
+- `id` de estación en minúsculas; mejor el del motor cuando exista (`masella`, `la_molina`, `font_romeu`,
+  `les_angles`, `formigueres`, `porte`, `cambre_aze`, `arcalis`; sectores `pas_casa`, `grau_roig`, `soldeu`);
+- puedes añadir estaciones del territorio (La Molina, Arcalís, Porté, Cambre d'Aze, Formiguères, Puyvalador) y
+  espacios nórdicos con `practica: "nordico"`;
+- `fuentes[]` lista cada host consultado con `estado` ok, bloqueado, no_publicado o error.
+
+Quien te invoca lo valida e instala con `python3 src/pirineo_esqui.py instalar parte.json`; un parte que no valida no
+sustituye al anterior.
+
 ## 7. Límites de este agente
 
 - Solo lee. No reserva, no compra, no publica y no escribe archivos (no tiene la herramienta Write): entrega el parte

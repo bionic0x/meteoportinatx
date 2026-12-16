@@ -53,6 +53,37 @@ class Integration(unittest.TestCase):
         for forbidden in ("../../config.env", "../state", "core.json/../../state", "state"):
             with self.assertRaises(KeyError): nowcast.read_data("portinatx", forbidden)
 
+    def test_optional_ski_report_is_served_but_never_required(self):
+        self.seed()
+        with self.assertRaises(OSError): nowcast.read_data("pirineo", "esqui")    # ausente: 404, no 503
+        self.assertTrue(nowcast.status("pirineo")["ready"])                       # no cuenta para «ready»
+        import pirineo_esqui
+        src = self.root / "parte.json"
+        src.write_text(json.dumps(pirineo_esqui.ejemplo()), encoding="utf-8")
+        pirineo_esqui.instalar(src, self.m_home)
+        self.assertEqual(json.loads(nowcast.read_data("pirineo", "esqui"))["schema"], "parte-esqui/1")
+        with self.assertRaises(KeyError): nowcast.read_data("portinatx", "esqui")
+        self.assertIn("/pirineo/v2/", nowcast.PAGES)
+        self.assertIn('../api/', (SRC / "pirineo_v2_app.html").read_text())
+
+    def test_site_publishes_v2_and_only_a_valid_ski_report(self):
+        self.seed()
+        target = self.root / "site"
+        report = site_builder.build_site(self.p_home, self.m_home, target)
+        self.assertTrue((target / "pirineo" / "v2" / "index.html").is_file())
+        self.assertEqual(report["pirineo"]["esqui"], "NO_INSTALADO")
+        self.assertFalse((target / "pirineo" / "api" / "esqui.json").exists())
+        bad = {"schema": "parte-esqui/1", "generado": "sin zona"}
+        (self.m_home / "app" / "esqui.json").write_text(json.dumps(bad), encoding="utf-8")
+        report = site_builder.build_site(self.p_home, self.m_home, target)
+        self.assertTrue(report["pirineo"]["esqui"].startswith("RECHAZADO"))
+        self.assertFalse((target / "pirineo" / "api" / "esqui.json").exists())
+        import pirineo_esqui
+        (self.m_home / "app" / "esqui.json").write_text(json.dumps(pirineo_esqui.ejemplo()), encoding="utf-8")
+        report = site_builder.build_site(self.p_home, self.m_home, target)
+        self.assertEqual(report["pirineo"]["esqui"], "PUBLICADO")
+        self.assertTrue((target / "pirineo" / "api" / "esqui.json").is_file())
+
     def test_status_does_not_invent_missing_data(self):
         self.assertFalse(nowcast.status("portinatx")["ready"])
         self.assertEqual(nowcast.status("pirineo")["data_state"], "INCOMPLETE")

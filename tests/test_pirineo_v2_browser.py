@@ -1,0 +1,151 @@
+"""Consola Pirineo v2 (/pirineo/v2/): estructura de Portinatx sin el mar, pestaña Nieve y esquí y parte opcional.
+
+Datos SINTÉTICOS: ningún valor procede de una estación real. Comprueba en navegador real que
+- las once pestañas siguen el orden de Portinatx con «Nieve y esquí» en lugar de «Mar»;
+- sin parte de esquí, pistas y remontes son UNKNOWN (nunca cero ni «cerrado») y el motor sigue mostrando el territorio;
+- con parte, un null se pinta «no publicado» y el nivel de aludes ausente no se colorea como nivel 1;
+- un parte viejo queda marcado como no vigente;
+- el eje de diagnóstico propio no usa colores de aviso;
+- un parte manipulado no inyecta HTML ni enlaces javascript:.
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from browser_support import NODE, ROOT, require_browser  # noqa: E402
+import pirineo_esqui  # noqa: E402
+
+JS = r'''
+const {chromium} = require('playwright');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const [chrome, root, fixturesPath] = process.argv.slice(1);
+const F = JSON.parse(fs.readFileSync(fixturesPath, 'utf8'));
+const files = {'/pirineo/v2/': 'src/pirineo_v2_app.html', '/public_fetch.js': 'src/public_fetch.js',
+  '/pirineo/pirineo_observatory.js': 'src/pirineo_observatory.js', '/pirineo/pirineo_atmos.js': 'src/pirineo_atmos.js'};
+(async () => {
+ const browser = await chromium.launch({executablePath:chrome, headless:true, args:['--no-sandbox']});
+ try {
+  async function open(ski) {
+   const page = await browser.newPage({viewport:{width:1300, height:900}});
+   const errors = []; page.on('pageerror', e => errors.push(e.message));
+   await page.route('**/*', route => {
+    const u = new URL(route.request().url());
+    if (u.host !== 'meteo.test') return route.abort();
+    if (files[u.pathname]) return route.fulfill({body: fs.readFileSync(root + '/' + files[u.pathname]), contentType: u.pathname.endsWith('.js') ? 'text/javascript' : 'text/html'});
+    if (u.pathname === '/public_config.js') return route.fulfill({body: 'window.METEO_BACKEND_URL="";', contentType: 'text/javascript'});
+    const m = u.pathname.match(/^\/pirineo\/api\/(\w+)\.json$/);
+    if (m && m[1] === 'esqui') return ski ? route.fulfill({json: ski}) : route.fulfill({status: 404, body: ''});
+    if (m && F[m[1]]) return route.fulfill({json: F[m[1]]});
+    return route.fulfill({status: 404, body: ''});
+   });
+   await page.goto('http://meteo.test/pirineo/v2/#esqui');
+   await page.waitForFunction(() => document.querySelector('#m-issued')?.textContent.startsWith('Ciclo'));
+   return {page, errors};
+  }
+  // 1 · Sin parte
+  let {page, errors} = await open(null);
+  const tabs = await page.locator('nav.tabs a').allTextContents();
+  assert.deepEqual(tabs.map(t => t.trim()), ['Vigilancia','Satélite','Atmósfera','Territorio','Nieve y esquí','Superficie','Modelos','Ensemble','Forense','Gobernanza','Laboratorio']);
+  assert.equal(await page.locator('#tab-esqui').isVisible(), true);
+  assert.match(await page.locator('#t-ski tbody').textContent(), /UNKNOWN/);
+  assert.match(await page.locator('#ski-st').textContent(), /UNKNOWN/);
+  assert.match(await page.locator('#t-terr tbody').textContent(), /Masella/);         // el territorio sigue con el motor
+  assert.doesNotMatch(await page.locator('#tab-esqui').textContent(), /\bMar\b|PORTUS|boya/i);
+  assert.equal(await page.locator('#ax-pre').getAttribute('class'), 'card axis l-diag');
+  const es = await page.evaluate(() => { const c={avisos:[{evento:'Moderate snow warning',pais:'spain',nivel:'amarillo'},{evento:'Aviso de nevadas',pais:'spain'}]}; spanishWarnings(c); spanishWarnings(c); return c.avisos; });
+  assert.equal(es[0].evento, 'Nieve · moderado (original: Moderate snow warning)');   // idempotente, conserva el original
+  assert.equal(es[0].fuente, 'MeteoAlarm · España');
+  assert.equal(es[0].nivel, 'amarillo');
+  assert.equal(es[1].evento, 'Aviso de nevadas');                                      // lo que no reconoce, intacto
+  assert.deepEqual(errors, []);
+  await page.close();
+  // 2 · Con parte vigente
+  ({page, errors} = await open(F.ski));
+  assert.match(await page.locator('#ski-st').textContent(), /PARTE ORIENTATIVO/);
+  const masella = page.locator('#t-ski tbody tr').first();
+  assert.match(await masella.textContent(), /40 \/ 65/);
+  assert.match(await masella.locator('td').nth(7).textContent(), /no publicado/);    // forfait null
+  const pas = page.locator('#t-ski tbody tr.sub').first();
+  assert.equal((await pas.locator('td').nth(1).textContent()).trim(), 'no publicado');
+  assert.equal(await page.locator('#ava .ava-null').count(), 1);
+  assert.equal(await page.locator('#ava .ava-1').count(), 0);
+  assert.match(await page.locator('#ski-links').textContent(), /NO PUBLICADO/);
+  await page.locator('[data-tab="vigilancia"]').click();
+  assert.match(await page.locator('#ski-mini').textContent(), /Masella/);
+  assert.match(await page.locator('#off-aludes').textContent(), /boletín oficial/);   // sin niveles transcritos en el eje oficial
+  await page.locator('[data-tab="gobernanza"]').click();
+  assert.match(await page.locator('#pov-source-rows').textContent(), /parte_esqui/);
+  assert.deepEqual(errors, []);
+  await page.close();
+  // 3 · Parte viejo
+  ({page, errors} = await open(F.ski_old));
+  assert.match(await page.locator('#ski-st').textContent(), /NO VIGENTE/);
+  assert.equal(await page.locator('#ski-summary .banner').count(), 1);
+  assert.deepEqual(errors, []);
+  await page.close();
+  // 4 · Parte manipulado (sin pasar por el validador): ni HTML ni script desde campos que no son texto escapado
+  ({page, errors} = await open(F.ski_evil));
+  assert.equal(await page.evaluate(() => window.__x), undefined);
+  assert.equal(await page.locator('#ava img').count(), 0);
+  assert.equal(await page.locator('#ava .ava-null').count(), 1);
+  assert.equal(await page.locator('#t-ski a[href^="javascript"]').count(), 0);
+  assert.match(await page.locator('#ski-links').textContent(), /NO PUBLICADO/);
+  assert.deepEqual(errors, []);
+ } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exit(1); });
+'''
+
+
+def fixtures() -> dict:
+    now = datetime.now(timezone.utc)
+    t0 = now.replace(minute=0, second=0, microsecond=0)
+    times = [(t0 + timedelta(hours=3 * i)).strftime("%Y-%m-%dT%H:%M") for i in range(8)]
+    pois = [{"id": "masella", "nombre": "Masella", "lat": 42.35, "lon": 1.9, "tipo": "estacion", "zona": "Cerdanya",
+             "alt_ref": 1600, "alt_dem": 1620},
+            {"id": "tossa_alp", "nombre": "Tossa d'Alp", "lat": 42.32, "lon": 1.89, "tipo": "cima", "zona": "Cerdanya",
+             "alt_ref": 2531, "alt_dem": 2530}]
+    model = {"T": -1.0, "Tw": -2.0, "pr24": 1.0, "nieve24_cm": None, "nieve72_cm": None, "racha24": 55.0,
+             "viento_ahora": 10.0, "dir_ahora": 300, "tmin24": -4.0, "tmax24": 1.0}
+    serie = {"time": times, "m": {"icon_eu": {"temperature_2m": [-3.0] * 8, "dew_point_2m": [-6.0] * 8,
+                                              "wind_gusts_10m": [40.0] * 8, "precipitation": [0.0] * 8,
+                                              "snowfall": [None] * 8}}}
+    core = {"issued": now.isoformat(), "engine": "prueba", "pois": pois, "corte": [], "modelos": ["icon_eu"],
+            "modelo_nombre": {"icon_eu": "ICON-EU 7 km"}, "modelo_puntos": "SINTÉTICO", "fuentes": {"puntos": "ok"},
+            "fuentes_edad_min": {"puntos": 5}, "puntos": [{"id": p["id"], "modelos": {"icon_eu": model}} for p in pois],
+            "perfil": {}, "avisos": [], "obs": [], "metar": [], "foehn": [], "enlaces": {"aludes_meteocat": "https://example.org/"},
+            "orografia": {"estaciones_esqui": {"nota": "SINTÉTICO", "estaciones": {
+                "est_masella": {"nombre": "Masella", "zona": "Cerdanya", "base_m": 1600, "techo_m": 2535, "estado": "UNKNOWN",
+                                "fraccion_sobre_cota": None}}}},
+            "carreteras": {"oficial": {"fuentes": {}}, "exposicion": {"carreteras": {}}}}
+    ski = pirineo_esqui.ejemplo(now)
+    old = pirineo_esqui.ejemplo(now - timedelta(days=3))
+    evil = pirineo_esqui.ejemplo(now)
+    evil["aludes"][0]["nivel"] = '<img src=x onerror="window.__x=1">'
+    evil["estaciones"][0]["fuente"]["url"] = "javascript:window.__x=1"
+    evil["estaciones"][1]["enlaces"][0]["estado"] = None
+    return {"ski_evil": evil, "core": core, "series": {p["id"]: serie for p in pois}, "dem": {}, "grid": {}, "extended": {},
+            "ski": ski, "ski_old": old}
+
+
+class PirineoV2Browser(unittest.TestCase):
+    def test_v2_ski_tab_and_unknown_semantics(self):
+        chrome = require_browser(self)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "fixtures.json"
+        path.write_text(json.dumps(fixtures()), encoding="utf-8")
+        proc = subprocess.run([NODE, "-e", JS, chrome, str(ROOT), str(path)], cwd=ROOT, capture_output=True,
+                              text=True, timeout=60, env=os.environ.copy())
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
