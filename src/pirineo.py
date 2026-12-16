@@ -53,6 +53,8 @@ MADRID = pd.MADRID
 HOME = Path(os.environ.get("PIRINEO_HOME") or (pd.HOME / "pirineo"))
 
 BOX = {"lat_s": 42.28, "lat_n": 42.68, "lon_w": 1.40, "lon_e": 2.22}
+# Ax 3 Domaines, Ascou-Pailhères, Mijanès-Donezan y Camurac (≥42,70 N) quedan al norte de BOX: sin DEM del motor ni
+# punto de serie. Salen como «sin punto» en la consola v2 hasta que se amplíe el recuadro (docs/PIRINEO-V2-CONSOLA.md).
 DEM_STEP = 0.004            # ~440 m (lat) × ~330 m (lon): malla que viaja a la aplicación
 DEM_ZOOM = 11               # teselas Terrarium de ~76 m
 
@@ -64,6 +66,9 @@ POIS = [
     ("la_massana", "La Massana", 42.5450, 1.5147, "pueblo", "Andorra", 1240),
     ("ordino", "Ordino", 42.5558, 1.5331, "pueblo", "Andorra", 1300),
     ("arcalis", "Ordino-Arcalís", 42.6297, 1.4886, "estacion", "Andorra", 2300),
+    # Pal Arinsal: punto y base (1550 m) de la tabla de relieve (est_pal_arinsal: palarinsal.com / skiresort.info); el
+    # punto coincide con el núcleo de Arinsal de GeoNames. El DEM Terrarium da ~1483 m: la serie queda ~70 m bajo la base.
+    ("pal_arinsal", "Pal Arinsal", 42.5720, 1.4845, "estacion", "Andorra", 1550),
     ("encamp", "Encamp", 42.5361, 1.5828, "pueblo", "Andorra", 1260),
     ("canillo", "Canillo", 42.5667, 1.5975, "pueblo", "Andorra", 1530),
     ("soldeu", "Soldeu", 42.5767, 1.6675, "estacion", "Andorra", 1825),
@@ -80,6 +85,10 @@ POIS = [
     ("les_angles", "Les Angles", 42.5772, 2.0747, "estacion", "Capcir", 1600),
     ("matemale", "Matemale", 42.5850, 2.1067, "pueblo", "Capcir", 1500),
     ("formigueres", "Formiguères", 42.6147, 2.1036, "pueblo", "Capcir", 1500),
+    # Puyvalador (cerrada): punto y base (1700 m) de la tabla de relieve (est_puyvalador: remontees-mecaniques.net /
+    # skiinfo; punto de snow-forecast, que publica 42,6525 N 2,0939 E). El DEM Terrarium da ~1572 m en el punto: la serie
+    # del modelo queda ~130 m bajo la base publicada. Id con sufijo: «puyvalador» ya es el pueblo en la tabla de relieve.
+    ("puyvalador_esqui", "Puyvalador", 42.6500, 2.0900, "estacion", "Capcir", 1700),
     # Cimas del cierre oeste del Capcir. Coordenadas ubicadas en el DEM por coincidencia de altitud (±8 m) con la cota
     # citada (2412 y 2376 m): SUPUESTO, sin contrastar con una fuente toponímica.
     ("mauri", "Serra de Mauri", 42.6259, 2.0215, "cima", "Capcir", 2412),
