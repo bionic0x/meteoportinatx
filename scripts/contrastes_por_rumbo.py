@@ -34,7 +34,7 @@ def _mod(name, path):
 
 
 sma = _mod("sma", ROOT / "scripts" / "contraste_sma_andorra.py")
-ci, exp, efi = sma.ci, sma.exp, sma.efi
+ci, exp, efi = sma.dependencias()
 
 
 def espesor_xema(cache: Path | None) -> dict[str, dict[str, float]]:

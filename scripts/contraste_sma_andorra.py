@@ -43,8 +43,10 @@ def _mod(name, path):
     return m
 
 
-ci = _mod("ci", ROOT / "scripts" / "contraste_independiente_relieve.py")
-exp, efi = ci.exp, ci.efi
+def dependencias():
+    """Carga diferida: el análisis necesita numpy; leer y parsear el SMA no (tests sin numpy en CI)."""
+    ci = _mod("ci", ROOT / "scripts" / "contraste_independiente_relieve.py")
+    return ci, ci.exp, ci.efi
 
 # Estación SMA → (nombre, altitud m, punto del modelo a ≤3,6 km, distancia km). Coordenadas de www.meteo.ad/en/stations.
 ESTACIONES = {
@@ -123,6 +125,7 @@ def main() -> None:
     ap.add_argument("--sondeos")
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
+    ci, exp, efi = dependencias()
     cache = Path(a.cache)
     oro = json.loads((ROOT / "src" / "pirineo_orografia.json").read_text(encoding="utf-8"))["puntos"]
     sondeos = ({k: tuple(v) for k, v in json.loads(Path(a.sondeos).read_text()).items()} if a.sondeos
