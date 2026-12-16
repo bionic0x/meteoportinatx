@@ -299,11 +299,17 @@ def regimen_dia(horas):
         d = (math.degrees(math.atan2(sx, cy)) + 360) % 360
         sector, R = SECTORES_8[int(((d + 22.5) % 360) // 45)], round(math.hypot(sx, cy) / tot, 2)
     fr, fr_c = _dominante([(h.get("regimen_froude") or {}).get("regimen") for h in base if (h.get("regimen_froude") or {}).get("regimen") != "UNKNOWN"])
+    # capa de presión con la que se calculó N en cada hora (850–700, o 700–600 / 700–500 en puntos altos); los Froude de
+    # capas distintas no son estrictamente comparables, así que la mezcla se declara
+    capas = {"-".join(str(x) for x in h["froude_capa_hpa"]): 0 for h in base if h.get("froude_capa_hpa")}
+    for h in base:
+        if h.get("froude_capa_hpa"): capas["-".join(str(x) for x in h["froude_capa_hpa"])] += 1
+    fr_capa = None if not capas else (next(iter(capas)) if len(capas) == 1 else "mixta")
     ad, ad_c = _dominante([(h.get("adveccion") or {}).get("estado") for h in base
                            if (h.get("adveccion") or {}).get("estado") in ("calida", "fria", "neutra")])
     return {"estado": "OK", "sector": sector, "constancia": R, "sector_calculado_con": uso, "horas_base": len(base),
-            "horas": n, "horas_con_dato": len(con_dir), "froude": fr, "froude_horas": fr_c, "adveccion": ad, "adveccion_horas": ad_c,
-            "etiqueta": " · ".join(x for x in (sector, fr if fr != "UNKNOWN" else None, ("adv. " + ad) if ad not in ("UNKNOWN",) else None) if x),
+            "horas": n, "horas_con_dato": len(con_dir), "froude": fr, "froude_horas": fr_c, "froude_capa_hpa": fr_capa, "froude_capa_horas": capas, "adveccion": ad, "adveccion_horas": ad_c,
+            "etiqueta": " · ".join(x for x in (sector, fr if fr != "UNKNOWN" else None, ("adv. " + ad) if ad not in ("UNKNOWN",) else None, (("Fr capa mixta" if fr_capa == "mixta" else "Fr capa " + fr_capa + " hPa") if fr_capa not in (None, "850-700") else None)) if x),
             "nota": "descriptivo: el relieve fino no se modula con este régimen todavía (HIPÓTESIS sin calibrar)"}
 
 def regimen_diario(perfil):

@@ -78,6 +78,13 @@ class FaseNube(unittest.TestCase):
         self.assertEqual(d2["p_engelante_subenfriada_sin_capa_calida"], 1.0)
         self.assertEqual(d2["mm_engelante_subenfriada_p50_p90"], [0.8, 0.8])
         self.assertEqual(d2["p_engelante_posible"], 1.0)
+        # fracción de la precipitación que cae como nieve (Tw ≤ 0,5 °C en la cota), por miembro y día
+        fp = [{**x, "pr_tot": {"2026-12-11": 4.0}, "pr_nv": {"2026-12-11": 1.0}} for x in pm]
+        self.assertEqual(f3.resumen_cota(fp, dias, 4)[0]["2026-12-11"]["fraccion_precip_como_nieve"],
+                         {"pct_p10_p50_p90": [25.0, 25.0, 25.0], "miembros": 4})
+        poca = [{**x, "pr_tot": {"2026-12-11": 0.2}, "pr_nv": {"2026-12-11": 0.2}} for x in pm]
+        self.assertEqual(f3.resumen_cota(poca, dias, 4)[0]["2026-12-11"]["fraccion_precip_como_nieve"],
+                         "sin_precipitacion_suficiente")         # sin precipitación no hay fracción: UNKNOWN, no 0 ni 1
         # compatibilidad: un resumen antiguo sin esos campos sigue funcionando
         antiguo = [{"nieve": {}, "lluvia": {}, "degh": {}, "cub": {"2026-12-11": [24, 24]}}]
         self.assertEqual(f3.resumen_cota(antiguo, dias, 1)[0]["2026-12-11"]["p_engelante_segun_modelo"], 0.0)
