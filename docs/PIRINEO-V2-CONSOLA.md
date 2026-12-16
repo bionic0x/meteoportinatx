@@ -83,10 +83,8 @@ Las secciones están ordenadas por lo que necesita quien va a esquiar mañana. C
   - el estado de pistas, remontes, enlaces y forfait (lo publican las estaciones);
   - la estabilidad del manto (la evalúa el boletín oficial);
   - el estado de las carreteras de Andorra y del departamento 66 (no tienen fuente abierta).
-- **Áreas sin serie propia en el motor:** Ax 3 Domaines, Ascou-Pailhères, Mijanès-Donezan y Camurac. Quedan al
-  norte del recuadro del motor (`BOX` de `src/pirineo.py`, hasta 42,68 N). Allí no hay DEM del motor, así que nieve y
-  racha salen «sin punto», sin rellenarse con un punto vecino. Las opciones y la recomendación están en
-  `docs/PROPUESTA-PIRINEO-DOMINIO-NORTE.md`, pendientes de decisión.
+- **Extensión norte.** Ax 3 Domaines, Ascou-Pailhères, Mijanès-Donezan y Camurac tienen serie propia
+  hasta 42,80 N. La malla de rutas conserva el límite anterior. Ver [integración y límites](PIRINEO-V2-INTEGRACION.md).
 - **Puyvalador y Pal Arinsal** sí están en el recuadro. Tienen punto propio en `POIS` (`puyvalador_esqui`, `pal_arinsal`)
   con las coordenadas y la base de su área en la tabla de relieve:
   - **Puyvalador** (cerrada): 42,65 N 2,09 E, base 1700 m. El punto de snow-forecast (42,6525 N 2,0939 E) está a

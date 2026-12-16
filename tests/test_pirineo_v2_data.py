@@ -1,0 +1,39 @@
+"""Contrato de comparación del explorador. Sin red."""
+import sys
+import unittest
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import pirineo_v2 as v2
+
+
+class Compare(unittest.TestCase):
+    def test_exact_coordinates_and_incomplete_snow(self):
+        points = [{"id": "test", "lat": 42.7986, "lon": 1.9155, "alt_dem": 1205, "alt_ref": 1219}]
+
+        def get(url):
+            q = parse_qs(urlsplit(url).query)
+            self.assertEqual(q["elevation"], ["1205"])
+            self.assertEqual(q["latitude"], ["42.7986"])
+            self.assertEqual(q["timezone"], ["UTC"])
+            return {"hourly": {"time": [f"2026-12-16T0{i}:00" for i in range(6)],
+                               "temperature_2m": [1, 2, 3, 4, 5, 6], "snowfall": [0, 0, 0, 1, None, 2]}}
+
+        for model in v2.MODELS:
+            row = v2.compare(points, model, get)["test"]
+            self.assertEqual(row["time"], ["2026-12-16T00:00", "2026-12-16T03:00"])
+            self.assertEqual(row["m"][model]["snowfall"], [0, None])
+            self.assertEqual(row["m"][model]["temperature_2m"], [1, 4])
+
+    def test_front_has_support(self):
+        af = v2.af
+        axis = list(range(12))
+        t = [[300 + (20 if i > 5 else 0) for i in axis] for _ in axis]
+        t[4][5] = None
+        _, _, mask = af.front_diagnostic(t, axis, axis)
+        self.assertEqual(mask[4][5], 0)
+        for j, row in enumerate(mask):
+            for i, active in enumerate(row):
+                if active:
+                    self.assertGreater(sum(sum(r[i-1:i+2]) for r in mask[j-1:j+2]), 1)

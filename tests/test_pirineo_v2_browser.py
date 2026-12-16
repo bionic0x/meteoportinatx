@@ -28,7 +28,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const [chrome, root, fixturesPath] = process.argv.slice(1);
 const F = JSON.parse(fs.readFileSync(fixturesPath, 'utf8'));
-const files = {'/pirineo/': 'src/pirineo_app.html', '/pirineo/clasica/': 'src/pirineo_clasica.html', '/pirineo/v2/': 'src/pirineo_v2_app.html', '/public_fetch.js': 'src/public_fetch.js',
+const files = {'/pirineo/pirineo_asi.js':'lab/v07/asi.js','/pirineo/': 'src/pirineo_app.html', '/pirineo/clasica/': 'src/pirineo_clasica.html', '/pirineo/v2/': 'src/pirineo_v2_app.html', '/public_fetch.js': 'src/public_fetch.js',
   '/pirineo/pirineo_observatory.js': 'src/pirineo_observatory.js', '/pirineo/pirineo_atmos.js': 'src/pirineo_atmos.js'};
 (async () => {
  const browser = await chromium.launch({executablePath:chrome, headless:true, args:['--no-sandbox']});
@@ -61,6 +61,25 @@ const files = {'/pirineo/': 'src/pirineo_app.html', '/pirineo/clasica/': 'src/pi
   assert.equal(new URL(page.url()).pathname + new URL(page.url()).hash, '/pirineo/#esqui');
   assert.equal(await page.locator('#tab-esqui').isVisible(), true);
   assert.deepEqual(errors, []);
+  await page.close();
+  // Explorador, campos opcionales, cambio de hora y degradación.
+  ({page, errors} = await open(F.ski, 'http://meteo.test/pirineo/#vigilancia'));
+  await page.waitForSelector('#space-views:not([hidden])');
+  await page.setViewportSize({width:360,height:800});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),360);
+  assert.match(await page.locator('#point-ski').textContent(), /30–80 cm/);
+  assert.match(await page.locator('#point-models').textContent(), /GFS global/);
+  assert.match(await page.locator('#point-models').textContent(), /—/);
+  const old = await page.locator('#asi-cut').getAttribute('aria-label');
+  await page.locator('#hour').press('ArrowRight');
+  assert.notEqual(await page.locator('#asi-cut').getAttribute('aria-label'), old);
+  await page.selectOption('#focus-point','tossa_alp');
+  assert.match(await page.locator('#point-meta').textContent(), /Tossa/);
+  assert.match(await page.locator('#asi-surf').getAttribute('aria-label'), /Tossa/);
+  await page.evaluate(()=>{packetV2.fields.perfiles.tiempos[S.k]="otro";renderExplorer();});
+  assert.equal(await page.locator('#space-views').isVisible(),false);
+  assert.equal(await page.evaluate(()=>gridVal("temperature_2m",43,1.9,0)),null);
+  assert.deepEqual(errors,[]);
   await page.close();
   // 1 · Sin parte
   ({page, errors} = await open(null));
@@ -143,7 +162,14 @@ def fixtures() -> dict:
     evil["aludes"][0]["nivel"] = '<img src=x onerror="window.__x=1">'
     evil["estaciones"][0]["fuente"]["url"] = "javascript:window.__x=1"
     evil["estaciones"][1]["enlaces"][0]["estado"] = None
-    return {"ski_evil": evil, "core": core, "series": {p["id"]: serie for p in pois}, "dem": {}, "grid": {}, "extended": {},
+    # Campos de archivo con horas sintéticas solo para la prueba de sincronización.
+    fields = json.loads((ROOT / "lab/v07/datos/campos.json").read_text())
+    for name in ("meso", "sinoptica", "perfiles"):
+        fields[name]["tiempos"] = times
+    fields["generado_utc"] = core["issued"]
+    espacio = {"schema": "pirineo-v2/1", "issued": core["issued"], "fields": fields,
+               "extra": {"gfs_global": {"masella": {"time": times, "m": {"gfs_global": {"snowfall": [0]*8}}}}}}
+    return {"espacio": espacio, "ski_evil": evil, "core": core, "series": {p["id"]: serie for p in pois}, "dem": {}, "grid": {}, "extended": {},
             "ski": ski, "ski_old": old}
 
 

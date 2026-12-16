@@ -37,7 +37,7 @@ from weather_core import pressure_hpa_at, wet_bulb_psychro  # noqa: E402
 
 UTC = timezone.utc
 API = "https://api.open-meteo.com/v1/forecast"
-MESO_BOX = (42.24, 42.72, 1.36, 2.26)          # caja publicada (core.box) con ~4 km de margen
+MESO_BOX = (42.24, 42.84, 1.36, 2.26)          # caja publicada (core.box) con ~4 km de margen
 MESO_STEP = 0.04
 SYN_BOX = (40.0, 45.0, -3.0, 5.0)
 SYN_STEP = 0.5
@@ -86,9 +86,19 @@ def gradient(field, lats, lons):
 
 def front_diagnostic(te, lats, lons):
     """|∇θe| (K/100 km), TFP = −∇|∇θe|·(∇θe/|∇θe|) y máscara de zona frontal (diagnóstico)."""
-    gx, gy = gradient(te, lats, lons)
+    # Filtro binomial de 3×3 sin rellenar celdas ocultas ni crear puentes sobre el relieve.
+    def smooth(j, i):
+        if te[j][i] is None:
+            return None
+        pairs = [(te[y][x], (2 if y == j else 1) * (2 if x == i else 1))
+                 for y in range(max(0, j - 1), min(len(lats), j + 2))
+                 for x in range(max(0, i - 1), min(len(lons), i + 2)) if te[y][x] is not None]
+        return sum(v * w for v, w in pairs) / sum(w for _, w in pairs)
+
+    filtered = [[smooth(j, i) for i in range(len(lons))] for j in range(len(lats))]
+    gx, gy = gradient(filtered, lats, lons)
     ny, nx = len(lats), len(lons)
-    mag = [[None if gx[j][i] is None or gy[j][i] is None else math.hypot(gx[j][i], gy[j][i]) for i in range(nx)]
+    mag = [[None if te[j][i] is None or gx[j][i] is None or gy[j][i] is None else math.hypot(gx[j][i], gy[j][i]) for i in range(nx)]
            for j in range(ny)]
     mx, my = gradient(mag, lats, lons)
     tfp = [[None] * nx for _ in range(ny)]
@@ -105,6 +115,11 @@ def front_diagnostic(te, lats, lons):
             di, dj = round(gx[j][i] / m), round(gy[j][i] / m)
             nb = [mag[j + s * dj][i + s * di] for s in (1, -1) if 0 <= j + s * dj < ny and 0 <= i + s * di < nx]
             mask[j][i] = int(all(v is None or m >= v for v in nb))
+    # Exigir al menos otra celda candidata contigua. No unir grupos separados.
+    for j, i in [(y, x) for y in range(ny) for x in range(nx) if mask[y][x]]:
+        if not any(mask[y][x] for y in range(max(0, j - 1), min(ny, j + 2))
+                   for x in range(max(0, i - 1), min(nx, i + 2)) if (y, x) != (j, i)):
+            mask[j][i] = 0
     return mag, tfp, mask
 
 
@@ -120,13 +135,15 @@ def _get(url):
         return json.loads(r.read(40_000_000))
 
 
-def fetch_points(coords, variables, model, hours, get=_get, sleep=time.sleep, chunk=100):
+def fetch_points(coords, variables, model, hours, get=_get, sleep=time.sleep, chunk=100, elevation=None):
     """Lista de respuestas (una por punto) en el orden de `coords`, en bloques de `chunk` puntos."""
     out = []
     for k in range(0, len(coords), chunk):
         part = coords[k:k + chunk]
         q = {"latitude": ",".join(f"{a:.4f}" for a, _ in part), "longitude": ",".join(f"{b:.4f}" for _, b in part),
              "hourly": ",".join(variables), "models": model, "forecast_hours": hours, "timezone": "UTC"}
+        if elevation is not None:
+            q["elevation"] = ",".join(map(str, elevation[k:k + chunk]))
         sleep(PAUSE_S)
         res = get(API + "?" + urllib.parse.urlencode(q))
         res = res if isinstance(res, list) else [res]
@@ -196,16 +213,19 @@ def build_profiles(points, rows, every=3):
             "tiempos": [times[k] for k in keep], **prof}
 
 
-def run(model="icon_eu", hours=48, get=_get, sleep=time.sleep):
+def run(model="icon_eu", hours=48, get=_get, sleep=time.sleep, meso_step=MESO_STEP):
     import pirineo as pr
-    meso_lat, meso_lon = axis(MESO_BOX[0], MESO_BOX[1], MESO_STEP), axis(MESO_BOX[2], MESO_BOX[3], MESO_STEP)
+    meso_lat, meso_lon = axis(MESO_BOX[0], MESO_BOX[1], meso_step), axis(MESO_BOX[2], MESO_BOX[3], meso_step)
     syn_lat, syn_lon = axis(SYN_BOX[0], SYN_BOX[1], SYN_STEP), axis(SYN_BOX[2], SYN_BOX[3], SYN_STEP)
     pois = {p[0]: {"id": p[0], "nombre": p[1], "lat": p[2], "lon": p[3]} for p in pr.POIS}
     cut = [pois[c] for c in pr.CORTE if c in pois]
     meso_rows = fetch_points([(a, b) for a in meso_lat for b in meso_lon], MESO_VARS, model, hours, get, sleep)
     syn_rows = fetch_points([(a, b) for a in syn_lat for b in syn_lon], SYN_VARS, model, hours, get, sleep)
     prof_rows = fetch_points([(p["lat"], p["lon"]) for p in cut], PROF_VARS, model, hours, get, sleep)
-    return {"version": "asi-01/0.2", "modelo": model, "generado_utc": datetime.now(UTC).isoformat(timespec="seconds"),
+    times = meso_rows[0]["hourly"]["time"]
+    if not times or any(r["hourly"]["time"] != times for r in meso_rows + syn_rows + prof_rows):
+        raise ValueError("Horas incompatibles entre campos y perfiles")
+    return {"version": "asi-01/0.3", "modelo": model, "generado_utc": datetime.now(UTC).isoformat(timespec="seconds"),
             "fuente": "Open-Meteo (CC BY 4.0), uso no comercial", "nota": "Experimental; diagnóstico, no aviso ni análisis oficial.",
             "umbral_frente_k_100km": FRONT_GRAD,
             "meso": derive_meso(build_grid(meso_lat, meso_lon, meso_rows, MESO_VARS)),

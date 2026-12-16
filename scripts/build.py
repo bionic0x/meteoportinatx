@@ -29,6 +29,7 @@ def main() -> int:
         folder = Path(td)
         for name in SOURCES:
             shutil.copy2(SRC / name, folder / name)
+        shutil.copy2(ROOT / "lab/v07/asi.js", folder / "pirineo_asi.js")
         zipapp.create_archive(folder, DIST / "MeteoPortinatx.pyz", interpreter="/usr/bin/env python3")
     for f in (ROOT / "scripts").iterdir():
         if f.suffix in (".command", ".bat", ".sh") and f.name != "create_github_repository.sh":
@@ -49,6 +50,7 @@ def main() -> int:
         sep = ";" if sys.platform.startswith("win") else ":"
         args = [sys.executable, "-m", "PyInstaller", "--onefile", "--name", "MeteoPortinatx",
                 "--distpath", str(DIST), "--workpath", str(ROOT / "build"), "--specpath", str(ROOT / "build")]
+        args.extend(("--add-data", f"{ROOT / 'lab/v07/asi.js'}{sep}lab/v07"))
         for page in ("nowcast_hub.html", "portinatx_app.html", "pirineo_app.html", "pirineo_v2_app.html", "pirineo_clasica.html", "pirineo_observatory.js", "pirineo_atmos.js", "public_fetch.js", "decision_app.html", "decision_cards.js", "device_app.html", "device_sensors.js", "pirineo_ruta.html", "route_engine.js"):
             args.extend(("--add-data", f"{SRC / page}{sep}."))
         args.append(str(SRC / "nowcast.py"))

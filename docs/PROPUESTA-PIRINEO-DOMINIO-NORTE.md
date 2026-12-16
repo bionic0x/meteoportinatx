@@ -1,6 +1,6 @@
 # Propuesta: serie propia para Ax 3 Domaines, Ascou, Mijanès y Camurac
 
-**Estado: PROPUESTA, sin implementar.** Decide el titular. Fecha: 16-12-2026. El borrador lo preparó un especialista
+**Actualización.** Se implementó la opción A. [Contrato y límites](PIRINEO-V2-INTEGRACION.md). El resto recoge la propuesta original. Fecha: 16-12-2026. El borrador lo preparó un especialista
 geoespacial en modo de solo lectura. Las afirmaciones que sostienen la conclusión se comprobaron después en el código.
 
 ## 0. Problema

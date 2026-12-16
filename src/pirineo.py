@@ -52,9 +52,7 @@ UTC = timezone.utc
 MADRID = pd.MADRID
 HOME = Path(os.environ.get("PIRINEO_HOME") or (pd.HOME / "pirineo"))
 
-BOX = {"lat_s": 42.28, "lat_n": 42.68, "lon_w": 1.40, "lon_e": 2.22}
-# Ax 3 Domaines, Ascou-Pailhères, Mijanès-Donezan y Camurac (≥42,70 N) quedan al norte de BOX: sin DEM del motor ni
-# punto de serie. Salen como «sin punto» en la consola v2 hasta que se amplíe el recuadro (docs/PIRINEO-V2-CONSOLA.md).
+BOX = {"lat_s": 42.28, "lat_n": 42.80, "lon_w": 1.40, "lon_e": 2.22}
 DEM_STEP = 0.004            # ~440 m (lat) × ~330 m (lon): malla que viaja a la aplicación
 DEM_ZOOM = 11               # teselas Terrarium de ~76 m
 
@@ -85,6 +83,11 @@ POIS = [
     ("les_angles", "Les Angles", 42.5772, 2.0747, "estacion", "Capcir", 1600),
     ("matemale", "Matemale", 42.5850, 2.1067, "pueblo", "Capcir", 1500),
     ("formigueres", "Formiguères", 42.6147, 2.1036, "pueblo", "Capcir", 1500),
+    # Referencias de la tabla de áreas. Ascou, Mijanès y Camurac son aproximadas.
+    ("ax3d_esqui", "Ax 3 Domaines", 42.7008, 1.8139, "estacion", "Ariège", 1400),
+    ("ascou_esqui", "Ascou-Pailhères", 42.7289, 1.9569, "estacion", "Ariège", 1500),
+    ("mijanes_esqui", "Mijanès-Donezan", 42.7279, 2.0164, "estacion", "Donezan / Pays de Sault", 1530),
+    ("camurac_esqui", "Camurac", 42.7986, 1.9155, "estacion", "Donezan / Pays de Sault", 1219),
     # Puyvalador (cerrada): punto y base (1700 m) de la tabla de relieve (est_puyvalador: remontees-mecaniques.net /
     # skiinfo; punto de snow-forecast, que publica 42,6525 N 2,0939 E). El DEM Terrarium da ~1572 m en el punto: la serie
     # del modelo queda ~130 m bajo la base publicada. Id con sufijo: «puyvalador» ya es el pueblo en la tabla de relieve.
@@ -107,7 +110,8 @@ POIS = [
 ]
 # #8: vertiente de cada punto para elegir el perfil de cotas (norte = Ariège/Aude; sur = Segre).
 # Los collados en la divisoria usan el perfil más desfavorable (la cota más baja de los dos).
-VERTIENTE_ZONA = {"Andorra": "sur", "Cerdanya": "sur", "Cerdagne": "sur", "Puymorens": "norte", "Capcir": "norte"}
+VERTIENTE_ZONA = {"Andorra": "sur", "Cerdanya": "sur", "Cerdagne": "sur", "Puymorens": "norte", "Capcir": "norte",
+                  "Ariège": "norte", "Donezan / Pays de Sault": "norte"}
 VERTIENTE_PUNTO = {"pas_casa": "norte", "carlit": "norte", "envalira": "divisoria", "col_puymorens": "divisoria"}
 
 
@@ -1263,7 +1267,7 @@ def build(dem: dict | None = None) -> dict:
     srcs = {}
     SOURCE_AGE_MIN.clear()
     import hashlib
-    sig = hashlib.sha256(json.dumps(POIS).encode()).hexdigest()[:12]
+    sig = hashlib.sha256(json.dumps([BOX, DEM_STEP, DEM_ZOOM, POIS]).encode()).hexdigest()[:12]
     fdem = HOME / "cache" / "dem.json"
     pois = None
     if dem is None:

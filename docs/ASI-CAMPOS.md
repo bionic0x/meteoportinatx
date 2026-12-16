@@ -1,6 +1,8 @@
 # ASI-01: campos atmosféricos 2D y perfiles 3D (base de la v0.7 «Atmospheric Spatial Intelligence»)
 
-**Estado (30-11-2026):** generador implementado y probado con datos sintéticos (`scripts/atmos_fields.py`). La
+**16-12-2026.** ASI 0.3 alimenta la consola de forma opcional. [Resolución y criterios actuales](PIRINEO-V2-INTEGRACION.md).
+
+**Estado histórico (30-11-2026):** generador implementado y probado con datos sintéticos (`scripts/atmos_fields.py`). La
 primera ejecución real se lanza con `atmos-fields.yml` en GitHub Actions. Este entorno tiene agotada la cuota
 diaria gratuita de Open-Meteo (OBSERVADO a las 15:40 UTC). No se publica.
 

@@ -19,7 +19,7 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-@media (max-width:600px){header{position:static}}
+
 body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--f-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 32px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 h1,h2,h3{font-family:var(--f-disp);font-weight:600;letter-spacing:.02em;margin:0;text-wrap:balance}
@@ -149,7 +149,7 @@ nav.tabs a.lab[aria-current="page"]{border-color:var(--exp);color:var(--exp)}
 select,details summary,input[type=range]{min-height:24px}
 
 /* ── propio del dominio montaña ── */
-.mapwrap{aspect-ratio:1.512/1;background:var(--panel2)}
+.mapwrap{aspect-ratio:1.17/1;background:var(--panel2)}
 .mapwrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
 .probe{position:absolute;left:8px;top:8px;background:rgba(12,23,28,.86);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font:12px/1.35 var(--f-mono);pointer-events:none}
 .legend{gap:4px 10px;font-size:.75rem}
@@ -185,6 +185,31 @@ a{color:var(--ice)}
 .lang-control select{background:var(--panel2);border:1px solid var(--line);border-radius:4px}
 #ch-snow svg,#ch-gust svg,#ch-warn svg{max-width:640px}
 nav.tabs a{padding:6px 8px;letter-spacing:.04em}
+.explore select{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid #718c98;padding:6px;border-radius:5px;max-width:100%}
+.explore h2,.explore h3{margin:8px 0}
+.explore caption{text-align:left;color:var(--muted);padding-bottom:6px}
+.explore article,.explore label{min-width:0}
+.explore .selected{color:var(--accent);background:#173439}
+.explore canvas{display:block;width:100%;margin:12px 0}
+.explore #asi-cut{min-width:520px}
+.sw{display:inline-block;width:14px;height:14px}
+#point-meta{color:var(--accent);font-weight:600}
+#point-models td{text-align:right;font-variant-numeric:tabular-nums}
+#map{cursor:crosshair}
+:root{--muted:#aec3cb}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+@media(max-width:720px){
+ header{position:static}
+ body{font-size:16px;margin:0;padding-inline:10px}
+ .grid2{grid-template-columns:minmax(0,1fr)}
+ .charts,.chart,.ctrl,.maphead{min-width:0}
+ .src,.legend,.chart .sub,.kv span,.tabs a,.btn,th,td{font-size:14px}
+ .btn,.tabs a,select,input[type=range]{min-height:44px}
+ .chart,#ch-cut,#live-cut{overflow-x:auto}
+ .chart svg,#ch-cut svg{min-width:550px}
+ #ch-cut svg,#live-cut svg{min-width:900px}
+ .explore label,.explore select{width:100%}
+}
 </style></head><body>
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
 <header>
@@ -262,9 +287,50 @@ nav.tabs a{padding:6px 8px;letter-spacing:.04em}
       <p class="src" id="map-note"></p>
     </article>
     <div class="charts">
+      <article class="card explore">
+        <h2>Explorar el Pirineo</h2>
+        <div class="ctrl">
+          <label>Lugar <select id="focus-point"></select></label>
+          <label>Comparar con <select id="compare-point"></select></label>
+        </div>
+        <p id="point-meta" aria-live="polite"></p>
+        <div class="tbl"><table><caption>Previsión por modelo · nieve nueva en 3 h</caption>
+          <thead><tr><th>Modelo</th><th>°C</th><th>Nieve (cm)</th><th>Racha (km/h)</th></tr></thead>
+          <tbody id="point-models"></tbody></table></div>
+        <div id="point-ski"></div>
+        <p class="src">Espesor y apertura según el parte de cada estación. Las previsiones corresponden a la cota del modelo. GFS y GEM son comparaciones experimentales de Open-Meteo.</p>
+        <details><summary>Simular temperatura e innivación por cota</summary>
+          <label>Altitud <input id="scenario-z" type="range" min="1000" max="3000" step="50" value="2000"></label>
+          <label>Umbral de bulbo húmedo <select id="scenario-tw"><option value="-2">−2 °C</option><option value="-4">−4 °C</option><option value="-6">−6 °C</option></select></label>
+          <p id="scenario-result" aria-live="polite"></p>
+          <p class="src">Hipótesis por hora seleccionada. Gradiente de −6,5 °C/km y depresión del rocío constante. Tw ≈ T − (T − Td)/3. La inversión puede invalidar el cálculo. El umbral indica potencial térmico, sin predecir producción.</p>
+        </details>
+      </article>
+
       <article class="card chart"><h3>Nieve · nueva prevista en 72 h por estación</h3><div class="sub" id="snow-sub">cm de modelo en la cota de referencia de cada estación · no es el espesor en pistas</div><div id="ch-snow"></div></article>
       <article class="card chart"><h3>Viento · racha máxima 24 h en cimas y collados</h3><div class="sub" id="gust-sub">km/h de modelo · en crestas la aceleración real puede ser mayor</div><div id="ch-gust"></div></article>
       <article class="card chart"><h3>Avisos · próximas horas</h3><div class="sub">barra = vigencia del aviso oficial · línea = ahora</div><div id="ch-warn"></div></article>
+    </div>
+  </section>
+  <section class="card explore" id="space">
+    <h2>Atmósfera y relieve</h2>
+    <div id="live-cut" class="tbl"></div><p class="src" id="live-cut-note"></p>
+    <p id="space-state" role="status">Sin campos para esta hora.</p>
+    <div id="space-views" hidden>
+      <div class="grid2">
+        <article><h3>Superficie y viento</h3><label>Variable <select id="asi-var"></select></label>
+          <canvas id="asi-surf" role="img" aria-label="Superficie y viento"></canvas><div class="legend" id="asi-surf-leg"></div>
+          <p class="src">Malla de 0,08°. Flechas hacia donde sopla el viento. El punto señala la ubicación seleccionada. Nieve en una hora.</p></article>
+        <article><h3>Corte térmico · Andorra → Cerdanya</h3>
+          <div class="tbl"><canvas id="asi-cut" role="img" aria-label="Corte vertical"></canvas></div>
+          <p class="src">Temperatura por perfil. La línea discontinua indica la isoterma de 0 °C. El trazado es fijo.</p></article>
+        <article><h3>Frentes · diagnóstico experimental</h3><canvas id="asi-front" role="img" aria-label="Frentes a 850 hPa"></canvas><div id="asi-front-leg" class="legend"></div></article>
+        <article><h3>Relieve 3D · bulbo húmedo e isocero</h3>
+          <div class="ctrl"><label>Giro <input id="asi-rot" type="range" min="-180" max="180" value="-30"></label>
+          <label>Escala vertical <input id="asi-exa" type="range" min="1" max="3" value="2"></label></div>
+          <canvas id="asi-3d" role="img" aria-label="Relieve e isocero"></canvas>
+          <p class="src">La superficie azul representa el isocero sobre el relieve. El color del terreno corresponde al bulbo húmedo a 2 m.</p></article>
+      </div>
     </div>
   </section>
   <section class="grid2">
@@ -940,6 +1006,7 @@ nav.tabs a{padding:6px 8px;letter-spacing:.04em}
 <script src="../public_fetch.js"></script>
 <script src="pirineo_observatory.js"></script>
 <script src="pirineo_atmos.js"></script>
+<script src="pirineo_asi.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -950,7 +1017,7 @@ const fmtT = (iso, o={weekday:"short",day:"2-digit",hour:"2-digit",minute:"2-dig
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const D = {core:null, dem:null, grid:null, series:null, extended:null};
 const S = {tab:"vigilancia", k:0, model:null, ov:"relieve", names:true, cont:true, pf:"sur", Z:null, times:[]};
-const ZONE_ORDER = ["Andorra","Puymorens","Cerdanya","Cerdagne","Capcir"];
+const ZONE_ORDER = ["Andorra","Puymorens","Cerdanya","Cerdagne","Capcir","Ariège","Donezan / Pays de Sault"];
 const ST = k => { const s=D.core?.status?.[k]; return s ? `<span class="st st-${s.estado}" title="${esc(s.nota)}">${s.estado}</span>` : ""; };
 
 /* ── datos ── */
@@ -980,6 +1047,7 @@ async function loadLocal(){
           return [part,await r.json()];
         }))), source: "local"};
     Object.assign(D, packet.parts);
+    loadSpace(D.core.issued);
     await loadSki();
     D.remote = packet.source;
     S.Z = null;
@@ -1014,8 +1082,8 @@ function demArr(){ if(S.Z || !D.dem?.data) return S.Z; const b=atob(D.dem.data),
 function demAt(lat, lon){ const d=D.dem, Z=demArr(); if(!Z) return null; const i=(d.lat_n-lat)/d.step, j=(lon-d.lon_w)/d.step; if(i<0||j<0||i>d.nlat-1||j>d.nlon-1) return null; const i0=Math.floor(i), j0=Math.floor(j), i1=Math.min(i0+1,d.nlat-1), j1=Math.min(j0+1,d.nlon-1), a=i-i0, b=j-j0, z=(r,c)=>Z[r*d.nlon+c]; return z(i0,j0)*(1-a)*(1-b)+z(i0,j1)*(1-a)*b+z(i1,j0)*a*(1-b)+z(i1,j1)*a*b; }
 const poi = id => D.core?.pois?.find(p=>p.id===id);
 function timeList(){ const s=D.series; if(!s) return []; const first=Object.values(s)[0]; return first?.time||[]; }
-function profAt(t, side){ const P=D.core?.perfil?.[side||S.pf]||[]; if(!P.length||!t) return null; const target=+new Date(t+"Z"); let best=P[0], bd=1e15; for(const p of P){ const d=Math.abs(+new Date(p.t+"Z")-target); if(d<bd){bd=d;best=p;} } return best; }
-function ser(pid, varName){ const P=D.series?.[pid]; if(!P) return null; const m=P.m[S.model]||P.m[Object.keys(P.m)[0]]; return m?.[varName]||null; }
+function profAt(t, side){ const P=D.core?.perfil?.[side||S.pf]||[]; if(!P.length||!t) return null; const target=+new Date(t+"Z"); let best=P[0], bd=1e15; for(const p of P){ const d=Math.abs(+new Date(p.t+"Z")-target); if(d<bd){bd=d;best=p;} } return bd===0 ? best : null; }
+function ser(pid, varName){ const P=D.series?.[pid]; if(!P) return null; const m=P.m[S.model]; return m?.[varName]||null; }
 
 /* ── cabecera, modelo y hora ── */
 function renderHeader(){
@@ -1051,10 +1119,11 @@ const RAMP_P = [[0.2,[120,170,230]],[1,[60,120,220]],[3,[40,80,200]],[6,[230,200
 const RAMP_G = [[20,[90,140,120]],[40,[200,200,90]],[60,[240,150,60]],[80,[230,70,60]],[100,[180,60,180]],[130,[120,40,140]]];
 function ramp(R,v){ if(v==null||isNaN(v)) return null; if(v<=R[0][0]) return R[0][1]; for(let i=0;i<R.length-1;i++) if(v<=R[i+1][0]){ const f=(v-R[i][0])/(R[i+1][0]-R[i][0]); return R[i][1].map((x,c)=>x+(R[i+1][1][c]-x)*f); } return R[R.length-1][1]; }
 function gridVal(field, lat, lon, kGrid){ const G=D.grid; if(!G?.fields?.[field]) return null; const la=G.lats, lo=G.lons, F=G.fields[field][kGrid]; if(!F) return null;
+  if(lat<la[0]||lat>la.at(-1)||lon<lo[0]||lon>lo.at(-1))return null;
   const fi=(lat-la[0])/(la[1]-la[0]), fj=(lon-lo[0])/(lo[1]-lo[0]); const i0=Math.max(0,Math.min(la.length-2,Math.floor(fi))), j0=Math.max(0,Math.min(lo.length-2,Math.floor(fj))); const a=Math.max(0,Math.min(1,fi-i0)), b=Math.max(0,Math.min(1,fj-j0));
-  const v=(i,j)=>F[i*lo.length+j]; const q=[v(i0,j0),v(i0,j0+1),v(i0+1,j0),v(i0+1,j0+1)]; if(q.some(x=>x==null)) return q.find(x=>x!=null)??null; return q[0]*(1-a)*(1-b)+q[1]*(1-a)*b+q[2]*a*(1-b)+q[3]*a*b; }
+  const v=(i,j)=>F[i*lo.length+j]; const q=[v(i0,j0),v(i0,j0+1),v(i0+1,j0),v(i0+1,j0+1)]; if(q.some(x=>x==null)) return null; return q[0]*(1-a)*(1-b)+q[1]*(1-a)*b+q[2]*a*(1-b)+q[3]*a*b; }
 function gridElev(lat, lon){ const G=D.grid; if(!G?.elev) return null; const la=G.lats, lo=G.lons; const i=Math.max(0,Math.min(la.length-1,Math.round((lat-la[0])/(la[1]-la[0])))), j=Math.max(0,Math.min(lo.length-1,Math.round((lon-lo[0])/(lo[1]-lo[0])))); return G.elev[i*lo.length+j]; }
-function gridK(){ const G=D.grid, t=S.times[S.k]; if(!G?.time||!t) return null; const T=+new Date(t+"Z"); let best=0,bd=1e15; G.time.forEach((x,i)=>{ const d=Math.abs(+new Date(x+"Z")-T); if(d<bd){bd=d;best=i;} }); return bd<=3*3600e3?best:null; }
+function gridK(){ const G=D.grid, t=S.times[S.k]; if(!G?.time||!t) return null; const T=+new Date(t+"Z"); let best=0,bd=1e15; G.time.forEach((x,i)=>{ const d=Math.abs(+new Date(x+"Z")-T); if(d<bd){bd=d;best=i;} }); return bd===0?best:null; }
 
 /* curvas de nivel: marching squares sobre la malla del DEM */
 function contourSegs(Z, nlat, nlon, level){
@@ -1072,7 +1141,7 @@ function contourSegs(Z, nlat, nlon, level){
 }
 function setupCanvas(cv){ const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1; cv.width=Math.max(1,Math.round(r.width*d)); cv.height=Math.max(1,Math.round(r.height*d)); const ctx=cv.getContext("2d"); ctx.setTransform(d,0,0,d,0,0); return {ctx, W:r.width, H:r.height}; }
 function drawMap(){
-  const cv=$("map"); if(!cv || $("tab-vigilancia").hidden || !D.dem) return;
+  const cv=$("map"); if(!cv || $("tab-vigilancia").hidden) return; if(!D.dem?.data){cv.width=1; $("map-note").textContent="Sin datos de relieve."; $("legend").replaceChildren(); return;}
   const Z=demArr(), d=D.dem, g=setupCanvas(cv), {ctx,W,H}=g; const nlat=d.nlat, nlon=d.nlon;
   const lat_s=d.lat_n-(nlat-1)*d.step, lon_e=d.lon_w+(nlon-1)*d.step;
   const X=lon=>(lon-d.lon_w)/(lon_e-d.lon_w)*W, Y=lat=>(d.lat_n-lat)/(d.lat_n-lat_s)*H;
@@ -1084,7 +1153,7 @@ function drawMap(){
     const z=Z[i*nlon+j], zl=Z[i*nlon+Math.max(0,j-1)], zr=Z[i*nlon+Math.min(nlon-1,j+1)], zu=Z[Math.max(0,i-1)*nlon+j], zd=Z[Math.min(nlat-1,i+1)*nlon+j];
     const sx=(zr-zl)/(2*dx), sy=(zd-zu)/(2*dy), slope=Math.atan(Math.hypot(sx,sy)), aspect=Math.atan2(sy,-sx);
     const hs=Math.max(0, Math.cos(alt)*Math.cos(slope)+Math.sin(alt)*Math.sin(slope)*Math.cos(az-aspect));
-    let col=hypso(z), shade=0.35+0.75*hs;
+    let col=hypso(z), shade=0.53+0.52*hs;
     const lat=d.lat_n-i*d.step, lon=d.lon_w+j*d.step;
     if(S.ov==="cota" && pr?.tw0_m!=null){ col=col.map(c=>c*0.55+40); if(pr.cota_copo_m!=null && z>=pr.cota_copo_m){ const f=z>=pr.cota_acum_m?0.85:z>=pr.cota_cuajado_m?0.6:0.35; col=col.map(c=>c*(1-f)+242*f); } }
     else if(S.ov!=="relieve" && kG!=null){
@@ -1101,7 +1170,7 @@ function drawMap(){
   const toXY=([fi,fj])=>[fj/(nlon-1)*W, fi/(nlat-1)*H];
   if(S.cont){
     for(let lv=700; lv<=2900; lv+=100){ const idx=lv%500===0; const segs=contourSegs(Z,nlat,nlon,lv);
-      ctx.strokeStyle=idx?css("--contour-i"):css("--contour"); ctx.globalAlpha=idx?0.85:0.45; ctx.lineWidth=idx?1.1:0.6; ctx.beginPath();
+      ctx.strokeStyle=idx?css("--contour-i"):css("--contour"); ctx.globalAlpha=idx?0.66:0.21; ctx.lineWidth=idx?1.1:0.6; ctx.beginPath();
       for(const [a,b] of segs){ const A=toXY(a), B=toXY(b); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); } ctx.stroke(); ctx.globalAlpha=1;
       if(idx && W>500){ let placed=0; ctx.font="10px "+css("--f-mono"); ctx.fillStyle=css("--contour-i"); for(let s=Math.floor(segs.length/5); s<segs.length && placed<3; s+=Math.max(1,Math.floor(segs.length/3))){ const A=toXY(segs[s][0]); ctx.fillText(String(lv),A[0]+2,A[1]-2); placed++; } }
     }
@@ -1112,15 +1181,25 @@ function drawMap(){
     for(const [lv,col,dash] of lines){ if(lv==null||lv>3000||lv<600) continue; ctx.strokeStyle=col; ctx.lineWidth=2; ctx.setLineDash(dash); ctx.beginPath(); for(const [a,b] of contourSegs(Z,nlat,nlon,lv)){ const A=toXY(a),B=toXY(b); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); } ctx.stroke(); ctx.setLineDash([]); }
   }
   // puntos de control
-  ctx.font="11px "+css("--f-body");
-  for(const p of D.core?.pois||[]){
+  ctx.font="600 13px "+css("--f-body");
+  const boxes=[], active=$("focus-point").value;
+  const points=[...(D.core?.pois||[])].sort((a,b)=>Number(b.id===active)-Number(a.id===active));
+  const labels=[];
+  for(const p of points){
     const x=X(p.lon), y=Y(p.lat); const peak=p.tipo==="cima", col=p.tipo==="collado";
     ctx.fillStyle=peak?"#ffffff":col?css("--ice"):css("--accent"); ctx.strokeStyle="#0d1417"; ctx.lineWidth=2;
     ctx.beginPath(); if(peak){ ctx.moveTo(x,y-5); ctx.lineTo(x+4.5,y+3); ctx.lineTo(x-4.5,y+3); ctx.closePath(); } else ctx.arc(x,y,3.5,0,7); ctx.stroke(); ctx.fill();
-    if(S.names && (W>560 || peak || p.tipo==="estacion")){
+    if(p.id===active){ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.lineWidth=3;ctx.strokeStyle="#fff";ctx.stroke();}
+    if(S.names && (p.id===active || W>560 || peak || p.tipo==="estacion")){
       let lab=p.nombre; if(S.ov==="temp"){ const v=ser(p.id,"temperature_2m"); if(v&&v[S.k]!=null) lab+=` ${v[S.k].toFixed(0)}°`; } else lab+=` ${p.alt_dem??p.alt_ref}`;
-      ctx.lineWidth=3; ctx.strokeStyle="rgba(13,20,23,.85)"; ctx.strokeText(lab,x+6,y+4); ctx.fillStyle=css("--ink"); ctx.fillText(lab,x+6,y+4);
+      const width=ctx.measureText(lab).width, left=Math.max(3,Math.min(x+8,W-width-4)), top=Math.min(H-5,Math.max(15,y+4));
+      if(boxes.some(([a,b,w])=>Math.abs(top-b)<18 && left<a+w+6 && left+width+6>a))continue;
+      boxes.push([left,top,width]);
+      labels.push([lab,left,top]);
     }
+  }
+  for(const [lab,left,top] of labels){
+    ctx.lineWidth=4;ctx.strokeStyle="#0d1417";ctx.strokeText(lab,left,top);ctx.fillStyle="#fff";ctx.fillText(lab,left,top);
   }
   // fronteras aproximadas por nombre de zona: no se dibujan para no inventar trazados
   legendFor(pr);
@@ -1134,6 +1213,7 @@ function legendFor(pr){
   if(S.ov==="temp"){ h+=RAMP_T.map(([v,c])=>sw(c,v+"°")).join(""); note="Temperatura de AROME HD (malla 0,05°) reducida al relieve con −6,5 °C/km: no ve las inversiones de fondo de valle. Las etiquetas de los puntos llevan la del modelo elegido."; }
   if(S.ov==="prec"){ h+=RAMP_P.map(([v,c])=>sw(c,v)).join("")+"<span>mm en 3 h</span>"+sw([245,248,250],"nieve probable (sobre la cota de copo)"); note="Precipitación de AROME HD en 3 h. Fase según la cota de copo del perfil."; }
   if(S.ov==="racha"){ h+=RAMP_G.map(([v,c])=>sw(c,v)).join("")+"<span>km/h</span>"; note="Racha de AROME HD a 10 m. En collados y crestas la aceleración real puede superar la del modelo."; }
+  if(["temp","prec","racha"].includes(S.ov)) note+=gridK()==null?" Sin malla para esta hora.":" Fuera de la malla se muestra solo el relieve.";
   if(S.cont) h+=ln(css("--contour-i"),"curvas cada 100 m (gruesas cada 500 m)");
   h+=`<span>▲ cima · ● pueblo o estación · <span style="color:var(--ice)">●</span> collado</span>`;
   $("legend").innerHTML=h; $("map-note").innerHTML=(note?esc(note)+" ":"")+`Relieve: <span data-source-text>${esc(D.dem?.fuente||"—")}</span>, remuestreado a ${esc(D.dem?.step)}°. <span data-source-text>${esc(ST("dem").replace(/<[^>]+>/g,""))}</span>`;
@@ -1154,7 +1234,11 @@ function cutPath(){ const ids=D.core?.corte||[]; const P=ids.map(poi).filter(Boo
   const last=P[P.length-1]; pts.push({d:dist, z:demAt(last.lat,last.lon)}); let acc=0; const marks=P.map((p,i)=>{ if(i>0){ const a=P[i-1]; acc+=Math.hypot((p.lat-a.lat)*111.2,(p.lon-a.lon)*82); } return {p, d:acc}; });
   return {pts, marks, dist}; }
 function renderCut(){
-  if($("tab-territorio").hidden||!D.dem||!D.core) return;
+  if(!D.dem?.data||!D.core?.corte?.length) {
+    $("ch-cut").replaceChildren(); $("live-cut").replaceChildren();
+    $("live-cut-note").textContent="Sin datos de relieve para el corte.";
+    return;
+  }
   const {pts, marks, dist}=cutPath(), t=S.times[S.k], ps=profAt(t,"sur"), pn=profAt(t,"norte");
   const W=900, H=360, P={l:44,r:12,t:16,b:34}, zmin=600, zmax=4000, X=d=>P.l+d/dist*(W-P.l-P.r), Y=z=>P.t+(1-(z-zmin)/(zmax-zmin))*(H-P.t-P.b);
   let s=`<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Corte vertical del relieve con cotas de nieve">`;
@@ -1168,13 +1252,15 @@ function renderCut(){
   s+=`<polygon points="${X(0)},${Y(zmin)} ${poly} ${X(dist)},${Y(zmin)}" fill="#5b5446" opacity=".95"/><polyline points="${poly}" fill="none" stroke="var(--contour-i)" stroke-width="1.4"/>`;
   let lastX=-1e9, lvl=0;
   for(const m of marks){ const z=m.p.alt_dem??m.p.alt_ref, T=ser(m.p.id,"temperature_2m")?.[S.k], pr=ser(m.p.id,"precipitation")?.[S.k], sn=ser(m.p.id,"snowfall")?.[S.k];
-    const isSnow=(sn||0)>0 || ((pr||0)>0.1 && ps?.cota_copo_m!=null && z>=ps.cota_copo_m);
+    const isSnow=sn!=null && sn>0;
     const x=X(m.d); lvl = (x-lastX<46) ? (lvl+1)%3 : 0; lastX=x; const stem=14+lvl*26, ty=Y(z)-stem-4, right=x>W-150;
-    const lab=`${esc(m.p.nombre)} ${T!=null?T.toFixed(0)+"°":""}${(pr||0)>0.1?(isSnow?" ❄":" · lluvia"):""}`;
+    const lab=`${esc(m.p.nombre)} ${T!=null?T.toFixed(0)+"°":""}${(pr||0)>0.1?(isSnow?" ❄":" · precip."):""}`;
     s+=`<line x1="${x}" x2="${x}" y1="${Y(z)}" y2="${Y(z)-stem}" stroke="var(--ink)" stroke-width=".7" opacity=".7"/><circle cx="${x}" cy="${Y(z)}" r="2.4" fill="var(--ink)"/><text x="${x+(right?-3:3)}" y="${ty}" text-anchor="${right?"end":"start"}" style="fill:var(--ink)" transform="rotate(-28 ${x} ${ty})">${lab}</text>`; }
   s+=`<text x="${P.l}" y="${H-8}">0 km</text><text x="${W-P.r}" y="${H-8}" text-anchor="end">${dist.toFixed(0)} km</text></svg>`;
   $("ch-cut").innerHTML=s+`<div class="legend"><span><i class="ln" style="border-top-color:var(--fz);border-top-style:dashed"></i>isocero</span><span><i class="ln" style="border-top-color:var(--ice)"></i>cero de bulbo húmedo</span><span><i class="ln" style="border-top-color:var(--snow);border-top-style:dashed"></i>cota de copo</span><span><i style="background:var(--snow);opacity:.3"></i>entre copo y acumulación fiable</span></div>`;
   $("cut-note").innerHTML=`${fmtT(t)} · tramo Envalira–Puymorens con el perfil de la vertiente norte, resto con el de la sur. Temperaturas del modelo elegido a la altitud real de cada punto. ${ST("cota")}`;
+  $("live-cut").innerHTML=$("ch-cut").innerHTML;
+  $("live-cut-note").textContent=fmtT(t)+" · Corte fijo Andorra–Cerdanya. Puntos del modelo elegido y cotas de los perfiles norte y sur.";
   renderCotas();
 }
 function renderCotas(){
@@ -1284,12 +1370,11 @@ $("meta-level").addEventListener("change",renderExtended);
 
 
 /* ── v2: ejes de Vigilancia, gráficos de la columna y pestaña Nieve y esquí ── */
-// Áreas del motor (tabla de orografía) → punto de la serie para nieve y racha. null = sin punto de serie propio:
-// Ax 3 Domaines, Ascou-Pailhères, Mijanès-Donezan y Camurac quedan al norte del recuadro del motor (BOX, 42,68° N).
+// Área → serie propia, también en el dominio norte.
 const ORO_POI = {est_masella:"masella", est_la_molina:"la_molina", est_font_romeu:"font_romeu", est_pyrenees2000:"bolquere",
   est_les_angles:"les_angles", est_formigueres:"formigueres", est_porte:"porte", est_cambre_aze:"cambre_aze",
   est_gv_pas:"pas_casa", est_gv_soldeu:"soldeu", est_arcalis:"arcalis", est_puyvalador:"puyvalador_esqui", est_pal_arinsal:"pal_arinsal",
-  est_ax3d:null, est_ascou:null, est_mijanes:null, est_camurac:null};
+  est_ax3d:"ax3d_esqui", est_ascou:"ascou_esqui", est_mijanes:"mijanes_esqui", est_camurac:"camurac_esqui"};
 const SKI_MAX_AGE_H = 30;              // un parte más viejo sigue visible, pero marcado como no vigente
 const safeUrl = u => typeof u==="string" && /^https:\/\/[^\s"<>]+$/.test(u) ? u : null; // el parte es contenido externo
 const NP = '<span class="np">no publicado</span>';
@@ -1398,7 +1483,7 @@ async function loadSki(){
   catch(e){ SKI.data=null; SKI.state="ERROR"; SKI.error=e.message; }
 }
 function skiAge(){ return ageH(SKI.data?.generado); }
-function skiStale(){ const h=skiAge(); return h==null||h>SKI_MAX_AGE_H; }
+function skiStale(){ const h=skiAge(); return h==null||h<0||h>SKI_MAX_AGE_H; }
 function skiStateHtml(){
   if(!SKI.data) return SKI.state==="ERROR" ? `<span class="st st-unk">UNKNOWN · parte ilegible (${esc(SKI.error)})</span>` : '<span class="st st-unk">UNKNOWN · sin parte</span>';
   const h=skiAge(); return `<span class="st ${skiStale()?"st-old":"st-diag"}">${skiStale()?"PARTE NO VIGENTE":"PARTE ORIENTATIVO"}</span> <span class="ev">generado ${esc(fmtT(SKI.data.generado))} · ${ageTxt(h)}</span>`;
@@ -1473,6 +1558,7 @@ function skiGovRow(){
 }
 document.addEventListener("click",e=>{ const a=e.target.closest("[data-goto]"); if(!a) return; e.preventDefault(); history.replaceState(null,"","#"+a.dataset.goto); showTab(a.dataset.goto); });
 const PLAY={timer:null};
+$("play").disabled=matchMedia("(prefers-reduced-motion: reduce)").matches;
 $("play").addEventListener("click",()=>{ const b=$("play"); if(PLAY.timer){ clearInterval(PLAY.timer); PLAY.timer=null; b.setAttribute("aria-pressed","false"); b.textContent="▶ Animar"; return; }
   b.setAttribute("aria-pressed","true"); b.textContent="❚❚ Pausa"; PLAY.timer=setInterval(()=>{ if(!S.times.length) return; S.k=(S.k+1)%S.times.length; renderAll(); },900); });
 window.addEventListener("hashchange",()=>{ const t=location.hash.slice(1); if(TABS.includes(t)&&t!==S.tab) showTab(t); });
@@ -1491,6 +1577,110 @@ function spanishWarnings(c){
     if(!w.fuente&&PAIS[w.pais]) w.fuente="MeteoAlarm · "+PAIS[w.pais]; }
 }
 
+/* V2. Todas las búsquedas se hacen por hora UTC y por punto, sin sustituir el modelo. */
+let packetV2 = null;
+async function loadSpace(issued) {
+  packetV2 = null;
+  try {
+    const r = await fetch("api/espacio.json", {cache:"no-store"});
+    if (!r.ok) return;
+    const packet = await r.json();
+    if (packet.schema !== "pirineo-v2/1" || packet.issued !== issued || D.core?.issued !== issued) return;
+    packetV2 = packet;
+    renderExplorer();
+  } catch { /* La consola funciona también sin los campos opcionales. */ }
+}
+function sample(series, model, time, key) {
+  const index = series?.time?.indexOf(time) ?? -1;
+  const value = index < 0 ? null : series.m?.[model]?.[key]?.[index];
+  return Number.isFinite(value) ? value : null;
+}
+function setPoints(id, points, initial) {
+  const control = $(id);
+  if (control.points === D.core.pois && control.options.length) return;
+  const prev = control.value;
+  control.replaceChildren(...points.map(p=>new Option(p.nombre, p.id)));
+  control.value = points.find(p=>p.id===prev)?.id || points.find(p=>p.id===initial)?.id || points[0]?.id || "";
+  control.points = D.core.pois;
+}
+function pointReadout(point, time) {
+  const row = skiRows().find(r=>r.poi === point.id);
+  const age = ageH(row?.fuente?.consultado);
+  const valid = !skiStale() && skiAge() >= 0 && age != null && age >= 0 && age <= SKI_MAX_AGE_H;
+  const state = valid ? row?.estado : null;
+  const area = Object.entries(ORO_POI).find(([,id])=>id===point.id)?.[0];
+  const info = D.core.orografia?.estaciones_esqui?.estaciones?.[area];
+  const snow = sample(D.series?.[point.id], S.model, time, "snowfall");
+  const cm = state?.espesor_min_cm != null && state?.espesor_max_cm != null
+    ? n0(state.espesor_min_cm)+"–"+n0(state.espesor_max_cm)+" cm" : "sin dato";
+  const open = state?.pistas_abiertas == null ? "sin dato" : n0(state.pistas_abiertas);
+  return `<h3>${esc(point.nombre)} · ${info ? n0(info.base_m)+"–"+n0(info.techo_m)+" m" : n0(point.alt_dem??point.alt_ref)+" m"}</h3>
+    <div class="kv"><div><span>Nueva · 3 h</span><b>${snow==null?"sin dato":n1(snow)+" cm"}</b></div>
+    <div><span>Espesor</span><b>${cm}</b></div><div><span>Pistas abiertas</span><b>${open}</b></div></div>
+    <p class="src">${valid ? esc(row.fuente.nombre)+" · "+fmtT(row.fuente.consultado) : "Sin parte vigente para este punto"}</p>`;
+}
+function simulate(p,time) {
+  const z = +$("scenario-z").value, base = p.alt_dem??p.alt_ref;
+  const val = k=>sample(D.series?.[p.id], S.model, time, k);
+  const t = val("temperature_2m"), td = val("dew_point_2m");
+  const temperature = t==null || base==null ? null : t-.0065*(z-base);
+  const wet = temperature==null || td==null || td>t ? null : temperature-(t-td)/3;
+  $("scenario-result").textContent = z+" m · "+(temperature==null?"sin temperatura":n1(temperature)+" °C")+
+    (wet==null?" · potencial desconocido":" · Tw "+n1(wet)+" °C · "+(wet<=+$("scenario-tw").value?"cumple":"no cumple")+" el umbral");
+}
+function renderExplorer() {
+  const core = D.core, time = S.times[S.k];
+  if (!core?.pois?.length) {
+    $("space-views").hidden=true;
+    for(const id of ["point-models","point-ski","point-meta","scenario-result","focus-point","compare-point"]) $(id).replaceChildren();
+    return;
+  }
+  setPoints("focus-point", core.pois, "masella");
+  setPoints("compare-point", core.pois.filter(p=>p.tipo==="estacion"), "pas_casa");
+  const point=poi($("focus-point").value), other=poi($("compare-point").value);
+  if (!point) return;
+  const names = {...core.modelo_nombre, gfs_global:"GFS global", gem_global:"GEM global"};
+  const modelName = m=>names[m] || "Modelo sin nombre";
+  const age = ageH(core.issued);
+  const usable = age != null && age>=0 && age<=8;
+  const extras = usable ? packetV2?.extra : null;
+  $("point-meta").textContent = point.nombre+" · "+n0(point.alt_dem??point.alt_ref)+" m · "+fmtT(time)+" · "+modelName(S.model)+
+    (usable?"":" · ciclo antiguo o sin verificar")+
+    (point.lat>42.68?" · coordenadas de referencia. Cobertura de avisos limitada a los ámbitos publicados.":"");
+  $("point-models").innerHTML = [...core.modelos,...Object.keys(extras||{})].map(m=>{
+    const series = (extras?.[m] || D.series)?.[point.id];
+    const cells = ["temperature_2m","snowfall","wind_gusts_10m"].map(k=>n1(sample(series,m,time,k)));
+    return `<tr class="${m===S.model?"selected":""}"><th scope="row">${esc(modelName(m))}</th>${cells.map(v=>"<td>"+v+"</td>").join("")}</tr>`;
+  }).join("");
+  $("point-ski").innerHTML = pointReadout(point,time)+(other && point.id!==other.id ? pointReadout(other,time) : "");
+  simulate(point,time);
+  const f = usable && packetV2?.fields;
+  const block = $("space-views");
+  block.hidden=true;
+  $("space-state").textContent="Sin campos compatibles con esta hora y ciclo.";
+  if (!f || !window.renderASI || f.modelo!=="icon_eu" || !(ageH(f.generado_utc)>=0 && ageH(f.generado_utc)<=8)) return;
+  const k=f.meso.tiempos.indexOf(time);
+  if (k<0 || f.sinoptica.tiempos[k]!==time || f.perfiles.tiempos[k]!==time) return;
+  window.renderASI(f,k,point);
+  block.hidden=false;
+  $("space-state").textContent="ICON-EU · "+fmtT(time)+" · generado "+fmtT(f.generado_utc)+" · "+f.fuente;
+}
+for(const id of ["focus-point","compare-point","asi-var","asi-exa","asi-rot","scenario-z","scenario-tw"]){
+  $(id).addEventListener("input",()=>{
+    if(id.startsWith("scenario")) {const p=poi($("focus-point").value); if(p)simulate(p,S.times[S.k]);return;}
+    renderExplorer();
+    if(id==="focus-point")drawMap();
+  });
+}
+$("map").addEventListener("click", e=>{
+  const d=D.dem, r=e.currentTarget.getBoundingClientRect();
+  if (!d?.data) return;
+  const dist=p=>Math.hypot((p.lon-d.lon_w)/d.step/(d.nlon-1)*r.width-e.clientX+r.left,
+    (d.lat_n-p.lat)/d.step/(d.nlat-1)*r.height-e.clientY+r.top);
+  const p=[...D.core.pois].sort((a,b)=>dist(a)-dist(b))[0];
+  if(p && dist(p)<28){$("focus-point").value=p.id;renderExplorer();drawMap();}
+});
+
 /* ── pestañas ── */
 const TABS=["vigilancia","satelite","atmosfera","territorio","esqui","superficie","modelos","ensemble","forense","gobernanza","laboratorio"];
 function updateTabNav(t){ document.querySelectorAll("nav.tabs a").forEach(a=>a.setAttribute("aria-current",a.dataset.tab===t?"page":"false")); }
@@ -1500,7 +1690,7 @@ setInterval(()=>{ if(D.core){ try{renderDiag();}catch(e){console.error(e);} try{
 const PA={index:null,side:null};
 function renderPirineoAtmos(){if(!window.PirineoAtmos)return;const side=$("pa-side").value,p=D.core?.atmosfera_detalle?.[side];if(PA.index===null||PA.side!==side){let best=Infinity,found=0;(p?.time||[]).forEach((t,i)=>{let v=Date.parse(/(?:Z|[+-]\d\d:\d\d)$/.test(t)?t:t+"Z"),d=Math.abs(v-Date.now());if(Number.isFinite(d)&&d<best){best=d;found=i}});PA.index=found;PA.side=side}const result=window.PirineoAtmos.render(D.core,side,PA.index);PA.index=result.index;$("pa-content").innerHTML=result.html;$("pa-hour").max=Math.max(0,result.count-1);$("pa-hour").value=result.index;$("pa-hour").disabled=!result.count;$("pa-time").textContent=result.time||"Sin hora verificable";}
 $("pa-side").addEventListener("change",()=>{PA.index=null;renderPirineoAtmos()});$("pa-hour").addEventListener("input",e=>{PA.index=Number(e.target.value);renderPirineoAtmos()});
-function renderAll(){ const run=f=>{ try{ f(); }catch(e){ console.error(e); } }; run(renderHeader); run(drawMap); run(renderCut); run(renderPoints); run(renderDiag); run(renderExtended); run(renderPirineoAtmos); run(()=>window.PirineoObservatory?.render({core:D.core,series:D.series,extended:D.extended,model:S.model,k:S.k})); run(renderAxes); run(renderVigCharts); run(renderRoads); run(renderSki); run(skiGovRow); }
+function renderAll(){ const run=f=>{ try{ f(); }catch(e){ console.error(e); } }; run(renderHeader); run(renderExplorer); run(drawMap); run(renderCut); run(renderPoints); run(renderDiag); run(renderExtended); run(renderPirineoAtmos); run(()=>window.PirineoObservatory?.render({core:D.core,series:D.series,extended:D.extended,model:S.model,k:S.k})); run(renderAxes); run(renderVigCharts); run(renderRoads); run(renderSki); run(skiGovRow); }
 window.addEventListener("resize", ()=>{ if(S.tab==="vigilancia") drawMap(); });
 
 /* ── botón Actualizar y publicar (tarea en la nube) ── */

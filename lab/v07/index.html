@@ -9,7 +9,7 @@
 <style>
 :root{--bg:#0e1316;--panel:#151c20;--line:#2a353b;--tx:#e7eef1;--mut:#9fb0b8;--acc:#5fd3c4;--warn:#f2c14e;
 --c0:#3b6fd8;--c1:#59a9e6;--c2:#9fd3c7;--c3:#f0e2a8;--c4:#f2a65a;--c5:#d9534f;--focus:#ffd166}
-@media (prefers-color-scheme:light){:root{--bg:#f6f8f9;--panel:#fff;--line:#d5dde1;--tx:#12191d;--mut:#4e5d64;--acc:#0b7d71}}
+@media (prefers-color-scheme:light){:root{--bg:#f6f8f9;--panel:#fff;--line:#d5dde1;--tx:#12191d;--mut:#4e5d64;--acc:#07584f}}
 *{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx)}
 header{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;padding:.8rem 1rem;border-bottom:1px solid var(--line)}
 h1{font-size:1.15rem;margin:0}h1 b{color:var(--acc)}h2{font-size:.95rem;margin:0 0 .5rem;letter-spacing:.02em}
@@ -29,6 +29,7 @@ table.snow{font-size:.8rem}table.snow td{text-align:center;min-width:2.2rem}tabl
 .asi-bar{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;padding:.6rem 1rem;border-bottom:1px solid var(--line)}
 footer{padding:0 1rem 1.2rem;color:var(--mut);font-size:.8rem}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:600px){section{overflow:auto}svg,#asi-cut{min-width:540px}select,button{min-height:44px}.mut,.legend{font-size:14px}}
 </style>
 </head>
 <body>
@@ -69,7 +70,7 @@ footer{padding:0 1rem 1.2rem;color:var(--mut);font-size:.8rem}
     <p class="mut" data-i18n="vcut_note">Temperatura en 1000–500 hPa a lo largo del corte; línea discontinua: isoterma 0 °C interpolada dentro de cada perfil (no entre perfiles).</p></section>
   <section class="asi-need" aria-labelledby="h-3d"><h2 id="h-3d" data-i18n="a3d">Atmósfera 3D</h2>
     <div class="ctrl"><label><span data-i18n="rot">Giro</span> <input id="asi-rot" type="range" min="-180" max="180" value="-30"></label>
-      <label><span data-i18n="exa">Exageración vertical</span> <input id="asi-exa" type="range" min="1" max="6" value="2"></label></div>
+      <label><span data-i18n="exa">Exageración vertical</span> <input id="asi-exa" type="range" min="1" max="3" value="2"></label></div>
     <canvas id="asi-3d" role="img" aria-label=""></canvas>
     <p class="mut" data-i18n="a3d_note">Relieve del modelo coloreado por Tw; capa azul translúcida: isocero donde está por encima del terreno. Vista isométrica sin WebGL.</p></section>
   <section class="wide" aria-labelledby="h-snow"><h2 id="h-snow" data-i18n="snow">Snowmaking Potential · ventanas meteorológicas por estación y cota (no es producción)</h2>
@@ -168,7 +169,7 @@ async function init(){try{[core,ext]=await Promise.all(["core.json","extended.js
   catch(e){$("issued").textContent=(lang==="en"?"Data unavailable: ":"Datos no disponibles: ")+e.message;return}
   const names=core.modelo_nombre||{};$("model").innerHTML=core.modelos.map(m=>`<option value="${m}">${names[m]||m}</option>`).join("");
   $("poi").innerHTML=core.pois.map(p=>`<option value="${p.id}">${p.nombre}</option>`).join("");$("poi").value="pas_casa";
-  $("st").innerHTML=Object.keys(ext.stations).map(s=>`<option>${s}</option>`).join("");
+  $("st").innerHTML=Object.keys(ext.stations).map(s=>`<option value="${s}">${core.pois.find(p=>p.id===s)?.nombre||s.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase())}</option>`).join("");
   ["model","var","poi","st"].forEach(i=>$(i).addEventListener("change",drawAll));drawAll();}
 $("lang").addEventListener("change",e=>{lang=e.target.value;if(core)drawAll();else applyI18n()});init();
 </script>
