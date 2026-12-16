@@ -167,3 +167,6 @@ Fecha: 10 de noviembre de 2026.
 - La versión está preparada para desplegarse **después** de conectar un proveedor de hosting y el proceso de recolección persistente.
 
 Véase [Arquitectura unificada](ARQUITECTURA-UNIFICADA.md) para decisiones y limitaciones.
+
+## #32 — sin reintentos ante 429 de Open-Meteo
+`portinatx_degen.http_get` ya no reintenta tras un HTTP 429 (cuota agotada): cada reintento gastaba más cuota. Falla de inmediato y el llamador sirve la última respuesta buena marcada. Los fallos transitorios (5xx, cortes) siguen con reintentos. No cierra #32: siguen pendientes la comprobación contra Open-Meteo real con cuota, el móvil real y la decisión sobre `freezing_level_height` vacío.

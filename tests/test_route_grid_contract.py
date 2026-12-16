@@ -246,5 +246,28 @@ console.log(JSON.stringify({cov:sm.coverage, methods:[...new Set(ev.samples.map(
         self.assertGreater(out["covLate"]["fueraHorizonte"], 0)
 
 
+class NoRetryOn429(unittest.TestCase):
+    """#32: ante 429 (cuota agotada) no se reintenta; ante un fallo transitorio sí."""
+
+    def test_429_se_pide_una_sola_vez(self):
+        from unittest.mock import patch
+        import portinatx_degen as d
+        err = urllib.error.HTTPError("https://api.open-meteo.com/v1/forecast", 429, "Too Many Requests", {}, None)
+        with patch.object(d.urllib.request, "urlopen", side_effect=err) as uo, patch.object(d.time, "sleep") as sl:
+            with self.assertRaises(RuntimeError):
+                d.http_get("https://api.open-meteo.com/v1/forecast?x=1")
+        self.assertEqual(uo.call_count, 1)
+        sl.assert_not_called()
+
+    def test_fallo_transitorio_si_se_reintenta(self):
+        from unittest.mock import patch
+        import portinatx_degen as d
+        err = urllib.error.HTTPError("https://x.test/", 503, "Unavailable", {}, None)
+        with patch.object(d.urllib.request, "urlopen", side_effect=err) as uo, patch.object(d.time, "sleep"):
+            with self.assertRaises(RuntimeError):
+                d.http_get("https://x.test/a", retries=2)
+        self.assertEqual(uo.call_count, 3)
+
+
 if __name__ == "__main__":
     unittest.main()
