@@ -186,6 +186,14 @@ Decisión del titular (1-dic-2026): arrancar el archivo sin esperar a Drive y fu
 La captura real no se activa desde el código: la activan dos **variables** del repositorio (no secretos). En GitHub:
 *Settings → Secrets and variables → Actions → pestaña Variables → New repository variable*:
 
+**Relanzador encadenado (16-12-2026).** GitHub apenas lanza las tareas programadas de este repositorio: con el cron
+cada 2 h, entre las 04:51 y las 18:00 UTC del 16-12 no salió ninguna captura (OBSERVADO en la API de Actions). Por
+eso cada captura real termina con el job `relanzar`: espera unos 110 min y lanza la siguiente con `workflow_dispatch`
+(permitido con el token del propio flujo). No relanza si ya hay otra captura en cola o en curso, así que la cadena y
+el cron no se duplican; el cron queda como respaldo para reiniciar la cadena si se corta. Coste: un runner ocupado
+casi todo el tiempo (gratis en un repositorio público). Para pararla: `NWP_CAPTURE` distinto de `activo`, o
+cancelar la ejecución en curso.
+
 | Variable | Valor | Efecto |
 |---|---|---|
 | `NWP_CAPTURE` | `activo` | habilita la captura cada 2 h (a los :41 de las horas pares, UTC). GitHub descarta o retrasa muchas ejecuciones programadas: del 1 al 16-12-2026 solo llegaron unas 1,4 de las 4 diarias previstas. Una misma pasada capturada dos veces se archiva dos veces y NWP-EVO conserva la primera. **Sola no basta:** hace falta además un archivo activo |
