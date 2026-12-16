@@ -353,21 +353,35 @@ def src_grid_om() -> dict:
     res = res if isinstance(res, list) else [res]
     if len(res) != len(pts):
         raise ValueError(f"Open-Meteo devolvió {len(res)} celdas; se esperaban {len(pts)}")
-    tt = res[0]["hourly"]["time"]
-    if any(r.get("hourly", {}).get("time") != tt for r in res):
+    if any(not isinstance(r, dict) or not isinstance(r.get("hourly"), dict) for r in res):
+        raise ValueError("Rejilla con celdas inválidas")
+    tt = res[0]["hourly"].get("time")
+    if not isinstance(tt, list) or len(tt) != 48 or any(not isinstance(t, str) for t in tt):
+        raise ValueError("Rejilla sin 48 horas")
+    if any(r["hourly"].get("time") != tt for r in res):
         raise ValueError("Rejilla con horas desalineadas")
-    k3 = list(range(0, len(tt) - GRID_STEP_H + 1, GRID_STEP_H))
+    parsed = [pd.parse_time(t) for t in tt]
+    if (any(t is None or t.utcoffset() != timedelta(0) for t in parsed)
+            or any(b - a != timedelta(hours=1) for a, b in zip(parsed, parsed[1:]))):
+        raise ValueError("Rejilla con horas UTC no consecutivas")
+
+    def value(r, v, k):
+        series = r["hourly"].get(v)
+        x = series[k] if isinstance(series, list) and k < len(series) else None
+        return x if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) else None
+
+    k3 = list(range(0, len(tt), GRID_STEP_H))
     fields = {}
     for v in GRID_VARS:
         fields[v] = []
         for k in k3:
             if v in GRID_SUMS:
                 def sumblock(r):
-                    v3 = r["hourly"][v][k:k + GRID_STEP_H]
-                    return None if len(v3) != GRID_STEP_H or any(x is None for x in v3) else round(sum(v3), 1)
+                    v3 = [value(r, v, i) for i in range(k, k + GRID_STEP_H)]
+                    return None if any(x is None or x < 0 for x in v3) else round(sum(v3), 1)
                 fields[v].append([sumblock(r) for r in res])
             else:
-                fields[v].append([r["hourly"][v][k] for r in res])
+                fields[v].append([value(r, v, k) for r in res])
     return {"modelo": OM_MODELS[0], "lats": las, "lons": los, "time": [tt[k] for k in k3],
             "paso_h": GRID_STEP_H,
             "acumulado": {"campos": list(GRID_SUMS), "semantica": "suma de las horas k..k+2 (acumulado de la hora precedente): cubre (t_k-1 h, t_k+2 h]"},
