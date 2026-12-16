@@ -344,6 +344,33 @@ def src_grid_om() -> dict:
     """Malla oriental en bloques completos de tres horas; None no equivale a 0."""
     las = [round(42.30 + 0.05 * i, 2) for i in range(8)]
     los = [round(1.45 + 0.05 * j, 2) for j in range(16)]
+    pts = [(a, b) for a in las for b in los]
+    q = {"hourly": ",".join(GRID_VARS), "models": OM_MODELS[0],
+         "forecast_hours": 48, "timezone": "UTC",
+         "latitude": ",".join(f"{a:.2f}" for a, _ in pts),
+         "longitude": ",".join(f"{b:.2f}" for _, b in pts)}
+    res = pd.get_json("https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(q), timeout=60)
+    res = res if isinstance(res, list) else [res]
+    if len(res) != len(pts):
+        raise ValueError(f"Open-Meteo devolvió {len(res)} celdas; se esperaban {len(pts)}")
+    if any(not isinstance(r, dict) or not isinstance(r.get("hourly"), dict) for r in res):
+        raise ValueError("Rejilla con celdas inválidas")
+    tt = res[0]["hourly"].get("time")
+    if not isinstance(tt, list) or len(tt) != 48 or any(not isinstance(t, str) for t in tt):
+        raise ValueError("Rejilla sin 48 horas")
+    if any(r["hourly"].get("time") != tt for r in res):
+        raise ValueError("Rejilla con horas desalineadas")
+    parsed = [pd.parse_time(t) for t in tt]
+    if (any(t is None or t.utcoffset() != timedelta(0) for t in parsed)
+            or any(b - a != timedelta(hours=1) for a, b in zip(parsed, parsed[1:]))):
+        raise ValueError("Rejilla con horas UTC no consecutivas")
+
+    def value(r, v, k):
+        series = r["hourly"].get(v)
+        x = series[k] if isinstance(series, list) and k < len(series) else None
+        return x if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) else None
+
+    k3 = list(range(0, len(tt), GRID_STEP_H))
     def batch(rows, first=None):
         pts = [(a, b) for a in rows for b in los]
         q = {"hourly": ",".join(GRID_VARS), "models": OM_MODELS[0], "timezone": "UTC",
@@ -406,10 +433,12 @@ def route_grid(res, las, los, model):
         for k in k3:
             if v in GRID_SUMS:
                 def sumblock(r):
-                    v3 = r["hourly"][v][k:k + GRID_STEP_H]
-                    return None if len(v3) != GRID_STEP_H or any(x is None for x in v3) else round(sum(v3), 1)
+                    v3 = [value(r, v, i) for i in range(k, k + GRID_STEP_H)]
+                    return None if any(x is None or x < 0 for x in v3) else round(sum(v3), 1)
                 fields[v].append([sumblock(r) for r in res])
             else:
+                fields[v].append([value(r, v, k) for r in res])
+    return {"modelo": OM_MODELS[0], "lats": las, "lons": los, "time": [tt[k] for k in k3],
                 fields[v].append([r["hourly"][v][k] for r in res])
     for v in ("temperature_2m", "precipitation", "wind_gusts_10m"):
         if not any(valid(x) for block in fields[v] for x in block):

@@ -2,7 +2,7 @@
 
 **Idioma / Language:** Español · [English](RUTAS-PIRINEO.en.md)
 
-Superpone el pronóstico sobre la **posición estimada** de un track GPS según la hora de salida y el ritmo. Estado: **MVP, solo Pirineo oriental, probado únicamente con datos sintéticos**.
+Superpone el pronóstico sobre la **posición estimada** de un track GPS según la hora de salida y el ritmo. Estado: **MVP, solo Pirineo oriental, probado con datos sintéticos y una rejilla publicada real**.
 
 ## Qué hace
 
@@ -69,6 +69,7 @@ Tormentas y rayos, niebla y visibilidad, **crecidas y cruces de cauces**, aludes
 
 `node tests/test_route_engine.cjs` (22 pruebas) · `python3 -m unittest tests.test_route_engine tests.test_route_grid_contract tests.test_route_page_browser`. El de navegador se omite sin Node, Playwright y Chrome.
 
+**Endurecimiento del contrato de rejilla:** se exigen 48 horas UTC consecutivas. Las series ausentes, cortas o inválidas quedan en null, incluida la isocero y los acumulados incompletos. El cliente HTTP compartido no reintenta un 429. No se añade otra petición de modelo para rellenar la isocero; se conserva el gradiente estándar como estimación de incertidumbre.
 ## Verificación de la malla en Pages
 
 AROME HD se descarga por bloques contiguos de 64, 64 y 48 puntos. Si el bloque opcional del norte

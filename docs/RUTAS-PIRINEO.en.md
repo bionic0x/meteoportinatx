@@ -2,7 +2,7 @@
 
 **Language / Idioma:** [Español](RUTAS-PIRINEO.md) · English
 
-Overlays the forecast on the **estimated position** along a GPS track using departure time and pace. Status: **MVP, eastern Pyrenees only, tested only with synthetic data**.
+Overlays the forecast on the **estimated position** along a GPS track using departure time and pace. Status: **MVP, eastern Pyrenees only, tested with synthetic data and a real published-grid fixture**.
 
 ## What it does
 
@@ -69,6 +69,7 @@ Thunderstorms and lightning, fog and visibility, **flooding and watercourse cros
 
 `node tests/test_route_engine.cjs` (22 tests) · `python3 -m unittest tests.test_route_engine tests.test_route_grid_contract tests.test_route_page_browser`. The browser test is skipped without Node, Playwright and Chrome.
 
+**Grid contract hardening:** exactly 48 consecutive UTC hours are required. Missing, short or invalid series remain null, including freezing level and incomplete precipitation blocks. A 429 is not retried by the shared HTTP client. No extra model request is made to fill missing freezing levels; the existing standard lapse-rate fallback remains an explicitly uncertain estimate.
 ## Pages grid verification
 
 AROME HD uses two 64-cell batches and an optional 48-cell northern extension. Each must share the same 48 UTC hours.
