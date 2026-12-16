@@ -18,18 +18,32 @@ from pathlib import Path
 
 ARCHIVO = Path(__file__).resolve().parent.parent / "archivo/radar-pluviometro/pares.jsonl"
 CAMPOS = ("t", "reading", "gauge", "station", "dist_km", "at")
+MAX_PARES_CICLO = 500          # el core.json publicado es dato no confiable: topes contra una avería o un JSON hinchado
+MAX_CADENA = 200
+MAX_BYTES_ARCHIVO = 50 * 1024 * 1024
+
+
+def _num(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and x == x and abs(x) != float("inf")
 
 
 def pares_del_ciclo(core: dict) -> list[dict]:
-    """Pares válidos del ciclo; los malformados se descartan, nunca se completan con 0."""
+    """Pares válidos del ciclo; los malformados se descartan, nunca se completan con 0. Solo se copian claves conocidas."""
     b = ((core.get("governance") or {}).get("bias_radar_gauge") or {})
+    lista = b.get("pares_nuevos")
     out = []
-    for p in b.get("pares_nuevos") or []:
+    for p in (lista if isinstance(lista, list) else [])[:MAX_PARES_CICLO]:
         if not isinstance(p, dict) or any(p.get(k) is None for k in CAMPOS):
             continue
-        if not isinstance(p["gauge"], (int, float)):
+        if not all(isinstance(p[k], str) and len(p[k]) <= MAX_CADENA for k in ("t", "reading", "station", "at")):
             continue
-        out.append({**p, "ciclo": core.get("cycle_id"), "motor": core.get("engine")})
+        if not (_num(p["gauge"]) and _num(p["dist_km"])):
+            continue
+        par = {k: p[k] for k in CAMPOS}
+        par.update({k: v for k, v in p.items() if k not in CAMPOS and _num(v) and k.replace("_", "").isalpha() and len(k) <= 40})
+        par["ciclo"] = str(core.get("cycle_id"))[:MAX_CADENA]
+        par["motor"] = str(core.get("engine"))[:MAX_CADENA]
+        out.append(par)
     return out
 
 
@@ -45,6 +59,8 @@ def claves(archivo: Path) -> set[tuple]:
 
 
 def anadir(core: dict, archivo: Path = ARCHIVO) -> int:
+    if archivo.exists() and archivo.stat().st_size > MAX_BYTES_ARCHIVO:
+        raise SystemExit("el archivo supera el tope; revisar a mano antes de seguir")
     ya = claves(archivo)
     nuevos = []
     for p in pares_del_ciclo(core):
