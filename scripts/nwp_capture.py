@@ -173,13 +173,18 @@ class _SinPresupuesto(TimeoutError):
 
 
 def con_presupuesto(meta_fetch, segundos, reloj=time.monotonic):
-    """Envuelve meta_fetch con un tope global: agotado, cada lectura falla en el acto (→ UNVERIFIED)."""
-    limite = reloj() + segundos
+    """Envuelve meta_fetch con un tope de tiempo GASTADO en lecturas de meta.json (no el reloj de la captura,
+    que incluye las descargas de datos): agotado, cada lectura falla en el acto (→ UNVERIFIED)."""
+    gastado = [0.0]
 
     def f(url):
-        if reloj() > limite:
+        if gastado[0] > segundos:
             raise _SinPresupuesto("presupuesto de meta.json agotado")
-        return meta_fetch(url)
+        t0 = reloj()
+        try:
+            return meta_fetch(url)
+        finally:
+            gastado[0] += reloj() - t0
     return f
 
 
@@ -377,7 +382,7 @@ def capture(root, tracks=("operacional", "experimental"), days=10, fetch=None, c
                 if kind == "ensemble":
                     try:
                         parsed = pm.parse_ensemble(json.loads(raw), model, pts)
-                        meta = pm.model_metadata(model, parsed, meta_fetch, downloaded)
+                        meta = pm.model_metadata(model, parsed, lambda u: _leer(meta_fetch, u, 3, 2.0) or {}, downloaded)
                         if meta.get("ciclo_estado") == "OK" and ens_antes != meta.get("ciclo_utc"):
                             meta = {**meta, "ciclo_estado": "UNVERIFIED", "publicacion_utc": None,
                                     "ciclo_motivo": "una pasada nueva entró durante la descarga"}

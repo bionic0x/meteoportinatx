@@ -73,9 +73,16 @@ los perfiles, solo el de ECMWF IFS 0,25° (un único componente) da un ciclo `OK
 
 **Robustez tras la revisión (15-12-2026):**
 
-- Cada lectura de `meta.json` tiene un tiempo máximo de 10 s y la captura entera un presupuesto de 300 s para esas
-  lecturas (`PRESUPUESTO_META_S`). Agotado, cada lectura restante falla en el acto, sin reintentos ni esperas, y
-  el modelo queda `UNVERIFIED`: la captura no se come el tiempo del flujo.
+- Cada lectura de `meta.json` tiene un tiempo máximo de 10 s y la captura entera un presupuesto de 300 s **gastados
+  en esas lecturas** (`PRESUPUESTO_META_S`), no del reloj de la captura, que incluye las descargas de datos.
+  Agotado, cada lectura restante falla en el acto, sin reintentos ni esperas, y el modelo queda `UNVERIFIED`.
+- La lectura de `meta.json` de los ensembles después de la descarga también reintenta (hasta 3 veces).
+
+**Primera captura real programable (15-12-2026, 23:25 UTC, OBSERVADO).** Subida a la release `archivo-nwp-2026-12`.
+El presupuesto contaba entonces desde el inicio de la captura (10,7 min en total): hacia el minuto 5 se agotó y
+todos los modelos siguientes (desde AROME HD) quedaron `UNVERIFIED` con «meta.json ilegible». `OK`: IFS 12Z,
+GFS seamless 12Z, ICON-EU 18Z y GEFS. El IFS ENS quedó `UNVERIFIED` por una única lectura fallida sin reintento.
+Corregido tras esa captura.
 - Si la hora de modificación (`last_run_modification_time`) cambia durante la descarga, el ciclo queda
   `UNVERIFIED` («el proveedor modificó la pasada durante la descarga»).
 - La misma pasada bajada dos veces solo difiere en `generationtime_ms`: si el resto del contenido coincide, el
