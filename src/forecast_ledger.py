@@ -623,12 +623,14 @@ class Ledger:
         pairs, excluded = self.pairs(max_distance_km=max_distance_km)
         by_model = defaultdict(list)
         for row in pairs:
-            by_model[(row["domain"], row["model"], row["variable"], row["mode"], row["baseline"])].append(row)
+            by_model[(row["domain"], row["model"], row["variable"], row["mode"], row["baseline"], row.get("threshold"))].append(row)
         scores = []
-        for (domain, model, variable, mode, baseline), rows in sorted(by_model.items()):
+        for (domain, model, variable, mode, baseline, threshold), rows in sorted(by_model.items()):
             entry = {"domain": domain, "model": model, "variable": variable, "mode": mode,
                      "baseline": baseline, "n_pairs": len(rows),
                      "n_independent_events": len({r["event_id"] for r in rows})}
+            if mode == "threshold":
+                entry["threshold"] = threshold
             if mode == "amount":
                 diffs = [r["forecast"]-r["observed"] for r in rows]
                 entry.update({"mae": sum(abs(d) for d in diffs)/len(diffs),
@@ -669,10 +671,11 @@ class Ledger:
             if len(candidates) != 1:
                 continue
             base = candidates[0]
-            score_key = (row["domain"], row["model"], base["model"], row["variable"], row["mode"])
+            score_key = (row["domain"], row["model"], base["model"], row["variable"], row["mode"], row.get("threshold"))
             if row["mode"] == "ensemble":
-                continue        # sin baseline de conjunto emparejable: no se inventa una pérdida
-            if row["mode"] == "amount":
+                candidate_loss = crps_ensemble(row["forecast"], row["observed"])
+                baseline_loss = crps_ensemble(base["forecast"], base["observed"])
+            elif row["mode"] == "amount":
                 candidate_loss = abs(row["forecast"] - row["observed"])
                 baseline_loss = abs(base["forecast"] - base["observed"])
             else:
@@ -683,7 +686,8 @@ class Ledger:
                         "variable": k[3], "mode": k[4], "n_matched_pairs": len(v),
                         "n_independent_events": len({event for event, _ in v}),
                         "mean_loss_reduction": sum(d for _, d in v)/len(v),
-                        "loss": "absolute_error" if k[4] == "amount" else "classification_error",
+                        "loss": {"amount": "absolute_error", "ensemble": "crps", "threshold": "classification_error"}[k[4]],
+                        **({"threshold": k[5]} if k[4] == "threshold" else {}),
                         "validated_skill": False}
                        for k, v in sorted(differences.items())]
         return {"schema": SCHEMA, "verification_status": "EXPLORATORY_UNCALIBRATED",
