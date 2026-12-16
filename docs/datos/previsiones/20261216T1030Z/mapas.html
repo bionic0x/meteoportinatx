@@ -37,14 +37,14 @@ table.h th{background:#eef1f6;font-weight:600}.leg{display:flex;gap:10px;flex-wr
 <p class="cap" id="mcap"></p></section>
 
 <section><h2>2 · Acumulaciones por estación y día</h2>
-<p class="sub">Barra = mediana diaria; línea fina = rango p10–p90 de los miembros. Altitud elegida arriba. El total es la <b>suma de medianas</b> (orientativo: la suma de percentiles no es el percentil de la suma).</p>
+<p class="sub">Barra = mediana diaria; línea fina = rango p10–p90 de los miembros. Altitud elegida arriba. El total es la <b>suma de medianas</b> (orientativo: se suma la mediana de cada día; no es la mediana del total. Σ p90 no se muestra porque sobreestima el p90 real del total).</p>
 <div id="acum"></div></section>
 
 <section><h2>3 · Caídas de cota (por miembro)</h2>
-<p class="sub">Cota de nieve = altitud más baja con bulbo húmedo ≤ 0,5 °C (criterio de F3), calculada con el perfil de cada uno de los 51 miembros. Banda = p10–p90; línea = mediana; discontinua = isocero. La zona gris es <b>por debajo de la superficie del modelo</b>: ahí la cota es UNKNOWN (solo se sabe «≤ superficie»).</p>
+<p class="sub">Cota de bulbo húmedo = altitud más baja con Tw ≤ 0,5 °C (criterio de F3), <b>con o sin precipitación</b> (con aire seco y sin precipitación, p. ej. hoy 16, la Tw baja sin que haya nieve: no es cota de nieve), calculada con el perfil de cada uno de los 51 miembros. Banda = p10–p90; línea = mediana; discontinua = isocero. La zona gris es <b>por debajo de la superficie del modelo</b>: ahí la cota es UNKNOWN (solo se sabe «≤ superficie»).</p>
 <div class="grid4" id="cotas"></div><div id="cotaT"></div></section>
 
-<section><h2>4 · Flujo a 700 hPa y probabilidad de «trayectoria»</h2>
+<section><h2>4 · Flujo a 700 hPa y probabilidad de sector de flujo (no trayectorias)</h2>
 <p class="sub">No hay trayectorias lagrangianas (el motor no las calcula). Lo que sí hay es la <b>probabilidad de sector de flujo</b> por día (de dónde viene el aire a ~3000 m) y su velocidad: es lo que decide bloqueo, desbordamiento y föhn.</p>
 <div id="flujo"></div>
 <p class="cap" id="foehnT"></p></section>
@@ -53,10 +53,11 @@ table.h th{background:#eef1f6;font-weight:600}.leg{display:flex;gap:10px;flex-wr
 <div id="heat"></div></section>
 
 <section><h2>Límites</h2><ul class="cap" style="font-size:13px">
-<li>Resolución del conjunto ~25 km: Font-Romeu, Les Angles y Formiguères comparten celda (superficie del modelo 1827 m); Masella y La Molina, 1250 m; Grandvalira, 2101 m. Cotas por debajo de esas superficies = UNKNOWN.</li>
+<li>Resolución del conjunto ~25 km: Font-Romeu, Les Angles y Formiguères comparten celda (superficie del modelo 1827 m); Masella y La Molina, 1250 m; Grandvalira y Porté-Puymorens, 2101 m: <b>los 9 círculos son solo 5 nodos del conjunto</b> y las estaciones de una misma celda dan valores idénticos. Cotas por debajo de esas superficies = UNKNOWN.</li>
 <li>El único modelo fino real (AROME HD, ~5 km) cubre solo unas 45 h y no trae nieve ni cota; no existe «malla fina a 8 días».</li>
 <li>El «foehn compatible» es una <b>condición previa</b> (flujo N de 300° a 30° y ≥36 km/h durante ≥3 h), no un diagnóstico con pares de estaciones; el diagnóstico del motor solo cubre 72 h.</li>
 <li>Lluvia engelante y fase por glaciación de la nube: hipótesis sin calibrar. Sin estaciones en el Capcir con las que contrastar.</li>
+<li>La nieve procede solo de ECMWF IFS ENS (0,25°, ~25 km), sin corrección de relieve; otros modelos discrepan (p. ej. Ordino a 10 días: ECMWF 154 mm frente a GEFS 117 mm). Flujo y föhn salen de un único nodo (42,5 N 2,0 E). El sector «N 300–30°» incluye el NW; «föhn-c.» NO es probabilidad de föhn: el diagnóstico del motor da 0 h en el tramo que cubre.</li>
 <li>Los días lejanos (20–23 dic) tienen mucha más dispersión entre miembros que los próximos.</li></ul></section>
 </main>
 <script>
@@ -69,10 +70,10 @@ const DAYS=D.dias,DL=d=>{const x=new Date(d+'T00:00Z');return['dom','lun','mar',
 document.getElementById('meta').textContent='Conjunto ECMWF IFS ENS 0,25° (51 miembros) · emitido '+D.emitido.replace('T',' ').slice(0,16)+' UTC · motor Pirineo '+D.core_issued.slice(0,16).replace('T',' ')+' UTC';
 const ramp=(t)=>{t=Math.max(0,Math.min(1,t));const s=[[0,[245,247,250]],[.2,[198,219,239]],[.45,[107,174,214]],[.7,[49,130,189]],[.88,[118,42,131]],[1,[64,0,75]]];for(let i=0;i<s.length-1;i++){if(t<=s[i+1][0]){const f=(t-s[i][0])/(s[i+1][0]-s[i][0]);return'rgb('+s[i][1].map((c,j)=>Math.round(c+(s[i+1][1][j]-c)*f)).join(',')+')'}}return'rgb(64,0,75)'};
 const SECT=["N","NE","E","SE","S","SW","W","NW"];
-function val(slug,alt,day,met){const a=D.st[slug].alts[alt];if(day==='tot'){let s=0;for(const d of DAYS){const x=a[d];if(!x)continue;s+=met==='p5'?0:(met==='p90'?x.n[2]:x.n[1])}return met==='p5'?null:s}const x=a[DAYS[day]];if(!x)return null;return met==='p5'?x.p5:(met==='p90'?x.n[2]:x.n[1])}
+function val(slug,alt,day,met){const a=D.st[slug].alts[alt];if(day==='tot'){if(met!=='p50')return null;let s=0;for(const d of DAYS){const x=a[d];if(!x)continue;s+=met==='p5'?0:(met==='p90'?x.n[2]:x.n[1])}return met==='p5'?null:s}const x=a[DAYS[day]];if(!x)return null;return met==='p5'?x.p5:(met==='p90'?x.n[2]:x.n[1])}
 /* ---- mapa ---- */
 function dibujaMapa(){const svg=document.getElementById('mapa');svg.innerHTML='';const di=+document.getElementById('dia').value,alt=document.getElementById('alt').value,met=document.getElementById('met').value;
- const tot=di===8,day=tot?'tot':di;document.getElementById('diaT').textContent=tot?'Total 16–23 (suma de medianas)':DL(DAYS[di]);
+ const tot=di===8,day=tot?'tot':di;document.getElementById('diaT').textContent=tot?(document.getElementById('met').value==='p50'?'Total 16–23 (suma de medianas)':'Total: solo para la mediana (la suma de p90 o de P no es el total)'):DL(DAYS[di]);
  el('image',{href:REL,x:0,y:0,width:W,height:H},svg);
  if(document.getElementById('aro').checked){const a=D.arome;a.tot.forEach((v,i)=>{if(v==null)return;const r=Math.floor(i/a.lons.length),c=i%a.lons.length;const la=a.lats[r],lo=a.lons[c];
   el('rect',{x:X(lo-.025),y:Y(la+.025),width:X(lo+.025)-X(lo-.025),height:Y(la-.025)-Y(la+.025),fill:'rgb(20,90,200)','fill-opacity':Math.min(.75,.08+v/22),stroke:'none'},svg)});}
@@ -108,21 +109,21 @@ function dibujaAcum(){const alt=document.getElementById('alt').value;const c=doc
  let mx=5;for(const n of names)for(const d of DAYS){const x=D.st[n].alts[alt][d];if(x)mx=Math.max(mx,x.n[2])}mx=Math.ceil(mx/5)*5;
  const x0=190,bw=(w-x0-120)/DAYS.length;
  DAYS.forEach((d,i)=>el('text',{x:x0+i*bw+bw/2,y:14,'text-anchor':'middle','font-size':11,fill:'#5b6678'},svg,DL(d)));
- el('text',{x:w-60,y:14,'text-anchor':'middle','font-size':11,fill:'#5b6678'},svg,'Σ medianas / Σ p90');
+ el('text',{x:w-60,y:14,'text-anchor':'middle','font-size':11,fill:'#5b6678'},svg,'Σ medianas');
  names.forEach((n,r)=>{const s=D.st[n],y0=24+r*rh,base=y0+rh-12,hh=rh-24;const bajo=(+alt)<s.zs;
   el('text',{x:8,y:y0+22,'font-size':12,'font-weight':700,fill:'#13304f'},svg,s.nombre);el('text',{x:8,y:y0+36,'font-size':10,fill:'#5b6678'},svg,'superficie modelo '+s.zs+' m');
   el('line',{x1:x0,x2:x0+bw*DAYS.length,y1:base,y2:base,stroke:'#cbd3df'},svg);
   let s50=0,s90=0;
-  DAYS.forEach((d,i)=>{const x=s.alts[alt][d];if(!x)return;const cx=x0+i*bw+bw/2;s50+=x.n[1];s90+=x.n[2];
+  DAYS.forEach((d,i)=>{const x=s.alts[alt][d];if(!x||bajo)return;const cx=x0+i*bw+bw/2;s50+=x.n[1];s90+=x.n[2];
    const hb=x.n[1]/mx*hh,h9=x.n[2]/mx*hh,h1=x.n[0]/mx*hh;
    el('rect',{x:cx-bw*.28,y:base-hb,width:bw*.56,height:Math.max(0,hb),fill:bajo?'#bbb':'#1d5fa8','fill-opacity':.85},svg);
    el('line',{x1:cx,x2:cx,y1:base-h9,y2:base-h1,stroke:'#13304f','stroke-width':1.4},svg);el('line',{x1:cx-4,x2:cx+4,y1:base-h9,y2:base-h9,stroke:'#13304f'},svg);
    el('text',{x:cx,y:base-h9-3,'text-anchor':'middle','font-size':9.5,fill:'#13304f'},svg,x.n[1]>=.5?x.n[1].toFixed(0):'')});
-  el('text',{x:w-60,y:y0+30,'text-anchor':'middle','font-size':13,'font-weight':700,fill:'#13304f'},svg,s50.toFixed(0)+' / '+s90.toFixed(0)+' cm')});
- c.insertAdjacentHTML('beforeend','<div class="cap">Altura de la escala: '+mx+' cm. Barra: mediana; línea: p10–p90. '+(+alt<2101?'Atención: en Grandvalira (superficie 2101 m) alturas inferiores quedan bajo el modelo (gris).':'')+'</div>')}
+  el('text',{x:w-60,y:y0+30,'text-anchor':'middle','font-size':bajo?11:13,'font-weight':700,fill:bajo?'#5b6678':'#13304f'},svg,bajo?'UNKNOWN':s50.toFixed(0)+' cm');if(bajo)el('text',{x:x0+bw*DAYS.length/2,y:y0+30,'text-anchor':'middle','font-size':12,fill:'#5b6678'},svg,'UNKNOWN: '+alt+' m queda bajo la superficie del modelo ('+s.zs+' m); no es 0 cm')});
+ c.insertAdjacentHTML('beforeend','<div class="cap">Altura de la escala: '+mx+' cm. Barra: mediana; línea: p10–p90. '+'Las estaciones cuya superficie de modelo está por encima de la altitud elegida se muestran como UNKNOWN (no como 0 cm).'+'</div>')}
 /* ---- cotas ---- */
 function dibujaCotas(){const c=document.getElementById('cotas');c.innerHTML='';const T=D.vis.times,n=T.length;
- const NAMES={'font-romeu':'Font-Romeu / Les Angles / Formiguères (celda 1827 m)','masella':'Masella / La Molina (celda 1250 m)','grandvalira':'Grandvalira (celda 2101 m)','formigueres':'Formiguères (punto 42,62 N)'};
+ const NAMES={'font-romeu':'Font-Romeu / Les Angles / Formiguères (celda 1827 m)','masella':'Masella / La Molina (celda 1250 m)','grandvalira':'Grandvalira (celda 2101 m)','formigueres':'Formiguères (nodo 42,5 N 2,0 E)'};
  const order=['font-romeu','masella','grandvalira'];let tabla='<table class="h"><tr><th>Cota mínima del día (mediana; p10–p90)</th>'+DAYS.map(d=>'<th>'+DL(d)+'</th>').join('')+'</tr>';
  for(const k of order){const p=D.vis.puntos[k],w=560,h=250,m={l:44,r:8,t:10,b:26};const svg=el('svg',{viewBox:`0 0 ${w} ${h}`},c);const wrap=svg;
   const ymin=800,ymax=3300;const xs=i=>m.l+(w-m.l-m.r)*i/(n-1),ys=z=>m.t+(h-m.t-m.b)*(1-(z-ymin)/(ymax-ymin));
@@ -139,7 +140,7 @@ function dibujaCotas(){const c=document.getElementById('cotas');c.innerHTML='';c
   el('text',{x:m.l+2,y:9,'font-size':11,'font-weight':700,fill:'#13304f'},svg,NAMES[k]);const vv=p.cota_tw05.p50.filter(v=>v!=null),cen=vv.filter(v=>v<=p.zs+1).length;el('text',{x:w-m.r-2,y:9,'text-anchor':'end','font-size':10.5,fill:cen/vv.length>.5?'#b4531a':'#5b6678'},svg,'cota ≤ superficie en '+Math.round(100*cen/vv.length)+' % de las horas (mediana)');
   tabla+='<tr><th style="text-align:left">'+NAMES[k].split(' (')[0]+'</th>'+DAYS.map(d=>{const x=p.cota_min_diaria[d].min_tw_p10_p50_p90;if(!x)return'<td>UNKNOWN</td>';const cen=x[1]<=p.zs+1;return'<td style="background:'+(cen?'#e3e6eb':'#cfe3f6')+'">'+(cen?'≤'+Math.round(p.zs):x[1])+(cen?'':'<br><small>'+x[0]+'–'+x[2]+'</small>')+'</td>'}).join('')+'</tr>'}
  c.insertAdjacentHTML('beforeend','<div class="cap" style="grid-column:1/-1"><span class="badge" style="background:#d6e2f2">▬ cota nieve (Tw≤0,5) mediana</span><span class="badge" style="background:#e6e0f0">▨ p10–p90</span><span class="badge" style="background:#f7e3d3">┅ isocero mediano</span></div>');
- document.getElementById('cotaT').innerHTML=tabla+'</table><p class="cap">«≤ N» = la cota de la mediana está en o bajo la superficie del modelo: solo se sabe que es igual o inferior (censurada), no cuánto. Los días en que la cota baja a la superficie son los de «caída de cota» frente a los días con aire cálido.</p>'}
+ document.getElementById('cotaT').innerHTML=tabla+'</table><p class="cap">«≤ N» = la cota de la mediana está en o bajo la superficie del modelo: solo se sabe que es igual o inferior (censurada), no cuánto. Limitación: en Font-Romeu y Grandvalira la cota está en la superficie del modelo casi siempre, de modo que la «caída» no es observable ahí; solo Masella/La Molina (celda 1250 m) la resuelve algo. La cota mínima diaria no discrimina entre días.</p>'}
 /* ---- flujo ---- */
 function dibujaFlujo(){const c=document.getElementById('flujo');c.innerHTML='';const w=1180,h=300,m={l:46,r:150,t:16,b:30};const svg=el('svg',{viewBox:`0 0 ${w} ${h}`},c);
  const bw=(w-m.l-m.r)/DAYS.length;const cols={N:'#2f6db5',NE:'#6aa6dc',E:'#a8cbe9',SE:'#e8d28a',S:'#e2a15b',SW:'#c9763d',W:'#8e9bb0',NW:'#3d4c63'};
@@ -160,7 +161,7 @@ function dibujaHeat(){const alt=document.getElementById('alt').value;const c=doc
   for(const n of names){t+='<tr><th style="text-align:left">'+D.st[n].nombre+'</th>'+DAYS.map(d=>{const x=D.st[n].alts[alt][d];const v=x?f(x):null;return'<td style="background:'+col(v,hue)+'">'+(v==null?'?':Math.round(v*100)+'%')+'</td>'}).join('')+'</tr>'}return t+'</table><div class="cap">'+nota+'</div>'};
  c.innerHTML=tb('P(lluvia engelante «según el modelo»)',x=>x.eng,20,'Fracción de miembros con precipitación bajo capa cálida sobre aire bajo cero o fase determinista engelante. La etiqueta más débil «posible» (la fase depende de si la nube tiene hielo) llega a ≈90–100 % casi todos los días con precipitación y <b>no discrimina</b>, por eso no se pinta. Hipótesis de glaciación sin calibrar.')+
   tb('P(≥5 cm de nieve en el día)',x=>x.p5,210,'Frecuencia de miembros, no probabilidad calibrada.')+
-  tb('P(ventana nocturna de nieve producida: ≥4 h con Tw ≤ −2 °C)',x=>x.v2,200,'Noche 17–09 UTC; criterio de F3. Las alturas bajo la superficie del modelo usan el gradiente fijo de −6,5 °C/km (no perfil).')+
+  tb('P(ventana nocturna de nieve producida: ≥4 h con Tw ≤ −2 °C)',x=>x.v2,200,'Noche 17–09 UTC; criterio de F3. Se usa el perfil del modelo; bajo la superficie del modelo es UNKNOWN. Se exige ≥4 h seguidas.')+
   tb('P(ventana de Tw ≤ −4 °C)',x=>x.v4,230,'Ventana más exigente, para cañones de alta eficiencia.')}
 ['dia','alt','met','aro'].forEach(i=>document.getElementById(i).addEventListener('input',()=>{dibujaMapa();dibujaAcum();dibujaHeat()}));
 dibujaMapa();dibujaAcum();dibujaCotas();dibujaFlujo();dibujaHeat();
