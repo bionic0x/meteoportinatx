@@ -18,7 +18,7 @@
   "verified_live_data": "Pages Actions #47815439086 (ba4e559) published core snapshots issued 2026-12-07T12:01:10Z (Portinatx) and 2026-12-07T12:06:39Z (Pirineo), engine 0.6.1. AEMET CAP and AEMET observations ok (official source AEMET_CAP+METEOALARM), PORTUS ok, HF radar ok but STALE in that snapshot (data 241 min old, limit 90), MTG-LI lightning without key, Clima y Nieve Pirineos ok with permission. Neither live scientific skill nor continuous uptime is verified.",
   "scientific_skill_calibrated": false,
   "secrets_in_repository": false,
-  "notes": "GitHub Pages publishes snapshots on a schedule that is not met reliably: measured 2026-11-10 to 2026-12-07, about two publications per day, 15 of 51 scheduled runs failed (8 at the Pages deploy step, 7 while acquiring data), longest gap 39.5 h. Do not imply uninterrupted weather surveillance. Render Free returns 503 UNKNOWN for about 1–2 min after a cold start, then serves both cores (verified 2026-12-07 12:44Z); it runs code older than 2026-11-25 (no orografia/cubeta_fria in Pirineo); last recorded deploy 535c1e4. AEMET credentials are configured for the public export (key expiry 2027-02-02); MTG-LI is not. Personal forensic data remain local. The prospective forecast archive is not accumulating (scheduled capture skipped), so calibration and 90-day prospective validation have not started.",
+  "notes": "GitHub Pages publishes snapshots on a schedule that is not met reliably: measured 2026-11-10 to 2026-12-07, about two publications per day, 15 of 51 scheduled runs failed (8 at the Pages deploy step, 7 while acquiring data), longest gap 39.5 h. Do not imply uninterrupted weather surveillance. Render Free returns 503 UNKNOWN for about 1–2 min after a cold start, then serves both cores (verified 2026-12-07 12:44Z); it runs code older than 2026-11-25 (no orografia/cubeta_fria in Pirineo); last recorded deploy 535c1e4. AEMET credentials are configured for the public export (key expiry 2027-02-02); MTG-LI is not. Personal forensic data remain local. The NWP capture workflow (nwp-capture.yml) now runs on schedule with success (2026-12-16T04:51Z; the 2026-12-15T07:55Z scheduled run was still skipped), but the durable private store is not provisioned and archive.yml (radar frames) is still skipped (2026-12-16), so there are no scorable forecast-observation pairs: calibration and 90-day prospective validation have not started.",
   "previous_release_deployment": {
     "release": "0.5.1",
     "web_deployed": true,
@@ -44,8 +44,10 @@
       "autodeploy": false,
       "checked_at": "2026-12-07T12:39:23Z"
     },
-    "note": "Render parity is version-based, not commit-SHA parity, so the daily parity check passes while Render runs 2026-11-11 code. Do not infer 24/7 alerting or durable observations."
+    "note": "Since the commit-based parity check (scripts/check_backend_parity.py) the scheduled backend-parity workflow fails every day (2026-12-12 to 2026-12-16 observed), which is consistent with Render not having been redeployed (cause not verified: Render is not reachable from the verification environment). Do not infer 24/7 alerting or durable observations. Render state in this block is as of 2026-12-07 and has not been re-verified.",
+    "parity_status_2026-12-16": "failure (scheduled runs 2026-12-12, 13, 15, 16)"
   },
   "status_verified_at": "2026-12-07T12:40:00Z",
-  "post_release_changes": "About 100 pull requests merged to main since 0.6.0 (2026-11-11 to 2026-12-07); many add laboratory, shadow or inert modules that are not published. No new release is declared. See docs/ESTADO-PROYECTO-2026-12-07.md."
+  "post_release_changes": "About 100 pull requests merged to main since 0.6.0 (2026-11-11 to 2026-12-07); many add laboratory, shadow or inert modules that are not published. No new release is declared. See docs/ESTADO-PROYECTO-2026-12-07.md.",
+  "status_reverified_partial_at": "2026-12-16: only the GitHub Actions run conclusions above; Pages, Render and the live snapshots were NOT re-verified"
 }

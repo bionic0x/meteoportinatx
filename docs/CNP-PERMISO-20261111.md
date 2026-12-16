@@ -70,3 +70,20 @@ El permiso ya no depende de una variable: es el fichero `permisos/cnp.json` (pla
     estado de la fuente lo indica («1 sin dato en 24 h, no se muestran»);
   - acceso a los históricos.
 - **Revocación:** borrar `permisos/cnp.json`, o fijar `valido_hasta`, y subirlo a `main`.
+
+## Política de retención y eliminación (#9) — PROPUESTA, pendiente de aceptación del dueño
+
+Estado: **propuesta escrita**. No sustituye la aclaración del proveedor sobre conservación y republicación (sigue `NO ESPECIFICADA`) y no activa ningún acceso. El dueño de la decisión puede aceptarla, cambiarla o rechazarla.
+
+| Aspecto | Propuesta |
+|---|---|
+| Qué se conserva | Solo valores de estación (variable, valor, unidad, hora instrumental UTC, identificador de estación) y la atribución. Nada de foro, nombres, fotos, textos ni datos personales |
+| Para qué | Mostrar el dato actual con su edad y, si el proveedor lo acepta, contrastes agregados; nunca republicar la serie como propia ni entrenar con ella |
+| Plazo | Dato mostrado: el de la última lectura, con su edad. Serie conservada: máximo 30 días hasta que el proveedor acepte otra cosa por escrito |
+| Revocación | Si el proveedor lo pide o cambia sus condiciones: se apaga el acceso automatizado (`permisos/cnp.json`), se borra la serie conservada y se anota la fecha UTC en el expediente privado |
+| Eliminación | Borrado de la serie y de las cachés derivadas; la huella estable de un reporte comunitario (`UNVERIFIED`) se elimina con ella |
+| Metadatos del sensor | Coordenadas y metadatos siguen `PENDIENTE` hasta que el proveedor los confirme; sin ellos las estaciones no entran en gates ni en alertas |
+| Peso en el modelo | Testimonios comunitarios: `UNVERIFIED`, peso 0, sin aviso oficial, sin entrenamiento |
+| Corroboración independiente | Pendiente: ninguna observación de esta red se usa como única base de una conclusión |
+
+Sin cumplir (humano/externo): respuesta del proveedor a la consulta de arriba y decisión del dueño sobre si el permiso del 30/11 basta.
