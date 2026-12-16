@@ -2,6 +2,7 @@
 import base64
 import sys
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -190,6 +191,32 @@ class Benchmark(unittest.TestCase):
         a, b = blob(40, 40), blob(40, 42)
         v = rm.fss(a, b, GEOM)
         self.assertTrue(0.05 < v < 1.0)
+
+    def test_undefined_metric_excludes_both_strategies(self):
+        fr = frames(moving(n=4))
+        motion = {"estado": "OK", "u_kmh": 20, "v_kmh": 0}
+        with patch.object(rm, "estimate_motion", return_value=motion), \
+                patch.object(rm, "csi", side_effect=[None, 0.4]), \
+                patch.object(rm, "fss", side_effect=[0.6, None]):
+            r = rm.episode_skill(fr, GEOM, leads=(10,))["10"]
+        self.assertEqual(r["pares"], 1)
+        self.assertEqual(r["n_puntuados"], 0)
+        self.assertEqual(r["n_fss_puntuados"], 0)
+        self.assertIsNone(r["csi_euleriana"])
+        self.assertIsNone(r["fss_lagrangiana"])
+
+    def test_advection_uses_actual_target_time(self):
+        fr = frames(moving(n=4), step_min=12)
+        motion = {"estado": "OK", "u_kmh": 20, "v_kmh": 0}
+        with patch.object(rm, "estimate_motion", return_value=motion), \
+                patch.object(rm, "advect", wraps=rm.advect) as advect:
+            r = rm.episode_skill(fr, GEOM, leads=(10,))["10"]
+        self.assertEqual(r["pares"], 1)
+        self.assertEqual(advect.call_args.args[-1], 12)
+
+    def test_window_skill_sorts_frames(self):
+        fr = frames(moving(n=5, dj=3))
+        self.assertEqual(rm.window_skill(fr, GEOM), rm.window_skill(list(reversed(fr)), GEOM))
 
 
 if __name__ == "__main__":
