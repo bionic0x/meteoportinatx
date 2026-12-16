@@ -1,5 +1,7 @@
 """Contrato de comparación del explorador. Sin red."""
 import sys
+import tempfile
+import json
 from datetime import datetime
 import unittest
 from pathlib import Path
@@ -69,6 +71,32 @@ class Compare(unittest.TestCase):
         self.assertNotIn("sinoptica", data)
         self.assertNotIn("meso", data)
         self.assertEqual(issues, [("meso", TimeoutError), ("sinoptica", ValueError)])
+
+    def test_backup_uses_hourly_rain_only_for_matching_cycle(self):
+        from datetime import timedelta
+        start = datetime(2026, 12, 16, 20)
+        times = [(start + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(48)]
+        rows = [{"elevation": 1600, "hourly": {"time": times, "precipitation": [1, 2, 3, 0, None, 1]+[0]*42,
+                                              "temperature_2m": [0]*48, "wind_gusts_10m": [25]*48}} for _ in range(4)]
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d)
+            path = base / "grid.json"
+            path.write_text('{"status":"error"}')
+            args = (base, rows, [42.3, 42.38], [1.45, 1.53])
+            with self.assertRaises(ValueError):
+                v2.stage_route_backup(*args, start + timedelta(hours=1))
+            self.assertEqual(json.loads(path.read_text()), {"status": "error"})
+            self.assertTrue(v2.stage_route_backup(*args, start))
+            g = json.loads(path.read_text())
+            self.assertEqual(g["modelo"], "icon_eu")
+            self.assertEqual(g["fields"]["precipitation"][0], [6]*4)
+            self.assertEqual(g["fields"]["precipitation"][1], [None]*4)
+            self.assertFalse(v2.stage_route_backup(*args, start))
+            for row in rows:
+                row["hourly"]["wind_gusts_10m"] = [None]*48
+            path.write_text('{"status":"error"}')
+            with self.assertRaises(ValueError):
+                v2.stage_route_backup(*args, start)
 
     def test_front_has_support(self):
         af = v2.af

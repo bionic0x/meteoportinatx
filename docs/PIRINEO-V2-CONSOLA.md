@@ -42,7 +42,7 @@ Archivo: `src/pirineo_app.html`. Reutiliza `pirineo_observatory.js`, `pirineo_at
 
 Las secciones están ordenadas por lo que necesita quien va a esquiar mañana. Cada bloque dice de dónde sale:
 
-1. **Parte de mañana y 10 días** (agente). Resumen, fecha de generación y antigüedad. Pasadas 30 h, el parte se
+1. **Previsión de estación a 24 h** calculada automáticamente por modelo, separada del estado de las pistas. **Parte de mañana y 10 días** (agente). Resumen, fecha de generación y antigüedad. Pasadas 30 h, el parte se
    marca «NO VIGENTE» pero sigue visible.
 2. **Estaciones y sectores** (agente). Pistas, km, remontes, cotas, espesor, calidad y última nevada, forfait,
    enlaces esquiables y hora de cada fuente. Un `null` se muestra como «no publicado», nunca como 0 ni como «cerrado».
@@ -84,7 +84,7 @@ Las secciones están ordenadas por lo que necesita quien va a esquiar mañana. C
   - la estabilidad del manto (la evalúa el boletín oficial);
   - el estado de las carreteras de Andorra y del departamento 66 (no tienen fuente abierta).
 - **Extensión norte.** Ax 3 Domaines, Ascou-Pailhères, Mijanès-Donezan y Camurac tienen serie propia
-  hasta 42,80 N. La malla de rutas conserva el límite anterior. Ver [integración y límites](PIRINEO-V2-INTEGRACION.md).
+  hasta 42,80 N. La malla de rutas llega hasta 42,80 N si se completa el bloque norte. Ver [integración y límites](PIRINEO-V2-INTEGRACION.md).
 - **Puyvalador y Pal Arinsal** sí están en el recuadro. Tienen punto propio en `POIS` (`puyvalador_esqui`, `pal_arinsal`)
   con las coordenadas y la base de su área en la tabla de relieve:
   - **Puyvalador** (cerrada): 42,65 N 2,09 E, base 1700 m. El punto de snow-forecast (42,6525 N 2,0939 E) está a

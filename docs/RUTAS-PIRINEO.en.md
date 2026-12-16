@@ -44,7 +44,7 @@ Thunderstorms and lightning, fog and visibility, **flooding and watercourse cros
 ## Known limitations
 
 - One deterministic model, no probabilities; three-hour temporal resolution dilutes brief showers.
-- Grid domain: lat 42.30–42.65, lon 1.45–2.20 (Cerdanya, Capcir, Andorra and surroundings). The central Pyrenees and Huesca Pyrenees are outside it and marked no data.
+- Grid domain: AROME HD 42.30–42.80 N (42.65 N without the northern extension), 1.45–2.20 E (Cerdanya, Capcir, Andorra and surroundings). The central Pyrenees and Huesca Pyrenees are outside it and marked no data.
 - Activity factors (1.0 / 0.75 / 1.7 / 0.6) are indicative and uncalibrated.
 - Rain and snow level cutoffs are recalled from usual conventions and have not been checked against the official glossary.
 - **Real grid checked (2026-12-08)** using the published `grid.json` (fixture in `tests/fixtures/`): 128 cells in latitude-major order, 7 variables, 16 three-hour blocks (48 h), UTC times. However, in the real model **`freezing_level_height` is empty** in every cell, and `snowfall` is empty too (it is a 3-hour sum that becomes null if one hour is missing; without the raw response it is unknown whether the model does not provide it or an hour is missing): the engine always uses 6.5 K/km ("standard" profile, not freezing level), and the last rain block is incomplete (UNKNOWN, not zero). The raw Open-Meteo response could not be stored: the single test request returned 429.
@@ -68,3 +68,10 @@ Thunderstorms and lightning, fog and visibility, **flooding and watercourse cros
 ## Verification
 
 `node tests/test_route_engine.cjs` (22 tests) · `python3 -m unittest tests.test_route_engine tests.test_route_grid_contract tests.test_route_page_browser`. The browser test is skipped without Node, Playwright and Chrome.
+
+## Pages grid verification
+
+AROME HD uses two 64-cell batches and an optional 48-cell northern extension. Each must share the same 48 UTC hours.
+If the base grid is unavailable, Pages can reuse the same export’s hourly ICON-EU surface grid at 0.08°.
+The planner identifies the model and grid spacing. Missing hours invalidate precipitation totals. Providers are never spliced.
+Without a valid grid the planner declines to evaluate the route.

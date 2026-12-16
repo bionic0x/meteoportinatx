@@ -344,18 +344,61 @@ def src_grid_om() -> dict:
     """Malla oriental en bloques completos de tres horas; None no equivale a 0."""
     las = [round(42.30 + 0.05 * i, 2) for i in range(8)]
     los = [round(1.45 + 0.05 * j, 2) for j in range(16)]
-    pts = [(a, b) for a in las for b in los]
-    q = {"hourly": ",".join(GRID_VARS), "models": OM_MODELS[0],
-         "forecast_hours": 48, "timezone": "UTC",
-         "latitude": ",".join(f"{a:.2f}" for a, _ in pts),
-         "longitude": ",".join(f"{b:.2f}" for _, b in pts)}
-    res = pd.get_json("https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(q), timeout=60)
-    res = res if isinstance(res, list) else [res]
-    if len(res) != len(pts):
-        raise ValueError(f"Open-Meteo devolvió {len(res)} celdas; se esperaban {len(pts)}")
+    def batch(rows, first=None):
+        pts = [(a, b) for a in rows for b in los]
+        q = {"hourly": ",".join(GRID_VARS), "models": OM_MODELS[0], "timezone": "UTC",
+             "latitude": ",".join(f"{a:.2f}" for a, _ in pts),
+             "longitude": ",".join(f"{b:.2f}" for _, b in pts)}
+        if first is None:
+            q["forecast_hours"] = 48
+        else:
+            q["start_hour"] = first
+            q["end_hour"] = (datetime.fromisoformat(first) + timedelta(hours=47)).strftime("%Y-%m-%dT%H:%M")
+        data = pd.get_json("https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(q), timeout=30)
+        if not isinstance(data, list) or len(data) != len(pts):
+            raise ValueError(f"Se esperaban {len(pts)} celdas en el bloque de {rows[0]} N")
+        return data
+
+    # Latitud mayor. Conservar las 128 celdas históricas si solo falta la extensión norte.
+    res = batch(las[:4])
+    first = res[0]["hourly"]["time"][0]
+    res.extend(batch(las[4:], first))
+    base = route_grid(res, las, los, OM_MODELS[0])
+    north = [42.70, 42.75, 42.80]
+    try:
+        extra = batch(north, first)
+        return route_grid(res + extra, las + north, los, OM_MODELS[0])
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, IndexError) as exc:
+        base["norte"] = f"sin cobertura adicional ({type(exc).__name__})"
+        return base
+
+
+def route_grid(res, las, los, model):
+    """Una sola fuente, 48 h UTC consecutivas y acumulados completos por celda."""
+    if len(res) != len(las) * len(los) or not res:
+        raise ValueError("Número de celdas incoherente")
     tt = res[0]["hourly"]["time"]
+    if len(tt) != 48:
+        raise ValueError("Se esperaban 48 horas de malla")
+    start = datetime.strptime(tt[0], "%Y-%m-%dT%H:00")
+    if tt != [(start + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(48)]:
+        raise ValueError("Horas de malla no consecutivas")
     if any(r.get("hourly", {}).get("time") != tt for r in res):
         raise ValueError("Rejilla con horas desalineadas")
+
+    def valid(x):
+        return isinstance(x, (float, int)) and not isinstance(x, bool) and math.isfinite(x)
+
+    for r in res:
+        for v in GRID_VARS:
+            values = r["hourly"].get(v)
+            if values is None:
+                r["hourly"][v] = [None] * 48
+            elif len(values) != 48 or any(x is not None and (not valid(x) or (v in GRID_SUMS and x < 0))
+                                         for x in values):
+                raise ValueError(f"Campo de malla inválido: {v}")
+    if not any(valid(r.get("elevation")) for r in res):
+        raise ValueError("Sin altitudes de malla")
     k3 = list(range(0, len(tt) - GRID_STEP_H + 1, GRID_STEP_H))
     fields = {}
     for v in GRID_VARS:
@@ -368,10 +411,13 @@ def src_grid_om() -> dict:
                 fields[v].append([sumblock(r) for r in res])
             else:
                 fields[v].append([r["hourly"][v][k] for r in res])
-    return {"modelo": OM_MODELS[0], "lats": las, "lons": los, "time": [tt[k] for k in k3],
+    for v in ("temperature_2m", "precipitation", "wind_gusts_10m"):
+        if not any(valid(x) for block in fields[v] for x in block):
+            raise ValueError(f"Sin muestras válidas de {v}")
+    return {"modelo": model, "lats": las, "lons": los, "time": [tt[k] for k in k3],
             "paso_h": GRID_STEP_H,
             "acumulado": {"campos": list(GRID_SUMS), "semantica": "suma de las horas k..k+2 (acumulado de la hora precedente): cubre (t_k-1 h, t_k+2 h]"},
-            "elev": [r.get("elevation") for r in res], "fields": fields}
+            "elev": [r["elevation"] if valid(r.get("elevation")) else None for r in res], "fields": fields}
 
 
 def src_profile_om() -> dict:

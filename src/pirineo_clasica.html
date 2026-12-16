@@ -971,6 +971,7 @@ function legendFor(pr){
   if(S.ov==="temp"){ h+=RAMP_T.map(([v,c])=>sw(c,v+"°")).join(""); note="Temperatura de AROME HD (malla 0,05°) reducida al relieve con −6,5 °C/km: no ve las inversiones de fondo de valle. Las etiquetas de los puntos llevan la del modelo elegido."; }
   if(S.ov==="prec"){ h+=RAMP_P.map(([v,c])=>sw(c,v)).join("")+"<span>mm en 3 h</span>"+sw([245,248,250],"nieve probable (sobre la cota de copo)"); note="Precipitación de AROME HD en 3 h. Fase según la cota de copo del perfil."; }
   if(S.ov==="racha"){ h+=RAMP_G.map(([v,c])=>sw(c,v)).join("")+"<span>km/h</span>"; note="Racha de AROME HD a 10 m. En collados y crestas la aceleración real puede superar la del modelo."; }
+  if(D.grid?.modelo==="icon_eu") note=note.replace("AROME HD","ICON-EU (respaldo)").replace("0,05°","0,08°");
   if(S.cont) h+=ln(css("--contour-i"),"curvas cada 100 m (gruesas cada 500 m)");
   h+=`<span>▲ cima · ● pueblo o estación · <span style="color:var(--ice)">●</span> collado</span>`;
   $("legend").innerHTML=h; $("map-note").innerHTML=(note?esc(note)+" ":"")+`Relieve: <span data-source-text>${esc(D.dem?.fuente||"—")}</span>, remuestreado a ${esc(D.dem?.step)}°. <span data-source-text>${esc(ST("dem").replace(/<[^>]+>/g,""))}</span>`;
