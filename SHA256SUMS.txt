@@ -341,8 +341,8 @@ fd226caf621a09eec1754b30a4ba8b2a2750d4219e1f75fa0ab521ae4ec7a1a5  docs/ux-review
 0e05d0cc099e13b91a6303034cadcf5cdd00cf4605ef4c7b2ed8002fc2cba2cb  docs/ux-review/05-movil-accesibilidad-auditoria.md
 725edc14ae4b593dd159e5754c373c00c4a8f7e5e785fe143458741734e351f8  docs/ux-review/UI-00/BRIEF-NEXUS.md
 4b1883a3efc1a8283eb61b928399e7cfb6ed1741427e5d7cb201dff1fcdb02a6  docs/ux-review/UI-00/MATRIZ.md
-169c88a38520b9c54442e7b0d12e9ba0f7b9f652c3224395e55f4db5f4cada68  docs/ux-review/UI-00/README.md
-e149f1aacfba2c9ff6d59ce684ac0f72345f3017c88b4d38a2b0385a8f69b743  docs/ux-review/UI-00/REVISION-INDEPENDIENTE.md
+f329a1ac3b17bb4e82af721429861a072dadaca167d2083546f73ce67d57760e  docs/ux-review/UI-00/README.md
+6c8566ebeb1459ca973725caca408c118c7d802ed0376154b5df3091bf4c1d12  docs/ux-review/UI-00/REVISION-INDEPENDIENTE.md
 6b3b6f03dee3464a0a258bc9c86e4779bf96347194d8230a098e585d5fb88ec7  docs/ux-review/UI-00/capturas/capturas.json
 136f7a75c4b67836bcee0d5f7fb0cd5b3d03f0d85122cd84fd487c3d838c69c0  docs/ux-review/UI-00/capturas/decidir-1440.png
 7e5d3578ac87dd11f279cbe1acef69402e394f40b06b04d5137704c69086efc3  docs/ux-review/UI-00/capturas/decidir-390.png
