@@ -30,7 +30,7 @@ Este documento cubre lo que ella no hizo: comparar sus 16 paquetes y sus 16 test
 
 1. **La auditoría infravalora el repositorio.** De lo que da por ausente, buena parte ya existe con tests:
    - archivo inmutable de pronósticos;
-   - hora de observación distinta de la de descarga;
+   - hora de observación distinta de la de descarga, en la mayoría de canales (excepciones: H-04 y H-05);
    - «ausencia de datos ≠ calma»;
    - independencia por raíz de fuente;
    - fracción ensemble rotulada como «sin calibrar»;
@@ -38,7 +38,7 @@ Este documento cubre lo que ella no hizo: comparar sus 16 paquetes y sus 16 test
    - CRPS, POD, FAR, CSI y FSS;
    - aviso oficial como suelo que no se puede anular;
    - descarte de los niveles de presión bajo el terreno;
-   - bulbo húmedo psicrométrico a la presión real (mejor que la fórmula de Stull que propone la auditoría);
+   - bulbo húmedo psicrométrico a la presión de la cota (presión estándar por altitud, no medida), mejor que la fórmula de Stull que propone la auditoría;
    - cotas de copo, cuajado y acumulación;
    - oceanografía con PORTUS, SOCIB HF y EMODnet;
    - la DANA del 17–20/10/2026 con regresiones F1–F13.
@@ -52,14 +52,14 @@ He abierto yo mismo cada archivo citado en esta sección.
 
 | ID | Sev. | Hallazgo | Evidencia | Recomendación | Esf. |
 |---|---|---|---|---|---|
-| H-01 | **P1** (roza el P0 por la regla «UNKNOWN no es cero») | La tarjeta de **peligro local** de la consola de Portinatx resume «Calma» aunque haya canales en UNKNOWN. Los desconocidos devuelven el índice −1 y no cuentan para el máximo. Ejemplo: radar UNKNOWN y otro canal NONE dan un eje en «quiet». El chip del radar sí muestra «Desconocido». | `src/portinatx_app.html:955-963` | Si algún canal crítico es UNKNOWN, el eje debe decir «Sin verificar» o mostrar el nivel con la marca de cobertura parcial. Añadir un test de navegador. | S |
+| H-01 | **P1** (roza el P0 por la regla «UNKNOWN no es cero») | La tarjeta de **peligro local** de la consola de Portinatx resume «Calma» aunque haya canales en UNKNOWN. Los desconocidos devuelven el índice −1 y no cuentan para el máximo. Ejemplo realista: radar UNKNOWN y viento OBSERVED en calma (o una observación manual NONE) dan un eje en «Calma»; solo sale «Sin verificar» si todos los canales son UNKNOWN. Lo atenúan la nota fija de la tarjeta («Ausencia de dato no es calma», `:198`) y los chips por canal, pero el nivel grande del eje dice «Calma». El backend no agrega este eje, así que no hay salvaguarda en el servidor. | `src/portinatx_app.html:726`, `:955-963`, `:198`; `src/portinatx_degen.py:2289-2301` | Si algún canal crítico es UNKNOWN, el eje debe decir «Sin verificar» o mostrar el nivel con la marca de cobertura parcial. Añadir un test de navegador. | S |
 | H-02 | P1 | El **superensemble de Portinatx** da el mismo peso a cada sistema. ECMWF IFS ENS y AIFS ENS cuentan como dos sistemas, y GEFS y AIGEFS también, cuando comparten institución y análisis inicial. Pirineo ya agrupa por familia institucional. | `src/portinatx_degen.py:3627-3633`, `:3724-3726`; `src/pirineo_meta.py:39-55` | Promediar primero dentro de cada institución, como en Pirineo. Test T02. | S–M |
 | H-03 | P2 | La ficha del **aprendizaje** dice contracción `n_eff/(n_eff+8)` y el código usa `n0 = 5`. | `src/portinatx_degen.py:3330` frente a `:3859` | Alinear la ficha con el código, o al revés, con decisión. | S |
-| H-04 | P1 | **Rayos MTG-LI** toman como hora del dato la de la consulta: sin productos, el canal sale fresco con 0 descargas. Hoy está inactivo porque no hay clave. | `src/portinatx_degen.py:1530`, `:1552` | La hora del dato debe ser la del último producto. Sin producto, UNKNOWN. | S |
-| H-05 | P1 | **WU** usa `obsTimeUtc or now_utc()`: una observación sin hora pasa por fresca. | `src/portinatx_degen.py:827` | Sin hora, el dato se descarta o se marca UNKNOWN. | S |
+| H-04 | P1 | **Rayos MTG-LI** toman como hora del dato la de la consulta: sin productos, el canal sale fresco con 0 descargas. Agravante: los fallos de descarga se tragan en silencio (`:1549-1550`), así que también sale «0 descargas, fresco» si fallan todas. Hoy está inactivo porque no hay clave. | `src/portinatx_degen.py:1530`, `:1552` | La hora del dato debe ser la del último producto. Sin producto, UNKNOWN. | S |
+| H-05 | P1 | **WU** usa `obsTimeUtc or now_utc()`: una observación sin hora pasa por fresca. Agravante: si `observations` llega vacío, se añade un punto sin valores fechado «ahora» (`:827-832`). | `src/portinatx_degen.py:827` | Sin hora, el dato se descarta o se marca UNKNOWN. | S |
 | H-06 | P1 | **No hay motor de outflows**: ni DCAPE, ni reventón, ni propagación marítima. El frente de racha solo se ve si una estación lo mide. | `grep -i "dcape\|downburst"` en `src/` no da resultados | Aplazarlo (informe D) hasta tener el archivo de radar y el episodio reconstruido. El DCAPE solo como contexto. | L |
-| H-07 | P1 | **Inversión de valle**: se detecta, pero la temperatura por punto sigue un gradiente fijo. | `src/pirineo.py:12`, `:674` (informe C) | Marcar los puntos afectados cuando haya inversión. | M |
-| H-08 | P1 | El **simulador de innivación** aplica la ficha TR10 y el caudal del escenario a todos los cañones de OSM. Está rotulado como SUPUESTO, pero en la práctica da un rendimiento a cañones sin ficha. | `scripts/geo05_simulador.py:66` | Separar la flota con ficha de la flota UNKNOWN en el resultado. | S |
+| H-07 | P1 | **Inversión de valle**: la inversión observada se calcula, pero no marca los puntos. En el respaldo MET Norway la temperatura usa un gradiente fijo de 6 °C/km; el ajuste de altitud de Open-Meteo no se contrasta con la inversión observada. | `src/pirineo.py:674`, `:298-301`, `:1474` | Marcar los puntos afectados cuando haya inversión. | M |
+| H-08 | P1 | El **simulador de innivación** aplica la ficha TR10 y el caudal del escenario a todos los cañones de OSM. Está rotulado como SUPUESTO, pero en la práctica da energía y producción supuestas a cañones sin ficha. Ya existe la separación `muestra_osm`/`flota_declarada` (`:23-26`). | `scripts/geo05_simulador.py:66` | Separar la flota con ficha de la flota UNKNOWN en el resultado. | S |
 
 **Otras carencias reales, según los informes, sin reverificar por mi parte:**
 
@@ -85,7 +85,7 @@ He abierto yo mismo cada archivo citado en esta sección.
 
 | Orden | Trabajo | Quién | Hecho cuando |
 |---|---|---|---|
-| 0 | Activar la captura prospectiva y el almacén durable; desbloquear `archive.yml` | **Titular** | 7 días seguidos con ≥2 capturas programadas al día; `archive.yml` en *success*; `forensic_state_durable: true` con evidencia |
+| 0 | Consolidar la captura prospectiva (`nwp-capture.yml` ya corre con éxito desde el 16-12, con alguna ejecución *skipped*), aprovisionar el almacén durable y desbloquear `archive.yml` | **Titular** | 7 días seguidos con ≥2 capturas programadas al día; `archive.yml` en *success*; `forensic_state_durable: true` con evidencia |
 | 1 | Arreglar H-01, H-04 y H-05 (los datos ausentes no deben parecer calma ni frescura), con tests | Ingeniería, PR aparte | Los tests nuevos fallan con el código actual y pasan con el arreglo; CI en verde |
 | 2 | Arreglar H-02 (ponderación por institución) y H-03, con test T02 | Ingeniería, PR aparte | Lo mismo que en el paso 1 |
 | 3 | Contrato de fuente común **sin mover archivos** (paquetes 01 y 02 reducidos) | Ingeniería | Test de esquema sobre las fuentes publicadas; 0 archivos movidos |
@@ -93,11 +93,18 @@ He abierto yo mismo cada archivo citado en esta sección.
 | — | Aplazados con prerrequisito: outflows (05), ensembles espaciales (06), DEM (08), oceanografía (09), manto (11), SEPI (14) y UI unificada (16) | — | Ver informe D, §4 |
 | — | Rechazados por ahora: reestructura `meteoregional/`, hidrología (10), nuevo simulador de innivación (12) y 15 agentes en el producto | — | — |
 
-La fase 1 de la auditoría (reescribir las instrucciones como «constitución» de 15 principios) es viable como documento. Pero 12 de los 15 principios ya están en `CLAUDE.md` §6 y en `docs/DECISION-P0.md`. Sería más útil un mapa de equivalencias que una reescritura.
+La fase 1 de la auditoría (reescribir las instrucciones como «constitución» de 15 principios) es viable como documento. Según la verificación independiente:
+
+- **Recogidos de forma explícita: unos 8 de los 15** (1, 2, 5, 6, 7, 12, 13 y 15). Están repartidos entre `CLAUDE.md` §6, `docs/DECISION-P0.md` y `docs/ARQUITECTURA-UNIFICADA.md`; solo 4 figuran en los dos primeros.
+- **En parte: 3** (10, 11 y 14).
+- **No aparecen: 4** (3, impacto ≠ severidad; 4, peligro ≠ riesgo sobre el receptor; 8, resolución nominal ≠ habilidad local; 9, incertidumbre espacial, temporal y física).
+
+Sería más útil un mapa de equivalencias que una reescritura. Los principios 3, 4, 8 y 9 son el contenido nuevo real.
 
 ## 5. Límites
 
 - Se trabajó sobre un **resumen** de la auditoría, no sobre su texto original.
 - Un `grep` prueba que un concepto aparece, no que sea correcto. No hay ninguna medida de habilidad predictiva: sin pares puntuables, nadie puede tenerla.
 - No se verificó el estado actual de Actions, Pages ni Render (sin red). No se ejecutaron los tests de navegador.
+- **Verificación final:** un agente `testing-reality-checker` abrió cada cita. Confirmó H-01 a H-06 y H-08, y obligó a corregir el ejemplo de H-01, la precisión de H-07, la cifra de principios del §4 y la redacción del paso 0. Las correcciones están aplicadas.
 - **Independencia:** los informes salen de la misma sesión y del mismo modelo. Separar roles no equivale a juzgar de forma independiente. El titular debería contrastar personalmente el bloqueo operativo (§1.2) y H-01.
