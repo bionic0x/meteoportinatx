@@ -3,7 +3,7 @@
 El núcleo `comparar` es solo biblioteca estándar: estas pruebas no necesitan earthlens, numpy ni red.
 """
 import math
-import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -78,36 +78,68 @@ class Puertas(unittest.TestCase):
     def test_sin_datos_no_pasa(self):
         self.assertEqual(s.comparar({}, {})["veredicto"], "FAIL")
 
+    def test_celda_ausente_cuenta_como_hueco(self):
+        b = campo()
+        del b[TIEMPOS[2]][(42.5, 1.5)]
+        self.assertEqual(self.estados(s.comparar(campo(), b))["G6_HUECOS"], "FAIL")
+
+    def test_instantes_sin_dato_en_la_via_actual_se_informan(self):
+        a = campo()
+        a[TIEMPOS[0]] = {c: (None, None) for c in a[TIEMPOS[0]]}
+        g5 = next(p for p in s.comparar(a, campo())["puertas"] if p["puerta"] == "G5_DERIVADO")
+        self.assertEqual(g5["metricas"]["instantes_comparados"], len(TIEMPOS) - 1)
+        self.assertIn(TIEMPOS[0], g5["metricas"]["sin_comparar"])
+
+    def test_tolerancia_de_rumbo_crece_con_poco_viento(self):
+        self.assertAlmostEqual(s._tol_rumbo(100.0), s.TOL_RUMBO)
+        self.assertGreater(s._tol_rumbo(1.5), s.TOL_RUMBO)
+        self.assertLess(s._tol_rumbo(1.5), 1.0)
+
     def test_rumbo_circular(self):
         self.assertAlmostEqual(s._dif_rumbo(359.9, 0.1), 0.2, places=6)
 
 
 class AislamientoLicencia(unittest.TestCase):
-    """earthlens es GPL-3.0-only: solo puede aparecer en la sombra, su flujo y sus requisitos."""
+    """earthlens es GPL-3.0-only: solo puede aparecer en la sombra, su flujo, sus requisitos y la documentación.
+
+    Revisa todos los archivos versionados (no solo .py): una línea `earthlens==…` en un requirements o un pyproject, o
+    un script que importe el módulo de la sombra, también fallan. No puede detectar ofuscaciones deliberadas
+    (`__import__('earth' + 'lens')`): eso queda para la revisión de código.
+    """
 
     PERMITIDOS = {"scripts/era5_700_earthlens_sombra.py", "scripts/requirements-earthlens-sombra.txt",
-                  ".github/workflows/era5-700-earthlens-sombra.yml", "tests/test_era5_700_earthlens_sombra.py"}
+                  ".github/workflows/era5-700-earthlens-sombra.yml", "tests/test_era5_700_earthlens_sombra.py",
+                  "SHA256SUMS.txt"}
 
-    def test_earthlens_no_entra_en_el_motor_ni_en_el_paquete(self):
-        for p in list((ROOT / "src").rglob("*")) + [ROOT / "scripts" / "build.py", ROOT / "scripts" / "build_site.py"]:
-            if p.is_file() and p.suffix in (".py", ".js", ".html", ".json", ".txt"):
-                self.assertNotIn("earthlens", p.read_text(encoding="utf-8", errors="ignore").lower(), str(p))
+    @staticmethod
+    def versionados() -> list[str]:
+        try:
+            out = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+            return [x for x in out.splitlines() if x]
+        except (OSError, subprocess.CalledProcessError):        # sin git: todo el árbol salvo cachés
+            return [p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*") if p.is_file()
+                    and not any(part in (".git", "__pycache__", ".ruff_cache") for part in p.parts)]
 
-    def test_solo_los_archivos_de_la_sombra_lo_importan_o_instalan(self):
-        pat = re.compile(r"(import\s+earthlens|from\s+earthlens|earthlens\[|pip install[^\n]*earthlens)")
-        for p in ROOT.rglob("*"):
-            rel = p.relative_to(ROOT).as_posix()
-            if not p.is_file() or rel.startswith((".git/", "docs/")) or p.suffix not in (".py", ".yml", ".txt", ".sh"):
+    def test_earthlens_solo_en_los_archivos_de_la_sombra(self):
+        for rel in self.versionados():
+            if rel.startswith("docs/") or rel in self.PERMITIDOS:
                 continue
-            if pat.search(p.read_text(encoding="utf-8", errors="ignore")):
-                self.assertIn(rel, self.PERMITIDOS)
+            p = ROOT / rel
+            if not p.is_file():
+                continue
+            texto = p.read_text(encoding="utf-8", errors="ignore")
+            self.assertNotIn("earthlens", texto.lower(), rel)
+            self.assertNotIn("era5_700_earthlens_sombra", texto, rel)
 
-    def test_import_perezoso(self):
+    def test_import_perezoso_y_version_fija(self):
         texto = (ROOT / "scripts" / "era5_700_earthlens_sombra.py").read_text(encoding="utf-8")
         cabecera = texto.split("def ", 1)[0]
         self.assertNotIn("import earthlens", cabecera)
         self.assertNotIn("from earthlens", cabecera)
-        self.assertIn("earthlens[ecmwf]==0.35.1", (ROOT / "scripts" / "requirements-earthlens-sombra.txt").read_text())
+        req = (ROOT / "scripts" / "requirements-earthlens-sombra.txt").read_text()
+        self.assertIn("earthlens-atmosphere[ecmwf]==0.35.1", req)
+        self.assertIn("earthlens-core==0.35.1", req)
+        self.assertNotRegex(req, r"(?m)^earthlens[\[=<> ]")      # no el metapaquete con toda la suite
 
 
 if __name__ == "__main__":

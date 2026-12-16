@@ -6,7 +6,8 @@ mes cerrado, lo que descarga earthlens con lo que descarga hoy `scripts/era5_700
 puertas PASS/FAIL. Solo se ejecuta a mano, en CI (`.github/workflows/era5-700-earthlens-sombra.yml`).
 
 Licencia: `earthlens` es GPL-3.0-only. Se importa de forma perezosa, solo en `descargar`, se instala con versión fija
-solo en ese flujo (`scripts/requirements-earthlens-sombra.txt`) y nunca entra en `src/`, en `scripts/build.py` ni en la
+y solo los dos subpaquetes necesarios (`earthlens-core`, `earthlens-atmosphere[ecmwf]`) únicamente en ese flujo
+(`scripts/requirements-earthlens-sombra.txt`) y nunca entra en `src/`, en `scripts/build.py` ni en la
 web (lo comprueba `tests/test_era5_700_earthlens_sombra.py`). El informe lleva solo métricas, no datos ERA5 crudos.
 
     python scripts/era5_700_earthlens_sombra.py descargar --mes 2025-01 --staging /tmp/sombra
@@ -19,8 +20,8 @@ Puertas (salida 0 solo si todas pasan; 2 si alguna falla):
   G3 UNIDADES    misma escala de velocidad (detecta km/h o nudos frente a m/s).
   G4 CELDAS      |Δu| y |Δv| ≤ tolerancia en las celdas e instantes comunes.
   G5 DERIVADO    rumbo y velocidad de la media de caja (el producto que usan los contrastes) coinciden
-                 cuando se promedia sobre las MISMAS celdas.
-  G6 HUECOS      earthlens no deja sin dato una celda que la vía actual sí tiene.
+                 cuando se promedia sobre las MISMAS celdas; informa de cuántos instantes se pudieron comparar.
+  G6 HUECOS      earthlens no deja sin dato (valor ausente o celda ausente) una celda que la vía actual sí tiene.
 
 Credenciales: CDSAPI_URL y CDSAPI_KEY del entorno; este script no las lee, imprime ni escribe.
 """
@@ -45,7 +46,7 @@ ATRIBUCION = ("Contains modified Copernicus Climate Change Service information {
               "ERA5 hourly data on pressure levels, Copernicus Climate Change Service (C3S) Climate Data Store.")
 TOL_UV = 0.01          # m/s: el CDS empaqueta los NetCDF; diferencias de redondeo por debajo de esto
 TOL_VEL = 0.011        # m/s en la media de caja (el sondeo redondea a 0,01)
-TOL_RUMBO = 0.15       # grados (el sondeo redondea a 0,1)
+TOL_RUMBO = 0.15       # grados (el sondeo redondea a 0,1); se amplía con la velocidad, ver _tol_rumbo
 VEL_MIN_RUMBO = 1.0    # m/s: por debajo, el rumbo no está bien definido y no se compara
 Q = 6                  # decimales para casar coordenadas
 
@@ -80,6 +81,11 @@ def _media(campo_t: dict, celdas) -> tuple[float, float] | None:
     uu = [campo_t[c][0] for c in celdas if c in campo_t and campo_t[c][0] is not None and campo_t[c][1] is not None]
     vv = [campo_t[c][1] for c in celdas if c in campo_t and campo_t[c][0] is not None and campo_t[c][1] is not None]
     return (sum(uu) / len(uu), sum(vv) / len(vv)) if uu else None
+
+
+def _tol_rumbo(vel: float) -> float:
+    """Rumbo admisible: el redondeo del sondeo o el giro que produce un error TOL_UV en u y v, lo que sea mayor."""
+    return max(TOL_RUMBO, math.degrees(math.atan(math.sqrt(2) * TOL_UV / max(vel, 1e-9))))
 
 
 def _dif_rumbo(a: float, b: float) -> float:
@@ -130,17 +136,22 @@ def comparar(leg: dict, cand: dict) -> dict:
     puerta("G4_CELDAS", du <= TOL_UV and dv <= TOL_UV,
            {"pares": len(pares), "max_du": round(du, 6), "max_dv": round(dv, 6), "rmse": round(rmse, 6), "tol": TOL_UV},
            "u y v coinciden celda a celda" if du <= TOL_UV and dv <= TOL_UV else "diferencias por encima de la tolerancia")
-    peor_vel = peor_rumbo = 0.0
-    n_rumbo = 0
+    peor_vel = peor_rumbo_exceso = peor_rumbo = 0.0
+    n_rumbo = n_comp = 0
+    sin_comparar = []
     for t in sorted(tl & tc):
         ma, mb = _media(leg[t], cl), _media(cand[t], cl)       # MISMAS celdas: las de la vía actual
         if ma is None or mb is None:
+            sin_comparar.append(t)                              # se informa: nunca se cuenta como coincidencia
             continue
+        n_comp += 1
         ra, rb = legado.a_sondeo(*ma), legado.a_sondeo(*mb)
         peor_vel = max(peor_vel, abs(ra[1] - rb[1]))
         if min(ra[1], rb[1]) >= VEL_MIN_RUMBO:
             n_rumbo += 1
-            peor_rumbo = max(peor_rumbo, _dif_rumbo(ra[0], rb[0]))
+            d = _dif_rumbo(ra[0], rb[0])
+            peor_rumbo = max(peor_rumbo, d)
+            peor_rumbo_exceso = max(peor_rumbo_exceso, d - _tol_rumbo(min(ra[1], rb[1])))
     caja_el = [_media(cand[t], cc) for t in sorted(tc)]
     caja_leg = [_media(leg[t], cl) for t in sorted(tl & tc)]
     sesgo_caja = None
@@ -149,12 +160,16 @@ def comparar(leg: dict, cand: dict) -> dict:
         pares_caja = [(legado.a_sondeo(*a)[1], legado.a_sondeo(*b)[1]) for a, b in
                       zip(caja_leg, [_media(cand[t], cc) for t in sorted(tl & tc)]) if a and b]
         sesgo_caja = round(sum(b - a for a, b in pares_caja) / len(pares_caja), 3) if pares_caja else None
-    puerta("G5_DERIVADO", peor_vel <= TOL_VEL and peor_rumbo <= TOL_RUMBO,
+    ok5 = n_comp > 0 and peor_vel <= TOL_VEL and peor_rumbo_exceso <= 0
+    puerta("G5_DERIVADO", ok5,
            {"max_dif_velocidad_ms": round(peor_vel, 4), "max_dif_rumbo_grados": round(peor_rumbo, 3),
+            "instantes_comparados": n_comp, "instantes_comunes": len(tl & tc), "sin_comparar": sin_comparar[:10],
             "instantes_con_rumbo": n_rumbo, "sesgo_velocidad_si_caja_earthlens_sin_recortar_ms": sesgo_caja},
-           "rumbo y velocidad del sondeo idénticos con las mismas celdas" if peor_vel <= TOL_VEL and peor_rumbo <= TOL_RUMBO
-           else "el producto derivado cambia")
-    huecos = sum(1 for t, c in comunes if None not in leg[t][c] and None in cand[t][c])
+           "rumbo y velocidad del sondeo idénticos con las mismas celdas" if ok5 else
+           "ningún instante comparable" if n_comp == 0 else "el producto derivado cambia")
+    # Hueco = la vía actual tiene u y v y earthlens no: valor ausente o celda ausente en ese instante.
+    huecos = sum(1 for t in sorted(tl & tc) for c, val in leg[t].items()
+                 if None not in val and None in cand[t].get(c, (None, None)))
     puerta("G6_HUECOS", huecos == 0, {"celdas_que_pierden_dato": huecos},
            "sin huecos nuevos" if huecos == 0 else "earthlens deja sin dato celdas que la vía actual tiene")
     return {"veredicto": "PASS" if all(p["estado"] == "PASS" for p in puertas) else "FAIL", "puertas": puertas}
@@ -251,7 +266,7 @@ def main(argv=None) -> int:
     res = comparar(lee_campo(a.legado), lee_campo(a.earthlens))
     try:
         from importlib.metadata import version
-        version_el = version("earthlens")
+        version_el = version("earthlens-core")
     except Exception:
         version_el = "UNKNOWN"
     informe = {"generado": datetime.now(timezone.utc).isoformat(), "dataset": DATASET, "nivel_hpa": 700,

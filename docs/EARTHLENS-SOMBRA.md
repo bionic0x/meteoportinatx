@@ -49,14 +49,14 @@ manual y procesa un mes cerrado.
 | G2 TIEMPOS | Todos los instantes de la vía actual están en earthlens |
 | G3 UNIDADES | Misma escala de velocidad. Detecta km/h o nudos frente a m/s |
 | G4 CELDAS | Máx. \|Δu\| y \|Δv\| ≤ 0,01 m/s en las celdas e instantes comunes |
-| G5 DERIVADO | Rumbo (≤ 0,15°, solo con ≥ 1 m/s) y velocidad (≤ 0,011 m/s) de la media de caja, con las mismas celdas |
-| G6 HUECOS | earthlens no deja sin dato ninguna celda que la vía actual sí tiene. Un hueco no se compara como 0 |
+| G5 DERIVADO | Rumbo (solo con ≥ 1 m/s) y velocidad (≤ 0,011 m/s) de la media de caja, con las mismas celdas. La tolerancia de rumbo es el mayor de dos valores: 0,15° o el giro que produce un error de 0,01 m/s en u y v a esa velocidad. Informa de los instantes comparados frente a los comunes y falla si no hay ninguno |
+| G6 HUECOS | earthlens no deja sin dato ninguna celda que la vía actual sí tiene, tanto si falta el valor como la celda. Un hueco no se compara como 0 |
 
 - El informe (`informe_sombra.json`, artefacto del flujo) lleva **solo métricas** y la atribución de Copernicus
   («Contains modified Copernicus Climate Change Service information …»). No incluye datos ERA5 crudos.
 - No se hace ningún commit.
 
-**Verificado sin red:** earthlens 0.35.1 real, con un cliente CDS falso inyectado (`client`) que escribe NetCDF
+**Verificado sin red:** earthlens 0.35.1 real (solo core y atmosphere), con un cliente CDS falso inyectado (`client`) que escribe NetCDF
 sintéticos con la estructura de ERA5.
 - Con la misma rejilla de 0,25°, las seis puertas pasan.
 - Con un desplazamiento de 0,125° falla G1, como debe.
@@ -66,10 +66,15 @@ sintéticos con la estructura de ERA5.
 
 Lo comprueba `tests/test_era5_700_earthlens_sombra.py` en cada CI:
 
-- earthlens solo aparece en el script de la sombra, en `scripts/requirements-earthlens-sombra.txt` (versión fija
-  `==0.35.1`) y en su flujo;
-- nunca aparece en `src/`, `scripts/build.py` ni `scripts/build_site.py`;
-- el script lo importa de forma perezosa, solo en `descargar`.
+- **Dónde puede aparecer:** la palabra earthlens y el nombre del módulo de la sombra solo están permitidos en el
+  script de la sombra, en `scripts/requirements-earthlens-sombra.txt`, en su flujo, en su prueba y en `docs/`. La
+  prueba revisa todos los archivos versionados, no solo los `.py`, así que un `earthlens==…` en un requirements o
+  un pyproject también falla. No detecta ofuscaciones deliberadas: eso queda para la revisión de código.
+- **Qué se instala:** solo `earthlens-core` y `earthlens-atmosphere[ecmwf]`, con versión fija `==0.35.1`. No se
+  instala el metapaquete, que arrastra las suites de imagen, océano, territorio y riesgos.
+- **Cómo se importa:** de forma perezosa, solo en `descargar`.
+- **Límites:** las dependencias no llevan hash fijado (`--require-hashes`) y se ejecutan en el paso que tiene la
+  clave del CDS. Es un riesgo aceptado para una prueba manual. Si la vía se adopta, hay que fijar los hashes.
 
 ## 5. Criterio para seguir o parar
 
@@ -81,3 +86,21 @@ Lo comprueba `tests/test_era5_700_earthlens_sombra.py` en cada CI:
 - **Pendiente:** añadir «ERA5 en niveles de presión» a `SOURCE_CATALOG` (`src/knowledge_base.py`), con su licencia
   CC-BY, y aclarar la licencia de `era5land_pirineo`, que figura «por verificar». Va en un cambio aparte, porque
   toca `src/`.
+
+## 6. Revisión independiente (16-12-2026)
+
+La revisión no encontró ningún P0 ni ningún PASS falso con datos realistas. Se corrigieron estos hallazgos:
+
+- **H2 · cerco de licencia incompleto:** ahora revisa todos los archivos versionados y el nombre del módulo.
+- **H3 · celda ausente:** cuenta como hueco.
+- **H4 · instantes sin dato:** se informa de los instantes comparados frente a los comunes.
+- **H6 · falso FAIL de rumbo con poco viento:** la tolerancia depende de la velocidad.
+- **H7 · instalación y tiempo:** se instala lo mínimo y el paso de descarga tiene un límite de 200 minutos.
+
+Quedan abiertos:
+
+- **H1 · CDS real:** no se ha ejecutado contra el CDS real, que aplica restricciones que la prueba sin red se salta.
+  Tampoco se sabe qué rejilla devuelve el CDS para la caja ajustada.
+- **H5 · huecos parciales:** `_media` exige u y v a la vez, mientras que la producción usa `nanmean` por componente.
+  Sin huecos parciales no cambia nada.
+- **H8 · instalación en el CI:** la instalación con Python 3.11 no se ha probado en GitHub Actions.

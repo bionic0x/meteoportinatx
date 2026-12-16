@@ -2,7 +2,7 @@ name: ERA5 700 hPa · sombra earthlens frente a la vía actual (manual, experime
 
 # Prueba acotada decidida el 16-12-2026 (docs/EARTHLENS-SOMBRA.md). Descarga UN mes de u y v a 700 hPa por dos vías:
 #   - la actual (ecmwf-datastores, misma petición que scripts/era5_700_sondeo.py);
-#   - earthlens 0.35.1 (catálogo tipado, sin agregación);
+#   - earthlens 0.35.1 (catálogo tipado, sin agregación; solo earthlens-core y earthlens-atmosphere[ecmwf]);
 # y compara con puertas PASS/FAIL (scripts/era5_700_earthlens_sombra.py). Solo sube el informe de métricas como
 # artefacto: ningún dato ERA5 crudo, ningún commit, no toca la web ni el motor. earthlens es GPL-3.0-only y solo se
 # instala aquí. Necesita el secreto CDSAPI_KEY y la licencia de reanalysis-era5-pressure-levels aceptada en el CDS.
@@ -37,6 +37,7 @@ jobs:
         run: |
           [[ "$MES" =~ ^[0-9]{4}-(0[1-9]|1[0-2])$ ]] || { echo "mes no válido: $MES"; exit 1; }
       - name: Descarga por las dos vías (la clave solo existe en este paso)
+        timeout-minutes: 200       # deja margen para comparar y subir el informe dentro de los 240 del job
         env:
           CDSAPI_URL: https://cds.climate.copernicus.eu/api
           CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
