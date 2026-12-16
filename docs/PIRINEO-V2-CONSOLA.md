@@ -79,9 +79,12 @@ Las secciones están ordenadas por lo que necesita quien va a esquiar mañana. C
   racha salen como «sin punto».
 - **Correspondencia de identificadores entre el parte y el motor:** explícita en `ORO_POI`. Una unión que falla se ve
   como «—» y no se rellena.
-- **Inglés parcial**, igual que en `/pirineo/`. Heredado de `pirineo_observatory.js`: el evento de MeteoAlarm sale
-  en inglés («Moderate snow warning») y la cabecera lista las fuentes caídas por su clave interna.
-- **Cabecera:** ocupa dos filas, frente a una en Portinatx, porque añade «Ruta y tiempo» y «Consola anterior».
+- **Inglés parcial**, igual que en `/pirineo/`.
+- **Avisos de MeteoAlarm:** el feed los da en inglés. La v2 rotula los conocidos en español y conserva el original
+  entre paréntesis: «Nieve · moderado (original: Moderate snow warning)». No cambia el nivel, el área ni la vigencia,
+  y un evento que no reconoce queda tal cual.
+- **Cabecera:** cuenta las fuentes sin datos («7 fuentes sin datos») en lugar de listar sus claves internas; el
+  detalle está en Gobernanza.
 - **Seguridad:** el parte es contenido externo. La consola lo vuelve a sanear aunque haya pasado el validador:
   - niveles de aludes enteros de 1 a 5, o null;
   - estados de enlace dentro de una lista cerrada;

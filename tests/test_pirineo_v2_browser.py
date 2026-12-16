@@ -60,6 +60,11 @@ const files = {'/pirineo/v2/': 'src/pirineo_v2_app.html', '/public_fetch.js': 's
   assert.match(await page.locator('#t-terr tbody').textContent(), /Masella/);         // el territorio sigue con el motor
   assert.doesNotMatch(await page.locator('#tab-esqui').textContent(), /\bMar\b|PORTUS|boya/i);
   assert.equal(await page.locator('#ax-pre').getAttribute('class'), 'card axis l-diag');
+  const es = await page.evaluate(() => { const c={avisos:[{evento:'Moderate snow warning',pais:'spain',nivel:'amarillo'},{evento:'Aviso de nevadas',pais:'spain'}]}; spanishWarnings(c); spanishWarnings(c); return c.avisos; });
+  assert.equal(es[0].evento, 'Nieve · moderado (original: Moderate snow warning)');   // idempotente, conserva el original
+  assert.equal(es[0].fuente, 'MeteoAlarm · España');
+  assert.equal(es[0].nivel, 'amarillo');
+  assert.equal(es[1].evento, 'Aviso de nevadas');                                      // lo que no reconoce, intacto
   assert.deepEqual(errors, []);
   await page.close();
   // 2 · Con parte vigente

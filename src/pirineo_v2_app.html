@@ -1020,10 +1020,10 @@ function ser(pid, varName){ const P=D.series?.[pid]; if(!P) return null; const m
 
 /* ── cabecera, modelo y hora ── */
 function renderHeader(){
-  const c=D.core; if(!c) return;
+  const c=D.core; if(!c) return; spanishWarnings(c);
   $("m-issued").textContent = `Ciclo ${fmtT(c.issued)} · motor ${c.engine}`;
   const bad = Object.entries(c.fuentes||{}).filter(([k,v])=>!String(v).startsWith("ok")&&!String(v).startsWith("caché"));
-  $("m-src").textContent = `Puntos: ${c.modelo_puntos||"—"}` + (bad.length ? ` · sin datos: ${bad.map(([k])=>k).join(", ")}` : "");
+  $("m-src").textContent = `Puntos: ${c.modelo_puntos||"—"}` + (bad.length ? ` · ${bad.length} fuentes sin datos (detalle en Gobernanza)` : "");
   if(!S.model || !c.modelos.includes(S.model)) S.model=c.modelos[0];
   $("models").innerHTML = c.modelos.map(m=>`<button class="btn" data-m="${m}" aria-pressed="${m===S.model}">${esc(c.modelo_nombre?.[m]||m)}</button>`).join("");
   document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ S.model=b.dataset.m; renderAll(); });
@@ -1476,6 +1476,20 @@ const PLAY={timer:null};
 $("play").addEventListener("click",()=>{ const b=$("play"); if(PLAY.timer){ clearInterval(PLAY.timer); PLAY.timer=null; b.setAttribute("aria-pressed","false"); b.textContent="▶ Animar"; return; }
   b.setAttribute("aria-pressed","true"); b.textContent="❚❚ Pausa"; PLAY.timer=setInterval(()=>{ if(!S.times.length) return; S.k=(S.k+1)%S.times.length; renderAll(); },900); });
 window.addEventListener("hashchange",()=>{ const t=location.hash.slice(1); if(TABS.includes(t)&&t!==S.tab) showTab(t); });
+/* Avisos de MeteoAlarm: el feed los da en inglés («Moderate snow warning»). Se rotulan en español y se conserva el
+   texto original entre paréntesis para poder cotejarlo con la fuente. No cambia nivel, área ni vigencia. */
+const MA_TYPE = {snow:"nieve", "snow-ice":"nieve o hielo", ice:"hielo", wind:"viento", thunderstorm:"tormentas",
+  thunderstorms:"tormentas", rain:"lluvia", fog:"niebla", avalanche:"aludes", avalanches:"aludes",
+  "low-temperature":"temperaturas bajas", "high-temperature":"temperaturas altas", "forest-fire":"incendios forestales",
+  flood:"inundaciones", "rain-flood":"lluvia e inundaciones", "coastal-event":"fenómenos costeros"};
+const MA_LEVEL = {minor:"menor", moderate:"moderado", severe:"importante", extreme:"extremo"};
+const PAIS = {spain:"España", france:"Francia", andorra:"Andorra"};
+function spanishWarnings(c){
+  for(const w of c?.avisos||[]){ if(w._es||typeof w.evento!=="string") continue; w._es=true;
+    const m=w.evento.trim().match(/^(minor|moderate|severe|extreme)\s+([a-z-]+?)\s+warning$/i);
+    if(m){ const t=MA_TYPE[m[2].toLowerCase()]; if(t) w.evento=`${t[0].toUpperCase()+t.slice(1)} · ${MA_LEVEL[m[1].toLowerCase()]} (original: ${w.evento})`; }
+    if(!w.fuente&&PAIS[w.pais]) w.fuente="MeteoAlarm · "+PAIS[w.pais]; }
+}
 
 /* ── pestañas ── */
 const TABS=["vigilancia","satelite","atmosfera","territorio","esqui","superficie","modelos","ensemble","forense","gobernanza","laboratorio"];
