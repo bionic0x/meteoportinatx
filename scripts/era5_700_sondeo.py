@@ -30,6 +30,13 @@ def peticion(y: int, meses: tuple[str, ...] = MESES) -> dict:
             "data_format": "netcdf", "download_format": "unarchived"}
 
 
+def peticion_unica(desde: int, hasta: int) -> dict:
+    """Una sola petición para todas las temporadas: una sola espera en la cola del CDS (~13 400 campos)."""
+    r = peticion(desde, MESES)
+    r["year"] = [str(y) for y in range(desde, hasta + 2)]
+    return r
+
+
 def peticiones(temporada: int) -> list[tuple[str, dict]]:
     """Dos peticiones por temporada con los meses exactos: noviembre–diciembre de y y enero–abril de y+1."""
     return [(f"{temporada}-11-12", peticion(temporada, ("11", "12"))),
@@ -67,12 +74,27 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--desde", type=int, default=2009)
     ap.add_argument("--hasta", type=int, default=2025, help="temporada inicial de la última (2025 = 2025-26)")
+    ap.add_argument("--por-temporada", action="store_true",
+                    help="dos peticiones por temporada en vez de una sola (más esperas en la cola del CDS)")
     a = ap.parse_args()
     cache = Path(a.cache)
     cache.mkdir(parents=True, exist_ok=True)
     import cdsapi
     cliente = cdsapi.Client(quiet=True)
     serie = {}
+    if not a.por_temporada:
+        nc = cache / f"era5_700_{a.desde}-{a.hasta + 1}.nc"
+        if not nc.exists():
+            tmp = nc.with_suffix(".part")
+            cliente.retrieve("reanalysis-era5-pressure-levels", peticion_unica(a.desde, a.hasta), str(tmp))
+            tmp.rename(nc)
+        for y in range(a.desde, a.hasta + 1):
+            s = lee(nc, y)
+            serie.update(s)
+            print(f"{y}-{y + 1}: {len(s)} instantes")
+        Path(a.out).write_text(json.dumps(dict(sorted(serie.items()))), encoding="utf-8")
+        print(f"{a.out}: {len(serie)} instantes")
+        return
     for y in range(a.desde, a.hasta + 1):
         n = 0
         for nombre, req in peticiones(y):
