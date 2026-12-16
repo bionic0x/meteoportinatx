@@ -77,6 +77,10 @@ def campaign_status(ledger, *, max_gap_hours=DEFAULT_MAX_GAP_HOURS, min_coverage
         return _out(base, "INVALIDO:REGISTRO_CORRUPTO", {"detalle": str(exc)})
     if not verified["ok"]:
         return _out(base, "INVALIDO:" + verified["motivo"], {"diario": verified["journal"]})
+    # A1 records must never start or contribute to the legacy campaign. A1.6
+    # will introduce a separate explicit start receipt and scoped counters.
+    if any(record["schema"] == fl.A1_SCHEMA for _, record in ledger.records(include_imported=False)):
+        return _out(base, "A1_PENDING_GATES", {"diario": verified["journal"]})
     entries, _ = ledger.journal()
     if not entries:
         return _out(base, "SIN_INICIAR", {"diario": verified["journal"]})
@@ -170,6 +174,7 @@ def campaign_status(ledger, *, max_gap_hours=DEFAULT_MAX_GAP_HOURS, min_coverage
 
 
 SUMMARIES = {
+    "A1_PENDING_GATES": "Campaña A1 no iniciada: requiere puertas G0–G3 y acta de inicio explícita.",
     "SIN_INICIAR": "Campaña sin iniciar: el diario no tiene ciclos.",
     "EN_CURSO": ("Campaña en curso ({dia}; hacen falta 90 días con datos y 2160 h reales). "
                  "La validación de 90 días no ha terminado."),
