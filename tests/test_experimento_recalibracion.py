@@ -78,6 +78,20 @@ class ContrastesAndorraYEra5(unittest.TestCase):
         self.assertEqual(m.a_sondeo(-10.0, 0.0)[0], 90.0)        # hacia el oeste: viene del E
         self.assertEqual(m.a_sondeo(10.0, 10.0)[0], 225.0)       # hacia el NE: viene del SW
         self.assertEqual(m.peticion(2020)["pressure_level"], ["700"])
+        reqs = m.peticiones(2020)                                 # meses exactos de la temporada 2020-21
+        self.assertEqual([(r["year"], r["month"]) for _, r in reqs], [(["2020"], ["11", "12"]), (["2021"], ["01", "02", "03", "04"])])
+
+    def test_sma_columnas_fecha_y_celdas_vacias(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("sma", ROOT / "scripts/contraste_sma_andorra.py")
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        filas = [["1/21/2020", "", "", "", "0.490", "", "4.8"],     # M/D/AAAA; espesor en m; precipitación
+                 ["1/22/2020 1", "", "", "", "", "", "3.4"],        # espesor vacío: no es cero
+                 ["12/3/2019", "", "", "", "9.900", "", "-1"]]      # fuera de rango: se descarta
+        esp, rr = m.series(filas)
+        self.assertEqual(esp, {"2020-01-21": 49.0})
+        self.assertEqual(rr, {"2020-01-21": 4.8, "2020-01-22": 3.4})
 
 
 if __name__ == "__main__":

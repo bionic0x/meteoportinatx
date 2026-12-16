@@ -5,12 +5,13 @@ name: ERA5 700 hPa como sondeo para los contrastes del relieve (manual)
 # noviembre–abril 2009-10 a 2025-26, caja del Pirineo oriental) y publica la serie con el formato del sondeo:
 #   - como artefacto del workflow;
 #   - en la rama datos/era5-700 (docs/datos/sondeos/era5_700_pirineo.json), nunca en main.
+# La rama datos/era5-700 es desechable: cada ejecución la rehace con un commit huérfano que solo lleva el JSON.
 # No toca la web ni el modelo. Los contrastes se repiten después con --sondeos (docs/EXPERIMENTO-RECALIBRACION-RELIEVE.md).
 on:
   workflow_dispatch:
 
 permissions:
-  contents: write   # solo para empujar la rama datos/era5-700
+  contents: read
 
 concurrency:
   group: era5-700-sondeo
@@ -19,30 +20,49 @@ concurrency:
 jobs:
   descarga:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
-    env:
-      CDSAPI_URL: https://cds.climate.copernicus.eu/api
-      CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Falla cerrado sin clave
-        run: test -n "$CDSAPI_KEY" || { echo "CDSAPI_KEY no definido; no se descarga nada"; exit 1; }
       - run: pip install cdsapi netCDF4 numpy
-      - name: Descarga y serie
-        run: python -u scripts/era5_700_sondeo.py --cache "$RUNNER_TEMP/era5" --out era5_700_pirineo.json
+      - name: Caché de descargas entre ejecuciones (una petición por medio invierno)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/era5
+          key: era5-700-${{ github.run_id }}
+          restore-keys: era5-700-
+      - name: Descarga y serie (la clave solo existe en este paso)
+        env:
+          CDSAPI_URL: https://cds.climate.copernicus.eu/api
+          CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
+        run: |
+          test -n "$CDSAPI_KEY" || { echo "CDSAPI_KEY no definido; no se descarga nada"; exit 1; }
+          python -u scripts/era5_700_sondeo.py --cache "$RUNNER_TEMP/era5" --out era5_700_pirineo.json
       - uses: actions/upload-artifact@v4
         with:
           name: era5_700_pirineo
           path: era5_700_pirineo.json
           if-no-files-found: error
-      - name: Publica en la rama datos/era5-700
+
+  publica:
+    needs: descarga
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write   # solo este job, sin la clave del CDS, y solo para la rama datos/era5-700
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: era5_700_pirineo
+      - name: Commit huérfano en datos/era5-700
         run: |
           git config user.name "meteoportinatx-datos"
           git config user.email "datos@users.noreply.github.com"
-          git checkout -B datos/era5-700
+          git checkout --orphan datos/era5-700
+          git rm -rq --cached .
           mkdir -p docs/datos/sondeos
           mv era5_700_pirineo.json docs/datos/sondeos/
           git add docs/datos/sondeos/era5_700_pirineo.json

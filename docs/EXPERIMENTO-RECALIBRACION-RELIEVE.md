@@ -118,9 +118,7 @@ Aquí no se ajusta nada: se evalúan configuraciones fijadas antes de mirar esta
 **Límites de este contraste:**
 - **Independencia parcial.** El punto del modelo del Puigmal está a 3,4 km del de Núria, que es una estación de ajuste y fue de donde salió la discrepancia del NE. Les Angles, Font-Romeu Galinera y Formiguères comparten el Capcir y su entorno, así que no son cinco muestras independientes. Formiguères ya estaba en el control de precipitación; aquí se usa su espesor.
 - **El sector que se recalibra es el peor muestreado.** El E tiene entre 18 días (Font-Romeu Galinera) y 61 (Puigmal); el NE, de 53 a 199. Con menos de 50 días, la eficiencia de un sector es muy ruidosa.
-- **Sigue pendiente:**
-  - el rumbo de ERA5 a 700 hPa, que requiere clave del CDS;
-  - los datos del servicio meteorológico de Andorra (SMA), cuyo acceso abierto no se ha comprobado (UNKNOWN).
+- **Sigue pendiente:** el rumbo de ERA5 a 700 hPa, que requiere clave del CDS. El contraste con el SMA de Andorra está en la sección siguiente.
 
 ## Contraste con el Servei Meteorològic d'Andorra (16-12-2026)
 
@@ -148,7 +146,7 @@ Estas estaciones no intervinieron ni en la hipótesis ni en el ajuste. No se aju
 - Las cumbres con pluviómetro (Sorteny, Tossa d'Espiolets, Ransol, Bony de les Neres) siguen con ρ negativo. Probablemente es subcaptación de la nieve: Sorteny marca 0 mm durante Gloria mientras su espesor sube casi 90 cm.
 
 **Lectura:**
-- En espesor, el apoyo independiente es moderado: es la red más numerosa (8 estaciones) y la mejora media (+0,11) es la mayor de los controles.
+- En espesor, el apoyo independiente es moderado: es la red de espesor más numerosa (8 estaciones) y su mejora media (+0,11) es la mayor entre los controles de espesor. Pero no distingue el recorte del NE: la prudente (0,63) y la elegida (0,64) quedan casi igual. Además, Bony de les Neres y Coll d'Ordino comparten el punto de Encamp, así que son 7 vectores del modelo, no 8.
 - En precipitación es mixto. El cambio ayuda arriba y perjudica en los fondos de Andorra, donde el punto del modelo puede estar a cientos de metros de altitud de la estación.
 - La prudente empeora la precipitación: otra vez, el apoyo viene del recorte fuerte del NE.
 

@@ -73,7 +73,12 @@ def descarga(est: str, y: int, cache: Path) -> list[list[str]]:
     q = [("estacio", est), ("dia_desde", 1), ("mes_desde", 11), ("any_desde", y), ("mesura", 0),
          ("dades", "neu"), ("dades", "prec_total"), ("dia_hasta", 30), ("mes_hasta", 4), ("any_hasta", y + 1)]
     req = urllib.request.Request(URL + "?" + urllib.parse.urlencode(q), headers={"User-Agent": "MeteoPortinatx/contraste"})
-    t = urllib.request.urlopen(req, timeout=120).read().decode("utf-8", "replace")
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        if resp.status != 200:
+            raise RuntimeError(f"SMA {est} {y}: HTTP {resp.status}")
+        t = resp.read().decode("utf-8", "replace")
+    if "<form name='climatologia'" not in t and "<table" not in t:
+        raise RuntimeError(f"SMA {est} {y}: respuesta inesperada; no se guarda en caché")
     i = t.find("<table")
     tabla = t[i:t.find("</table>", i)] if i >= 0 else ""
     filas = []
@@ -81,7 +86,7 @@ def descarga(est: str, y: int, cache: Path) -> list[list[str]]:
         filas.append([re.sub(r"\s+", " ", html.unescape(re.sub("<[^>]+>", "", c))).strip()
                       for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", r, re.S)])
     cache.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(filas))
+    f.write_text(json.dumps(filas))               # [] = la página del SMA llegó bien, pero sin tabla para esa temporada
     time.sleep(1.0)
     return filas
 

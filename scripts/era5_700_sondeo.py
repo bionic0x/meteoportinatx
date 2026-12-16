@@ -23,11 +23,17 @@ AREA = [43.05, 1.20, 42.15, 2.60]            # [N, W, S, E], la caja de scripts/
 MESES = ("11", "12", "01", "02", "03", "04")
 
 
-def peticion(y: int) -> dict:
+def peticion(y: int, meses: tuple[str, ...] = MESES) -> dict:
     return {"product_type": ["reanalysis"], "variable": ["u_component_of_wind", "v_component_of_wind"],
-            "pressure_level": ["700"], "year": [str(y), str(y + 1)], "month": list(MESES),
+            "pressure_level": ["700"], "year": [str(y)], "month": list(meses),
             "day": [f"{d:02d}" for d in range(1, 32)], "time": ["00:00", "12:00"], "area": AREA,
             "data_format": "netcdf", "download_format": "unarchived"}
+
+
+def peticiones(temporada: int) -> list[tuple[str, dict]]:
+    """Dos peticiones por temporada con los meses exactos: noviembre–diciembre de y y enero–abril de y+1."""
+    return [(f"{temporada}-11-12", peticion(temporada, ("11", "12"))),
+            (f"{temporada + 1}-01-04", peticion(temporada + 1, ("01", "02", "03", "04")))]
 
 
 def a_sondeo(u: float, v: float) -> list[float]:
@@ -42,8 +48,8 @@ def lee(nc: Path, temporada: int) -> dict[str, list[float]]:
         tname = "valid_time" if "valid_time" in ds.variables else "time"
         tv = ds.variables[tname]
         fechas = num2date(tv[:], tv.units, only_use_cftime_datetimes=False)
-        u = np.asarray(ds.variables["u"][:], float)
-        v = np.asarray(ds.variables["v"][:], float)
+        u = np.ma.filled(np.ma.asarray(ds.variables["u"][:], float), np.nan)    # relleno → NaN, no número
+        v = np.ma.filled(np.ma.asarray(ds.variables["v"][:], float), np.nan)
         while u.ndim > 3:                                  # quita la dimensión de nivel (uno solo)
             u, v = u[:, 0], v[:, 0]
         for i, f in enumerate(fechas):
@@ -68,14 +74,17 @@ def main() -> None:
     cliente = cdsapi.Client(quiet=True)
     serie = {}
     for y in range(a.desde, a.hasta + 1):
-        nc = cache / f"era5_700_{y}-{y + 1}.nc"
-        if not nc.exists():
-            tmp = nc.with_suffix(".part")
-            cliente.retrieve("reanalysis-era5-pressure-levels", peticion(y), str(tmp))
-            tmp.rename(nc)
-        s = lee(nc, y)
-        serie.update(s)
-        print(f"{y}-{y + 1}: {len(s)} instantes")
+        n = 0
+        for nombre, req in peticiones(y):
+            nc = cache / f"era5_700_{nombre}.nc"
+            if not nc.exists():
+                tmp = nc.with_suffix(".part")
+                cliente.retrieve("reanalysis-era5-pressure-levels", req, str(tmp))
+                tmp.rename(nc)
+            s = lee(nc, y)
+            serie.update(s)
+            n += len(s)
+        print(f"{y}-{y + 1}: {n} instantes")
     Path(a.out).write_text(json.dumps(dict(sorted(serie.items()))), encoding="utf-8")
     print(f"{a.out}: {len(serie)} instantes")
 
