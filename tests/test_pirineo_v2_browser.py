@@ -1,4 +1,4 @@
-"""Consola Pirineo v2 (/pirineo/v2/): estructura de Portinatx sin el mar, pestaña Nieve y esquí y parte opcional.
+"""Consola Pirineo (/pirineo/, antes /pirineo/v2/): estructura de Portinatx sin el mar, pestaña Nieve y esquí y parte opcional.
 
 Datos SINTÉTICOS: ningún valor procede de una estación real. Comprueba en navegador real que
 - las once pestañas siguen el orden de Portinatx con «Nieve y esquí» en lugar de «Mar»;
@@ -28,7 +28,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const [chrome, root, fixturesPath] = process.argv.slice(1);
 const F = JSON.parse(fs.readFileSync(fixturesPath, 'utf8'));
-const files = {'/pirineo/v2/': 'src/pirineo_v2_app.html', '/public_fetch.js': 'src/public_fetch.js',
+const files = {'/pirineo/': 'src/pirineo_app.html', '/public_fetch.js': 'src/public_fetch.js',
   '/pirineo/pirineo_observatory.js': 'src/pirineo_observatory.js', '/pirineo/pirineo_atmos.js': 'src/pirineo_atmos.js'};
 (async () => {
  const browser = await chromium.launch({executablePath:chrome, headless:true, args:['--no-sandbox']});
@@ -46,7 +46,7 @@ const files = {'/pirineo/v2/': 'src/pirineo_v2_app.html', '/public_fetch.js': 's
     if (m && F[m[1]]) return route.fulfill({json: F[m[1]]});
     return route.fulfill({status: 404, body: ''});
    });
-   await page.goto('http://meteo.test/pirineo/v2/#esqui');
+   await page.goto('http://meteo.test/pirineo/#esqui');
    await page.waitForFunction(() => document.querySelector('#m-issued')?.textContent.startsWith('Ciclo'));
    return {page, errors};
   }
