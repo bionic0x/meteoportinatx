@@ -29,6 +29,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import nowcast
+from portus_policy import require_public_safe
 
 VERSION = "0.6.0"
 DOMAINS = nowcast.DOMAINS
@@ -189,7 +190,7 @@ def _public_view(domain: str, part: str, original: dict) -> dict:
         site = original.get("site") or {}
         now = original.get("nowcast") or {}
         outlook = original.get("outlook") or {}
-        allowed = {"cycle_id", "issued", "engine"}
+        allowed = {"cycle_id", "issued", "engine", "portus_policy"}
         result = _pick(original, allowed)
         result["site"] = _pick(site, {"name", "lat", "lon"})
         result["official"] = _pick(official, {"level_now", "level_36h", "verificado", "source", "status",
@@ -237,7 +238,7 @@ def _public_view(domain: str, part: str, original: dict) -> dict:
         return result
     if domain == "portinatx" and part == "forense":
         # Retain structured diagnostics only. No owner narratives by default.
-        return _pick(original, {"status", "corregido", "modelos", "info", "aprendizaje", "puntuacion", "dias", "nucleo", "desfase", "oleaje", "pares_cols", "n_dias"})
+        return _pick(original, {"status", "corregido", "modelos", "info", "aprendizaje", "puntuacion", "dias", "nucleo", "desfase", "oleaje", "pares_cols", "n_dias", "portus_policy"})
     # Other arrays come from dedicated producer schemas, not owner-authored core.
     return original
 
@@ -307,6 +308,8 @@ class Store:
             payload = json.loads(file.read_text(encoding="utf-8"))
             if not isinstance(payload, dict):
                 raise ValueError(f"invalid JSON object: {part}")
+            if domain == "portinatx":
+                require_public_safe(part, payload)
             parsed[part] = payload
         issued = parsed["core"].get("issued")
         _utc_issue(issued)
@@ -390,6 +393,10 @@ class Store:
         if not re.fullmatch(r"\d{8}T\d{6}Z-(?:[a-f0-9]{12}|[a-f0-9]{64})", version):
             raise ValueError("invalid snapshot reference")
         raw = (self.public / domain / version / (part + ".json")).read_bytes()
+        if domain == "portinatx":
+            # Never serve a snapshot created before the P0 hold, even if it is
+            # still CURRENT on a persistent disk. Do not rewrite the ledger.
+            require_public_safe(part, json.loads(raw))
         age = (datetime.now(UTC) - datetime.fromisoformat(pointer["issued"].replace("Z", "+00:00"))).total_seconds() / 3600
         return raw, ("fresh" if -0.1 <= age <= AGE_HOURS[domain] else "stale"), pointer
 
