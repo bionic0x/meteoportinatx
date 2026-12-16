@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 SCHEMA = 1
+ENSEMBLE_MAX = 100          # miembros por registro (ECMWF ENS = 51)
 TOKEN = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$")
 HEX = re.compile(r"^[a-f0-9]{64}$")
 VARIABLES = {
@@ -152,9 +153,17 @@ def _validate(kind, data, now):
         issue, run = _date(data["issued_at"], "issued_at"), _date(data["provider_run_at"], "provider_run_at")
         if t0 >= t1 or issue > now or run > issue:
             raise ValidationError("invalid forecast chronology")
-        if data["mode"] not in ("amount", "threshold"):
-            raise ValidationError("mode must be amount or threshold")
-        if data["mode"] == "amount":
+        if data["mode"] not in ("amount", "threshold", "ensemble"):
+            raise ValidationError("mode must be amount, threshold or ensemble")
+        if data["mode"] == "ensemble":
+            # miembros del conjunto para CRPS empírico; sin umbral ni probabilidad (no es un forecast de evento)
+            if "threshold" in data or "probability_raw" in data:
+                raise ValidationError("ensemble forecast cannot contain threshold/probability")
+            members = data["prediction"]
+            if not isinstance(members, list) or not 2 <= len(members) <= ENSEMBLE_MAX:
+                raise ValidationError("ensemble prediction must be a list of 2..%d members" % ENSEMBLE_MAX)
+            data["prediction"] = [_number(m, "prediction", lower=0 if VARIABLES[data["variable"]][1] else None) for m in members]
+        elif data["mode"] == "amount":
             if "threshold" in data or "probability_raw" in data:
                 raise ValidationError("amount forecast cannot contain threshold/probability")
             _number(data["prediction"], "prediction", lower=0 if VARIABLES[data["variable"]][1] else None)
@@ -198,6 +207,37 @@ def _haversine(a_lat, a_lon, b_lat, b_lon):
     dlat, dlon = radians(b_lat-a_lat), radians(b_lon-a_lon)
     x = sin(dlat/2)**2+cos(radians(a_lat))*cos(radians(b_lat))*sin(dlon/2)**2
     return 6371.0088 * 2 * atan2(sqrt(x), sqrt(max(0,1-x)))
+
+
+def crps_ensemble(members, observed):
+    """CRPS empírico de un conjunto: E|X-y| - 0.5·E|X-X'| (sin corrección de muestra finita; con ≥2 miembros)."""
+    n = len(members)
+    a = sum(abs(x - observed) for x in members) / n
+    b = sum(abs(x - y) for x in members for y in members) / (n * n)
+    return a - 0.5 * b
+
+
+def _blocks(mode, rows):
+    """Puntuación por bloque de episodio (event_id): los pares de un mismo episodio no son independientes, así que se
+    informa cada bloque por separado además del global. Con pocos bloques las cifras son descriptivas, no habilidad."""
+    by_event = defaultdict(list)
+    for r in rows:
+        by_event[r["event_id"]].append(r)
+    out = []
+    for event, rs in sorted(by_event.items()):
+        b = {"event_id": event, "n_pairs": len(rs)}
+        if mode == "amount":
+            b["mae"] = sum(abs(r["forecast"] - r["observed"]) for r in rs) / len(rs)
+        elif mode == "ensemble":
+            b["crps"] = sum(crps_ensemble(r["forecast"], r["observed"]) for r in rs) / len(rs)
+        else:
+            tp = sum(r["forecast"] and r["event_observed"] for r in rs)
+            fp = sum(r["forecast"] and not r["event_observed"] for r in rs)
+            fn = sum(not r["forecast"] and r["event_observed"] for r in rs)
+            b.update({"TP": tp, "FP": fp, "FN": fn, "TN": len(rs) - tp - fp - fn,
+                      "CSI": tp / (tp + fp + fn) if tp + fp + fn else None})
+        out.append(b)
+    return out
 
 
 class Ledger:
@@ -569,6 +609,8 @@ class Ledger:
                    "unit": p["unit"], "forecast": p["prediction"], "observed": observation,
                    "baseline": p.get("baseline", False), "lead_hours": round((_date(p["valid_from"], "valid_from") -
                          _date(p["issued_at"], "issued_at")).total_seconds()/3600, 3)}
+            if p["mode"] == "ensemble":
+                row["ensemble_size"] = len(p["prediction"])
             if p["mode"] == "threshold":
                 row["event_observed"] = observation >= p["threshold"]
                 row["threshold"] = p["threshold"]
@@ -591,6 +633,11 @@ class Ledger:
                 diffs = [r["forecast"]-r["observed"] for r in rows]
                 entry.update({"mae": sum(abs(d) for d in diffs)/len(diffs),
                               "signed_bias": sum(diffs)/len(diffs)})
+            elif mode == "ensemble":
+                crps = [crps_ensemble(r["forecast"], r["observed"]) for r in rows]
+                means = [sum(r["forecast"])/len(r["forecast"]) - r["observed"] for r in rows]
+                entry.update({"crps": sum(crps)/len(crps), "mae_ensemble_mean": sum(abs(d) for d in means)/len(means),
+                              "signed_bias_ensemble_mean": sum(means)/len(means)})
             else:
                 tp = sum(r["forecast"] and r["event_observed"] for r in rows)
                 fp = sum(r["forecast"] and not r["event_observed"] for r in rows)
@@ -603,6 +650,8 @@ class Ledger:
                 probs = [r for r in rows if "probability_raw_uncalibrated" in r]
                 if len(probs) == len(rows):
                     entry["brier_raw_uncalibrated"] = sum((r["probability_raw_uncalibrated"]-float(r["event_observed"]))**2 for r in rows)/len(rows)
+            entry["por_episodio"] = _blocks(mode, rows)
+            entry["n_blocks"] = len(entry["por_episodio"])
             scores.append(entry)
         # Baseline comparison only on identical verified observations and threshold.
         # Do not compare a model's event A against a baseline's unrelated event B.
@@ -621,6 +670,8 @@ class Ledger:
                 continue
             base = candidates[0]
             score_key = (row["domain"], row["model"], base["model"], row["variable"], row["mode"])
+            if row["mode"] == "ensemble":
+                continue        # sin baseline de conjunto emparejable: no se inventa una pérdida
             if row["mode"] == "amount":
                 candidate_loss = abs(row["forecast"] - row["observed"])
                 baseline_loss = abs(base["forecast"] - base["observed"])

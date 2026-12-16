@@ -382,6 +382,9 @@ def http_get(url: str, *, timeout: float = 25.0, headers: dict | None = None,
                 return raw
         except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
             last = exc
+            # 429 = cuota agotada: reintentar solo consume más cuota (#32). Se falla ya y el llamador sirve la caché marcada.
+            if isinstance(exc, urllib.error.HTTPError) and exc.code == 429:
+                break
             if attempt < retries:
                 time.sleep(3.0 * (attempt + 1))
     raise RuntimeError(f"GET falló ({url.split('?')[0]}): {last}")
