@@ -3,6 +3,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -67,6 +68,30 @@ class Pares(unittest.TestCase):
         self.assertEqual(r["marshall_palmer"], 1.5)
         muchos = [{**P, "reading": str(i)} for i in range(rg.MAX_PARES_CICLO + 50)]
         self.assertEqual(len(rg.pares_del_ciclo(core(muchos))), rg.MAX_PARES_CICLO)
+
+    def test_nested_malformed_and_physical_bounds(self):
+        for value in ([], 1, {"governance": "bad"}, {"governance": {"bias_radar_gauge": [1]}}):
+            self.assertEqual(rg.pares_del_ciclo(value), [])
+        bad = [{**P, "gauge": -1}, {**P, "dist_km": -1}, {**P, "at": "other"},
+               {**P, "t": "2026-12-16T10:00:00"}, {**P, "marshall_palmer": -1},
+               {**P, "station": ""}, {**P, "t": "not-a-date"}]
+        self.assertEqual(rg.pares_del_ciclo(core(bad)), [])
+        self.assertEqual(rg.pares_del_ciclo(core([{**P, "arbitrary": 1}]))[0].get("arbitrary"), None)
+
+    def test_check_deduplicates_like_append(self):
+        self.assertEqual(len(rg.pares_nuevos(core([P, P]), self.f)), 1)
+        self.assertEqual(rg.anadir(core([P, P]), self.f), 1)
+        self.assertEqual(len(rg.pares_nuevos(core([P]), self.f)), 0)
+
+    def test_cap_before_append_and_check(self):
+        with patch.object(rg, "MAX_BYTES_ARCHIVO", 10):
+            with self.assertRaises(SystemExit):
+                rg.anadir(core([P]), self.f)
+            self.assertFalse(self.f.exists())
+            self.f.parent.mkdir(parents=True)
+            self.f.write_text("x" * 11)
+            with self.assertRaises(SystemExit):
+                rg.pares_nuevos(core([P]), self.f)
 
 
 if __name__ == "__main__":
