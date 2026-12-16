@@ -29,7 +29,7 @@ PARTS = {
 }
 # Partes opcionales: no cuentan para «ready» y su ausencia es 404 (UNKNOWN en la consola), no 503.
 # esqui = parte de esquí redactado por el agente e instalado con src/pirineo_esqui.py.
-OPTIONAL_PARTS = {"portinatx": frozenset(), "pirineo": frozenset(("esqui",))}
+OPTIONAL_PARTS = {"portinatx": frozenset(), "pirineo": frozenset(("esqui","espacio"))}
 PAGES = {"/": "nowcast_hub.html", "/index.html": "nowcast_hub.html",
          "/portinatx/": "portinatx_app.html", "/portinatx/index.html": "portinatx_app.html",
          "/pirineo/": "pirineo_app.html", "/pirineo/index.html": "pirineo_app.html",
@@ -179,6 +179,12 @@ def server_handler(workers: dict[str, Collector]):
             if path == "/public_fetch.js":
                 return self.send_bytes(200, coastal.resource_bytes("public_fetch.js"),
                                        "text/javascript; charset=utf-8")
+            if path == "/pirineo/pirineo_asi.js":
+                source = Path(__file__).resolve().parents[1] / "lab" / "v07" / "asi.js"
+                if getattr(sys, "frozen", False):
+                    source = Path(sys._MEIPASS) / "lab/v07/asi.js"
+                js = source.read_bytes() if source.is_file() else coastal.resource_bytes("pirineo_asi.js")
+                return self.send_bytes(200, js, "text/javascript; charset=utf-8")
             if path == "/pirineo/pirineo_atmos.js":
                 return self.send_bytes(200, coastal.resource_bytes("pirineo_atmos.js"), "text/javascript; charset=utf-8")
             if path == "/pirineo/pirineo_observatory.js":

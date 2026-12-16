@@ -161,8 +161,10 @@ class Orografia(unittest.TestCase):
                     self.assertIn(oro_poi[k], ids)          # en el recuadro: serie del motor
                 else:
                     self.assertIsNone(oro_poi[k])           # fuera: «sin punto», nunca un punto vecino de relleno
-        self.assertEqual({k for k, v in oro_poi.items() if v is None}, {"est_ax3d", "est_ascou", "est_mijanes", "est_camurac"})
-        for area, pid in (("est_puyvalador", "puyvalador_esqui"), ("est_pal_arinsal", "pal_arinsal")):
+        self.assertTrue(all(oro_poi.values()))
+        for area, pid in (("est_ax3d", "ax3d_esqui"), ("est_ascou", "ascou_esqui"),
+                          ("est_mijanes", "mijanes_esqui"), ("est_camurac", "camurac_esqui"),
+                          ("est_puyvalador", "puyvalador_esqui"), ("est_pal_arinsal", "pal_arinsal")):
             self.assertEqual((ids[pid][2], ids[pid][3]), (est[area]["lat"], est[area]["lon"]))
             self.assertEqual(ids[pid][6], est[area]["base_m"])
             self.assertEqual(pirineo.vertiente({"id": pid, "zona": ids[pid][5]}), est[area]["vertiente"])

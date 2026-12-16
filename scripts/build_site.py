@@ -93,6 +93,7 @@ def build_site(port_home: Path, pir_home: Path, target: Path, max_age_h: float =
             if domain == "pirineo":
                 shutil.copy2(ROOT / "src" / "pirineo_observatory.js", dest / "pirineo_observatory.js")
                 shutil.copy2(ROOT / "src" / "pirineo_atmos.js", dest / "pirineo_atmos.js")
+                shutil.copy2(ROOT / "lab" / "v07" / "asi.js", dest / "pirineo_asi.js")
                 (dest / "v2").mkdir()
                 shutil.copy2(ROOT / "src" / "pirineo_v2_app.html", dest / "v2" / "index.html")
                 (dest / "clasica").mkdir()

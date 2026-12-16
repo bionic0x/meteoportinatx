@@ -78,9 +78,9 @@ function drawSurface() {
     const X = i * cw, Y = (ny - 1 - j) * ch, c = VARS[v].col(field[j][i]);
     if (!c) { miss++; hatch(x, X, Y, cw + 1, ch + 1); continue; }
     x.fillStyle = c; x.fillRect(X, Y, cw + 1, ch + 1);
-    if (el[j][i] != null) { x.fillStyle = `rgba(0,0,0,${(0.55 * (1 - hillshade(el, j, i))).toFixed(3)})`; x.fillRect(X, Y, cw + 1, ch + 1); }
+    if (el[j][i] != null) { x.fillStyle = `rgba(0,0,0,${(0.25 * (1 - hillshade(el, j, i))).toFixed(3)})`; x.fillRect(X, Y, cw + 1, ch + 1); }
   }
-  x.strokeStyle = getComputedStyle(document.body).color; x.lineWidth = 1.2;
+  x.strokeStyle = "#101820"; x.lineWidth = 1.2;
   for (let j = 0; j < ny; j += 2) for (let i = 0; i < nx; i += 2)
     arrow(x, (i + .5) * cw, (ny - 1 - j + .5) * ch, g.campos.wind_speed_10m[step][j][i], g.campos.wind_direction_10m[step][j][i], 1);
   $("asi-surf").setAttribute("aria-label", `${VARS[v][L()]} · ${g.tiempos[step]} UTC · ${nx * ny - miss}/${nx * ny}`);
@@ -96,28 +96,37 @@ function drawFronts() {
   const under = g.bajo_terreno_850 || g.cota_modelo_m.map(r => r.map(z => z != null && z > 1300 ? 1 : 0));
   const te = g.campos.theta_e_850[step].map((r, j) => r.map((v, i) => under[j][i] ? null : v));
   const m = g.campos.zona_frontal[step].map((r, j) => r.map((v, i) => under[j][i] ? 0 : v));
-  const vals = te.flat().filter(v => v != null), lo = Math.min(...vals), hi = Math.max(...vals);
+  const vals = te.flat().filter(Number.isFinite), lo = Math.min(...vals), hi = Math.max(...vals);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const X = i * cw, Y = (ny - 1 - j) * ch, v = te[j][i];
     if (v == null) { x.fillStyle = "#8a8f94"; x.fillRect(X, Y, cw + 1, ch + 1); hatch(x, X, Y, cw + 1, ch + 1); continue; }
     x.fillStyle = ramp(STOPS.div, -6 + 14 * (v - lo) / Math.max(1, hi - lo)); x.fillRect(X, Y, cw + 1, ch + 1);
   }
   x.lineWidth = 2.5; x.strokeStyle = "#111";
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (m[j][i]) x.strokeRect(i * cw + 2, (ny - 1 - j) * ch + 2, cw - 4, ch - 4);
+  // Seguir las celdas realmente contiguas. Nunca trazar sobre huecos.
+  x.beginPath();
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (m[j][i] && te[j][i] != null) {
+    for (const [a,b] of [[1,0],[0,1],[1,1],[-1,1]]) {
+      if (!m[j+b]?.[i+a] || te[j+b]?.[i+a] == null) continue;
+      x.moveTo((i+.5)*cw,(ny-j-.5)*ch);
+      x.lineTo((i+a+.5)*cw,(ny-j-b-.5)*ch);
+    }
+  }
+  x.stroke();
   x.lineWidth = 1; x.strokeStyle = "rgba(255,255,255,.9)";
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++)
-    arrow(x, (i + .5) * cw, (ny - 1 - j + .5) * ch, g.campos.wind_speed_850hPa[step][j][i], g.campos.wind_direction_850hPa[step][j][i], .8);
+    if (te[j][i] != null) arrow(x, (i + .5) * cw, (ny - 1 - j + .5) * ch, g.campos.wind_speed_850hPa[step][j][i], g.campos.wind_direction_850hPa[step][j][i], .8);
   // caja del dominio publicado
   const bx = lon => (lon - g.lons[0]) / (g.lons[nx - 1] - g.lons[0]) * (Wd - cw) + cw / 2, by = lat => Hd - ((lat - g.lats[0]) / (g.lats[ny - 1] - g.lats[0]) * (Hd - ch) + ch / 2);
-  x.setLineDash([4, 3]); x.strokeStyle = "#ffd166"; x.strokeRect(bx(1.4), by(42.68), bx(2.22) - bx(1.4), by(42.28) - by(42.68)); x.setLineDash([]);
-  $("asi-front-leg").innerHTML = `<span>θe 850 hPa: ${lo.toFixed(0)}–${hi.toFixed(0)} K</span><span><i class="sw" style="border:2px solid #111"></i> ${t("front")} (|∇θe| ≥ ${F.umbral_frente_k_100km} K/100 km, TFP ≥ 0, máximo local)</span><span><i class="sw" style="background:repeating-linear-gradient(45deg,#8a8f94 0 2px,#ccc 2px 4px)"></i> ${t("under")}</span>`;
+  x.setLineDash([4, 3]); x.strokeStyle = "#ffd166"; x.strokeRect(bx(1.4), by(42.80), bx(2.22) - bx(1.4), by(42.28) - by(42.80)); x.setLineDash([]);
+  $("asi-front-leg").innerHTML = !vals.length ? t("none") : `<span>θe 850 hPa: ${lo.toFixed(0)}–${hi.toFixed(0)} K</span><span><i class="sw" style="border:2px solid #111"></i> ${t("front")} (|∇θe| ≥ ${F.umbral_frente_k_100km} K/100 km, TFP ≥ 0, máximo local)</span><span><i class="sw" style="background:repeating-linear-gradient(45deg,#8a8f94 0 2px,#ccc 2px 4px)"></i> ${t("under")}</span>`;
   $("asi-front").setAttribute("aria-label", `θe 850 · ${g.tiempos[step]} UTC · ${m.flat().filter(Boolean).length} ${t("front")}`);
 }
 
 // --- 3. corte vertical con perfiles ---------------------------------------------------------------------------
 function km(a, b, c, d) { const r = Math.PI / 180, h = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); }
 function drawSection() {
-  const p = F.perfiles, Wd = 560, Hd = 300, P = 36, x = canvas("asi-cut", Wd, Hd);
+  const p = F.perfiles, Wd = 560, Hd = 300, P = 55, x = canvas("asi-cut", Wd, Hd);
   let d = 0; const xs = p.lat.map((la, k) => (k && (d += km(p.lat[k - 1], p.lon[k - 1], la, p.lon[k])), d));
   const zt = 4200, zb = 600, X = v => P + v / d * (Wd - 2 * P), Y = z => Hd - P - (z - zb) / (zt - zb) * (Hd - 2 * P);
   const keep = p.niveles_hpa.map((_, l) => l).filter(l => p.z_m[step].every(c => c[l] != null) && p.t_c[step].some(c => c[l] != null));
@@ -138,7 +147,7 @@ function drawSection() {
   x.stroke(); x.setLineDash([]);
   x.fillStyle = getComputedStyle(document.body).getPropertyValue("--line") || "#888"; x.strokeStyle = "#666"; x.lineWidth = 1;
   x.beginPath(); x.moveTo(X(0), Hd - P); p.cota_terreno_m.forEach((z, k) => x.lineTo(X(xs[k]), Y(z ?? zb))); x.lineTo(X(d), Hd - P); x.closePath(); x.fill(); x.stroke();
-  x.fillStyle = "#888"; x.font = "11px system-ui";
+  x.fillStyle = getComputedStyle(document.body).color; x.font = "14px system-ui";
   for (let z = 1000; z <= 4000; z += 1000) x.fillText(z + " m", 2, Y(z) + 4);
   p.nombres.forEach((n, k) => { if (k % 3 === 0) x.fillText(n.split(" ")[0], X(xs[k]) - 14, Hd - 8); });
   $("asi-cut").setAttribute("aria-label", `${t("iso0")} · ${p.tiempos[step]} UTC`);
@@ -147,9 +156,9 @@ function drawSection() {
 // --- 4. atmósfera 3D (isométrica, sin WebGL) -----------------------------------------------------------------
 function draw3D() {
   const g = F.meso, Wd = 560, Hd = 340, x = canvas("asi-3d", Wd, Hd);
-  const ang = +$("asi-rot").value * Math.PI / 180, ex = +$("asi-exa").value / 2, ny = g.lats.length, nx = g.lons.length;
+  const ang = +$("asi-rot").value * Math.PI / 180, ex = Math.min(3, +$("asi-exa").value) / 2, ny = g.lats.length, nx = g.lons.length;
   const el = g.cota_modelo_m, fl = g.campos.freezing_level_height[step], tw = g.campos.tw_2m[step];
-  const S = 15, proj = (i, j, z) => { const u = (i - nx / 2) * S, v = (j - ny / 2) * S, ru = u * Math.cos(ang) - v * Math.sin(ang), rv = u * Math.sin(ang) + v * Math.cos(ang);
+  const S = Math.min(24, 390/Math.hypot(nx,ny)), proj = (i, j, z) => { const u = (i - nx / 2) * S, v = (j - ny / 2) * S, ru = u * Math.cos(ang) - v * Math.sin(ang), rv = u * Math.sin(ang) + v * Math.cos(ang);
     return [Wd / 2 + ru, Hd * 0.62 - rv * 0.5 - (z ?? 0) / 1000 * 22 * ex]; };
   const order = []; for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     const c = [(i - nx / 2) * Math.cos(ang) - (j - ny / 2) * Math.sin(ang), (i - nx / 2) * Math.sin(ang) + (j - ny / 2) * Math.cos(ang)]; order.push([c[1], i, j]); }
@@ -158,7 +167,7 @@ function draw3D() {
     const zs = [el[j][i], el[j][i + 1], el[j + 1][i + 1], el[j + 1][i]]; if (zs.some(z => z == null)) continue;
     const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b], k) => proj(a, b, zs[k]));
     x.fillStyle = ramp(STOPS.div, tw[j][i]) || "#777"; x.beginPath(); q.forEach(([a, b], k) => k ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill();
-    x.fillStyle = `rgba(0,0,0,${(0.5 * (1 - hillshade(el, j, i))).toFixed(3)})`; x.fill();
+    x.fillStyle = `rgba(0,0,0,${(0.3 * (1 - hillshade(el, j, i))).toFixed(3)})`; x.fill();
     const f = fl[j][i]; if (f != null && f > zs[0]) {
       const qf = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => proj(a, b, f));
       x.fillStyle = "rgba(80,140,255,.18)"; x.beginPath(); qf.forEach(([a, b], k) => k ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fill(); }
@@ -199,6 +208,24 @@ async function init() {
   catch (e) { $("asi-snow").textContent = t("nodata"); }
   try { const r = await fetch(new URLSearchParams(location.search).get("campos") || "datos/campos.json"); if (!r.ok) throw new Error(r.status); F = await r.json(); setup(); }
   catch (e) { document.querySelectorAll(".asi-need").forEach(n => { n.insertAdjacentHTML("afterbegin", `<p class="pend">${t("nodata")}</p>`); }); }
+}
+if ($("space-views")) {
+  window.renderASI = (fields, index, point) => {
+    F = fields;
+    step = index;
+    if (!$("asi-var").options.length) {
+      for (const [key,label] of Object.entries(VARS)) $("asi-var").add(new Option(label[L()],key));
+    }
+    drawSurface(); drawFronts(); drawSection(); draw3D();
+    const g=F.meso, c=$("asi-surf"), ctx=c.getContext("2d");
+    const pos=(coord,axis)=>((coord-axis[0])/(axis[1]-axis[0])+.5)/axis.length;
+    const px=560*pos(point.lon,g.lons), py=300*(1-pos(point.lat,g.lats));
+    ctx.beginPath(); ctx.arc(px,py,6,0,Math.PI*2);
+    ctx.strokeStyle="#fff"; ctx.lineWidth=5; ctx.stroke();
+    ctx.strokeStyle="#112331"; ctx.lineWidth=2; ctx.stroke();
+    c.setAttribute("aria-label", c.getAttribute("aria-label")+" · "+point.nombre);
+  };
+  return;
 }
 document.getElementById("lang").addEventListener("change", () => { if (W) drawSnowmaking(); if (F) { $("asi-var").innerHTML = Object.entries(VARS).map(([k, v]) => `<option value="${k}">${v[L()]}</option>`).join(""); drawTime(); } });
 init();

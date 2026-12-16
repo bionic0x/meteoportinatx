@@ -32,7 +32,7 @@ Ambos perfiles comparten adquisición modular, diagnósticos, indicadores de cob
 ## Explora las herramientas
 
 - **Consolas territoriales:** una lectura científica de [Portinatx](https://bionic0x.github.io/meteoportinatx/portinatx/) y del [Pirineo](https://bionic0x.github.io/meteoportinatx/pirineo/), sobre el mismo núcleo compartido.
-- **Pirineo · nieve y esquí** (desde el 16-12-2026, consola principal del Pirineo): [`/pirineo/`](https://bionic0x.github.io/meteoportinatx/pirineo/) usa la misma interfaz que Portinatx, sin el mar. En su lugar, la pestaña **Nieve y esquí** reúne la información de todo el territorio:
+- **Pirineo · nieve y esquí** (desde el 16-12-2026, consola principal del Pirineo): [`/pirineo/`](https://bionic0x.github.io/meteoportinatx/pirineo/) incluye un [explorador de montaña](docs/PIRINEO-V2-INTEGRACION.md) con comparación de estaciones, modelos y campos atmosféricos opcionales. La pestaña **Nieve y esquí** reúne la información de todo el territorio:
   - el parte del agente de esquí (estaciones y sectores, enlaces, forfait y proyección a 10 días);
   - los boletines oficiales de aludes;
   - las 17 áreas de esquí del motor, con su cota de nieve y la parte de la estación por encima;
