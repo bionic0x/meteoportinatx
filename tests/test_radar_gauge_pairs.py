@@ -54,6 +54,20 @@ class Pares(unittest.TestCase):
         b2 = d.update_bias(st, t, radar, gauges)                           # misma lectura: no es nueva
         self.assertEqual(b2["pares_nuevos"], [])
 
+    def test_tipos_raros_y_valores_no_finitos_se_descartan_sin_romper(self):
+        malos = [{**P, "reading": ["x"]}, {**P, "station": {"a": 1}}, {**P, "gauge": float("nan")},
+                 {**P, "dist_km": float("inf")}, {**P, "gauge": True}, {**P, "t": "x" * 500}]
+        self.assertEqual(rg.anadir(core(malos), self.f), 0)
+
+    def test_solo_se_copian_claves_conocidas_y_hay_tope(self):
+        extra = {**P, "evil": "x" * 10000, "marshall_palmer": 1.5}
+        rg.anadir(core([extra]), self.f)
+        r = json.loads(self.f.read_text())
+        self.assertNotIn("evil", r)
+        self.assertEqual(r["marshall_palmer"], 1.5)
+        muchos = [{**P, "reading": str(i)} for i in range(rg.MAX_PARES_CICLO + 50)]
+        self.assertEqual(len(rg.pares_del_ciclo(core(muchos))), rg.MAX_PARES_CICLO)
+
 
 if __name__ == "__main__":
     unittest.main()
