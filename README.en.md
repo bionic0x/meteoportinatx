@@ -6,7 +6,7 @@
 
 A thunderstorm can pass a few kilometres from Portinatx and change sea conditions without bringing rain ashore. In Cerdanya, a temperature inversion or a few hundred metres of elevation can mean the difference between rain and snow. **MeteoPortinatx was created to understand those local differences**, bring together the available evidence, and make visible what we still do not know.
 
-[**Explore MeteoPortinatx**](https://bionic0x.github.io/meteoportinatx/) · [Portinatx](https://bionic0x.github.io/meteoportinatx/portinatx/) · [Pyrenees](https://bionic0x.github.io/meteoportinatx/pirineo/) · [Decision views](https://bionic0x.github.io/meteoportinatx/decidir/) · [Documentation](docs/ARQUITECTURA-UNIFICADA.en.md)
+[**Explore MeteoPortinatx**](https://bionic0x.github.io/meteoportinatx/) · [Portinatx](https://bionic0x.github.io/meteoportinatx/portinatx/) · [Pyrenees](https://bionic0x.github.io/meteoportinatx/pirineo/) · [Pyrenees v2 · snow and skiing](https://bionic0x.github.io/meteoportinatx/pirineo/v2/) · [Decision views](https://bionic0x.github.io/meteoportinatx/decidir/) · [Documentation](docs/ARQUITECTURA-UNIFICADA.en.md)
 
 > **Experimental project.** Diagnostics do not replace official warnings from AEMET, Civil Protection, Meteocat, SMA or Météo-France. Missing data does not mean calm conditions. Forensic learning does not modify official warnings.
 
@@ -32,10 +32,17 @@ Both profiles share modular acquisition, diagnostics, coverage indicators and re
 ## Explore the tools
 
 - **Regional consoles:** a scientific view of [Portinatx](https://bionic0x.github.io/meteoportinatx/portinatx/) and the [Pyrenees](https://bionic0x.github.io/meteoportinatx/pirineo/), built on the same shared core.
+- **Pyrenees v2 · snow and skiing** (experimental, alongside the current console): [`/pirineo/v2/`](https://bionic0x.github.io/meteoportinatx/pirineo/v2/) uses the same interface as Portinatx, without the sea. In its place, the **Snow and skiing** tab brings together information for the whole area:
+  - the ski agent's report (resorts and sectors, links between areas, lift passes and a 10-day outlook);
+  - official avalanche bulletins;
+  - the engine's 17 ski areas, with their snow level and the share of each resort above it;
+  - peaks and passes for touring, cold windows for snowmaking, and access roads.
+
+  Unpublished data is shown as such, never as zero. The interface is mostly in Spanish. [How it works (Spanish)](docs/PIRINEO-V2-CONSOLA.md).
 - **Route planner:** load a GPX in the browser and explore conditions by segment and time. The route remains in the browser. Its limits and variables are documented in [Pyrenees routes](docs/RUTAS-PIRINEO.en.md).
 - **Zone packages:** prepare, verify and install snapshots containing data, diagnostics, coverage and hashes; you can also generate offline HTML reports. [Zone guide](docs/ZONAS-MODULARES.en.md).
 - **Climate context:** the project includes provenance-labelled knowledge and experimental sidecar tools, without confusing context with an observation or warning. Since 16-12-2026 it includes the ERA5-Land 1991–2020 climatology for the 34 Pyrenean points (`data/sidecar/`): the console flags when the forecast 24 h rainfall is at or above the month's 90th percentile. It is reanalysis on 0.1° cells, not a station (CC-BY licence, Copernicus C3S). [Source catalogue](docs/CATALOGO-FUENTES.en.md).
-- **Ski report:** the Claude Code agent `parte-esqui-pirineo` drafts an indicative report for tomorrow and the next 10 days for Masella, Grandvalira, Font-Romeu and Les Angles, with the source and time of every figure and «Dato no publicado» when one is missing. It issues no warnings and does not estimate avalanche danger. [Profile (Spanish)](docs/agency/07-AGENTE-PARTE-ESQUI.md).
+- **Ski report:** the Claude Code agent `parte-esqui-pirineo` drafts an indicative report for tomorrow and the next 10 days for Masella, Grandvalira, Font-Romeu and Les Angles, with the source and time of every figure and «Dato no publicado» when one is missing. It can add other resorts and cross-country areas nearby. It issues no warnings and does not estimate avalanche danger: it only transcribes the official bulletin. Its JSON report (`parte-esqui/1` contract) is validated and installed with `python3 src/pirineo_esqui.py instalar parte.json` and appears in the v2 console. The public website does not include it yet, because the agent does not run in the automated deployment. [Profile (Spanish)](docs/agency/07-AGENTE-PARTE-ESQUI.md).
 - **SEPI research:** an experimental line on exceptional snow winters in the eastern Pyrenees, using open data and reproducible scripts. It issues no forecasts or probabilities. [Design and results](docs/SEPI.en.md).
 
 In **Atmosphere · Pyrenees**, the detailed profile compares representative points on the northern and southern sides: thermal profiles, hodograph, wind shear and hourly indicators. These are model fields; below-ground levels are excluded and unavailable fields are shown as `UNKNOWN`. Experimental indices have not been calibrated for the Pyrenees.
@@ -61,7 +68,7 @@ python3 src/nowcast.py selftest
 python3 src/nowcast.py serve --port 8787 --portinatx-interval 300 --pirineo-interval 10800
 ```
 
-Open [localhost:8787](http://localhost:8787/) and navigate to `/portinatx/`, `/pirineo/` or `/decidir/`. The local server restricts refreshes to the same origin; the public API is read-only.
+Open [localhost:8787](http://localhost:8787/) and navigate to `/portinatx/`, `/pirineo/`, `/pirineo/v2/` or `/decidir/`. The local server restricts refreshes to the same origin; the public API is read-only.
 
 To work with zones and build the application:
 
@@ -101,6 +108,7 @@ The supervised cycle for the Portinatx prospective archive includes systemd temp
 | `src/atmospheric_core.py` | Shared atmospheric core; parity covers only the block tested with synthetic inputs. |
 | `src/nowcast.py` and `src/nowcast_backend.py` | Orchestration, local server and read-only backend. |
 | `src/public_fetch.js` | Consistent domain loading and static fallback. |
+| `src/pirineo_v2_app.html` and `src/pirineo_esqui.py` | Pyrenees v2 console with the Snow and skiing tab; contract, validation and installation of the ski report. |
 | `src/route_engine.js` and `src/pirineo_ruta.html` | Private in-browser GPX route planner. |
 | `scripts/build_site.py`, `scripts/build.py` and `scripts/integrity.py` | Website, portable application and SHA-256 integrity. |
 | `scripts/nwp_capture.py` and `scripts/nwp_archivo_release.py` | Prospective forecast capture (NWP-05) with per-model cycle verification and a Releases archive that never overwrites. |
