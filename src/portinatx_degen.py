@@ -2177,7 +2177,7 @@ def ch_sea_obs(src: SourceResult | None) -> Channel:
     got = False
     now = now_utc()
     for name in CFG["portus_buoys"].values():
-        all_rows = [r for r in src.payload["stations"].get(name, []) if r.get("hm0") is not None]
+        all_rows = [r for r in src.payload["stations"].get(name, []) if _valid_marine_magnitude(r.get("hm0"))]
         ser = [r for r in all_rows if observation_recency(
             r.get("t"), CFG["channel_max_age_min"]["mar_boyas"], now)["freshness"] == "FRESH"]
         if not ser:
@@ -2185,6 +2185,7 @@ def ch_sea_obs(src: SourceResult | None) -> Channel:
                 ch.evidence.append(f"{name}: oleaje STALE → UNKNOWN (sin Hs reciente)")
             continue
         got = True
+        ser.sort(key=lambda r: parse_time(r["t"]))
         last = ser[-1]
         _mark_time(ch, last["t"])
         age = (now - parse_time(last["t"])).total_seconds() / 60
@@ -2215,19 +2216,28 @@ def ch_wind_obs(src: SourceResult | None) -> Channel:
     now = now_utc()
     for name in CFG["portus_wind"].values():
         ser = src.payload["stations"].get(name, [])
-        recent = [r for r in ser if (r.get("vv_mx") is not None or r.get("vv_md") is not None)
+        recent = [r for r in ser if (_valid_marine_magnitude(r.get("vv_mx")) or _valid_marine_magnitude(r.get("vv_md")))
                   and observation_recency(r.get("t"), CFG["channel_max_age_min"]["viento_estaciones"],
                                           now)["freshness"] == "FRESH"]
         if not recent:
             continue
+        gusts = [r for r in recent if _valid_marine_magnitude(r.get("vv_mx"))]
+        means = [r for r in recent if _valid_marine_magnitude(r.get("vv_md"))]
+        mean_text = "UNKNOWN"
+        if means:
+            mean = max(means, key=lambda r: parse_time(r["t"]))
+            mean_text = f"{mean['vv_md'] * 3.6:.0f} km/h"
+        if not gusts:
+            ch.evidence.append(f"{name}: racha UNKNOWN; viento medio {mean_text} (contexto)")
+            continue
         got = True
-        gmax = max((r.get("vv_mx") or r.get("vv_md") or 0) for r in recent) * 3.6
-        last = recent[-1]
+        gmax = max(r["vv_mx"] for r in gusts) * 3.6
+        last = max(gusts, key=lambda r: parse_time(r["t"]))
         _mark_time(ch, last["t"])
         # Puertos de Ibiza/Formentera y la boya del canal están a ≥25 km: precursores, no Portinatx.
         ch.level = max(ch.level, min(level_from(gmax, CFG["gust_model"]), CFG["far_obs_cap"]))
-        ch.evidence.append(f"{name}: racha máx 1 h {gmax:.0f} km/h; último {(last.get('vv_md') or 0) * 3.6:.0f} km/h "
-                           f"de {last.get('dv_md', float('nan')):.0f}° ({parse_time(last['t']).astimezone(MADRID):%H:%M})")
+        ch.evidence.append(f"{name}: racha máx 1 h {gmax:.0f} km/h; viento medio {mean_text} "
+                           f"({parse_time(last['t']).astimezone(MADRID):%H:%M} local, hora de racha)")
     ch.available = got
     if got:
         ch.evidence.append(f"estaciones a ≥25 km: viento regional, techo {LEVELS[CFG['far_obs_cap']]} para Portinatx")
@@ -2581,30 +2591,36 @@ def sea_pairing_public(metrics: dict | None) -> dict | None:
     return {"estado": estado, "pares": pares}
 
 
+def _valid_marine_magnitude(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0
+
+
 def sea_model_check(sea_obs: Channel, marine: SourceResult | None, portus: SourceResult | None,
                     now: datetime | None = None) -> None:
     """Modelo frente a boya SOLO emparejados: misma boya (modelo en su posición) y misma hora (±30 min).
     Sin pareja válida → NO_COMPARABLE; nunca máximo de 72 h frente a la última lectura."""
     now = now or now_utc()
     sea_obs.metrics["sea_model_pairing"] = "NO_COMPARABLE"
+    sea_obs.metrics.pop("sea_model_pairs", None)
     if not (marine and marine.status == "ok" and portus and portus.status == "ok"):
         return
     buoys = (marine.payload or {}).get("_buoys") or {}
     pairs = []
     for name in CFG["portus_buoys"].values():
-        rows = [r for r in (portus.payload.get("stations") or {}).get(name, []) if r.get("hm0") is not None
+        rows = [r for r in (portus.payload.get("stations") or {}).get(name, []) if _valid_marine_magnitude(r.get("hm0"))
                 and observation_recency(r.get("t"), CFG["channel_max_age_min"]["mar_boyas"], now)["freshness"] == "FRESH"]
         mod = buoys.get(name)
         if not rows or not mod:
             continue
-        last, t_obs = rows[-1], parse_time(rows[-1]["t"])
+        last = max(rows, key=lambda r: parse_time(r["t"]))
+        t_obs = parse_time(last["t"])
         cand = []
         for tm, hs in zip(mod.get("time") or [], mod.get("wave_height") or []):
-            tt = parse_time(tm if ("+" in tm[10:] or tm.endswith("Z")) else tm + "Z") if isinstance(tm, str) else None
-            if tt and hs is not None and abs((tt - t_obs).total_seconds()) <= SEA_PAIR_TOL_MIN * 60:
-                cand.append((abs((tt - t_obs).total_seconds()), hs))
+            tt = parse_time(tm) if isinstance(tm, str) else None
+            if tt and _valid_marine_magnitude(hs) and abs((tt - t_obs).total_seconds()) <= SEA_PAIR_TOL_MIN * 60:
+                cand.append((abs((tt - t_obs).total_seconds()), tt, hs))
         if cand:
-            pairs.append({"boya": name, "t": last["t"], "obs_hs": last["hm0"], "mod_hs": min(cand)[1]})
+            pairs.append({"boya": name, "t": last["t"], "obs_hs": last["hm0"], "mod_hs": min(cand)[2]})
     if not pairs:
         sea_obs.evidence.append("oleaje modelo/boya: NO_COMPARABLE (sin modelo en la misma boya y hora ±30 min)")
         return
