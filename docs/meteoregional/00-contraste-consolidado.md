@@ -75,7 +75,7 @@ He abierto yo mismo cada archivo citado en esta sección.
 
 - **«Instrucciones.txt»** no existe en el repositorio (`find`, informe D). No se puede verificar contra qué texto se puntuó.
 - **Puntuaciones de 0 a 10:** no tienen método. La propia auditoría las declara orientativas, así que no sirven como línea base.
-- **Episodio de Portinatx de agosto de 2026:** no hay ningún registro en el repo. Las «rachas de ~100 km/h» son una estimación del usuario: UNKNOWN. No puede sostener por sí solo una prioridad.
+- **Episodio de Portinatx de agosto de 2026:** no hay ningún registro en el repo. Las «rachas de ~100 km/h» son una estimación del usuario: UNKNOWN. No puede sostener por sí solo una prioridad. **Actualización:** AEMET registra 91 km/h del oeste en el aeropuerto de Ibiza el 21-8-2026 (récord diario); ver [01, §4](01-especificacion-v2-contraste.md). Sigue sin haber medida en Portinatx.
 - **AIFS:** añadirlo no aporta independencia respecto a IFS. El repo ya lo trata así en Pirineo.
 - **Brier:** sin BSS, dice poco en sucesos raros. **Máximo en vecindad:** no es una probabilidad.
 - **Calibración en cinco dimensiones** (modelo × localidad × fenómeno × horizonte × régimen): no tiene datos que la sostengan. Choca con `docs/ROADMAP.md:62-63`.
