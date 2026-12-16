@@ -75,8 +75,31 @@ Las secciones están ordenadas por lo que necesita quien va a esquiar mañana. C
   - el estado de pistas, remontes, enlaces y forfait (lo publican las estaciones);
   - la estabilidad del manto (la evalúa el boletín oficial);
   - el estado de las carreteras de Andorra y del departamento 66 (no tienen fuente abierta).
-- **Áreas sin serie propia en el motor** (Ax 3 Domaines, Ascou, Mijanès, Camurac, Puyvalador, Pal Arinsal): nieve y
-  racha salen como «sin punto».
+- **Áreas sin serie propia en el motor:** Ax 3 Domaines (42,70 N), Ascou-Pailhères (42,73 N), Mijanès-Donezan (42,73 N)
+  y Camurac (42,80 N). Las cuatro quedan al norte del recuadro del motor (`BOX` de `src/pirineo.py`, hasta 42,68 N). Fuera
+  de él no hay DEM del motor, así que `resolve_pois` no da altitud y no hay punto que pedir al modelo. Nieve y racha
+  salen como «sin punto» y no se rellenan con un punto vecino. Darles serie exige ampliar `BOX`: más teselas DEM, una
+  malla mayor en `app.json` y revisar `CORTE` y la vertiente norte (Ariège y Donezan). Es un cambio aparte.
+- **Puyvalador y Pal Arinsal** sí están en el recuadro. Tienen punto propio en `POIS` (`puyvalador_esqui`, `pal_arinsal`)
+  con las coordenadas y la base de su área en la tabla de relieve:
+  - **Puyvalador** (cerrada): 42,65 N 2,09 E, base 1700 m. El punto de snow-forecast (42,6525 N 2,0939 E) está a
+    ~0,4 km. El id lleva sufijo porque `puyvalador` ya es el pueblo en la tabla.
+  - **Pal Arinsal:** 42,572 N 1,4845 E, base 1550 m. Coincide con el núcleo de Arinsal de GeoNames.
+  - **Altitud:** el DEM Terrarium del motor da ~1572 m y ~1483 m. La serie se pide a esa altitud, entre 70 y 130 m bajo
+    la base publicada, y el desvío se publica en `pois[].desvio_m`.
+  - **Vertiente:** la de su zona (Capcir = norte, Andorra = sur), igual que en la tabla. No entran en `CORTE`, que es el
+    corte Andorra–Cerdanya.
+  - **Relieve:** su ficha en `src/pirineo_orografia.json` es la del área `est_*`. Mismas coordenadas, misma muestra:
+    Masella y `est_masella` ya eran idénticas. No hizo falta regenerar el DEM.
+  - **Coste:** dos ubicaciones más en la única petición de puntos a Open-Meteo (34 → 36, +6 %, cada 6 h). En el respaldo
+    MET Norway, dos peticiones más. Unos 9 kB más en `series.json` (~+6 %; estimado con series sintéticas, no medido
+    en un ciclo real). Cambiar `POIS` invalida una vez la caché `dem.json`, que vuelve a bajar las teselas Terrarium. El
+    sidecar ERA5-Land (`scripts/sidecar_era5land_pirineo.py`) pedirá también dos puntos más en su próxima ejecución;
+    hasta entonces no hay climatología para ellos y no se emite nota de rareza.
+  - **Efectos secundarios:** como cualquier punto de tipo `estacion`, entran como control en la exposición de carreteras.
+    Pal Arinsal comparte punto y relieve con el pueblo `arinsal`. Puyvalador añade un control a ~2,5 km del pueblo, que
+    puede cambiar la cota de copo asignada a muestras cercanas del Capcir. El ledger puede emparejarlos con una
+    estación de Météo-France a ≤3 km y ≤150 m; con las estaciones de hoy no se espera pareja, pero no está medido.
 - **Correspondencia de identificadores entre el parte y el motor:** explícita en `ORO_POI`. Una unión que falla se ve
   como «—» y no se rellena.
 - **Inglés parcial**, igual que en `/pirineo/`.

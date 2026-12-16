@@ -136,6 +136,38 @@ class Orografia(unittest.TestCase):
             if v["tipo"] == "estacion_esqui":
                 self.assertLess(v["base_m"], v["techo_m"], k)
 
+    def test_cada_poi_tiene_su_propia_ficha_en_la_tabla(self):
+        # Un id de POIS que coincida con un punto extra (p. ej. el pueblo «puyvalador») heredaría una ficha ajena.
+        pts = oro.load()["puntos"]
+        for pid, name, la, lo, kind, zone, ref in pirineo.POIS:
+            with self.subTest(poi=pid):
+                p = pts[pid]
+                self.assertEqual((p["fuente"], p["tipo"], p["zona"], p["alt_ref"]), ("pirineo.POIS", kind, zone, ref))
+                self.assertEqual((p["lat"], p["lon"]), (la, lo))
+
+    def test_areas_de_esqui_en_el_recuadro_tienen_punto_y_las_de_fuera_no(self):
+        import re
+        html = (Path(__file__).resolve().parents[1] / "src" / "pirineo_v2_app.html").read_text(encoding="utf-8")
+        body = re.search(r"const ORO_POI = \{(.*?)\};", html, re.S).group(1)
+        oro_poi = {k: (None if v == "null" else v.strip('"')) for k, v in re.findall(r'(est_\w+):("[\w]+"|null)', body)}
+        pts, box = oro.load()["puntos"], pirineo.BOX
+        ids = {p[0]: p for p in pirineo.POIS}
+        est = {k: v for k, v in pts.items() if v["tipo"] == "estacion_esqui"}
+        self.assertEqual(set(oro_poi), set(est))
+        for k, v in est.items():
+            with self.subTest(area=k):
+                dentro = box["lat_s"] <= v["lat"] <= box["lat_n"] and box["lon_w"] <= v["lon"] <= box["lon_e"]
+                if dentro:
+                    self.assertIn(oro_poi[k], ids)          # en el recuadro: serie del motor
+                else:
+                    self.assertIsNone(oro_poi[k])           # fuera: «sin punto», nunca un punto vecino de relleno
+        self.assertEqual({k for k, v in oro_poi.items() if v is None}, {"est_ax3d", "est_ascou", "est_mijanes", "est_camurac"})
+        for area, pid in (("est_puyvalador", "puyvalador_esqui"), ("est_pal_arinsal", "pal_arinsal")):
+            self.assertEqual((ids[pid][2], ids[pid][3]), (est[area]["lat"], est[area]["lon"]))
+            self.assertEqual(ids[pid][6], est[area]["base_m"])
+            self.assertEqual(pirineo.vertiente({"id": pid, "zona": ids[pid][5]}), est[area]["vertiente"])
+            self.assertNotIn(pid, pirineo.CORTE)
+
     def test_dominio_incluye_el_ariege(self):
         d = oro.load()
         self.assertGreaterEqual(d["dominio"]["lat_n"], 43.0)
