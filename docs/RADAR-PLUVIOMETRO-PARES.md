@@ -10,3 +10,5 @@
 - **Antes de activarlo:** revisar el workflow y la rama; decidir si la rama de datos se fusiona alguna vez en `main` o se consulta directamente. No se ha ejecutado nunca en GitHub: solo se probó localmente el script y la sintaxis YAML.
 - **Endurecido tras revisión independiente:** el `core.json` se trata como dato no confiable (lista blanca de claves, tope de 500 pares por ciclo, tamaño máximo de descarga y de archivo, `pipefail`, rama de datos que nace vacía, un reintento tras push rechazado). **UNKNOWN:** si `pares_nuevos` conserva los pares de ciclos intermedios que no llegan a un `core.json` publicado (cadencia de 6 h): el archivo puede no ser completo.
 - **#21 sigue sin cumplirse:** faltan pares reales acumulados y la validación física antes de tocar umbrales.
+
+**Validación del archivo:** lista blanca explícita de relaciones Z–R (`marshall_palmer`, `tropical`), valores no negativos y finitos, emisión con zona horaria, origen de muestreo conocido. `--check` deduplica igual que la escritura y el límite de tamaño se aplica antes de añadir. No certifica QC instrumental ni sustituye la comparación real.
