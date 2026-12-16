@@ -28,12 +28,12 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const [chrome, root, fixturesPath] = process.argv.slice(1);
 const F = JSON.parse(fs.readFileSync(fixturesPath, 'utf8'));
-const files = {'/pirineo/': 'src/pirineo_app.html', '/public_fetch.js': 'src/public_fetch.js',
+const files = {'/pirineo/': 'src/pirineo_app.html', '/pirineo/clasica/': 'src/pirineo_clasica.html', '/pirineo/v2/': 'src/pirineo_v2_app.html', '/public_fetch.js': 'src/public_fetch.js',
   '/pirineo/pirineo_observatory.js': 'src/pirineo_observatory.js', '/pirineo/pirineo_atmos.js': 'src/pirineo_atmos.js'};
 (async () => {
  const browser = await chromium.launch({executablePath:chrome, headless:true, args:['--no-sandbox']});
  try {
-  async function open(ski) {
+  async function open(ski, url='http://meteo.test/pirineo/#esqui') {
    const page = await browser.newPage({viewport:{width:1300, height:900}});
    const errors = []; page.on('pageerror', e => errors.push(e.message));
    await page.route('**/*', route => {
@@ -46,12 +46,24 @@ const files = {'/pirineo/': 'src/pirineo_app.html', '/public_fetch.js': 'src/pub
     if (m && F[m[1]]) return route.fulfill({json: F[m[1]]});
     return route.fulfill({status: 404, body: ''});
    });
-   await page.goto('http://meteo.test/pirineo/#esqui');
+   await page.goto(url);
    await page.waitForFunction(() => document.querySelector('#m-issued')?.textContent.startsWith('Ciclo'));
    return {page, errors};
   }
+  let page, errors;
+  // 0 · Rutas reales: la clásica en /pirineo/clasica/ carga datos con sus rutas ../; /pirineo/v2/ redirige con la pestaña
+  ({page, errors} = await open(null, 'http://meteo.test/pirineo/clasica/'));
+  assert.match(await page.locator('h1').textContent(), /Observatorio/);
+  assert.match(await page.locator('#m-issued').textContent(), /^Ciclo/);
+  assert.deepEqual(errors, []);
+  await page.close();
+  ({page, errors} = await open(null, 'http://meteo.test/pirineo/v2/#esqui'));
+  assert.equal(new URL(page.url()).pathname + new URL(page.url()).hash, '/pirineo/#esqui');
+  assert.equal(await page.locator('#tab-esqui').isVisible(), true);
+  assert.deepEqual(errors, []);
+  await page.close();
   // 1 · Sin parte
-  let {page, errors} = await open(null);
+  ({page, errors} = await open(null));
   const tabs = await page.locator('nav.tabs a').allTextContents();
   assert.deepEqual(tabs.map(t => t.trim()), ['Vigilancia','Satélite','Atmósfera','Territorio','Nieve y esquí','Superficie','Modelos','Ensemble','Forense','Gobernanza','Laboratorio']);
   assert.equal(await page.locator('#tab-esqui').isVisible(), true);
