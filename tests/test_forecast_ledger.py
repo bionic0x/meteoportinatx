@@ -268,6 +268,30 @@ class LedgerTests(unittest.TestCase):
         score = subprocess.run(cmd[:-1]+["score"], capture_output=True, text=True, check=True)
         self.assertFalse(json.loads(score.stdout)["meteorological_skill_verified"])
 
+    def test_threshold_scores_and_baselines_are_not_pooled(self):
+        for threshold in (5.0, 10.0):
+            f = self.forecast(mode="threshold", threshold=threshold, prediction=True)
+            self.ledger.add("forecast", f)
+            self.ledger.add("forecast", dict(f, model="baseline", baseline=True, prediction=False))
+        self.now += timedelta(hours=4)
+        self.ledger.add("observation", self.observation(f, value=7.0))
+        report = self.ledger.score()
+        candidate = [r for r in report["scores"] if not r["baseline"]]
+        self.assertEqual(len(candidate), 2)
+        self.assertEqual({r["threshold"]: (r["TP"], r["FP"]) for r in candidate},
+                         {5.0: (1, 0), 10.0: (0, 1)})
+        self.assertEqual({r["threshold"]: r["mean_loss_reduction"] for r in report["baseline_comparisons"]},
+                         {5.0: 1.0, 10.0: -1.0})
+
+    def test_ensemble_baseline_comparison_uses_crps(self):
+        f = self.forecast(mode="ensemble", prediction=[0.0, 2.0])
+        self.ledger.add("forecast", dict(f, model="baseline-ens", baseline=True, prediction=[4.0, 6.0]))
+        self.add_pair(f, value=1.0)
+        row = self.ledger.score()["baseline_comparisons"][0]
+        self.assertEqual(row["loss"], "crps")
+        self.assertAlmostEqual(row["mean_loss_reduction"], 3.0)
+        self.assertFalse(row["validated_skill"])
+
 
 if __name__ == "__main__":
     unittest.main()
