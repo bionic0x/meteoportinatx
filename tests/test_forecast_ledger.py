@@ -228,6 +228,36 @@ class LedgerTests(unittest.TestCase):
         self.add_pair(a, value=5.0)
         self.assertEqual(self.ledger.score()["baseline_comparisons"], [])
 
+    def test_ensemble_crps_y_bloques_por_episodio(self):
+        from forecast_ledger import crps_ensemble
+        # CRPS empírico a mano: miembros [0, 2], observado 1 -> E|X-y| = 1, E|X-X'| = (0+2+2+0)/4 = 1 -> 1 - 0.5 = 0.5
+        self.assertAlmostEqual(crps_ensemble([0.0, 2.0], 1.0), 0.5)
+        self.assertAlmostEqual(crps_ensemble([1.0, 1.0, 1.0], 1.0), 0.0)
+        for event, miembros, obs in (("ens-a", [0.0, 2.0], 1.0), ("ens-b", [4.0, 6.0], 0.0)):
+            f = self.forecast(event, mode="ensemble", prediction=miembros, model="ens-v1")
+            self.add_pair(f, value=obs)
+        s = self.ledger.score()
+        e = next(x for x in s["scores"] if x["mode"] == "ensemble")
+        self.assertEqual(e["n_blocks"], 2)
+        self.assertAlmostEqual(e["por_episodio"][0]["crps"], 0.5)          # ens-a
+        self.assertAlmostEqual(e["crps"], (0.5 + crps_ensemble([4.0, 6.0], 0.0)) / 2)
+        self.assertEqual(s["baseline_comparisons"], [])                     # sin baseline de conjunto: no se inventa
+
+    def test_ensemble_rechaza_umbral_y_conjuntos_invalidos(self):
+        for bad in ([1.0], "x", [1.0, "a"], [-1.0, 2.0], [1.0] * 101):
+            with self.assertRaises(ValidationError):
+                self.ledger.add("forecast", self.forecast("ens-x", mode="ensemble", prediction=bad))
+        with self.assertRaises(ValidationError):
+            self.ledger.add("forecast", self.forecast("ens-y", mode="ensemble", prediction=[1.0, 2.0], threshold=5.0))
+
+    def test_bloques_en_modo_umbral_y_cantidad(self):
+        self.add_pair(self.forecast("blk-a"), value=6)
+        self.add_pair(self.forecast("blk-b", mode="threshold"), value=8)
+        s = self.ledger.score()
+        by_mode = {x["mode"]: x for x in s["scores"]}
+        self.assertEqual(by_mode["amount"]["por_episodio"][0], {"event_id": "blk-a", "n_pairs": 1, "mae": 1.0})
+        self.assertEqual(by_mode["threshold"]["por_episodio"][0]["TP"], 1)
+
     def test_cli_verify_and_score(self):
         cli = HERE / "src" / "forecast_ledger.py"
         cmd = [sys.executable, str(cli), "--root", str(self.root / "private"), "verify"]
