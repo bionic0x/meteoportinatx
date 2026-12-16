@@ -88,6 +88,21 @@ class ContrastesAndorraYEra5(unittest.TestCase):
         reqs = m.peticiones(2020)                                 # meses exactos de la temporada 2020-21
         self.assertEqual([(r["year"], r["month"]) for _, r in reqs], [(["2020"], ["11", "12"]), (["2021"], ["01", "02", "03", "04"])])
 
+    def test_era5_reutiliza_trabajos_y_pide_solo_lo_que_falta(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("era5", ROOT / "scripts/era5_700_sondeo.py")
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        previo = m.peticion(2009, ("11", "12"))                     # trabajo antiguo, de media temporada
+        self.assertEqual(m.cubre(previo), {(2009, 11), (2009, 12)})
+        self.assertEqual(m.cubre({**previo, "variable": ["temperature"]}), set())        # otra variable: no sirve
+        self.assertEqual(m.cubre({**previo, "area": [44, 0, 42, 3]}), set())             # otra caja: no sirve
+        self.assertEqual(m.cubre({**previo, "pressure_level": "700", "year": "2009"}), {(2009, 11), (2009, 12)})
+        todo = set().union(*(m.unidades_temporada(y) for y in range(2009, 2026)))
+        self.assertEqual(m.plan(2009, 2025, todo), [])                                    # nada que pedir
+        cubierto = todo - {(2014, 2)}                                                     # falta un mes de 2013-14
+        self.assertEqual(m.plan(2009, 2025, cubierto), [(2013, 2016)])
+
     def test_sma_columnas_fecha_y_celdas_vacias(self):
         import importlib.util
         spec = importlib.util.spec_from_file_location("sma", ROOT / "scripts/contraste_sma_andorra.py")
