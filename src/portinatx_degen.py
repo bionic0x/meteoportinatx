@@ -382,6 +382,9 @@ def http_get(url: str, *, timeout: float = 25.0, headers: dict | None = None,
                 return raw
         except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
             last = exc
+            # 429 = cuota agotada: reintentar solo consume más cuota (#32). Se falla ya y el llamador sirve la caché marcada.
+            if isinstance(exc, urllib.error.HTTPError) and exc.code == 429:
+                break
             if attempt < retries:
                 time.sleep(3.0 * (attempt + 1))
     raise RuntimeError(f"GET falló ({url.split('?')[0]}): {last}")
@@ -2817,16 +2820,20 @@ def update_bias(state: dict, issued: datetime, radar: Channel, gauges: Channel) 
     near = [s for s in (gauges.metrics.get("stations", []) if gauges.available else [])
             if s["near"] and s["rate"] is not None]
     seen = {(p.get("station"), p.get("reading")) for p in pairs}
+    nuevos: list[dict] = []
     for s in near:
         q = s.get("radar_qpe") or q0           # radar en el pluviómetro si existe; si no, en el punto
         if (s["nombre"], s["t"]) in seen:      # la misma lectura no se cuenta dos veces
             continue
         if q and max(s["rate"], *q.values()) >= 0.5:
-            pairs.append({"t": issued.isoformat(), "reading": s["t"], "gauge": round(s["rate"], 1), "station": s["nombre"],
-                          "dist_km": round(s["dist_km"], 1), "at": "pluviometro" if s.get("radar_qpe") else "punto",
-                          **{k: round(v, 1) for k, v in q.items()}})
+            par = {"t": issued.isoformat(), "reading": s["t"], "gauge": round(s["rate"], 1), "station": s["nombre"],
+                   "dist_km": round(s["dist_km"], 1), "at": "pluviometro" if s.get("radar_qpe") else "punto",
+                   **{k: round(v, 1) for k, v in q.items()}}
+            pairs.append(par)
+            nuevos.append(par)
     del pairs[:-100]
-    out = {"n": len(pairs), "note": "radar muestreado en cada pluviómetro vecino (±2,5 km): indicativo, no calibración"}
+    # `pares_nuevos`: solo los de ESTE ciclo; scripts/radar_gauge_pairs.py los añade al archivo del repositorio (#21).
+    out = {"n": len(pairs), "pares_nuevos": nuevos, "note": "radar muestreado en cada pluviómetro vecino (±2,5 km): indicativo, no calibración"}
     # Razón solo con lluvia en ambos (≥1 mm/h) y radar muestreado en el pluviómetro; los desacuerdos de
     # detección (uno llueve, el otro no) se cuentan aparte: son error de posición, no de Z–R.
     good = [p for p in pairs if p.get("at") == "pluviometro"]

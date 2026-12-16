@@ -47,7 +47,7 @@ No se ha ejecutado ningún script del toolkit ni se ha editado ningún archivo e
 
 | ID | Sev. | Hallazgo | Evidencia | Recomendación | Esf. |
 |---|---|---|---|---|---|
-| R-05 | P1 | **`portinatx_core.schema.json` no incluye `channels`, `sources` ni `history`**, que son el núcleo de «Canales del motor», «Fuentes» y el historial de Vigilancia/Gobernanza. Un equipo que diseñe desde el contrato omitiría los canales y la edad por canal. | `contratos/portinatx_core.schema.json` (12 claves) vs `portinatx_degen.py:4483-4486`, `nowcast_backend.py` `_public_view` | Regenerar el contrato desde la salida real y comprobarlo en un test (claves del contrato ⊇ claves emitidas) | S |
+| R-05 | ~~P1~~ **REFUTADO** | ~~`portinatx_core.schema.json` no incluye `channels`, `sources` ni `history`~~. **Corrección 16-12-2026 (comprobación de la sesión que encargó la revisión, no del revisor):** el contrato SÍ contiene las tres claves (15 claves de primer nivel: `channels` lista[16], `sources` lista[27], `history` lista[1]; `python3 -c "import json;print(list(json.load(open('contratos/portinatx_core.schema.json'))))"`). El hallazgo era erróneo. | `contratos/portinatx_core.schema.json` | Ninguna | — |
 | R-06 | P2 | **Deriva temporal:** el contrato es de la generación del 28-11 y el motor ya ha cambiado (p. ej. `regimen_diario`, commit `a5f6185` del 12-12; capa de relieve y engelante del 15-12). El paquete no declara a qué commit del motor corresponde. | `pirineo.py:1415`; `git log -- src/pirineo.py` | Anotar el commit/versión de motor en `contratos/` y revisar la deriva antes de G1 | S |
 | R-07 | P2 | **Dos formas de `portinatx.core`:** la instantánea de Pages (lo que se documentó, `coverage` = texto «6/8 canales…») y la vista pública del backend (`coverage` numérico o `None`, `precaution.decision = {}`, `governance` vaciada, `outlook.reasons = []`). El paquete documenta solo la primera, aunque `public_fetch.js` admite ambas. | `contratos/portinatx_core.schema.json:coverage`; `nowcast_backend.py:_public_view` | Documentar ambas variantes o declarar cuál es la normativa para el rediseño | M |
 
@@ -110,6 +110,6 @@ No se ha ejecutado ningún script del toolkit ni se ha editado ningún archivo e
 
 ## Resumen de hallazgos
 
-P1: R-02, R-05, R-10, R-11, R-15. P2: R-01, R-03, R-04, R-06, R-07, R-08, R-09, R-12, R-13, R-14, R-16. P0: ninguno.
+P1: R-02, R-10 (corregido), R-11 (corregido), R-15 (corregido). R-05 refutado (ver arriba). P2: R-01, R-03, R-04, R-06, R-07, R-08, R-09, R-12, R-13, R-14, R-16. P0: ninguno.
 
 Revisor: agente testing-evidence-collector distinto del autor; no sustituye una revisión humana; aceptación de G0 = decisión del dueño
