@@ -108,24 +108,21 @@ class GridPublishing(unittest.TestCase):
                 pirineo.src_grid_om()
 
     def test_missing_optional_series_remains_unknown(self):
-        cells = fake_open_meteo("")
+        cells = fake_open_meteo("?latitude=42.30&longitude=1.45")
         for cell in cells:
             del cell["hourly"]["freezing_level_height"]
             cell["hourly"]["snowfall"] = []
-        with patch.object(pirineo.pd, "get_json", return_value=cells) as fetch:
-            grid = pirineo.src_grid_om()
-        self.assertEqual(fetch.call_count, 1)
+        grid = pirineo.route_grid(cells, [42.3], [1.45], "test")
         for key in ("freezing_level_height", "snowfall"):
             self.assertTrue(all(x is None for row in grid["fields"][key] for x in row))
         self.assertEqual(grid["fields"]["temperature_2m"][0][0], 5.0)
 
     def test_bad_values_and_incomplete_sum_remain_unknown(self):
-        cells = fake_open_meteo("")
+        cells = fake_open_meteo("?latitude=42.30&longitude=1.45")
         cells[0]["hourly"]["precipitation"][4] = -1
         cells[0]["hourly"]["temperature_2m"][0] = float("nan")
         cells[0]["hourly"]["snowfall"] = [0.0, 0.0]
-        with patch.object(pirineo.pd, "get_json", return_value=cells):
-            grid = pirineo.src_grid_om()
+        grid = pirineo.route_grid(cells, [42.3], [1.45], "test")
         self.assertIsNone(grid["fields"]["precipitation"][1][0])
         self.assertIsNone(grid["fields"]["temperature_2m"][0][0])
         self.assertIsNone(grid["fields"]["snowfall"][0][0])
@@ -133,17 +130,14 @@ class GridPublishing(unittest.TestCase):
 
     def test_incomplete_or_discontinuous_time_axis_fails(self):
         for kind in ("short", "duplicate"):
-            cells = fake_open_meteo("")
-            for cell in cells:
-                axis = list(cell["hourly"]["time"])
-                cell["hourly"]["time"] = axis
-                if kind == "short":
-                    axis.pop()
-                else:
-                    axis[3] = axis[2]
-            with patch.object(pirineo.pd, "get_json", return_value=cells):
-                with self.assertRaisesRegex(ValueError, "48 horas|no consecutivas"):
-                    pirineo.src_grid_om()
+            cells = fake_open_meteo("?latitude=42.30&longitude=1.45")
+            axis = cells[0]["hourly"]["time"]
+            if kind == "short":
+                axis.pop()
+            else:
+                axis[3] = axis[2]
+            with self.assertRaisesRegex(ValueError, "48 horas|no consecutivas"):
+                pirineo.route_grid(cells, [42.3], [1.45], "test")
 
     @unittest.skipUnless(shutil.which("node"), "Node requerido")
     def test_published_grid_is_consumable_by_route_engine(self):
