@@ -6,7 +6,7 @@
 
 Una tormenta puede pasar a pocos kilómetros de Portinatx y cambiar el mar sin dejar lluvia en tierra. En la Cerdanya, una inversión térmica o unos cientos de metros de altitud pueden separar la lluvia de la nieve. **MeteoPortinatx nace para entender esas diferencias locales**, reunir la evidencia disponible y hacer visible lo que todavía no sabemos.
 
-[**Explorar MeteoPortinatx**](https://bionic0x.github.io/meteoportinatx/) · [Portinatx](https://bionic0x.github.io/meteoportinatx/portinatx/) · [Pirineo](https://bionic0x.github.io/meteoportinatx/pirineo/) · [Pirineo v2 · nieve y esquí](https://bionic0x.github.io/meteoportinatx/pirineo/v2/) · [Vistas para decidir](https://bionic0x.github.io/meteoportinatx/decidir/) · [Documentación](docs/ARQUITECTURA-UNIFICADA.md)
+[**Explorar MeteoPortinatx**](https://bionic0x.github.io/meteoportinatx/) · [Portinatx](https://bionic0x.github.io/meteoportinatx/portinatx/) · [Pirineo](https://bionic0x.github.io/meteoportinatx/pirineo/) · [Vistas para decidir](https://bionic0x.github.io/meteoportinatx/decidir/) · [Documentación](docs/ARQUITECTURA-UNIFICADA.md)
 
 > **Proyecto experimental.** Los diagnósticos no sustituyen los avisos oficiales de AEMET, Protección Civil, Meteocat, SMA o Météo-France. Un dato ausente no significa calma. El aprendizaje forense no modifica los avisos oficiales.
 
@@ -32,17 +32,17 @@ Ambos perfiles comparten adquisición modular, diagnósticos, indicadores de cob
 ## Explora las herramientas
 
 - **Consolas territoriales:** una lectura científica de [Portinatx](https://bionic0x.github.io/meteoportinatx/portinatx/) y del [Pirineo](https://bionic0x.github.io/meteoportinatx/pirineo/), sobre el mismo núcleo compartido.
-- **Pirineo v2 · nieve y esquí** (experimental, en paralelo a la consola actual): [`/pirineo/v2/`](https://bionic0x.github.io/meteoportinatx/pirineo/v2/) usa la misma interfaz que Portinatx, sin el mar. En su lugar, la pestaña **Nieve y esquí** reúne la información de todo el territorio:
+- **Pirineo · nieve y esquí** (desde el 16-12-2026, consola principal del Pirineo): [`/pirineo/`](https://bionic0x.github.io/meteoportinatx/pirineo/) usa la misma interfaz que Portinatx, sin el mar. En su lugar, la pestaña **Nieve y esquí** reúne la información de todo el territorio:
   - el parte del agente de esquí (estaciones y sectores, enlaces, forfait y proyección a 10 días);
   - los boletines oficiales de aludes;
   - las 17 áreas de esquí del motor, con su cota de nieve y la parte de la estación por encima;
   - cimas y collados para travesía, ventanas de frío para producir nieve y accesos.
 
-  Un dato no publicado se muestra como tal, nunca como cero. [Cómo funciona](docs/PIRINEO-V2-CONSOLA.md).
+  Un dato no publicado se muestra como tal, nunca como cero. La consola anterior sigue disponible en `/pirineo/clasica/`, y `/pirineo/v2/` redirige a `/pirineo/`. [Cómo funciona](docs/PIRINEO-V2-CONSOLA.md).
 - **Planificador de rutas:** carga un GPX en el navegador y explora condiciones por tramo y hora. El recorrido permanece en el navegador. Sus límites y variables están documentados en [Rutas Pirineo](docs/RUTAS-PIRINEO.md).
 - **Paquetes de zona:** prepara, verifica e instala capturas con datos, diagnósticos, cobertura y hashes; también puedes generar informes HTML sin conexión. [Guía de zonas](docs/ZONAS-MODULARES.md).
 - **Contexto climatológico:** el proyecto incluye conocimiento con procedencia y herramientas experimentales para sidecars, sin confundir contexto con una observación o una alerta. Desde el 16-12-2026 incluye la climatología ERA5-Land 1991–2020 de los 34 puntos del Pirineo (`data/sidecar/`): la consola indica cuándo la lluvia prevista a 24 h está en el percentil 90 del mes o por encima. Es reanálisis en celdas de 0,1°, no estación (licencia CC-BY de Copernicus C3S). [Catálogo de fuentes](docs/CATALOGO-FUENTES.md).
-- **Parte de esquí:** el agente de Claude Code `parte-esqui-pirineo` redacta un parte orientativo de mañana y a 10 días para Masella, Grandvalira, Font-Romeu y Les Angles, con fuente y hora de cada dato y «Dato no publicado» cuando falta. Puede añadir otras estaciones y espacios nórdicos de la zona. No emite avisos ni estima el riesgo de aludes: solo transcribe el boletín oficial. Su parte en JSON (contrato `parte-esqui/1`) se valida e instala con `python3 src/pirineo_esqui.py instalar parte.json` y aparece en la consola v2. La web pública no lo incluye todavía, porque el agente no corre en el despliegue automático. [Ficha](docs/agency/07-AGENTE-PARTE-ESQUI.md).
+- **Parte de esquí:** el agente de Claude Code `parte-esqui-pirineo` redacta un parte orientativo de mañana y a 10 días para Masella, Grandvalira, Font-Romeu y Les Angles, con fuente y hora de cada dato y «Dato no publicado» cuando falta. Puede añadir otras estaciones y espacios nórdicos de la zona. No emite avisos ni estima el riesgo de aludes: solo transcribe el boletín oficial. Su parte en JSON (contrato `parte-esqui/1`) se valida e instala con `python3 src/pirineo_esqui.py instalar parte.json` y aparece en la consola del Pirineo. La web pública no lo incluye todavía, porque el agente no corre en el despliegue automático. [Ficha](docs/agency/07-AGENTE-PARTE-ESQUI.md).
 - **Investigación SEPI:** línea experimental sobre los inviernos de nieve excepcional en el Pirineo oriental, con datos abiertos y scripts reproducibles. No emite pronósticos ni probabilidades. [Diseño y resultados](docs/SEPI.md); protocolo de la predicción estacional en borrador ([SEPI-P](docs/SEPI-P-PROTOCOLO.md)) con ingesta opcional mediante ECMWF Earthkit ([SEPI-EARTHKIT](docs/SEPI-EARTHKIT.md)), que no es dependencia del motor ni del CI.
 
 En **Atmósfera · Pirineo**, el perfil detallado compara puntos representativos de las vertientes norte y sur: perfiles térmicos, hodógrafa, cizalladura e indicadores por hora. Son campos modelizados; los niveles bajo terreno se excluyen y los campos no disponibles se muestran como `UNKNOWN`. Los índices experimentales no están calibrados en Pirineos.
@@ -68,7 +68,7 @@ python3 src/nowcast.py selftest
 python3 src/nowcast.py serve --port 8787 --portinatx-interval 300 --pirineo-interval 10800
 ```
 
-Abre [localhost:8787](http://localhost:8787/) y navega a `/portinatx/`, `/pirineo/`, `/pirineo/v2/` o `/decidir/`. El servidor local restringe la actualización al mismo origen; la API pública es de solo lectura.
+Abre [localhost:8787](http://localhost:8787/) y navega a `/portinatx/`, `/pirineo/`, `/pirineo/clasica/` o `/decidir/`. El servidor local restringe la actualización al mismo origen; la API pública es de solo lectura.
 
 Para trabajar con zonas y construir la aplicación:
 
@@ -108,7 +108,7 @@ El ciclo supervisado para el archivo prospectivo de Portinatx incluye plantillas
 | `src/atmospheric_core.py` | Núcleo atmosférico compartido; la paridad cubre solo el bloque probado con entradas sintéticas. |
 | `src/nowcast.py` y `src/nowcast_backend.py` | Orquestación, servidor local y backend de lectura. |
 | `src/public_fetch.js` | Carga coherente por dominio y alternativa estática. |
-| `src/pirineo_v2_app.html` y `src/pirineo_esqui.py` | Consola Pirineo v2 con la pestaña Nieve y esquí; contrato, validación e instalación del parte de esquí. |
+| `src/pirineo_app.html`, `src/pirineo_clasica.html` y `src/pirineo_esqui.py` | Consola del Pirineo con la pestaña Nieve y esquí y consola anterior; contrato, validación e instalación del parte de esquí. |
 | `src/route_engine.js` y `src/pirineo_ruta.html` | Planificador GPX privado en navegador. |
 | `scripts/build_site.py`, `scripts/build.py` y `scripts/integrity.py` | Sitio, aplicación portátil e integridad SHA-256. |
 | `scripts/nwp_capture.py` y `scripts/nwp_archivo_release.py` | Captura prospectiva de pronósticos (NWP-05) con verificación del ciclo de cada modelo y archivo en Releases que nunca sobrescribe. |

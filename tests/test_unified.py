@@ -63,14 +63,19 @@ class Integration(unittest.TestCase):
         pirineo_esqui.instalar(src, self.m_home)
         self.assertEqual(json.loads(nowcast.read_data("pirineo", "esqui"))["schema"], "parte-esqui/1")
         with self.assertRaises(KeyError): nowcast.read_data("portinatx", "esqui")
-        self.assertIn("/pirineo/v2/", nowcast.PAGES)
-        self.assertIn('../api/', (SRC / "pirineo_v2_app.html").read_text())
+        self.assertEqual(nowcast.PAGES["/pirineo/"], "pirineo_app.html")
+        self.assertIn('fetch("api/esqui.json"', (SRC / "pirineo_app.html").read_text())
+        self.assertEqual(nowcast.PAGES["/pirineo/clasica/"], "pirineo_clasica.html")
+        self.assertIn('url=../', (SRC / "pirineo_v2_app.html").read_text())      # /pirineo/v2/ redirige a /pirineo/
+        self.assertIn('"../api/"', (SRC / "pirineo_clasica.html").read_text())
 
     def test_site_publishes_v2_and_only_a_valid_ski_report(self):
         self.seed()
         target = self.root / "site"
         report = site_builder.build_site(self.p_home, self.m_home, target)
         self.assertTrue((target / "pirineo" / "v2" / "index.html").is_file())
+        self.assertTrue((target / "pirineo" / "clasica" / "index.html").is_file())
+        self.assertIn("Nieve y esquí", (target / "pirineo" / "index.html").read_text())
         self.assertEqual(report["pirineo"]["esqui"], "NO_INSTALADO")
         self.assertFalse((target / "pirineo" / "api" / "esqui.json").exists())
         bad = {"schema": "parte-esqui/1", "generado": "sin zona"}

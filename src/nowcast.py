@@ -36,6 +36,7 @@ PAGES = {"/": "nowcast_hub.html", "/index.html": "nowcast_hub.html",
          "/dispositivo/": "device_app.html", "/dispositivo/index.html": "device_app.html",
          "/decidir/": "decision_app.html", "/decidir/index.html": "decision_app.html",
          "/pirineo/v2/": "pirineo_v2_app.html", "/pirineo/v2/index.html": "pirineo_v2_app.html",
+         "/pirineo/clasica/": "pirineo_clasica.html", "/pirineo/clasica/index.html": "pirineo_clasica.html",
          "/pirineo/ruta/": "pirineo_ruta.html", "/pirineo/ruta/index.html": "pirineo_ruta.html"}
 
 

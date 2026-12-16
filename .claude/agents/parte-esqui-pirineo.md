@@ -149,7 +149,7 @@ AEMET, Meteocat, meteo.ad y Météo-France y el boletín oficial de aludes antes
 
 ### 6 bis. Salida para la consola (`esqui.json`)
 
-Si quien te invoca pide el parte **para la consola** (`/pirineo/v2/`, pestaña «Nieve y esquí»), entrega además, o
+Si quien te invoca pide el parte **para la consola** (`/pirineo/`, pestaña «Nieve y esquí»), entrega además, o
 en su lugar, un único bloque ```json que cumpla el contrato `parte-esqui/1` de `src/pirineo_esqui.py` (lee su
 docstring, `validar()` y `ejemplo()`; las cifras del ejemplo son sintéticas, no las copies). Reglas del contrato:
 

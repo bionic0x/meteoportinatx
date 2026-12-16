@@ -1,7 +1,15 @@
-# Consola Pirineo v2 (`/pirineo/v2/`) · nieve, esquí y montaña
+# Consola del Pirineo (`/pirineo/`, antes v2) · nieve, esquí y montaña
 
-**Estado: EXPERIMENTAL, en paralelo.** La consola actual (`/pirineo/`) no cambia. La v2 la sustituirá solo cuando la
-apruebe el titular (decisión del 16-12-2026: «en paralelo primero»).
+**Estado: EXPERIMENTAL. Es la consola principal del Pirineo desde el 16-12-2026**, por decisión del titular. Ese mismo
+día, primero estuvo en paralelo en `/pirineo/v2/` y después pasó a ser la principal.
+
+| Ruta | Archivo | Qué es |
+|---|---|---|
+| `/pirineo/` | `src/pirineo_app.html` | Esta consola |
+| `/pirineo/clasica/` | `src/pirineo_clasica.html` | La consola anterior, conservada como referencia con un aviso que enlaza aquí |
+| `/pirineo/v2/` | `src/pirineo_v2_app.html` | Redirección a `/pirineo/`, para no romper los enlaces compartidos |
+
+Las pruebas de la consola anterior (idioma, avisos y móvil) siguen activas contra `pirineo_clasica.html`.
 
 ## 1. Qué es
 
@@ -15,7 +23,7 @@ Es la misma interfaz que la consola de Portinatx (`src/portinatx_app.html`), apl
   - el acento es el del dominio montaña (turquesa) y no el naranja de Portinatx, para que los dos observatorios no
     se confundan.
 
-Archivo: `src/pirineo_v2_app.html`. Reutiliza `pirineo_observatory.js`, `pirineo_atmos.js` y los datos del motor
+Archivo: `src/pirineo_app.html`. Reutiliza `pirineo_observatory.js`, `pirineo_atmos.js` y los datos del motor
 (`core`, `dem`, `grid`, `series`, `extended`).
 
 | Pestaña de Portinatx | Pirineo v2 |
@@ -75,11 +83,10 @@ Las secciones están ordenadas por lo que necesita quien va a esquiar mañana. C
   - el estado de pistas, remontes, enlaces y forfait (lo publican las estaciones);
   - la estabilidad del manto (la evalúa el boletín oficial);
   - el estado de las carreteras de Andorra y del departamento 66 (no tienen fuente abierta).
-- **Áreas sin serie propia en el motor:** Ax 3 Domaines (42,70 N), Ascou-Pailhères (42,73 N), Mijanès-Donezan (42,73 N)
-  y Camurac (42,80 N). Las cuatro quedan al norte del recuadro del motor (`BOX` de `src/pirineo.py`, hasta 42,68 N). Fuera
-  de él no hay DEM del motor, así que `resolve_pois` no da altitud y no hay punto que pedir al modelo. Nieve y racha
-  salen como «sin punto» y no se rellenan con un punto vecino. Darles serie exige ampliar `BOX`: más teselas DEM, una
-  malla mayor en `app.json` y revisar `CORTE` y la vertiente norte (Ariège y Donezan). Es un cambio aparte.
+- **Áreas sin serie propia en el motor:** Ax 3 Domaines, Ascou-Pailhères, Mijanès-Donezan y Camurac. Quedan al
+  norte del recuadro del motor (`BOX` de `src/pirineo.py`, hasta 42,68 N). Allí no hay DEM del motor, así que nieve y
+  racha salen «sin punto», sin rellenarse con un punto vecino. Las opciones y la recomendación están en
+  `docs/PROPUESTA-PIRINEO-DOMINIO-NORTE.md`, pendientes de decisión.
 - **Puyvalador y Pal Arinsal** sí están en el recuadro. Tienen punto propio en `POIS` (`puyvalador_esqui`, `pal_arinsal`)
   con las coordenadas y la base de su área en la tabla de relieve:
   - **Puyvalador** (cerrada): 42,65 N 2,09 E, base 1700 m. El punto de snow-forecast (42,6525 N 2,0939 E) está a

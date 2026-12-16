@@ -147,7 +147,7 @@ class Orografia(unittest.TestCase):
 
     def test_areas_de_esqui_en_el_recuadro_tienen_punto_y_las_de_fuera_no(self):
         import re
-        html = (Path(__file__).resolve().parents[1] / "src" / "pirineo_v2_app.html").read_text(encoding="utf-8")
+        html = (Path(__file__).resolve().parents[1] / "src" / "pirineo_app.html").read_text(encoding="utf-8")
         body = re.search(r"const ORO_POI = \{(.*?)\};", html, re.S).group(1)
         oro_poi = {k: (None if v == "null" else v.strip('"')) for k, v in re.findall(r'(est_\w+):("[\w]+"|null)', body)}
         pts, box = oro.load()["puntos"], pirineo.BOX
