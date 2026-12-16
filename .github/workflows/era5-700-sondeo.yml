@@ -20,15 +20,15 @@ concurrency:
 jobs:
   descarga:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - run: pip install cdsapi netCDF4 numpy
-      - name: Caché de descargas entre ejecuciones (una petición por medio invierno)
-        uses: actions/cache@v4
+      - name: Recupera descargas de ejecuciones anteriores
+        uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/era5
           key: era5-700-${{ github.run_id }}
@@ -40,6 +40,12 @@ jobs:
         run: |
           test -n "$CDSAPI_KEY" || { echo "CDSAPI_KEY no definido; no se descarga nada"; exit 1; }
           python -u scripts/era5_700_sondeo.py --cache "$RUNNER_TEMP/era5" --out era5_700_pirineo.json
+      - name: Guarda lo descargado aunque el paso anterior falle o se agote el tiempo
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/era5
+          key: era5-700-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         with:
           name: era5_700_pirineo

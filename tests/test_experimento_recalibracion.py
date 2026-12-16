@@ -78,6 +78,10 @@ class ContrastesAndorraYEra5(unittest.TestCase):
         self.assertEqual(m.a_sondeo(-10.0, 0.0)[0], 90.0)        # hacia el oeste: viene del E
         self.assertEqual(m.a_sondeo(10.0, 10.0)[0], 225.0)       # hacia el NE: viene del SW
         self.assertEqual(m.peticion(2020)["pressure_level"], ["700"])
+        u = m.peticion_unica(2009, 2025)                          # una sola espera en la cola del CDS
+        self.assertEqual(u["year"][0], "2009")
+        self.assertEqual(u["year"][-1], "2026")
+        self.assertEqual(sorted(u["month"]), ["01", "02", "03", "04", "11", "12"])
         reqs = m.peticiones(2020)                                 # meses exactos de la temporada 2020-21
         self.assertEqual([(r["year"], r["month"]) for _, r in reqs], [(["2020"], ["11", "12"]), (["2021"], ["01", "02", "03", "04"])])
 
