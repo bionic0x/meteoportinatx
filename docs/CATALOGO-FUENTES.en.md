@@ -63,7 +63,7 @@ Rejected (`invalido`) if: a key is missing, there are unexpected keys, `schema` 
 
 ## Additional sidecar: ERA5-Land Pyrenees (manual and experimental)
 
-`scripts/sidecar_era5land_pirineo.py` calculates monthly daily-rainfall tables for wet days at Pyrenean points from ERA5-Land time series. Its accumulation convention and CSV structure are synthetically validated; **no real CDS request has been made**. Before operational use, run `--probe` and verify coverage, periods, metadata, licence terms and attribution.
+`scripts/sidecar_era5land_pirineo.py` calculates monthly daily-rainfall tables for wet days at Pyrenean points from ERA5-Land time series. Its accumulation convention and CSV structure are synthetically validated; first real run on 16-12-2026 (manual workflow): `--probe` passed and `data/sidecar/climatologia_era5land_pirineo.json` was generated for 1991–2020, with the 34 `pirineo.POIS` points and 12 months each. Several points share a 0.1° cell and therefore identical values. Licence: CC-BY, Copernicus C3S (DOI 10.24381/ee82e357). See the Spanish version for the review details.
 
 Reference commands: `python scripts/sidecar_era5land_pirineo.py --probe` and `python scripts/sidecar_era5land_pirineo.py --from-dir DIR --out data/sidecar`. Workflow `.github/workflows/sidecar-era5land.yml` is exclusively manual and generates an artifact for review; it does not modify the site or Render.
 
