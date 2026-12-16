@@ -222,7 +222,7 @@ def build_profiles(points, rows, every=3):
 
 
 def run(model="icon_eu", hours=48, get=_get, sleep=time.sleep, meso_step=MESO_STEP,
-        start=None, on_block=None, on_error=None):
+        start=None, on_block=None, on_error=None, on_surface=None):
     import pirineo as pr
     meso_lat, meso_lon = axis(MESO_BOX[0], MESO_BOX[1], meso_step), axis(MESO_BOX[2], MESO_BOX[3], meso_step)
     syn_lat, syn_lon = axis(SYN_BOX[0], SYN_BOX[1], SYN_STEP), axis(SYN_BOX[2], SYN_BOX[3], SYN_STEP)
@@ -255,6 +255,8 @@ def run(model="icon_eu", hours=48, get=_get, sleep=time.sleep, meso_step=MESO_ST
             continue
         if on_block is not None:
             on_block(result)
+        if name == "meso" and on_surface is not None:
+            on_surface(rows, meso_lat, meso_lon)
     return result
 
 

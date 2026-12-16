@@ -109,10 +109,6 @@ jobs:
               cores[domain] = core
           assert any(source.get('status') == 'ok' for source in cores['portinatx'].get('sources', [])), 'No usable coastal source'
           assert cores['pirineo'].get('puntos'), 'No usable mountain forecast points'
-          grid = json.loads((Path('site') / 'pirineo' / 'api/grid.json').read_text())
-          needed = ('temperature_2m', 'dew_point_2m', 'precipitation', 'wind_speed_10m', 'wind_gusts_10m', 'freezing_level_height')
-          if not all(grid.get('fields', {}).get(v) for v in needed) or not grid.get('elev'):
-              print('::warning::Pirineo route grid incomplete; route planner will fail closed')
           # Never publish user-authored reports from a local persistent state.
           governance = cores['portinatx'].get('governance') or {}
           for field in ('dissent', 'anomalies', 'overrides'):
@@ -120,6 +116,7 @@ jobs:
           assert not any(c.get('source_root') == 'owner' or c.get('label') == 'OWNER' for c in governance.get('claims', [])), 'Owner evidence would be public'
           print('Two evidence-backed domains; private state excluded')
           PY
+          node scripts/verify_pirineo.cjs
       - name: Configure GitHub Pages (requires Settings → Pages → GitHub Actions)
         uses: actions/configure-pages@v5
       # A re-run reuses the same workflow run_id; artifact names must differ per attempt.
@@ -136,3 +133,5 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+      - name: Verify published Pirineo files against staged content
+        run: node scripts/verify_pirineo.cjs --public

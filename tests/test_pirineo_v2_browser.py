@@ -106,6 +106,22 @@ const files = {'/pirineo/pirineo_asi.js':'lab/v07/asi.js','/pirineo/': 'src/piri
   const tabs = await page.locator('nav.tabs a').allTextContents();
   assert.deepEqual(tabs.map(t => t.trim()), ['Vigilancia','Satélite','Atmósfera','Territorio','Nieve y esquí','Superficie','Modelos','Ensemble','Forense','Gobernanza','Laboratorio']);
   assert.equal(await page.locator('#tab-esqui').isVisible(), true);
+  assert.match(await page.textContent('#ski-forecast tbody'),/Masella/);
+  assert.equal(await page.locator('#ski-forecast tbody td').nth(1).textContent(),'—');
+  await page.setViewportSize({width:360,height:800});
+  await page.waitForFunction(()=>document.querySelector('#ski-model option[value="gfs_global"]'));
+  await page.selectOption('#ski-model','gfs_global');
+  assert.equal(await page.locator('#ski-forecast tbody td').nth(1).textContent(),'0.0 cm');
+  assert.ok(await page.evaluate(()=>document.querySelector('#ski-forecast').scrollWidth<=innerWidth));
+  const weather = await page.evaluate(()=>{
+    const time=S.times.slice(0,8), snowfall=Array(8).fill(0);
+    const series={time,m:{test:{snowfall}}};
+    const zero=stationWeather(series,"test",time).snow;
+    snowfall[4]=null;
+    return [zero,stationWeather(series,"test",time).snow,stationWeather(series,"test",time.slice(1)).snow,
+            skiNight("2026-12-16T19:00")===skiNight("2026-12-17T04:00"),skiNight("2026-12-17T12:00")];
+  });
+  assert.deepEqual(weather,[0,null,null,true,null]);
   assert.match(await page.locator('#t-ski tbody').textContent(), /UNKNOWN/);
   assert.match(await page.locator('#ski-st').textContent(), /UNKNOWN/);
   assert.match(await page.locator('#t-terr tbody').textContent(), /Masella/);         // el territorio sigue con el motor
@@ -140,6 +156,7 @@ const files = {'/pirineo/pirineo_asi.js':'lab/v07/asi.js','/pirineo/': 'src/piri
   ({page, errors} = await open(F.ski_old));
   assert.match(await page.locator('#ski-st').textContent(), /NO VIGENTE/);
   assert.equal(await page.locator('#ski-summary .banner').count(), 1);
+  assert.doesNotMatch(await page.textContent('#t-ski tbody'), /40 \/ 65/);
   assert.deepEqual(errors, []);
   await page.close();
   // 4 · Parte manipulado (sin pasar por el validador): ni HTML ni script desde campos que no son texto escapado

@@ -30,6 +30,21 @@ def compare(pois, model, get=fetch, start=None):
     return pirineo.compact_series(series)
 
 
+def stage_route_backup(api, rows, lats, lons, start):
+    """Solo en Pages y solo sin AROME. No interpolar ni mezclar mallas o ciclos."""
+    target = api / "grid.json"
+    if json.loads(target.read_text()).get("fields"):
+        return False
+    grid = pirineo.route_grid(rows, lats, lons, "icon_eu")
+    if grid["time"][0] != start.strftime("%Y-%m-%dT%H:%M"):
+        raise ValueError("ICON-EU fuera del ciclo de puntos")
+    grid["respaldo"] = True
+    tmp = target.with_suffix(".json.part")
+    tmp.write_text(json.dumps(grid, allow_nan=False, separators=(",", ":")))
+    tmp.replace(target)
+    return True
+
+
 def build(api):
     core = json.loads((api / "core.json").read_text())
     out = {"issued": core["issued"], "extra": {}, "schema": "pirineo-v2/1"}
@@ -59,7 +74,14 @@ def build(api):
         layers = [k for k in ("perfiles", "meso", "sinoptica") if k in fields]
         print(f"::notice::ICON-EU capas guardadas {', '.join(layers)} desde {first} UTC", flush=True)
 
-    af.run(hours=48, meso_step=0.08, get=fetch, start=start, on_block=publish, on_error=report)
+    def backup(rows, lats, lons):
+        try:
+            if stage_route_backup(api, rows, lats, lons, start):
+                print("::notice::Rutas con la malla horaria de respaldo ICON-EU", flush=True)
+        except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
+            report("Respaldo de rutas", exc)
+
+    af.run(hours=48, meso_step=0.08, get=fetch, start=start, on_block=publish, on_error=report, on_surface=backup)
     for model in MODELS:
         try:
             time.sleep(3)
