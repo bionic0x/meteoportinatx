@@ -391,6 +391,7 @@ select,details summary,input[type=range]{min-height:24px}
       </article>
       <article class="card">
         <h2>Boyas y mareógrafo · PORTUS</h2>
+        <p class="src" id="portus-hold-note"></p>
         <div class="tbl" style="margin-top:8px"><table id="t-buoy"><thead><tr><th>Boya</th><th class="num">km</th><th class="num">Hs</th><th class="num">Hmax</th><th class="num">Tp</th><th class="num">De °</th><th class="num">Agua °C</th><th class="num">Corriente</th></tr></thead><tbody></tbody></table></div>
         <p class="src" id="buoy-pair" style="font-size:.75rem;color:var(--muted)"></p>
         <div class="maphead" style="margin-top:14px"><h2>Nivel del mar · marea meteorológica</h2><span id="surge-st"></span></div>
@@ -951,16 +952,21 @@ function renderAxes(){
   if (o.fuente_oficial && o.fuente_oficial !== "AEMET_CAP+METEOALARM")
     $("off-src").innerHTML = `<b>⚠ ${esc(o.fuente_oficial_nota || o.fuente_oficial)}</b> · ` + esc($("off-src").textContent);
   // peligro local
-  const hz = c.hazard || {}; let top = -1;
+  const hz = c.hazard || {}; let top = -1, partial = false;
   const names = {lluvia_pluviometros:"Lluvia (pluviómetros)",lluvia_metar_aemet:"Lluvia (METAR/AEMET)",radar:"Radar",rayos:"Rayos",viento:"Viento",mar:"Mar",runoff:"Escorrentía",flooding:"Anegamiento"};
   $("haz-chips").innerHTML = Object.entries(hz).map(([k,v]) => {
     const lv = v.estado==="OBSERVED" ? v.nivel : v.estado==="NONE" ? "quiet" : "unknown";
+    if (LV.indexOf(lv) < 0) partial = true;
     if (LV.indexOf(lv) > top) top = LV.indexOf(lv);
-    const tag = v.estado==="UNKNOWN" ? "Desconocido (UNKNOWN)" : v.estado==="NONE" ? "no" : LV_ES[lv];
+    const tag = LV.indexOf(lv) < 0 ? "Desconocido (UNKNOWN)" : v.estado==="NONE" ? "no" : LV_ES[lv];
     return `<span class="chip"><b>${esc(names[k]||k)}</b>${pill(lv, tag)}${v.local?'<span title="señal local">•L</span>':""}</span>`;
   }).join("");
-  const lvH = top < 0 ? "unknown" : LV[top];
-  setAxis("ax-haz", lvH); $("haz-level").innerHTML = pill(lvH);
+  // Una señal positiva no desaparece por falta de otro canal, pero la calma exige cobertura.
+  partial = partial || Object.keys(names).some(k => !(k in hz));
+  const lvH = top < 0 || (top === 0 && partial) ? "unknown" : LV[top];
+  setAxis("ax-haz", lvH);
+  $("haz-level").innerHTML = pill(lvH) + (partial
+    ? ` <span class="ev">${uiText("cobertura parcial","partial coverage")}</span>` : "");
   // precaución
   const p = c.precaution; setAxis("ax-pre", p.level);
   $("pre-level").innerHTML = pill(p.level) + ` <span style="font-size:.8rem;color:var(--muted);font-family:var(--f-body);font-weight:400">${esc(p.transition)}</span>`;
@@ -1610,6 +1616,11 @@ const tUTC = t => +new Date(/Z|[+-]\d\d:?\d\d$/.test(t) ? t : t+"Z");
 /* ── pestaña Mar ── */
 function renderMar(){
   const M=S.mar; if(!M) return;
+  const held = M.portus_policy === "SUSPENDED_PENDING_PERMISSION";
+  $("portus-hold-note").innerHTML = held
+    ? uiText("PORTUS suspendido mientras se verifica el permiso de reutilización. Observaciones UNKNOWN; no indica calma. ", "PORTUS suspended pending verification of reuse permission. Observations UNKNOWN; this does not mean calm. ")
+      + '<a href="https://portus.puertos.es/" rel="noopener noreferrer" target="_blank">PORTUS · Puertos del Estado</a>'
+    : uiText("Estado de permiso no acreditado en esta emisión histórica.", "Permission status not established in this historical forecast.");
   $("mar-st").innerHTML = ST("oleaje_multi"); $("surge-st").innerHTML = ST("surge"); $("hf-st").innerHTML = ST("radar_hf");
   const mlab = m => M.modelos_info?.[m] || m, coarse = m => /025|gwam/.test(m);
   if (M.time && M.waves){
