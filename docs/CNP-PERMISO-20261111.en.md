@@ -60,3 +60,18 @@ The connector queries the 4 Andorran stations again. The data remain private-net
 warnings, and are class B with `qc=UNKNOWN` in verification. Sensor metadata and the Envalira altitude and
 El Tarter identifier discrepancies are still to be resolved with the network, not changed automatically. To
 revoke, delete the file or set `valido_hasta`.
+
+## Retention and deletion policy (#9) — PROPOSAL, pending owner acceptance
+
+Status: **written proposal**. It does not replace the provider's clarification on retention and republication (still `NOT SPECIFIED`) and does not enable any access. The decision owner may accept, change or reject it.
+
+- **Kept:** only station values (variable, value, unit, instrument time UTC, station id) and the attribution. No forum content, names, photos, texts or personal data.
+- **Purpose:** show the current value with its age; aggregate comparisons only if the provider accepts; never republish the series as our own or train on it.
+- **Retention:** the displayed value is the latest reading with its age. Stored series: at most 30 days until the provider accepts otherwise in writing.
+- **Revocation:** if the provider asks or changes terms, automated access is switched off (`permisos/cnp.json`), the stored series is deleted and the UTC date is logged in the private file.
+- **Deletion:** the series and derived caches are deleted; the stable fingerprint of an `UNVERIFIED` community report goes with it.
+- **Sensor metadata:** coordinates and metadata stay `PENDING` until the provider confirms; without them stations do not enter gates or alerts.
+- **Model weight:** community reports are `UNVERIFIED`, weight 0, not an official warning, not used for training.
+- **Independent corroboration:** pending; no observation from this network is the sole basis of a conclusion.
+
+Not met (human/external): the provider's reply to the query above and the owner's decision on whether the 30 Nov permission is enough.

@@ -3,7 +3,7 @@
 **Fecha:** 28-11-2026. **Alcance:** estado actual de la interfaz pública, contratos de datos, matriz de funcionalidades,
 escenarios de prueba y encargo para los equipos NEXUS. **No cambia código del producto.**
 **Sin verificación independiente:** la cuota de agentes Ante/NEXUS está agotada hasta el 2-12-2026. Este paquete lo
-ha preparado una sola persona (Claude) y debe revisarlo `testing-evidence-collector` antes de cerrar G0.
+ha preparado una sola persona (Claude) y debe revisarlo `testing-evidence-collector` antes de cerrar G0. **Actualización 16-12-2026:** hay una revisión independiente en [`REVISION-INDEPENDIENTE.md`](REVISION-INDEPENDIENTE.md) con veredicto global NEEDS WORK (sin P0; P1 abiertos: contratos incompletos y deriva, avisos de la consola, fixture F6 ya corregido en esta rama, coherencia de «G0 hecho»). Aceptar G0 es decisión del dueño.
 
 | Archivo | Contenido |
 |---|---|

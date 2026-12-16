@@ -30,20 +30,20 @@
   {
    "id": "F4-aviso-naranja-convectivo-portinatx",
    "proposito": "Aviso oficial frente a diagnóstico propio: distinguibles a simple vista; el diagnóstico no prolonga ni sustituye el aviso.",
-   "portinatx.core": {"official": {"level_now": "alert", "verificado": true, "vigentes": [{"nivel": "naranja", "tipo": "terrestre", "evento": "Aviso de tormentas de nivel naranja", "desde": "2026-11-28T15:00:00+01:00", "hasta": "2026-11-28T23:59:59+01:00"}]},
+   "portinatx.core": {"official": {"level_now": "alert", "verificado": true, "vigentes": [{"nivel": "naranja", "tipo": "terrestre", "evento": "Aviso de tormentas de nivel naranja", "desde": "2026-11-28T15:00:00+01:00", "hasta": "2026-11-28T23:59:59+01:00"}], "all": [{"nivel": "naranja", "tipo": "terrestre", "evento": "Aviso de tormentas de nivel naranja", "desde": "2026-11-28T15:00:00+01:00", "hasta": "2026-11-28T23:59:59+01:00"}]},
      "hazard": {"radar": {"estado": "OBSERVED", "nivel": "alert"}, "rayos": {"estado": "OBSERVED", "nivel": "alarm"}}, "nowcast": {"level": "alarm", "insufficient": false}},
    "esperado_ui": "Bloque «Aviso oficial · AEMET» separado y por encima del nivel propio; el nivel propio lleva «diagnóstico experimental»."
   },
   {
    "id": "F5-discrepancia-nivel-texto",
    "proposito": "El texto del aviso dice un nivel y el campo `nivel` otro (caso cubierto por test_a11y_mobile_browser).",
-   "portinatx.core": {"official": {"vigentes": [{"nivel": "naranja", "evento": "Aviso de lluvias de nivel amarillo"}]}},
+   "portinatx.core": {"official": {"vigentes": [{"nivel": "naranja", "evento": "Aviso de lluvias de nivel amarillo"}], "all": [{"nivel": "naranja", "evento": "Aviso de lluvias de nivel amarillo"}]}},
    "esperado_ui": "Color por `nivel` y nota «el texto del aviso dice amarillo»."
   },
   {
    "id": "F6-foehn-norte-nieve-pirineo",
    "proposito": "Contraste entre vertientes: nieve en la francesa y föhn seco en la Cerdanya.",
-   "pirineo.core": {"foehn": [{"par": "Puymorens → Cerdanya", "barlovento": "porte", "sotavento": "puigcerda", "estado": "OK", "horas": 9}, {"par": "Envalira → valle de Andorra", "estado": "UNKNOWN", "horas": 0}],
+   "pirineo.core": {"foehn": [{"par": "Puymorens → Cerdanya", "barlovento": "porte", "sotavento": "puigcerda", "estado": "OK", "horas": 9}, {"par": "Envalira → valle de Andorra", "estado": "UNKNOWN", "horas": null}],
      "avisos": [{"pais": "france", "nivel": "amarillo", "evento": "Vigilance jaune neige-verglas", "zona": "Ariège"}]},
    "esperado_ui": "Mapa y corte que muestren las dos vertientes; el par sin estación de Andorra aparece como desconocido, no como «sin föhn»."
   },
