@@ -81,6 +81,8 @@ def build_site(port_home: Path, pir_home: Path, target: Path, max_age_h: float =
     staging = Path(tempfile.mkdtemp(prefix="nowcast-site-", dir=str(target.parent)))
     try:
         shutil.copy2(ROOT / "src" / "nowcast_hub.html", staging / "index.html")
+        for legal_page in ("privacy.html", "terms.html"):
+            shutil.copy2(ROOT / "src" / legal_page, staging / legal_page)
         shutil.copy2(ROOT / "src" / "public_fetch.js", staging / "public_fetch.js")
         shutil.copy2(ROOT / "src" / "decision_cards.js", staging / "decision_cards.js")
         shutil.copy2(ROOT / "src" / "device_sensors.js", staging / "device_sensors.js")

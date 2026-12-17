@@ -1,0 +1,60 @@
+name: ALP operator evidence capture
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/alp_reports.py'
+      - '.github/workflows/alp-reports.yml'
+  schedule:
+    - cron: '15 7,12,16 * * *'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: alp-operator-evidence
+          run-id: 50009645464
+          github-token: ${{ github.token }}
+          path: replay
+      - name: Replay archived HTML, verify exact source hash
+        if: github.event_name == 'pull_request'
+        run: |
+          python - <<'PY'
+          import hashlib, json, pathlib, sys
+          sys.path.insert(0, "scripts")
+          from alp_reports import parse
+          folder = pathlib.Path("replay")
+          manifest = json.loads((folder/"manifest.json").read_bytes())
+          for record in manifest["records"]:
+              raw = (folder/record["raw_file"]).read_bytes()
+              assert hashlib.sha256(raw).hexdigest() == record["raw_sha256"]
+              report = parse(record["domain"], raw.decode("utf-8", errors="replace"))
+              if record["domain"] == "masella":
+                  assert report["report_date"] == "2026-12-17"
+                  assert report["km_open_declared"] == 12
+                  assert report["pistes_open_declared"] == 8
+                  assert report["lifts_running_declared"] == 3
+                  assert any(x["lift_id"]=="masella:jet" and x["mode"]=="transport_only" for x in report["lift_declarations"])
+              else:
+                  assert report is None
+              print(json.dumps({"domain":record["domain"],"historical_replay":report}))
+          PY
+      - run: python scripts/alp_reports.py --out evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alp-operator-evidence
+          path: evidence/
+          retention-days: 30
+          if-no-files-found: warn

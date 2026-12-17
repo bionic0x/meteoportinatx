@@ -1,0 +1,127 @@
+name: ALP dashboard laboratory
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/alp_lab.html'
+      - 'src/alp_3d.js'
+      - 'scripts/alp_mesh.py'
+      - 'scripts/alp_dynamic.py'
+      - 'scripts/alp_dashboard.py'
+      - 'scripts/alp_release.py'
+      - 'tests/test_alp_release.py'
+      - 'tests/test_alp_dashboard.cjs'
+      - '.github/workflows/alp-dashboard.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-terrain-evidence
+          run-id: 49999326529
+          github-token: ${{ github.token }}
+          path: terrain
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-snowmaking-evidence
+          run-id: 50005247046
+          github-token: ${{ github.token }}
+          path: snow
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-opening-evidence
+          run-id: 50006122468
+          github-token: ${{ github.token }}
+          path: opening
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-wind-evidence
+          run-id: 50006810280
+          github-token: ${{ github.token }}
+          path: wind
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-operator-evidence
+          run-id: 50010310580
+          github-token: ${{ github.token }}
+          path: reports
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-fgc-probe
+          run-id: 50014228144
+          github-token: ${{ github.token }}
+          path: fgc
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-microclimate-evidence
+          run-id: 50026292422
+          github-token: ${{ github.token }}
+          path: nwp
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-exposure-extended
+          run-id: 50026292393
+          github-token: ${{ github.token }}
+          path: exposure
+      - name: Assemble 3D mesh
+        run: |
+          python -m pip install rasterio==1.4.4
+          for tile in Copernicus_DSM_COG_10_N42_00_E001_00_DEM Copernicus_DSM_COG_10_N42_00_E002_00_DEM; do
+            curl --fail --retry 2 --max-time 180 "https://copernicus-dem-30m.s3.amazonaws.com/$tile/$tile.tif" -o "$RUNNER_TEMP/$tile.tif"
+          done
+          python scripts/alp_mesh.py --terrain terrain/terrain.json --exposure exposure/exposure-extended.json --dem "$RUNNER_TEMP/Copernicus_DSM_COG_10_N42_00_E001_00_DEM.tif" --east "$RUNNER_TEMP/Copernicus_DSM_COG_10_N42_00_E002_00_DEM.tif" --out evidence/site/alp-mesh.json
+      - name: Assemble historical preview
+        run: |
+          mkdir -p evidence/site
+          cp src/alp_lab.html evidence/site/index.html
+          cp src/alp_3d.js evidence/site/alp_3d.js
+          python scripts/alp_dashboard.py --terrain terrain/terrain.json --topology terrain/topology.json --snow snow/snowmaking.json --opening opening/opening.json --wind wind/wind.json --reports reports --fgc-probe fgc/fgc-probe.json --forecast nwp/forecast.json --microclimate nwp/microclimate.json --out evidence/site/alp-data.json
+      - run: python scripts/alp_dynamic.py --mesh evidence/site/alp-mesh.json --micro nwp/microclimate.json --forecast nwp/forecast.json --topology terrain/topology.json --out evidence/site/alp-dynamic.json
+      - name: Browser regressions
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          python -m http.server 8765 --bind 127.0.0.1 --directory evidence/site &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          node tests/test_alp_dashboard.cjs
+      - name: Package exact portable preview and verify offline restore
+        run: |
+          mkdir -p portable
+          python - <<'PY'
+          import hashlib, pathlib, zipfile
+          root = pathlib.Path("evidence/site")
+          out = pathlib.Path("portable/ALP-preview.zip")
+          with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as z:
+              for p in sorted(root.iterdir()):
+                  z.write(p, "site/" + p.name)
+          pathlib.Path("portable/ALP-preview.sha256").write_text(hashlib.sha256(out.read_bytes()).hexdigest() + chr(10))
+          PY
+          python scripts/alp_release.py portable/ALP-preview.zip --sha256 "$(cat portable/ALP-preview.sha256)" --out "$RUNNER_TEMP/alp-restored"
+          cp "$RUNNER_TEMP/alp-restored/RECEIPT.json" portable/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-portable-preview
+          path: portable/
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alp-dashboard-preview
+          path: evidence/
+          retention-days: 30

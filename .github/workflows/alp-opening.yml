@@ -1,0 +1,34 @@
+name: ALP opening diagnostic replay
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/alp_opening.py'
+      - '.github/workflows/alp-opening.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-snowmaking-evidence
+          run-id: 50005247046
+          github-token: ${{ github.token }}
+          path: snow
+      - run: |
+          python scripts/alp_topology.py --out evidence/topology.json
+          python scripts/alp_opening.py --topology evidence/topology.json --snow snow/snowmaking.json --as-of 2026-12-05T14:00:00+00:00 --min-depth-cm 30 --out evidence/opening.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-opening-evidence
+          path: evidence/
+          retention-days: 30
