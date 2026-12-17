@@ -44,7 +44,7 @@ const [chrome,file]=process.argv.slice(1);
   assert.match(out.unknown.heat,/UNKNOWN/);
   assert.match(out.unknown.chart,/UNKNOWN/);
   assert.match(out.partial,/1\/2 miembros completos/);
-  assert.match(out.partial,/≥10 mm 100 %/);
+  assert.match(out.partial,/≥10 mm 1\/1 \(100 %\)/);
   assert.match(out.partial,/vecindad.*UNKNOWN/);
   assert.match(out.legacy,/UNKNOWN/);
  }finally{await browser.close()}

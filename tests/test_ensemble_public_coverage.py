@@ -73,6 +73,25 @@ class EnsemblePublicSummary(unittest.TestCase):
         self.assertIsNone(r["start"])
         self.assertIsNone(r["p24_point"]["10"])
 
+    def test_operational_channel_requires_contiguous_axis_and_valid_members(self):
+        full = [[0.0] * 72 for _ in range(10)]
+        wet = [[5.0] * 72 for _ in range(5)] + [[0.0] * 72 for _ in range(5)]
+        def channel(data):
+            return d.ch_ensemble(d.SourceResult("openmeteo_ens", "ok", "ensemble", payload=data))
+        valid = payload(full, [full, wet])
+        c = channel(valid)
+        self.assertTrue(c.available)
+        self.assertIn("P(24h≥50)=50%", c.evidence[0])
+        self.assertIn("P(24h≥50)=0%", c.evidence[-1])
+        for bad in (None, float("inf"), -1, True):
+            rows = [r[:] for r in full]
+            rows[-1][-1] = bad
+            self.assertFalse(channel(payload(rows)).available)
+        self.assertFalse(channel(payload(full, axes=[times()[:24]+times()[25:]])).available)
+        no_ids = payload(full)
+        no_ids.pop("member_ids_by_point")
+        self.assertFalse(channel(no_ids).available)
+
     def test_source_preserves_ids_and_utc_times(self):
         loc1 = {"hourly": {"time": times(), "precipitation_member01": [1.0] * 72,
                            "precipitation_member02": [0.0] * 72}}

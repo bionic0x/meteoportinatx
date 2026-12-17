@@ -1,0 +1,45 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
+from alp_microclimate import column,interpolate,dew,windows
+
+
+class TestAlpMicroclimate(unittest.TestCase):
+    def test_inversion(self):
+        a=interpolate([(1700,-8,-10,830,"surface"),(2100,-2,-4,790,"800")],1900)
+        self.assertAlmostEqual(a["t_c"],-5)
+        self.assertAlmostEqual(a["lapse_c_km"],15)
+        self.assertLessEqual(a["td_c"],a["tw_c"])
+        self.assertLessEqual(a["tw_c"],a["t_c"])
+
+    def test_below_and_above(self):
+        p=[(1700,-8,-10,830,"surface"),(2100,-2,-4,790,"800")]
+        self.assertIsNone(interpolate(p,1600))
+        self.assertIsNone(interpolate(p,2200))
+
+    def test_large_gap(self):
+        self.assertIsNone(interpolate([(1500,0,-1,850,"850"),(3500,-10,-12,650,"650")],2000))
+
+    def test_saturated(self):
+        self.assertAlmostEqual(dew(-5,100),-5)
+        self.assertIsNone(dew(-5,0))
+
+    def test_subsurface_without_surface_temperature(self):
+        h={"time":["2026-12-17T10:00"],"geopotential_height_850hPa":[1400],
+           "temperature_850hPa":[-3],"relative_humidity_850hPa":[80],
+           "geopotential_height_800hPa":[2000],"temperature_800hPa":[-5],"relative_humidity_800hPa":[80]}
+        units={k:("m" if k.startswith("geopotential") else "°C" if k.startswith("temperature") else "%") for k in h if k!="time"}
+        pts=column({"elevation":1700,"hourly":h,"hourly_units":units},"test",0)
+        self.assertEqual(len(pts),1)
+        self.assertEqual(pts[0][4],"800")
+
+    def test_units_fail_closed(self):
+        h={"time":["2026-12-17T10:00"],"geopotential_height_800hPa":[2000],
+           "temperature_800hPa":[-5],"relative_humidity_800hPa":[80]}
+        self.assertEqual(column({"elevation":1700,"hourly":h,"hourly_units":{}},"test",0),[])
+
+    def test_unknown_breaks_window(self):
+        self.assertEqual(windows(list("abcdefghi"),[True]*4+[False]+[True]*4),
+                         [{"start_utc":"a","hours":4},{"start_utc":"f","hours":4}])

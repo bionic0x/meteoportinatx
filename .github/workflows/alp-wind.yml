@@ -1,0 +1,38 @@
+name: ALP wind geometry sensitivity
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/alp_wind.py'
+      - '.github/workflows/alp-wind.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-aerialway-evidence
+          run-id: 49998688636
+          github-token: ${{ github.token }}
+          path: capture
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-terrain-evidence
+          run-id: 49999326529
+          github-token: ${{ github.token }}
+          path: terrain
+      - run: python scripts/alp_wind.py --terrain terrain/terrain.json --crosswalk capture/crosswalk.json --out evidence/wind.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-wind-evidence
+          path: evidence/
+          retention-days: 30

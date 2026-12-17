@@ -38,8 +38,10 @@ class Domains(unittest.TestCase):
         a = dm.assign_stations(CNP_REGISTRY)
         self.assertEqual(a["envalira"]["estado"], "ACTIVA")
         self.assertEqual(a["envalira"]["dominio"], "oriental")
-        self.assertEqual(a["baqueira"]["estado"], "PENDIENTE_METADATOS")
-        self.assertEqual(a["baqueira"]["dominio"], "aran")                  # declarado por zona, sin posición
+        self.assertEqual(a["pladeberet"]["estado"], "PENDIENTE_METADATOS")
+        self.assertEqual(a["pladeberet"]["dominio"], "aran")                # declarado por zona, sin posición
+        self.assertEqual((a["baqueira"]["estado"], a["baqueira"]["dominio"]), ("ACTIVA", "aran"))   # coordenadas del operador
+        self.assertEqual((a["cerler"]["estado"], a["cerler"]["dominio"]), ("ACTIVA", "benasque"))
         self.assertEqual(a["sallent"]["dominio"], "tena")
         self.assertEqual(a["candanchu"]["dominio"], "jacetania")
         self.assertTrue(all(v["dominio"] for v in a.values()))

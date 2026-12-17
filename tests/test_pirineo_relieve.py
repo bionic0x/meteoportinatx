@@ -167,7 +167,9 @@ class Orografia(unittest.TestCase):
                 la, lo = ids[pid][2], ids[pid][3]
                 self.assertTrue(box["lat_s"] <= la <= box["lat_n"] and box["lon_w"] <= lo <= box["lon_e"])
         nuevas = {"est_puyvalador": "puyvalador_esqui", "est_pal_arinsal": "pal_arinsal", "est_ax3d": "ax3d_esqui",
-                  "est_ascou": "ascou_esqui", "est_mijanes": "mijanes_esqui", "est_camurac": "camurac_esqui"}
+                  "est_ascou": "ascou_esqui", "est_mijanes": "mijanes_esqui", "est_camurac": "camurac_esqui",
+                  "est_baqueira": "baqueira", "est_cerler": "cerler", "est_boi_taull": "boi_taull", "est_espot": "espot",
+                  "est_port_aine": "port_aine", "est_tavascan": "tavascan"}
         for area, pid in nuevas.items():
             with self.subTest(area=area):
                 self.assertEqual(oro_poi[area], pid)
@@ -185,14 +187,44 @@ class Orografia(unittest.TestCase):
                 self.assertLess(base, top)
 
     def test_areas_sin_ficha_salen_con_relieve_unknown(self):
-        pois = [{"id": "cerler", "nombre": "Cerler", "lat": 42.587, "lon": 0.5403, "zona": "Ribagorza", "tipo": "estacion"}]
-        r = pirineo.relieve_diag(pois, {"sur": [], "norte": []}, None, NOW)
-        row = r["orografia"]["estaciones_esqui"]["estaciones"]["est_cerler"]
+        # Mecanismo vigente aunque hoy no haya ninguna: un área sin ficha no inventa una cota efectiva.
+        pois = [{"id": "x_sin", "nombre": "Prueba", "lat": 42.6, "lon": 0.3, "zona": "Ribagorza", "tipo": "estacion"}]
+        with patch.object(pirineo, "ESQUI_SIN_RELIEVE", {"est_x_sin": ("x_sin", 1500, 2500, "prueba")}):
+            r = pirineo.relieve_diag(pois, {"sur": [], "norte": []}, None, NOW)
+        row = r["orografia"]["estaciones_esqui"]["estaciones"]["est_x_sin"]
         self.assertEqual((row["estado"], row["cota_copo_efectiva_m"], row["fraccion_sobre_cota"]), ("UNKNOWN", None, None))
-        self.assertEqual((row["base_m"], row["techo_m"]), (1504, 2636))
+        self.assertEqual((row["base_m"], row["techo_m"]), (1500, 2500))
         self.assertIn("relieve", row["motivo"])
-        self.assertNotIn("est_baqueira", r["orografia"]["estaciones_esqui"]["estaciones"])   # sin su punto, no aparece
-        self.assertNotIn("cerler", r["orografia"]["puntos"])
+        self.assertNotIn("x_sin", r["orografia"]["puntos"])
+
+    def test_fichas_del_oeste_marcadas_y_completas(self):
+        doc = oro.load()
+        pts, ref = doc["puntos"], doc["puntos"]["masella"]
+        for pid in pirineo.POIS_RELIEVE_OESTE:
+            for k in (pid, "est_" + pid):
+                with self.subTest(ficha=k):
+                    f = pts[k]
+                    self.assertEqual(f.get("dominio_relieve"), "oeste")
+                    for campo in ("p_oro_mmh", "ascenso_ms", "p_oro_residual_mmh", "abrigo_grados", "barrera_m"):
+                        self.assertEqual(len(f[campo]), 16, campo)
+                    self.assertTrue(f["barrera_nodos"])
+                    self.assertGreater(f["lon"], -0.6 + 0.9)       # ≥0,9° (~75 km) del borde oeste del dominio
+        oeste = {k for k, v in pts.items() if v.get("dominio_relieve") == "oeste"}
+        self.assertEqual(oeste, set(pirineo.POIS_RELIEVE_OESTE) | {"est_" + p for p in pirineo.POIS_RELIEVE_OESTE})
+        self.assertEqual(sorted(doc["relieve_oeste"]["puntos"]), sorted(oeste))
+        self.assertGreaterEqual(doc["relieve_oeste"]["control"]["p_oro_solape"]["correlacion_mediana"], 0.98)
+        self.assertNotIn("dominio_relieve", ref)
+
+    def test_relieve_del_oeste_usa_su_perfil_y_nunca_el_oriental(self):
+        pois = [{"id": "cerler", "nombre": "Cerler", "lat": 42.587, "lon": 0.5403, "zona": "Ribagorza", "tipo": "estacion"}]
+        sin = pirineo.relieve_diag(pois, {"sur": profile(), "norte": profile()}, None, NOW)
+        self.assertEqual(sin["orografia"]["puntos"]["cerler"]["estado"], "UNKNOWN")
+        self.assertEqual(sin["orografia"]["estaciones_esqui"]["estaciones"]["est_cerler"]["estado"], "UNKNOWN")
+        con = pirineo.relieve_diag(pois, {"sur": [], "norte": [], "pallars": profile()}, None, NOW)
+        self.assertEqual(con["orografia"]["puntos"]["cerler"]["estado"], "OK")
+        row = con["orografia"]["estaciones_esqui"]["estaciones"]["est_cerler"]
+        self.assertEqual((row["base_m"], row["techo_m"]), (1504, 2636))
+        self.assertIsNotNone(row["cota_copo_efectiva_m"])
 
     def test_dominio_incluye_el_ariege(self):
         d = oro.load()
