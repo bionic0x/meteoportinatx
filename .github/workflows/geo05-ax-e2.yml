@@ -1,0 +1,346 @@
+name: GEO-05 Ax frozen OSM replay and GLO-30 relief
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/geo05-ax-e2.yml'
+      - 'scripts/geo05_ax_*.py'
+      - 'scripts/osm_estaciones.py'
+      - 'scripts/geo05_relieve.py'
+      - 'docs/datos/innivacion/osm/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify repository integrity
+        run: python scripts/integrity.py --check
+      - name: Replay frozen capture and validate all ten station inventories
+        run: python scripts/geo05_ax_replay.py --out-dir "$RUNNER_TEMP/ax-replay"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-ax-replay
+          path: ${{ runner.temp }}/ax-replay/
+          retention-days: 30
+  relief:
+    needs: replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-replay
+          path: ${{ runner.temp }}/ax-replay
+      - name: Install pinned geospatial dependencies
+        run: python -m pip install numpy==2.2.6 scipy==1.15.3 rasterio==1.4.3 numba==0.61.2
+      - name: Fetch and verify the single Copernicus source tile
+        run: |
+          tile=Copernicus_DSM_COG_10_N42_00_E001_00_DEM
+          curl --fail --location --retry 2 --max-time 180 "https://copernicus-dem-30m.s3.amazonaws.com/$tile/$tile.tif" --output "$RUNNER_TEMP/$tile.tif"
+          python -c 'import json; d=json.load(open("lab/terrain/data/manifest.json")); print(next(x["sha256"]+"  "+x["archivo"] for x in d["teselas_fuente"] if x["archivo"]=="Copernicus_DSM_COG_10_N42_00_E001_00_DEM.tif"))' > "$RUNNER_TEMP/ax-tile.sha256"
+          (cd "$RUNNER_TEMP" && sha256sum --check ax-tile.sha256)
+      - name: Derive local V3 and enrich every mapped cannon
+        run: |
+          export SEPI_DATA="$RUNNER_TEMP/sepi-data"
+          python scripts/geo05_ax_relieve.py --entrada "$RUNNER_TEMP/ax-replay/ax-3-domaines-canones.csv" --tile "$RUNNER_TEMP/Copernicus_DSM_COG_10_N42_00_E001_00_DEM.tif" --derived-dir "$RUNNER_TEMP/ax-derived" --out-dir "$RUNNER_TEMP/ax-relief"
+      - name: Downhill graph regression
+        run: python -m unittest discover -s tests -p test_geo05_ax_grafo.py
+      - name: Build frozen downhill topology with GLO-30
+        run: python scripts/geo05_ax_grafo.py --geojson "$RUNNER_TEMP/ax-replay/ax-3-domaines.geojson" --dem "$RUNNER_TEMP/ax-derived/V3_z.tif" --out "$RUNNER_TEMP/ax-graph/graph.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-ax-graph
+          path: ${{ runner.temp }}/ax-graph/
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-ax-relief
+          path: ${{ runner.temp }}/ax-relief/
+          retention-days: 30
+  microclimate:
+    needs: relief
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-relief
+          path: ${{ runner.temp }}/ax-relief
+      - name: Ax microclimate regression
+        run: python -m unittest discover -s tests -p test_geo05_ax_microclima.py
+      - name: Synthetic full-inventory diagnostic
+        run: python scripts/geo05_ax_microclima.py --relief-dir "$RUNNER_TEMP/ax-relief" --out "$RUNNER_TEMP/ax-micro/synthetic.json" --synthetic
+      - name: Real profile diagnostic (shadow, no production deployment)
+        id: live
+        continue-on-error: true
+        run: python scripts/geo05_ax_microclima.py --relief-dir "$RUNNER_TEMP/ax-relief" --out "$RUNNER_TEMP/ax-micro/shadow.json"
+      - name: Record live diagnostic outcome
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ax-micro"
+          printf '%s\n' '${{ steps.live.outcome }}' > "$RUNNER_TEMP/ax-micro/live-outcome.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo05-ax-microclimate
+          path: ${{ runner.temp }}/ax-micro/
+          retention-days: 30
+  ensemble:
+    needs: relief
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-relief
+          path: ${{ runner.temp }}/ax-relief
+      - name: Ensemble regression
+        run: python -m unittest discover -s tests -p test_geo05_ax_ensemble.py
+      - name: Real ensemble shadow diagnostic
+        id: live
+        continue-on-error: true
+        run: python scripts/geo05_ax_ensemble.py --relief-dir "$RUNNER_TEMP/ax-relief" --out "$RUNNER_TEMP/ax-ensemble/shadow.json"
+      - name: Record live outcome
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ax-ensemble"
+          printf '%s\n' '${{ steps.live.outcome }}' > "$RUNNER_TEMP/ax-ensemble/live-outcome.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo05-ax-ensemble
+          path: ${{ runner.temp }}/ax-ensemble/
+          retention-days: 30
+  hydraulic:
+    needs: microclimate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-microclimate
+          path: ${{ runner.temp }}/ax-micro
+      - name: Hydraulic and coupling regressions
+        run: |
+          python -m unittest discover -s tests -p test_geo05_ax_hidraulica.py
+          python -m unittest discover -s tests -p test_geo05_ax_acoplamiento.py
+      - name: Historical physical benchmark
+        run: python scripts/geo05_ax_hidraulica.py --out "$RUNNER_TEMP/ax-hydraulic/historical.json"
+      - name: Synthetic thermal demand
+        run: python scripts/geo05_ax_acoplamiento.py --meteo "$RUNNER_TEMP/ax-micro/synthetic.json" --out "$RUNNER_TEMP/ax-hydraulic/synthetic.json"
+      - name: Shadow thermal demand
+        run: |
+          if [ "$(cat "$RUNNER_TEMP/ax-micro/live-outcome.txt")" = success ]; then
+            python scripts/geo05_ax_acoplamiento.py --meteo "$RUNNER_TEMP/ax-micro/shadow.json" --out "$RUNNER_TEMP/ax-hydraulic/shadow.json"
+          else
+            printf '%s\n' 'UNKNOWN: upstream live diagnostic failed' > "$RUNNER_TEMP/ax-hydraulic/shadow-status.txt"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-ax-hydraulic
+          path: ${{ runner.temp }}/ax-hydraulic/
+          retention-days: 30
+  retention:
+    needs: microclimate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-microclimate
+          path: ${{ runner.temp }}/ax-micro
+      - name: Retention regressions
+        run: python -m unittest discover -s tests -p test_geo05_ax_retencion.py
+      - name: Synthetic layer retention
+        run: python scripts/geo05_ax_retencion.py --meteo "$RUNNER_TEMP/ax-micro/synthetic.json" --out "$RUNNER_TEMP/ax-retention/synthetic.json"
+      - name: Shadow layer retention
+        run: |
+          if [ "$(cat "$RUNNER_TEMP/ax-micro/live-outcome.txt")" = success ]; then
+            python scripts/geo05_ax_retencion.py --meteo "$RUNNER_TEMP/ax-micro/shadow.json" --out "$RUNNER_TEMP/ax-retention/shadow.json"
+          else
+            printf '%s\n' 'UNKNOWN: upstream live diagnostic failed' > "$RUNNER_TEMP/ax-retention/shadow-status.txt"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-ax-retention
+          path: ${{ runner.temp }}/ax-retention/
+          retention-days: 30
+  coupled-snowpack:
+    needs: microclimate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-microclimate
+          path: ${{ runner.temp }}/ax-micro
+      - name: Coupled snowpack regressions
+        run: python -m unittest discover -s tests -p test_geo05_ax_manto.py
+      - name: Synthetic fictitious network
+        run: python scripts/geo05_ax_manto.py --demo --meteo "$RUNNER_TEMP/ax-micro/synthetic.json" --out "$RUNNER_TEMP/ax-pack/synthetic.json"
+      - name: Real weather with fictitious network
+        run: |
+          if [ "$(cat "$RUNNER_TEMP/ax-micro/live-outcome.txt")" = success ]; then
+            python scripts/geo05_ax_manto.py --demo --meteo "$RUNNER_TEMP/ax-micro/shadow.json" --out "$RUNNER_TEMP/ax-pack/shadow.json"
+          else
+            printf '%s\n' 'UNKNOWN: upstream live diagnostic failed' > "$RUNNER_TEMP/ax-pack/shadow-status.txt"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-ax-coupled-snowpack
+          path: ${{ runner.temp }}/ax-pack/
+          retention-days: 30
+  forensic:
+    needs: relief
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-relief
+          path: ${{ runner.temp }}/ax-relief
+      - name: Forensic regressions
+        run: python -m unittest discover -s tests -p test_geo05_ax_forense.py
+      - name: Retrieve historical fixed-lead fields
+        id: archive
+        continue-on-error: true
+        run: python scripts/geo05_ax_forense.py --relief-dir "$RUNNER_TEMP/ax-relief" --out-dir "$RUNNER_TEMP/ax-forensic"
+      - name: Archive status
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ax-forensic"
+          printf '%s\n' '${{ steps.archive.outcome }}' > "$RUNNER_TEMP/ax-forensic/archive-status.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo05-ax-forensic
+          path: ${{ runner.temp }}/ax-forensic/
+          retention-days: 30
+  observations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Observation ingestion regressions
+        run: |
+          python -m unittest discover -s tests -p test_geo05_ax_observaciones.py
+          python -m unittest discover -s tests -p test_geo05_ax_validacion.py
+      - name: Download official hourly station archive
+        id: live
+        continue-on-error: true
+        run: python scripts/geo05_ax_observaciones.py --out-dir "$RUNNER_TEMP/ax-observations"
+      - name: Record observation status
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ax-observations"
+          printf '%s\n' '${{ steps.live.outcome }}' > "$RUNNER_TEMP/ax-observations/status.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo05-ax-observations
+          path: ${{ runner.temp }}/ax-observations/
+          retention-days: 30
+  ski-graph:
+    needs: replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Lift topology regression
+        run: python -m unittest discover -s tests -p test_geo05_ax_remontes.py
+      - name: New independent piste and lift capture
+        id: live
+        continue-on-error: true
+        timeout-minutes: 10
+        run: python scripts/geo05_ax_remontes.py --out-dir "$RUNNER_TEMP/ax-lifts"
+      - name: Record live outcome
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ax-lifts"
+          printf '%s\n' '${{ steps.live.outcome }}' > "$RUNNER_TEMP/ax-lifts/live-status.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo05-ax-lifts
+          path: ${{ runner.temp }}/ax-lifts/
+          retention-days: 30
+  piste-overlay:
+    needs: [replay, relief, microclimate, retention]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-replay
+          path: ${{ runner.temp }}/ax-replay
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-graph
+          path: ${{ runner.temp }}/ax-graph
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-microclimate
+          path: ${{ runner.temp }}/ax-micro
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-retention
+          path: ${{ runner.temp }}/ax-retention
+      - name: Piste overlay regressions
+        run: python -m unittest discover -s tests -p test_geo05_ax_pistas.py
+      - name: Synthetic and shadow overlays
+        run: |
+          for kind in synthetic shadow; do
+            if [ -f "$RUNNER_TEMP/ax-retention/$kind.json" ] && [ -f "$RUNNER_TEMP/ax-micro/$kind.json" ]; then
+              python scripts/geo05_ax_pistas.py --geojson "$RUNNER_TEMP/ax-replay/ax-3-domaines.geojson" --graph "$RUNNER_TEMP/ax-graph/graph.json" --weather "$RUNNER_TEMP/ax-micro/$kind.json" --retention "$RUNNER_TEMP/ax-retention/$kind.json" --out "$RUNNER_TEMP/ax-overlay/$kind.json"
+            fi
+          done
+          test -f "$RUNNER_TEMP/ax-overlay/synthetic.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-ax-piste-overlay
+          path: ${{ runner.temp }}/ax-overlay/
+          retention-days: 30

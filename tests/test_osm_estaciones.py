@@ -75,6 +75,22 @@ class Construccion(unittest.TestCase):
         self.assertEqual(res["estaciones"]["pal-arinsal"]["limite"], "ok")
         self.assertEqual(res["estaciones"]["grandvalira"]["limite"], "limite_UNKNOWN")
 
+    def test_ax_requires_named_boundary_and_does_not_claim_outside_assets(self):
+        ax = g((1.80, 42.69), (1.84, 42.69), (1.84, 42.71), (1.80, 42.71), (1.80, 42.69))
+        cannon = {"type": "node", "id": 200, "lat": 42.70, "lon": 1.82,
+                  "tags": {"man_made": "snow_cannon"}}
+        outside = {**cannon, "id": 201, "lat": 42.715}
+        for name in ("Ax 3 Domaines", "Ax Trois Domaines"):
+            boundary = {"type": "way", "id": 3, "tags": {"landuse": "winter_sports", "name": name},
+                        "geometry": ax}
+            out, _, outside_rows, res = oe.construir([boundary, cannon.copy(), outside.copy()])
+            self.assertEqual(res["estaciones"]["ax-3-domaines"]["limite"], "ok")
+            self.assertEqual([c["osm_id"] for c in out["ax-3-domaines"]["canones"]], ["node/200"])
+            self.assertEqual(outside_rows[0]["estacion"], "sin_estacion")
+        boundary["tags"] = {"landuse": "winter_sports", "name": "Other", "operator": "Ax 3 Domaines"}
+        _, _, _, res = oe.construir([boundary, cannon.copy()])
+        self.assertEqual(res["estaciones"]["ax-3-domaines"]["limite"], "limite_UNKNOWN")
+
     def test_writes_geojson_and_csv_per_resort(self):
         with tempfile.TemporaryDirectory() as d:
             oe.escribir(d, self.out, self.por, self.fuera, self.res)
