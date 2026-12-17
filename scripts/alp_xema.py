@@ -41,7 +41,7 @@ def normalize(raw):
         stamp=row["data_lectura"]
         datetime.fromisoformat(stamp.replace("Z","+00:00"))
         code=str(row["codi_variable"])
-        state=row["codi_estat"]
+        state=row.get("codi_estat")
         key=(station,code,stamp)
         if key in seen:
             raise ValueError("duplicate observation")
@@ -64,11 +64,11 @@ def capture(out):
     lower=(now-timedelta(hours=48)).strftime("%Y-%m-%dT%H:%M:%S")
     raw,url=fetch("nzvn-apee",{"$where":"codi_estacio in ('DP','Z3','Z9') AND data_lectura >= '"+lower+"'",
                              "$order":"data_lectura DESC,codi_estacio,codi_variable","$limit":str(LIMIT)})
-    meta,mu=fetch("4fb2-n3yi",{"$limit":"1000"})
-    rows=normalize(raw)
     out.mkdir(parents=True,exist_ok=False)
     (out/"measurements.json").write_bytes(raw)
+    meta,mu=fetch("4fb2-n3yi",{"$limit":"1000"})
     (out/"variables.json").write_bytes(meta)
+    rows=normalize(raw)
     report={"schema":"alp-xema-capture/1","retrieved_at":now.isoformat(),
             "source":url,"metadata_source":mu,"stations":STATIONS,
             "source_sha256":{"measurements":hashlib.sha256(raw).hexdigest(),"variables":hashlib.sha256(meta).hexdigest()},
