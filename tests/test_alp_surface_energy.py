@@ -29,6 +29,15 @@ class SurfaceEnergyTest(unittest.TestCase):
         self.assertAlmostEqual(p.cold, LF)
         self.assertAlmostEqual(d["energy_residual_j_m2"], 0)
 
+    def test_partial_refreeze_remains_valid_for_next_step(self):
+        p, d = step(Pack(100, 4, 0), **self.forcing(
+            sensible=-690443.8506959326/3600))
+        self.assertGreater(p.liquid, 0)
+        self.assertEqual(p.cold, 0)
+        self.assertAlmostEqual(d["energy_residual_j_m2"], 0)
+        next_pack, _ = step(p, **self.forcing())
+        self.assertEqual(next_pack, p)
+
     def test_complete_melt(self):
         p, d = step(Pack(1, 0, 0), **self.forcing(sensible=2*LF/3600))
         self.assertEqual(p, Pack(0, 0, 0))

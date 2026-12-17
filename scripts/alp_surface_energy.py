@@ -68,10 +68,16 @@ def step(pack, *, sw, lw, surface_c, albedo, sensible, latent, ground,
         liquid += melt
         unused = remaining-melt*LF
     else:
-        freeze = min(liquid, -energy/LF)
+        # Partial refreezing consumes all cooling at the phase boundary.
+        # Subtracting freeze*LF after division can leave a spurious cold
+        # deficit alongside liquid and make the next step reject this state.
+        if -energy >= liquid*LF:
+            freeze = liquid
+            cold += -energy-liquid*LF
+        else:
+            freeze = min(liquid, -energy/LF)
         ice += freeze
         liquid -= freeze
-        cold += -energy-freeze*LF
     runoff = max(0.0, liquid-0.05*ice)
     liquid -= runoff
     if ice == 0 and cold > 0:

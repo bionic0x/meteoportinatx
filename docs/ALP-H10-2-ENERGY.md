@@ -22,3 +22,12 @@ ES: el límite de 80 K es provisional y no calibrado. Si el paso sale de este
 dominio, no devuelve un estado ni una energía corregida artificialmente.
 La interacción masa-entalpía en nieve fría requiere una formulación explícita
 antes de acoplar H9/H10. No cambia el motor operativo.
+
+Partial refreezing consumes all available cooling at the phase boundary;
+only cooling beyond complete refreezing adds cold content. This explicit
+branch avoids a floating-point cold deficit coexisting with liquid water
+and invalidating the next timestep. No physical energy cutoff is clipped.
+
+ES: la recongelación parcial consume todo el enfriamiento sin generar déficit
+térmico. Solo se acumula frío tras recongelar toda el agua; así el redondeo
+no produce un estado que el siguiente paso rechace.
