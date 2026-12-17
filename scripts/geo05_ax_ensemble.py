@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Independent Ax shadow ensemble baseline, not a native-profile downscaling."""
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+import urllib.parse
+from datetime import datetime, timezone
+from pathlib import Path
+
+import geo05_ax_microclima as ax
+import geo05_microclima as gm
+import pirineo_meta as pm
+
+MIN_MEMBERS = 10
+BAND_M = 100
+
+
+def group_assets(assets):
+    groups = {}
+    for a in assets:
+        if not ax.finite(a["z"]):
+            raise ValueError("Missing DEM elevation")
+        key = (round(a["lat"] / gm.CELDA), round(a["lon"] / gm.CELDA),
+               int(a["z"] // BAND_M))
+        groups.setdefault(key, []).append(a)
+    return [{"id": ":".join(map(str, k)), "lat": statistics.mean(a["lat"] for a in rows),
+             "lon": statistics.mean(a["lon"] for a in rows),
+             "elevation": statistics.mean(a["z"] for a in rows),
+             "assets": sorted(a["id"] for a in rows),
+             "max_elevation_difference_m": max(abs(a["z"] - statistics.mean(b["z"] for b in rows))
+                                               for a in rows)}
+            for k, rows in sorted(groups.items())]
+
+
+def url(model, points):
+    q = {"latitude": ",".join(str(p["lat"]) for p in points),
+         "longitude": ",".join(str(p["lon"]) for p in points),
+         "elevation": ",".join(str(p["elevation"]) for p in points),
+         "models": model, "hourly": "temperature_2m,dew_point_2m",
+         "forecast_days": 11, "timezone": "UTC"}
+    return "https://ensemble-api.open-meteo.com/v1/ensemble?" + urllib.parse.urlencode(q)
+
+
+def summarize(row, model, point, times):
+    h = row.get("hourly") or {}
+    stamps = [ax.timestamp(t) for t in h.get("time", [])]
+    if not stamps or len(stamps) != len(set(stamps)):
+        raise ValueError("Invalid source time axis")
+    index = {t: i for i, t in enumerate(stamps)}
+    temp = pm._members(h, "temperature_2m", model)
+    dew = pm._members(h, "dew_point_2m", model)
+    members = sorted(set(temp) & set(dew))
+    votes = {}
+    pressure = gm.pressure_hpa_at(point["elevation"])
+    for m in members:
+        if len(temp[m]) != len(stamps) or len(dew[m]) != len(stamps):
+            continue
+        tw = []
+        for t in times:
+            i = index.get(t)
+            v, d = (temp[m][i], dew[m][i]) if i is not None else (None, None)
+            tw.append(gm.wet_bulb_psychro(v, d, pressure)
+                      if ax.finite(v) and ax.finite(d) and d <= v else None)
+        for threshold in ax.THRESHOLDS:
+            for night, event in ax.night_windows(times, tw, threshold).items():
+                votes.setdefault(night, {}).setdefault(str(threshold), []).append(event["event"])
+    return {night: {k: {"fraction": sum(v is True for v in vals) / len(vals)
+                                if len(vals) >= MIN_MEMBERS and None not in vals else None,
+                        "fraction_lower": sum(v is True for v in vals) / len(vals)
+                                if len(vals) >= MIN_MEMBERS else None,
+                        "fraction_upper": sum(v is not False for v in vals) / len(vals)
+                                if len(vals) >= MIN_MEMBERS else None,
+                        "n_members": len(vals), "n_unknown": vals.count(None)}
+                    for k, vals in thresholds.items()} for night, thresholds in votes.items()}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--relief-dir", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    assets = gm.leer_activos(args.relief_dir)
+    if len(assets) != 141 or len({a["id"] for a in assets}) != 141:
+        raise ValueError("Unexpected inventory")
+    points = group_assets(assets)
+    now = datetime.now(timezone.utc)
+    times = ax.axis(now.replace(minute=0, second=0, microsecond=0))
+    models, errors = {}, {}
+    for model, family in pm.ENSEMBLES.items():
+        try:
+            rows = pm._get_json(url(model, points))
+            rows = rows if isinstance(rows, list) else [rows]
+            if len(rows) != len(points):
+                raise ValueError("Location count mismatch")
+            models[family] = {p["id"]: summarize(r, model, p, times)
+                              for p, r in zip(points, rows)}
+        except Exception as exc:
+            errors[model] = str(exc)
+    report = {"kind": "SHADOW", "issued_utc": now.isoformat(), "cycle": "UNVERIFIED",
+              "method": "Provider elevation-adjusted 2m baseline, 100m bands; not native vertical profiles",
+              "points": points, "families": models, "errors": errors,
+              "warnings": ["Uncalibrated member fractions, not probabilities",
+                           "Partial members retained as bounds, not negative votes",
+                           "No production estimates or independent per-cannon ensemble"]}
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(report, allow_nan=False), encoding="utf-8")
+    print(json.dumps({"groups": len(points), "families_returned": list(models), "errors": errors}))
+    if not any(d for family in models.values() for d in family.values()):
+        raise ValueError("No ensemble member evidence")
+
+
+if __name__ == "__main__":
+    main()
