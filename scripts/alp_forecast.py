@@ -152,7 +152,9 @@ def profile_summary(micro,axis,asof):
         if not issue<=capture<=asof or asof-issue>timedelta(hours=36) or asof-capture>timedelta(hours=12):
             continue
         stations={}
+        vertical_quality={}
         for d,s in m["stations"].items():
+            vertical_quality[d]=s.get("quality",{"status":"UNKNOWN_LEGACY_CAPTURE"})
             pistes=[]
             for w in s["pistes"]:
                 vals=aligned(s["times_utc"],w["worst_sampled_band_tw_c"],axis)
@@ -169,7 +171,8 @@ def profile_summary(micro,axis,asof):
                 pistes.append({"osm_id":w["osm_id"],"name":w["name"],"blocks":blocks})
             stations[d]=pistes
         out.append({"model":m["model"],"cycle":m["cycle"],"capture":m["captured_at"],
-                    "record_sha256":m["record_sha256"],"downloaded_at":m.get("downloaded_at"),"stations":stations})
+                    "record_sha256":m["record_sha256"],"downloaded_at":m.get("downloaded_at"),
+                    "stations":stations,"vertical_quality":vertical_quality})
     return out
 
 
