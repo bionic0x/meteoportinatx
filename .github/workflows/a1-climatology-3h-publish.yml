@@ -1,0 +1,53 @@
+name: A1 blocked 3h climatology durable publication and replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/a1_climatology_3h_publish.py'
+      - '.github/workflows/a1-climatology-3h-publish.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: a1-climatology-3h-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: ${{ github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/a1-durable-climatology-3h-drive' && github.actor == github.repository_owner && github.event.pull_request.user.login == github.repository_owner)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50114425653
+          name: a1-climatology-3h
+          path: ${{ runner.temp }}/clim
+      - name: Publish exact blocked 3h table and immutable manifest
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/a1_climatology_3h_publish.py publish --file "$RUNNER_TEMP/clim/climatology-3h.json"
+  restore:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download candidate from Release and rederive from pinned historical subset
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/a1_climatology_3h_publish.py restore
