@@ -1,0 +1,55 @@
+name: ALP RC3 private operation
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Bootstrap verified seed or run scheduled operation'
+        type: choice
+        options: [bootstrap, run]
+        default: run
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: alp-private-operation
+  cancel-in-progress: false
+jobs:
+  operation:
+    # Deliberately no PR trigger with OAuth secrets; owner enables after reviewed merge.
+    if: github.ref == 'refs/heads/main' && vars.GDRIVE_ARCHIVE == 'activo' && ((github.event_name == 'workflow_dispatch' && inputs.mode == 'bootstrap') || vars.ALP_ARCHIVE == 'activo')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+      GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+      GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'bootstrap'
+        with:
+          name: alp-portable-preview
+          run-id: 50028318691
+          github-token: ${{ github.token }}
+          path: seed
+      - name: Initialize private archive with exact verified seeds
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'bootstrap'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17089773516/zip" > seed/terrain.zip
+          echo "6ab06507fb5270d2ab3b9ec92c0eadb85a3dfd1944fcdf0106b878fb0ad1e447  seed/terrain.zip" | sha256sum -c -
+          python scripts/alp_operate.py --backend gdrive bootstrap --base seed/ALP-preview.zip --terrain seed/terrain.zip
+      - name: Refresh and independently restore from private archive
+        if: github.event_name != 'workflow_dispatch' || inputs.mode == 'run'
+        run: python scripts/alp_operate.py --backend gdrive run --out exported
+      # Preview and receipt already persisted and read back in private Drive.

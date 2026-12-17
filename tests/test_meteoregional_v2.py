@@ -2,6 +2,7 @@
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -77,8 +78,13 @@ class DeescalationStaysGaugeGated(unittest.TestCase):
 class EnsembleDenominator(unittest.TestCase):
     """V2-04 / R06-R07: el motor publica el denominador y el radio; la vista va en el test de navegador."""
 
-    def series(self, members, per_point):
-        ens = d.SourceResult("openmeteo_ens", "ok", "model", payload={"members": members, "per_point": per_point})
+    def series(self, members, per_point, metadata=True):
+        axis = [(datetime(2026, 12, 17, tzinfo=timezone.utc) + timedelta(hours=i)).isoformat() for i in range(24)]
+        payload = {"members": members, "per_point": per_point}
+        if metadata:
+            payload.update({"member_ids_by_point": [[f"m{i}" for i in range(len(p))] for p in per_point],
+                            "time_by_point": [axis for _ in per_point], "expected_points": len(per_point)})
+        ens = d.SourceResult("openmeteo_ens", "ok", "ensemble", payload=payload)
         snap = {
             "cycle_id": "NWC-v2-ens", "issued_utc": backend.iso_utc(), "engine": d.VERSION,
             "official_warning": {"level_now": "unknown", "level_36h": "unknown", "verificado": False},
@@ -103,12 +109,22 @@ class EnsembleDenominator(unittest.TestCase):
         self.assertEqual(e["p24_neigh_n"], 31)
         self.assertGreater(e["p24_neigh_km"], 0)
 
-    def test_single_point_has_no_neighbourhood_fields(self):
+    def test_single_point_has_explicit_unknown_neighbourhood(self):
         dry = [[0.0] * 24 for _ in range(5)]
         e = self.series(dry, [dry])
         self.assertEqual(e["p24_point_n"], 5)
-        self.assertNotIn("p24_neigh", e)
-        self.assertNotIn("p24_neigh_km", e)
+        self.assertEqual(e["p24_point"]["10"], 0)
+        self.assertEqual(e["p24_neigh_n"], 0)
+        self.assertIsNone(e["p24_neigh"]["10"])
+        self.assertIsNone(e["p24_neigh_km"])
+        self.assertEqual(e["total72_n"], 0)
+
+    def test_legacy_payload_is_unknown_even_if_values_are_zero(self):
+        dry = [[0.0] * 24 for _ in range(5)]
+        e = self.series(dry, [dry], metadata=False)
+        self.assertEqual(e["p24_point_n"], 0)
+        self.assertIsNone(e["p24_point"]["10"])
+        self.assertIsNone(e["p24_neigh"]["10"])
 
 if __name__ == "__main__":
     unittest.main()
