@@ -53,6 +53,15 @@ jobs:
         run: |
           export SEPI_DATA="$RUNNER_TEMP/sepi-data"
           python scripts/geo05_ax_relieve.py --entrada "$RUNNER_TEMP/ax-replay/ax-3-domaines-canones.csv" --tile "$RUNNER_TEMP/Copernicus_DSM_COG_10_N42_00_E001_00_DEM.tif" --derived-dir "$RUNNER_TEMP/ax-derived" --out-dir "$RUNNER_TEMP/ax-relief"
+      - name: Downhill graph regression
+        run: python -m unittest discover -s tests -p test_geo05_ax_grafo.py
+      - name: Build frozen downhill topology with GLO-30
+        run: python scripts/geo05_ax_grafo.py --geojson "$RUNNER_TEMP/ax-replay/ax-3-domaines.geojson" --dem "$RUNNER_TEMP/ax-derived/V3_z.tif" --out "$RUNNER_TEMP/ax-graph/graph.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-ax-graph
+          path: ${{ runner.temp }}/ax-graph/
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: geo05-ax-relief

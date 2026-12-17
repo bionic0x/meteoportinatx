@@ -2,33 +2,25 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-import geo05_ax_grafo as ag
+import geo05_ax_grafo as g
 
+def way(i, coords):
+    return {"properties":{"capa":"pista","osm_id":str(i)},
+            "geometry":{"coordinates":coords}}
 
-def way(i, coords, tags, nodes=None):
-    e={"type":"way","id":i,"tags":tags,"geometry":[{"lon":x,"lat":y} for x,y in coords]}
-    if nodes is not None:
-        e["nodes"]=nodes
-    return e
-
-
-class AxGraph(unittest.TestCase):
-    def test_connections_without_snapping(self):
-        boundary=way(1,[(0,0),(2,0),(2,2),(0,2),(0,0)],{"landuse":"winter_sports","name":"Ax 3 Domaines"})
-        a=way(2,[(.5,.5),(1,1)],{"piste:type":"downhill"},[10,11])
-        b=way(3,[(1,1),(1.5,1.5)],{"piste:type":"downhill"},[11,12])
-        c=way(4,[(1.5,1.5),(1.8,1.8)],{"aerialway":"chair_lift"},[20,21])
-        r=ag.graph([boundary,a,b,c])
-        self.assertEqual(r["counts"],{"piste":2,"lift":1})
-        self.assertEqual([len(g) for g in r["shared_node_components"]],[2,1])
-        self.assertEqual([len(g) for g in r["geometric_candidate_components"]],[3])
-        self.assertIsNone(r["directed_routing"])
-        self.assertIsNone(r["operational_opening"])
-
-    def test_missing_boundary(self):
+class Graph(unittest.TestCase):
+    def test_exact_connections(self):
+        r=g.build([way(1,[(1,42),(2,42)]),way(2,[(2,42),(3,42)]),
+                   way(3,[(2.00001,42),(4,42)])])
+        self.assertEqual(r["summary"]["components"],2)
+        self.assertEqual(r["summary"]["vertices"],5)
+        self.assertIsNone(r["summary"]["lifts"])
+    def test_crossings_not_inferred(self):
+        r=g.build([way(1,[(1,42),(3,42)]),way(2,[(2,41),(2,43)])])
+        self.assertEqual(r["summary"]["components"],2)
+    def test_direction_unknown_and_duplicate(self):
+        f=way(1,[(1,42),(2,42)])
+        self.assertEqual(g.build([f])["edges"][0]["dem_direction_hint"],"UNKNOWN")
+        self.assertEqual(g.build([f],lambda p:2000-100*p[0])["edges"][0]["dem_direction_hint"],"u_to_v")
         with self.assertRaises(ValueError):
-            ag.graph([])
-
-
-if __name__=="__main__":
-    unittest.main()
+            g.build([f,f])
