@@ -90,3 +90,33 @@ jobs:
           name: geo05-ax-microclimate
           path: ${{ runner.temp }}/ax-micro/
           retention-days: 30
+  ensemble:
+    needs: relief
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-relief
+          path: ${{ runner.temp }}/ax-relief
+      - name: Ensemble regression
+        run: python -m unittest discover -s tests -p test_geo05_ax_ensemble.py
+      - name: Real ensemble shadow diagnostic
+        id: live
+        continue-on-error: true
+        run: python scripts/geo05_ax_ensemble.py --relief-dir "$RUNNER_TEMP/ax-relief" --out "$RUNNER_TEMP/ax-ensemble/shadow.json"
+      - name: Record live outcome
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ax-ensemble"
+          printf '%s\n' '${{ steps.live.outcome }}' > "$RUNNER_TEMP/ax-ensemble/live-outcome.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo05-ax-ensemble
+          path: ${{ runner.temp }}/ax-ensemble/
+          retention-days: 30
