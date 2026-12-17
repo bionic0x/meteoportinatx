@@ -34,3 +34,8 @@ class TestRc3(unittest.TestCase):
         self.assertEqual(rows[1]["value"],-2.1)
         with self.assertRaises(ValueError):
             normalize(json.dumps([a,a]).encode())
+        missing={k:v for k,v in a.items() if k!="codi_estat"}
+        r=normalize(json.dumps([missing]).encode())[0]
+        self.assertIsNone(r["qc"])
+        self.assertIsNone(r["value"])
+        self.assertFalse(r["validated"])
