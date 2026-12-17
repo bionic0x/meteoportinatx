@@ -81,6 +81,15 @@ He abierto yo cada cita de esta sección.
 | Ausentes | 4 | R04, R06, R09, R11 |
 | No aplica hoy | 1 | R12 |
 
+**Estado a 17-12-2026 (PR #206):** V2-05, V2-04 y H-03 están implementados, con las pruebas de `tests/test_meteoregional_v2.py` y las ampliaciones del test de navegador `tests/test_avisos_portinatx_browser.py`.
+
+- **V2-05:** el `frente_racha` entra en el eje de peligro local, en la vista pública y en las tarjetas de barco y de meteorólogo. Su nivel mide el **cambio brusco** (salto de temperatura, presión y viento), no la fuerza del viento: «sin señal destacada» no significa «sin viento».
+- **V2-04:** las fracciones del ensemble llevan denominador («0/31, ningún miembro; no es imposible») y la vecindad indica su radio y que no es probabilidad en el punto.
+- **H-03:** la ficha del aprendizaje dice `n_eff/(n_eff+5)`, como el código. No se ha cambiado el código.
+- **V2-06: retirado, bloqueado por un prerrequisito.** Se implementó y la revisión independiente encontró una regresión de seguridad confirmada. En un episodio de solo viento, con radar y pluviómetros sin dato, la bajada desde alerta pasaba cuando antes se vetaba: la falta de dato de lluvia acababa tratada como calma. Además, la única evidencia de «viento compatible» era el detector de frente de racha, que da 0 con viento fuerte sostenido. Mientras PORTUS esté suspendido no hay ningún canal que mida la magnitud del viento, así que no existe evidencia segura que sustituya al pluviómetro. Se mantiene la regla del pluviómetro y queda una regresión que lo fija. **Prerrequisito para reabrirlo:** un canal de racha medida (AEMET, METAR o una estación con permiso), con frescura y umbral propios.
+
+H-01, H-02, H-04 y H-05 se cerraron en #200.
+
 ## 4. Hechos externos (G)
 
 | Afirmación de la v2.0 | Veredicto |

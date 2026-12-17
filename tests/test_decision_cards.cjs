@@ -42,12 +42,12 @@ test('homeowner sees both actual rain hazard channels, no private text',()=>{
 });
 test('boater sees only measured wind/sea/lightning with uncertainty',()=>{
   const x=M.project('barca',base(),'backend','font_romeu',NOW);
-  assert.deepEqual(x.observed.map(e=>e.key),['viento','mar','rayos']);
+  assert.deepEqual(x.observed.map(e=>e.key),['viento','frente_racha','mar','rayos']);
   assert.equal(x.operational,null);
 });
 test('meteorologist sees measured axes and no invented calibrated probability',()=>{
   const x=M.project('meteo',base(),'snapshot','font_romeu',NOW);
-  assert.equal(x.observed.length,6);assert.equal(x.forecast,null);
+  assert.equal(x.observed.length,7);assert.equal(x.forecast,null);
   assert.match(x.guidance,/no están calibradas/);
 });
 test('old and future coastal cycle suppress all operational results',()=>{
@@ -145,9 +145,9 @@ const episodeCore = () => ({...base(), cycle_id: 'NWC-20261111T094000Z', engine:
     dissent: ['SECRET_OWNER_QUOTE'], anomalies: ['SECRET_OWNER_QUOTE'], overrides: {x: 'SECRET_OWNER_QUOTE'},
     episode: {closure_record: 'SECRET_OWNER_QUOTE'}}
 });
-test('episode: only the meteo profile gets it, and the six hazard axes stay',()=>{
+test('episode: only the meteo profile gets it, and the seven hazard axes stay',()=>{
   const x=M.project('meteo',episodeCore(),'snapshot','font_romeu',NOW);
-  assert.ok(x.episode);assert.equal(x.observed.length,6);
+  assert.ok(x.episode);assert.equal(x.observed.length,7);
   for(const p of ['casa','barca'])assert.equal(M.project(p,episodeCore(),'snapshot','font_romeu',NOW).episode,null);
   assert.equal(M.project('esqui',mountain(),'snapshot','font_romeu',NOW).episode,undefined);
 });

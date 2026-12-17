@@ -1,0 +1,20 @@
+domain,metric,value,unit,evidence_class,consulted_date,source_url,scope_note
+masella,official_piste_km,74,km,A,2026-12-17,https://www.masella.com/es/paginas/ficha-tecnica,operator declared length
+masella,snowmaking_km,53,km,A,2026-12-17,https://www.masella.com/es/paginas/ficha-tecnica,operator declared coverage
+masella,snow_guns,587,count,A,2026-12-17,https://www.masella.com/es/paginas/ficha-tecnica,installed aggregate; not simultaneous capacity
+masella,piste_count,65,count,A,2026-12-17,https://www.masella.com/es/paginas/ficha-tecnica,operator count
+masella,lift_count,17,count,A,2026-12-17,https://www.masella.com/es/paginas/ficha-tecnica,includes rope tows and carpets
+masella,min_elevation,1600,m,A,2026-12-17,https://www.masella.com/es/paginas/ficha-tecnica,operator declared
+masella,max_elevation,2535,m,A,2026-12-17,https://www.masella.com/es/paginas/ficha-tecnica,operator declared
+masella,night_piste_km,10,km,A,2026-12-17,https://www.masella.com/es/paginas/ficha-tecnica,nominal not current
+la_molina,official_piste_km,71,km,A,2026-12-17,https://pirineu365.cat/es/lamolina/estacion/mapa-de-pistas/,operator declared length
+la_molina,snowmaking_km,43,km,A,2026-12-17,https://pirineu365.cat/es/lamolina/estacion/mapa-de-pistas/,operator declared coverage
+la_molina,lift_count,16,count,A,2026-12-17,https://pirineu365.cat/es/lamolina/estacion/mapa-de-pistas/,operator count
+la_molina,piste_count,66,count,A,2026-12-17,https://pirineu365.cat/es/lamolina/estacion/mapa-de-pistas/,Spanish source; Catalan page reports 67; unresolved
+alp2500,official_piste_km,145,km,A,2026-12-17,https://www.masella.com/es/paginas/alp2500,commercial domain length; not independently measured
+alp2500,adult_day_online,57,EUR,A,2026-12-17,https://www.masella.com/es/paginas/alp_2500_forfait,2026-27; excludes insurance and card
+alp2500,adult_day_ticket,60,EUR,A,2026-12-17,https://www.masella.com/es/paginas/alp_2500_forfait,2026-27; excludes insurance and card
+alp2500,adult_6day_online,328.5,EUR,A,2026-12-17,https://www.masella.com/es/paginas/alp_2500_forfait,2026-27 loyalty pack; terms apply
+alp2500,adult_6day_ticket,331.5,EUR,A,2026-12-17,https://www.masella.com/es/paginas/alp_2500_forfait,2026-27 loyalty pack; terms apply
+alp2500,insurance_day,4,EUR,A,2026-12-17,https://www.masella.com/es/paginas/alp_2500_forfait,optional separately priced
+alp2500,card_first_purchase,2,EUR,A,2026-12-17,https://www.masella.com/es/paginas/alp_2500_forfait,non-refundable
