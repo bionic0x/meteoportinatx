@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'scripts/alp_microclimate.py'
+      - 'scripts/alp_forecast.py'
+      - 'tests/test_alp_forecast.py'
       - 'tests/test_alp_microclimate.py'
       - '.github/workflows/alp-microclimate.yml'
 permissions:
@@ -30,8 +32,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir -p evidence
-          python scripts/nwp_archivo_release.py recuperar --dest archive --desde 20261215 --hasta 20261217 --ultimas 3 --informe evidence/recovery.json
+          python scripts/nwp_archivo_release.py recuperar --dest archive --ultimas 1 --informe evidence/recovery.json
       - run: python scripts/alp_microclimate.py --terrain terrain/terrain.json --topology terrain/topology.json --archive archive --out evidence/microclimate.json
+      - run: python scripts/alp_forecast.py --archive archive --microclimate evidence/microclimate.json --out evidence/forecast.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
