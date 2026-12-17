@@ -9,7 +9,6 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import defaultdict
-from datetime import timedelta
 
 from ledger_a1_scoring import amount, finite, lead_bin, score, utc
 
