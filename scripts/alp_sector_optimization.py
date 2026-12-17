@@ -1,5 +1,5 @@
 """H10.5 exact bounded enumeration of discrete scenario schedules."""
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
 from itertools import product
 import math
 
@@ -71,6 +71,7 @@ def optimize(sectors, options, losses, refill, water_initial, water_capacity,
         if len(scenario)!=h or any(set(row)!=set(ids) or not all(valid(x) for x in row.values()) for row in scenario):
             raise ValueError("invalid scenario losses")
     nodes=0
+    candidates=0
     best=None
     truncated=False
     def connected(masses):
@@ -81,7 +82,7 @@ def optimize(sectors, options, losses, refill, water_initial, water_capacity,
                 return sum(s.area_m2 for s in sectors if s.id in open_ids)
             open_ids|=new
     def visit(t,water,masses,cost,used,history):
-        nonlocal nodes,best,truncated
+        nonlocal nodes,candidates,best,truncated
         if nodes>=max_nodes:
             truncated=True
             return
@@ -94,19 +95,20 @@ def optimize(sectors, options, losses, refill, water_initial, water_capacity,
             return
         available=min(water_capacity,water+refill[t])
         for actions in product(*(options[t][i] for i in ids)):
-            if nodes>=max_nodes:
+            if candidates>=max_nodes:
                 truncated=True
                 return
+            candidates+=1
             w=sum(a.water_m3 for a in actions)
             e=sum(a.energy_kwh for a in actions)
             if w>min(available-reserve,hourly_water_cap[t])+1e-8 or e>hourly_energy_cap[t]+1e-8:
                 continue
             next_mass=[[max(0,m+a.retained_kg-losses[k][t][i]) for i,m,a in zip(ids,state,actions)] for k,state in enumerate(masses)]
             visit(t+1,available-w,next_mass,cost+e*price[t],used+w,
-                  history+[{"hour":t,"water_m3":w,"energy_kwh":e,"storage_end_m3":available-w,"spill_m3":max(0,water+refill[t]-water_capacity),"actions":dict(zip(ids,actions))}])
+                  history+[{"hour":t,"water_m3":w,"energy_kwh":e,"storage_end_m3":available-w,"spill_m3":max(0,water+refill[t]-water_capacity),"actions":{i:asdict(a) for i,a in zip(ids,actions)}}])
     visit(0,water_initial,[[s.initial_kg for s in sectors] for _ in losses],0,0,[])
     return {"status":"SEARCH_LIMIT" if truncated else "EXACT_DISCRETE_OPTIMUM",
-            "nodes":nodes,"solution":None if best is None else {
+            "nodes":nodes,"candidates":candidates,"solution":None if best is None else {
                 "worst_connected_m2":best[0][0],"mean_connected_m2":best[0][1],
                 "cost_eur":-best[0][2],"water_m3":-best[0][3],"schedule":best[1],
                 "storage_end_m3":best[2],"scenario_areas_m2":best[3]},
