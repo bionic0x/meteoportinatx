@@ -125,6 +125,20 @@ const files = {'/pirineo/pirineo_asi.js':'lab/v07/asi.js','/pirineo/': 'src/piri
   assert.match(await page.locator('#t-ski tbody').textContent(), /UNKNOWN/);
   assert.match(await page.locator('#ski-st').textContent(), /UNKNOWN/);
   assert.match(await page.locator('#t-terr tbody').textContent(), /Masella/);         // el territorio sigue con el motor
+  // Encuadres del mapa: proporción geográfica sin deformar, y un punto fuera del encuadre no se dibuja ni se rotula.
+  const views = await page.evaluate(() => {
+    showTab('vigilancia');
+    const nlat=14, nlon=45, step=0.04, raw=new Uint8Array(nlat*nlon*2);
+    D.dem={lat_n:42.80, lon_w:0.45, step, nlat, nlon, enc:'uint16le_base64', data:btoa(String.fromCharCode(...raw)), fuente:'SINTÉTICO'};
+    S.Z=null;
+    const out={};
+    for(const v of ['oriental','central','todo']){ document.querySelector(`[data-view="${v}"]`).click();
+      out[v]=parseFloat(document.getElementById('map').parentElement.style.aspectRatio); }
+    return out;
+  });
+  assert.ok(Math.abs(views.oriental-0.82*Math.cos(42.5*Math.PI/180)/0.52) < 0.12, JSON.stringify(views));
+  assert.ok(views.todo > views.central && views.central > views.oriental, JSON.stringify(views));
+  assert.equal(await page.locator('[data-view][aria-pressed="true"]').count(), 1);
   assert.doesNotMatch(await page.locator('#tab-esqui').textContent(), /\bMar\b|PORTUS|boya/i);
   assert.equal(await page.locator('#ax-pre').getAttribute('class'), 'card axis l-diag');
   const es = await page.evaluate(() => { const c={avisos:[{evento:'Moderate snow warning',pais:'spain',nivel:'amarillo'},{evento:'Aviso de nevadas',pais:'spain'}]}; spanishWarnings(c); spanishWarnings(c); return c.avisos; });

@@ -23,6 +23,13 @@ import pirineo  # noqa: E402
 
 LATS = [round(42.30 + 0.05 * i, 2) for i in range(8)]
 LONS = [round(1.45 + 0.05 * j, 2) for j in range(16)]
+WEST = [round(0.45 + 0.05 * j, 2) for j in range(20)]          # bloque opcional del oeste (17/12/2026)
+NORTH = [42.70, 42.75, 42.80]
+
+
+def is_west(url):
+    q = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+    return q["longitude"][0].split(",")[0] == "0.45"
 N_HOURS = 48
 FIXTURES = ROOT / "tests" / "fixtures"
 REAL_GRID = FIXTURES / "pirineo_grid_real_20261208.json"
@@ -62,17 +69,20 @@ class GridPublishing(unittest.TestCase):
         self.assertEqual(len(g["time"]), 16)
         for v in ("temperature_2m", "dew_point_2m", "wind_speed_10m", "wind_gusts_10m", "precipitation", "freezing_level_height"):
             self.assertEqual(len(g["fields"][v]), 16, v)
-            self.assertTrue(all(len(r) == 176 for r in g["fields"][v]), v)
-        self.assertEqual(len(g["elev"]), 176)
+            self.assertTrue(all(len(r) == 11 * 36 for r in g["fields"][v]), v)
+        self.assertEqual(len(g["elev"]), 11 * 36)
         self.assertIn("(t_k-1 h, t_k+2 h]", g["acumulado"]["semantica"])
         json.dumps(g, allow_nan=False)
 
     def test_north_extent_and_order(self):
         g = self.grid()
-        self.assertEqual(g["lats"], LATS + [42.70, 42.75, 42.80])
-        self.assertEqual(g["lons"], LONS)
+        self.assertEqual(g["lats"], LATS + NORTH)
+        self.assertEqual(g["lons"], WEST + LONS)                 # eje uniforme y creciente: 0,45 … 2,20
         self.assertAlmostEqual(g["fields"]["temperature_2m"][0][-1], 10.0)
-        self.assertAlmostEqual(g["fields"]["temperature_2m"][0][64], 7.0)
+        self.assertAlmostEqual(g["fields"]["temperature_2m"][0][4 * 36 + 20], 7.0)     # 42,50 N 1,45 E
+        self.assertAlmostEqual(g["elev"][0], 1500.0 + 100 * (0.45 - 1.45))            # celda del oeste en su sitio
+        self.assertAlmostEqual(g["elev"][20], 1500.0)
+        self.assertNotIn("oeste", g)
 
     def test_north_failure_preserves_original_footprint(self):
         def get(url, timeout):
@@ -82,10 +92,35 @@ class GridPublishing(unittest.TestCase):
 
         with patch.object(pirineo.pd, "get_json", side_effect=get):
             g = pirineo.src_grid_om()
-        self.assertEqual(g["lats"], LATS)
-        self.assertEqual(len(g["elev"]), 128)
+        self.assertEqual((g["lats"], g["lons"]), (LATS, WEST + LONS))
+        self.assertEqual(len(g["elev"]), 8 * 36)
         self.assertIn("sin cobertura", g["norte"])
-        self.assertTrue(all(len(row) == 128 for field in g["fields"].values() for row in field))
+        self.assertTrue(all(len(row) == 8 * 36 for field in g["fields"].values() for row in field))
+
+    def test_west_failure_preserves_previous_grid(self):
+        def get(url, timeout):
+            if is_west(url):
+                raise urllib.error.HTTPError(url, 429, "Too Many Requests", {}, io.BytesIO(b"{}"))
+            return fake_open_meteo(url)
+
+        with patch.object(pirineo.pd, "get_json", side_effect=get):
+            g = pirineo.src_grid_om()
+        self.assertEqual((g["lats"], g["lons"]), (LATS + NORTH, LONS))
+        self.assertEqual(len(g["elev"]), 176)
+        self.assertIn("sin cobertura", g["oeste"])
+        self.assertTrue(all(len(row) == 176 for field in g["fields"].values() for row in field))
+
+    def test_north_and_west_failure_keep_the_historical_128_cells(self):
+        def get(url, timeout):
+            if is_west(url) or "42.70" in url:
+                raise TimeoutError()
+            return fake_open_meteo(url)
+
+        with patch.object(pirineo.pd, "get_json", side_effect=get):
+            g = pirineo.src_grid_om()
+        self.assertEqual((g["lats"], g["lons"], len(g["elev"])), (LATS, LONS, 128))
+        self.assertIn("norte", g)
+        self.assertIn("oeste", g)
 
     def test_discontinuous_time_and_missing_precipitation(self):
         cells = fake_open_meteo("?latitude=42.30&longitude=1.45")
