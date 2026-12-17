@@ -24,6 +24,7 @@ import nwp_station_probe as p
 import nwp_archivo_release as arc
 from ledger_station_evidence import fetch_bytes
 from mf_obs import candidate_urls, ATTRIBUTION
+from ledger_a1_scoring import score as score_a1
 
 UTC = timezone.utc
 KIND = "A1_EXPERIMENTAL_MF_MATCH"
@@ -298,6 +299,10 @@ def validate(root):
         o,status=match_observation(index,stations[rec["station_id"]],rec,dt(obs["as_of"]))
         if status!="MATCHED_EXPERIMENTAL" or o!=rec["observation"]:
             raise ValueError("observation matching not reproducible")
+    if "scores.json" in idx["sha256"]:
+        archive.check_original(root/"scores.json",idx["sha256"]["scores.json"])
+        if archive.read(root/"scores.json")!=score_a1(match):
+            raise ValueError("score snapshot not reproducible")
     return {"capture_id":idx["capture_id"],"source_rows":sum(len(f["rows"]) for d in obs["sources"].values() for f in d["files"]),
             "departments_captured":sum(d["status"]=="CAPTURED" for d in obs["sources"].values()),
             "unique_forecast_windows":match["unique_forecast_windows"],"matched_windows":len(ids),
@@ -324,8 +329,9 @@ def capture(repo,token,cid,code_sha,out):
             matches.update(counts={"FORECAST_ARCHIVE_UNAVAILABLE":1},error_type=type(exc).__name__)
         archive.dump(root/"observations.json",obs)
         archive.dump(root/"matches.json",matches)
+        archive.dump(root/"scores.json",score_a1(matches))
         idx={"kind":KIND,"capture_id":cid,"captura_utc":p.iso(now),"code_commit":code_sha,
-             "campaign_started":False,"sha256":{n:p.sha256((root/n).read_bytes()) for n in ("observations.json","matches.json")}}
+             "campaign_started":False,"sha256":{n:p.sha256((root/n).read_bytes()) for n in ("observations.json","matches.json","scores.json")}}
         archive.dump(root/"indice"/f"{cid}.json",idx)
         summary=validate(root)
         tar,man=arc.empaquetar(root,out)
