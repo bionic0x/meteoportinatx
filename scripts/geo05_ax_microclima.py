@@ -34,7 +34,10 @@ def normalize(row, times):
     if not isinstance(row, dict):
         return None
     h = row.get("hourly") or {}
-    stamps = [timestamp(t) for t in h.get("time", [])]
+    try:
+        stamps = [timestamp(t) for t in h.get("time", [])]
+    except (ValueError, TypeError, AttributeError):
+        return None
     if not stamps or len(set(stamps)) != len(stamps):
         return None
     index = {t: i for i, t in enumerate(stamps)}
@@ -61,6 +64,11 @@ def normalize(row, times):
 
 def night_windows(times, values, threshold):
     """Fixed 17–09 UTC night. Event known only with full coverage or confirmed run."""
+    if len(times) != len(values):
+        raise ValueError("Time/value length mismatch")
+    dates = [datetime.fromisoformat(t) for t in times]
+    if any(b - a != timedelta(hours=1) for a, b in zip(dates, dates[1:])):
+        raise ValueError("Non-contiguous hourly axis")
     nights = {}
     for stamp, value in zip(times, values):
         dt = datetime.fromisoformat(stamp)
@@ -72,9 +80,9 @@ def night_windows(times, values, threshold):
     for key, vals in nights.items():
         run = longest = 0
         for v in vals:
-            run = run + 1 if v is not None and v <= threshold else 0
+            run = run + 1 if finite(v) and v <= threshold else 0
             longest = max(longest, run)
-        valid = sum(v is not None for v in vals)
+        valid = sum(finite(v) for v in vals)
         event = True if longest >= 4 else (False if len(vals) == valid == 16 else None)
         out[key] = {"event": event, "valid_hours": valid, "longest_confirmed_hours": longest}
     return out
@@ -88,10 +96,15 @@ def diagnose(assets, by_model, times):
             loc = locations[a["_celda"]] if locations is not None else None
             if loc is None:
                 continue
+            # A missing surface temperature or dew point invalidates that hour.
+            # Without a surface anchor the original profile could silently copy an upper level.
             _, values = gm.series_activo(a, loc, 0.0)
+            h = loc["hourly"]
+            surface_ok = [finite(t) and finite(td) and td <= t
+                          for t, td in zip(h["temperature_2m"], h["dew_point_2m"])]
             # Do not treat copied model surface values below ground as local evidence.
-            series[model] = [v[0] if finite(v[0]) and "bajo_superficie_modelo" not in v[2]
-                             else None for v in values]
+            series[model] = [v[0] if ok and finite(v[0]) and "bajo_superficie_modelo" not in v[2]
+                             else None for v, ok in zip(values, surface_ok)]
             flags[model] = sum("bajo_superficie_modelo" in v[2] for v in values)
         daily = {}
         for threshold in THRESHOLDS:
@@ -146,17 +159,20 @@ def main():
         raw[model] = [normalize(r, times) for r in rows] if rows and len(rows) == len(coords) else None
     results = diagnose(assets, raw, times)
     valid = sum(any(v is not None for v in a["tw_median_c"]) for a in results)
+    coverage = {m: sum(sum(v is not None for v in a["tw_by_model_c"].get(m, []))
+                       for a in results) for m in gm.MODELOS}
     if args.synthetic and valid != 141:
         raise ValueError("Synthetic coverage failure")
     report = {"issued_utc": now.isoformat(), "kind": "SYNTHETIC" if args.synthetic else "SHADOW",
               "times": times, "assets": results, "assets_with_tw": valid,
               "profile_cells": len(coords), "model_cycle": "UNVERIFIED",
+              "valid_asset_hours_by_model": coverage,
               "warnings": ["Deterministic agreement is not ensemble probability",
                            "No calibrated microclimate correction or verified sector polygons",
                            "No production, opening, or operational forecast inference"]}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, ensure_ascii=False, allow_nan=False), encoding="utf-8")
-    print(json.dumps({k: report[k] for k in ("kind", "assets_with_tw", "profile_cells", "model_cycle")}))
+    print(json.dumps({k: report[k] for k in ("kind", "assets_with_tw", "profile_cells", "model_cycle", "valid_asset_hours_by_model")}))
     if not valid:
         raise ValueError("No usable profile coverage")
 
