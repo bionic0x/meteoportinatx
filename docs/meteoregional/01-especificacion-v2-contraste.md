@@ -81,6 +81,15 @@ He abierto yo cada cita de esta sección.
 | Ausentes | 4 | R04, R06, R09, R11 |
 | No aplica hoy | 1 | R12 |
 
+**Estado a 17-12-2026 (PR #206):** V2-05, V2-04, V2-06 y H-03 están implementados, con las pruebas de `tests/test_meteoregional_v2.py` y las ampliaciones del test de navegador `tests/test_avisos_portinatx_browser.py`.
+
+- **V2-05:** el `frente_racha` entra en el eje de peligro local, en la vista pública y en las tarjetas de barco y de meteorólogo.
+- **V2-04:** las fracciones del ensemble llevan denominador («0/31, ningún miembro; no es imposible») y la vecindad indica su radio y que no es probabilidad en el punto.
+- **V2-06:** la bajada desde alerta exige evidencia de la familia que sostuvo el nivel. En un episodio de solo viento, viento observado vivo y compatible, y ninguna lluvia observada por encima. En lluvia con viento, las dos. Sin dato vivo se mantiene el nivel.
+- **H-03:** la ficha del aprendizaje dice `n_eff/(n_eff+5)`, como el código. No se ha cambiado el código.
+
+H-01, H-02, H-04 y H-05 se cerraron en #200.
+
 ## 4. Hechos externos (G)
 
 | Afirmación de la v2.0 | Veredicto |

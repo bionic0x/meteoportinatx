@@ -2717,10 +2717,28 @@ def open_anomalies(state: dict, now: datetime) -> list[dict]:
             and now - parse_time(a["t"]) <= timedelta(hours=CFG["anomaly_hold_h"])]
 
 
+def update_elevated_families(state: dict, observed: list[Channel]) -> set[str]:
+    """V2-06: familias de peligro con alguna observación en ≥ alert durante el episodio elevado en curso.
+    Se vacía cuando la precaución ya está por debajo de alert al empezar el ciclo."""
+    fams = set(state.get("elevated_families") or [])
+    if LEVELS.index(state.get("nowcast_level", "quiet")) < 2:
+        fams = set()
+    fams |= {HAZARD_FAMILY.get(c.name, c.name) for c in observed if c.available and c.level >= 2}
+    state["elevated_families"] = sorted(fams)
+    return fams
+
+
 def deescalation_decision(current: str, proposed: str, *, gauges: Channel | None, radar: Channel | None,
                           official: dict, manual_hold: str | None, insufficient: bool,
-                          dissent: list[dict], anomalies: list[dict], overrides: dict) -> dict:
-    """Bajar la precaución es una decisión con condiciones, no un efecto colateral del radar."""
+                          dissent: list[dict], anomalies: list[dict], overrides: dict,
+                          observed: list[Channel] | None = None,
+                          elevated_families: set[str] | None = None) -> dict:
+    """Bajar la precaución es una decisión con condiciones, no un efecto colateral del radar.
+
+    V2-06: la evidencia positiva de la bajada es de la familia que sostuvo el nivel. Si en el episodio solo
+    se observó viento en ≥ alert, la bajada exige viento observado compatible (no un pluviómetro) y que
+    ninguna observación de lluvia esté por encima del nivel propuesto. Si el viento intervino junto a la
+    lluvia, se exigen las dos. Sin `observed`/`elevated_families` se conserva la regla del pluviómetro."""
     cur, pro = LEVELS.index(current), LEVELS.index(proposed)
     res = {"from": current, "to": proposed, "decision": "PROCEED", "open_conditions": [],
            "challenger": None, "overridden": []}
@@ -2749,12 +2767,30 @@ def deescalation_decision(current: str, proposed: str, *, gauges: Channel | None
         # del radar y de los modelos, que no contradiga la bajada. dBZ bajo ≠ lluvia baja (F2, 10:25).
         g_ok = bool(gauges and gauges.available and gauges.metrics.get("near_fresh", 0) > 0
                     and gauges.metrics.get("near_rate_max") is not None and gauges.level <= pro)
-        res["challenger"] = {
-            "role": "challenger (assurance)", "verdict": "NO_OBJECTION" if g_ok else "VETO",
-            "reason": ("pluviómetro vecino fresco con intensidad medida compatible con la bajada" if g_ok else
-                       "bajada sin confirmación pluviométrica vecina fresca (intensidad medida entre ciclos): "
-                       "el radar o el modelo no bastan — sustitución de métrica")}
-        if not g_ok:
+        fams = set(elevated_families or ())
+        fam_of = lambda c: HAZARD_FAMILY.get(c.name, c.name)
+        wind_live = [c for c in observed or [] if fam_of(c) == "viento" and c.available]
+        wind_ok = bool(wind_live) and all(c.level <= pro for c in wind_live)
+        rain_up = [c.name for c in observed or [] if fam_of(c) == "lluvia" and c.available and c.level > pro]
+        if fams == {"viento"}:
+            ok_ = wind_ok and not rain_up
+            reason = ("viento observado vivo compatible con la bajada en un episodio de solo viento" if ok_ else
+                      "episodio de viento: la bajada exige viento observado vivo compatible"
+                      + (f" y ninguna lluvia observada por encima ({', '.join(rain_up)})" if rain_up else "")
+                      + "; la ausencia de dato no autoriza bajar")
+        elif "viento" in fams:
+            ok_ = g_ok and wind_ok
+            reason = ("pluviómetro vecino fresco y viento observado compatibles con la bajada" if ok_ else
+                      "episodio de lluvia y viento: la bajada exige pluviómetro vecino fresco Y viento observado "
+                      "vivo compatibles")
+        else:
+            ok_ = g_ok
+            reason = ("pluviómetro vecino fresco con intensidad medida compatible con la bajada" if g_ok else
+                      "bajada sin confirmación pluviométrica vecina fresca (intensidad medida entre ciclos): "
+                      "el radar o el modelo no bastan — sustitución de métrica")
+        res["challenger"] = {"role": "challenger (assurance)", "verdict": "NO_OBJECTION" if ok_ else "VETO",
+                             "reason": reason, "familias": sorted(fams)}
+        if not ok_:
             conds.append(("CHALLENGER_VETO", "PENDING_EVIDENCE", res["challenger"]["reason"]))
     kept = []
     for code, kind, text in conds:
@@ -3098,7 +3134,10 @@ def cycle(state: dict) -> dict:
     notified = notify(changes, cid)
     # ── EJE 2: PELIGRO LOCAL OBSERVADO ──
     hazard = local_hazard_state({"lluvia_pluviometros": gauges, "lluvia_metar_aemet": rain, "radar": radar,
-                                 "rayos": light, "viento": wind, "mar": sea_obs}, manual)
+                                 "rayos": light, "viento": wind, "mar": sea_obs,
+                                 # V2-05: el frente de racha es peligro observado propio, no solo precaución
+                                 # (turbonada del 20-21/8/2026: viento sin lluvia relevante).
+                                 "frente_racha": gustfront}, manual)
     # ── EJE 3: PRECAUCIÓN OPERATIVA (nowcast + decisión de desescalada gobernada) ──
     fz_now = fuse([inst_now, *observed])
     fz_out = fuse([inst_all, *observed, *forecast], hr_gate)
@@ -3117,10 +3156,12 @@ def cycle(state: dict) -> dict:
     overrides = active_overrides(state, issued)
     dissent = open_dissent(state)
     anomalies = open_anomalies(state, issued)
+    elevated = update_elevated_families(state, observed)
     decision = deescalation_decision(state.get("nowcast_level", "quiet"), fz_now["proposed"], gauges=gauges,
                                      radar=radar, official=official, manual_hold=hold,
                                      insufficient=fz_now["insufficient"], dissent=dissent,
-                                     anomalies=anomalies, overrides=overrides)
+                                     anomalies=anomalies, overrides=overrides,
+                                     observed=observed, elevated_families=elevated)
     hold_txt = "; ".join(f"{c['code']}" for c in decision["open_conditions"]) or None
     now_lvl, now_tr = apply_hysteresis(fz_now["proposed"], state, "nowcast_level", hold=hold_txt)
     new_preds = make_predictions(state, issued, gauges, decision)
@@ -3376,7 +3417,7 @@ INDEX_STATUS = {
                                "D2 = de dos días antes) frente a las lecturas archivadas de los pluviómetros, con la ventana exacta 00 h local → hora de la lectura. "
                                "Pocas estaciones de red aficionada y pocos episodios: las cifras describen este periodo, no el clima del modelo."),
     "aprendizaje": ("EXPERIMENTAL", "Factor de corrección por modelo y antelación = (lluvia medida / prevista) contraído hacia 1 según el tamaño de muestra "
-                                    "(n_eff/(n_eff+8)) y con olvido exponencial (vida media 10 días); pesos por error relativo. No modifica el aviso ni la precaución."),
+                                    "(n_eff/(n_eff+5)) y con olvido exponencial (vida media 10 días); pesos por error relativo. No modifica el aviso ni la precaución."),
     "gauge_wet": ("DIAGNÓSTICO", "Umbrales de pluviómetro rebajados con suelo saturado (≥60 mm ayer+hoy): 10/20/40 mm/h. n=2."),
 }
 # Normalización de componentes (lineal y recortada a [0,1]) y pesos. Todo editable en el modo laboratorio.
@@ -4676,12 +4717,16 @@ def build_app(snap: dict, state: dict) -> dict[str, dict]:
         tot24 = lambda m: sum((x or 0) for x in m[:24])
         series["ensemble"]["p24_point"] = {str(t): round(sum(1 for m in mem if tot24(m) >= t) / len(mem), 3)
                                            for t in (10, 30, 50, 100)}
+        # V2-04: denominador explícito; 0/N es «ningún miembro», no «imposible» (resolución 1/N).
+        series["ensemble"]["p24_point_n"] = len(mem)
         # vecindad: algún punto de la vecindad supera (máximo por miembro entre puntos)
         if len(pp) > 1:
             nm = min(len(x) for x in pp)
             series["ensemble"]["p24_neigh"] = {str(t): round(sum(1 for j in range(nm)
                                                if max(tot24(pp[k][j]) for k in range(len(pp))) >= t) / nm, 3)
                                                for t in (10, 30, 50, 100)}
+            series["ensemble"]["p24_neigh_n"] = nm
+            series["ensemble"]["p24_neigh_km"] = round(neighborhood_km(), 1)
         series["ensemble"]["hist24"] = sorted(round(tot24(m), 1) for m in mem)
     # atmósfera
     atmos = {"status": {k: {"estado": v[0], "nota": v[1]} for k, v in INDEX_STATUS.items()},

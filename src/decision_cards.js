@@ -24,7 +24,7 @@
   const LEVELS = Object.freeze({quiet: 'sin señal destacada en este canal', watch: 'seguimiento', alert: 'señal elevada', alarm: 'señal intensa'});
   const HAZARD_KEYS = Object.freeze({
     lluvia_pluviometros: 'Lluvia en pluviómetros', lluvia_metar_aemet: 'Lluvia METAR / AEMET',
-    radar: 'Radar', rayos: 'Rayos', viento: 'Viento', mar: 'Mar',
+    radar: 'Radar', rayos: 'Rayos', viento: 'Viento', mar: 'Mar', frente_racha: 'Frente de racha',
     runoff: 'Escorrentía manual', flooding: 'Anegamiento manual'
   });
   function finite(v) { return typeof v === 'number' && Number.isFinite(v); }
@@ -277,8 +277,8 @@
     const common = {id: profile, ...p, state:f.state, issued:f.issued, ageMin:f.ageMin,
                     source, available:true, forecast:null, operational:null, observed: []};
     if (p.domain === 'portinatx') {
-      const keys = profile === 'barca' ? ['viento','mar','rayos'] :
-                   profile === 'meteo' ? ['lluvia_pluviometros','lluvia_metar_aemet','radar','rayos','viento','mar'] :
+      const keys = profile === 'barca' ? ['viento','frente_racha','mar','rayos'] :
+                   profile === 'meteo' ? ['lluvia_pluviometros','lluvia_metar_aemet','radar','rayos','viento','frente_racha','mar'] :
                    ['lluvia_pluviometros','lluvia_metar_aemet','radar','rayos'];
       const items = hazard(core, keys);
       const usable = items.filter(h => h.kind !== 'unknown');

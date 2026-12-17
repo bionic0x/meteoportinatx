@@ -163,7 +163,8 @@ class PersistentBackend(unittest.TestCase):
         # authored JSON fixture whose channel names can drift unnoticed.
         engine_channels = {
             name: producer.Channel(name, level=2, available=True, local=True)
-            for name in ("lluvia_pluviometros", "lluvia_metar_aemet", "radar", "rayos", "viento", "mar")
+            for name in ("lluvia_pluviometros", "lluvia_metar_aemet", "radar", "rayos", "viento", "mar",
+                         "frente_racha")
         }
         hazard = producer.local_hazard_state(engine_channels, {})
         snap = {

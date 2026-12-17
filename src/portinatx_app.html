@@ -623,7 +623,7 @@ select,details summary,input[type=range]{min-height:24px}
  "Nivel del mar observado (mareógrafo del puerto de Ibiza) y modelizado (marea + barómetro inverso) como anomalía respecto a su media común; residuo = obs − modelo. Los ceros de referencia no coinciden: solo se comparan variaciones.": "Observed sea level (Ibiza port tide gauge) and modelled sea level (tide + inverse barometer) as anomalies relative to their common means; residual = observation − model. Reference datums differ: only variations are compared.",
  "Corriente superficial medida por el radar HF de SOCIB en el canal de Ibiza (celdas con QC = 1). Cubre el canal SW, no la costa norte.": "Surface current measured by SOCIB HF radar in the Ibiza Channel (cells with QC = 1). Covers the SW channel, not the north coast.",
  "Verificación de lo que cada modelo previó TAL COMO SE EMITIÓ (Open-Meteo Previous Runs: D0 = run del día, D1 = de la víspera, D2 = de dos días antes) frente a las lecturas archivadas de los pluviómetros, con la ventana exacta 00 h local → hora de la lectura. Pocas estaciones de red aficionada y pocos episodios: las cifras describen este periodo, no el clima del modelo.": "Verification of what each model forecast AS ISSUED (Open-Meteo Previous Runs: D0 = same-day run, D1 = previous day, D2 = two days earlier) against archived rain-gauge readings, using the exact local-midnight-to-reading window. Few amateur-network stations and few episodes: figures describe this period, not the model’s climatology.",
- "Factor de corrección por modelo y antelación = (lluvia medida / prevista) contraído hacia 1 según el tamaño de muestra (n_eff/(n_eff+8)) y con olvido exponencial (vida media 10 días); pesos por error relativo. No modifica el aviso ni la precaución.": "Correction factor per model and lead time = (measured / forecast rain), shrunk towards 1 according to sample size (n_eff/(n_eff+8)) with exponential decay (10-day half-life); weights use relative error. Does not change official warnings or precaution.",
+ "Factor de corrección por modelo y antelación = (lluvia medida / prevista) contraído hacia 1 según el tamaño de muestra (n_eff/(n_eff+5)) y con olvido exponencial (vida media 10 días); pesos por error relativo. No modifica el aviso ni la precaución.": "Correction factor per model and lead time = (measured / forecast rain), shrunk towards 1 according to sample size (n_eff/(n_eff+5)) with exponential decay (10-day half-life); weights use relative error. Does not change official warnings or precaution.",
  "Umbrales de pluviómetro rebajados con suelo saturado (≥60 mm ayer+hoy): 10/20/40 mm/h. n=2.": "Reduced rain-gauge thresholds with saturated ground (≥60 mm yesterday + today): 10/20/40 mm/h. n=2."
 });
  Object.assign(dict, {
@@ -953,7 +953,7 @@ function renderAxes(){
     $("off-src").innerHTML = `<b>⚠ ${esc(o.fuente_oficial_nota || o.fuente_oficial)}</b> · ` + esc($("off-src").textContent);
   // peligro local
   const hz = c.hazard || {}; let top = -1, partial = false;
-  const names = {lluvia_pluviometros:"Lluvia (pluviómetros)",lluvia_metar_aemet:"Lluvia (METAR/AEMET)",radar:"Radar",rayos:"Rayos",viento:"Viento",mar:"Mar",runoff:"Escorrentía",flooding:"Anegamiento"};
+  const names = {lluvia_pluviometros:"Lluvia (pluviómetros)",lluvia_metar_aemet:"Lluvia (METAR/AEMET)",radar:"Radar",rayos:"Rayos",viento:"Viento",mar:"Mar",frente_racha:"Frente de racha",runoff:"Escorrentía",flooding:"Anegamiento"};
   $("haz-chips").innerHTML = Object.entries(hz).map(([k,v]) => {
     const lv = v.estado==="OBSERVED" ? v.nivel : v.estado==="NONE" ? "quiet" : "unknown";
     if (LV.indexOf(lv) < 0) partial = true;
@@ -1348,9 +1348,26 @@ function renderEnsembleX(){
     let h=`<svg class="ch" viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Distribución de la lluvia en 24 h: miembros por intervalo, en mm">`;
     cnt.forEach((c,k)=>{ const hh=c/cm*(H2-P2.t-P2.b); h+=`<rect x="${P2.l+k*bwpx+1}" y="${H2-P2.b-hh}" width="${bwpx-2}" height="${hh}" fill="var(--std)"/><text x="${P2.l+k*bwpx+bwpx/2}" y="${H2-8}" text-anchor="middle">${Math.round(k*bw)}</text>`; if(c) h+=`<text x="${P2.l+k*bwpx+bwpx/2}" y="${H2-P2.b-hh-3}" text-anchor="middle">${c}</text>`; });
     $("ch-hist24").innerHTML = h+"</svg>";
-    const fmtp=o=>o?Object.entries(o).map(([k,v])=>`≥${k} mm ${(v*100).toFixed(0)} %`).join(" · "):"—";
-    $("hist-sub").innerHTML = uiText(`mm en las próximas 24 h · ${e.n} miembros · <b>en el punto</b>: ${fmtp(e.p24_point)} · <b>algún punto de la vecindad</b>: ${fmtp(e.p24_neigh)}`, `mm in the next 24 h · ${e.n} members · <b>at the point</b>: ${fmtp(e.p24_point)} · <b>somewhere in the neighbourhood</b>: ${fmtp(e.p24_neigh)}`);
+    $("hist-sub").innerHTML = ensSub(e);
   }
+}
+
+// V2-04: fracción de miembros con su denominador. 0/N no es «imposible»: solo que ningún miembro lo da
+// (resolución 1/N). La vecindad es «en algún punto del radio», no una probabilidad en el punto.
+function ensFrac(o, n){
+  if (!o) return "—";
+  return Object.entries(o).map(([k,v]) => {
+    const m = Number.isInteger(n) && n > 0 ? Math.round(v*n) : null;
+    if (m == null) return `≥${k} mm ${(v*100).toFixed(0)} %`;
+    return m === 0 ? `≥${k} mm 0/${n} ${uiText("(ningún miembro; no es imposible)","(no member; not impossible)")}`
+                   : `≥${k} mm ${m}/${n} (${(v*100).toFixed(0)} %)`;
+  }).join(" · ");
+}
+function ensSub(e){
+  const np = Number.isInteger(e.p24_point_n) ? e.p24_point_n : e.n;
+  const km = e.p24_neigh_km != null ? ` ${uiText("radio","radius")} ${e.p24_neigh_km} km` : "";
+  return uiText(`mm en las próximas 24 h · ${e.n} miembros · fracción de miembros sin calibrar · <b>en el punto</b>: ${ensFrac(e.p24_point, np)} · <b>en algún punto de la vecindad</b> (${km.trim()||"radio no indicado"}; no es probabilidad en el punto): ${ensFrac(e.p24_neigh, e.p24_neigh_n)}`,
+                `mm in the next 24 h · ${e.n} members · uncalibrated member fraction · <b>at the point</b>: ${ensFrac(e.p24_point, np)} · <b>somewhere in the neighbourhood</b> (${km.trim()||"radius not given"}; not a point probability): ${ensFrac(e.p24_neigh, e.p24_neigh_n)}`);
 }
 
 /* ── laboratorio ── */
