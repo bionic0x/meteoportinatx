@@ -1,0 +1,28 @@
+name: ALP RC3 XEMA public observations
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/alp_xema.py'
+      - 'tests/test_alp_rc3.py'
+      - '.github/workflows/alp-xema.yml'
+  schedule:
+    - cron: '37 */6 * * *'
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python scripts/alp_xema.py --out evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-xema-evidence
+          path: evidence/
+          retention-days: 30
