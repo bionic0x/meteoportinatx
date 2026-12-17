@@ -114,3 +114,7 @@ The graph uses the 109 classified OSM downhill ways, connecting exactly equal co
 ## AX-E6b · Independent lift capture and CI repair
 
 Run #23 exposed an obsolete duplicate ski-graph job invoking the new frozen graph CLI with old arguments. The frozen topology remains in the relief job; the separate ski-graph job now archives a new Overpass capture with original OSM node IDs, restricted to the Ax boundary by midpoint. Lift endpoint sharing is tested by node identity, not proximity. This is diagnostic only; valley access outside the boundary, transfers, operating status and official lift totals remain unverified. Separate artifact names and directory creation prevent the earlier collision and status-file error.
+
+## AX-E6c · Connected elevation envelopes (not routes)
+
+Run #24: frozen downhill graph 109 ways, 1,989 vertices, 2,073 edges, nine geometric components, 72.546 km accumulated length and 1376.54–2342.53 m DSM range. Independent lift capture: 23 ways and 33 shared piste endpoint records out of 46. Neither lift ways nor accumulated lengths are official inventory figures. Component-wise elevation envelopes now prevent combining isolated high and low points into a claimed connected vertical. They remain undirected and do not establish skiable descent or sector identities. The 1,564 UNKNOWN direction hints prevent an operational directed route claim. Fixed unused import causing general CI F401.

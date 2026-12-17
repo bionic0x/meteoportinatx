@@ -55,6 +55,17 @@ def build(features, elevation=None):
                     visited.add(w); stack.append(w)
         components.append(sorted(group))
     components.sort(key=lambda c:(-len(c),c[0]))
+    # Component elevation envelope, not a directional or operational route.
+    by_id = {n["id"]: n for n in nodes.values()}
+    envelopes = []
+    for component in components:
+        valid = [by_id[n]["z_m"] for n in component if by_id[n]["z_m"] is not None]
+        complete = len(valid) == len(component)
+        envelopes.append({"vertices": len(component), "valid_elevations": len(valid),
+                          "min_z_m": min(valid) if valid else None,
+                          "max_z_m": max(valid) if valid else None,
+                          "connected_elevation_range_m": max(valid)-min(valid) if complete and valid else None,
+                          "skiable_vertical_m": None})
     lengths=defaultdict(float)
     for e in edges:
         lengths[e["difficulty"] or "UNKNOWN"]+=e["length_m"]
@@ -62,6 +73,7 @@ def build(features, elevation=None):
     return {"nodes":list(nodes.values()),"edges":edges,"components":components,
             "summary":{"ways":len(ways),"vertices":len(nodes),"edges":len(edges),
                        "components":len(components),"component_sizes":[len(c) for c in components],
+                       "component_elevation_envelopes":envelopes,
                        "length_m":sum(e["length_m"] for e in edges),
                        "length_by_difficulty_m":dict(lengths),"dem_valid_vertices":len(zvals),
                        "min_z_m":min(zvals) if zvals else None,"max_z_m":max(zvals) if zvals else None,

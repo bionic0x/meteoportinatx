@@ -24,3 +24,10 @@ class Graph(unittest.TestCase):
         self.assertEqual(g.build([f],lambda p:2000-100*p[0])["edges"][0]["dem_direction_hint"],"u_to_v")
         with self.assertRaises(ValueError):
             g.build([f,f])
+
+    def test_connected_range_not_skiable_vertical(self):
+        r=g.build([way(1,[(1,42),(2,42)]),way(2,[(3,42),(4,42)])],
+                  lambda p: {1:2000,2:1800,3:2400,4:2300}[p[0]])
+        e=r["summary"]["component_elevation_envelopes"]
+        self.assertEqual(sorted(x["connected_elevation_range_m"] for x in e),[100,200])
+        self.assertTrue(all(x["skiable_vertical_m"] is None for x in e))
