@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from alp_reports import parse, URLS
+from alp_fgc_report import parse_probe
 
 
 def digest(raw):
@@ -84,10 +85,12 @@ def main():
     for k in ("terrain","topology","snow","opening","wind","out"):
         p.add_argument("--"+k,type=Path,required=True)
     p.add_argument("--reports",type=Path)
+    p.add_argument("--fgc-probe",type=Path)
     a=p.parse_args()
     raw={k:getattr(a,k).read_bytes() for k in ("terrain","topology","snow","opening","wind")}
     result=bundle(raw)
     result["operator_snapshot"]=report_snapshot(a.reports) if a.reports else None
+    result["fgc_rendered_snapshot"]=parse_probe(a.fgc_probe.read_bytes()) if a.fgc_probe else None
     a.out.parent.mkdir(parents=True,exist_ok=True)
     a.out.write_text(json.dumps(result,ensure_ascii=False,allow_nan=False)+"\n",encoding="utf-8")
     print(json.dumps({"profiles":len(result["profiles"]),"wind_profiles":len(result["wind"]["profiles"]),
