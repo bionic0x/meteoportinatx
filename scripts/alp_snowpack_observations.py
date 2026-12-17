@@ -25,6 +25,9 @@ def initialize(records, piste_id, as_of, max_age_hours=24):
         raise ValueError("invalid maximum age")
     accepted, rejected = [], []
     for row in records:
+        if not isinstance(row, dict):
+            rejected.append({"observation_id": None, "reason": "invalid record"})
+            continue
         if row.get("piste_id") != piste_id:
             continue
         try:
@@ -77,6 +80,28 @@ def build(raw, piste_id, as_of, max_age_hours=24):
     return {"schema": "alp-snowpack-init/1", "piste_id": piste_id, "as_of": as_of,
             "source_sha256": hashlib.sha256(raw).hexdigest(), "calibrated": False,
             **initialize(data["records"], piste_id, as_of, max_age_hours)}
+
+
+def replay_sample(records, piste_id, as_of, axis, forcing):
+    """H9 replay of a directly measured sample, only at the interval boundary."""
+    from alp_snowpack import run_state_series
+
+    if not axis or len(axis) != len(forcing):
+        raise ValueError("invalid forcing axis")
+    times = [utc(t) for t in axis]
+    if any(b-a != timedelta(hours=1) for a,b in zip(times,times[1:])):
+        raise ValueError("noncontiguous forcing axis")
+    boundary = times[0]-timedelta(hours=1)
+    if not boundary <= utc(as_of) < times[0]:
+        raise ValueError("cutoff outside initial interval")
+    result = initialize(records, piste_id, as_of)
+    if result["state"] is None:
+        return {**result, "series": None}
+    if utc(result["observation"]["observed_at"]) != boundary:
+        return {**result, "status": "UNKNOWN", "state": None, "series": None,
+                "reason": "observation not at initial interval boundary; no spin-up"}
+    return {**result, "series": run_state_series(forcing, result["state"]),
+            "scope": "sample only; conditional natural-only H9 physics"}
 
 
 def main():
