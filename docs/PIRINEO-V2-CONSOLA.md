@@ -134,9 +134,13 @@ Las secciones están ordenadas por lo que necesita quien va a esquiar mañana. C
     - `series.json`: ~+15 %.
   - **Sin cambios:** la malla del mapa y de rutas no se amplía al oeste. En el oeste, las capas de temperatura,
     precipitación y racha quedan en gris: es un dato ausente, no calma. Tampoco cambian `CORTE` ni `FOEHN_PAIRS`.
-  - **El mapa:** abarca de Cerler al Capcir. El Pirineo oriental ocupa ahora un tercio del ancho y sus rótulos se
-    solapan más. La capa «cota» del mapa sigue pintando con el perfil sur (Cerdanya), así que en el oeste es
-    orientativa; en cada punto vale la cota de la tabla de puntos.
+  - **El mapa** (17/12/2026): tiene tres encuadres. «Oriental» (por defecto) va de 1,40 a 2,22° E; «Central», de Cerler
+    a Andorra (0,45–1,50° E); y «Todo» es el DEM entero. Cada encuadre conserva la proporción geográfica (km de ancho
+    por km de alto), así que el relieve ya no se deforma. Un punto fuera del encuadre no se dibuja ni se rotula, y el
+    rótulo pasa a la izquierda del punto cuando no cabe a la derecha. La consola recuerda el encuadre elegido. La
+    capa «cota» sigue pintando con el perfil sur (Cerdanya). Fuera del encuadre oriental, la leyenda lo advierte: en
+    cada punto vale la cota de la tabla de puntos, con el perfil de su zona. La consola clásica
+    (`src/pirineo_clasica.html`) no tiene encuadres.
   - **Dominios de SEPI** (`src/pirineo_dominios.py`): no cambian. Aran y Benasque siguen «preparados» y el Pallars no
     tiene dominio. Ese registro gobierna la verificación científica con estaciones de observación. Activarlo exige
     permiso de la fuente y una estación del operador (`can_activate`), y los resultados de SEPI no se extienden al oeste

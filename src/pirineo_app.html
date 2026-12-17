@@ -291,6 +291,7 @@ nav.tabs a{padding:6px 8px;letter-spacing:.04em}
         <button class="btn" data-ov="prec" aria-pressed="false">Precipitación 3 h</button>
         <button class="btn" data-ov="racha" aria-pressed="false">Racha</button>
         <button class="btn" id="tg-names" aria-pressed="true">Nombres</button><button class="btn" id="tg-cont" aria-pressed="true">Curvas</button>
+        <span class="ctrl" role="group" aria-label="Encuadre del mapa"><button class="btn" data-view="oriental" aria-pressed="true">Oriental</button><button class="btn" data-view="central" aria-pressed="false">Central</button><button class="btn" data-view="todo" aria-pressed="false">Todo</button></span>
       </div>
       <div class="ctrl" style="margin-bottom:8px" role="group" aria-label="Modelo" id="models"></div>
       <div class="mapwrap"><canvas id="map" aria-label="Mapa de relieve del Pirineo oriental y central (de Cerler al Capcir) con curvas de nivel y la capa elegida"></canvas><div class="probe" id="probe" hidden></div></div>
@@ -1060,7 +1061,18 @@ const TZ = "Europe/Madrid";
 const fmtT = (iso, o={weekday:"short",day:"2-digit",hour:"2-digit",minute:"2-digit"}) => { if(!iso) return "—"; const d=new Date(/Z|[+-]\d\d:?\d\d$/.test(iso)?iso:iso+"Z"); return isNaN(d)?"—":new Intl.DateTimeFormat(window.meteoLocale?.() || "es-ES",{timeZone:TZ,...o}).format(d); };
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const D = {core:null, dem:null, grid:null, series:null, extended:null};
-const S = {tab:"vigilancia", k:0, model:null, ov:"relieve", names:true, cont:true, pf:"sur", Z:null, times:[]};
+const S = {tab:"vigilancia", k:0, model:null, ov:"relieve", names:true, cont:true, pf:"sur", Z:null, times:[], view:"oriental"};
+// Encuadres del mapa (el DEM cubre de Cerler al Capcir). «Oriental» es el dominio de referencia; «Central», el oeste.
+const MAP_VIEWS = {oriental:{lat_s:42.28, lat_n:42.80, lon_w:1.40, lon_e:2.22}, central:{lat_s:42.28, lat_n:42.80, lon_w:0.45, lon_e:1.50}, todo:null};
+try{ const v=localStorage.getItem("pir2-view"); if(v in MAP_VIEWS) S.view=v; }catch(e){}
+// Ventana del DEM para el encuadre: índices de fila y columna y sus coordenadas (recortada al DEM).
+function mapView(d){
+  const nlat=d.nlat, nlon=d.nlon, V=MAP_VIEWS[S.view]||null, cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+  let i0=0, i1=nlat-1, j0=0, j1=nlon-1;
+  if(V){ j0=cl(Math.floor((V.lon_w-d.lon_w)/d.step),0,nlon-2); j1=cl(Math.ceil((V.lon_e-d.lon_w)/d.step),j0+1,nlon-1);
+         i0=cl(Math.floor((d.lat_n-V.lat_n)/d.step),0,nlat-2); i1=cl(Math.ceil((d.lat_n-V.lat_s)/d.step),i0+1,nlat-1); }
+  return {i0,i1,j0,j1, latN:d.lat_n-i0*d.step, latS:d.lat_n-i1*d.step, lonW:d.lon_w+j0*d.step, lonE:d.lon_w+j1*d.step};
+}
 const ZONE_ORDER = ["Andorra","Puymorens","Cerdanya","Cerdagne","Capcir","Ariège","Donezan / Pays de Sault","Pallars Sobirà","Alta Ribagorça","Ribagorza","Aran"];
 const ST = k => { const s=D.core?.status?.[k]; return s ? `<span class="st st-${s.estado}" title="${esc(s.nota)}">${s.estado}</span>` : ""; };
 
@@ -1186,14 +1198,17 @@ function contourSegs(Z, nlat, nlon, level){
 function setupCanvas(cv){ const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1; cv.width=Math.max(1,Math.round(r.width*d)); cv.height=Math.max(1,Math.round(r.height*d)); const ctx=cv.getContext("2d"); ctx.setTransform(d,0,0,d,0,0); return {ctx, W:r.width, H:r.height}; }
 function drawMap(){
   const cv=$("map"); if(!cv || $("tab-vigilancia").hidden) return; if(!D.dem?.data){cv.width=1; $("map-note").textContent="Sin datos de relieve."; $("legend").replaceChildren(); return;}
-  const Z=demArr(), d=D.dem, g=setupCanvas(cv), {ctx,W,H}=g; const nlat=d.nlat, nlon=d.nlon;
-  const lat_s=d.lat_n-(nlat-1)*d.step, lon_e=d.lon_w+(nlon-1)*d.step;
-  const X=lon=>(lon-d.lon_w)/(lon_e-d.lon_w)*W, Y=lat=>(d.lat_n-lat)/(d.lat_n-lat_s)*H;
-  // relieve sombreado + tintas (o capa) a la resolución del DEM
-  const off=document.createElement("canvas"); off.width=nlon; off.height=nlat; const oc=off.getContext("2d"), img=oc.createImageData(nlon,nlat);
+  const Z=demArr(), d=D.dem, nlat=d.nlat, nlon=d.nlon, v=mapView(d);
+  // proporción geográfica del encuadre (sin deformar): ancho en km / alto en km
+  cv.parentElement.style.aspectRatio=String(((v.lonE-v.lonW)*Math.cos(42.5*Math.PI/180))/(v.latN-v.latS));
+  const g=setupCanvas(cv), {ctx,W,H}=g;
+  const X=lon=>(lon-v.lonW)/(v.lonE-v.lonW)*W, Y=lat=>(v.latN-lat)/(v.latN-v.latS)*H;
+  const vw=v.j1-v.j0+1, vh=v.i1-v.i0+1;
+  // relieve sombreado + tintas (o capa) a la resolución del DEM, solo en el encuadre
+  const off=document.createElement("canvas"); off.width=vw; off.height=vh; const oc=off.getContext("2d"), img=oc.createImageData(vw,vh);
   const dx=d.step*111320*Math.cos(42.5*Math.PI/180), dy=d.step*110574, az=315*Math.PI/180, alt=45*Math.PI/180;
   const t=S.times[S.k], pr=profAt(t,"sur"), kG=gridK();
-  for(let i=0;i<nlat;i++) for(let j=0;j<nlon;j++){
+  for(let i=v.i0;i<=v.i1;i++) for(let j=v.j0;j<=v.j1;j++){
     const z=Z[i*nlon+j], zl=Z[i*nlon+Math.max(0,j-1)], zr=Z[i*nlon+Math.min(nlon-1,j+1)], zu=Z[Math.max(0,i-1)*nlon+j], zd=Z[Math.min(nlat-1,i+1)*nlon+j];
     const sx=(zr-zl)/(2*dx), sy=(zd-zu)/(2*dy), slope=Math.atan(Math.hypot(sx,sy)), aspect=Math.atan2(sy,-sx);
     const hs=Math.max(0, Math.cos(alt)*Math.cos(slope)+Math.sin(alt)*Math.sin(slope)*Math.cos(az-aspect));
@@ -1208,10 +1223,10 @@ function drawMap(){
       const rc=ramp(R,v); if(rc){ col=rc; shade=0.55+0.5*hs; if(S.ov==="prec" && pr?.cota_copo_m!=null && z>=pr.cota_copo_m) col=[245,248,250]; }
       else col=col.map(c=>c*0.6+30);
     }
-    const p=(i*nlon+j)*4; img.data[p]=Math.min(255,col[0]*shade); img.data[p+1]=Math.min(255,col[1]*shade); img.data[p+2]=Math.min(255,col[2]*shade); img.data[p+3]=255;
+    const p=((i-v.i0)*vw+(j-v.j0))*4; img.data[p]=Math.min(255,col[0]*shade); img.data[p+1]=Math.min(255,col[1]*shade); img.data[p+2]=Math.min(255,col[2]*shade); img.data[p+3]=255;
   }
   oc.putImageData(img,0,0); ctx.imageSmoothingEnabled=true; ctx.drawImage(off,0,0,W,H);
-  const toXY=([fi,fj])=>[fj/(nlon-1)*W, fi/(nlat-1)*H];
+  const toXY=([fi,fj])=>[(fj-v.j0)/(v.j1-v.j0)*W, (fi-v.i0)/(v.i1-v.i0)*H];
   if(S.cont){
     for(let lv=700; lv<=2900; lv+=100){ const idx=lv%500===0; const segs=contourSegs(Z,nlat,nlon,lv);
       ctx.strokeStyle=idx?css("--contour-i"):css("--contour"); ctx.globalAlpha=idx?0.66:0.21; ctx.lineWidth=idx?1.1:0.6; ctx.beginPath();
@@ -1231,12 +1246,13 @@ function drawMap(){
   const labels=[];
   for(const p of points){
     const x=X(p.lon), y=Y(p.lat); const peak=p.tipo==="cima", col=p.tipo==="collado";
+    if(x<-4||x>W+4||y<-4||y>H+4) continue;                       // fuera del encuadre: ni marca ni rótulo
     ctx.fillStyle=peak?"#ffffff":col?css("--ice"):css("--accent"); ctx.strokeStyle="#0d1417"; ctx.lineWidth=2;
     ctx.beginPath(); if(peak){ ctx.moveTo(x,y-5); ctx.lineTo(x+4.5,y+3); ctx.lineTo(x-4.5,y+3); ctx.closePath(); } else ctx.arc(x,y,3.5,0,7); ctx.stroke(); ctx.fill();
     if(p.id===active){ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.lineWidth=3;ctx.strokeStyle="#fff";ctx.stroke();}
     if(S.names && (p.id===active || W>560 || peak || p.tipo==="estacion")){
       let lab=p.nombre; if(S.ov==="temp"){ const v=ser(p.id,"temperature_2m"); if(v&&v[S.k]!=null) lab+=` ${v[S.k].toFixed(0)}°`; } else lab+=` ${p.alt_dem??p.alt_ref}`;
-      const width=ctx.measureText(lab).width, left=Math.max(3,Math.min(x+8,W-width-4)), top=Math.min(H-5,Math.max(15,y+4));
+      const width=ctx.measureText(lab).width, left=Math.max(3,x+8+width<=W-4?x+8:x-8-width), top=Math.min(H-5,Math.max(15,y+4)); // sin tapar el punto
       if(boxes.some(([a,b,w])=>Math.abs(top-b)<18 && left<a+w+6 && left+width+6>a))continue;
       boxes.push([left,top,width]);
       labels.push([lab,left,top]);
@@ -1253,7 +1269,7 @@ function legendFor(pr){
   const ln=(col,txt,dash)=>`<span><i class="ln" style="border-top-color:${col};border-top-style:${dash?"dashed":"solid"}"></i>${txt}</span>`;
   let h="", note="";
   if(S.ov==="relieve"||S.ov==="cota") h+=HYPSO.map(([z,c])=>sw(c,z)).join("")+"<span>m</span>";
-  if(S.ov==="cota"){ h+=ln(css("--fz"),`isocero ${n0(pr?.isocero_m)} m`,1)+ln(css("--ice"),`Tw 0 °C ${n0(pr?.tw0_m)} m`)+ln(css("--snow"),`copo ${n0(pr?.cota_copo_m)} m`,1)+"<span>blanco: por encima de la cota de copo (más intenso sobre la de acumulación)</span>"; note="Cotas del perfil de la vertiente sur (Cerdanya) a la hora elegida. Con precipitación intensa la nieve puede bajar 200–400 m más."; }
+  if(S.ov==="cota"){ h+=ln(css("--fz"),`isocero ${n0(pr?.isocero_m)} m`,1)+ln(css("--ice"),`Tw 0 °C ${n0(pr?.tw0_m)} m`)+ln(css("--snow"),`copo ${n0(pr?.cota_copo_m)} m`,1)+"<span>blanco: por encima de la cota de copo (más intenso sobre la de acumulación)</span>"; note="Cotas del perfil de la vertiente sur (Cerdanya) a la hora elegida. Con precipitación intensa la nieve puede bajar 200–400 m más."+(S.view!=="oriental"?" En el oeste (Aran, Pallars, Ribagorza) esta capa es orientativa: la cota de cada punto, con el perfil de su zona, está en la tabla de puntos.":""); }
   if(S.ov==="temp"){ h+=RAMP_T.map(([v,c])=>sw(c,v+"°")).join(""); note="Temperatura de AROME HD (malla 0,05°) reducida al relieve con −6,5 °C/km: no ve las inversiones de fondo de valle. Las etiquetas de los puntos llevan la del modelo elegido."; }
   if(S.ov==="prec"){ h+=RAMP_P.map(([v,c])=>sw(c,v)).join("")+"<span>mm en 3 h</span>"+sw([245,248,250],"nieve probable (sobre la cota de copo)"); note="Precipitación de AROME HD en 3 h. Fase según la cota de copo del perfil."; }
   if(S.ov==="racha"){ h+=RAMP_G.map(([v,c])=>sw(c,v)).join("")+"<span>km/h</span>"; note="Racha de AROME HD a 10 m. En collados y crestas la aceleración real puede superar la del modelo."; }
@@ -1264,10 +1280,11 @@ function legendFor(pr){
   $("legend").innerHTML=h; $("map-note").innerHTML=(note?esc(note)+" ":"")+`Relieve: <span data-source-text>${esc(D.dem?.fuente||"—")}</span>, remuestreado a ${esc(D.dem?.step)}°. <span data-source-text>${esc(ST("dem").replace(/<[^>]+>/g,""))}</span>`;
 }
 document.querySelectorAll("[data-ov]").forEach(b=>b.addEventListener("click",()=>{ S.ov=b.dataset.ov; document.querySelectorAll("[data-ov]").forEach(x=>x.setAttribute("aria-pressed",x===b)); drawMap(); }));
+document.querySelectorAll("[data-view]").forEach(b=>{ b.setAttribute("aria-pressed",b.dataset.view===S.view); b.addEventListener("click",()=>{ S.view=b.dataset.view; document.querySelectorAll("[data-view]").forEach(x=>x.setAttribute("aria-pressed",x===b)); try{ localStorage.setItem("pir2-view",S.view); }catch(e){} drawMap(); }); });
 $("tg-names").addEventListener("click",e=>{ S.names=!S.names; e.target.setAttribute("aria-pressed",S.names); drawMap(); });
 $("tg-cont").addEventListener("click",e=>{ S.cont=!S.cont; e.target.setAttribute("aria-pressed",S.cont); drawMap(); });
 $("map").addEventListener("pointermove", e=>{ const d=D.dem; if(!d) return; const r=e.currentTarget.getBoundingClientRect(); const fx=(e.clientX-r.left)/r.width, fy=(e.clientY-r.top)/r.height;
-  const lat=d.lat_n-fy*(d.nlat-1)*d.step, lon=d.lon_w+fx*(d.nlon-1)*d.step, z=demAt(lat,lon); let near=null, nd=1e9;
+  const v=mapView(d), lat=v.latN-fy*(v.latN-v.latS), lon=v.lonW+fx*(v.lonE-v.lonW), z=demAt(lat,lon); let near=null, nd=1e9;
   for(const p of D.core?.pois||[]){ const dd=Math.hypot((p.lat-lat)*111,(p.lon-lon)*82); if(dd<nd){nd=dd;near=p;} }
   const pb=$("probe"); pb.hidden=false; pb.innerHTML=`${n0(z)} m · ${lat.toFixed(3)} N ${lon.toFixed(3)} E${near&&nd<6?`<br><span data-source-text>${esc(near.nombre)}</span> a ${nd.toFixed(1)} km`:""}`; });
 $("map").addEventListener("pointerleave", ()=>{ $("probe").hidden=true; });
@@ -1847,8 +1864,9 @@ for(const id of ["focus-point","compare-point","asi-var","asi-exa","asi-rot","sc
 $("map").addEventListener("click", e=>{
   const d=D.dem, r=e.currentTarget.getBoundingClientRect();
   if (!d?.data) return;
-  const dist=p=>Math.hypot((p.lon-d.lon_w)/d.step/(d.nlon-1)*r.width-e.clientX+r.left,
-    (d.lat_n-p.lat)/d.step/(d.nlat-1)*r.height-e.clientY+r.top);
+  const v=mapView(d);
+  const dist=p=>Math.hypot((p.lon-v.lonW)/(v.lonE-v.lonW)*r.width-e.clientX+r.left,
+    (v.latN-p.lat)/(v.latN-v.latS)*r.height-e.clientY+r.top);
   const p=[...D.core.pois].sort((a,b)=>dist(a)-dist(b))[0];
   if(p && dist(p)<28){$("focus-point").value=p.id;renderExplorer();drawMap();}
 });
