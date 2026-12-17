@@ -544,7 +544,7 @@ a3d82501ffee5a903cc577b82cc42544398809476c18c283dd604c0cbb8ab97c  docs/ux-review
 48a2c01f7d57edfe7f9cc5ed8a66fbea4c2890f4b5d3e952794342dba0dd254e  docs/ux-review/img/ui-ruta-390.png
 c938459c760909dc6385592d831cae532dbcfdd3487555db22a7a7c70298b126  docs/ux-review/img/ui-ruta-768.png
 c80e814fe156dcefb21606c0a5b1db7c7e131cae27d0db58b4fe987bb5dd455b  docs/ux-review/vNext/CONTRATO-ESTADO-VISUAL.md
-7e815b5491888c0a38055de21b6d1cea2b6a4f4b939b5fd5440cb6e23e5c97ae  docs/ux-review/vNext/G1/README.md
+6e085ef90b406315bcea950e388c0916fd3bed15eb0669ee5152749c6422dfd1  docs/ux-review/vNext/G1/README.md
 8641e2ca0d459fc5381c5dc792946928c9b0b0617b48c8f4d5798747cebd9ca8  docs/ux-review/vNext/G1/direccion-A-mesa-de-trabajo.html
 b23a94bdf9baa57b7e7d487ce19edcd1211bf9b1594e5c86f39883fdb4ff3d87  docs/ux-review/vNext/G1/direccion-A-mesa-de-trabajo.md
 ff72fa748358dfabf6e969ded676fd4d72c028e89cfa211c11f7d4e35cbe04e2  docs/ux-review/vNext/G1/direccion-B-hoy-primero.html

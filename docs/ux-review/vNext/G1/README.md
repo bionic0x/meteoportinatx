@@ -53,14 +53,24 @@ El titular fijó el criterio (17-12-2026): la mejor para el público objetivo, e
 - **Riesgos que persisten:** que «Hoy» parezca un aviso oficial (R1, el más grave de B); y que, sin arreglar antes PX-03, IA-08 y PX-10, la pantalla salga llena de UNKNOWN. La ficha B propone no publicarla hasta entonces.
 - **Prueba barata antes de fijar nada:** la de cinco segundos («¿oficial o propio?») y una de lectura en móvil al sol con unos pocos esquiadores reales. Sin ella, esto sigue siendo una hipótesis.
 
-## Registro de decisión (lo rellena el titular)
+## Registro de decisión (del titular)
 
 | Campo | Valor |
 |---|---|
-| Dirección elegida (A / B / C / combinación) | _pendiente_ |
-| Fecha | _pendiente_ |
-| Motivos | _pendiente_ |
-| Condiciones o ajustes exigidos | _pendiente_ |
-| Pruebas previas que se piden (p. ej. «¿oficial o propio?» en 5 s, reconocimiento de tramas, escala de grises) | _pendiente_ |
+| Dirección elegida | **A · Mesa de trabajo** ([ficha](direccion-A-mesa-de-trabajo.md) · [maqueta](direccion-A-mesa-de-trabajo.html)) |
+| Fecha | 2026-12-17 |
+| Quién decide | El titular (decisión-dueño). Los agentes y el asistente solo propusieron y verificaron. |
+| Motivos (palabras del titular) | «La más completa». Criterio previo indicado: la mejor para el público objetivo, esquiadores. |
+| Condiciones o ajustes exigidos | **No los ha fijado el titular.** Sin ajustes pedidos, quedan como **riesgos abiertos que G2 debe resolver o aceptar por escrito** (ver abajo). |
+| Pruebas previas que se piden | **No las ha fijado el titular.** Se recomiendan, sin ser condición: la de cinco segundos «¿oficial o propio?» y una lectura en móvil al sol con esquiadores reales. |
 
-Hasta que esta tabla esté rellena por el titular, #143 sigue abierto y G2 no empieza.
+**Riesgos abiertos de la dirección elegida** (verificados, no decididos):
+1. **Móvil:** la recomendación del asistente para el criterio «esquiadores» era B; la elección de A **va en sentido contrario** en lo que más importa a un esquiador en la montaña (consulta rápida en móvil). Medido en la maqueta: a 390 px el texto del mapa queda a 7,6–9,7 px efectivos y el panel de capas queda comprimido (las pestañas y el aviso ya se corrigieron). Los rótulos críticos deben ser HTML, no SVG.
+2. **Coste:** L según su propia ficha; el mayor coste oculto es el equivalente textual accesible del mapa.
+3. **Lectura de «aviso oficial»:** riesgo de que un mapa lleno de capas parezca oficial (contra 4 de la ficha A); sin medir con personas (SUPUESTO).
+4. **Pendientes de la maqueta A:** mensaje del hueco observado mal calculado, hora local que se pierde (solo UTC), pestañas sin `role="tab"`, amarillo usado para diagnóstico aunque la ficha lo reserva a aviso.
+5. **Unificación previa a G2:** el «interpolado», el nivel de aviso y el nombre de la naturaleza de la «cota» difieren entre las tres fichas; fijarlos en el contrato.
+6. **Datos:** sea cual sea la dirección, PX-03, IA-08, PX-01 y PX-10 siguen sin arreglar y la pantalla saldría llena de UNKNOWN hasta entonces.
+7. **Esquí:** A tampoco baja a la estación (nieve y cota por estación, viento en remontes, pistas); el motor no tiene datos oficiales de pistas y remontes y se mostrarían como UNKNOWN.
+
+#143 queda **decidido en el texto del titular**; su cierre en GitHub es orden suya y no se ha hecho. G2 (#144) **no ha empezado**.
