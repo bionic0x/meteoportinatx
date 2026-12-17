@@ -1,0 +1,70 @@
+name: ALP dashboard laboratory
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/alp_lab.html'
+      - 'scripts/alp_dashboard.py'
+      - 'tests/test_alp_dashboard.cjs'
+      - '.github/workflows/alp-dashboard.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-terrain-evidence
+          run-id: 49999326529
+          github-token: ${{ github.token }}
+          path: terrain
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-snowmaking-evidence
+          run-id: 50005247046
+          github-token: ${{ github.token }}
+          path: snow
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-opening-evidence
+          run-id: 50006122468
+          github-token: ${{ github.token }}
+          path: opening
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-wind-evidence
+          run-id: 50006810280
+          github-token: ${{ github.token }}
+          path: wind
+      - name: Assemble historical preview
+        run: |
+          mkdir -p evidence/site
+          cp src/alp_lab.html evidence/site/index.html
+          python scripts/alp_dashboard.py --terrain terrain/terrain.json --topology terrain/topology.json --snow snow/snowmaking.json --opening opening/opening.json --wind wind/wind.json --out evidence/site/alp-data.json
+      - name: Browser regressions
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          python -m http.server 8765 --bind 127.0.0.1 --directory evidence/site &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          node tests/test_alp_dashboard.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alp-dashboard-preview
+          path: evidence/
+          retention-days: 30
