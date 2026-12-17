@@ -5,6 +5,8 @@ on:
       - '.github/workflows/geo05-ax-e2.yml'
       - 'scripts/geo05_ax_*.py'
       - 'scripts/osm_estaciones.py'
+      - 'src/ax_explorer.html'
+      - 'tests/test_geo05_ax_*.py'
       - 'scripts/geo05_relieve.py'
       - 'docs/datos/innivacion/osm/**'
   workflow_dispatch:
@@ -343,6 +345,21 @@ jobs:
             fi
           done
           test -f "$RUNNER_TEMP/ax-overlay/synthetic.json"
+      - name: Explorer contract regressions
+        run: python -m unittest discover -s tests -p test_geo05_ax_explorador.py
+      - name: Build standalone bilingual review pages
+        run: |
+          for kind in synthetic shadow; do
+            if [ -f "$RUNNER_TEMP/ax-overlay/$kind.json" ]; then
+              python scripts/geo05_ax_explorador.py --graph "$RUNNER_TEMP/ax-graph/graph.json" --profiles "$RUNNER_TEMP/ax-graph/profiles.json" --overlay "$RUNNER_TEMP/ax-overlay/$kind.json" --out "$RUNNER_TEMP/ax-explorer/$kind.html"
+            fi
+          done
+          test -f "$RUNNER_TEMP/ax-explorer/synthetic.html"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-ax-explorer
+          path: ${{ runner.temp }}/ax-explorer/
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: geo05-ax-piste-overlay
