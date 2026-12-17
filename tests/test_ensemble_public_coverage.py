@@ -91,6 +91,19 @@ class EnsemblePublicSummary(unittest.TestCase):
         no_ids = payload(full)
         no_ids.pop("member_ids_by_point")
         self.assertFalse(channel(no_ids).available)
+        self.assertIsNone(d.ensemble_public_summary(no_ids)["p24_point"]["10"])
+        self.assertIsNone(d.ensemble_public_summary(no_ids)["start"])
+        duplicate = payload(full)
+        duplicate["member_ids_by_point"][0][-1] = "m0"
+        self.assertFalse(channel(duplicate).available)
+        self.assertIsNone(d.ensemble_public_summary(duplicate)["p24_point"]["10"])
+
+    def test_truncated_spatial_response_cannot_be_attributed_to_point(self):
+        loc = {"hourly": {"time": times(), "precipitation_member01": [1.0] * 72}}
+        with patch.dict(d.CFG, {"neighborhood": [(0, 0), (0, .1)]}), patch.object(d, "_om_multi", return_value=[loc]):
+            result = d.src_openmeteo_ens()
+        self.assertEqual(result.status, "error")
+        self.assertFalse(d.ch_ensemble(result).available)
 
     def test_source_preserves_ids_and_utc_times(self):
         loc1 = {"hourly": {"time": times(), "precipitation_member01": [1.0] * 72,

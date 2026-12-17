@@ -927,11 +927,18 @@ def src_openmeteo_ens() -> SourceResult:
     pts = [(SITE["lat"] + a, SITE["lon"] + b) for a, b in CFG["neighborhood"]]
     res = _om_multi("https://ensemble-api.open-meteo.com/v1/ensemble", {
         "hourly": "precipitation", "models": CFG["ens_model"], "forecast_hours": 72}, pts)
+    # El primer elemento solo se atribuye al punto si el proveedor devuelve todos
+    # los lugares solicitados. Una lista truncada no permite localizar el ausente.
+    if len(res) != len(pts) or not all(isinstance(loc, dict) for loc in res):
+        return SourceResult(name="openmeteo_ens", status="error", kind="ensemble",
+                            data_time=now_utc().isoformat(),
+                            detail="UNKNOWN: respuesta espacial incompleta del ensemble", payload={})
     per_pt, ids_by_point, time_by_point = [], [], []
     import re
     pat = re.compile(r"precipitation(_member\d+)?")           # control + miembros, nada más
     for loc in res:
         h = loc.get("hourly", {})
+        h = h if isinstance(h, dict) else {}
         times = h.get("time", [])
         times = times if isinstance(times, list) else []
         nt = len(times)
@@ -2105,13 +2112,8 @@ def ch_ensemble(src: SourceResult | None) -> Channel:
     # identidad de miembros verificable no se publica una fracción como ausencia de riesgo.
     payload = src.payload
     mem = payload.get("members")
-    times = payload.get("time_by_point")
-    ids = payload.get("member_ids_by_point")
-    axis = _ensemble_hourly_axis(times[0] if isinstance(times, list) and times else None)
-    keys = ids[0] if isinstance(ids, list) and ids else None
-    if (len(axis) != 72 or not isinstance(mem, list) or not isinstance(keys, list)
-            or len(keys) != len(mem) or not all(isinstance(k, str) for k in keys)
-            or len(set(keys)) != len(keys)):
+    axis = _ensemble_point_axis(payload)
+    if len(axis) != 72:
         c.available = False
         c.evidence.append("UNKNOWN: eje de 72 h o miembros del punto no verificables")
         return c
@@ -4617,13 +4619,26 @@ def _ensemble_hourly_axis(values: Any) -> list[datetime]:
     return out
 
 
+def _ensemble_point_axis(payload: dict) -> list[datetime]:
+    """Un eje horario del punto exige miembros identificados, sin duplicados."""
+    members = payload.get("members")
+    ids = payload.get("member_ids_by_point")
+    times = payload.get("time_by_point")
+    keys = ids[0] if isinstance(ids, list) and ids else None
+    if (not isinstance(members, list) or not isinstance(keys, list)
+            or len(keys) != len(members) or not all(isinstance(k, str) and k for k in keys)
+            or len(set(keys)) != len(keys)):
+        return []
+    return _ensemble_hourly_axis(times[0] if isinstance(times, list) and times else None)
+
+
 def _ensemble_aligned_members(payload: dict, hours: int) -> list[list[list[float]]]:
     """Miembros identificados con todos los puntos y horas comparables."""
     per_point = payload.get("per_point")
     ids = payload.get("member_ids_by_point")
     times = payload.get("time_by_point")
     expected = payload.get("expected_points")
-    axis = _ensemble_hourly_axis(times[0] if isinstance(times, list) and times else None)
+    axis = _ensemble_point_axis(payload)
     if (len(axis) < hours or not isinstance(expected, int) or isinstance(expected, bool) or expected < 2
             or not isinstance(per_point, list) or len(per_point) != expected
             or not isinstance(ids, list) or len(ids) != expected
@@ -4633,7 +4648,8 @@ def _ensemble_aligned_members(payload: dict, hours: int) -> list[list[list[float
     for point, keys, point_times in zip(per_point, ids, times):
         point_axis = _ensemble_hourly_axis(point_times)
         if (not isinstance(point, list) or not isinstance(keys, list) or len(point) != len(keys)
-                or not all(isinstance(k, str) for k in keys) or len(set(keys)) != len(keys)
+                or not all(isinstance(row, list) for row in point)
+                or not all(isinstance(k, str) and k for k in keys) or len(set(keys)) != len(keys)
                 or len(point_axis) < hours or point_axis[:hours] != axis[:hours]):
             return []
         maps.append(dict(zip(keys, point)))
@@ -4650,10 +4666,7 @@ def ensemble_public_summary(payload: dict) -> dict | None:
     members = payload.get("members")
     if not isinstance(members, list) or not members:
         return None
-    per_point = payload.get("per_point")
-    ids = payload.get("member_ids_by_point")
-    time_by_point = payload.get("time_by_point")
-    axis = _ensemble_hourly_axis(time_by_point[0] if isinstance(time_by_point, list) and time_by_point else None)
+    axis = _ensemble_point_axis(payload)
     n = len(axis)
     columns = [[m[i] for m in members if isinstance(m, list) and len(m) > i and _ensemble_value_valid(m[i])]
                for i in range(n)]

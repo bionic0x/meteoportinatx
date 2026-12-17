@@ -1,0 +1,55 @@
+name: PORTUS official catalog metadata probe
+on:
+  pull_request:
+    paths:
+      - 'scripts/portus_research.py'
+      - 'tests/test_portus_research.py'
+      - '.github/workflows/portus-catalog-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Explicit offline adapter regressions
+        run: python -m unittest discover -s tests -p test_portus_research.py
+      - name: Bounded public metadata only (no observations or secrets)
+        run: |
+          python - <<'PY'
+          import json
+          import subprocess
+          import sys
+          sys.path.insert(0, 'scripts')
+          from portus_research import PRODUCTS
+          counts = {'CATALOG_METADATA_ONLY': 0, 'UNKNOWN': 0}
+          for product in PRODUCTS:
+              try:
+                  p = subprocess.run(
+                      [sys.executable, 'scripts/portus_research.py', 'discover', product],
+                      capture_output=True, text=True, timeout=40, check=False,
+                  )
+                  result = json.loads(p.stdout)
+                  if p.returncode != 0 or result.get('status') != 'CATALOG_METADATA_ONLY':
+                      raise ValueError('catalog not confirmed')
+                  counts['CATALOG_METADATA_ONLY'] += 1
+                  print(json.dumps({
+                      'product': product, 'status': 'CATALOG_METADATA_ONLY',
+                      'catalog_count': len(result['catalogs']),
+                      'dataset_count': len(result['dataset_ids']),
+                      'retrieved_at': result['retrieved_at'],
+                      'sha256': result['sha256'],
+                      'data_time': None,
+                  }))
+              except (ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+                  counts['UNKNOWN'] += 1
+                  print(json.dumps({'product': product, 'status': 'UNKNOWN'}))
+          print(json.dumps(counts))
+          if not counts['CATALOG_METADATA_ONLY']:
+              raise SystemExit('No catalog metadata verified; no data acquisition authorized.')
+          PY
