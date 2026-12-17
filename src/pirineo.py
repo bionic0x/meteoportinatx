@@ -45,7 +45,8 @@ import pirineo_fase as fase  # noqa: E402  (fase de la precipitación y glaciaci
 import pirineo_orografia as oro  # noqa: E402  (relieve fino: cota efectiva y cubeta fría, EXPERIMENTAL)
 import pirineo_saber as saber  # noqa: E402  (saber local de observadores y eficiencia XEMA por rumbo, informativo)
 import pirineo_carreteras as roads  # noqa: E402  (estado oficial de las vías y exposición, EXPERIMENTAL)
-from zone_sources import area_matches  # noqa: E402  (nombres de área de MeteoAlarm, misma regla en ambos motores)
+from zone_sources import area_matches  # noqa: E402
+import pirineo_dominios as dominios  # noqa: E402  (dominio de cada estación observada; solo etiqueta)  (nombres de área de MeteoAlarm, misma regla en ambos motores)
 
 VERSION = "0.6.1"
 UTC = timezone.utc
@@ -53,7 +54,7 @@ MADRID = pd.MADRID
 HOME = Path(os.environ.get("PIRINEO_HOME") or (pd.HOME / "pirineo"))
 
 # Norte (Ariège y Donezan, hasta 42,80 N): integrado en main. Oeste, 16/12/2026: hasta Cerler (0,45° E; antes 1,40° E),
-# para Pallars, Alta Ribagorça, Aran y Benasque. La malla del mapa (src_grid_om) no se amplía al oeste.
+# para Pallars, Alta Ribagorça, Aran y Benasque. La malla del mapa (src_grid_om) llega al oeste como bloque opcional.
 BOX = {"lat_s": 42.28, "lat_n": 42.80, "lon_w": 0.45, "lon_e": 2.22}
 DEM_STEP = 0.004            # ~440 m (lat) × ~330 m (lon): malla que viaja a la aplicación
 DEM_ZOOM = 11               # teselas Terrarium de ~76 m
@@ -110,7 +111,7 @@ POIS = [
     ("toses", "Collada de Toses", 42.3335, 1.9865, "collado", "Cerdanya", 1800),
     ("puigmal", "Puigmal", 42.3833, 2.1167, "cima", "Cerdanya", 2913),
     # 16/12/2026 · Pirineo central (oeste). Punto: infonieve.es (contraste: snow-forecast o tiempo.com a ≤1,2 km). Base: cota
-    # inferior de snow-forecast; el DEM Terrarium da esa base ±45 m en el punto. Sin ficha de relieve (POIS_SIN_RELIEVE).
+    # inferior de snow-forecast; el DEM Terrarium da esa base ±45 m en el punto. Relieve: POIS_RELIEVE_OESTE.
     ("baqueira", "Baqueira Beret", 42.6988, 0.9344, "estacion", "Aran", 1538),
     ("cerler", "Cerler", 42.5870, 0.5403, "estacion", "Ribagorza", 1504),
     ("boi_taull", "Boí Taüll", 42.4779, 0.8691, "estacion", "Alta Ribagorça", 2025),
@@ -118,20 +119,13 @@ POIS = [
     ("port_aine", "Port Ainé", 42.4348, 1.2103, "estacion", "Pallars Sobirà", 1650),
     ("tavascan", "Tavascan", 42.6780, 1.2187, "estacion", "Pallars Sobirà", 1749),
 ]
-# Puntos sin ficha en src/pirineo_orografia.json: Baqueira, Cerler, Boí Taüll y Espot quedan al oeste del dominio de la
-# tabla (1,15° E). Port Ainé y Tavascan están dentro, pero a ~5 km del borde, donde el modelo lineal de relieve
-# (Smith y Barstad) no ve el relieve a barlovento. Sin ficha: cota efectiva y cubeta UNKNOWN; serie y cotas del perfil sí.
-POIS_SIN_RELIEVE = ("baqueira", "cerler", "boi_taull", "espot", "port_aine", "tavascan")
-# Áreas de esquí sin ficha de relieve: (área, punto, base, techo, fuente). Salen en «Nieve en el territorio» con relieve
-# UNKNOWN y nieve y racha de la serie del punto. Base y techo: cotas inferior y superior de snow-forecast.
-ESQUI_SIN_RELIEVE = {
-    "est_baqueira": ("baqueira", 1538, 2609, "snow-forecast (cotas) / infonieve.es (punto)"),
-    "est_cerler": ("cerler", 1504, 2636, "snow-forecast (cotas) / infonieve.es (punto)"),
-    "est_boi_taull": ("boi_taull", 2025, 2749, "snow-forecast (cotas) / infonieve.es y tiempo.com (punto)"),
-    "est_espot": ("espot", 1501, 2431, "snow-forecast (cotas) / infonieve.es (punto)"),
-    "est_port_aine": ("port_aine", 1650, 2441, "snow-forecast (cotas) / infonieve.es (punto)"),
-    "est_tavascan": ("tavascan", 1749, 2249, "snow-forecast (cotas) / infonieve.es (punto)"),
-}
+# Ficha de relieve de los seis puntos del oeste y de sus áreas est_*: scripts/build_orografia_oeste.py (dominio aparte,
+# mismo método y parámetros; marca «dominio_relieve»: «oeste»). Los scripts del dominio oriental no las recalculan.
+POIS_RELIEVE_OESTE = ("baqueira", "cerler", "boi_taull", "espot", "port_aine", "tavascan")
+# Puntos de POIS sin ficha de relieve, y áreas de esquí sin ficha: (área → punto, base, techo, fuente). Salen en «Nieve en
+# el territorio» con el relieve UNKNOWN y la nieve y la racha de su punto. Hoy, ninguno.
+POIS_SIN_RELIEVE: tuple = ()
+ESQUI_SIN_RELIEVE: dict = {}
 # #8: vertiente de cada punto para elegir el perfil de cotas (norte = Ariège/Aude; sur = Segre).
 # Los collados en la divisoria usan el perfil más desfavorable (la cota más baja de los dos).
 VERTIENTE_ZONA = {"Andorra": "sur", "Cerdanya": "sur", "Cerdagne": "sur", "Puymorens": "norte", "Capcir": "norte",
@@ -372,11 +366,12 @@ GRID_STEP_H = 3
 
 
 def src_grid_om() -> dict:
-    """Malla oriental en bloques completos de tres horas; None no equivale a 0."""
+    """Malla en bloques completos de tres horas; None no equivale a 0. Núcleo oriental obligatorio; norte y oeste,
+    bloques opcionales que, si fallan, dejan la malla anterior intacta y una nota («norte», «oeste»)."""
     las = [round(42.30 + 0.05 * i, 2) for i in range(8)]
     los = [round(1.45 + 0.05 * j, 2) for j in range(16)]
-    def batch(rows, first=None):
-        pts = [(a, b) for a in rows for b in los]
+    def batch(rows, first=None, cols=None):
+        pts = [(a, b) for a in rows for b in (cols or los)]
         q = {"hourly": ",".join(GRID_VARS), "models": OM_MODELS[0], "timezone": "UTC",
              "latitude": ",".join(f"{a:.2f}" for a, _ in pts),
              "longitude": ",".join(f"{b:.2f}" for _, b in pts)}
@@ -395,13 +390,30 @@ def src_grid_om() -> dict:
     first = res[0]["hourly"]["time"][0]
     res.extend(batch(las[4:], first))
     base = route_grid(res, las, los, OM_MODELS[0])
+    rows, cells, out = las, res, base
     north = [42.70, 42.75, 42.80]
     try:
         extra = batch(north, first)
-        return route_grid(res + extra, las + north, los, OM_MODELS[0])
+        out = route_grid(res + extra, las + north, los, OM_MODELS[0])
+        rows, cells = las + north, res + extra
     except (OSError, RuntimeError, ValueError, KeyError, TypeError, IndexError) as exc:
         base["norte"] = f"sin cobertura adicional ({type(exc).__name__})"
-        return base
+    # 17/12/2026 · Oeste (de Cerler a Andorra), mismas filas y mismo paso. Opcional: si falla (p. ej. 429 por cuota),
+    # se publica la malla anterior intacta con la nota «oeste». Coste: 20 columnas × filas, unas 220 celdas por ciclo.
+    west = [round(0.45 + 0.05 * j, 2) for j in range(20)]
+    try:
+        wcells = []
+        for i in range(0, len(rows), 4):
+            wcells += batch(rows[i:i + 4], first, west)
+        n_w, n_e = len(west), len(los)
+        merged = [c for r in range(len(rows)) for c in wcells[r * n_w:(r + 1) * n_w] + cells[r * n_e:(r + 1) * n_e]]
+        full = route_grid(merged, rows, west + los, OM_MODELS[0])
+        if "norte" in out:
+            full["norte"] = out["norte"]
+        return full
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, IndexError) as exc:
+        out["oeste"] = f"sin cobertura adicional ({type(exc).__name__})"
+        return out
 
 
 def route_grid(res, las, los, model):
@@ -702,9 +714,14 @@ def foehn_diag(points: dict | None, pois: dict, prof: list[dict] | None) -> list
     return out
 
 
+INVERSION_LON_MIN = 1.35      # el gradiente es del Pirineo oriental: Aran y Ribagorza son otros valles y otra masa de aire
+
+
 def obs_inversion(obs: list[dict]) -> dict | None:
-    """Gradiente observado con la altitud (°C/km) entre las estaciones frescas de la Cerdanya y Andorra."""
-    pts = [(o["alt"], o["T"]) for o in obs if o.get("T") is not None and o.get("alt") is not None and o["edad_min"] <= 90]
+    """Gradiente observado con la altitud (°C/km) entre las estaciones frescas de la Cerdanya y Andorra.
+    Las estaciones al oeste de INVERSION_LON_MIN (Pirineo central) no entran: mezclarían valles distintos."""
+    pts = [(o["alt"], o["T"]) for o in obs if o.get("T") is not None and o.get("alt") is not None and o["edad_min"] <= 90
+           and (o.get("lon") is None or o["lon"] >= INVERSION_LON_MIN)]
     if len(pts) < 3:
         return None
     n = len(pts)
@@ -824,12 +841,30 @@ AEMET_NIVO = "0"              # información nivológica: Pirineo catalán
 # `activa` con coordenadas; el resto queda PREPARADO hasta tener coordenadas del operador y la decisión del titular
 # de ampliar el dominio publicado. Coordenadas aproximadas; altitud de la propia tabla de la estación.
 # Las tablas publican T y precipitación pero NO humedad: sin HR no hay bulbo húmedo observado desde CYNP.
-_CNP_P1 = (("pladeberet", "Pla de Beret", "Aran · esquí/transecto"), ("baqueira", "Baqueira", "Aran · esquí/transecto"),
-           ("salardu", "Salardú", "Aran · transecto"), ("llanos", "Llanos del Hospital", "Benasque · transecto"),
-           ("cerler", "Cerler", "Benasque · esquí/transecto"), ("benasque", "Benasque", "Benasque · transecto"),
-           ("castejon", "Castejón de Sos", "Benasque · transecto"), ("portalet", "Puerto de Portalet", "Tena · esquí/transecto"),
+# Pendientes: sin coordenadas del operador (Pla de Beret no está en su mapa y su tabla da 404) o fuera de BOX (Tena y
+# Jacetania, al oeste de 0,45° E).
+_CNP_P1 = (("pladeberet", "Pla de Beret", "Aran · esquí/transecto"),
+           ("portalet", "Puerto de Portalet", "Tena · esquí/transecto"),
            ("sallent", "Sallent de Gállego", "Tena · transecto"), ("candanchu", "Candanchú", "Aragón · esquí"),
            ("canfranc%20estacion", "Canfranc Estación", "Aragón · transecto"))
+# 17/12/2026 · Pirineo central (Aran y Ribagorza), activadas por decisión del titular al ampliar el motor al oeste.
+# Coordenadas DEL OPERADOR: marcador `m_<id>` del mapa de www.climaynievepirineos.com/estaciones/, consultado el
+# 17/12/2026. Altitud: la de la tabla de cada estación. Tablas comprobadas ese día con parse_cnp_table.
+_CNP_CENTRAL = (
+    ("baqueira", "Baqueira", "Aran · esquí/transecto", 42.702778, 0.935250),
+    ("salardu", "Salardú", "Aran · transecto", 42.708583, 0.904083),
+    ("llanos", "Llanos del Hospital", "Benasque · transecto", 42.684556, 0.611694),
+    ("cerler", "Cerler", "Benasque · esquí/transecto", 42.594583, 0.538194),
+    ("benasque", "Benasque", "Benasque · transecto", 42.6052663, 0.5237318),
+    ("anciles", "Anciles", "Benasque · transecto", 42.590633, 0.509959),
+    ("castejon", "Castejón de Sos", "Benasque · transecto", 42.512528, 0.491722),
+    ("sos", "Sos", "Benasque · transecto", 42.539722, 0.482194),
+    ("villanova", "Villanova", "Benasque · transecto", 42.5476, 0.46103),
+    ("sesue", "Sesué", "Benasque · transecto", 42.559306, 0.464528),
+    ("laspaules", "Laspaúles", "Ribagorza · Alto Isábena", 42.471444, 0.600194),
+)
+# Ruta de la tabla cuando la carpeta no coincide con el id (por defecto, <id>/tabla_<id>.htm).
+CNP_TABLA = {"llanos": "llanosdelhospital/tabla_llanos.htm"}
 CNP_REGISTRY = {
     "envalira": {"nombre": "Port d'Envalira (CNP)", "lat": 42.540, "lon": 1.719, "zona": "Andorra", "prioridad": "P0", "activa": True},
     "bordesdenvalira": {"nombre": "Bordes d'Envalira (CNP)", "lat": 42.566, "lon": 1.689, "zona": "Andorra", "prioridad": "P0", "activa": True},
@@ -837,6 +872,8 @@ CNP_REGISTRY = {
     "incleslovellanegra": {"nombre": "Incles (CNP)", "lat": 42.590, "lon": 1.665, "zona": "Andorra", "prioridad": "P0", "activa": True},
     **{sid: {"nombre": f"{name} (CNP)", "lat": None, "lon": None, "zona": zona, "prioridad": "P1", "activa": False}
        for sid, name, zona in _CNP_P1},
+    **{sid: {"nombre": f"{name} (CNP)", "lat": la, "lon": lo, "zona": zona, "prioridad": "P1", "activa": True}
+       for sid, name, zona, la, lo in _CNP_CENTRAL},
 }
 CNP_STATIONS = {sid: (r["nombre"], r["lat"], r["lon"]) for sid, r in CNP_REGISTRY.items()
                 if r["activa"] and r["lat"] is not None and r["lon"] is not None}
@@ -1076,7 +1113,8 @@ def src_cnp() -> list[dict]:
     out, now = [], pd.now_utc()
     for sid, (name, la, lo) in CNP_STATIONS.items():
         try:
-            raw = pd.http_get(f"https://www.climaynievepirineos.com/estaciones/{sid}/tabla_{sid}.htm", headers=UA).decode("latin-1")
+            path = CNP_TABLA.get(sid, f"{sid}/tabla_{sid}.htm")
+            raw = pd.http_get(f"https://www.climaynievepirineos.com/estaciones/{path}", headers=UA).decode("latin-1")
         except Exception:
             continue
         r = parse_cnp_table(raw, now)
@@ -1276,7 +1314,8 @@ def relieve_diag(pois: list[dict], prof, series: dict | None, now=None) -> dict:
             continue
         # La tabla de relieve puede fijar la vertiente también para un punto del motor (meseta de Font-Romeu)
         vert = sample.get("vertiente") or (vertiente(p) if pid in pmap else None)
-        sides = oro.perfiles_del_punto(vert, prof)
+        pz = PERFIL_ZONA.get(sample.get("zona"))       # oeste: su perfil propio o ninguno, nunca el oriental
+        sides = ([pz] if prof.get(pz) else []) if pz else oro.perfiles_del_punto(vert, prof)
         d = oro.diag_punto(sample, doc, prof, sides, now, n_esperado=2 if vert == "divisoria" else 1)
         orog[pid] = {"nombre": sample.get("nombre"), "tipo": sample.get("tipo"), "zona": sample.get("zona"),
                      "vertiente": vert, "cpi": sample["cpi"], **d,
@@ -1454,6 +1493,8 @@ def build(dem: dict | None = None) -> dict:
         else:
             aemet_txt = val
     obs = [o for o in obs if o.get("edad_min") is not None and o["edad_min"] <= 24 * 60]
+    for o in obs:          # dominio de cada estación (solo orienta: la inversión observada es la del oriental)
+        o["dominio"] = "oriental" if o.get("lon") is None or o["lon"] >= INVERSION_LON_MIN else dominios.domain_of(o.get("lat"), o.get("lon"))
     obs_all = obs + [{"nombre": m["icao"] + " " + (m["nombre"] or ""), "lat": m["lat"], "lon": m["lon"], "alt": m["alt"],
                       "T": m["T"], "edad_min": m["edad_min"]} for m in metar]
     # Contexto climatológico/nieve de un sidecar opcional: solo estado y procedencia (sin valores). Cualquier estado

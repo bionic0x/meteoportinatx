@@ -44,7 +44,7 @@ SAFE_PART = re.compile(r"^[a-z][a-z0-9_]{0,35}$")
 # Output a missing provider as UNKNOWN; never drop a rain signal or infer calm.
 PUBLIC_HAZARD_CHANNELS = (
     "lluvia_pluviometros", "lluvia_metar_aemet", "radar", "rayos",
-    "viento", "mar", "runoff", "flooding",
+    "viento", "mar", "frente_racha", "runoff", "flooding",
 )
 PUBLIC_LEVELS = frozenset(("quiet", "watch", "alert", "alarm", "unknown", "—"))
 PUBLIC_WARNING_KINDS = frozenset(("INICIAL", "ESCALADA", "DESCENSO"))

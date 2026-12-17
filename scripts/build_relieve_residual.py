@@ -141,6 +141,8 @@ def main():
         return [bilinear(lats, lons, f, *p) for f in campos_full]
     ctrl = []
     for s in doc["puntos"].values():
+        if s.get("dominio_relieve") == "oeste":        # fuera de DOMAIN: lo calcula build_orografia_oeste.py
+            continue
         full = muestra(s)
         ctrl += [(a, b) for a, b in zip(full, s["p_oro_mmh"]) if a is not None]
     for r in doc["carreteras"].values():

@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""H4: pressure-level interpolation on archived NWP profiles, experimental only."""
+from __future__ import annotations
+
+import argparse
+import gzip
+import hashlib
+import json
+import math
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/"src"))
+from weather_core import wet_bulb_psychro  # noqa: E402
+
+STATIONS={"masella":"masella","la-molina":"la_molina"}
+LEVELS=(1000,925,850,800,750,700,650,600,500)
+STEP=50
+MAX_GAP=1500
+
+
+def finite(v):
+    return type(v) in (float,int) and math.isfinite(v)
+
+
+def utc(value):
+    dt=datetime.fromisoformat(value.replace("Z","+00:00"))
+    if dt.tzinfo is None:
+        dt=dt.replace(tzinfo=timezone.utc)  # NWP capture contract: timezone UTC
+    return dt.astimezone(timezone.utc)
+
+
+def dew(t,rh):
+    if not finite(t) or not -100<t<60 or not finite(rh) or not 0<rh<=100:
+        return None
+    g=math.log(rh/100)+17.62*t/(243.12+t)
+    return 243.12*g/(17.62-g)
+
+
+def field(row,model,key,i,n,unit):
+    h=row["hourly"]
+    name=key+"_"+model if key+"_"+model in h else key
+    values=h.get(name)
+    if not isinstance(values,list) or len(values)!=n:
+        return None
+    if row.get("hourly_units",{}).get(name) not in unit:
+        return None
+    v=values[i]
+    return v if finite(v) else None
+
+
+def column(row,model,i):
+    z=row.get("elevation")
+    if not finite(z):
+        return []
+    n=len(row["hourly"]["time"])
+    def get(k,units):
+        return field(row,model,k,i,n,units)
+    t=get("temperature_2m",("°C","C"))
+    td=get("dew_point_2m",("°C","C"))
+    if td is None:
+        td=dew(t,get("relative_humidity_2m",("%",)))
+    ps=get("surface_pressure",("hPa",))
+    points=[]
+    if all(finite(v) for v in (t,td,ps)) and -100<t<60 and -110<td<=t+0.1 and 200<ps<=1100:
+        points.append((z+2,t,min(t,td),ps,"surface"))
+    for p in LEVELS:
+        h=get(f"geopotential_height_{p}hPa",("m","gpm"))
+        a=get(f"temperature_{p}hPa",("°C","C"))
+        d=dew(a,get(f"relative_humidity_{p}hPa",("%",)))
+        # Require above surface irrespective of whether the surface T/Td exists.
+        if h is not None and h>z+2 and d is not None and (ps is None or p<ps):
+            points.append((h,a,d,p,str(p)))
+    points.sort()
+    if any(b[0]<=a[0] or b[3]>=a[3] for a,b in zip(points,points[1:])):
+        return []
+    return points
+
+
+def interpolate(points,z):
+    if not finite(z) or not points:
+        return None
+    for h,t,td,p,level in points:
+        if z==h:
+            return {"t_c":t,"td_c":td,"p_hpa":p,"tw_c":wet_bulb_psychro(t,td,p),
+                    "lapse_c_km":None,"bracket":[level,level]}
+    for a,b in zip(points,points[1:]):
+        if not a[0]<z<b[0] or b[0]-a[0]>MAX_GAP:
+            continue
+        w=(z-a[0])/(b[0]-a[0])
+        t=a[1]+w*(b[1]-a[1])
+        td=min(t,a[2]+w*(b[2]-a[2]))
+        p=math.exp(math.log(a[3])+w*(math.log(b[3])-math.log(a[3])))
+        return {"t_c":t,"td_c":td,"p_hpa":p,"tw_c":wet_bulb_psychro(t,td,p),
+                "lapse_c_km":(b[1]-a[1])/(b[0]-a[0])*1000,"bracket":[a[4],b[4]]}
+    return None
+
+
+def windows(times,good,minimum=4):
+    result=[]
+    start=None
+    for i,yes in enumerate([*good,False]):
+        if yes and start is None:
+            start=i
+        elif not yes and start is not None:
+            if i-start>=minimum:
+                result.append({"start_utc":times[start],"hours":i-start})
+            start=None
+    return result
+
+
+def grid_for_pistes(terrain,topo):
+    if terrain.get("schema")!="alp-terrain/1" or topo.get("schema")!="alp-topology-candidates/1":
+        raise ValueError("invalid terrain or topology")
+    names={w["osm_id"]:w for w in topo["ways"]}
+    if len(names)!=len(topo["ways"]):
+        raise ValueError("duplicate topology ID")
+    out={d:[] for d in STATIONS}
+    seen=set()
+    for r in terrain["profiles"]:
+        if r["kind"]!="piste":
+            continue
+        oid=r["osm_id"]
+        if oid in seen:
+            raise ValueError("duplicate piste")
+        seen.add(oid)
+        w=names[oid]
+        if len(w["domains"])!=1 or w["domains"][0] not in out:
+            raise ValueError("ambiguous domain")
+        a,b=r["min_sampled_m"],r["max_sampled_m"]
+        bands=[] if r["elevation_coverage"]!=1 or not finite(a) or not finite(b) else list(range(math.floor(a/STEP)*STEP,math.ceil(b/STEP)*STEP+STEP,STEP))
+        out[w["domains"][0]].append({"osm_id":oid,"name":w["name"],"altitude_bands_m":bands})
+    if seen!=set(names):
+        raise ValueError("incomplete terrain join")
+    return out
+
+
+def evaluate_record(rec,grid):
+    if rec.get("pista")!="perfiles" or rec.get("tipo")!="perfil":
+        raise ValueError("profile record required")
+    meta=rec["tiempos"]
+    if meta["inicializacion_estado"]!="OK" or not meta.get("inicializacion_utc"):
+        return None
+    capture=utc(meta["captura_utc"])
+    issue=utc(meta["inicializacion_utc"])
+    if not 0<=(capture-issue).total_seconds()<=36*3600:
+        return None
+    rows=rec["original"]["json"]
+    rows=rows if isinstance(rows,list) else [rows]
+    points=rec["puntos"]
+    if len(rows)!=len(points) or len({p["id"] for p in points})!=len(points):
+        raise ValueError("profile location mismatch")
+    result={"model":rec["modelo"],"cycle":meta["inicializacion_utc"],"captured_at":meta["captura_utc"],"stations":{}}
+    for domain,station in STATIONS.items():
+        matches=[(r,p) for r,p in zip(rows,points) if p["id"]==station]
+        if len(matches)!=1:
+            continue
+        row,p=matches[0]
+        if row.get("elevation")!=p.get("cota_proveedor_m") or row.get("utc_offset_seconds")!=0:
+            raise ValueError("profile height or timezone mismatch")
+        times=[utc(v) for v in row["hourly"]["time"]]
+        if not times or any(b-a!=timedelta(hours=1) for a,b in zip(times,times[1:])):
+            raise ValueError("non-contiguous hourly axis")
+        # No hours already underway at capture, no interpolation in time.
+        idx=[i for i,t in enumerate(times) if capture<t<=capture+timedelta(days=10)]
+        axis=[times[i].isoformat() for i in idx]
+        bands=sorted({z for w in grid[domain] for z in w["altitude_bands_m"]})
+        series={str(z):[] for z in bands}
+        for i in idx:
+            pts=column(row,rec["modelo"],i)
+            for z in bands:
+                v=interpolate(pts,z)
+                if v is not None:
+                    v={k:round(x,3) if isinstance(x,float) else x for k,x in v.items()}
+                series[str(z)].append(v)
+        pistes=[]
+        for w in grid[domain]:
+            b=w["altitude_bands_m"]
+            values=[[series[str(z)][j] for z in b] for j in range(len(idx))]
+            complete=[bool(v) and all(x is not None for x in v) for v in values]
+            worst=[max(x["tw_c"] for x in v) if ok else None for v,ok in zip(values,complete)]
+            pistes.append({**w,"known_hours":sum(complete),"expected_hours":len(idx),
+                           "worst_sampled_band_tw_c":worst,
+                           "windows_le_minus2":windows(axis,[v is not None and v<=-2 for v in worst]),
+                           "windows_le_minus4":windows(axis,[v is not None and v<=-4 for v in worst])})
+        result["stations"][domain]={"model_surface_m":row["elevation"],"times_utc":axis,
+                                     "bands":series,"pistes":pistes}
+    return result
+
+
+def read_records(root):
+    # Reuse capture-index integrity rather than trusting filenames.
+    indexed={}
+    for path in sorted((root/"indice").glob("*.json")):
+        for rel,h in json.loads(path.read_bytes())["ficheros"].items():
+            if not rel.startswith("perfiles/"):
+                continue
+            target=(root/rel).resolve()
+            if root.resolve() not in target.parents:
+                raise ValueError("unsafe index path")
+            if rel in indexed and indexed[rel]!=h:
+                raise ValueError("conflicting profile digest")
+            indexed[rel]=h
+    records=[]
+    for rel,h in indexed.items():
+        raw=(root/rel).read_bytes()
+        if hashlib.sha256(raw).hexdigest()!=h:
+            raise ValueError("profile hash mismatch")
+        rec=json.loads(gzip.decompress(raw))
+        if rec["pista"]!="perfiles" or rel.split("/")[1]!=rec["modelo"]:
+            raise ValueError("profile identity mismatch")
+        records.append((rec,h))
+    return records
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    for name in ("terrain","topology","archive","out"):
+        p.add_argument("--"+name,type=Path,required=True)
+    a=p.parse_args()
+    terrain,topo=a.terrain.read_bytes(),a.topology.read_bytes()
+    t=json.loads(terrain)
+    if t["source"]["topology_sha256"]!=hashlib.sha256(topo).hexdigest():
+        raise ValueError("terrain lineage mismatch")
+    grid=grid_for_pistes(t,json.loads(topo))
+    selected={}
+    for rec,h in read_records(a.archive):
+        meta=rec["tiempos"]
+        if meta["inicializacion_estado"]!="OK" or not meta.get("inicializacion_utc"):
+            continue
+        m=rec["modelo"]
+        if m not in selected or utc(meta["inicializacion_utc"])>utc(selected[m][0]["tiempos"]["inicializacion_utc"]):
+            selected[m]=(rec,h)
+    models=[]
+    for rec,h in selected.values():
+        value=evaluate_record(rec,grid)
+        if value is not None:
+            models.append({**value,"record_sha256":h})
+    result={"schema":"alp-microclimate/1","scope":"archived_profile_vertical_interpolation",
+            "source_sha256":{"terrain":hashlib.sha256(terrain).hexdigest(),"topology":hashlib.sha256(topo).hexdigest()},
+            "altitude_step_m":STEP,"max_vertical_gap_m":MAX_GAP,"models":models,
+            "cold_pool_correction":None,"snowline_m":None,"calibrated":False,"actual_production":None,
+            "warning":"Altitude bands at one coarse model point per resort, not local observations or current forecast."}
+    a.out.parent.mkdir(parents=True,exist_ok=True)
+    a.out.write_text(json.dumps(result,allow_nan=False,separators=(",",":"))+"\n",encoding="utf-8")
+    print(json.dumps({"models":len(models),"summary":[{"model":m["model"],"cycle":m["cycle"],
+        "stations":{d:{"hours":len(s["times_utc"]),"pistes":len(s["pistes"]),
+            "known_piste_hours":sum(w["known_hours"] for w in s["pistes"]),
+            "expected_piste_hours":sum(w["expected_hours"] for w in s["pistes"])}
+            for d,s in m["stations"].items()}} for m in models]}))
+    return 0 if models else 1
+
+
+if __name__=="__main__":
+    raise SystemExit(main())

@@ -33,17 +33,25 @@ Lo que sí faltaba es lo que pide este trabajo: el **inventario completo de la r
 | Aspecto | Hallazgo | Estado |
 |---|---|---|
 | Estaciones | 44 en el directorio: 29 «pirenaicas y prepirenaicas», 14 «no pirenaicas» y Pla de Beret, que solo aparece en los enlaces. El listado completo está en el CSV | OBSERVADO |
-| Dominio de MeteoPortinatx (Cerdanya, Capcir y Andorra) | Solo las **4 de Andorra**, todas ya en el conector. Las demás están en el Pirineo central y occidental (Benasque, Aran, Tena, Jacetania, Navarra) o fuera del Pirineo | OBSERVADO |
+| Dominio de MeteoPortinatx | Hasta el 16/12/2026, solo las **4 de Andorra**. Desde el 17/12/2026, con el motor ampliado al Pirineo central, también **11 de Aran y Ribagorza**: Baqueira, Salardú, Llanos del Hospital, Cerler, Benasque, Anciles, Castejón de Sos, Sos, Villanova, Sesué y Laspaúles. Pla de Beret, Tena, Jacetania y Navarra siguen fuera | OBSERVADO |
 | Instrumentación | Casi todas son **Davis Vantage Pro 2**, salvo una Vue, dos Pro y una Monitor II. T y HR en pantalla de radiación; la página no dice si está **aspirada** (UNKNOWN). Las pirenaicas tienen el **pluviómetro calefactado** | OBSERVADO |
 | Registro y transmisión | Casi todas usan **WeatherLink IP**; algunas, WeatherLink USB | OBSERVADO |
 | Frecuencia | Las tablas del sitio se refrescan cada 10 min; WeatherLink.com, cada minuto, con menos datos | OBSERVADO |
 | Históricos | El operador dice conservar todo el histórico y publicarlo en el foro. Las páginas por estación muestran gráficos de los meses y años actual y anterior. **No hay descarga estructurada publicada** | OBSERVADO; acceso UNKNOWN |
 | WeeWX | La página de la red no menciona WeeWX. Que alguna estación lo use (por ejemplo Larués, según el titular) **no está comprobado** | UNKNOWN |
-| Coordenadas | **No se publican** en las páginas revisadas. Las del conector son aproximadas | UNKNOWN |
+| Coordenadas | Las fichas y los informes NOAA no las traen: su cabecera va vacía. Sí las publica el **mapa del directorio** (`www.climaynievepirineos.com/estaciones/`), en el marcador `m_<id>` de cada estación, con 6 decimales. Las 11 del Pirineo central usan esas coordenadas (17/12/2026). Las 4 de Andorra siguen con las aproximadas del conector | OBSERVADO |
 | Alturas del sensor | El viento está a unos 1,5–2 m salvo excepciones documentadas en fichas por estación, que no se han revisado | Parcial |
 | Uso de los datos | Se permite su uso en medios, webs, foros y blogs **citando la fuente**. El autor advierte de acciones legales si se republican repetidamente sin citarla. El pie del sitio prohíbe reproducir la web sin permiso | OBSERVADO |
 
+**Pirineo central (17/12/2026).**
+- **Tablas:** las 11 se leyeron una vez con `parse_cnp_table` y todas dan datos frescos. La de Llanos del Hospital está en `llanosdelhospital/tabla_llanos.htm` (`CNP_TABLA`).
+- **Pla de Beret:** queda pendiente. No está en el mapa y su tabla da 404.
+- **Coste:** el permiso (`permisos/cnp.json`) fija 30 min como mínimo entre consultas, y se respeta. Por ciclo se pasa de 4 a 15 peticiones a CyNP.
+- **Inversión observada:** `obs_inversion` y la gráfica de la consola solo usan estaciones del Pirineo oriental (≥1,35° E). Aran y la Ribagorza son otros valles y otra masa de aire, así que no se mezclan.
+- **Dominios de SEPI:** no cambian (`src/pirineo_dominios.py`: Aran y Benasque siguen «preparados»). Registrar su activación es una decisión del titular.
+
 **Discrepancias con el conector actual** (a revisar antes de cualquier activación, sin consultar las tablas):
+- **Bordes d'Envalira:** el mapa del operador la sitúa en 42,5606 N 1,6822 E. El conector usa 42,566 N 1,689 E, unos 0,8 km más allá. Está sin corregir.
 - **Port d'Envalira:** el directorio da **2.380 m** y la prueba interna del conector usa 2.408 m.
 - **El Tarter:** el slug del directorio es `eltarternordic`; el conector usa `tarter`. Puede ser una URL rota o
   una estación distinta (UNKNOWN).

@@ -3120,7 +3120,10 @@ def cycle(state: dict) -> dict:
     notified = notify(changes, cid)
     # ── EJE 2: PELIGRO LOCAL OBSERVADO ──
     hazard = local_hazard_state({"lluvia_pluviometros": gauges, "lluvia_metar_aemet": rain, "radar": radar,
-                                 "rayos": light, "viento": wind, "mar": sea_obs}, manual)
+                                 "rayos": light, "viento": wind, "mar": sea_obs,
+                                 # V2-05: el frente de racha es peligro observado propio, no solo precaución
+                                 # (turbonada del 20-21/8/2026: viento sin lluvia relevante).
+                                 "frente_racha": gustfront}, manual)
     # ── EJE 3: PRECAUCIÓN OPERATIVA (nowcast + decisión de desescalada gobernada) ──
     fz_now = fuse([inst_now, *observed])
     fz_out = fuse([inst_all, *observed, *forecast], hr_gate)
@@ -3398,7 +3401,7 @@ INDEX_STATUS = {
                                "D2 = de dos días antes) frente a las lecturas archivadas de los pluviómetros, con la ventana exacta 00 h local → hora de la lectura. "
                                "Pocas estaciones de red aficionada y pocos episodios: las cifras describen este periodo, no el clima del modelo."),
     "aprendizaje": ("EXPERIMENTAL", "Factor de corrección por modelo y antelación = (lluvia medida / prevista) contraído hacia 1 según el tamaño de muestra "
-                                    "(n_eff/(n_eff+8)) y con olvido exponencial (vida media 10 días); pesos por error relativo. No modifica el aviso ni la precaución."),
+                                    "(n_eff/(n_eff+5)) y con olvido exponencial (vida media 10 días); pesos por error relativo. No modifica el aviso ni la precaución."),
     "gauge_wet": ("DIAGNÓSTICO", "Umbrales de pluviómetro rebajados con suelo saturado (≥60 mm ayer+hoy): 10/20/40 mm/h. n=2."),
 }
 # Normalización de componentes (lineal y recortada a [0,1]) y pesos. Todo editable en el modo laboratorio.
@@ -4556,6 +4559,9 @@ def _pct(vals: list[float], q: float) -> float | None:
 
 
 def build_app(snap: dict, state: dict) -> dict[str, dict]:
+    # PORTUS P0: sin fuente PORTUS activa no hay pareo boya/modelo publicable (ni siquiera NO_COMPARABLE);
+    # es lo que exige portus_policy.require_public_safe.
+    portus_live = any(s.get("name") == "portus" and s.get("status") == "ok" for s in snap.get("sources") or [])
     srcs: dict[str, SourceResult] = snap.get("_srcs", {})
     ok = lambda n: srcs.get(n) is not None and srcs[n].status == "ok"
     # ── núcleo ──
@@ -4600,7 +4606,7 @@ def build_app(snap: dict, state: dict) -> dict[str, dict]:
                        "episode": gv["episode"]},
         "channels": [{**{k: c[k] for k in ("name", "level", "kind", "confidence", "evidence", "available", "local")},
                       "data_time": c.get("data_time"), "age_min": (c.get("metrics") or {}).get("age_min"),
-                      **({"pareo_modelo": pm} if c["name"] == "mar_boyas"
+                      **({"pareo_modelo": pm} if c["name"] == "mar_boyas" and portus_live
                          and (pm := sea_pairing_public(c.get("metrics"))) else {})}
                      for c in snap["channels"]],
         "sources": snap["sources"],
@@ -4695,12 +4701,16 @@ def build_app(snap: dict, state: dict) -> dict[str, dict]:
         tot24 = lambda m: sum((x or 0) for x in m[:24])
         series["ensemble"]["p24_point"] = {str(t): round(sum(1 for m in mem if tot24(m) >= t) / len(mem), 3)
                                            for t in (10, 30, 50, 100)}
+        # V2-04: denominador explícito; 0/N es «ningún miembro», no «imposible» (resolución 1/N).
+        series["ensemble"]["p24_point_n"] = len(mem)
         # vecindad: algún punto de la vecindad supera (máximo por miembro entre puntos)
         if len(pp) > 1:
             nm = min(len(x) for x in pp)
             series["ensemble"]["p24_neigh"] = {str(t): round(sum(1 for j in range(nm)
                                                if max(tot24(pp[k][j]) for k in range(len(pp))) >= t) / nm, 3)
                                                for t in (10, 30, 50, 100)}
+            series["ensemble"]["p24_neigh_n"] = nm
+            series["ensemble"]["p24_neigh_km"] = round(neighborhood_km(), 1)
         series["ensemble"]["hist24"] = sorted(round(tot24(m), 1) for m in mem)
     # atmósfera
     atmos = {"status": {k: {"estado": v[0], "nota": v[1]} for k, v in INDEX_STATUS.items()},

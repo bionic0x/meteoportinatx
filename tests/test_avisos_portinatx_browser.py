@@ -55,7 +55,7 @@ const [chrome, file] = process.argv.slice(1);
   assert.doesNotMatch(head, /^Rojo/, 'a doubtful time is not an official fact');
   // H-01: no hay calma global sin cobertura; un peligro positivo permanece visible.
   const hazard = await page.evaluate(() => {
-   const all = Object.fromEntries(['lluvia_pluviometros','lluvia_metar_aemet','radar','rayos','viento','mar','runoff','flooding']
+   const all = Object.fromEntries(['lluvia_pluviometros','lluvia_metar_aemet','radar','rayos','viento','mar','frente_racha','runoff','flooding']
       .map(k=>[k,{estado:'OBSERVED',nivel:'quiet'}]));
    const render = hazard => {
     S.core={official:{level_now:'quiet',verificado:true,all:[]},precaution:{level:'quiet',transition:''},hazard};
@@ -75,6 +75,27 @@ const [chrome, file] = process.argv.slice(1);
   assert.match(hazard[3].text, /Sin verificar/);
   assert.match(hazard[4].text, /Sin verificar/);
   assert.match(hazard[5].text, /Sin verificar.*cobertura parcial/);
+  // V2-05: un frente de racha observado sin lluvia sube el eje y tiene su propio chip.
+  const gust = await page.evaluate(() => {
+   const hz = Object.fromEntries(['lluvia_pluviometros','lluvia_metar_aemet','radar','rayos','viento','mar','frente_racha','runoff','flooding']
+      .map(k=>[k,{estado:'OBSERVED',nivel:'quiet'}]));
+   hz.frente_racha = {estado:'OBSERVED',nivel:'alert',local:true};
+   S.core={official:{level_now:'quiet',verificado:true,all:[]},precaution:{level:'quiet',transition:''},hazard:hz};
+   renderAxes();
+   return {text:document.querySelector('#haz-level').textContent, chips:document.querySelector('#haz-chips').textContent};
+  });
+  assert.match(gust.text, /Alerta/); assert.doesNotMatch(gust.text, /cobertura parcial/);
+  assert.match(gust.chips, /Frente de racha/);
+  // V2-04: 0/N con denominador, sin «0 %» suelto; vecindad etiquetada como no puntual.
+  const ens = await page.evaluate(() => ({
+   frac: ensFrac({"10":0,"30":0.032}, 31),
+   sub: ensSub({n:31, p24_point:{"10":0}, p24_point_n:31, p24_neigh:{"10":0.032}, p24_neigh_n:31, p24_neigh_km:27.4}),
+   legacy: ensFrac({"10":0.5}, undefined)
+  }));
+  assert.match(ens.frac, /≥10 mm 0\/31/); assert.match(ens.frac, /≥30 mm 1\/31/);
+  assert.doesNotMatch(ens.frac, /≥10 mm 0 %/);
+  assert.match(ens.sub, /radio 27\.4 km/); assert.match(ens.sub, /no es probabilidad en el punto/);
+  assert.match(ens.legacy, /50 %/);
  } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exit(1)});
 '''

@@ -163,7 +163,8 @@ class PersistentBackend(unittest.TestCase):
         # authored JSON fixture whose channel names can drift unnoticed.
         engine_channels = {
             name: producer.Channel(name, level=2, available=True, local=True)
-            for name in ("lluvia_pluviometros", "lluvia_metar_aemet", "radar", "rayos", "viento", "mar")
+            for name in ("lluvia_pluviometros", "lluvia_metar_aemet", "radar", "rayos", "viento", "mar",
+                         "frente_racha")
         }
         hazard = producer.local_hazard_state(engine_channels, {})
         snap = {
@@ -348,7 +349,7 @@ class SeaPairingPublication(unittest.TestCase):
     """#8: the model/buoy pairing of `mar_boyas` is published, validated and nothing else of metrics leaks."""
     BUOY = "Boya Dragonera"
 
-    def core(self, buoy_model_hs=1.734, at_buoy=True):
+    def core(self, buoy_model_hs=1.734, at_buoy=True, portus_live=True):
         from dataclasses import asdict
         from datetime import timedelta
         t = (producer.now_utc() - timedelta(minutes=20))
@@ -371,7 +372,8 @@ class SeaPairingPublication(unittest.TestCase):
             "level": "quiet", "proposed": "quiet", "transition": "=", "reasons": [], "coverage": 1.0,
             "governance": {"claims": [], "claims_count": {}, "overrides": {}, "predictions": {"summary": {}},
                            "bias_radar_gauge": {}, "episode": {"phase": "QUIET"}},
-            "channels": [asdict(ch), asdict(other)], "sources": [], "_srcs": {},
+            "channels": [asdict(ch), asdict(other)],
+            "sources": [{"name": "portus", "status": "ok" if portus_live else "deshabilitado"}], "_srcs": {},
         }
         with tempfile.TemporaryDirectory() as tmp, patch.object(producer, "HOME", Path(tmp)):
             return producer.build_app(snap, {})["core"]
@@ -395,6 +397,20 @@ class SeaPairingPublication(unittest.TestCase):
         self.assertEqual(self.channel(core)["pareo_modelo"], {"estado": "NO_COMPARABLE", "pares": []})
         public = backend._public_view("portinatx", "core", core)
         self.assertEqual(self.channel(public)["pareo_modelo"], {"estado": "NO_COMPARABLE", "pares": []})
+
+    def test_held_portus_publishes_no_pairing_and_passes_p0_gate(self):
+        # Regresión del despliegue bloqueado del 16-12-2026: con PORTUS retenido, sea_model_check deja
+        # NO_COMPARABLE y build_app lo publicaba, lo que la compuerta P0 rechaza («buoy pairing»).
+        from portus_policy import require_public_safe
+        for at_buoy in (True, False):
+            with self.subTest(at_buoy=at_buoy):
+                core = self.core(at_buoy=at_buoy, portus_live=False)
+                self.assertNotIn("pareo_modelo", self.channel(core))
+                core["portus_policy"] = producer.PORTUS_HOLD
+                for ch in core["channels"]:
+                    if ch["name"] == "mar_boyas":
+                        ch.update(available=False, data_time=None)
+                require_public_safe("core", core)
 
     def test_only_mar_boyas_and_no_other_metrics_leak(self):
         core = self.core()
