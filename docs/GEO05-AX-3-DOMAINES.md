@@ -122,3 +122,23 @@ Run #24: frozen downhill graph 109 ways, 1,989 vertices, 2,073 edges, nine geome
 ## AX-E6e · Piste overlay
 
 Join frozen GeoJSON, graph, E3 model-specific hourly Tw and optional E4c standardized-layer retention by exact OSM IDs. Source hashes are checked before joining. Only controlled geometric associations contribute to summaries; ambiguous candidates are retained separately, never counted as assigned machines. Per-model hourly coverage is explicit. No associated cannon means unknown weather coverage, not zero snowmaking. Official opening and snowmaking coverage remain null. This is a segment-level diagnostic of associated cannon locations, not a meteorological forecast for the entire piste. Sector identities and directed descent remain unverified.
+
+## AX-E6f · Longitudinal profiles and strict descent
+
+PR #204 merged into main on 17 Dec 2026 at 09:38 UTC. The final run #26 produced 109 piste ways, 1989 DEM-valid vertices, 2073 edges and nine geometric components. The main component spans 1376.54–2342.53 m (965.98 m elevation envelope, NOT skiable descent). Independent lift capture recovered 23 candidate lift ways and 33/46 shared piste endpoint records. Piste overlay mapped 53 controlled assets to 14 ways; 86 ambiguous and two unassociated assets remain. These results are not official infrastructure or open terrain.
+
+E6f adds a longitudinal distance/elevation sequence per frozen way, endpoint drop, signed mean grade and gross ascent/descent. Strict descending paths are evaluated on a DAG of DEM-decreasing edges at 0, 2 and 10 m minimum edge drop sensitivity. The largest reachable endpoint difference is a diagnostic only; flat/uphill traversals may be skiable, and noisy DSM, short edges, geometric junctions and unverified directions can fragment or misrepresent routes. Neither graph envelope nor strict descent is presented as operational skiable vertical. The new capture of lifts stays separate.
+
+## AX-E7a · Bilingual standalone piste explorer
+
+Run #27 relief job: 109/109 longitudinal profiles; strict descending DEM sensitivity 562.84 / 488.88 / 381.50 m for edge thresholds 0 / 2 / 10 m. These are geometric diagnostics, not operational skiable vertical.
+
+The explorer builds self-contained Spanish/English HTML review artifacts from the same hashed graph, profiles and piste overlay. Select a piste on the schematic north-up OSM network or by keyboard-accessible list, inspect its longitudinal profile and select model/hour. The display preserves UNKNOWN, shows controlled/ambiguous association counts and standardized 72 h retention. Synthetic and shadow outputs are separate and conspicuously labelled. No third-party maps or runtime network requests. No official opening or routing, no production deployment, and no integration with public Pages until review. The console's existing language preference is read when available.
+
+## AX-E7b · Browser QA and difficulty filters
+
+Adds a bilingual difficulty filter and legend, visible segment counts, retained language preference shared with Pirineo Nowcast, a distinct valid-asset label for Tw vs retention, larger select targets and accessible slider UTC value. Chromium regressions exercise map/list synchronization, missing Tw, language reload, keyboard slider and no horizontal overflow at 1440/390/320 px. Generated synthetic and shadow pages are tested separately, with screenshots retained in the explorer artifact. Tests also reject runtime errors and external requests. This is automated browser QA, not a complete manual WCAG audit. Lift and cannon point overlays remain separate pending a provenance-compatible spatial data contract. No public deployment.
+
+## AX-E7c · Infrastructure layers and console integration
+
+Run #29 generated six real Chromium screenshots and both HTML pages. Manual inspection of shadow at 1440/390/320 px identified duplicated unnamed OSM IDs, compressed map, absent axis labels and overlong issue timestamp. Updated map aspect, compact UTC date, altitude/distance references and independent toggles for frozen snow-gun points and separately captured lift ways. Geography and lift capture hashes are checked; no cross-snapshot topology is inferred. Missing lifts remain UNKNOWN. Public build is optional and non-blocking; only a fresh SHADOW page may be staged, never synthetic. The console laboratory link is hidden if the published explorer is absent. No merge/deployment in this change.

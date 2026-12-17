@@ -103,6 +103,99 @@ class ContrastesAndorraYEra5(unittest.TestCase):
         cubierto = todo - {(2014, 2)}                                                     # falta un mes de 2013-14
         self.assertEqual(m.plan(2009, 2025, cubierto), [(2013, 2016)])
 
+    def test_era5_rechazos_bajan_el_limite_o_parten_la_pieza(self):
+        import importlib.util
+        import tempfile
+        spec = importlib.util.spec_from_file_location("era5", ROOT / "scripts/era5_700_sondeo.py")
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        # La última temporada se pide por meses exactos: nada de noviembre–diciembre del año en curso.
+        p = m.piezas(2021, 2025, set(), anio_actual=2026)
+        self.assertEqual(p, [("b", 2021, 2024), ("m", 2025, ("11", "12")), ("m", 2026, ("01", "02", "03", "04"))])
+        self.assertEqual(m.parte(("b", 2013, 2016)), [("b", 2013, 2014), ("b", 2015, 2016)])
+        self.assertEqual(m.parte(("b", 2013, 2013)), [("m", 2013, ("11", "12")), ("m", 2014, ("01", "02", "03", "04"))])
+        self.assertEqual(m.parte(("m", 2013, ("11", "12"))), [])
+
+        class Rem:
+            def __init__(self, rid, estado):
+                self.request_id, self.status = rid, estado
+
+            @property
+            def results_ready(self):
+                raise RuntimeError("The job has been rejected\nToo many queued requests")
+
+        class Cliente:                  # el CDS de mentira acepta un solo trabajo en cola a la vez
+            def __init__(self):
+                self.enviados, self.activos = [], 0
+
+            def submit(self, ds, req):
+                rid = f"j{len(self.enviados)}"
+                self.enviados.append(rid)
+                if self.activos >= 1:
+                    return Rem(rid, "rejected")
+                self.activos += 1
+                return Rem(rid, "accepted")
+
+        cli = Cliente()
+        pend = {"previo": Rem("previo", "accepted")}
+        cli.activos = 1
+        por = [("b", 2013, 2016), ("b", 2017, 2020)]
+        with tempfile.TemporaryDirectory() as d, self.assertRaises(SystemExit) as fin:
+            m.espera(cli, Path(d), pend, por, {}, {(2014, 1)}, limite=3, max_min=-1, sondeo_s=0,
+                     t0=0.0, dormir=lambda s: None)
+        self.assertEqual(fin.exception.code, 3)                 # tiempo agotado, no error
+        self.assertEqual(por, [("b", 2013, 2016), ("b", 2017, 2020)])    # nada perdido: se reenvían al liberarse
+        self.assertEqual(list(pend), ["previo"])                         # el trabajo en cola sigue enganchado
+
+    def test_era5_caducados_rechazos_solos_y_permanentes(self):
+        import importlib.util
+        import tempfile
+        spec = importlib.util.spec_from_file_location("era5", ROOT / "scripts/era5_700_sondeo.py")
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+
+        class Rem:
+            def __init__(self, rid, estado, req=None, razon="Too many queued requests"):
+                self.request_id, self.status, self.request, self.razon = rid, estado, req or {}, razon
+
+            @property
+            def results_ready(self):
+                raise RuntimeError(self.razon)
+
+            def download(self, destino):
+                raise OSError("resultado caducado")
+
+        class Cliente:
+            def __init__(self, estado="accepted", razon=""):
+                self.enviados, self.estado, self.razon = [], estado, razon
+
+            def submit(self, ds, req):
+                self.enviados.append(req)
+                return Rem(f"j{len(self.enviados)}", self.estado, req, self.razon)
+
+        def corre(cli, pend, por):
+            with tempfile.TemporaryDirectory() as d:
+                with self.assertRaises(SystemExit) as fin:
+                    m.espera(cli, Path(d), pend, por, {}, {(2009, 11), (2009, 12)}, limite=1, max_min=-1,
+                             sondeo_s=0, t0=0.0, dormir=lambda s: None)
+                f = Path(d) / "trabajos_invalidos.json"
+                return fin.exception.code, (f.read_text() if f.exists() else "")
+
+        # Un trabajo previo «successful» cuyo resultado caducó: sus meses se piden otra vez y no se reutiliza más.
+        previo = Rem("viejo", "successful", m.peticion(2009, ("11", "12")))
+        cli, por = Cliente(), []
+        codigo, inval = corre(cli, {"viejo": previo}, por)
+        self.assertEqual((codigo, inval), (3, '["viejo"]'))
+        self.assertEqual(por, [("m", 2009, ("11", "12"))])                # vuelve a la cola por meses exactos
+        # Rechazado estando solo: se parte en dos, no se pierde.
+        cli, por = Cliente("rejected", "too large"), [("b", 2013, 2016)]
+        self.assertEqual(corre(cli, {}, por)[0], 3)
+        self.assertEqual(por[:2], [("b", 2013, 2014), ("b", 2015, 2016)])
+        # Rechazo permanente (licencia): sale con 5 sin insistir.
+        cli, por = Cliente("rejected", "Required licences not accepted"), [("b", 2013, 2016)]
+        self.assertEqual(corre(cli, {}, por)[0], 5)
+        self.assertEqual(len(cli.enviados), 1)
+
     def test_sma_columnas_fecha_y_celdas_vacias(self):
         import importlib.util
         spec = importlib.util.spec_from_file_location("sma", ROOT / "scripts/contraste_sma_andorra.py")
