@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'scripts/a1_mf_matching.py'
+      - 'src/ledger_a1_scoring.py'
+      - 'tests/test_ledger_a1_scoring.py'
       - '.github/workflows/a1-mf-matching.yml'
   workflow_dispatch:
   schedule:
@@ -14,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   capture:
-    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/forecast-ledger-a1-mf-matching' && github.event.pull_request.user.login == github.repository_owner && github.actor == github.repository_owner) }}
+    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'feat/forecast-ledger-a1-mf-matching' || github.event.pull_request.head.ref == 'feat/forecast-ledger-a1-5-descriptive-scoring') && github.event.pull_request.user.login == github.repository_owner && github.actor == github.repository_owner) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -29,7 +31,9 @@ jobs:
         with:
           python-version: '3.11'
       - name: Synthetic matching guardrails
-        run: python -m unittest discover -s tests -p test_a1_mf_matching.py
+        run: |
+          python -m unittest discover -s tests -p test_a1_mf_matching.py
+          python -m unittest discover -s tests -p test_ledger_a1_scoring.py
       - name: Read MF HOR and restore frozen NWP, archive rolling matches
         id: pack
         env:
