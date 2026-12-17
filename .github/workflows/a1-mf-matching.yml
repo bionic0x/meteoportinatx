@@ -1,0 +1,84 @@
+name: A1 MF observation archive and frozen forecast matching
+on:
+  pull_request:
+    paths:
+      - 'scripts/a1_mf_matching.py'
+      - '.github/workflows/a1-mf-matching.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '47 9 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: a1-mf-matching
+  cancel-in-progress: false
+jobs:
+  capture:
+    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/forecast-ledger-a1-mf-matching' && github.event.pull_request.user.login == github.repository_owner && github.actor == github.repository_owner) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      capture_id: ${{ steps.pack.outputs.capture_id }}
+      manifest_sha: ${{ steps.pack.outputs.manifest_sha }}
+      tag: ${{ steps.pack.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Synthetic matching guardrails
+        run: python -m unittest discover -s tests -p test_a1_mf_matching.py
+      - name: Read MF HOR and restore frozen NWP, archive rolling matches
+        id: pack
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/a1_mf_matching.py capture --repo "$GITHUB_REPOSITORY" --id "${{ github.run_id }}-${{ github.run_attempt }}" --code-sha "$(git rev-parse HEAD)" --out "$RUNNER_TEMP/a1-mf"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a1-mf-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/a1-mf/
+          if-no-files-found: error
+          retention-days: 30
+  publish:
+    needs: capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: a1-mf-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/a1-mf
+      - name: Publish licensed MF subset and experimental pairs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CID: ${{ needs.capture.outputs.capture_id }}
+          SHA: ${{ needs.capture.outputs.manifest_sha }}
+        run: python scripts/a1_mf_matching.py publish --repo "$GITHUB_REPOSITORY" --id "$CID" --manifest-sha "$SHA" --dir "$RUNNER_TEMP/a1-mf"
+  restore:
+    needs: [capture,publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Independent runner remote restore and matching checks
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CID: ${{ needs.capture.outputs.capture_id }}
+          SHA: ${{ needs.capture.outputs.manifest_sha }}
+          TAG: ${{ needs.capture.outputs.tag }}
+        run: python scripts/a1_mf_matching.py restore --repo "$GITHUB_REPOSITORY" --id "$CID" --manifest-sha "$SHA" --tag "$TAG" --dest "$RUNNER_TEMP/a1-mf-restored"
