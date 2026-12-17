@@ -27,6 +27,7 @@ from mf_obs import candidate_urls, ATTRIBUTION
 from ledger_a1_scoring import score as score_a1
 import a1_references as refs
 import a1_episodes as episodes
+import a1_ensemble_matching as ensemble
 
 UTC = timezone.utc
 KIND = "A1_EXPERIMENTAL_MF_MATCH"
@@ -321,6 +322,9 @@ def validate(root):
         archive.check_original(root/"episode-audit.json",idx["sha256"]["episode-audit.json"])
         if archive.read(root/"episode-audit.json")!=episodes.audit(obs,p.select_stations()):
             raise ValueError("episode audit not reproducible")
+    if "ensemble-matches.json" in idx["sha256"]:
+        archive.check_original(root/"ensemble-matches.json",idx["sha256"]["ensemble-matches.json"])
+        ensemble.verify(archive.read(root/"ensemble-matches.json"),obs,p.select_stations(),observation_index,match_observation)
     return {"capture_id":idx["capture_id"],"source_rows":sum(len(f["rows"]) for d in obs["sources"].values() for f in d["files"]),
             "departments_captured":sum(d["status"]=="CAPTURED" for d in obs["sources"].values()),
             "unique_forecast_windows":match["unique_forecast_windows"],"matched_windows":len(ids),
@@ -352,8 +356,16 @@ def capture(repo,token,cid,code_sha,out):
         archive.dump(root/"revision-audit.json",revision)
         episode_report=episodes.audit(obs,p.select_stations())
         archive.dump(root/"episode-audit.json",episode_report)
+        ensemble_report=ensemble.audit(repo,token,obs,p.select_stations(),observation_index,match_observation)
+        # Compact serialization keeps complete member vectors without pretty-print expansion.
+        blob=json.dumps(ensemble_report,sort_keys=True,allow_nan=False,separators=(",",":")).encode()
+        if len(blob)>archive.MAX_JSON:
+            ensemble_report=ensemble.match([],obs,p.select_stations(),observation_index,match_observation)
+            ensemble_report.update(status="UNKNOWN_SNAPSHOT_SIZE_LIMIT",counts={"SNAPSHOT_SIZE_LIMIT":1})
+            blob=json.dumps(ensemble_report,sort_keys=True,allow_nan=False,separators=(",",":")).encode()
+        (root/"ensemble-matches.json").write_bytes(blob)
         idx={"kind":KIND,"capture_id":cid,"captura_utc":p.iso(now),"code_commit":code_sha,
-             "campaign_started":False,"sha256":{n:p.sha256((root/n).read_bytes()) for n in ("observations.json","matches.json","scores.json","revision-audit.json","episode-audit.json")}}
+             "campaign_started":False,"sha256":{n:p.sha256((root/n).read_bytes()) for n in ("observations.json","matches.json","scores.json","revision-audit.json","episode-audit.json","ensemble-matches.json")}}
         archive.dump(root/"indice"/f"{cid}.json",idx)
         summary=validate(root)
         tar,man=arc.empaquetar(root,out)
@@ -366,7 +378,7 @@ def capture(repo,token,cid,code_sha,out):
         digest=p.sha256(man.read_bytes())
         for k,v in (("capture_id",cid),("manifest_sha",digest),("tag",m["tag"])):
             archive.outvar(k,v)
-        print(json.dumps({**summary,"tag":m["tag"],"manifest_sha256":digest,"package_bytes":tar.stat().st_size,"revision_status":revision["status"],"revision_counts":revision.get("report",{}).get("counts",{}),"episode_hour_counts":episode_report["hour_counts"],"closed_wet_clusters":episode_report["closed_clusters"]}))
+        print(json.dumps({**summary,"tag":m["tag"],"manifest_sha256":digest,"package_bytes":tar.stat().st_size,"revision_status":revision["status"],"revision_counts":revision.get("report",{}).get("counts",{}),"episode_hour_counts":episode_report["hour_counts"],"closed_wet_clusters":episode_report["closed_clusters"],"ensemble_status":ensemble_report["status"],"ensemble_counts":ensemble_report["counts"],"ensemble_groups":len(ensemble_report["groups"])}))
 
 
 def release(repo,tag,token,http=arc._http,create=False):
