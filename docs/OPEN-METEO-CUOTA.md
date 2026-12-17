@@ -13,7 +13,13 @@
   - el paso deja una advertencia (`::warning`) y una tabla en el resumen del workflow con el número de entradas fallidas y de 429 por módulo.
 - Un error de programación o de plantilla **sigue abortando** y deja intacto el sitio anterior.
 - Los observatorios principales (`nowcast.py export` y `build_site.py --max-age-hours 4`) se publican antes de este paso y conservan su propia puerta de frescura, que no se toca.
-- `fetch_json` (`src/zone_engine.py:112`) ya reintentaba 408, 429 y 5xx hasta tres veces, respetando `Retry-After` hasta 60 s. No se cambia.
+- **Reintentos** (`src/zone_engine.py`, `retry_delay`/`fetch_json`), según la práctica habitual de clientes HTTP ante cuotas (RFC 6585 §4 y RFC 9110 §10.2.3 para `Retry-After`; espera exponencial con jitter):
+  - solo se reintentan 408, 429 y 5xx, con tres intentos como máximo;
+  - si el servidor manda `Retry-After` (segundos enteros o fecha HTTP), se espera lo que pide y nunca menos, con un mínimo de 1 s aunque pida 0 o una fecha pasada; un valor ilegible o negativo no se reintenta;
+  - sin `Retry-After`, la espera es exponencial con jitter: 1–2 s antes del segundo intento y 2–4 s antes del tercero (la fórmula admite hasta 20 s, pero con tres intentos no se llega), para que varias capturas simultáneas no reintenten a la vez;
+  - si la espera supera 60 s, se abandona esa fuente en esta edición en vez de bloquear el despliegue.
+- **Corte por proveedor:** cuando una petición termina en 429 después de sus reintentos (o con una espera de más de 60 s), se da por agotada la cuota de ese host en esta ejecución. Un 429 que se recupera al reintentar no activa el corte. A partir de ahí no se envía ninguna petición más a ese host, tampoco desde la otra zona. Esas entradas quedan como `not_requested: host_throttled`, sin `http_status` porque no hubo respuesta, y la página explica «no se pidió». El corte va por nombre de host: si Open-Meteo compartiera la cuota entre subdominios (`api.`, `ensemble-api.`…), no lo cubriría (UNKNOWN).
+- **Si ninguna zona tiene previsión**, el despliegue sigue publicando los observatorios principales («fail open»), pero emite una anotación `::error` y una línea de alerta en el resumen. Así no pasa por un despliegue normal y sin dejar de publicar.
 - Pruebas de regresión en `tests/test_build_zones.py`:
   - un 429 simulado solo en Portinatx deja Portinatx en estado desconocido y Pirineo publicado;
   - un proveedor vacío deja ambas zonas en estado desconocido sin datos;
@@ -36,8 +42,7 @@ Solo a mano (`workflow_dispatch`): `a1-ensemble-probe`, `alp-rc4-stations`, `atm
 
 ## 3. Pendiente (criterio 3 de #256, que este cambio no cierra)
 
-- El criterio pide «sin reintento en 429». `fetch_json` sí reintenta 429 (hasta tres veces, respetando `Retry-After` ≤ 60 s). Falta decidir si se mantiene, e inventariar la política de reintentos del resto de workflows.
-- Si fallan **todas** las zonas, el despliegue sale en verde con una advertencia y la portada enlaza dos avisos de estado desconocido. Es visible, pero un 429 crónico podría pasar desapercibido. Decisión del titular: mantenerlo así o hacer fallar la job en ese caso.
-
 - **UNKNOWN:** peticiones por hora reales. Hace falta medirlas en los logs de 7 días de estos workflows; no se ha hecho.
+- El criterio 3 pedía «sin reintento en 429». Se ha optado por reintentos acotados que respetan `Retry-After`, más el corte por proveedor, que evita insistir contra una cuota agotada. Si el titular prefiere no reintentar nunca un 429, basta con quitar 429 de `RETRYABLE`.
+- Los motores principales (`portinatx_degen.py`, `pirineo*.py`) tienen sus propios clientes y no se han tocado aquí.
 - Propuesta, a decidir: que un push a `main` no adquiera datos de nuevo si la última publicación tiene menos de N horas, o agrupar las fusiones (#258).

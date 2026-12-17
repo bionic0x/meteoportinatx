@@ -22,12 +22,12 @@ from zone_report import render_report
 from zone_packages import read_pack,analysis
 
 
-DETAIL=('status','error','http_status','network_reason','coverage')
+DETAIL=('status','error','http_status','network_reason','not_requested','coverage')
 
 
 def failures(manifest):
     """Entries that were not acquired, with the provider's reason (never their data)."""
-    return [{k:e[k] for k in ('point','module','error','http_status','network_reason') if e.get(k) is not None}
+    return [{k:e[k] for k in ('point','module','error','http_status','network_reason','not_requested') if e.get(k) is not None}
             for e in manifest['entries'] if e.get('status')!='AVAILABLE']
 
 
@@ -38,6 +38,8 @@ ERRORS={'ValueError':'respuesta con formato no válido','TypeError':'respuesta c
 
 def reason_text(item):
     """Public, Spanish explanation; the technical name stays in brackets."""
+    if item.get('not_requested')=='host_throttled':
+        return 'no se pidió: el mismo proveedor ya había respondido HTTP 429 (cuota agotada) en esta edición'
     if item.get('http_status')==429:
         return 'el proveedor respondió HTTP 429 (demasiadas peticiones: cuota agotada)'
     if item.get('http_status'):
@@ -66,14 +68,22 @@ def unavailable_page(profile,manifest,missing):
 
 def step_summary(summary):
     """Markdown for GitHub's step summary: per-zone status and failures by module."""
-    lines=['### Zonas regionales','','| Zona | Estado | Entradas fallidas | HTTP 429 por módulo |','|---|---|---|---|']
+    lines=['### Zonas regionales','']
+    if summary and all(item['status']=='UNKNOWN' for item in summary.values()):
+        lines+=['> **Alerta:** ninguna zona regional tiene previsión en esta edición.','']
+    lines+=['| Zona | Estado | Entradas fallidas | HTTP 429 por módulo (y no pedidas tras el corte) |','|---|---|---|---|']
     for name,item in summary.items():
         failed=item.get('failed_entries',[])
-        by={}
+        by={};skipped={}
         for f in failed:
             if f.get('http_status')==429:
                 by[f['module']]=by.get(f['module'],0)+1
-        lines.append(f"| {name} | {item['status']} | {len(failed)} | {', '.join(f'{k}: {v}' for k,v in sorted(by.items())) or '0'} |")
+            elif f.get('not_requested'):
+                skipped[f['module']]=skipped.get(f['module'],0)+1
+        cell=', '.join(f"{k}: {v}" for k,v in sorted(by.items())) or '0'
+        if skipped:
+            cell+='; no pedidas: '+', '.join(f"{k}: {v}" for k,v in sorted(skipped.items()))
+        lines.append(f"| {name} | {item['status']} | {len(failed)} | {cell} |")
     return '\n'.join(lines)+'\n'
 
 
@@ -89,11 +99,11 @@ def stage_zones(target,*,getter=fetch_json,application=None):
     with tempfile.TemporaryDirectory(prefix='regional-site-',dir=target.parent) as td:
         staging=Path(td);zones=staging/'zones';downloads=staging/'downloads'
         zones.mkdir();downloads.mkdir()
-        summary={}
+        summary={};throttled=set()
         for name in BUILTINS:
             profile=load_profile(name);folder=zones/name;folder.mkdir()
             pack=folder/'zone.zip'
-            manifest=collect(profile,pack,getter=getter)
+            manifest=collect(profile,pack,getter=getter,throttled=throttled)
             parsed=read_pack(pack);computed=analysis(parsed)
             # A useful regional forecast is required for every configured point.
             # Missing complementary feeds remain explicitly unknown in the report.
@@ -151,6 +161,10 @@ if __name__=='__main__':
         if os.environ.get('GITHUB_STEP_SUMMARY'):
             with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as handle:
                 handle.write(step_summary(result))
+        if result and all(item['status']=='UNKNOWN' for item in result.values()):
+            # Fail open, alert loudly: the cores stay published, but a run with no
+            # regional zone at all must not look like a normal green deploy.
+            print('::error title=All regional zones unknown::'+annotation('ninguna zona regional tiene previsión en esta edición; los observatorios principales se publican igualmente'),flush=True)
         for name,item in result.items():
             if item['status']=='UNKNOWN':
                 print('::warning title=Regional zone published as unknown::'+annotation(name+': '+'; '.join(m['point']+' '+reason_text(m) for m in item['missing_forecast'])),flush=True)
