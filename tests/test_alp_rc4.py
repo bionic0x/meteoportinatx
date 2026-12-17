@@ -5,7 +5,7 @@ from datetime import datetime,timezone
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from alp_rc4 import observations,psychro,metrics,utc,CODES
+from alp_rc4 import observations,psychro,metrics,utc,CODES,window_metrics
 
 
 class TestRC4(unittest.TestCase):
@@ -45,6 +45,17 @@ class TestRC4(unittest.TestCase):
 
     def test_no_pressure_no_tw(self):
         self.assertIsNone(psychro(-5,-6,None))
+
+    def test_contiguous_windows(self):
+        rows=[{"model":"ifs","station":"ZD","cycle":"2026-12-14T00:00Z",
+               "variable":"wet_bulb_c","valid_from":f"2026-12-14T{h:02d}:00Z",
+               "valid_to":f"2026-12-14T{h+1:02d}:00Z","lead_h":h,
+               "observation":{"value":-5},"variants":{"raw":-1,"vertical":-5}}
+              for h in range(8,12)]
+        r=window_metrics({"pairs":rows})
+        self.assertEqual(len(r),2)
+        self.assertTrue(all(x["raw"]["FN"]==1 and x["vertical"]["TP"]==1 for x in r))
+        self.assertEqual(window_metrics({"pairs":rows[:2]+rows[3:]}),[])
 
     def test_empty_scores(self):
         self.assertFalse(metrics({"pairs":[]})["skill_verified"])

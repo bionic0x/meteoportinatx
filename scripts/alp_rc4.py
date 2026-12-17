@@ -256,6 +256,40 @@ def match(folder,raw,metadata,asof,published,expected_sha):
             "pairs":pairs,"qc_counts":counts,"skill_verified":False}
 
 
+def window_metrics(snapshot):
+    """Four contiguous hourly period-mean Tw targets; common known variants only."""
+    groups=defaultdict(dict)
+    for r in snapshot["pairs"]:
+        if r["variable"]!="wet_bulb_c":
+            continue
+        a,b=utc(r["valid_from"]),utc(r["valid_to"])
+        if b-a!=HOUR or set(r["variants"])!={"raw","vertical"}:
+            raise ValueError("ineligible wet bulb pair")
+        key=(r["model"],r["station"],r["cycle"])
+        if a in groups[key]:
+            raise ValueError("duplicate wet bulb window")
+        groups[key][a]=r
+    results=defaultdict(lambda:{"n_common":0,"raw":{"TP":0,"FP":0,"FN":0,"TN":0},
+                                "vertical":{"TP":0,"FP":0,"FN":0,"TN":0}})
+    for (model,station,_cycle),rows in groups.items():
+        for a in sorted(rows):
+            seq=[rows.get(a+i*HOUR) for i in range(4)]
+            if any(r is None for r in seq):
+                continue
+            lead=seq[0]["lead_h"]
+            band="0-24" if lead<24 else "24-72" if lead<72 else "72+"
+            for threshold in (-2,-4):
+                z=results[model,station,band,threshold]
+                z["n_common"]+=1
+                observed=all(r["observation"]["value"]<=threshold for r in seq)
+                for variant in ("raw","vertical"):
+                    predicted=all(r["variants"][variant]<=threshold for r in seq)
+                    key="TP" if predicted and observed else "FP" if predicted else "FN" if observed else "TN"
+                    z[variant][key]+=1
+    return [{"model":k[0],"station":k[1],"lead_bin":k[2],"threshold_c":k[3],**v}
+            for k,v in sorted(results.items())]
+
+
 def metrics(snapshot):
     groups=defaultdict(list)
     for r in snapshot["pairs"]:
@@ -272,7 +306,8 @@ def metrics(snapshot):
         out.append({"model":key[0],"station":key[1],"variable":key[2],"lead_bin":key[3],
                     "n_common":len(rows),"variants":variants})
     return {"groups":out,"matched_windows":len(snapshot["pairs"]),"skill_verified":False,
-            "note":"descriptive common samples; no independent event or holdout validation"}
+            "wet_bulb_window_contingency":window_metrics(snapshot),
+            "note":"descriptive common samples and overlapping four-hour mean windows; no independent event or holdout validation; not machine production"}
 
 
 def main():

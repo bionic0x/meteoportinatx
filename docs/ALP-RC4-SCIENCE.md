@@ -48,3 +48,24 @@ by default. RC4-F pending: independent NEXUS room, screenshots,
 keyboard/screen-reader, accessibility, performance traces and security
 review. No autonomous agents deployed. Do not equate synthetic unit
 tests or successful acquisition with forecast quality.
+
+## First real capture and window extension
+
+Workflow 50083750457 passed; original artifact 17128863196
+SHA256 23b1f78f234ed35a7a8afc3e9cc4a986dfff4e8d36fa319435a490789ef41acf.
+Artifact creation/update 2026-12-17T15:06:06Z, forecast receipt SHA256
+28c736e1844e1a9515c6477a86a6963239b187047ec80a9a80f73d5a57067339.
+Outer archive CRC and all eight raw station-response hashes checked
+independently. IFS025 explicit 06Z run produced 71 hourly period
+means per variable at all four points; common complete T and Tw
+variants only at Z3 and Z9 (71 per variable each). DP returned
+cell elevation 2061m, ZD 1201m. GFS025 returned all-null surface
+variables with units undefined, despite some pressure fields. Do
+not relax the gates. XEMA 2986 rows, 2941 omitted QC, 45 T, zero V
+for targeted variables; zero mature targets. No calibration.
+
+For C, add four-hour contingency metrics at -2 and -4 C on exactly
+four consecutive period-mean Tw pairs for the same model, station,
+cycle. Raw and vertical variants evaluated on identical windows;
+overlapping windows are dependent and not operational machine tests.
+No invented ensemble probability or observed production.
