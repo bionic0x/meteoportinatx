@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
-from alp_snowpack_observations import initialize
+from alp_snowpack_observations import initialize, replay_sample
 
 
 class TestObservationInit(unittest.TestCase):
@@ -45,3 +45,15 @@ class TestObservationInit(unittest.TestCase):
     def test_operator_not_instrument(self):
         self.row["kind"] = "operator_report"
         self.assertIsNone(initialize([self.row], "p", self.cutoff)["state"])
+
+    def test_sample_replay(self):
+        f = {"t": -5, "tw": -6, "pr": 1, "rad": 0, "machine": None}
+        self.row["available_at"] = "2026-12-17T00:05:00Z"
+        result = replay_sample([self.row], "p", "2026-12-17T00:10:00Z",
+                               ["2026-12-17T01:00:00Z"], [f])
+        self.assertAlmostEqual(result["series"][0][0], 121)
+
+    def test_no_implicit_spinup(self):
+        result = replay_sample([self.row], "p", "2026-12-17T01:10:00Z",
+                               ["2026-12-17T02:00:00Z"], [None])
+        self.assertIsNone(result["series"])
