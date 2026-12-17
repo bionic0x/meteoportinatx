@@ -2,7 +2,7 @@
 """A1 experimental immutable-by-policy release archive and independent restore.
 
 Only public licensed NWP inputs, station metadata already in repo, derived values
-and receipts. No private state, credentials, MF measurement values or DEM tiles.
+and receipts. No private state, credentials or DEM tiles. Licensed MF reference subsets only.
 No formal ledger, matching, skill claim or campaign activation.
 """
 from __future__ import annotations
@@ -18,6 +18,7 @@ from pathlib import Path
 import nwp_station_probe as p
 import nwp_station_residual as r
 import nwp_archivo_release as arc
+import a1_references as refs
 
 KIND = "A1_EXPERIMENTAL_NWP_ARCHIVE"
 ATTRIBUTION = "Open-Meteo (https://open-meteo.com/), CC BY 4.0; ECMWF, DWD, Météo-France. Derived terrain: Copernicus GLO-30, DLR/Airbus DS, EU/ESA."
@@ -28,7 +29,7 @@ CODE_FILES = ("scripts/nwp_station_probe.py", "scripts/nwp_station_residual.py",
               "scripts/nwp_station_archive.py", "scripts/nwp_capture.py",
               "scripts/nwp_archivo_release.py", "scripts/build_orografia_pirineo.py",
               "scripts/build_relieve_residual.py", "src/relieve_prevision.py",
-              "src/pirineo_orografia.py")
+              "src/pirineo_orografia.py", "scripts/a1_references.py")
 MAX_JSON = 8_000_000
 
 
@@ -89,6 +90,9 @@ def validate_capture(root):
     if receipt["kind"] != "A1_EXPERIMENTAL_NWP_PROBE" or not receipt["private_originals_retained"] or receipt["campaign_started"]:
         raise ValueError("invalid aligned receipt")
     stations = {s["station_id"]:s for s in read(root/"catalog.json")["stations"]}
+    if "references_sha256" in idx:
+        check_original(root/"references.json",idx["references_sha256"])
+        refs.validate(read(root/"references.json"),[stations[sid] for sid in p.STATIONS],receipt["as_of"])
     n = pairs = 0
     for model, m in receipt["models"].items():
         if model not in p.MODELS:
@@ -148,6 +152,8 @@ def capture(capture_id, code_sha, out):
         root=tmp/"archive";root.mkdir()
         (root/"indice").mkdir()
         started=p.iso(p.clock())
+        reference=refs.freeze(os.environ.get("GITHUB_REPOSITORY","bionic0x/meteoportinatx"),os.environ.get("GITHUB_TOKEN"),p.select_stations())
+        dump(root/"references.json",reference)
         p.capture(private_dir=root/"aligned")
         stage=tmp/"terrain";stage.mkdir()
         residual=root/"residual";residual.mkdir()
@@ -170,7 +176,7 @@ def capture(capture_id, code_sha, out):
              "completed_at":p.iso(p.clock()),"code_commit":code_sha,
              "code_sha256":{f:p.sha256((p.ROOT/f).read_bytes()) for f in CODE_FILES},
              "configuration_sha256":{f:p.sha256((root/f).read_bytes()) for f in ("catalog.json","mf-receipt.json")},
-             "attribution":ATTRIBUTION,"campaign_started":False,"ledger_records":0}
+             "attribution":ATTRIBUTION+"; "+refs.LICENSE,"references_sha256":p.sha256((root/"references.json").read_bytes()),"campaign_started":False,"ledger_records":0}
         dump(root/"indice"/f"{capture_id}.json",idx)
         summary=validate_capture(root)
         tar,man=arc.empaquetar(root,out)
@@ -185,7 +191,7 @@ def capture(capture_id, code_sha, out):
         outvar("manifest_sha",digest)
         outvar("capture_id",capture_id)
         outvar("tag",m["tag"])
-        print(json.dumps({**summary,"tag":m["tag"],"manifest_sha256":digest,"package_bytes":tar.stat().st_size}))
+        print(json.dumps({**summary,"tag":m["tag"],"manifest_sha256":digest,"package_bytes":tar.stat().st_size,"reference_status":reference["status"],"reference_count":sum(len(v) for v in reference["references"].values())}))
 
 
 def local_package(folder, capture_id, expected):

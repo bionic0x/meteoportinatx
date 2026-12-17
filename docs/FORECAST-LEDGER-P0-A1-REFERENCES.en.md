@@ -1,0 +1,5 @@
+# A1.5b — Prospective persistence and observation revision audit
+
+2026-12-17. Before NWP acquisition, restore the latest verified complete MF release published before lookup; select latest unambiguous QC0/1 T or RR1 observation with compatible location and age ≤48h. End ≤ source acquisition ≤ remote publication < freeze ≤ NWP cutoff < forecast validity. Preserve the actual licensed source subset, manifest and hashes; no historical reference reconstruction, no invented source availability. Unknown references never block NWP capture. Reproduce reference selection on restore. Compare persistence only on identical reference-bearing matched rows. Old archives remain compatible; climatology and probabilistic baselines remain pending.
+
+Daily MF snapshot also compares overlapping labels with the prior verified snapshot and preserves value/QC/location revisions, ambiguity counts and source row hashes. Previous source subset retained for reproducibility. This is adjacent-snapshot audit, not a cumulative revision ledger or independent event analysis. Experimental only; same-provider persistence, no G0 or campaign claim.
