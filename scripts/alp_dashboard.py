@@ -106,7 +106,11 @@ def main():
     result["fgc_rendered_snapshot"]=parse_probe(a.fgc_probe.read_bytes()) if a.fgc_probe else None
     if bool(a.forecast)!=bool(a.microclimate):
         raise ValueError("forecast and microclimate required together")
-    result["nwp_snapshot"]=forecast_snapshot(a.forecast.read_bytes(),a.microclimate.read_bytes(),raw["terrain"],raw["topology"]) if a.forecast else None
+    result["nwp_snapshot"]=None
+    if a.forecast:
+        forecast_raw,micro_raw=a.forecast.read_bytes(),a.microclimate.read_bytes()
+        result["nwp_snapshot"]=forecast_snapshot(forecast_raw,micro_raw,raw["terrain"],raw["topology"])
+        result["source_sha256"].update(forecast=digest(forecast_raw),microclimate=digest(micro_raw))
     a.out.parent.mkdir(parents=True,exist_ok=True)
     a.out.write_text(json.dumps(result,ensure_ascii=False,allow_nan=False)+"\n",encoding="utf-8")
     print(json.dumps({"profiles":len(result["profiles"]),"wind_profiles":len(result["wind"]["profiles"]),
