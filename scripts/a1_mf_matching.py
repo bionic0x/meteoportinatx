@@ -26,6 +26,7 @@ from ledger_station_evidence import fetch_bytes
 from mf_obs import candidate_urls, ATTRIBUTION
 from ledger_a1_scoring import score as score_a1
 import a1_references as refs
+import a1_episodes as episodes
 
 UTC = timezone.utc
 KIND = "A1_EXPERIMENTAL_MF_MATCH"
@@ -316,6 +317,10 @@ def validate(root):
         audit=archive.read(root/"revision-audit.json")
         if audit["status"]=="COMPARED" and refs.revisions(refs.source_observations(audit["source"]),obs)!=audit["report"]:
             raise ValueError("revision audit not reproducible")
+    if "episode-audit.json" in idx["sha256"]:
+        archive.check_original(root/"episode-audit.json",idx["sha256"]["episode-audit.json"])
+        if archive.read(root/"episode-audit.json")!=episodes.audit(obs,p.select_stations()):
+            raise ValueError("episode audit not reproducible")
     return {"capture_id":idx["capture_id"],"source_rows":sum(len(f["rows"]) for d in obs["sources"].values() for f in d["files"]),
             "departments_captured":sum(d["status"]=="CAPTURED" for d in obs["sources"].values()),
             "unique_forecast_windows":match["unique_forecast_windows"],"matched_windows":len(ids),
@@ -345,8 +350,10 @@ def capture(repo,token,cid,code_sha,out):
         archive.dump(root/"scores.json",score_a1(matches))
         revision=refs.audit(repo,token,obs,now)
         archive.dump(root/"revision-audit.json",revision)
+        episode_report=episodes.audit(obs,p.select_stations())
+        archive.dump(root/"episode-audit.json",episode_report)
         idx={"kind":KIND,"capture_id":cid,"captura_utc":p.iso(now),"code_commit":code_sha,
-             "campaign_started":False,"sha256":{n:p.sha256((root/n).read_bytes()) for n in ("observations.json","matches.json","scores.json","revision-audit.json")}}
+             "campaign_started":False,"sha256":{n:p.sha256((root/n).read_bytes()) for n in ("observations.json","matches.json","scores.json","revision-audit.json","episode-audit.json")}}
         archive.dump(root/"indice"/f"{cid}.json",idx)
         summary=validate(root)
         tar,man=arc.empaquetar(root,out)
@@ -359,7 +366,7 @@ def capture(repo,token,cid,code_sha,out):
         digest=p.sha256(man.read_bytes())
         for k,v in (("capture_id",cid),("manifest_sha",digest),("tag",m["tag"])):
             archive.outvar(k,v)
-        print(json.dumps({**summary,"tag":m["tag"],"manifest_sha256":digest,"package_bytes":tar.stat().st_size,"revision_status":revision["status"],"revision_counts":revision.get("report",{}).get("counts",{})}))
+        print(json.dumps({**summary,"tag":m["tag"],"manifest_sha256":digest,"package_bytes":tar.stat().st_size,"revision_status":revision["status"],"revision_counts":revision.get("report",{}).get("counts",{}),"episode_hour_counts":episode_report["hour_counts"],"closed_wet_clusters":episode_report["closed_clusters"]}))
 
 
 def release(repo,tag,token,http=arc._http,create=False):
