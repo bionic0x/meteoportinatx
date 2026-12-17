@@ -1,0 +1,32 @@
+name: A1.5d ensemble prospective diagnostic
+on:
+  pull_request:
+    paths:
+      - 'scripts/a1_ensemble_probe.py'
+      - 'src/ledger_a1_probabilistic.py'
+      - 'tests/test_ledger_a1_probabilistic.py'
+      - '.github/workflows/a1-ensemble-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_ledger_a1_probabilistic.py
+      - name: Current ensemble acquisition, retain raw diagnostic
+        run: python scripts/a1_ensemble_probe.py --id "${{ github.run_id }}-${{ github.run_attempt }}" --code-sha "$(git rev-parse HEAD)" --out "$RUNNER_TEMP/ens"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a1-ensemble-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ens/
+          if-no-files-found: error
+          retention-days: 30
