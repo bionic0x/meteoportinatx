@@ -1,11 +1,17 @@
 """Stage shared zone reports/downloads using real providers, before Pages upload.
 
 Requires a fresh build_site target. Never imports local observations or archives.
-Acquisition is staged separately; failed forecasts leave the existing target intact.
+Acquisition is staged separately. A zone whose regional forecast could not be
+acquired (HTTP 429, network failure, incomplete payload) is published as an
+explicit UNKNOWN notice with its reason instead of aborting the whole site (#256):
+the domain cores are staged before this step and pass their own freshness gate.
+Programming or rendering errors still abort and leave the existing target intact.
 """
 from pathlib import Path
 import argparse
+import html
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -14,6 +20,61 @@ sys.path.insert(0,str(ROOT/'src'))
 from zone_engine import BUILTINS,load_profile,collect,fetch_json
 from zone_report import render_report
 from zone_packages import read_pack,analysis
+
+
+DETAIL=('status','error','http_status','network_reason','coverage')
+
+
+def failures(manifest):
+    """Entries that were not acquired, with the provider's reason (never their data)."""
+    return [{k:e[k] for k in ('point','module','error','http_status','network_reason') if e.get(k) is not None}
+            for e in manifest['entries'] if e.get('status')!='AVAILABLE']
+
+
+ERRORS={'ValueError':'respuesta con formato no válido','TypeError':'respuesta con formato no válido',
+        'TimeoutError':'tiempo de espera agotado','timeout':'tiempo de espera agotado','HTTPError':'error del proveedor',
+        'URLError':'fallo de red','ConnectionError':'conexión interrumpida','OSError':'fallo de red o de disco'}
+
+
+def reason_text(item):
+    """Public, Spanish explanation; the technical name stays in brackets."""
+    if item.get('http_status')==429:
+        return 'el proveedor respondió HTTP 429 (demasiadas peticiones: cuota agotada)'
+    if item.get('http_status'):
+        return f"el proveedor respondió con un error (código HTTP {int(item['http_status'])})"
+    if item.get('network_reason'):
+        return 'fallo de red (técnico: '+str(item['network_reason'])+')'
+    if item.get('error'):
+        return ERRORS.get(str(item['error']),'respuesta no utilizable')+' (técnico: '+str(item['error'])+')'
+    return 'la previsión llegó sin temperatura diaria completa'
+
+
+def annotation(text):
+    return str(text).replace('%','%25').replace('\r','%0D').replace('\n','%0A')
+
+
+def unavailable_page(profile,manifest,missing):
+    esc=html.escape
+    rows=''.join(f"<li><b>{esc(m['point'])}</b>: {esc(reason_text(m))}</li>" for m in missing)
+    return f'''<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Informe regional no disponible · {esc(profile['name'])}</title><style>body{{font:17px/1.6 system-ui;max-width:850px;margin:32px auto;padding:16px;color:#172b3a;background:#f4f7f8}}.unknown{{border-left:6px solid #8a6d00;background:white;padding:12px 16px}}a{{color:#075c83}}</style></head><body>
+<nav><a href="../../">Observatorios</a> · <a href="zone.json" download>Perfil editable</a> · <a href="../../downloads/">Modelar mi zona</a></nav>
+<main><h1>{esc(profile['name'])}: informe regional no disponible en esta edición</h1>
+<p class="unknown" data-state="UNKNOWN"><b>Estado: desconocido.</b> No se pudo obtener la previsión regional al generar esta edición ({esc(manifest['created_at'])}). Desconocido no significa calma ni cero: no hay datos de esta zona en esta edición, y no se muestra un informe anterior como si fuera actual.</p>
+<ul>{rows}</ul>
+<p>Los observatorios principales de Portinatx y del Pirineo se publican aparte, con su propia comprobación de frescura. Para decisiones, consulta siempre las fuentes oficiales: AEMET, Meteocat, Servei Meteorològic d'Andorra, Météo-France y Protección Civil.</p></main></body></html>'''
+
+
+def step_summary(summary):
+    """Markdown for GitHub's step summary: per-zone status and failures by module."""
+    lines=['### Zonas regionales','','| Zona | Estado | Entradas fallidas | HTTP 429 por módulo |','|---|---|---|---|']
+    for name,item in summary.items():
+        failed=item.get('failed_entries',[])
+        by={}
+        for f in failed:
+            if f.get('http_status')==429:
+                by[f['module']]=by.get(f['module'],0)+1
+        lines.append(f"| {name} | {item['status']} | {len(failed)} | {', '.join(f'{k}: {v}' for k,v in sorted(by.items())) or '0'} |")
+    return '\n'.join(lines)+'\n'
 
 
 def stage_zones(target,*,getter=fetch_json,application=None):
@@ -36,17 +97,27 @@ def stage_zones(target,*,getter=fetch_json,application=None):
             parsed=read_pack(pack);computed=analysis(parsed)
             # A useful regional forecast is required for every configured point.
             # Missing complementary feeds remain explicitly unknown in the report.
+            missing=[]
             for point in profile['points']:
                 days=computed[point['id']].get('forecast',{})
                 if not any(row['values'].get('temperature_2m') is not None for row in days.values()):
                     entry=next(e for e in manifest['entries'] if e['point']==point['id'] and e['module']=='forecast')
-                    detail={k:entry.get(k) for k in ('status','error','http_status','network_reason','coverage')}
-                    raise ValueError(name+': no complete daily temperature forecast for '+point['id']+'; '+json.dumps(detail))
+                    missing.append({'point':point['id'],**{k:entry.get(k) for k in DETAIL if entry.get(k) is not None}})
+            acquisition=failures(manifest)
+            if missing:
+                # Never publish partial data or a previous report as current.
+                pack.unlink()
+                (folder/'index.html').write_text(unavailable_page(profile,manifest,missing),encoding='utf-8')
+                (folder/'zone.json').write_text(json.dumps(profile,ensure_ascii=False,indent=2),encoding='utf-8')
+                summary[name]={'status':'UNKNOWN','created_at':manifest['created_at'],'reason':'regional forecast unavailable',
+                               'missing_forecast':missing,'failed_entries':acquisition}
+                continue
             document=render_report(pack)
             navigation='<nav><a href="../../">Observatorios</a> · <a href="zone.zip" download>Descargar datos de esta zona</a> · <a href="zone.json" download>Perfil editable</a> · <a href="../../downloads/">Modelar mi zona</a></nav>'
             (folder/'index.html').write_text(document.replace('<main>','<main>'+navigation,1),encoding='utf-8')
             (folder/'zone.json').write_text(json.dumps(profile,ensure_ascii=False,indent=2),encoding='utf-8')
-            summary[name]={'status':manifest['status'],'created_at':manifest['created_at'],'sha256':parsed['sha256']}
+            summary[name]={'status':manifest['status'],'created_at':manifest['created_at'],'sha256':parsed['sha256'],
+                           'failed_entries':acquisition}
         shutil.copyfile(application,downloads/'MeteoPortinatx.pyz')
         shutil.copyfile(ROOT/'docs/ZONAS-MODULARES.md',downloads/'guia.md')
         shutil.copyfile(ROOT/'docs/FORECAST-LEDGER-P0.md',downloads/'FORECAST-LEDGER-P0.md')
@@ -75,9 +146,16 @@ if __name__=='__main__':
     parser.add_argument('--target',type=Path,default=ROOT/'site')
     args=parser.parse_args()
     try:
-        print(json.dumps(stage_zones(args.target),indent=2))
+        result=stage_zones(args.target)
+        print(json.dumps(result,indent=2))
+        if os.environ.get('GITHUB_STEP_SUMMARY'):
+            with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as handle:
+                handle.write(step_summary(result))
+        for name,item in result.items():
+            if item['status']=='UNKNOWN':
+                print('::warning title=Regional zone published as unknown::'+annotation(name+': '+'; '.join(m['point']+' '+reason_text(m) for m in item['missing_forecast'])),flush=True)
     except (ValueError,OSError,TypeError) as exc:
         # GitHub's public run view exposes annotations even when logs require login.
-        message=str(exc).replace('%','%25').replace('\r','%0D').replace('\n','%0A')
+        message=annotation(exc)
         print('::error title=Regional acquisition failed::'+message,flush=True)
         raise SystemExit(1)
