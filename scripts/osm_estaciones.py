@@ -38,6 +38,7 @@ MARGEN = 25.0  # m
 
 # slug -> (nombre visible, patrón sobre name/name:* del límite OSM; nunca operator)
 ESTACIONES = {
+    "ax-3-domaines": ("Ax 3 Domaines", r"\bax[ -]+(?:3|trois)[ -]+domaines\b"),
     "masella": ("Masella", r"masella"),
     "la-molina": ("La Molina", r"\bla molina\b"),
     "grandvalira": ("Grandvalira", r"^grandvalira$|grandvalira (pas|grau|soldeu|tarter|canillo|encamp)"),

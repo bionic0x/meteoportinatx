@@ -1,0 +1,178 @@
+{
+  "schema": "alp-tariffs/1",
+  "consulted_date": "2026-12-17",
+  "season": "2026-27",
+  "note": "Published price snapshots; not live quotes or entitlement. null = not verified.",
+  "products": [
+    {
+      "id": "alp-online-day",
+      "domain": "alp2500",
+      "kind": "day",
+      "eur": 57,
+      "days": 1,
+      "source": "https://www.masella.com/es/paginas/alp_2500_forfait",
+      "conditions": "adult online; extras excluded"
+    },
+    {
+      "id": "alp-ticket-day",
+      "domain": "alp2500",
+      "kind": "day",
+      "eur": 60,
+      "days": 1,
+      "source": "https://www.masella.com/es/paginas/alp_2500_forfait",
+      "conditions": "adult ticket office"
+    },
+    {
+      "id": "alp-online-six",
+      "domain": "alp2500",
+      "kind": "pack",
+      "eur": 328.5,
+      "days": 6,
+      "source": "https://www.masella.com/es/paginas/alp_2500_forfait",
+      "conditions": "adult six-day loyalty pack; terms must be checked"
+    },
+    {
+      "id": "alp-ticket-six",
+      "domain": "alp2500",
+      "kind": "pack",
+      "eur": 331.5,
+      "days": 6,
+      "source": "https://www.masella.com/es/paginas/alp_2500_forfait",
+      "conditions": "adult six-day loyalty pack; terms must be checked"
+    },
+    {
+      "id": "masella-feiners",
+      "domain": "masella",
+      "kind": "season",
+      "eur": null,
+      "days": null,
+      "source": "https://www.masella.com/fr/paginas/forfait_saison",
+      "conditions": "weekdays except 2026-12-07 to 08 and 2026-12-26 to 2027-01-03; daily from 2027-03-08; price pending"
+    },
+    {
+      "id": "masella-day",
+      "domain": "masella",
+      "kind": "day",
+      "eur": null,
+      "days": 1,
+      "source": "https://www.masella.com/es/paginas/forfait",
+      "conditions": "price not confirmed for season"
+    },
+    {
+      "id": "molina-day",
+      "domain": "la-molina",
+      "kind": "day",
+      "eur": null,
+      "days": 1,
+      "source": "https://pirineu365.cat/es/lamolina/estacion/tarifas/",
+      "conditions": "47 EUR older page snapshot; season not verified"
+    },
+    {
+      "id": "font-romeu-skizam",
+      "domain": "font-romeu",
+      "kind": "subscription",
+      "eur": null,
+      "days": null,
+      "source": "https://forfaits.altiservice.com/skizam/",
+      "conditions": "tiered discounts and free days; base tariff and subscription fee require confirmation"
+    },
+    {
+      "id": "font-romeu-white-week",
+      "domain": "font-romeu",
+      "kind": "pack",
+      "eur": 153.6,
+      "days": 6,
+      "source": "https://forfaits.altiservice.com/font-romeu-pyrenees-2000/semaine-blanche/",
+      "conditions": "6 consecutive days during 2027-01-16 to 2027-01-22; promotional conditions"
+    },
+    {
+      "id": "angles-day",
+      "domain": "les-angles",
+      "kind": "day",
+      "eur": 47,
+      "days": 1,
+      "source": "https://forfait-ski.lesangles.com/fr/tarifs-billetterie-hiver",
+      "conditions": "adult public tariff; 1 EUR card excluded"
+    },
+    {
+      "id": "trio-six-online",
+      "domain": "trio",
+      "kind": "pack",
+      "eur": 225,
+      "days": 6,
+      "source": "https://www.trio-pyrenees.com/reservation-sejour/forfait-ski/",
+      "conditions": "normal online tariff; verify duration and terms"
+    },
+    {
+      "id": "trio-six-ticket",
+      "domain": "trio",
+      "kind": "pack",
+      "eur": 230,
+      "days": 6,
+      "source": "https://www.trio-pyrenees.com/reservation-sejour/forfait-ski/",
+      "conditions": "normal public tariff"
+    },
+    {
+      "id": "trio-season",
+      "domain": "trio",
+      "kind": "season",
+      "eur": 517,
+      "days": null,
+      "source": "https://www.trio-pyrenees.com/reservation-sejour/forfait-ski/",
+      "conditions": "adult; verify sale conditions"
+    },
+    {
+      "id": "grandvalira-day",
+      "domain": "grandvalira",
+      "kind": "day",
+      "eur": null,
+      "days": 1,
+      "source": "https://www.grandvalira.com/es/forfait/dia",
+      "conditions": "date-specific quote required"
+    }
+  ],
+  "domains": [
+    {
+      "id": "masella",
+      "km": 74
+    },
+    {
+      "id": "la-molina",
+      "km": 71
+    },
+    {
+      "id": "alp2500",
+      "km": 145
+    },
+    {
+      "id": "font-romeu",
+      "km": null
+    },
+    {
+      "id": "les-angles",
+      "km": null
+    },
+    {
+      "id": "formigueres",
+      "km": null,
+      "tariff_domain": "trio"
+    },
+    {
+      "id": "porte-puymorens",
+      "km": null,
+      "tariff_domain": "trio"
+    },
+    {
+      "id": "grandvalira",
+      "km": null
+    },
+    {
+      "id": "pal-arinsal",
+      "km": null
+    },
+    {
+      "id": "ordino-arcalis",
+      "km": null
+    }
+  ]
+}
