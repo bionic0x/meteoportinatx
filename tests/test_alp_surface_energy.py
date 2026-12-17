@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
-from alp_surface_energy import Pack, step, SIGMA, LF, LS
+from alp_surface_energy import Pack, step, SIGMA, LF, LS, CI, MAX_BULK_COLD_K
 
 
 class SurfaceEnergyTest(unittest.TestCase):
@@ -51,3 +51,22 @@ class SurfaceEnergyTest(unittest.TestCase):
     def test_bare(self):
         with self.assertRaises(ValueError):
             step(Pack(0, 0, 0), **self.forcing())
+
+    def test_initial_cold_domain(self):
+        with self.assertRaisesRegex(ValueError, "bulk cold deficit"):
+            step(Pack(1, 0, CI*MAX_BULK_COLD_K+1), **self.forcing())
+
+    def test_cooling_small_pack_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, "bulk cold deficit"):
+            step(Pack(1, 0, 0), **self.forcing(sensible=-300))
+
+    def test_cold_mass_exchange_requires_enthalpy(self):
+        for vapor in (-.1, .1):
+            with self.assertRaisesRegex(ValueError, "sensible enthalpy"):
+                step(Pack(100, 0, CI), **self.forcing(
+                    vapor_kg=vapor, latent=vapor*LS/3600))
+
+    def test_valid_cold_domain_boundary(self):
+        p, d = step(Pack(1, 0, CI*MAX_BULK_COLD_K), **self.forcing())
+        self.assertAlmostEqual(p.cold, CI*MAX_BULK_COLD_K)
+        self.assertAlmostEqual(d["energy_residual_j_m2"], 0)
