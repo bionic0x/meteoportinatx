@@ -41,6 +41,18 @@ Veredicto: **NEEDS WORK para las tres como material de decisión**; no elige gan
 - **Contradicciones entre las tres:** el «interpolado», el nivel de aviso (tres codificaciones distintas para el mismo amarillo) y el nombre de la naturaleza de la «cota» difieren; conviene unificarlos antes de G2 sea cual sea la elegida.
 - **No cubierto por nadie:** lector de pantalla real, escala de grises y daltonismo renderizados, `forced-colors`, impresión, dispositivo físico y cualquier prueba con usuarios. El riesgo de que una pantalla «parezca un aviso oficial» es SUPUESTO en las tres y no está medido.
 
+## Recomendación del asistente para el criterio «esquiadores» (NO es la decisión)
+
+El titular fijó el criterio (17-12-2026): la mejor para el público objetivo, esquiadores. Lo que sigue es una **propuesta razonada**, no un registro de decisión; el titular debe confirmarla o cambiarla. Todo lo que atribuye comportamiento a los esquiadores es **SUPUESTO**: no hay usuarios investigados.
+
+**Propuesta: B «Hoy primero» como estructura, con dos préstamos.**
+- **Por qué B (SUPUESTO + OBSERVADO):** un esquiador consulta en móvil, con prisa, a menudo con guantes, sol fuerte y mala cobertura, y quiere una respuesta antes que un mapa. B es la única que pone esa respuesta en primer lugar y se apila bien en columna. A es la peor en móvil (lo medí: pestañas y aviso recortados, texto del mapa de 7,6–9,7 px) y está pensada para un analista; C lee bien en móvil pero su estética de atlas pesa más como lectura sosegada que como consulta rápida.
+- **Préstamo de C:** la codificación de la naturaleza por trama, forma y sello, porque tiene que sobrevivir al sol en pantalla (escala de grises y daltonismo). Hay que subir antes sus tamaños de texto (hoy 4–6 px en móvil).
+- **Préstamo de A:** la línea de tiempo con el corte visible observado→pronóstico, que B no diseñó (hueco F-B3) y que un esquiador necesita para «¿cuándo mejora?» y «¿qué ventana tengo?».
+- **Lo que B no resuelve para esquiar:** la ficha no baja a lo propio de la estación (nieve y cota en cada estación, viento en remontes, estado de pistas, fuente y hora de cada dato). Ese contenido existe en el producto (parte de esquí, cotas, Nieve) pero ninguna maqueta lo diseña. Tampoco hay datos de pistas y remontes oficiales en el motor: habría que mostrarlos como UNKNOWN, no inventarlos.
+- **Riesgos que persisten:** que «Hoy» parezca un aviso oficial (R1, el más grave de B); y que, sin arreglar antes PX-03, IA-08 y PX-10, la pantalla salga llena de UNKNOWN. La ficha B propone no publicarla hasta entonces.
+- **Prueba barata antes de fijar nada:** la de cinco segundos («¿oficial o propio?») y una de lectura en móvil al sol con unos pocos esquiadores reales. Sin ella, esto sigue siendo una hipótesis.
+
 ## Registro de decisión (lo rellena el titular)
 
 | Campo | Valor |
