@@ -342,13 +342,18 @@ def extraer(tar_bytes, man, dest):
     return out
 
 
-def recuperar(repo, dest, token=None, desde=None, hasta=None, ultimas=None, http=_http, bajar=_bajar):
+def recuperar(repo, dest, token=None, desde=None, hasta=None, ultimas=None, http=_http, bajar=_bajar, marca=None):
     """Baja, verifica y funde capturas en dest para NWP-EVO. desde/hasta: AAAAMMDD (UTC de la captura).
 
     Los SHA-256 (manifiesto y `digest` de GitHub) vienen de la misma release: detectan corrupción y subidas
     incompletas, no una manipulación por quien pueda escribir en las releases del repositorio."""
     completas, incompletas = listar(repo, token, http)
     sel = [c for c in completas if (not desde or c["marca"][:8] >= desde) and (not hasta or c["marca"][:8] <= hasta)]
+    # Opt-in exact selection; never mix indexed profiles from different captures.
+    if marca is not None:
+        if not re.fullmatch(r"\d{8}T\d{6}Z", marca):
+            raise ValueError("invalid exact capture mark")
+        sel = [c for c in sel if c["marca"] == marca]
     if ultimas:
         sel = sel[-ultimas:]
     inf = {"repo": repo, "disponibles": len(completas), "seleccionadas": len(sel), "incompletas": incompletas,
@@ -397,6 +402,7 @@ def main(argv=None):
     r.add_argument("--desde", help="AAAAMMDD (UTC de la captura)")
     r.add_argument("--hasta", help="AAAAMMDD")
     r.add_argument("--ultimas", type=int, help="solo las N capturas más recientes de la selección")
+    r.add_argument("--marca", help="captura UTC exacta AAAAMMDDTHHMMSSZ; no mezclar índices")
     r.add_argument("--informe", help="JSON con el balance de la recuperación")
     a = ap.parse_args(argv)
     if a.cmd == "empaquetar":
@@ -412,7 +418,7 @@ def main(argv=None):
     if a.cmd == "recuperar":
         if not a.repo:
             raise SystemExit("falta --repo")
-        inf = recuperar(a.repo, a.dest, token, a.desde, a.hasta, a.ultimas)
+        inf = recuperar(a.repo, a.dest, token, a.desde, a.hasta, a.ultimas, marca=a.marca)
         txt = json.dumps(inf, ensure_ascii=False, indent=1)
         if a.informe:
             Path(a.informe).write_text(txt, encoding="utf-8")
