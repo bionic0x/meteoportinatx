@@ -544,6 +544,13 @@ a3d82501ffee5a903cc577b82cc42544398809476c18c283dd604c0cbb8ab97c  docs/ux-review
 48a2c01f7d57edfe7f9cc5ed8a66fbea4c2890f4b5d3e952794342dba0dd254e  docs/ux-review/img/ui-ruta-390.png
 c938459c760909dc6385592d831cae532dbcfdd3487555db22a7a7c70298b126  docs/ux-review/img/ui-ruta-768.png
 c80e814fe156dcefb21606c0a5b1db7c7e131cae27d0db58b4fe987bb5dd455b  docs/ux-review/vNext/CONTRATO-ESTADO-VISUAL.md
+fd3f1f2dbf4c1337986feed3e52aabfe5df6648d61c5dd88901502db6f2a44c9  docs/ux-review/vNext/G1/README.md
+8641e2ca0d459fc5381c5dc792946928c9b0b0617b48c8f4d5798747cebd9ca8  docs/ux-review/vNext/G1/direccion-A-mesa-de-trabajo.html
+b23a94bdf9baa57b7e7d487ce19edcd1211bf9b1594e5c86f39883fdb4ff3d87  docs/ux-review/vNext/G1/direccion-A-mesa-de-trabajo.md
+ff72fa748358dfabf6e969ded676fd4d72c028e89cfa211c11f7d4e35cbe04e2  docs/ux-review/vNext/G1/direccion-B-hoy-primero.html
+00794cb250d185aa8ee97d96bb66ccc670c930f01c33b24113f997620eedb8b8  docs/ux-review/vNext/G1/direccion-B-hoy-primero.md
+d22f8e23059950125a13bc812f67244a0244a311b3d6c0f722b0dfe7430abd50  docs/ux-review/vNext/G1/direccion-C-lamina-cartografica.html
+4a32d53a0e42525f1ee1893e8066f60d29a28269db0c064b8b71a15f46f19c1c  docs/ux-review/vNext/G1/direccion-C-lamina-cartografica.md
 2bc0faffd5b3d99809afd99d1990359daf8208afa7fba414699d71c510a34f87  docs/ux-review/vNext/casos/README.md
 ac8823528291d356775f77ca4c77e691b837e1e04bc6dceee86b2c5f5f01f0f9  docs/ux-review/vNext/casos/casos.json
 0c08f2817150bd615d46f6b51d51bacfeb7a4cffdd05594227863b4d2bf4d428  docs/ux-review/vNext/casos/estado-visual.schema.json

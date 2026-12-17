@@ -1,0 +1,54 @@
+# G1 · Tres direcciones visuales (issue #143, épica #77)
+
+**Estado: PROPUESTA. No hay dirección elegida.** La elección es del titular (decisión-dueño); ningún agente la concede. Ninguna puerta posterior (G2–G5, #144–#147) empieza antes de que quede registrada abajo.
+
+Las tres maquetas son **estáticas, de un solo archivo y con datos SINTÉTICOS etiquetados**: no son una previsión, no consumen datos reales y no son un aviso oficial ni sustituyen a AEMET, Protección Civil, Meteocat, SMA ni Météo-France. Todo lo que dicen sobre comprensión de usuarios es **SUPUESTO** (no hay usuarios reales investigados).
+
+| | **A · Mesa de trabajo** | **B · Hoy primero** | **C · Lámina cartográfica** |
+|---|---|---|---|
+| Ficha / maqueta | [md](direccion-A-mesa-de-trabajo.md) · [html](direccion-A-mesa-de-trabajo.html) | [md](direccion-B-hoy-primero.md) · [html](direccion-B-hoy-primero.html) | [md](direccion-C-lamina-cartografica.md) · [html](direccion-C-lamina-cartografica.html) |
+| Eje | El mapa a pantalla completa, con línea de tiempo, capas e inspector | Una pantalla de respuesta por territorio; mapa y vistas de analista un nivel por debajo | Lámina de atlas: relieve, anotación y tipografía editorial |
+| Sirve sobre todo a | Analista (SUPUESTO) | Propietario o esquiador (SUPUESTO) | Lectura sosegada, impresión, escala de grises (SUPUESTO) |
+| Naturaleza del dato | Sello + borde sólido/discontinuo/trama | Etiqueta + forma del contenedor + icono | Trama + forma + sello |
+| Coste estimado (la propia ficha) | L (el mayor coste oculto: equivalente textual accesible del mapa) | ver ficha §12 | L, por fases |
+| Riesgo principal que declara | Móvil: el peor caso de las tres | Que la pantalla de respuesta parezca un aviso oficial (R1); depende de arreglos de datos previos (PX-03, IA-08, PX-10) | Que la estética de atlas inspire más confianza de la que merece |
+
+## Lo que he observado yo (no solo lo que dicen las fichas)
+
+Abrí las tres maquetas en Chromium a 1280, 390 y 320 px (OBSERVADO):
+
+- Las tres: **0 peticiones externas, 0 errores de JavaScript, 0 px de desbordamiento horizontal** y cartel «MAQUETA con datos SINTÉTICOS» visible.
+- **A a 390 px:** el mapa queda recortado por la izquierda (el rótulo del aviso se lee «…ICIAL (ficticio)») y la fila de pestañas se corta sin mostrar sus etiquetas. El desbordamiento medido es 0 porque el contenido queda recortado, no porque quepa. Coincide con el riesgo que la propia ficha A declara; la maqueta no lo resuelve.
+- **C a 390 px:** se apila en una columna legible; la leyenda de las 7 naturalezas y los estados (desconocido, dato viejo, error) se ven completos.
+- **B:** pantalla de respuesta legible; el aviso oficial va en un bloque aparte del resto.
+
+**No probado por nadie:** lector de pantalla real, dispositivo físico, `forced-colors`, escala de grises ni daltonismo, rendimiento en móvil, ni ninguna prueba con usuarios. Los contrastes que citan las fichas son cálculos de los agentes, no mediciones mías.
+
+## Lo que ninguna dirección resuelve
+
+- Los fallos de datos del plan consolidado (PX-03 aviso «vigente» fijado al emitir, IA-08 avisos sin filtrar por zona, PX-01, PX-10): sea cual sea la dirección, una pantalla que lo expone todo saldría llena de UNKNOWN hasta arreglarlos.
+- La unificación de los tokens `--mp-*` con «Cresta y cota».
+- «SEPI» no está definida en los documentos leídos por los agentes; las fichas la dejan como UNKNOWN.
+- Portinatx: apenas esbozado en las maquetas.
+
+## Revisión independiente (verificador `testing-reality-checker`, 17-12-2026)
+
+Veredicto: **NEEDS WORK para las tres como material de decisión**; no elige ganadora. Sin P0 que impida enseñarlas como propuesta una vez anotados estos límites. Hallazgos (todos OBSERVADOS con Chromium salvo que se indique):
+
+- **A:** a 390 px la fila de pestañas se cortaba y el mapa recortaba el aviso oficial. *Corregido en la maqueta* (`flex-shrink`, `meet`); sigue sin resolver: el texto del mapa queda a 7,6–9,7 px efectivos y el panel de capas queda comprimido. Otras: un dato observado a las 14:40 con «ahora» a las 14:00 (*corregido a 13:40*); el mensaje del hueco observado calcula mal la hora más cercana; la hora local se pierde y solo se anuncia UTC; las pestañas son botones con `aria-selected` sin `role="tab"`; el amarillo se usa para diagnóstico aunque la ficha lo reserva a aviso.
+- **B:** atribuía un aviso ficticio a un organismo real (*corregido: «Organismo X»*). Siguen: la maqueta pinta 6 naturalezas, no 7 (falta «interpolado»); no hay línea de tiempo ni corte observado→pronóstico; el nivel «AMARILLO ●●» contradice su propia ficha (amarillo = ●); en escala de grises pronóstico y desconocido dependen del texto y el icono, no del trazo.
+- **C:** el texto SVG del mapa llega a 4,2–5,8 px a 390/320 px, lo que contradice su regla «nada a menos de 12 px»; en el mapa solo algunas naturalezas llevan sello con texto; la línea de tiempo es una imagen estática sin teclado; el color «oficial» se usa también en el cartel y en el marcador «ahora»; la hora sintética dice CEST en una fecha de CET.
+- **Contradicciones entre las tres:** el «interpolado», el nivel de aviso (tres codificaciones distintas para el mismo amarillo) y el nombre de la naturaleza de la «cota» difieren; conviene unificarlos antes de G2 sea cual sea la elegida.
+- **No cubierto por nadie:** lector de pantalla real, escala de grises y daltonismo renderizados, `forced-colors`, impresión, dispositivo físico y cualquier prueba con usuarios. El riesgo de que una pantalla «parezca un aviso oficial» es SUPUESTO en las tres y no está medido.
+
+## Registro de decisión (lo rellena el titular)
+
+| Campo | Valor |
+|---|---|
+| Dirección elegida (A / B / C / combinación) | _pendiente_ |
+| Fecha | _pendiente_ |
+| Motivos | _pendiente_ |
+| Condiciones o ajustes exigidos | _pendiente_ |
+| Pruebas previas que se piden (p. ej. «¿oficial o propio?» en 5 s, reconocimiento de tramas, escala de grises) | _pendiente_ |
+
+Hasta que esta tabla esté rellena por el titular, #143 sigue abierto y G2 no empieza.
