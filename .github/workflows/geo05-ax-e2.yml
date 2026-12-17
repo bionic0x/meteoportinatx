@@ -5,6 +5,8 @@ on:
       - '.github/workflows/geo05-ax-e2.yml'
       - 'scripts/geo05_ax_*.py'
       - 'scripts/osm_estaciones.py'
+      - 'src/ax_explorer.html'
+      - 'tests/test_geo05_ax_*.py'
       - 'scripts/geo05_relieve.py'
       - 'docs/datos/innivacion/osm/**'
   workflow_dispatch:
@@ -57,6 +59,10 @@ jobs:
         run: python -m unittest discover -s tests -p test_geo05_ax_grafo.py
       - name: Build frozen downhill topology with GLO-30
         run: python scripts/geo05_ax_grafo.py --geojson "$RUNNER_TEMP/ax-replay/ax-3-domaines.geojson" --dem "$RUNNER_TEMP/ax-derived/V3_z.tif" --out "$RUNNER_TEMP/ax-graph/graph.json"
+      - name: Piste longitudinal profile regressions
+        run: python -m unittest discover -s tests -p test_geo05_ax_perfiles.py
+      - name: Longitudinal profiles and strict descending path sensitivity
+        run: python scripts/geo05_ax_perfiles.py --graph "$RUNNER_TEMP/ax-graph/graph.json" --out "$RUNNER_TEMP/ax-graph/profiles.json"
       - uses: actions/upload-artifact@v4
         with:
           name: geo05-ax-graph
@@ -305,7 +311,7 @@ jobs:
           path: ${{ runner.temp }}/ax-lifts/
           retention-days: 30
   piste-overlay:
-    needs: [replay, relief, microclimate, retention]
+    needs: [replay, relief, microclimate, retention, ski-graph]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -329,6 +335,10 @@ jobs:
         with:
           name: geo05-ax-retention
           path: ${{ runner.temp }}/ax-retention
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-lifts
+          path: ${{ runner.temp }}/ax-lifts
       - name: Piste overlay regressions
         run: python -m unittest discover -s tests -p test_geo05_ax_pistas.py
       - name: Synthetic and shadow overlays
@@ -339,6 +349,38 @@ jobs:
             fi
           done
           test -f "$RUNNER_TEMP/ax-overlay/synthetic.json"
+      - name: Explorer contract regressions
+        run: python -m unittest discover -s tests -p test_geo05_ax_explorador.py
+      - name: Build standalone bilingual review pages
+        run: |
+          for kind in synthetic shadow; do
+            if [ -f "$RUNNER_TEMP/ax-overlay/$kind.json" ]; then
+              python scripts/geo05_ax_explorador.py --graph "$RUNNER_TEMP/ax-graph/graph.json" --profiles "$RUNNER_TEMP/ax-graph/profiles.json" --geojson "$RUNNER_TEMP/ax-replay/ax-3-domaines.geojson" --lift-dir "$RUNNER_TEMP/ax-lifts" --overlay "$RUNNER_TEMP/ax-overlay/$kind.json" --out "$RUNNER_TEMP/ax-explorer/$kind.html"
+            fi
+          done
+          test -f "$RUNNER_TEMP/ax-explorer/synthetic.html"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned browser driver
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm install --no-save --no-audit --no-fund playwright@1.63.0
+      - name: Browser QA of generated explorer
+        env:
+          METEO_REQUIRE_BROWSER: '1'
+        run: |
+          for kind in synthetic shadow; do
+            if [ -f "$RUNNER_TEMP/ax-explorer/$kind.html" ]; then
+              AX_EXPLORER_HTML="$RUNNER_TEMP/ax-explorer/$kind.html" AX_EXPLORER_SCREENSHOTS="$RUNNER_TEMP/ax-explorer/screenshots/$kind" python -m unittest discover -s tests -p test_geo05_ax_explorer_browser.py
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo05-ax-explorer
+          path: ${{ runner.temp }}/ax-explorer/
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: geo05-ax-piste-overlay
