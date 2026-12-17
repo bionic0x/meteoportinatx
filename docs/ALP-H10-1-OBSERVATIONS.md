@@ -1,0 +1,13 @@
+# H10.1 — Observational initialization / Inicialización observacional
+
+Experimental adapter; no RC3/RC4 publication changes. / Adaptador experimental; sin cambios de publicación RC3/RC4.
+
+Input JSON schema: alp-snow-observations/1, records array. Each record requires piste_id, observation_id, source, kind=instrumental, qc=PASS, representativeness=direct_piste_sample, observed_at and available_at (UTC), depth_cm, solid_density_kg_m3, liquid_mm and corresponding depth_uncertainty_cm, density_uncertainty_kg_m3, liquid_uncertainty_mm. Availability must precede the forecast cutoff. Default maximum age is 24 h, experimental, not calibrated.
+
+Output state follows H9 (solid kg/m², liquid kg/m², solid volume m³/m²). Bounds are deterministic input envelopes, not confidence intervals. No density imputation, station-to-piste transfer, operator-report assimilation, or whole-piste claim. Ambiguous latest samples fail closed. No live observations supplied. Integration into H9 replay and real-source adapters remain pending.
+
+La salida conserva las unidades H9 y procedencia. Los intervalos son envolventes de entrada, no probabilidades. Sin densidad medida, sin estado; sin transferencia automática desde estaciones ni partes comerciales. El límite de 24 h es provisional. Falta integrar fuentes reales, verificar representatividad y conectar el estado al replay H9.
+
+Run / ejecutar:
+`python scripts/alp_snowpack_observations.py --observations input.json --piste-id ID --as-of 2026-12-17T02:00:00Z --out init.json`
+`python -m unittest discover -s tests -p test_alp_snowpack_observations.py`
