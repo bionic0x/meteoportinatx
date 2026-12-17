@@ -8,6 +8,8 @@ import gzip
 import hashlib
 import io
 import json
+import math
+from collections import Counter
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -47,10 +49,67 @@ def accepted(row, field, strict):
     return number(row.get(field)) if row.get("Q" + field) in allowed else None
 
 
-def parse(data, times):
-    by = {s: {} for s in STATIONS}
+def discover(data, times):
+    """Audit the departmental archive, then select nearby candidates by availability only."""
+    wanted = {datetime.fromisoformat(t).strftime("%Y%m%d%H") for t in times}
+    found = {}
+    reader = csv.DictReader(io.TextIOWrapper(gzip.GzipFile(fileobj=io.BytesIO(data)),
+                                             encoding="utf-8-sig"), delimiter=";")
+    required = {"NUM_POSTE", "AAAAMMJJHH", "T", "QT", "U", "QU", "LAT", "LON", "ALTI"}
+    if not required.issubset(reader.fieldnames or []):
+        raise ValueError("Unexpected observation schema")
+    for row in reader:
+        if row["AAAAMMJJHH"] not in wanted:
+            continue
+        sid = row["NUM_POSTE"].zfill(8)
+        loc = tuple(number(row[k]) for k in ("LAT", "LON", "ALTI"))
+        r = found.setdefault(sid, {"name": row.get("NOM_USUEL") or sid, "locations": set(),
+                                   "hours": {}, "duplicates": set()})
+        r["locations"].add(loc)
+        t = row["AAAAMMJJHH"]
+        if t in r["hours"]:
+            r["duplicates"].add(t)
+        r["hours"][t] = row
+    out = {}
+    for sid, r in found.items():
+        loc = next(iter(r["locations"])) if len(r["locations"]) == 1 else None
+        valid = loc and all(v is not None for v in loc) and 42 <= loc[0] <= 44 and 0 <= loc[1] <= 4
+        distance = (111.2 * math.hypot(loc[0]-42.7008,
+                    (loc[1]-1.8139)*math.cos(math.radians(42.7008)))) if valid else None
+        rows = [v for k, v in r["hours"].items() if k not in r["duplicates"]]
+        counts = {}
+        for label, strict in (("validated_only", True), ("including_filtered_provisional", False)):
+            ts = [accepted(v, "T", strict) for v in rows]
+            us = [accepted(v, "U", strict) for v in rows]
+            counts[label] = {"T": sum(v is not None for v in ts),
+                             "RH": sum(v is not None and 0 < v <= 100 for v in us),
+                             "paired": sum(t is not None and u is not None and 0 < u <= 100
+                                           for t, u in zip(ts, us))}
+        out[sid] = {"name": r["name"], "location": list(loc) if valid else None,
+                    "distance_from_ax_km": distance, "rows": len(r["hours"]),
+                    "duplicates": len(r["duplicates"]), "coverage": counts,
+                    "finite_raw_T": sum(number(v.get("T")) is not None for v in rows),
+                    "finite_raw_RH": sum(number(v.get("U")) is not None for v in rows),
+                    "QT_counts": dict(Counter(v.get("QT") or "missing" for v in rows)),
+                    "QU_counts": dict(Counter(v.get("QU") or "missing" for v in rows))}
+    # Selection is independent of model errors: within 35 km, nearest usable
+    # station in each broad elevation band, with >= 75% strict paired coverage.
+    selected = {}
+    for lo, hi in ((0, 1000), (1000, 1700), (1700, 3000)):
+        eligible = [(sid, v) for sid, v in out.items() if v["location"]
+                    and lo <= v["location"][2] < hi and v["distance_from_ax_km"] <= 35
+                    and v["coverage"]["validated_only"]["paired"] >= .75 * len(times)]
+        if eligible:
+            sid, v = min(eligible, key=lambda x: (x[1]["distance_from_ax_km"], x[0]))
+            selected[sid] = v["name"]
+    return out, selected
+
+
+def parse(data, times, stations=None):
+    stations = STATIONS if stations is None else stations
+    by = {s: {} for s in stations}
     wanted = set(times)
-    duplicates = {s: set() for s in STATIONS}
+    duplicates = {s: set() for s in stations}
     reader = csv.DictReader(io.TextIOWrapper(gzip.GzipFile(fileobj=io.BytesIO(data)),
                                              encoding="utf-8-sig"), delimiter=";")
     required = {"NUM_POSTE", "AAAAMMJJHH", "T", "QT", "U", "QU", "LAT", "LON", "ALTI"}
@@ -94,7 +153,7 @@ def parse(data, times):
             policies[label] = {"valid_tw_hours": sum(v is not None for v in tw),
                                "temperature_c": temp, "tw_c": tw,
                                "nights": {str(th): ax.night_windows(times, tw, th) for th in ax.THRESHOLDS}}
-        report[sid] = {"name": STATIONS[sid], "point": point, "rows": len(rows),
+        report[sid] = {"name": stations[sid], "point": point, "rows": len(rows),
                        "duplicate_hours": len(duplicates[sid]), "policies": policies}
     return report, extracted
 
@@ -135,7 +194,12 @@ def main():
     if len(data) > MAX_BYTES:
         raise ValueError("Archive exceeds size limit")
     times = af.times_axis()
-    observations, extracted = parse(data, times)
+    inventory, selected = discover(data, times)
+    observations, extracted = parse(data, times, {**STATIONS, **selected})
+    (args.out_dir / "department-coverage.json").write_text(
+        json.dumps({"stations": inventory, "selected": selected,
+                    "selection": "Nearest within 35 km per elevation band, >=75% strict paired hours"},
+                   allow_nan=False), encoding="utf-8")
     source = {"producer": "Météo-France", "license": "Licence Ouverte 2.0",
               "dataset": DATASET, "resource_id": resource["id"], "resource_url": resource["url"],
               "source_sha256": hashlib.sha256(data).hexdigest(),
@@ -167,7 +231,10 @@ def main():
     print(json.dumps({"stations": {s: {"point": v["point"], "rows": v["rows"],
                                       "valid_tw_hours": {k: p["valid_tw_hours"] for k, p in v["policies"].items()}}
                                    for s, v in observations.items()},
-                      "verification": report["verification"], "errors": errors}))
+                      "verification": report["verification"], "errors": errors,
+                      "department_station_count": len(inventory), "selected": selected,
+                      "nearby_coverage": {k: v for k, v in inventory.items()
+                                          if v["distance_from_ax_km"] is not None and v["distance_from_ax_km"] <= 35}}))
     if not any(v["policies"]["including_filtered_provisional"]["valid_tw_hours"] for v in observations.values()):
         raise ValueError("No paired instrumental T/RH evidence")
 
