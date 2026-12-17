@@ -1,0 +1,24 @@
+name: A1.3a prospective station single-run probe
+on:
+  pull_request:
+    paths:
+      - 'scripts/nwp_station_probe.py'
+      - '.github/workflows/nwp-station-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Synthetic station-run regressions
+        run: python -m unittest discover -s tests -p test_nwp_station_probe.py
+      - name: Current advertised single runs (noncommercial research, aggregate receipt only)
+        run: python scripts/nwp_station_probe.py
