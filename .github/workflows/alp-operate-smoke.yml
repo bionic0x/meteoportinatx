@@ -1,0 +1,66 @@
+name: ALP RC3 end-to-end backend smoke
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/alp_operate.py'
+      - 'scripts/alp_refresh.py'
+      - 'scripts/alp_xema.py'
+      - '.github/workflows/alp-operate-smoke.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-portable-preview
+          run-id: 50028318691
+          github-token: ${{ github.token }}
+          path: seed
+      - name: Recover original terrain ZIP without repacking
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17089773516/zip" > seed/terrain.zip
+          echo "6ab06507fb5270d2ab3b9ec92c0eadb85a3dfd1944fcdf0106b878fb0ad1e447  seed/terrain.zip" | sha256sum -c -
+      - name: Bootstrap and operate using the real local backend
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/alp-store"
+          python scripts/alp_operate.py --backend local --dest "$RUNNER_TEMP/alp-store" bootstrap --base seed/ALP-preview.zip --terrain seed/terrain.zip
+          python scripts/alp_operate.py --backend local --dest "$RUNNER_TEMP/alp-store" run --out "$RUNNER_TEMP/exported"
+          mkdir -p evidence
+          python - <<'PY'
+          import json, os, pathlib
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"exported"
+          r=json.loads((p/"receipt.json").read_bytes())
+          assert r["remote_readback_verified"] is True
+          assert r["operational_release_ready"] is False
+          result={"backend":"local_runner","readback_verified":True,
+                  "preview_sha256":r["refresh"]["preview_sha256"],
+                  "restored_profiles":r["restore"]["profiles"],
+                  "restored_vertices":r["restore"]["vertices"],
+                  "hours":r["restore"]["hours"],
+                  "observation_state":r["observation"]["state"],
+                  "observation_objects":len(r["observation"]["objects"]),
+                  "persistent_drive_verified":False}
+          pathlib.Path("evidence/summary.json").write_text(json.dumps(result)+chr(10))
+          print(json.dumps(result))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-operate-smoke-summary
+          path: evidence/
+          retention-days: 30
