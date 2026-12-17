@@ -11,3 +11,14 @@ Commands (only with a real, private, verified ledger and appropriate source righ
     python scripts/ledger_drive_backup.py restore --digest SHA256 --dest /absolute/private/new-directory
 
 Limitations: 64 MiB uncompressed bound, not a scalable incremental store yet. Lock coordinates with forensic_cycle.py, not arbitrary concurrent writers: stop all other writers before backup. No rollback prevention or independent timestamp, no proof of original data rights, no receipt satisfying the existing separate-filesystem campaign gate. Use restore only into a new private destination; never overwrite a live ledger. Real Drive ledger roundtrip, reviewed admission of observations and persistent acquisition host remain open (#7).
+
+## Incremental v1 / Incremental v1
+
+The second transport uses immutable content-addressed blocks (1 MiB maximum), a bounded manifest and a private staging copy. Previously verified blocks are reused; a growing journal reuses all unchanged blocks. A manifest is written last and read back; the upload checks remote size and SHA-256 but full restore is a separate command. Partial uploads may leave unreferenced blocks, never a new complete manifest. No automatic deletion or retention. The per-record block scheme may incur many Drive metadata requests; batching remains a performance follow-up. Limits: 4 GiB total checkpoint, 32 MiB manifest; quota check conservatively reserves the entire checkpoint size.
+
+ES: parar cualquier escritor que no use .cycle.lock; ejecutar solo en el equipo privado. No se elimina ni modifica el ledger de origen. El SHA del manifiesto se conserva localmente para seleccionar el checkpoint exacto y no confundirlo con una version anterior.
+
+    python scripts/ledger_drive_backup.py push-incremental --root "$METEO_LEDGER"
+    python scripts/ledger_drive_backup.py restore-incremental --digest SHA256 --dest /absolute/private/new-directory
+
+Neither command constitutes a 90-day campaign receipt. Source admission remains unchanged. Automated scheduling must wait for a real authorized ledger roundtrip and a persistent private host.
