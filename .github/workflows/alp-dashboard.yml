@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'src/alp_lab.html'
+      - 'src/alp_3d.js'
+      - 'scripts/alp_mesh.py'
       - 'scripts/alp_dashboard.py'
       - 'tests/test_alp_dashboard.cjs'
       - '.github/workflows/alp-dashboard.yml'
@@ -65,10 +67,24 @@ jobs:
           run-id: 50017900481
           github-token: ${{ github.token }}
           path: nwp
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-exposure-extended
+          run-id: 50020580463
+          github-token: ${{ github.token }}
+          path: exposure
+      - name: Assemble 3D mesh
+        run: |
+          python -m pip install rasterio==1.4.4
+          for tile in Copernicus_DSM_COG_10_N42_00_E001_00_DEM Copernicus_DSM_COG_10_N42_00_E002_00_DEM; do
+            curl --fail --retry 2 --max-time 180 "https://copernicus-dem-30m.s3.amazonaws.com/$tile/$tile.tif" -o "$RUNNER_TEMP/$tile.tif"
+          done
+          python scripts/alp_mesh.py --terrain terrain/terrain.json --exposure exposure/exposure-extended.json --dem "$RUNNER_TEMP/Copernicus_DSM_COG_10_N42_00_E001_00_DEM.tif" --east "$RUNNER_TEMP/Copernicus_DSM_COG_10_N42_00_E002_00_DEM.tif" --out evidence/site/alp-mesh.json
       - name: Assemble historical preview
         run: |
           mkdir -p evidence/site
           cp src/alp_lab.html evidence/site/index.html
+          cp src/alp_3d.js evidence/site/alp_3d.js
           python scripts/alp_dashboard.py --terrain terrain/terrain.json --topology terrain/topology.json --snow snow/snowmaking.json --opening opening/opening.json --wind wind/wind.json --reports reports --fgc-probe fgc/fgc-probe.json --forecast nwp/forecast.json --microclimate nwp/microclimate.json --out evidence/site/alp-data.json
       - name: Browser regressions
         env:
