@@ -8,8 +8,11 @@ import pirineo_dominios as dm  # noqa: E402
 
 
 class Domains(unittest.TestCase):
-    def test_only_reference_is_published_and_sepi_does_not_extend(self):
-        self.assertEqual(dm.published_domains(), ["oriental"])
+    def test_published_domains_and_sepi_does_not_extend(self):
+        # Aran y Benasque, publicados por decisión del titular del 17/12/2026; SEPI sigue solo en el oriental.
+        self.assertEqual(dm.published_domains(), ["oriental", "aran", "benasque"])
+        for d in ("aran", "benasque"):
+            self.assertTrue(dm.DOMINIOS[d]["decision"])
         self.assertTrue(dm.sepi_applicable("oriental"))
         for d in ("aran", "benasque", "tena", "jacetania"):
             self.assertFalse(dm.sepi_applicable(d))
@@ -51,14 +54,15 @@ class Domains(unittest.TestCase):
         self.assertEqual(a["x"]["estado"], "INCOHERENTE")
 
     def test_activation_requires_decision_permission_and_station(self):
-        reg = {"b": {"lat": 42.72, "lon": 0.95, "zona": "Aran", "activa": False}}
+        # Con un dominio aún preparado (Tena): las mismas tres condiciones que se cumplieron en Aran y Benasque.
+        reg = {"b": {"lat": 42.77, "lon": -0.33, "zona": "Tena", "activa": False}}
         a = dm.assign_stations(reg)
-        self.assertFalse(dm.can_activate("aran", a, True)[0])                 # sin decisión del titular
-        dm.DOMINIOS["aran"]["decision"] = "prueba"
-        self.addCleanup(dm.DOMINIOS["aran"].__setitem__, "decision", None)
-        self.assertFalse(dm.can_activate("aran", a, False)[0])                # sin permiso
-        self.assertTrue(dm.can_activate("aran", a, True)[0])
-        self.assertFalse(dm.can_activate("aran", dm.assign_stations({"c": {"lat": None, "lon": None, "zona": "Aran"}}), True)[0])
+        self.assertFalse(dm.can_activate("tena", a, True)[0])                 # sin decisión del titular
+        dm.DOMINIOS["tena"]["decision"] = "prueba"
+        self.addCleanup(dm.DOMINIOS["tena"].__setitem__, "decision", None)
+        self.assertFalse(dm.can_activate("tena", a, False)[0])                # sin permiso
+        self.assertTrue(dm.can_activate("tena", a, True)[0])
+        self.assertFalse(dm.can_activate("tena", dm.assign_stations({"c": {"lat": None, "lon": None, "zona": "Tena"}}), True)[0])
 
     def test_compare_slopes_skips_missing(self):
         recs = [{"dominio": "oriental", "vertiente": "sur", "t": 1.0}, {"dominio": "oriental", "vertiente": "sur", "t": 3.0},
