@@ -953,7 +953,7 @@ function renderAxes(){
     $("off-src").innerHTML = `<b>⚠ ${esc(o.fuente_oficial_nota || o.fuente_oficial)}</b> · ` + esc($("off-src").textContent);
   // peligro local
   const hz = c.hazard || {}; let top = -1, partial = false;
-  const names = {lluvia_pluviometros:"Lluvia (pluviómetros)",lluvia_metar_aemet:"Lluvia (METAR/AEMET)",radar:"Radar",rayos:"Rayos",viento:"Viento",mar:"Mar",frente_racha:"Frente de racha",runoff:"Escorrentía",flooding:"Anegamiento"};
+  const names = {lluvia_pluviometros:"Lluvia (pluviómetros)",lluvia_metar_aemet:"Lluvia (METAR/AEMET)",radar:"Radar",rayos:"Rayos",viento:"Viento",mar:"Mar",frente_racha:"Frente de racha (cambio brusco)",runoff:"Escorrentía",flooding:"Anegamiento"};
   $("haz-chips").innerHTML = Object.entries(hz).map(([k,v]) => {
     const lv = v.estado==="OBSERVED" ? v.nivel : v.estado==="NONE" ? "quiet" : "unknown";
     if (LV.indexOf(lv) < 0) partial = true;

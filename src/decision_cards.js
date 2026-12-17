@@ -24,7 +24,7 @@
   const LEVELS = Object.freeze({quiet: 'sin señal destacada en este canal', watch: 'seguimiento', alert: 'señal elevada', alarm: 'señal intensa'});
   const HAZARD_KEYS = Object.freeze({
     lluvia_pluviometros: 'Lluvia en pluviómetros', lluvia_metar_aemet: 'Lluvia METAR / AEMET',
-    radar: 'Radar', rayos: 'Rayos', viento: 'Viento', mar: 'Mar', frente_racha: 'Frente de racha',
+    radar: 'Radar', rayos: 'Rayos', viento: 'Viento', mar: 'Mar', frente_racha: 'Frente de racha (cambio brusco, no fuerza del viento)',
     runoff: 'Escorrentía manual', flooding: 'Anegamiento manual'
   });
   function finite(v) { return typeof v === 'number' && Number.isFinite(v); }

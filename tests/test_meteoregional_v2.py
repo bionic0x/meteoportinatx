@@ -1,4 +1,4 @@
-"""METEOREGIONAL v2.0 (docs/meteoregional/01 §3): V2-05, V2-04, H-03 y V2-06."""
+"""METEOREGIONAL v2.0 (docs/meteoregional/01 §3): V2-05, V2-04 y H-03; V2-06 retirado (ver la clase)."""
 import sys
 import tempfile
 import unittest
@@ -54,54 +54,24 @@ class LearningCardMatchesCode(unittest.TestCase):
         self.assertIn(f"n_eff/(n_eff+{int(n0)})", d.INDEX_STATUS["aprendizaje"][1])
 
 
-class WindOnlyDeescalation(unittest.TestCase):
-    """V2-06 / R19 por familia: la evidencia de bajada es de la familia que sostuvo el nivel."""
+class DeescalationStaysGaugeGated(unittest.TestCase):
+    """V2-06 retirado: sin magnitud de viento medida (PORTUS suspendido) no hay evidencia de viento que
+    sustituya al pluviómetro. Regresión del caso que encontró la revisión independiente del 17-12-2026:
+    frente de racha ya pasado, radar y pluviómetros sin dato → la bajada desde alert se veta."""
 
-    OFF = {"level_now": "quiet"}
-
-    def decide(self, observed, fams, gauges=None):
-        return d.deescalation_decision("alert", "watch", gauges=gauges, radar=None, official=self.OFF,
-                                       manual_hold=None, insufficient=False, dissent=[], anomalies=[],
-                                       overrides={}, observed=observed, elevated_families=fams)
-
-    def test_wind_episode_proceeds_with_calm_live_wind_and_no_gauge(self):
-        dec = self.decide([gust_channel(level=0)], {"viento"})
-        self.assertEqual(dec["challenger"]["verdict"], "NO_OBJECTION")
-        self.assertEqual(dec["decision"], "PROCEED")
-
-    def test_wind_episode_without_live_wind_holds(self):
-        dec = self.decide([gust_channel(level=0, available=False)], {"viento"})
+    def test_wind_episode_without_rain_data_holds(self):
+        pluvi = d.Channel("pluviometros", level=0, kind="obs", available=False)
+        radar = d.Channel("radar", level=0, kind="obs", available=False)
+        dec = d.deescalation_decision("alert", "watch", gauges=pluvi, radar=radar, official={"level_now": "quiet"},
+                                      manual_hold=None, insufficient=False, dissent=[], anomalies=[], overrides={})
         self.assertEqual(dec["challenger"]["verdict"], "VETO")
         self.assertEqual(dec["decision"], "HOLD")
 
-    def test_wind_episode_holds_if_wind_still_above(self):
-        self.assertEqual(self.decide([gust_channel(level=2)], {"viento"})["decision"], "HOLD")
-
-    def test_wind_episode_holds_if_rain_now_observed_above(self):
-        rain = d.Channel("radar", level=2, kind="obs", available=True)
-        dec = self.decide([gust_channel(level=0), rain], {"viento"})
-        self.assertEqual(dec["challenger"]["verdict"], "VETO")
-        self.assertIn("radar", dec["challenger"]["reason"])
-
-    def test_rain_and_wind_episode_needs_both(self):
-        gauges = d.Channel("pluviometros", level=0, kind="obs", available=True)
-        gauges.metrics.update(near_fresh=1, near_rate_max=0.0)
-        self.assertEqual(self.decide([gust_channel(level=0)], {"lluvia", "viento"}, gauges)["decision"], "PROCEED")
-        self.assertEqual(self.decide([gust_channel(level=0, available=False)], {"lluvia", "viento"},
-                                     gauges)["decision"], "HOLD")
-        self.assertEqual(self.decide([gust_channel(level=0)], {"lluvia", "viento"})["decision"], "HOLD")
-
-    def test_legacy_call_keeps_gauge_rule(self):
-        dec = d.deescalation_decision("alert", "watch", gauges=None, radar=None, official=self.OFF,
-                                      manual_hold=None, insufficient=False, dissent=[], anomalies=[], overrides={})
-        self.assertEqual(dec["challenger"]["verdict"], "VETO")
-
-    def test_elevated_families_reset_after_episode(self):
-        state = {"nowcast_level": "alert"}
-        self.assertEqual(d.update_elevated_families(state, [gust_channel(level=2)]), {"viento"})
-        self.assertEqual(d.update_elevated_families(state, [gust_channel(level=0)]), {"viento"})  # memoria
-        state["nowcast_level"] = "watch"
-        self.assertEqual(d.update_elevated_families(state, [gust_channel(level=0)]), set())
+    def test_no_family_shortcut_in_signature(self):
+        import inspect
+        params = inspect.signature(d.deescalation_decision).parameters
+        self.assertNotIn("elevated_families", params)
+        self.assertFalse(hasattr(d, "update_elevated_families"))
 
 
 class EnsembleDenominator(unittest.TestCase):

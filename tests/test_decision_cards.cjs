@@ -145,7 +145,7 @@ const episodeCore = () => ({...base(), cycle_id: 'NWC-20261111T094000Z', engine:
     dissent: ['SECRET_OWNER_QUOTE'], anomalies: ['SECRET_OWNER_QUOTE'], overrides: {x: 'SECRET_OWNER_QUOTE'},
     episode: {closure_record: 'SECRET_OWNER_QUOTE'}}
 });
-test('episode: only the meteo profile gets it, and the six hazard axes stay',()=>{
+test('episode: only the meteo profile gets it, and the seven hazard axes stay',()=>{
   const x=M.project('meteo',episodeCore(),'snapshot','font_romeu',NOW);
   assert.ok(x.episode);assert.equal(x.observed.length,7);
   for(const p of ['casa','barca'])assert.equal(M.project(p,episodeCore(),'snapshot','font_romeu',NOW).episode,null);
