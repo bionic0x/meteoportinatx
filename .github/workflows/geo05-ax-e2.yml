@@ -153,3 +153,32 @@ jobs:
           name: geo05-ax-hydraulic
           path: ${{ runner.temp }}/ax-hydraulic/
           retention-days: 30
+  retention:
+    needs: microclimate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-microclimate
+          path: ${{ runner.temp }}/ax-micro
+      - name: Retention regressions
+        run: python -m unittest discover -s tests -p test_geo05_ax_retencion.py
+      - name: Synthetic layer retention
+        run: python scripts/geo05_ax_retencion.py --meteo "$RUNNER_TEMP/ax-micro/synthetic.json" --out "$RUNNER_TEMP/ax-retention/synthetic.json"
+      - name: Shadow layer retention
+        run: |
+          if [ "$(cat "$RUNNER_TEMP/ax-micro/live-outcome.txt")" = success ]; then
+            python scripts/geo05_ax_retencion.py --meteo "$RUNNER_TEMP/ax-micro/shadow.json" --out "$RUNNER_TEMP/ax-retention/shadow.json"
+          else
+            printf '%s\n' 'UNKNOWN: upstream live diagnostic failed' > "$RUNNER_TEMP/ax-retention/shadow-status.txt"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-ax-retention
+          path: ${{ runner.temp }}/ax-retention/
+          retention-days: 30

@@ -38,9 +38,21 @@ def url(model, points):
     q = {"latitude": ",".join(str(p["lat"]) for p in points),
          "longitude": ",".join(str(p["lon"]) for p in points),
          "elevation": ",".join(str(p["elevation"]) for p in points),
-         "models": model, "hourly": "temperature_2m,dew_point_2m",
+         "models": model, "hourly": ("temperature_2m,dew_point_2m,relative_humidity_2m"
+                                      if model == "dwd_icon_eu_eps" else "temperature_2m,dew_point_2m"),
          "forecast_days": 11, "timezone": "UTC"}
     return "https://ensemble-api.open-meteo.com/v1/ensemble?" + urllib.parse.urlencode(q)
+
+
+def member_dew(t, td, rh):
+    """Prefer native dew point. Use valid same-member RH only when Td is missing."""
+    if not ax.finite(t):
+        return None, "UNKNOWN"
+    if ax.finite(td):
+        return (td, "native") if td <= t else (None, "UNKNOWN")
+    if ax.finite(rh) and 0 < rh <= 100:
+        return gm.td_desde_hr(t, rh), "derived_RH"
+    return None, "UNKNOWN"
 
 
 def summarize(row, model, point, times):
@@ -51,7 +63,8 @@ def summarize(row, model, point, times):
     index = {t: i for i, t in enumerate(stamps)}
     temp = pm._members(h, "temperature_2m", model)
     dew = pm._members(h, "dew_point_2m", model)
-    members = sorted(set(temp) | set(dew))
+    rh = pm._members(h, "relative_humidity_2m", model)
+    members = sorted(set(temp) | set(dew) | set(rh))
     votes = {}
     pressure = gm.pressure_hpa_at(point["elevation"])
     for m in members:
@@ -60,10 +73,14 @@ def summarize(row, model, point, times):
             tv = [None] * len(stamps)
         if len(dv) != len(stamps):
             dv = [None] * len(stamps)
+        rv = rh.get(m, [])
+        if len(rv) != len(stamps):
+            rv = [None] * len(stamps)
         tw = []
         for t in times:
             i = index.get(t)
-            v, d = (tv[i], dv[i]) if i is not None else (None, None)
+            v, d, r = (tv[i], dv[i], rv[i]) if i is not None else (None, None, None)
+            d, _ = member_dew(v, d, r)
             tw.append(gm.wet_bulb_psychro(v, d, pressure)
                       if ax.finite(v) and ax.finite(d) and d <= v else None)
         for threshold in ax.THRESHOLDS:
@@ -84,7 +101,7 @@ def source_diagnostics(row, model, times):
     h = row.get("hourly") or {}
     stamps = [ax.timestamp(t) for t in h.get("time", [])]
     index = {t: i for i, t in enumerate(stamps)}
-    fields = {v: pm._members(h, v, model) for v in ("temperature_2m", "dew_point_2m")}
+    fields = {v: pm._members(h, v, model) for v in ("temperature_2m", "dew_point_2m", "relative_humidity_2m")}
     ids = set().union(*(set(d) for d in fields.values()))
     counts = {}
     for key, series in fields.items():
@@ -92,6 +109,7 @@ def source_diagnostics(row, model, times):
                        "finite_samples": sum(ax.finite(v) for vals in series.values() for v in vals),
                        "members_with_values": sum(any(ax.finite(v) for v in vals) for vals in series.values())}
     paired = 0
+    native = derived = 0
     by_hour = []
     for t in times:
         i = index.get(t)
@@ -100,13 +118,20 @@ def source_diagnostics(row, model, times):
             for m in ids:
                 a = fields["temperature_2m"].get(m, [])
                 b = fields["dew_point_2m"].get(m, [])
-                if i < len(a) and i < len(b) and ax.finite(a[i]) and ax.finite(b[i]) and b[i] <= a[i]:
+                r = fields["relative_humidity_2m"].get(m, [])
+                d, origin = member_dew(a[i] if i < len(a) else None,
+                                       b[i] if i < len(b) else None,
+                                       r[i] if i < len(r) else None)
+                if d is not None:
                     count += 1
+                    native += origin == "native"
+                    derived += origin == "derived_RH"
         paired += count
         by_hour.append(count)
     return {"source_hours": len(stamps), "source_start": min(stamps, default=None),
             "source_end": max(stamps, default=None), "fields": counts,
-            "paired_member_hours": paired, "paired_members_by_hour": by_hour,
+            "paired_member_hours": paired, "native_td_member_hours": native,
+            "derived_rh_member_hours": derived, "paired_members_by_hour": by_hour,
             "requested_hour_count": len(times), "hourly_keys_sample": sorted(h)[:12]}
 
 
@@ -140,6 +165,7 @@ def main():
               "source_diagnostics": diagnostics,
               "warnings": ["Uncalibrated member fractions, not probabilities",
                            "Partial members retained as bounds, not negative votes",
+                           "DWD Td may be derived from same-member T/RH; source counts reported",
                            "No production estimates or independent per-cannon ensemble"]}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, allow_nan=False), encoding="utf-8")

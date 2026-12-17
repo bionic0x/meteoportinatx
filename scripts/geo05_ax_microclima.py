@@ -91,7 +91,7 @@ def night_windows(times, values, threshold):
 def diagnose(assets, by_model, times):
     result = []
     for a in assets:
-        series, flags = {}, {}
+        series, flags, meteo = {}, {}, {}
         for model, locations in by_model.items():
             loc = locations[a["_celda"]] if locations is not None else None
             if loc is None:
@@ -106,6 +106,13 @@ def diagnose(assets, by_model, times):
             series[model] = [v[0] if ok and finite(v[0]) and "bajo_superficie_modelo" not in v[2]
                              else None for v, ok in zip(values, surface_ok)]
             flags[model] = sum("bajo_superficie_modelo" in v[2] for v in values)
+            # Keep paired fields from the same model; do not combine marginal medians.
+            meteo[model] = {
+                "t_c": [v[3] if series[model][i] is not None and finite(v[3]) else None
+                        for i, v in enumerate(values)],
+                "wind_ms": [x if finite(x) and x >= 0 else None for x in h["wind_speed_10m"]],
+                "precip_mm": [v[4] if finite(v[4]) and v[4] >= 0 else None for v in values],
+            }
         daily = {}
         for threshold in THRESHOLDS:
             events = {m: night_windows(times, v, threshold) for m, v in series.items()}
@@ -121,7 +128,8 @@ def diagnose(assets, by_model, times):
             central.append(round(statistics.median(vals), 2) if vals else None)
         result.append({"id": a["id"], "lat": a["lat"], "lon": a["lon"], "z": a["z"],
                        "sector": "UNKNOWN", "tw_median_c": central, "tw_by_model_c": series,
-                       "below_surface_excluded_hours": flags, "nights": daily})
+                       "below_surface_excluded_hours": flags, "nights": daily,
+                       "meteo_by_model": meteo, "rad21dic": a.get("rad21dic")})
     return result
 
 
@@ -148,7 +156,8 @@ def main():
     for model in gm.MODELOS:
         if args.synthetic:
             h = {"time": times, "temperature_2m": [-5.] * HOURS, "dew_point_2m": [-7.] * HOURS,
-                 "wind_speed_10m": [2.] * HOURS, "wind_direction_10m": [0.] * HOURS}
+                 "wind_speed_10m": [2.] * HOURS, "wind_direction_10m": [0.] * HOURS,
+                 "precipitation": [0.] * HOURS}
             for p, z in zip(gm.NIVELES, (1600., 2000., 2500., 3000.)):
                 h[f"geopotential_height_{p}hPa"] = [z] * HOURS
                 h[f"temperature_{p}hPa"] = [-6.] * HOURS
@@ -169,6 +178,7 @@ def main():
               "valid_asset_hours_by_model": coverage,
               "warnings": ["Deterministic agreement is not ensemble probability",
                            "No calibrated microclimate correction or verified sector polygons",
+                           "Paired wind is unadjusted model 10m wind, not measured cannon wind",
                            "No production, opening, or operational forecast inference"]}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, ensure_ascii=False, allow_nan=False), encoding="utf-8")

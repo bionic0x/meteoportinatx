@@ -38,6 +38,14 @@ class AxEnsemble(unittest.TestCase):
         r = ae.summarize(self.payload(6, 2, 0), "model", self.point, self.times)
         self.assertIsNone(r["2026-12-17"]["-4"]["fraction_lower"])
 
+    def test_relative_humidity_fallback(self):
+        td, source = ae.member_dew(-5, None, 80)
+        self.assertEqual(source, "derived_RH")
+        self.assertLess(td, -5)
+        self.assertEqual(ae.member_dew(-5, -6, 80), (-6, "native"))
+        self.assertEqual(ae.member_dew(-5, None, 110), (None, "UNKNOWN"))
+        self.assertEqual(ae.member_dew(-5, -4, 80), (None, "UNKNOWN"))
+
     def test_duplicate_times_rejected(self):
         row = self.payload()
         row["hourly"]["time"] = [self.times[0]] * 16
