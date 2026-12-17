@@ -139,6 +139,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 import radar_motion  # noqa: E402  (#10: advección de ecos, stdlib)
+from portus_policy import AFFECTED as PORTUS_AFFECTED, HOLD as PORTUS_HOLD
 
 VERSION = "0.6.1"
 UTC = timezone.utc
@@ -820,18 +821,30 @@ def src_wu() -> SourceResult:
                          P=fnum(m.get("pressureMax")), U=fnum(m.get("windspeedAvg")),
                          G=fnum(m.get("windgustHigh")), D=fnum(ob.get("winddirAvg")),
                          RR=fnum(m.get("precipRate"))))
-    pts = [p for p in pts if p.t]
+    def usable(p):
+        return p.t is not None and any(v is not None for v in (p.T, p.Td, p.P, p.U, p.G, p.D, p.RR))
+
+    pts = [p for p in pts if usable(p)]
     cur = get_json(f"{base}/current?stationId={st}&format=json&units=m&numericPrecision=decimal&apiKey={key}")
     c = (cur.get("observations") or [{}])[0]
-    cm = c.get("metric", {})
-    pts.append(Point(t=parse_time(c.get("obsTimeUtc")) or now_utc(), T=fnum(cm.get("temp")),
-                     Td=fnum(cm.get("dewpt")), P=fnum(cm.get("pressure")),
-                     U=fnum(cm.get("windSpeed")), G=fnum(cm.get("windGust")),
-                     D=fnum(c.get("winddir")), RR=fnum(cm.get("precipRate"))))
+    cm = c.get("metric") or {}
+    current = Point(t=parse_time(c.get("obsTimeUtc")), T=fnum(cm.get("temp")),
+                    Td=fnum(cm.get("dewpt")), P=fnum(cm.get("pressure")),
+                    U=fnum(cm.get("windSpeed")), G=fnum(cm.get("windGust")),
+                    D=fnum(c.get("winddir")), RR=fnum(cm.get("precipRate")))
+    current_valid = usable(current)
+    if current_valid:
+        pts.append(current)
+    if not pts:
+        return SourceResult(name="wu_pws", status="error",
+                            detail=f"{st}: sin muestras con hora y valores verificables")
     pts.sort(key=lambda p: p.t)
+    # La hora de descarga no es la de observación. Un total sin hora no se publica.
+    total = fnum(cm.get("precipTotal")) if current_valid and current.t == pts[-1].t else None
     return SourceResult(name="wu_pws", status="ok", data_time=pts[-1].t.isoformat(),
-                        detail=f"{st}: {len(pts)} muestras, total hoy {cm.get('precipTotal')} mm",
-                        payload={"series": {st: pts}, "precip_total": fnum(cm.get("precipTotal"))})
+                        detail=f"{st}: {len(pts)} muestras, total hoy {total} mm"
+                        + ("" if current_valid else " · muestra actual descartada (hora o valores ausentes)"),
+                        payload={"series": {st: pts}, "precip_total": total})
 
 
 def src_socib() -> SourceResult:
@@ -1211,12 +1224,11 @@ def src_meteoclimatic() -> SourceResult:
                         payload={"stations": st})
 
 
-# ── PORTUS · Puertos del Estado (boyas y estaciones costeras, sin clave) ─
+# ── PORTUS · P0: conector en cuarentena hasta autorización del servicio concreto ─
 def _portus_post(path: str, body: list) -> Any:
-    raw = http_get(CFG["portus_base"] + path, data=json.dumps(body).encode(), timeout=40, retries=1,
-                   headers={"User-Agent": "Mozilla/5.0", "Content-Type": "application/json",
-                            "Origin": "https://portus.puertos.es", "Referer": "https://portus.puertos.es/"})
-    return json.loads(raw) if raw else None
+    # Preserve the parser and fixtures, but prohibit all requests (also direct
+    # callers). No spoofed Origin/Referer or environment override.
+    raise PermissionError("PORTUS: suspended pending verified access and redistribution rights")
 
 
 def _portus_series(sid: int, vtypes: list[str]) -> list[dict]:
@@ -1246,6 +1258,13 @@ def _portus_series(sid: int, vtypes: list[str]) -> list[dict]:
 
 
 def src_portus() -> SourceResult:
+    # Bypass the old cache as well as the network. Missing observations are UNKNOWN.
+    return SourceResult(name="portus", status="deshabilitado",
+                        detail="PORTUS suspendido por permiso pendiente de verificar; UNKNOWN")
+
+
+def _portus_legacy_parser() -> SourceResult:
+    """Retained only for review; _portus_post prevents any live request."""
     out, errs, refs = {}, [], {}
     ref_cols = ("nivelMedio", "nivelCeroHidrog", "cotaElipsoidal", "ceroGeoNacional")
     for sid, name in {**CFG["portus_buoys"], **CFG["portus_wind"]}.items():
@@ -1533,11 +1552,19 @@ def src_lightning() -> SourceResult:
                                 "dtend": end.strftime("%Y-%m-%dT%H:%M:%SZ")})
     found = get_json(f"https://api.eumetsat.int/data/search-products/1.0.0/os?{q}", headers=auth)
     flashes: list[tuple[datetime, float]] = []
+    product_times = []
+    failures = 0
     for feat in found.get("features", []):
         try:
             href = feat["properties"]["links"]["data"][0]["href"]
-            t0 = parse_time(feat["properties"]["date"].split("/")[0])
+            dates = feat["properties"]["date"].split("/")
+            t0 = parse_time(dates[0])
+            t1 = parse_time(dates[1]) if len(dates) == 2 else t0
+            if t0 is None or t1 is None or t1 < t0 or t1 > end + timedelta(minutes=10):
+                raise ValueError("hora de producto no verificable")
             blob = http_get(href, headers=auth, timeout=60)
+            product_flashes = []
+            decoded = False
             with zipfile.ZipFile(io.BytesIO(blob)) as zf, tempfile.TemporaryDirectory() as td:
                 for nm in zf.namelist():
                     if not nm.endswith(".nc"):
@@ -1545,13 +1572,26 @@ def src_lightning() -> SourceResult:
                     p = zf.extract(nm, td)
                     with netCDF4.Dataset(p) as ds:
                         la, lo = ds.variables["latitude"][:], ds.variables["longitude"][:]
+                        if len(la) != len(lo):
+                            raise ValueError("coordenadas MTG-LI inconsistentes")
                         for a, b in zip(la, lo):
-                            flashes.append((t0, haversine_km(SITE["lat"], SITE["lon"], float(a), float(b))))
+                            product_flashes.append((t0, haversine_km(SITE["lat"], SITE["lon"], float(a), float(b))))
+                    decoded = True
+            if not decoded:
+                raise ValueError("producto sin NetCDF")
+            # Solo un producto realmente leído puede acreditar cobertura/hora.
+            flashes.extend(product_flashes)
+            product_times.append(t1)
         except Exception:
-            continue
-    return SourceResult(name="rayos_mtg_li", status="ok", data_time=end.isoformat(),
-                        detail=f"{len(flashes)} flashes en 40 min (dominio completo)",
-                        payload={"flashes": [(t.isoformat(), d) for t, d in flashes if d <= 100]})
+            failures += 1
+    if not product_times:
+        return SourceResult(name="rayos_mtg_li", status="error",
+                            detail=f"sin productos MTG-LI fechados y legibles ({failures} fallos): UNKNOWN")
+    return SourceResult(name="rayos_mtg_li", status="ok", data_time=max(product_times).isoformat(),
+                        detail=f"{len(flashes)} flashes en {len(product_times)} productos de la consulta de 40 min"
+                        + (f" · cobertura parcial ({failures} fallos)" if failures else ""),
+                        payload={"flashes": [(t.isoformat(), d) for t, d in flashes if d <= 100],
+                                 "coverage_partial": failures > 0})
 
 
 # ════════════════════════════════════════════════════════════════════════
@@ -1911,8 +1951,12 @@ def ch_lightning(src: SourceResult | None) -> Channel:
     ch.level = 3 if n30 >= 50 else 2 if (n30 >= 10 or jump) else 1 if n60 >= 1 else 0
     n_loc = sum(1 for _, d in fl if d <= CFG["local_obs_km"])
     ch.local = n_loc >= 3
-    ch.evidence.append(f"flashes 40 min: {n30} ≤30 km, {n60} ≤60 km; últimos 10 min {recent}"
+    ch.evidence.append(f"flashes en productos consultados (40 min): {n30} ≤30 km, {n60} ≤60 km; últimos 10 min {recent}"
                        f"{' · SALTO DE RAYOS' if jump else ''}")
+    if src.payload.get("coverage_partial"):
+        ch.evidence.append("cobertura MTG-LI parcial: no permite inferir ausencia de rayos")
+        if ch.level == 0:
+            ch.available = False
     return ch
 
 
@@ -2177,7 +2221,7 @@ def ch_sea_obs(src: SourceResult | None) -> Channel:
     got = False
     now = now_utc()
     for name in CFG["portus_buoys"].values():
-        all_rows = [r for r in src.payload["stations"].get(name, []) if r.get("hm0") is not None]
+        all_rows = [r for r in src.payload["stations"].get(name, []) if _valid_marine_magnitude(r.get("hm0"))]
         ser = [r for r in all_rows if observation_recency(
             r.get("t"), CFG["channel_max_age_min"]["mar_boyas"], now)["freshness"] == "FRESH"]
         if not ser:
@@ -2185,6 +2229,7 @@ def ch_sea_obs(src: SourceResult | None) -> Channel:
                 ch.evidence.append(f"{name}: oleaje STALE → UNKNOWN (sin Hs reciente)")
             continue
         got = True
+        ser.sort(key=lambda r: parse_time(r["t"]))
         last = ser[-1]
         _mark_time(ch, last["t"])
         age = (now - parse_time(last["t"])).total_seconds() / 60
@@ -2215,19 +2260,28 @@ def ch_wind_obs(src: SourceResult | None) -> Channel:
     now = now_utc()
     for name in CFG["portus_wind"].values():
         ser = src.payload["stations"].get(name, [])
-        recent = [r for r in ser if (r.get("vv_mx") is not None or r.get("vv_md") is not None)
+        recent = [r for r in ser if (_valid_marine_magnitude(r.get("vv_mx")) or _valid_marine_magnitude(r.get("vv_md")))
                   and observation_recency(r.get("t"), CFG["channel_max_age_min"]["viento_estaciones"],
                                           now)["freshness"] == "FRESH"]
         if not recent:
             continue
+        gusts = [r for r in recent if _valid_marine_magnitude(r.get("vv_mx"))]
+        means = [r for r in recent if _valid_marine_magnitude(r.get("vv_md"))]
+        mean_text = "UNKNOWN"
+        if means:
+            mean = max(means, key=lambda r: parse_time(r["t"]))
+            mean_text = f"{mean['vv_md'] * 3.6:.0f} km/h"
+        if not gusts:
+            ch.evidence.append(f"{name}: racha UNKNOWN; viento medio {mean_text} (contexto)")
+            continue
         got = True
-        gmax = max((r.get("vv_mx") or r.get("vv_md") or 0) for r in recent) * 3.6
-        last = recent[-1]
+        gmax = max(r["vv_mx"] for r in gusts) * 3.6
+        last = max(gusts, key=lambda r: parse_time(r["t"]))
         _mark_time(ch, last["t"])
         # Puertos de Ibiza/Formentera y la boya del canal están a ≥25 km: precursores, no Portinatx.
         ch.level = max(ch.level, min(level_from(gmax, CFG["gust_model"]), CFG["far_obs_cap"]))
-        ch.evidence.append(f"{name}: racha máx 1 h {gmax:.0f} km/h; último {(last.get('vv_md') or 0) * 3.6:.0f} km/h "
-                           f"de {last.get('dv_md', float('nan')):.0f}° ({parse_time(last['t']).astimezone(MADRID):%H:%M})")
+        ch.evidence.append(f"{name}: racha máx 1 h {gmax:.0f} km/h; viento medio {mean_text} "
+                           f"({parse_time(last['t']).astimezone(MADRID):%H:%M} local, hora de racha)")
     ch.available = got
     if got:
         ch.evidence.append(f"estaciones a ≥25 km: viento regional, techo {LEVELS[CFG['far_obs_cap']]} para Portinatx")
@@ -2581,30 +2635,36 @@ def sea_pairing_public(metrics: dict | None) -> dict | None:
     return {"estado": estado, "pares": pares}
 
 
+def _valid_marine_magnitude(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0
+
+
 def sea_model_check(sea_obs: Channel, marine: SourceResult | None, portus: SourceResult | None,
                     now: datetime | None = None) -> None:
     """Modelo frente a boya SOLO emparejados: misma boya (modelo en su posición) y misma hora (±30 min).
     Sin pareja válida → NO_COMPARABLE; nunca máximo de 72 h frente a la última lectura."""
     now = now or now_utc()
     sea_obs.metrics["sea_model_pairing"] = "NO_COMPARABLE"
+    sea_obs.metrics.pop("sea_model_pairs", None)
     if not (marine and marine.status == "ok" and portus and portus.status == "ok"):
         return
     buoys = (marine.payload or {}).get("_buoys") or {}
     pairs = []
     for name in CFG["portus_buoys"].values():
-        rows = [r for r in (portus.payload.get("stations") or {}).get(name, []) if r.get("hm0") is not None
+        rows = [r for r in (portus.payload.get("stations") or {}).get(name, []) if _valid_marine_magnitude(r.get("hm0"))
                 and observation_recency(r.get("t"), CFG["channel_max_age_min"]["mar_boyas"], now)["freshness"] == "FRESH"]
         mod = buoys.get(name)
         if not rows or not mod:
             continue
-        last, t_obs = rows[-1], parse_time(rows[-1]["t"])
+        last = max(rows, key=lambda r: parse_time(r["t"]))
+        t_obs = parse_time(last["t"])
         cand = []
         for tm, hs in zip(mod.get("time") or [], mod.get("wave_height") or []):
-            tt = parse_time(tm if ("+" in tm[10:] or tm.endswith("Z")) else tm + "Z") if isinstance(tm, str) else None
-            if tt and hs is not None and abs((tt - t_obs).total_seconds()) <= SEA_PAIR_TOL_MIN * 60:
-                cand.append((abs((tt - t_obs).total_seconds()), hs))
+            tt = parse_time(tm) if isinstance(tm, str) else None
+            if tt and _valid_marine_magnitude(hs) and abs((tt - t_obs).total_seconds()) <= SEA_PAIR_TOL_MIN * 60:
+                cand.append((abs((tt - t_obs).total_seconds()), tt, hs))
         if cand:
-            pairs.append({"boya": name, "t": last["t"], "obs_hs": last["hm0"], "mod_hs": min(cand)[1]})
+            pairs.append({"boya": name, "t": last["t"], "obs_hs": last["hm0"], "mod_hs": min(cand)[2]})
     if not pairs:
         sea_obs.evidence.append("oleaje modelo/boya: NO_COMPARABLE (sin modelo en la misma boya y hora ±30 min)")
         return
@@ -2972,7 +3032,7 @@ SOURCES = [
     ("socib_boya", "obs", src_socib), ("radar", "obs", src_radar),
     ("rayos_mtg_li", "obs", src_lightning),
     ("meteoclimatic", "obs", src_meteoclimatic),
-    ("portus", "obs", cached_source("portus", 20, src_portus)),
+    ("portus", "obs", src_portus),  # P0: no cached PORTUS observation can escape the hold
     ("openmeteo_det", "model", cached_source("openmeteo_det", 15, src_openmeteo_det)),
     ("openmeteo_ens", "ensemble", cached_source("openmeteo_ens", 60, src_openmeteo_ens)),
     ("marine", "model", cached_source("marine", 60, src_marine)),
@@ -3301,7 +3361,7 @@ INDEX_STATUS = {
     "modelos_ia": ("DIAGNÓSTICO", "Deterministas de IA (ECMWF AIFS, NOAA AIGFS) a 25 km y paso de 6 h: la lluvia horaria es el total de 6 h repartido. "
                                   "Útiles para la escala sinóptica; no resuelven la convección. Se verifican junto a los físicos."),
     "superens": ("EXPERIMENTAL", "Superensemble de 5 sistemas (IFS ENS, GEFS, AIFS ENS, AIGEFS, WeatherNext 2): fracción de miembros que superan el umbral en el punto, "
-                                 "con el mismo peso por sistema. No es una probabilidad calibrada: sin corrección de sesgo ni vecindad."),
+                                 "ponderadas por institución en las emisiones nuevas (ver método de la emisión). No es una probabilidad calibrada: sin corrección de sesgo ni vecindad."),
     "oleaje_multi": ("DIAGNÓSTICO", "Hs de 7 modelos de oleaje en el mismo punto frente a la bocana. La dispersión entre modelos es incertidumbre, no ruido; "
                                     "en este episodio los modelos han infraestimado las boyas."),
     "surge": ("DIAGNÓSTICO", "Nivel del mar observado (mareógrafo del puerto de Ibiza) y modelizado (marea + barómetro inverso) como anomalía respecto a su media común; "
@@ -3680,6 +3740,33 @@ def ens_stats(members: list[list], times: list[str], now: datetime, thresholds=(
     return out
 
 
+# Agrupación institucional conservadora, no una estimación de independencia estadística.
+SUPER_ENS_INSTITUTION = {
+    "ecmwf_ifs025": "ECMWF",
+    "ecmwf_aifs025_ensemble": "ECMWF",
+    "ncep_gefs025": "NOAA",
+    "ncep_aigefs025": "NOAA",
+    "google_weathernext2_ensemble": "Google",
+}
+
+
+def pool_superens(systems: dict) -> tuple[dict, dict]:
+    """Igual peso por institución disponible; igual peso por sistema dentro de ella."""
+    groups = {}
+    for model, stats in systems.items():
+        groups.setdefault(SUPER_ENS_INSTITUTION[model], []).append(stats)
+    ths = list(next(iter(systems.values()))["ventanas"]["0-24"]["prob"])
+    windows = ("0-24", "24-48", "48-72")
+    by_institution = {
+        institution: {w: {th: sum(s["ventanas"][w]["prob"][th] for s in ss) / len(ss)
+                          for th in ths} for w in windows}
+        for institution, ss in groups.items()
+    }
+    pooled = {w: {th: round(sum(p[w][th] for p in by_institution.values()) / len(by_institution), 3)
+                  for th in ths} for w in windows}
+    return pooled, by_institution
+
+
 def src_superens() -> SourceResult:
     models = list(SUPER_ENS)
     h = _om_multi("https://ensemble-api.open-meteo.com/v1/ensemble",
@@ -3700,21 +3787,20 @@ def src_superens() -> SourceResult:
         hourly = list(zip(*[[x or 0 for x in s] for s in pr]))
         st["mediana_h"] = [_r(_pct(sorted(c), 0.5), 2) for c in hourly]
         st["p90_h"] = [_r(_pct(sorted(c), 0.9), 2) for c in hourly]
-        systems[m] = {"nombre": SUPER_ENS[m][0], "familia": SUPER_ENS[m][1], **st}
+        systems[m] = {"nombre": SUPER_ENS[m][0], "familia": SUPER_ENS[m][1],
+                      "institucion": SUPER_ENS_INSTITUTION[m], **st}
     if not systems:
         raise RuntimeError("ensembles sin miembros")
     ths = list(next(iter(systems.values()))["ventanas"]["0-24"]["prob"])
-    pooled = {}
-    for w in ("0-24", "24-48", "48-72"):                 # mismo peso por SISTEMA, no por miembro
-        pooled[w] = {th: round(sum(s["ventanas"][w]["prob"][th] for s in systems.values()) / len(systems), 3)
-                     for th in ths}
+    pooled, by_institution = pool_superens(systems)
     fam = {f: [s for s in systems.values() if s["familia"] == f] for f in ("física", "IA")}
     by_family = {f: {w: {th: round(sum(s["ventanas"][w]["prob"][th] for s in ss) / len(ss), 3) for th in ths}
                      for w in ("0-24", "24-48", "48-72")} for f, ss in fam.items() if ss}
     n = sum(s["n"] for s in systems.values())
     return SourceResult(name="superensemble", status="ok", kind="ensemble", data_time=now_utc().isoformat(),
-                        detail=f"{len(systems)} sistemas · {n} miembros", payload={
-                            "time": times, "sistemas": systems, "conjunto": pooled, "por_familia": by_family})
+                        detail=f"{len(systems)} sistemas · {len(by_institution)} instituciones · {n} miembros",
+                        payload={"time": times, "sistemas": systems, "conjunto": pooled, "por_familia": by_family,
+                                 "por_institucion": by_institution, "metodo_conjunto": "institution_equal_v1"})
 
 
 def src_marine_x() -> SourceResult:
@@ -4320,7 +4406,7 @@ def _rumbo(deg: float) -> str:
 
 
 def forensic_bundle(state: dict, srcs: dict, modx_windows: dict | None) -> dict:
-    fm, fw = srcs.get("forense_modelos"), srcs.get("forense_mar")
+    fm = srcs.get("forense_modelos")
     now = now_utc()
     pairs = forensic_pairs(state, fm.payload["points"], now) if fm and fm.status == "ok" else []
     scores = forensic_scores(pairs)
@@ -4328,7 +4414,9 @@ def forensic_bundle(state: dict, srcs: dict, modx_windows: dict | None) -> dict:
     fg = srcs.get("forense_malla")
     core = forensic_core_shift(state, fg.payload) if fg and fg.status == "ok" else []
     lag = forensic_lag(state, fm.payload["points"]) if fm and fm.status == "ok" else {}
-    waves = forensic_waves(state, fw.payload["buoys"]) if fw and fw.status == "ok" else {}
+    # Keep historical observations intact on disk, but do not derive or export
+    # wave scores from PORTUS while its reuse rights remain unresolved.
+    waves = {}
     L = learn(scores, waves)
     day = now.astimezone(MADRID).date().isoformat()
     hist = state.setdefault("learn_hist", {})
@@ -4645,8 +4733,11 @@ def build_app(snap: dict, state: dict) -> dict[str, dict]:
     sat = {"layers": {}, "bbox": None, "status": srcs["satelite"].status if "satelite" in srcs else "—"}
     if ok("satelite"):
         sat = {**srcs["satelite"].payload, "status": "ok"}
-    return {"core": core, "radar": radar, "series": series, "atmos": atmos, "sat": sat,
-            "mar": build_mar(srcs, ok), "modx": (modx := build_modx(srcs, ok)), "forense": build_forense(snap, modx)}
+    parts = {"core": core, "radar": radar, "series": series, "atmos": atmos, "sat": sat,
+             "mar": build_mar(srcs, ok), "modx": (modx := build_modx(srcs, ok)), "forense": build_forense(snap, modx)}
+    for part in PORTUS_AFFECTED:
+        parts[part]["portus_policy"] = PORTUS_HOLD
+    return parts
 
 
 def build_forense(snap: dict, modx: dict) -> dict:
@@ -4905,13 +4996,13 @@ CATALOG = [   # (fuente, acceso, estado de validación)
     ("Open-Meteo Marine (oleaje modelizado, no rompiente)", "sin clave", "probado en vivo"),
     ("RainViewer z7 Universal Blue → dBZ (tabla oficial) + QPE Marshall–Palmer y tropical", "sin clave (100 pet./min)", "probado en vivo 18/10"),
     ("Meteoclimatic feed XML ESIBA (lluvia diaria, T, viento)", "sin clave (condiciones de uso del feed)", "probado en vivo 18/10"),
-    ("PORTUS Puertos del Estado: boyas 2720/2630/2820, puertos 4815/4814, 3856, 4802", "sin clave", "probado en vivo 18/10"),
+    ("PORTUS Puertos del Estado: boyas 2720/2630/2820, puertos 4815/4814, 3856, 4802", "suspendido", "P0: permiso del servicio y redistribución sin verificar"),
     ("WU PWS ISANTJ159 (API oficial)", "WU_API_KEY (solo con PWS propia)", "documentado; no se lee la web pública"),
     ("SOCIB boya Canal de Ibiza (OPeNDAP ascii)", "SOCIB_BUOY_URL", "pendiente de URL de v1.2.1"),
     ("EUMETSAT MTG-LI EO:EUM:DAT:0691", "EUMETSAT_KEY/SECRET + netCDF4", "experimental, sin probar"),
     ("EMODnet batimetría (static)", "sin clave", "probado en vivo"),
     ("IDEIB BTIB curvas 5 m (static)", "sin clave", "metadatos OK; consultas caídas el 16/10"),
-    ("Nivel del mar de mareógrafos PORTUS", "—", "el tipo WATER devuelve 500: pendiente"),
+    ("Nivel del mar de mareógrafos PORTUS", "suspendido", "P0: permiso sin verificar"),
 ]
 
 

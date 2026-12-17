@@ -14,6 +14,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+from portus_policy import require_public_safe  # noqa: E402
+
 PORT = ("core", "radar", "series", "atmos", "sat", "mar", "modx", "forense")
 PIR = ("core", "dem", "grid", "series", "extended")
 
@@ -28,6 +31,8 @@ def validated_export(home: Path, required: tuple[str, ...], max_age_h: float) ->
         obj = json.loads(source.read_text(encoding="utf-8"))
         if not isinstance(obj, dict):
             raise ValueError(f"Estructura JSON inválida en {source}")
+        if required == PORT:
+            require_public_safe(name, obj)
         parsed[name] = obj
     issued = parsed["core"].get("issued")
     if not isinstance(issued, str):
@@ -89,12 +94,18 @@ def build_site(port_home: Path, pir_home: Path, target: Path, max_age_h: float =
             (dest / "api").mkdir(parents=True)
             shutil.copy2(ROOT / "src" / page, dest / "index.html")
             for name in required:
-                shutil.copy2(home / "app" / f"{name}.json", dest / "api" / f"{name}.json")
+                staged = dest / "api" / f"{name}.json"
+                shutil.copy2(home / "app" / f"{name}.json", staged)
+                if domain == "portinatx":
+                    require_public_safe(name, json.loads(staged.read_text(encoding="utf-8")))
             if domain == "pirineo":
                 shutil.copy2(ROOT / "src" / "pirineo_observatory.js", dest / "pirineo_observatory.js")
                 shutil.copy2(ROOT / "src" / "pirineo_atmos.js", dest / "pirineo_atmos.js")
+                shutil.copy2(ROOT / "lab" / "v07" / "asi.js", dest / "pirineo_asi.js")
                 (dest / "v2").mkdir()
                 shutil.copy2(ROOT / "src" / "pirineo_v2_app.html", dest / "v2" / "index.html")
+                (dest / "clasica").mkdir()
+                shutil.copy2(ROOT / "src" / "pirineo_clasica.html", dest / "clasica" / "index.html")
                 reports[domain]["esqui"] = stage_ski_report(home, dest / "api")
                 (dest / "ruta").mkdir()
                 shutil.copy2(ROOT / "src" / "pirineo_ruta.html", dest / "ruta" / "index.html")

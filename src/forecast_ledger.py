@@ -20,7 +20,9 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-SCHEMA = 1
+SCHEMA = 1  # legacy record and bundle format; never reinterpret v1 bytes
+A1_SCHEMA = 2
+SUPPORTED_SCHEMAS = (SCHEMA, A1_SCHEMA)
 ENSEMBLE_MAX = 100          # miembros por registro (ECMWF ENS = 51)
 TOKEN = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,95}$")
 HEX = re.compile(r"^[a-f0-9]{64}$")
@@ -48,6 +50,24 @@ OBSERVATION_FIELDS = frozenset((
     "station_id", "variable", "unit", "value", "qc", "source_type", "source_id", "source_license",
     "dataset_sha256", "provenance",
 ))
+A1_COMMON = frozenset((
+    "campaign_id", "station_manifest_sha256", "station_version", "station_alt_m",
+    "aggregation", "sample_at", "source_window_spec_id", "episode_policy_id", "acquired_at",
+))
+A1_FORECAST_FIELDS = FORECAST_FIELDS | A1_COMMON | frozenset((
+    "station_id", "forecast_group_id", "prediction_variant", "provider_run_id", "run_provenance",
+    "provider_available_at", "model_orography_m", "model_grid_lat", "model_grid_lon",
+    "grid_distance_km", "delta_z_m", "vertical_reference", "correction_id", "parent_forecast_id",
+    "reference_id", "reference_cutoff_at",
+))
+A1_OBSERVATION_FIELDS = OBSERVATION_FIELDS | A1_COMMON | frozenset((
+    "source_qc_code", "qc_policy_id", "source_published_at", "source_timestamp",
+    "measurement_type",
+))
+A1_AGGREGATION = {"temperature_c": "INSTANT", "precipitation_mm": "SUM", "wind_gust_mps": "MAX"}
+A1_VARIANTS = frozenset(("NATIVE_RAW", "RAW_PROVIDER_GRID", "PROVIDER_DOWNSCALED",
+                        "SYSTEM_OPERATIONAL", "BASELINE_PERSISTENCE", "BASELINE_CLIMATOLOGY"))
+A1_REFERENCE_VARIANTS = frozenset(("BASELINE_PERSISTENCE", "BASELINE_CLIMATOLOGY"))
 JOURNAL_STATES = frozenset(("OK", "NO_DATA", "DEGRADED", "ERROR"))
 JOURNAL_FIELDS = frozenset(("seq", "timestamp", "state", "added_ids", "added_sha256", "prev_hash", "hash"))
 JOURNAL_FIELDS_LEGACY = JOURNAL_FIELDS - {"added_sha256"}   # first format: ids without file hashes
@@ -133,10 +153,15 @@ def _common(payload):
         _token(payload["provenance"], "provenance")
 
 
-def _validate(kind, data, now):
+def _validate(kind, data, now, schema=SCHEMA):
+    if type(schema) is not int or schema not in SUPPORTED_SCHEMAS:
+        raise ValidationError("unsupported record schema")
     if not isinstance(data, dict):
         raise ValidationError("record must be JSON object")
-    permitted = FORECAST_FIELDS if kind == "forecast" else OBSERVATION_FIELDS
+    if schema == A1_SCHEMA:
+        permitted = A1_FORECAST_FIELDS if kind == "forecast" else A1_OBSERVATION_FIELDS
+    else:
+        permitted = FORECAST_FIELDS if kind == "forecast" else OBSERVATION_FIELDS
     if set(data) - permitted:
         raise ValidationError("unknown/unreviewed fields: " + ", ".join(sorted(set(data) - permitted)))
     _common(data)
@@ -150,8 +175,10 @@ def _validate(kind, data, now):
         for key in ("config_sha256", "code_sha256"):
             _sha_field(data.get(key), key)
         t0, t1 = _date(data["valid_from"], "valid_from"), _date(data["valid_to"], "valid_to")
-        issue, run = _date(data["issued_at"], "issued_at"), _date(data["provider_run_at"], "provider_run_at")
-        if t0 >= t1 or issue > now or run > issue:
+        issue = _date(data["issued_at"], "issued_at")
+        run = (None if schema == A1_SCHEMA and data["provider_run_at"] is None
+               else _date(data["provider_run_at"], "provider_run_at"))
+        if t0 >= t1 or issue > now or (run is not None and run > issue):
             raise ValidationError("invalid forecast chronology")
         if data["mode"] not in ("amount", "threshold", "ensemble"):
             raise ValidationError("mode must be amount, threshold or ensemble")
@@ -176,7 +203,7 @@ def _validate(kind, data, now):
         if "baseline" in data and not isinstance(data["baseline"], bool):
             raise ValidationError("baseline must be boolean")
         for k, t in (("valid_from", t0), ("valid_to", t1), ("issued_at", issue), ("provider_run_at", run)):
-            data[k] = _iso(t)
+            data[k] = _iso(t) if t is not None else None
         status = "PROSPECTIVE" if now < t0 and issue < t0 else "HINDCAST"
         identity_fields = ("event_id", "domain", "site_id", "valid_from", "valid_to",
                            "issued_at", "provider", "model", "variable", "mode", "threshold")
@@ -199,7 +226,148 @@ def _validate(kind, data, now):
         status = "OBSERVED"
         identity_fields = ("event_id", "domain", "site_id", "station_id", "observed_from",
                            "observed_to", "variable")
-    return data, status, {k: data.get(k) for k in identity_fields}
+    identity = {k: data.get(k) for k in identity_fields}
+    if schema == A1_SCHEMA:
+        _validate_a1(kind, data, now, t0, t1)
+        identity.update({"schema": schema, "campaign_id": data["campaign_id"],
+                         "station_version": data["station_version"],
+                         "station_manifest_sha256": data["station_manifest_sha256"],
+                         "aggregation": data["aggregation"]})
+        if kind == "forecast":
+            identity.update({"prediction_variant": data["prediction_variant"],
+                             "station_id": data["station_id"]})
+    return data, status, identity
+
+
+def _a1_hash(data, key):
+    if data.get(key) is None:
+        raise ValidationError("A1 missing " + key)
+    _sha_field(data[key], key)
+
+
+def _a1_time(data, key, *, nullable=False):
+    if key not in data:
+        raise ValidationError("A1 missing " + key)
+    value = data[key]
+    if value is None and nullable:
+        return None
+    dt = _date(value, key)
+    data[key] = _iso(dt)
+    return dt
+
+
+def _validate_a1(kind, data, now, t0, t1):
+    """Opt-in A1 envelope. Structural validation is not attestation of source metadata."""
+    from datetime import timedelta
+
+    if data["domain"] != "pirineo":
+        raise ValidationError("A1.1 only supports Pirineo; PORTUS excluded")
+    if data["variable"] not in A1_AGGREGATION or data.get("aggregation") != A1_AGGREGATION[data["variable"]]:
+        raise ValidationError("A1 variable/aggregation mismatch")
+    if t1 - t0 != timedelta(hours=1) or t0.minute or t0.second or t0.microsecond:
+        raise ValidationError("A1 requires exact UTC hourly window")
+    for key in ("campaign_id", "station_version", "source_window_spec_id", "episode_policy_id", "station_id"):
+        _token(data.get(key), key)
+    if data["site_id"] != data["station_id"]:
+        raise ValidationError("A1 requires station-aligned site identity")
+    for key in ("station_manifest_sha256", "dataset_sha256"):
+        _a1_hash(data, key)
+    _number(data.get("station_alt_m"), "station_alt_m", lower=-500, upper=9000)
+    sample = _a1_time(data, "sample_at", nullable=True)
+    if (data["aggregation"] == "INSTANT" and sample != t0) or (data["aggregation"] != "INSTANT" and sample is not None):
+        raise ValidationError("A1 instant vs interval sample mismatch")
+    acquired = _a1_time(data, "acquired_at")
+    if acquired > now:
+        raise ValidationError("A1 acquisition after capture")
+    if kind == "observation":
+        published = _a1_time(data, "source_published_at", nullable=True)
+        _a1_time(data, "source_timestamp")
+        if acquired < (sample if sample is not None else t1):
+            raise ValidationError("A1 observation acquired before measurement")
+        if published is not None and not (sample if sample is not None else t1) <= published <= acquired:
+            raise ValidationError("A1 observation publication chronology")
+        _token(data.get("qc_policy_id"), "qc_policy_id")
+        if "source_qc_code" not in data:
+            raise ValidationError("A1 missing original QC code")
+        if data["source_qc_code"] is not None:
+            _token(data["source_qc_code"], "source_qc_code")
+        if data.get("measurement_type") not in ("DIRECT", "DERIVED"):
+            raise ValidationError("A1 unknown measurement type")
+        if data["qc"] == "INSTRUMENT_QC_PASS" and (
+            data["measurement_type"] != "DIRECT" or data["source_qc_code"] is None
+        ):
+            raise ValidationError("A1 direct QC evidence required")
+        if (data["source_id"] == "meteo-france-base-horaire" and
+                data["qc"] == "INSTRUMENT_QC_PASS" and data["source_qc_code"] not in ("0", "1")):
+            raise ValidationError("A1 Météo-France QC not accepted")
+        return
+
+    issue = _date(data["issued_at"], "issued_at")
+    run = _date(data["provider_run_at"], "provider_run_at") if data["provider_run_at"] else None
+    available = _a1_time(data, "provider_available_at", nullable=True)
+    if not acquired <= issue <= now or (available is not None and available > acquired):
+        raise ValidationError("A1 forecast acquisition chronology")
+    if run is not None and (run > acquired or (available is not None and run > available)):
+        raise ValidationError("A1 run chronology")
+    for key in ("config_sha256", "code_sha256"):
+        _a1_hash(data, key)
+    _token(data.get("forecast_group_id"), "forecast_group_id")
+    variant = data.get("prediction_variant")
+    if variant not in A1_VARIANTS:
+        raise ValidationError("A1 unknown prediction variant")
+    reference = variant in A1_REFERENCE_VARIANTS
+    if data.get("baseline", False) != reference:
+        raise ValidationError("A1 baseline flag and variant mismatch")
+    if "provider_run_id" not in data:
+        raise ValidationError("A1 missing run identity")
+    state = data.get("run_provenance")
+    if state == "VERIFIED":
+        if reference or run is None:
+            raise ValidationError("A1 verified NWP run required")
+        _token(data["provider_run_id"], "provider_run_id")
+    elif state == ("NOT_APPLICABLE" if reference else "UNKNOWN"):
+        if run is not None or data["provider_run_id"] is not None:
+            raise ValidationError("A1 unknown/non-NWP run cannot carry invented identity")
+    else:
+        raise ValidationError("A1 invalid run provenance")
+    for key in ("model_orography_m", "model_grid_lat", "model_grid_lon", "grid_distance_km", "delta_z_m"):
+        if key not in data:
+            raise ValidationError("A1 missing " + key)
+    grid = [data[k] for k in ("model_orography_m", "model_grid_lat", "model_grid_lon", "grid_distance_km", "delta_z_m")]
+    if all(v is None for v in grid):
+        if data.get("vertical_reference") != "UNKNOWN":
+            raise ValidationError("A1 missing grid metadata must be UNKNOWN")
+    elif any(v is None for v in grid) or reference:
+        raise ValidationError("A1 incomplete or inappropriate grid metadata")
+    else:
+        z = _number(grid[0], "model_orography_m", lower=-500, upper=9000)
+        lat = _number(grid[1], "model_grid_lat", lower=-90, upper=90)
+        lon = _number(grid[2], "model_grid_lon", lower=-180, upper=180)
+        distance = _number(grid[3], "grid_distance_km", lower=0)
+        dz = _number(grid[4], "delta_z_m")
+        _token(data.get("vertical_reference"), "vertical_reference")
+        if data["vertical_reference"] == "UNKNOWN":
+            raise ValidationError("A1 vertical datum not comparable")
+        if abs(dz - (data["station_alt_m"] - z)) > 0.1:
+            raise ValidationError("A1 inconsistent delta_z_m")
+        if abs(distance - _haversine(data["lat"], data["lon"], lat, lon)) > 0.1:
+            raise ValidationError("A1 inconsistent grid distance")
+    for key in ("correction_id", "parent_forecast_id", "reference_id"):
+        if key not in data:
+            raise ValidationError("A1 missing " + key)
+    if data["correction_id"] is not None:
+        _token(data["correction_id"], "correction_id")
+    if data["parent_forecast_id"] is not None:
+        _sha_field(data["parent_forecast_id"], "parent_forecast_id")
+    if variant == "SYSTEM_OPERATIONAL" and (data["correction_id"] is None or data["parent_forecast_id"] is None):
+        raise ValidationError("A1 operational correction requires parent and version")
+    cutoff = _a1_time(data, "reference_cutoff_at", nullable=True)
+    if reference and (cutoff is None or cutoff > issue or data["reference_id"] is None):
+        raise ValidationError("A1 baseline cutoff/identity missing or after issue")
+    if data["reference_id"] is not None:
+        _token(data["reference_id"], "reference_id")
+    if cutoff is not None and cutoff > issue:
+        raise ValidationError("A1 future reference cutoff")
 
 
 def _haversine(a_lat, a_lon, b_lat, b_lon):
@@ -283,11 +451,11 @@ class Ledger:
         finally:
             temp.unlink(missing_ok=True)
 
-    def add(self, kind, payload):
+    def add(self, kind, payload, *, schema=SCHEMA):
         if kind not in ("forecast", "observation"):
             raise ValidationError("invalid kind")
         now = self._now()
-        normalized, status, identity = _validate(kind, payload, now)
+        normalized, status, identity = _validate(kind, payload, now, schema)
         key = _hash(_canonical({"kind": kind, "identity": identity}))
         path = self._place("local", kind, key)
         if path.exists():
@@ -295,7 +463,7 @@ class Ledger:
             if existing["data"] != normalized:
                 raise ConflictError("same identity cannot be overwritten")
             return {"id": key, "status": existing["status"], "replay": True}
-        value = {"schema": SCHEMA, "kind": kind, "id": key, "status": status,
+        value = {"schema": schema, "kind": kind, "id": key, "status": status,
                  "captured_at": _iso(now), "data": normalized}
         self._link_immutable(path, _canonical(value))
         return {"id": key, "status": status, "replay": False}
@@ -304,10 +472,11 @@ class Ledger:
         record = json.loads(path.read_bytes())
         if not isinstance(record, dict) or set(record) != {"schema", "kind", "id", "status", "captured_at", "data"}:
             raise ValidationError("invalid saved record shape")
-        if record["schema"] != SCHEMA or record["kind"] not in ("forecast", "observation") or record["kind"] != path.parent.name:
+        if (type(record["schema"]) is not int or record["schema"] not in SUPPORTED_SCHEMAS
+                or record["kind"] not in ("forecast", "observation") or record["kind"] != path.parent.name):
             raise ValidationError("unsupported saved record version or incorrect kind directory")
         now = _date(record["captured_at"], "captured_at")
-        data, status, identity = _validate(record["kind"], record["data"], now)
+        data, status, identity = _validate(record["kind"], record["data"], now, record["schema"])
         expected = _hash(_canonical({"kind": record["kind"], "identity": identity}))
         if expected != record["id"] or path.name != expected + ".json" or data != record["data"] or status != record["status"]:
             raise ValidationError("stored record identity/status mismatch")
@@ -513,7 +682,8 @@ class Ledger:
             rel = "/".join((section, record["kind"], record["id"] + ".json"))
             raw = _canonical(record)
             items.append({"path": rel, "sha256": _hash(raw), "record": record})
-        bundle = {"schema": SCHEMA, "format": "MeteoPortinatx-ForecastLedger", "items": items,
+        bundle_schema = A1_SCHEMA if any(i["record"]["schema"] == A1_SCHEMA for i in items) else SCHEMA
+        bundle = {"schema": bundle_schema, "format": "MeteoPortinatx-ForecastLedger", "items": items,
                   "external_attestation": False, "note": "Hash integrity is not proof of origin or timestamp"}
         raw = _canonical(bundle)
         output = Path(path)
@@ -526,7 +696,8 @@ class Ledger:
         bundle = json.loads(Path(path).read_bytes())
         if not isinstance(bundle, dict) or set(bundle) != {"schema", "format", "items", "external_attestation", "note"}:
             raise ValidationError("invalid bundle schema")
-        if bundle["schema"] != SCHEMA or bundle["format"] != "MeteoPortinatx-ForecastLedger" or bundle["external_attestation"] is not False:
+        if (type(bundle["schema"]) is not int or bundle["schema"] not in SUPPORTED_SCHEMAS
+                or bundle["format"] != "MeteoPortinatx-ForecastLedger" or bundle["external_attestation"] is not False):
             raise ValidationError("unsupported or untrusted bundle")
         if not isinstance(bundle["items"], list) or len(bundle["items"]) > 100000:
             raise ValidationError("invalid bundle items")
@@ -541,6 +712,8 @@ class Ledger:
             record = item["record"]
             if not isinstance(record, dict) or record.get("kind") != parts[1] or parts[2] != str(record.get("id")) + ".json":
                 raise ValidationError("import identity mismatch")
+            if record.get("schema") not in SUPPORTED_SCHEMAS or record["schema"] > bundle["schema"]:
+                raise ValidationError("record schema incompatible with bundle")
             raw = _canonical(record)
             if _hash(raw) != item["sha256"]:
                 raise ValidationError("bundle SHA-256 mismatch")
@@ -561,15 +734,17 @@ class Ledger:
         when = _date(record["captured_at"], "captured_at")
         if record["kind"] not in ("forecast", "observation"):
             raise ValidationError("unsupported imported kind")
-        normalized, status, identity = _validate(record["kind"], record["data"], when)
+        normalized, status, identity = _validate(record["kind"], record["data"], when, record["schema"])
         key = _hash(_canonical({"kind": record["kind"], "identity": identity}))
-        if record["schema"] != SCHEMA or path.parent.name != record["kind"] or key != record["id"] or record["status"] != status or record["data"] != normalized or path.name != key + ".json":
+        if record["schema"] not in SUPPORTED_SCHEMAS or path.parent.name != record["kind"] or key != record["id"] or record["status"] != status or record["data"] != normalized or path.name != key + ".json":
             raise ValidationError("imported record validation failed")
 
     def pairs(self, *, max_distance_km=3.0):
         radius = _number(max_distance_km, "max_distance_km", lower=0, upper=100)
         observations = defaultdict(list)
         for origin, record in self.records("observation", include_imported=False):
+            if record["schema"] != SCHEMA:
+                continue  # A1 needs station/aggregation/run/reference-aware matching
             p = record["data"]
             key = (p["event_id"], p["domain"], p["site_id"], p["variable"], p["unit"],
                    p["observed_from"], p["observed_to"])
@@ -577,6 +752,9 @@ class Ledger:
         excluded = Counter()
         pairs = []
         for origin, forecast in self.records("forecast", include_imported=True):
+            if forecast["schema"] != SCHEMA:
+                excluded["A1_PENDING_MATCHING_CONTRACT"] += 1
+                continue
             p = forecast["data"]
             if origin != "local":
                 excluded["IMPORTED_UNATTESTED"] += 1
@@ -623,12 +801,14 @@ class Ledger:
         pairs, excluded = self.pairs(max_distance_km=max_distance_km)
         by_model = defaultdict(list)
         for row in pairs:
-            by_model[(row["domain"], row["model"], row["variable"], row["mode"], row["baseline"])].append(row)
+            by_model[(row["domain"], row["model"], row["variable"], row["mode"], row["baseline"], row.get("threshold"))].append(row)
         scores = []
-        for (domain, model, variable, mode, baseline), rows in sorted(by_model.items()):
+        for (domain, model, variable, mode, baseline, threshold), rows in sorted(by_model.items()):
             entry = {"domain": domain, "model": model, "variable": variable, "mode": mode,
                      "baseline": baseline, "n_pairs": len(rows),
                      "n_independent_events": len({r["event_id"] for r in rows})}
+            if mode == "threshold":
+                entry["threshold"] = threshold
             if mode == "amount":
                 diffs = [r["forecast"]-r["observed"] for r in rows]
                 entry.update({"mae": sum(abs(d) for d in diffs)/len(diffs),
@@ -669,10 +849,11 @@ class Ledger:
             if len(candidates) != 1:
                 continue
             base = candidates[0]
-            score_key = (row["domain"], row["model"], base["model"], row["variable"], row["mode"])
+            score_key = (row["domain"], row["model"], base["model"], row["variable"], row["mode"], row.get("threshold"))
             if row["mode"] == "ensemble":
-                continue        # sin baseline de conjunto emparejable: no se inventa una pérdida
-            if row["mode"] == "amount":
+                candidate_loss = crps_ensemble(row["forecast"], row["observed"])
+                baseline_loss = crps_ensemble(base["forecast"], base["observed"])
+            elif row["mode"] == "amount":
                 candidate_loss = abs(row["forecast"] - row["observed"])
                 baseline_loss = abs(base["forecast"] - base["observed"])
             else:
@@ -683,7 +864,8 @@ class Ledger:
                         "variable": k[3], "mode": k[4], "n_matched_pairs": len(v),
                         "n_independent_events": len({event for event, _ in v}),
                         "mean_loss_reduction": sum(d for _, d in v)/len(v),
-                        "loss": "absolute_error" if k[4] == "amount" else "classification_error",
+                        "loss": {"amount": "absolute_error", "ensemble": "crps", "threshold": "classification_error"}[k[4]],
+                        **({"threshold": k[5]} if k[4] == "threshold" else {}),
                         "validated_skill": False}
                        for k, v in sorted(differences.items())]
         return {"schema": SCHEMA, "verification_status": "EXPLORATORY_UNCALIBRATED",
@@ -701,6 +883,7 @@ def main(argv=None):
     for name in ("add-forecast", "add-observation"):
         cmd = sub.add_parser(name)
         cmd.add_argument("--json", required=True, type=Path)
+        cmd.add_argument("--schema", type=int, choices=SUPPORTED_SCHEMAS, default=SCHEMA)
     sub.add_parser("verify")
     camp = sub.add_parser("campaign-status", help="estado de la campaña de 90 días, calculado solo del diario")
     camp.add_argument("--max-gap-hours", type=float, default=48.0)
@@ -716,7 +899,7 @@ def main(argv=None):
     try:
         ledger = Ledger(args.root)
         if args.command.startswith("add-"):
-            output = ledger.add(args.command[4:], json.loads(args.json.read_text(encoding="utf-8")))
+            output = ledger.add(args.command[4:], json.loads(args.json.read_text(encoding="utf-8")), schema=args.schema)
         elif args.command == "verify":
             output = ledger.verify()
         elif args.command == "campaign-status":

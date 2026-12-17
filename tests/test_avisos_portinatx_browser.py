@@ -53,6 +53,28 @@ const [chrome, file] = process.argv.slice(1);
   });
   assert.doesNotMatch(head, /Sin aviso vigente/); assert.match(head, /posible aviso rojo · horario no verificable/);
   assert.doesNotMatch(head, /^Rojo/, 'a doubtful time is not an official fact');
+  // H-01: no hay calma global sin cobertura; un peligro positivo permanece visible.
+  const hazard = await page.evaluate(() => {
+   const all = Object.fromEntries(['lluvia_pluviometros','lluvia_metar_aemet','radar','rayos','viento','mar','runoff','flooding']
+      .map(k=>[k,{estado:'OBSERVED',nivel:'quiet'}]));
+   const render = hazard => {
+    S.core={official:{level_now:'quiet',verificado:true,all:[]},precaution:{level:'quiet',transition:''},hazard};
+    renderAxes(); return {text:document.querySelector('#haz-level').textContent, cls:document.querySelector('#ax-haz').className};
+   };
+   const partial={...all,radar:{estado:'UNKNOWN',nivel:'—'}};
+   const missing={...all}; delete missing.radar;
+   const hold={...all,mar:{estado:'UNKNOWN',nivel:'—'},viento:{estado:'UNKNOWN',nivel:'—'}};
+   return [render(all),render(partial),render({...partial,viento:{estado:'OBSERVED',nivel:'alert'}}),render(missing),render({}),render(hold)];
+  });
+  assert.match(hazard[0].text, /Calma/);
+  assert.match(hazard[1].text, /Sin verificar.*cobertura parcial/);
+  assert.match(hazard[1].cls, /l-unknown/);
+  assert.doesNotMatch(hazard[1].text, /Calma/);
+  assert.match(hazard[2].text, /Alerta.*cobertura parcial/);
+  assert.match(hazard[2].cls, /l-alert/);
+  assert.match(hazard[3].text, /Sin verificar/);
+  assert.match(hazard[4].text, /Sin verificar/);
+  assert.match(hazard[5].text, /Sin verificar.*cobertura parcial/);
  } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exit(1)});
 '''

@@ -52,7 +52,8 @@ class MarineObservationFreshness(unittest.TestCase):
         self.assertFalse(sea.available)
         self.assertEqual(sea.level, 0)
         self.assertTrue(any("UNKNOWN" in s for s in sea.evidence))
-        self.assertTrue(wind.available)
+        self.assertFalse(wind.available)  # fresh mean wind is not a gust observation
+        self.assertTrue(any("racha UNKNOWN" in e for e in wind.evidence))
 
     def test_stale_high_waves_cannot_override_fresh_lower_waves(self):
         src = portus({
@@ -105,6 +106,24 @@ class MarineObservationFreshness(unittest.TestCase):
         self.assertEqual(output["metrics_freshness"], {"wave": "STALE", "wind": "FRESH"})
         self.assertNotIn("SECRET", str(output))
         self.assertNotIn("private_address", str(output))
+
+    def test_mean_only_does_not_substitute_for_gust(self):
+        src = portus({"Puerto de Ibiza": [{"t": mins_ago(5), "vv_md": 40.0}]})
+        ch = d.ch_wind_obs(src)
+        self.assertFalse(ch.available)
+        self.assertEqual(ch.level, 0)
+        self.assertTrue(any("racha UNKNOWN" in e for e in ch.evidence))
+
+    def test_measured_zero_gust_is_not_missing(self):
+        src = portus({"Puerto de Ibiza": [{"t": mins_ago(5), "vv_mx": 0.0, "vv_md": 40.0}]})
+        ch = d.ch_wind_obs(src)
+        self.assertTrue(ch.available)
+        self.assertEqual(ch.level, 0)
+        self.assertTrue(any("racha máx 1 h 0 km/h" in e for e in ch.evidence))
+
+    def test_missing_mean_not_displayed_as_zero(self):
+        src = portus({"Puerto de Ibiza": [{"t": mins_ago(5), "vv_mx": 10.0}]})
+        self.assertTrue(any("viento medio UNKNOWN" in e for e in d.ch_wind_obs(src).evidence))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Consola Pirineo v2 (/pirineo/v2/): estructura de Portinatx sin el mar, pestaña Nieve y esquí y parte opcional.
+"""Consola Pirineo (/pirineo/, antes /pirineo/v2/): estructura de Portinatx sin el mar, pestaña Nieve y esquí y parte opcional.
 
 Datos SINTÉTICOS: ningún valor procede de una estación real. Comprueba en navegador real que
 - las once pestañas siguen el orden de Portinatx con «Nieve y esquí» en lugar de «Mar»;
@@ -28,12 +28,12 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const [chrome, root, fixturesPath] = process.argv.slice(1);
 const F = JSON.parse(fs.readFileSync(fixturesPath, 'utf8'));
-const files = {'/pirineo/v2/': 'src/pirineo_v2_app.html', '/public_fetch.js': 'src/public_fetch.js',
+const files = {'/pirineo/pirineo_asi.js':'lab/v07/asi.js','/pirineo/': 'src/pirineo_app.html', '/pirineo/clasica/': 'src/pirineo_clasica.html', '/pirineo/v2/': 'src/pirineo_v2_app.html', '/public_fetch.js': 'src/public_fetch.js',
   '/pirineo/pirineo_observatory.js': 'src/pirineo_observatory.js', '/pirineo/pirineo_atmos.js': 'src/pirineo_atmos.js'};
 (async () => {
  const browser = await chromium.launch({executablePath:chrome, headless:true, args:['--no-sandbox']});
  try {
-  async function open(ski) {
+  async function open(ski, url='http://meteo.test/pirineo/#esqui') {
    const page = await browser.newPage({viewport:{width:1300, height:900}});
    const errors = []; page.on('pageerror', e => errors.push(e.message));
    await page.route('**/*', route => {
@@ -46,15 +46,82 @@ const files = {'/pirineo/v2/': 'src/pirineo_v2_app.html', '/public_fetch.js': 's
     if (m && F[m[1]]) return route.fulfill({json: F[m[1]]});
     return route.fulfill({status: 404, body: ''});
    });
-   await page.goto('http://meteo.test/pirineo/v2/#esqui');
+   await page.goto(url);
    await page.waitForFunction(() => document.querySelector('#m-issued')?.textContent.startsWith('Ciclo'));
    return {page, errors};
   }
+  let page, errors;
+  // 0 · Rutas reales: la clásica en /pirineo/clasica/ carga datos con sus rutas ../; /pirineo/v2/ redirige con la pestaña
+  ({page, errors} = await open(null, 'http://meteo.test/pirineo/clasica/'));
+  assert.match(await page.locator('h1').textContent(), /Observatorio/);
+  assert.match(await page.locator('#m-issued').textContent(), /^Ciclo/);
+  assert.deepEqual(errors, []);
+  await page.close();
+  ({page, errors} = await open(null, 'http://meteo.test/pirineo/v2/#esqui'));
+  assert.equal(new URL(page.url()).pathname + new URL(page.url()).hash, '/pirineo/#esqui');
+  assert.equal(await page.locator('#tab-esqui').isVisible(), true);
+  assert.deepEqual(errors, []);
+  await page.close();
+  // Explorador, campos opcionales, cambio de hora y degradación.
+  ({page, errors} = await open(F.ski, 'http://meteo.test/pirineo/#vigilancia'));
+  await page.waitForSelector('#space-views:not([hidden])');
+  await page.setViewportSize({width:360,height:800});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),360);
+  assert.match(await page.locator('#point-ski').textContent(), /30–80 cm/);
+  assert.match(await page.locator('#point-models').textContent(), /GFS global/);
+  assert.match(await page.locator('#point-models').textContent(), /—/);
+  const old = await page.locator('#asi-cut').getAttribute('aria-label');
+  await page.locator('#hour').press('ArrowRight');
+  assert.notEqual(await page.locator('#asi-cut').getAttribute('aria-label'), old);
+  await page.selectOption('#focus-point','tossa_alp');
+  assert.match(await page.locator('#point-meta').textContent(), /Tossa/);
+  assert.match(await page.locator('#asi-surf').getAttribute('aria-label'), /Tossa/);
+  await page.click('#space-next');
+  assert.equal(await page.inputValue('#hour'),'2');
+  await page.selectOption('#space-hour','0');
+  assert.equal(await page.inputValue('#hour'),'0');
+  assert.equal(await page.isDisabled('#space-prev'),true);
+  assert.equal(await page.locator('#thermal-slots td').count(),8);
+  await page.click('#water-sim summary');
+  assert.match(await page.textContent('#water-result'),/72.0 m³.*138.4 kWh.*9.0 cm/);
+  await page.fill('#water-area','0');
+  assert.match(await page.textContent('#water-result'),/Revisa/);
+  await page.fill('#water-area','1500');
+  await page.fill('#water-hours','0');
+  assert.match(await page.textContent('#water-result'),/0.0 m³.*0.0 kWh.*0.0 cm/);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),360);
+  await page.evaluate(()=>{packetV2.fields.perfiles.tiempos[S.k]="otro";renderExplorer();});
+  assert.equal(await page.locator('#asi-cut').isVisible(),false);
+  assert.equal(await page.locator('#asi-surf').isVisible(),true);
+  await page.evaluate(()=>{delete packetV2.fields.meso;renderExplorer();});
+  assert.equal(await page.locator('#asi-3d').isVisible(),false);
+  assert.equal(await page.locator('#asi-front').isVisible(),true);
+  await page.evaluate(()=>{delete packetV2.fields.sinoptica;renderExplorer();});
+  assert.equal(await page.locator('#space-views').isVisible(),false);
+  assert.equal(await page.evaluate(()=>gridVal("temperature_2m",43,1.9,0)),null);
+  assert.deepEqual(errors,[]);
+  await page.close();
   // 1 · Sin parte
-  let {page, errors} = await open(null);
+  ({page, errors} = await open(null));
   const tabs = await page.locator('nav.tabs a').allTextContents();
   assert.deepEqual(tabs.map(t => t.trim()), ['Vigilancia','Satélite','Atmósfera','Territorio','Nieve y esquí','Superficie','Modelos','Ensemble','Forense','Gobernanza','Laboratorio']);
   assert.equal(await page.locator('#tab-esqui').isVisible(), true);
+  assert.match(await page.textContent('#ski-forecast tbody'),/Masella/);
+  assert.equal(await page.locator('#ski-forecast tbody td').nth(1).textContent(),'—');
+  await page.setViewportSize({width:360,height:800});
+  await page.waitForFunction(()=>document.querySelector('#ski-model option[value="gfs_global"]'));
+  await page.selectOption('#ski-model','gfs_global');
+  assert.equal(await page.locator('#ski-forecast tbody td').nth(1).textContent(),'0.0 cm');
+  assert.ok(await page.evaluate(()=>document.querySelector('#ski-forecast').scrollWidth<=innerWidth));
+  const weather = await page.evaluate(()=>{
+    const time=S.times.slice(0,8), snowfall=Array(8).fill(0);
+    const series={time,m:{test:{snowfall}}};
+    const zero=stationWeather(series,"test",time).snow;
+    snowfall[4]=null;
+    return [zero,stationWeather(series,"test",time).snow,stationWeather(series,"test",time.slice(1)).snow,
+            skiNight("2026-12-16T19:00")===skiNight("2026-12-17T04:00"),skiNight("2026-12-17T12:00")];
+  });
+  assert.deepEqual(weather,[0,null,null,true,null]);
   assert.match(await page.locator('#t-ski tbody').textContent(), /UNKNOWN/);
   assert.match(await page.locator('#ski-st').textContent(), /UNKNOWN/);
   assert.match(await page.locator('#t-terr tbody').textContent(), /Masella/);         // el territorio sigue con el motor
@@ -89,6 +156,7 @@ const files = {'/pirineo/v2/': 'src/pirineo_v2_app.html', '/public_fetch.js': 's
   ({page, errors} = await open(F.ski_old));
   assert.match(await page.locator('#ski-st').textContent(), /NO VIGENTE/);
   assert.equal(await page.locator('#ski-summary .banner').count(), 1);
+  assert.doesNotMatch(await page.textContent('#t-ski tbody'), /40 \/ 65/);
   assert.deepEqual(errors, []);
   await page.close();
   // 4 · Parte manipulado (sin pasar por el validador): ni HTML ni script desde campos que no son texto escapado
@@ -131,7 +199,14 @@ def fixtures() -> dict:
     evil["aludes"][0]["nivel"] = '<img src=x onerror="window.__x=1">'
     evil["estaciones"][0]["fuente"]["url"] = "javascript:window.__x=1"
     evil["estaciones"][1]["enlaces"][0]["estado"] = None
-    return {"ski_evil": evil, "core": core, "series": {p["id"]: serie for p in pois}, "dem": {}, "grid": {}, "extended": {},
+    # Campos de archivo con horas sintéticas solo para la prueba de sincronización.
+    fields = json.loads((ROOT / "lab/v07/datos/campos.json").read_text())
+    for name in ("meso", "sinoptica", "perfiles"):
+        fields[name]["tiempos"] = times
+    fields["generado_utc"] = core["issued"]
+    espacio = {"schema": "pirineo-v2/1", "issued": core["issued"], "fields": fields,
+               "extra": {"gfs_global": {"masella": {"time": times, "m": {"gfs_global": {"snowfall": [0]*8}}}}}}
+    return {"espacio": espacio, "ski_evil": evil, "core": core, "series": {p["id"]: serie for p in pois}, "dem": {}, "grid": {}, "extended": {},
             "ski": ski, "ski_old": old}
 
 

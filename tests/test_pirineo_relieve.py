@@ -153,7 +153,7 @@ class Orografia(unittest.TestCase):
 
     def test_areas_de_esqui_tienen_punto_del_motor_dentro_del_recuadro(self):
         import re
-        html = (Path(__file__).resolve().parents[1] / "src" / "pirineo_v2_app.html").read_text(encoding="utf-8")
+        html = (Path(__file__).resolve().parents[1] / "src" / "pirineo_app.html").read_text(encoding="utf-8")
         body = re.search(r"const ORO_POI = \{(.*?)\};", html, re.S).group(1)
         oro_poi = {k: (None if v == "null" else v.strip('"')) for k, v in re.findall(r'(est_\w+):("[\w]+"|null)', body)}
         pts, box = oro.load()["puntos"], pirineo.BOX
@@ -166,7 +166,7 @@ class Orografia(unittest.TestCase):
                 self.assertIn(pid, ids)                     # ninguna área queda «sin punto»
                 la, lo = ids[pid][2], ids[pid][3]
                 self.assertTrue(box["lat_s"] <= la <= box["lat_n"] and box["lon_w"] <= lo <= box["lon_e"])
-        nuevas = {"est_puyvalador": "puyvalador_esqui", "est_pal_arinsal": "pal_arinsal", "est_ax3d": "ax3d",
+        nuevas = {"est_puyvalador": "puyvalador_esqui", "est_pal_arinsal": "pal_arinsal", "est_ax3d": "ax3d_esqui",
                   "est_ascou": "ascou_esqui", "est_mijanes": "mijanes_esqui", "est_camurac": "camurac_esqui"}
         for area, pid in nuevas.items():
             with self.subTest(area=area):

@@ -6,6 +6,7 @@ on:
     paths:
       - 'src/**'
       - 'scripts/**'
+      - 'lab/v07/asi.js'
       - 'tests/**'
       - '.github/workflows/deploy.yml'
       - 'README.md'
@@ -75,6 +76,10 @@ jobs:
         run: python -u src/nowcast.py export
       - name: Fail closed on missing or stale data and stage static website
         run: python scripts/build_site.py --max-age-hours 4
+      - name: Add optional Pirineo model comparisons and atmospheric fields
+        timeout-minutes: 5
+        continue-on-error: true
+        run: python scripts/pirineo_v2.py site/pirineo/api
       - name: Acquire shared regional modules and stage reports and downloads
         run: python scripts/build_zones.py
       - name: Prohibit state/credentials and validate static output
@@ -90,6 +95,7 @@ jobs:
           test -f site/pirineo/api/extended.json
           test -f site/pirineo/ruta/index.html
           test -f site/pirineo/v2/index.html
+          test -f site/pirineo/clasica/index.html
           test -f site/pirineo/ruta/route_engine.js
           test -f site/pirineo/pirineo_observatory.js
           test -z "$(find site -type f \( -name 'config.env' -o -name 'state.json' -o -name '*.jsonl' -o -name '*.pem' -o -name '.env*' \) -print -quit)"
@@ -103,10 +109,6 @@ jobs:
               cores[domain] = core
           assert any(source.get('status') == 'ok' for source in cores['portinatx'].get('sources', [])), 'No usable coastal source'
           assert cores['pirineo'].get('puntos'), 'No usable mountain forecast points'
-          grid = json.loads((Path('site') / 'pirineo' / 'api/grid.json').read_text())
-          needed = ('temperature_2m', 'dew_point_2m', 'precipitation', 'wind_speed_10m', 'wind_gusts_10m', 'freezing_level_height')
-          if not all(grid.get('fields', {}).get(v) for v in needed) or not grid.get('elev'):
-              print('::warning::Pirineo route grid incomplete; route planner will fail closed')
           # Never publish user-authored reports from a local persistent state.
           governance = cores['portinatx'].get('governance') or {}
           for field in ('dissent', 'anomalies', 'overrides'):
@@ -114,6 +116,7 @@ jobs:
           assert not any(c.get('source_root') == 'owner' or c.get('label') == 'OWNER' for c in governance.get('claims', [])), 'Owner evidence would be public'
           print('Two evidence-backed domains; private state excluded')
           PY
+          node scripts/verify_pirineo.cjs
       - name: Configure GitHub Pages (requires Settings → Pages → GitHub Actions)
         uses: actions/configure-pages@v5
       # A re-run reuses the same workflow run_id; artifact names must differ per attempt.
@@ -123,8 +126,12 @@ jobs:
         with:
           path: site
           name: github-pages-${{ github.run_attempt }}
+      - name: Wait for Pages artifact registration
+        run: sleep 20
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+      - name: Verify published Pirineo files against staged content
+        run: node scripts/verify_pirineo.cjs --public

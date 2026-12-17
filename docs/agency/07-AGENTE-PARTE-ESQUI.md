@@ -56,7 +56,7 @@ abierta antes de que existiera el archivo), lanza un subagente `general-purpose`
 - **Grandvalira por sectores:** F3 tiene puntos `grandvalira` y `grandvalira-soldeu`, pero no un punto propio para
   Grau Roig. El contraste propio de Grau Roig es UNKNOWN.
 
-## 4. Entrada en la consola `/pirineo/v2/` (16-12-2026)
+## 4. Entrada en la consola del Pirineo (`/pirineo/`, 16-12-2026)
 
 - El agente puede entregar el parte como JSON con el contrato `parte-esqui/1` (perfil §6 bis; esquema y validación en
   `src/pirineo_esqui.py`).

@@ -52,9 +52,9 @@ UTC = timezone.utc
 MADRID = pd.MADRID
 HOME = Path(os.environ.get("PIRINEO_HOME") or (pd.HOME / "pirineo"))
 
-# 16/12/2026: ampliado al norte (Ariège y Donezan, hasta Camurac) y al oeste (Pallars, Alta Ribagorça, Aran y Benasque,
-# hasta Cerler). Antes: lat_n 42,68 y lon_w 1,40. La malla del mapa (src_grid_om) sigue en el Pirineo oriental.
-BOX = {"lat_s": 42.28, "lat_n": 42.83, "lon_w": 0.45, "lon_e": 2.22}
+# Norte (Ariège y Donezan, hasta 42,80 N): integrado en main. Oeste, 16/12/2026: hasta Cerler (0,45° E; antes 1,40° E),
+# para Pallars, Alta Ribagorça, Aran y Benasque. La malla del mapa (src_grid_om) no se amplía al oeste.
+BOX = {"lat_s": 42.28, "lat_n": 42.80, "lon_w": 0.45, "lon_e": 2.22}
 DEM_STEP = 0.004            # ~440 m (lat) × ~330 m (lon): malla que viaja a la aplicación
 DEM_ZOOM = 11               # teselas Terrarium de ~76 m
 
@@ -85,6 +85,11 @@ POIS = [
     ("les_angles", "Les Angles", 42.5772, 2.0747, "estacion", "Capcir", 1600),
     ("matemale", "Matemale", 42.5850, 2.1067, "pueblo", "Capcir", 1500),
     ("formigueres", "Formiguères", 42.6147, 2.1036, "pueblo", "Capcir", 1500),
+    # Referencias de la tabla de áreas. Ascou, Mijanès y Camurac son aproximadas.
+    ("ax3d_esqui", "Ax 3 Domaines", 42.7008, 1.8139, "estacion", "Ariège", 1400),
+    ("ascou_esqui", "Ascou-Pailhères", 42.7289, 1.9569, "estacion", "Ariège", 1500),
+    ("mijanes_esqui", "Mijanès-Donezan", 42.7279, 2.0164, "estacion", "Donezan / Pays de Sault", 1530),
+    ("camurac_esqui", "Camurac", 42.7986, 1.9155, "estacion", "Donezan / Pays de Sault", 1219),
     # Puyvalador (cerrada): punto y base (1700 m) de la tabla de relieve (est_puyvalador: remontees-mecaniques.net /
     # skiinfo; punto de snow-forecast, que publica 42,6525 N 2,0939 E). El DEM Terrarium da ~1572 m en el punto: la serie
     # del modelo queda ~130 m bajo la base publicada. Id con sufijo: «puyvalador» ya es el pueblo en la tabla de relieve.
@@ -104,13 +109,6 @@ POIS = [
     ("tossa_alp", "Tossa d'Alp", 42.3236, 1.8878, "cima", "Cerdanya", 2531),
     ("toses", "Collada de Toses", 42.3335, 1.9865, "collado", "Cerdanya", 1800),
     ("puigmal", "Puigmal", 42.3833, 2.1167, "cima", "Cerdanya", 2913),
-    # 16/12/2026 · Ariège y Donezan: punto y base del área est_* de la tabla de relieve (fuentes en esa tabla). Contraste:
-    # infonieve.es publica el punto de cada estación a ≤1,6 km y el DEM Terrarium da la base ±35 m. Ids con sufijo:
-    # «ax», «ascou», «mijanes» y «camurac» ya son pueblos en la tabla de relieve.
-    ("ax3d", "Ax 3 Domaines", 42.7008, 1.8139, "estacion", "Ariège", 1400),
-    ("ascou_esqui", "Ascou-Pailhères", 42.7289, 1.9569, "estacion", "Ariège", 1500),
-    ("mijanes_esqui", "Mijanès-Donezan", 42.7279, 2.0164, "estacion", "Donezan / Pays de Sault", 1530),
-    ("camurac_esqui", "Camurac", 42.7986, 1.9155, "estacion", "Donezan / Pays de Sault", 1219),
     # 16/12/2026 · Pirineo central (oeste). Punto: infonieve.es (contraste: snow-forecast o tiempo.com a ≤1,2 km). Base: cota
     # inferior de snow-forecast; el DEM Terrarium da esa base ±45 m en el punto. Sin ficha de relieve (POIS_SIN_RELIEVE).
     ("baqueira", "Baqueira Beret", 42.6988, 0.9344, "estacion", "Aran", 1538),
@@ -377,18 +375,58 @@ def src_grid_om() -> dict:
     """Malla oriental en bloques completos de tres horas; None no equivale a 0."""
     las = [round(42.30 + 0.05 * i, 2) for i in range(8)]
     los = [round(1.45 + 0.05 * j, 2) for j in range(16)]
-    pts = [(a, b) for a in las for b in los]
-    q = {"hourly": ",".join(GRID_VARS), "models": OM_MODELS[0],
-         "forecast_hours": 48, "timezone": "UTC",
-         "latitude": ",".join(f"{a:.2f}" for a, _ in pts),
-         "longitude": ",".join(f"{b:.2f}" for _, b in pts)}
-    res = pd.get_json("https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(q), timeout=60)
-    res = res if isinstance(res, list) else [res]
-    if len(res) != len(pts):
-        raise ValueError(f"Open-Meteo devolvió {len(res)} celdas; se esperaban {len(pts)}")
+    def batch(rows, first=None):
+        pts = [(a, b) for a in rows for b in los]
+        q = {"hourly": ",".join(GRID_VARS), "models": OM_MODELS[0], "timezone": "UTC",
+             "latitude": ",".join(f"{a:.2f}" for a, _ in pts),
+             "longitude": ",".join(f"{b:.2f}" for _, b in pts)}
+        if first is None:
+            q["forecast_hours"] = 48
+        else:
+            q["start_hour"] = first
+            q["end_hour"] = (datetime.fromisoformat(first) + timedelta(hours=47)).strftime("%Y-%m-%dT%H:%M")
+        data = pd.get_json("https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(q), timeout=30)
+        if not isinstance(data, list) or len(data) != len(pts):
+            raise ValueError(f"Se esperaban {len(pts)} celdas en el bloque de {rows[0]} N")
+        return data
+
+    # Latitud mayor. Conservar las 128 celdas históricas si solo falta la extensión norte.
+    res = batch(las[:4])
+    first = res[0]["hourly"]["time"][0]
+    res.extend(batch(las[4:], first))
+    base = route_grid(res, las, los, OM_MODELS[0])
+    north = [42.70, 42.75, 42.80]
+    try:
+        extra = batch(north, first)
+        return route_grid(res + extra, las + north, los, OM_MODELS[0])
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, IndexError) as exc:
+        base["norte"] = f"sin cobertura adicional ({type(exc).__name__})"
+        return base
+
+
+def route_grid(res, las, los, model):
+    """Una sola fuente, 48 h UTC consecutivas y acumulados completos por celda."""
+    if len(res) != len(las) * len(los) or not res:
+        raise ValueError("Número de celdas incoherente")
     tt = res[0]["hourly"]["time"]
+    if len(tt) != 48:
+        raise ValueError("Se esperaban 48 horas de malla")
+    start = datetime.strptime(tt[0], "%Y-%m-%dT%H:00")
+    if tt != [(start + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(48)]:
+        raise ValueError("Horas de malla no consecutivas")
     if any(r.get("hourly", {}).get("time") != tt for r in res):
         raise ValueError("Rejilla con horas desalineadas")
+
+    def valid(x):
+        return isinstance(x, (float, int)) and not isinstance(x, bool) and math.isfinite(x)
+
+    def value(r, v, k):
+        series = r["hourly"].get(v)
+        x = series[k] if isinstance(series, list) and k < len(series) else None
+        return x if valid(x) and (v not in GRID_SUMS or x >= 0) else None
+
+    if not any(valid(r.get("elevation")) for r in res):
+        raise ValueError("Sin altitudes de malla")
     k3 = list(range(0, len(tt) - GRID_STEP_H + 1, GRID_STEP_H))
     fields = {}
     for v in GRID_VARS:
@@ -396,15 +434,18 @@ def src_grid_om() -> dict:
         for k in k3:
             if v in GRID_SUMS:
                 def sumblock(r):
-                    v3 = r["hourly"][v][k:k + GRID_STEP_H]
+                    v3 = [value(r, v, i) for i in range(k, k + GRID_STEP_H)]
                     return None if len(v3) != GRID_STEP_H or any(x is None for x in v3) else round(sum(v3), 1)
                 fields[v].append([sumblock(r) for r in res])
             else:
-                fields[v].append([r["hourly"][v][k] for r in res])
-    return {"modelo": OM_MODELS[0], "lats": las, "lons": los, "time": [tt[k] for k in k3],
+                fields[v].append([value(r, v, k) for r in res])
+    for v in ("temperature_2m", "precipitation", "wind_gusts_10m"):
+        if not any(valid(x) for block in fields[v] for x in block):
+            raise ValueError(f"Sin muestras válidas de {v}")
+    return {"modelo": model, "lats": las, "lons": los, "time": [tt[k] for k in k3],
             "paso_h": GRID_STEP_H,
             "acumulado": {"campos": list(GRID_SUMS), "semantica": "suma de las horas k..k+2 (acumulado de la hora precedente): cubre (t_k-1 h, t_k+2 h]"},
-            "elev": [r.get("elevation") for r in res], "fields": fields}
+            "elev": [r["elevation"] if valid(r.get("elevation")) else None for r in res], "fields": fields}
 
 
 def src_profile_om() -> dict:
@@ -1309,7 +1350,7 @@ def build(dem: dict | None = None) -> dict:
     srcs = {}
     SOURCE_AGE_MIN.clear()
     import hashlib
-    sig = hashlib.sha256(json.dumps(POIS).encode()).hexdigest()[:12]
+    sig = hashlib.sha256(json.dumps([BOX, DEM_STEP, DEM_ZOOM, POIS]).encode()).hexdigest()[:12]
     fdem = HOME / "cache" / "dem.json"
     pois = None
     if dem is None:

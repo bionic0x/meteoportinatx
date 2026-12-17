@@ -2,50 +2,64 @@
 
 [Español](README.md) · **English**
 
-### From the Mediterranean to the Pyrenees. A closer look at the weather.
+### Local meteorology. From the Mediterranean to the Pyrenees.
 
-A thunderstorm can pass a few kilometres from Portinatx and change sea conditions without bringing rain ashore. In Cerdanya, a temperature inversion or a few hundred metres of elevation can mean the difference between rain and snow. **MeteoPortinatx was created to understand those local differences**, bring together the available evidence, and make visible what we still do not know.
+Weather behaves differently on opposite sides of a mountain and inside and outside a sheltered cove. A thunderstorm can pass close to Portinatx without bringing rain ashore yet transform sea conditions; in Cerdanya, a temperature inversion can separate rain from snow within a few hundred metres of elevation.
 
-[**Explore MeteoPortinatx**](https://bionic0x.github.io/meteoportinatx/) · [Portinatx](https://bionic0x.github.io/meteoportinatx/portinatx/) · [Pyrenees](https://bionic0x.github.io/meteoportinatx/pirineo/) · [Pyrenees v2 · snow and skiing](https://bionic0x.github.io/meteoportinatx/pirineo/v2/) · [Decision views](https://bionic0x.github.io/meteoportinatx/decidir/) · [Documentation](docs/ARQUITECTURA-UNIFICADA.en.md)
+**MeteoPortinatx is an experimental, open-source weather observatory** combining observations, numerical forecasts and knowledge of the terrain to interpret these local differences. Its purpose is to turn scattered information into a useful picture of the situation without concealing uncertainty or mistaking a hypothesis for a measurement.
 
-> **Experimental project.** Diagnostics do not replace official warnings from AEMET, Civil Protection, Meteocat, SMA or Météo-France. Missing data does not mean calm conditions. Forensic learning does not modify official warnings.
+[**Open the observatory**](https://bionic0x.github.io/meteoportinatx/) · [Portinatx](https://bionic0x.github.io/meteoportinatx/portinatx/) · [Pyrenees](https://bionic0x.github.io/meteoportinatx/pirineo/) · [Decide](https://bionic0x.github.io/meteoportinatx/decidir/) · [Routes](https://bionic0x.github.io/meteoportinatx/pirineo/ruta/)
 
-## Two territories, one shared perspective
+> Decision support, not an official warning service. Official warnings take precedence. Unknown conditions do not mean absence of danger.
 
-| 🌊 Portinatx and Ibiza | 🏔️ Eastern Pyrenees |
+## The observatory
+
+| Domain | What it helps investigate |
 |---|---|
-| Radar, rainfall, thunderstorms, wind, warnings and marine conditions for Ibiza's north coast. | Cerdanya, Capcir and Andorra: terrain, elevations, snow, stations, models and ensembles. |
-| The geography of a cove matters: a nearby cell or a gust front can have different impacts just a few kilometres apart. | Valley floors, slopes and watersheds do not experience the same weather. The Pyrenees profile excludes the marine module. |
+| **Portinatx and Ibiza** | Convection, rainfall, radar, wind, gust fronts, waves, buoys, sea level and currents. Regional observations are distinguished from conditions inside the cove. |
+| **Eastern Pyrenees** | Cerdanya, Capcir, Andorra and an extension towards Haute-Ariège: atmospheric profiles, terrain, inversions, precipitation phase, snow, high-altitude wind, stations and ensembles. |
 
-Both profiles share modular acquisition, diagnostics, coverage indicators and reports. Each territory retains specialised algorithms; complete parity is still in development. The app and website are at **0.6.0**; the coastal and Pyrenean engines are at **0.6.1**. [Profiles and zones](docs/ZONAS-MODULARES.en.md).
+Both domains share modular acquisition, data contracts, traceability and an atmospheric core with terrain and unit checks. Territory-specific diagnostics retain their physical requirements. Full algorithm parity is not assumed: it is documented and tested. [Architecture](docs/ARQUITECTURA-UNIFICADA.en.md) · [Parity](docs/PARIDAD-ALGORITMOS.en.md) · [Zones](docs/ZONAS-MODULARES.en.md).
 
-## From evidence to decisions
+## From observation to decisions
 
-**Observe.** Consult measurements, radar, METAR and warnings, with their source and age. Old or inaccessible data must remain visible as uncertainty, not as a new measurement.
+**Observe.** Identify what was measured, where, when and with what coverage. A distant buoy or stale station reading does not necessarily represent local conditions.
 
-**Interpret.** Compare models and ensembles with local geography. Terrain, exposure and distance matter as much as a value on a map.
+**Interpret.** Compare deterministic models and ensembles against terrain, exposure and available observations. Distinguish forecast changes between model runs from demonstrated predictive skill.
 
-**Decide.** The [“Decide” view](https://bionic0x.github.io/meteoportinatx/decidir/) organises information for five situations: a home beside a torrent, a boat or mooring, a second home, skiing and mountain activities, and meteorological analysis. It separates warnings, observations and estimates and links to the full consoles. It is a reading aid: it does not issue evacuation or navigation orders. [How it works](docs/DECISION-P0.en.md).
+**Decide.** The [Decide view](https://bionic0x.github.io/meteoportinatx/decidir/) organises evidence for five situations: a home beside a torrent, a boat or mooring, a second home, skiing and mountain activities, and meteorological analysis. It separates official warnings, observations and project diagnostics; it does not prescribe evacuation or navigation.
 
-**Learn.** The experimental prospective archive freezes forecasts before an event so that they can later be checked against comparable, quality-assured observations. It also records exclusions and uncertainty. It does not yet demonstrate that probabilities are calibrated or that the archive persists on its own. [Forensic protocol](docs/FORECAST-LEDGER-P0.en.md).
+**Learn.** Preserve forecasts before an event occurs, then compare them with comparable observations. Gaps, exclusions and uncertainty are part of the evidence. Prospective calibration remains outstanding. [Protocol](docs/FORECAST-LEDGER-P0.en.md).
 
-## Explore the tools
+## Tools and research
 
-- **Regional consoles:** a scientific view of [Portinatx](https://bionic0x.github.io/meteoportinatx/portinatx/) and the [Pyrenees](https://bionic0x.github.io/meteoportinatx/pirineo/), built on the same shared core.
-- **Pyrenees v2 · snow and skiing** (experimental, alongside the current console): [`/pirineo/v2/`](https://bionic0x.github.io/meteoportinatx/pirineo/v2/) uses the same interface as Portinatx, without the sea. In its place, the **Snow and skiing** tab brings together information for the whole area:
-  - the ski agent's report (resorts and sectors, links between areas, lift passes and a 10-day outlook);
-  - official avalanche bulletins;
-  - the engine's 17 ski areas, with their snow level and the share of each resort above it;
-  - peaks and passes for touring, cold windows for snowmaking, and access roads.
+| Tool | Scope |
+|---|---|
+| **Regional consoles** | Monitoring, atmosphere, surface, territory, models, ensembles, forensics and governance; marine conditions in Portinatx and snow/skiing in the Pyrenees. |
+| **Snow and skiing** | Resort forecasts, snow levels, peaks, passes, access roads, indicative snowmaking windows and 17 ski areas in the engine. Resort and lift-pass reports are optional, depending on agent execution and published data. Official avalanche bulletins are linked or transcribed, not replaced. [Console (Spanish)](docs/PIRINEO-V2-CONSOLA.md) |
+| **GPX planner** | Weather by route segment and estimated time, without uploading the track to a server. AROME HD 48-hour grid at 0.05°, in three-hour blocks: up to 176 cells, or 128 if the northern extension fails. Pages can reuse same-cycle ICON-EU as a fallback without splicing providers. [Contract and limits](docs/RUTAS-PIRINEO.en.md) |
+| **Atmospheric profile** | Temperature, humidity, wind, hodographs, shear and pressure levels. Below-ground levels are excluded; experimental indices are not locally calibrated. |
+| **Climate and terrain** | ERA5-Land 1991–2020 climatology for 34 points, rainfall percentile context, fine terrain and cold-pool diagnostics. Reanalysis is not a station measurement. [Sources](docs/CATALOGO-FUENTES.en.md) |
+| **NWP archive** | Prospective capture of deterministic forecasts, ensembles and profiles; run identification, SHA-256 integrity and run-to-run drift and convergence analysis. [NWP-05](docs/NWP-CAPTURA.md) · [NWP-EVO](docs/NWP-EVOLUCION.md) (Spanish) |
+| **SEPI and GEO** | Reproducible research into exceptional snow winters, persistence, atmospheric regimes, terrain and snow. No validated seasonal probabilities are issued. [SEPI](docs/SEPI.en.md) · [GEO](docs/SEPI-GEO-05.md) |
+| **Zone packages** | Verifiable snapshots, installation and offline HTML reports. [Guide](docs/ZONAS-MODULARES.en.md) |
 
-  Unpublished data is shown as such, never as zero. The interface is mostly in Spanish. [How it works (Spanish)](docs/PIRINEO-V2-CONSOLA.md).
-- **Route planner:** load a GPX in the browser and explore conditions by segment and time. The route remains in the browser. Its limits and variables are documented in [Pyrenees routes](docs/RUTAS-PIRINEO.en.md).
-- **Zone packages:** prepare, verify and install snapshots containing data, diagnostics, coverage and hashes; you can also generate offline HTML reports. [Zone guide](docs/ZONAS-MODULARES.en.md).
-- **Climate context:** the project includes provenance-labelled knowledge and experimental sidecar tools, without confusing context with an observation or warning. Since 16-12-2026 it includes the ERA5-Land 1991–2020 climatology for the 34 Pyrenean points (`data/sidecar/`): the console flags when the forecast 24 h rainfall is at or above the month's 90th percentile. It is reanalysis on 0.1° cells, not a station (CC-BY licence, Copernicus C3S). [Source catalogue](docs/CATALOGO-FUENTES.en.md).
-- **Ski report:** the Claude Code agent `parte-esqui-pirineo` drafts an indicative report for tomorrow and the next 10 days for Masella, Grandvalira, Font-Romeu and Les Angles, with the source and time of every figure and «Dato no publicado» when one is missing. It can add other resorts and cross-country areas nearby. It issues no warnings and does not estimate avalanche danger: it only transcribes the official bulletin. Its JSON report (`parte-esqui/1` contract) is validated and installed with `python3 src/pirineo_esqui.py instalar parte.json` and appears in the v2 console. The public website does not include it yet, because the agent does not run in the automated deployment. [Profile (Spanish)](docs/agency/07-AGENTE-PARTE-ESQUI.md).
-- **SEPI research:** an experimental line on exceptional snow winters in the eastern Pyrenees, using open data and reproducible scripts. It issues no forecasts or probabilities. [Design and results](docs/SEPI.en.md).
+The new Pyrenees console is the primary entry point defined in the repository since 16 December 2026. The [classic console](https://bionic0x.github.io/meteoportinatx/pirineo/clasica/) remains available; the former `/pirineo/v2/` redirects to the main console. The ten-day ski report can be installed using `python3 src/pirineo_esqui.py instalar parte.json`; its agent is not part of automated deployment. English documentation is available, but full interface translation is not yet demonstrated.
 
-In **Atmosphere · Pyrenees**, the detailed profile compares representative points on the northern and southern sides: thermal profiles, hodograph, wind shear and hourly indicators. These are model fields; below-ground levels are excluded and unavailable fields are shown as `UNKNOWN`. Experimental indices have not been calibrated for the Pyrenees.
+## Operational status · 16 December 2026
+
+| Layer | Status and evidence |
+|---|---|
+| Code | Application and API 0.6.0; engines 0.6.1. The development branch contains subsequent changes without a new declared release. |
+| GitHub Pages | Snapshot publication, not streaming. The six-hour schedule is not guaranteed: between 10 November and 7 December, roughly two publications per day and gaps of up to 39.5 hours were observed. Check the issue time in each view. |
+| Render Free | LIVE deployment confirmed through the Render API on 16 December at 20:23 CET, commit [8c65850](https://github.com/bionic0x/meteoportinatx/commit/8c6585018e248eebe6c1bcec9fe1981e1f0b8c00). It predates the latest main changes. End-to-end HTTP has not been reverified. |
+| Availability | Render may sleep, return errors during startup and uses ephemeral storage. Autodeploy is disabled; the service has no configured health check despite the blueprint specifying one. |
+| NWP-05 / EVO | Real captures began on 15 December, with a public archive in monthly Releases. Target cadence of two hours, with chained dispatch and cron fallback; continuity is unproven. Only OK cycles feed run-to-run comparison. |
+| Scientific verification | Ledger, CRPS, episode-level metrics and persistence comparison are implemented; they do not establish out-of-sample calibration. Radar–gauge pair archiving is prepared, pending activation and instrumental evidence. |
+| Private persistence | Durable storage and supervised acquisition still require installation or verification. Templates and workflows do not establish actual operation. |
+| Quality | CI covers Python 3.10/3.11, JavaScript, browser tests, compilation and SHA-256 integrity. See [Actions](https://github.com/bionic0x/meteoportinatx/actions) for per-commit results. |
+
+The public NWP archive preserves responses and derived data without overwriting; it is not a private data store. The optional read bridge via `METEO_BACKEND_URL` must fall back to a coherent snapshot set if the backend fails. Continuous monitoring and alert delivery are not guaranteed.
 
 ## Sources and confidence
 
@@ -68,7 +82,7 @@ python3 src/nowcast.py selftest
 python3 src/nowcast.py serve --port 8787 --portinatx-interval 300 --pirineo-interval 10800
 ```
 
-Open [localhost:8787](http://localhost:8787/) and navigate to `/portinatx/`, `/pirineo/`, `/pirineo/v2/` or `/decidir/`. The local server restricts refreshes to the same origin; the public API is read-only.
+Open [localhost:8787](http://localhost:8787/) and navigate to `/portinatx/`, `/pirineo/`, `/pirineo/clasica/` or `/decidir/`. The local server restricts refreshes to the same origin; the public API is read-only.
 
 To work with zones and build the application:
 
@@ -87,18 +101,6 @@ python3 scripts/integrity.py --check
 
 You can also create profile templates, install packages and inspect evidence with `zone template`, `zone install` and `evidence`. [Commands and contracts](docs/ZONAS-MODULARES.en.md).
 
-## Publication, persistence and limits
-
-[GitHub Pages](https://bionic0x.github.io/meteoportinatx/) publishes snapshots generated by Actions. The schedule asks for one every six hours, but it is not met: between 10 November and 7 December 2026 there were about two publications a day, with deployment failures and gaps of up to 39.5 h. Always check the issue time shown in each view. That cadence **does not amount to continuous monitoring**. Deployment requires recent data for both domains and fails if they are missing.
-
-**Forecast capture (NWP-05)** has been active since 15-12-2026: every two hours (at :41 past even hours, UTC; GitHub drops many scheduled runs) it freezes each model's issue and stores it, never overwriting, in the monthly `archivo-nwp-YYYY-MM` Releases. Each capture declares its cycle (`OK`, `MIXTO`, `UNVERIFIED` or `INCOHERENTE`); only `OK` captures feed the run-to-run evolution analysis (NWP-EVO), which runs after each capture. In the first capture with the corrected detection (16-12-2026, 08:31 UTC), 13 of 16 models were `OK`. [Capture (Spanish)](docs/NWP-CAPTURA.md).
-
-An archive of the published parts and of the snowpack state, every six hours into a private repository, is prepared but **inactive** until a destination is configured. [Design and activation (Spanish)](docs/DATA-PERSIST.md).
-
-The [Render Free backend](https://meteoportinatx-backend-free.onrender.com/) is a read-only preview: it may sleep and its local storage is volatile. As of 7 December 2026, after waking it returns `503` for a minute or two until its first cycle completes and then serves data; it runs code older than 25 November (its Pyrenees output lacks fine terrain and cold pools). No persistent disk is configured. The web bridge can use the backend through the public `METEO_BACKEND_URL` variable and falls back to the complete Pages file set if it fails or mixes generations. Never put secrets in that variable. [Backend guide](docs/BACKEND-PERSISTENTE.en.md).
-
-The supervised cycle for the Portinatx prospective archive includes systemd templates, but requires installation on a Linux machine with persistent storage and independent backups. The presence of templates **does not mean it is scheduled or active**. [Installation and limits](docs/FORECAST-LEDGER-P0.en.md).
-
 ## Under the hood
 
 | Component | Purpose |
@@ -108,11 +110,11 @@ The supervised cycle for the Portinatx prospective archive includes systemd temp
 | `src/atmospheric_core.py` | Shared atmospheric core; parity covers only the block tested with synthetic inputs. |
 | `src/nowcast.py` and `src/nowcast_backend.py` | Orchestration, local server and read-only backend. |
 | `src/public_fetch.js` | Consistent domain loading and static fallback. |
-| `src/pirineo_v2_app.html` and `src/pirineo_esqui.py` | Pyrenees v2 console with the Snow and skiing tab; contract, validation and installation of the ski report. |
+| `src/pirineo_app.html`, `src/pirineo_clasica.html` and `src/pirineo_esqui.py` | Pyrenees console with the Snow and skiing tab, and the previous console; contract, validation and installation of the ski report. |
 | `src/route_engine.js` and `src/pirineo_ruta.html` | Private in-browser GPX route planner. |
 | `scripts/build_site.py`, `scripts/build.py` and `scripts/integrity.py` | Website, portable application and SHA-256 integrity. |
 | `scripts/nwp_capture.py` and `scripts/nwp_archivo_release.py` | Prospective forecast capture (NWP-05) with per-model cycle verification and a Releases archive that never overwrites. |
-| `scripts/nwp_evolucion.py` | Run-to-run forecast evolution: drift, flip-flop and convergence by level, variable and point, with vector wind (experimental; [NWP-EVO](docs/NWP-EVOLUCION.md), Spanish). Daily analysis from the NWP-05 archive via `nwp-evolucion.yml`. |
+| `scripts/nwp_evolucion.py` | Run-to-run forecast evolution: drift, flip-flop and convergence by level, variable and point, with vector wind (experimental; [NWP-EVO](docs/NWP-EVOLUCION.md), Spanish). Analysis following valid captures via `nwp-evolucion.yml`. |
 | `tests/` | Synthetic engine, interface and contract regressions. |
 
 CI checks Python 3.10 and 3.11, JavaScript tests, integrity and the portable application build. Synthetic tests do not calibrate a forecast or guarantee external source availability.

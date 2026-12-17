@@ -21,7 +21,7 @@ const [chrome, dir] = process.argv.slice(1);
   await page.route('**/*', route=>{
    const u=new URL(route.request().url());
    if(u.host!=='meteo.test') return route.abort();
-   const name=u.pathname==='/'?'pirineo_app.html':path.basename(u.pathname);
+   const name=u.pathname==='/'?'pirineo_clasica.html':path.basename(u.pathname);
    const f=path.join(dir,name);
    if(!fs.existsSync(f)) return route.fulfill({status:404,body:''});
    route.fulfill({contentType:name.endsWith('.js')?'text/javascript':'text/html',body:fs.readFileSync(f,'utf8')});

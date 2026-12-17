@@ -18,6 +18,7 @@ sys.path.insert(0, str(SRC))
 import nowcast
 import portinatx_degen as coastal
 import pirineo as mountain
+from portus_policy import AFFECTED, HOLD
 
 spec = importlib.util.spec_from_file_location("site_builder", ROOT / "scripts" / "build_site.py")
 site_builder = importlib.util.module_from_spec(spec)
@@ -42,7 +43,10 @@ class Integration(unittest.TestCase):
                                     ("pirineo", self.m_home, site_builder.PIR)):
             d = home / "app"; d.mkdir(parents=True, exist_ok=True)
             for name in names:
-                (d / f"{name}.json").write_text(json.dumps({"issued": t, "domain": domain, "part": name}))
+                obj = {"issued": t, "domain": domain, "part": name}
+                if domain == "portinatx" and name in AFFECTED:
+                    obj["portus_policy"] = HOLD
+                (d / f"{name}.json").write_text(json.dumps(obj))
 
     def test_domain_paths_are_isolated(self):
         self.seed()
@@ -63,14 +67,26 @@ class Integration(unittest.TestCase):
         pirineo_esqui.instalar(src, self.m_home)
         self.assertEqual(json.loads(nowcast.read_data("pirineo", "esqui"))["schema"], "parte-esqui/1")
         with self.assertRaises(KeyError): nowcast.read_data("portinatx", "esqui")
-        self.assertIn("/pirineo/v2/", nowcast.PAGES)
-        self.assertIn('../api/', (SRC / "pirineo_v2_app.html").read_text())
+        self.assertEqual(nowcast.PAGES["/pirineo/"], "pirineo_app.html")
+        self.assertIn('fetch("api/esqui.json"', (SRC / "pirineo_app.html").read_text())
+        self.assertEqual(nowcast.PAGES["/pirineo/clasica/"], "pirineo_clasica.html")
+        self.assertIn('url=../', (SRC / "pirineo_v2_app.html").read_text())      # /pirineo/v2/ redirige a /pirineo/
+        self.assertIn('"../api/"', (SRC / "pirineo_clasica.html").read_text())
+
+    def test_site_rejects_portus_legacy_payload(self):
+        self.seed()
+        file = self.p_home / "app" / "series.json"
+        file.write_text(json.dumps({"portus": {"Boya Dragonera": {"rows": [{"hm0": 2}]}}}))
+        with self.assertRaisesRegex(ValueError, "PORTUS P0"):
+            site_builder.build_site(self.p_home, self.m_home, self.root / "site")
 
     def test_site_publishes_v2_and_only_a_valid_ski_report(self):
         self.seed()
         target = self.root / "site"
         report = site_builder.build_site(self.p_home, self.m_home, target)
         self.assertTrue((target / "pirineo" / "v2" / "index.html").is_file())
+        self.assertTrue((target / "pirineo" / "clasica" / "index.html").is_file())
+        self.assertIn("Nieve y esquí", (target / "pirineo" / "index.html").read_text())
         self.assertEqual(report["pirineo"]["esqui"], "NO_INSTALADO")
         self.assertFalse((target / "pirineo" / "api" / "esqui.json").exists())
         bad = {"schema": "parte-esqui/1", "generado": "sin zona"}

@@ -21,6 +21,7 @@ const [chrome, src]=process.argv.slice(1);
 const PAGES={'nowcast_hub.html':['select'],
  'portinatx_app.html':['select','details summary','input[type=range]'],
  'pirineo_app.html':['select','input[type=range]'],
+ 'pirineo_clasica.html':['select','input[type=range]'],
  'decision_app.html':[],
  'device_app.html':['.top a','select','#wake'],
  'pirineo_ruta.html':['header a','select','input[type=range]']};

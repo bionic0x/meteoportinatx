@@ -74,6 +74,27 @@ class SeaPairing(unittest.TestCase):
         self.assertEqual(ch.metrics["sea_model_pairing"], "PAIRED")
         self.assertFalse(any(e.startswith("⚠ el modelo") for e in ch.evidence))
 
+    def test_latest_valid_observation_selected_by_timestamp(self):
+        src = self.portus(20, 4.0)
+        src.payload["stations"][self.BUOY].append({"t": iso(80), "hm0": 9.0, "dmd": 20.0})
+        ch = self.check(src, self.marine(20, 1.7))
+        self.assertEqual(ch.metrics["sea_model_pairs"][0]["obs_hs"], 4.0)
+
+    def test_invalid_heights_never_pair(self):
+        for bad in (-1, float("nan"), float("inf"), True):
+            with self.subTest(bad=bad):
+                ch = self.check(self.portus(20, 4.0), self.marine(20, bad))
+                self.assertEqual(ch.metrics["sea_model_pairing"], "NO_COMPARABLE")
+                ch = self.check(self.portus(20, bad), self.marine(20, 1.7))
+                self.assertEqual(ch.metrics["sea_model_pairing"], "NO_COMPARABLE")
+
+    def test_recalculation_clears_previous_pairs(self):
+        src = self.portus(20, 4.0)
+        ch = self.check(src, self.marine(20, 1.7))
+        d.sea_model_check(ch, None, src)
+        self.assertEqual(ch.metrics["sea_model_pairing"], "NO_COMPARABLE")
+        self.assertNotIn("sea_model_pairs", ch.metrics)
+
 
 class SlopeSnowLevels(unittest.TestCase):
     def prof(self, copo_n, copo_s):

@@ -1,16 +1,17 @@
-<!doctype html>
-<meta charset="utf-8">
+<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Observatorio Pirineo · MeteoPortinatx</title>
+<title>Pirineo Nowcast · nieve, esquí y montaña</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* Consola cartográfica de alta montaña en oscuro: mapa de relieve como pieza central, pestañas por tarea (mapa, corte, puntos, diagnóstico). */
+/* Pirineo (consola principal desde el 16-12-2026; antes /pirineo/v2/): misma consola que Portinatx (tokens, cabecera, pestañas planas, tres ejes, rejillas) sin el mar y con la pestaña Nieve y esquí. Acento propio del dominio montaña. */
 :root{
-  --bg:#0d1417; --panel:#141e22; --panel2:#10181c; --ink:#e4ebe9; --muted:#8fa19f; --line:#26363b;
-  --contour:#b08a5c; --contour-i:#d9b07a; --snow:#f2f6f7; --ice:#7cc6ff; --fz:#ff9a4d; --accent:#5fd0c4;
-  --q:#4cc184; --w:#e8be33; --a:#ff9447; --x:#ff5f5f; --std:#62b0ff; --diag:#e8be33; --exp:#c58cff;
+  --bg:#0c171c; --panel:#122028; --panel2:#0f1c23; --ink:#e3ecef; --muted:#8fa3ab; --line:#233a44; --sea:#0f2530; --land:#1b282a; --coast:#8fb3c0;
+  --accent:#5fd0c4; --contour:#b08a5c; --contour-i:#d9b07a; --snow:#f2f6f7; --ice:#7cc6ff; --fz:#ff9a4d; --focus:#62b0ff;
+  --q:#4cc184; --w:#e8be33; --a:#ff9447; --x:#ff5f5f; --unk:#8a9aa1;
+  --q-bg:#143323; --w-bg:#372f12; --a-bg:#3d240f; --x-bg:#431a1a; --unk-bg:#1b2a30;
+  --std:#62b0ff; --diag:#e8be33; --exp:#c58cff;
   --f-disp:"Saira Condensed","Arial Narrow",system-ui,sans-serif;
   --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
@@ -18,225 +19,488 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--f-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 32px;margin:0}
+
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--f-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 32px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 h1,h2,h3{font-family:var(--f-disp);font-weight:600;letter-spacing:.02em;margin:0;text-wrap:balance}
-h2{font-size:1.1rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+h2{font-size:1.15rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .mono,.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 button,select,input{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding-block:12px 8px;border-bottom:1px solid var(--line)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;padding-block:12px 10px;border-bottom:1px solid var(--line)}
 header h1{font-size:1.7rem;line-height:1}
 header h1 span{color:var(--accent)}
-.meta{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted);font-size:.84rem}
-.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:.84rem;color:var(--muted)}
-nav.tabs{flex-basis:100%;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-nav.tabs a{flex:none;font-family:var(--f-disp);font-size:1rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-decoration:none;padding:5px 12px;border-radius:4px;border:1px solid transparent}
-nav.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--line);background:var(--panel)}
-main{display:grid;gap:16px;margin-top:14px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--muted);font-size:.85rem}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.lv-quiet{background:var(--q-bg);color:var(--q)}.lv-watch{background:var(--w-bg);color:var(--w)}
+.lv-alert{background:var(--a-bg);color:var(--a)}.lv-alarm{background:var(--x-bg);color:var(--x)}.lv-unknown{background:var(--unk-bg);color:var(--unk)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block}
+.stale{color:var(--x);font-weight:600}
+main{display:grid;gap:16px;margin-top:16px}
+.axes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:980px){.axes{grid-template-columns:1fr}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;min-width:0}
-.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
-@media (max-width:1000px){.grid2{grid-template-columns:1fr}}
-.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}
-.ctrl{display:flex;flex-wrap:wrap;gap:4px}
-.btn{border:1px solid var(--line);background:var(--panel2);border-radius:4px;padding:4px 10px;cursor:pointer}
-.btn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
-.btn.act{font-weight:600;border-color:var(--ink)}
-.btn:disabled{opacity:.55;cursor:progress}
-.hour{display:flex;gap:10px;align-items:center;flex:1;min-width:240px}
-.hour input{flex:1}
-.mapwrap{position:relative;width:100%;max-width:100%;aspect-ratio:1.512/1;border-radius:4px;overflow:hidden;background:var(--panel2)}
-.mapwrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
-.probe{position:absolute;left:8px;top:8px;background:rgba(13,20,23,.86);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font:12px/1.35 var(--f-mono);pointer-events:none}
-.legend{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:.75rem;color:var(--muted);margin-top:8px}
-.legend i{display:inline-block;width:18px;height:10px;border-radius:2px;vertical-align:middle;margin-right:4px}
-.legend i.ln{height:0;border-top:2px solid;border-radius:0}
-.src{font-size:.75rem;color:var(--muted);margin:6px 0 0}
-.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px}
+.axis{border-top-width:5px}
+.axis.l-quiet{border-top-color:var(--q)}.axis.l-watch{border-top-color:var(--w)}.axis.l-alert{border-top-color:var(--a)}.axis.l-alarm{border-top-color:var(--x)}.axis.l-unknown{border-top-color:var(--unk)}
+.axis h3{font-size:.85rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.axis .big{font-family:var(--f-disp);font-size:2rem;font-weight:700;line-height:1.1;margin:4px 0 8px}
+.axis .src{font-size:.75rem;color:var(--muted)}
+ul.plain{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.warn{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:start;font-size:.85rem}
+.warn .when{grid-column:2;color:var(--muted);font-size:.78rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:4px;padding:3px 7px;font-size:.78rem;display:inline-flex;gap:6px;align-items:center}
+.chip b{font-weight:600}
+.cond{font-size:.82rem;border-left:3px solid var(--x);padding:2px 0 2px 8px}
+.cond.pe{border-left-color:var(--w)}
+.cond code{font-family:var(--f-mono);font-size:.75rem}
+details summary{cursor:pointer;color:var(--muted);font-size:.82rem}
+.grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
+@media (max-width:980px){.grid2{grid-template-columns:1fr}}
+.maphead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mapwrap{position:relative;width:100%;aspect-ratio:122/117;max-width:100%;background:var(--sea);border-radius:4px;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+.ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:4px 10px;cursor:pointer}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.refresh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.btn.act{font-weight:600;border-color:var(--ink);padding:5px 12px}
+.btn.act:disabled{opacity:.55;cursor:progress}
+#refresh-st.err{color:var(--exp)}
+.chat{position:fixed;right:0;top:0;bottom:0;width:min(460px,100vw);background:var(--panel2);border-left:1px solid var(--line);z-index:20;display:flex;flex-direction:column;gap:6px;padding:12px max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) 12px;box-shadow:-10px 0 28px rgba(0,0,0,.4)}
+.chat-h{display:flex;align-items:center;gap:8px}
+.chat-h b{font-family:var(--f-disp);font-size:1.2rem;letter-spacing:.04em;flex:1}
+.chat-log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px;overscroll-behavior:contain}
+.msg{border-radius:6px;padding:8px 10px;font-size:.9rem;line-height:1.5;overflow-wrap:anywhere}
+.msg.u{align-self:flex-end;background:var(--sea);border:1px solid var(--line);max-width:88%;white-space:pre-wrap}
+.msg.a{background:var(--panel);border:1px solid var(--line)}
+.msg.a p{margin:0 0 6px}.msg.a ul{margin:2px 0 6px;padding-left:18px}.msg.a h4{margin:6px 0 2px;font-size:.9rem;font-family:var(--f-disp);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.msg.a.err{border-color:var(--x)}
+.msg .mt{font-size:.72rem;color:var(--muted);margin-top:4px}
+.msg.think{color:var(--muted);font-style:italic}
+.chat textarea{width:100%;resize:vertical;min-height:48px;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px}
+.chat-opts{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:6px;font-size:.82rem}
+.chat-opts .sp{flex:1}
+.chat-sugg{display:flex;flex-wrap:wrap;gap:6px}
+.chat-sugg button{font-size:.78rem;text-align:left}
+.chat .foot{font-size:.72rem;color:var(--muted);margin:0}
+@media (max-width:600px){.chat{width:100vw;top:auto;height:88vh;border-left:0;border-top:1px solid var(--line);border-radius:10px 10px 0 0}}
+.fam-IA{color:var(--exp)}.fam-física{color:var(--std)}
+input[type=range]{accent-color:var(--accent);width:160px;max-width:40vw}
+.legend{display:flex;flex-wrap:wrap;gap:2px;align-items:center;font-size:.7rem;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:22px;height:10px}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
 .kv div{border:1px solid var(--line);border-radius:4px;padding:6px 8px}
 .kv span{display:block;font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .kv b{font-family:var(--f-mono);font-size:1rem;font-weight:500}
+.charts{display:grid;gap:16px}
+.chart h3{font-size:.9rem;margin-bottom:4px}
+.chart .sub{font-size:.75rem;color:var(--muted);margin-bottom:4px}
+svg.ch{width:100%;height:auto;display:block;overflow:visible}
+svg.ch text{fill:var(--muted);font-family:var(--f-mono);font-size:10px}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.72rem;color:var(--muted)}
+.lgd i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px}
 .tbl{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:.84rem}
-th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{font-family:var(--f-disp);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-size:.78rem}
+table{border-collapse:collapse;width:100%;font-size:.82rem}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}
 td.num,th.num{text-align:right}
-tr.zone td{color:var(--accent);font-family:var(--f-disp);letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--line);padding-top:10px}
-.ev{color:var(--muted);font-size:.75rem}
-.st{font-family:var(--f-mono);font-size:.68rem;border:1px solid;border-radius:3px;padding:1px 5px;letter-spacing:.04em}
-.st-ESTÁNDAR{color:var(--std)}.st-DIAGNÓSTICO{color:var(--diag)}.st-EXPERIMENTAL{color:var(--exp)}
-.snow{color:var(--snow);font-weight:600}.warmc{color:var(--fz)}
-.pill{display:inline-flex;gap:6px;align-items:center;border-radius:999px;padding:2px 10px;font-size:.76rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-.p-amarillo{background:#372f12;color:var(--w)}.p-naranja{background:#3d240f;color:var(--a)}.p-rojo{background:#431a1a;color:var(--x)}
-ul.plain{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-svg.ch{width:100%;height:auto;display:block}
-svg.ch text{fill:var(--muted);font:11px var(--f-mono)}
+.ep{display:inline-block;font-family:var(--f-mono);font-size:.68rem;padding:1px 6px;border-radius:3px;border:1px solid currentColor}
+.ep-EVIDENCE{color:var(--q)}.ep-HYPOTHESIS{color:var(--a)}.ep-ASSUMPTION{color:var(--w)}.ep-UNKNOWN{color:var(--unk)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.phases{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}
+.phases span{font-family:var(--f-mono);font-size:.72rem;padding:3px 8px;border:1px solid var(--line);border-radius:3px;color:var(--muted)}
+.phases span.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.timeline{position:relative}
+.ev{font-size:.8rem;color:var(--muted)}
+.banner{border:1px solid var(--x);background:var(--x-bg);color:var(--ink);border-radius:6px;padding:10px 14px;font-weight:600}
 .empty{color:var(--muted);font-style:italic}
-footer{color:var(--muted);font-size:.78rem;max-width:72ch}
-a{color:var(--ice)}
-.chat{position:fixed;right:0;top:0;bottom:0;width:min(460px,100vw);background:var(--panel2);border-left:1px solid var(--line);z-index:20;display:flex;flex-direction:column;gap:6px;padding:12px max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) 12px;box-shadow:-10px 0 28px rgba(0,0,0,.4)}
-.chat-h{display:flex;gap:8px;align-items:center}.chat-h b{flex:1;font-family:var(--f-disp);font-size:1.2rem}
-.chat-log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
-.msg{border-radius:6px;padding:8px 10px;font-size:.9rem;line-height:1.5;overflow-wrap:anywhere}
-.msg.u{align-self:flex-end;background:#16303a;border:1px solid var(--line);max-width:88%;white-space:pre-wrap}
-.msg.a{background:var(--panel);border:1px solid var(--line)}.msg.a p{margin:0 0 6px}.msg.a ul{margin:2px 0 6px;padding-left:18px}
-.msg.think{color:var(--muted);font-style:italic}.msg .mt{font-size:.72rem;color:var(--muted)}
-.chat textarea{width:100%;min-height:48px;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px}
-.chat-opts{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:.82rem;margin-top:6px}.chat-opts .sp{flex:1}
-@media (max-width:600px){header{position:static}.chat{width:100vw;top:auto;height:88vh;border-left:0;border-top:1px solid var(--line);border-radius:10px 10px 0 0}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-select,input[type=range]{min-height:24px}
+footer{margin-top:24px;color:var(--muted);font-size:.78rem;border-top:1px solid var(--line);padding-top:12px;max-width:80ch}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+nav.tabs{flex-basis:100%;display:flex;gap:4px;overflow-x:auto;padding-top:6px;scrollbar-width:none}
+nav.tabs a{flex:none;font-family:var(--f-disp);font-size:1rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-decoration:none;padding:6px 12px;border-radius:4px;border:1px solid transparent}
+nav.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--line);background:var(--panel)}
+nav.tabs a.lab[aria-current="page"]{border-color:var(--exp);color:var(--exp)}
+.tab{display:grid;gap:16px}
+.st{display:inline-block;font-family:var(--f-mono);font-size:.62rem;letter-spacing:.06em;padding:1px 6px;border-radius:3px;border:1px solid currentColor;vertical-align:middle;white-space:nowrap}
+.st-ESTÁNDAR{color:var(--std)}.st-DIAGNÓSTICO{color:var(--diag)}.st-EXPERIMENTAL{color:var(--exp)}
+.idx{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.ic{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:10px;min-width:0;display:grid;gap:4px}
+.ic .hd{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.ic .nm{font-family:var(--f-disp);font-size:.95rem;letter-spacing:.04em}
+.ic .v{font-family:var(--f-mono);font-size:1.35rem}
+.ic .v small{font-size:.7rem;color:var(--muted);margin-left:4px}
+.ic .nt{font-size:.72rem;color:var(--muted)}
+.hourbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.comp{display:grid;grid-template-columns:minmax(110px,auto) 1fr auto;gap:4px 10px;align-items:center;font-size:.8rem}
+.bar{height:10px;background:var(--line);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%}
+.labwarn{border:1px dashed var(--exp);color:var(--ink);background:color-mix(in srgb,var(--exp) 10%,transparent);border-radius:6px;padding:10px 14px;font-size:.85rem}
+.ctl{display:grid;grid-template-columns:minmax(150px,auto) 1fr 64px;gap:6px 10px;align-items:center;font-size:.82rem}
+.ctl input[type=range]{width:100%;max-width:none}
+.ctl output{font-family:var(--f-mono);text-align:right}
+.ctl select{width:100%;min-width:0;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:3px}
+.ctl>*{min-width:0}
+.diff{color:var(--exp);font-weight:600}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:980px){.grid3{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+select,details summary,input[type=range]{min-height:24px}
+
+/* ── propio del dominio montaña ── */
+.mapwrap{aspect-ratio:1.17/1;background:var(--panel2)}
+.mapwrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.probe{position:absolute;left:8px;top:8px;background:rgba(12,23,28,.86);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font:12px/1.35 var(--f-mono);pointer-events:none}
+.legend{gap:4px 10px;font-size:.75rem}
+.legend i{width:18px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.legend i.ln{height:0;border-top:2px solid;border-radius:0}
+.src{font-size:.75rem;color:var(--muted);margin:6px 0 0}
+.axis.l-obs{border-top-color:var(--std)}.axis.l-diag{border-top-color:var(--accent)} /* diagnóstico propio: color del dominio, nunca el amarillo de aviso */
+.axis .big{font-size:1.6rem}
+tr.zone td{color:var(--accent);font-family:var(--f-disp);letter-spacing:.08em;text-transform:uppercase;padding-top:10px}
+tr.sub td{color:var(--muted)} tr.sub td:first-child{padding-left:18px}
+.snow{color:var(--snow);font-weight:600}.warmc{color:var(--fz)}
+.p-amarillo{background:var(--w-bg);color:var(--w)}.p-naranja{background:var(--a-bg);color:var(--a)}.p-rojo{background:var(--x-bg);color:var(--x)}
+.pill{gap:6px}
+.st-ok{color:var(--q)}.st-unk{color:var(--unk)}.st-old{color:var(--x)}.st-diag{color:var(--diag)}
+.np{color:var(--unk);font-style:italic;font-size:.78rem;white-space:nowrap}
+.ava{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.ava-c{border:1px solid var(--line);border-left-width:5px;border-radius:4px;padding:6px 8px;display:grid;gap:2px;font-size:.82rem}
+.ava-c b{font-family:var(--f-mono);font-size:1rem;font-weight:500}
+.ava-null{border-left-color:var(--unk)}.ava-1{border-left-color:#ccff66}.ava-2{border-left-color:#ffff00}.ava-3{border-left-color:#ff9900}.ava-4{border-left-color:#ff0000}.ava-5{border-left-color:#a00}
 .pov-pointbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
 .pov-pointbar select{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:6px;max-width:100%}
-.pov-unknown{padding:12px;border:1px solid var(--line);border-left:3px solid var(--w);background:var(--panel2);font-family:var(--f-mono)}
-.pov-good{display:block;color:var(--q);margin:12px 0}
-.pov-unk{display:block;color:var(--w);margin:12px 0}
+.pov-unknown{padding:12px;border:1px solid var(--line);border-left:3px solid var(--w);background:var(--panel2);font-size:.85rem}
+.pov-good{display:block;color:var(--q);margin:12px 0}.pov-unk{display:block;color:var(--w);margin:12px 0}
 .pov-mini{margin:12px 0}.pov-mini .kv{margin-top:0}
-#pov-official li{margin-bottom:8px}
-/* Las herramientas avanzadas quedan agrupadas sin retirar sus enlaces. */
-nav.tabs{overflow:visible;flex-wrap:wrap;align-items:center;gap:4px 6px}
-nav.tabs a{min-height:38px;display:inline-flex;align-items:center;line-height:1.2}
-nav.tabs details{position:relative;flex:none}
-nav.tabs summary{min-height:38px;display:flex;align-items:center;cursor:pointer;gap:6px;padding:5px 12px;border:1px solid var(--line);border-radius:4px;color:var(--ink);font-family:var(--f-disp);font-size:1rem;letter-spacing:.04em}
-nav.tabs summary::after{content:"▾";font-family:var(--f-body);font-size:.8rem}
-nav.tabs details[open] summary{background:var(--panel)}
-nav.tabs .tab-menu{position:absolute;z-index:8;top:calc(100% + 5px);right:0;width:min(270px,90vw);max-height:min(70vh,440px);overflow-y:auto;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);box-shadow:0 12px 24px rgba(0,0,0,.35)}
-nav.tabs .tab-menu a{display:flex;width:100%;padding:8px 10px}
-nav.tabs .menu-label{display:block;color:var(--muted);padding:8px 10px 2px;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-#pa-content svg.ch{max-width:520px;max-height:360px;object-fit:contain}
-#pa-content .grid2>section{min-width:0}
 .pov-mini>div{display:inline-flex;flex-direction:column;gap:2px;min-width:150px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;margin:4px 6px 4px 0}
-.pov-mini>div>span{display:block;color:var(--muted);font-size:.76rem}
-.pov-mini>div>b{display:block;font-size:.95rem}
+.pov-mini>div>span{display:block;color:var(--muted);font-size:.76rem}.pov-mini>div>b{display:block;font-size:.95rem}
+#pov-official li{margin-bottom:6px;font-size:.85rem}
+#pa-content svg.ch{max-width:520px;max-height:360px}
+#pa-content .grid2>section{min-width:0}
+a{color:var(--ice)}
 .skip-link{position:absolute;left:12px;top:-80px;z-index:30;padding:8px;background:var(--ink);color:var(--bg)}
 .skip-link:focus{top:8px}
-@media(max-width:600px){nav.tabs{gap:4px}nav.tabs a,nav.tabs summary{padding:7px 8px;font-size:.92rem}nav.tabs .tab-menu{left:0;right:auto}#pa-content svg.ch{max-height:320px}.pov-mini>div{min-width:calc(50% - 10px)}}
-</style>
-
+.lang-control select{background:var(--panel2);border:1px solid var(--line);border-radius:4px}
+#ch-snow svg,#ch-gust svg,#ch-warn svg{max-width:640px}
+nav.tabs a{padding:6px 8px;letter-spacing:.04em}
+.explore select{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid #718c98;padding:6px;border-radius:5px;max-width:100%}
+.explore h2,.explore h3{margin:8px 0}
+.explore caption{text-align:left;color:var(--muted);padding-bottom:6px}
+.explore article,.explore label{min-width:0}
+.explore .selected{color:var(--accent);background:#173439}
+.explore canvas{display:block;width:100%;margin:12px 0}
+.explore #asi-cut{min-width:520px}
+.sw{display:inline-block;width:14px;height:14px}
+#point-meta{color:var(--accent);font-weight:600}
+#point-models td{text-align:right;font-variant-numeric:tabular-nums}
+#map{cursor:crosshair}
+#water-sim input{width:7em;background:var(--panel2);border:1px solid #718c98;padding:6px;border-radius:4px}
+#water-sim,#water-result,#thermal-slots{margin-top:12px}
+#thermal-slots td,#thermal-slots th{text-align:center}
+#thermal-slots .cold{color:var(--accent);font-weight:bold;background:#173439}
+#space-controls{margin-block:12px}
+:root{--muted:#aec3cb}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+@media(max-width:720px){
+ header{position:static}
+ body{font-size:16px;margin:0;padding-inline:10px}
+ .grid2{grid-template-columns:minmax(0,1fr)}
+ .charts,.chart,.ctrl,.maphead{min-width:0}
+ .src,.legend,.chart .sub,.kv span,.tabs a,.btn,th,td{font-size:14px}
+ .btn,.tabs a,select,input[type=range]{min-height:44px}
+ .chart,#ch-cut,#live-cut{overflow-x:auto}
+ .chart svg,#ch-cut svg{min-width:550px}
+ #ch-cut svg,#live-cut svg{min-width:900px}
+ .explore label,.explore select{width:100%}
+ #ski-forecast thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #ski-forecast,#ski-forecast tbody{display:block}
+ #ski-forecast tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);padding-block:10px}
+ #ski-forecast tbody th{grid-column:1/-1;color:var(--accent);font-size:16px;letter-spacing:0;text-transform:none}
+ #ski-forecast td,#ski-forecast tbody th{border:0;padding:4px 0}
+ #ski-forecast td::before{display:block;content:attr(data-label);font-size:14px;color:var(--muted)}
+ #ski-forecast td{font-size:16px;font-variant-numeric:tabular-nums}
+}
+</style></head><body>
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
 <header>
   <a href="../decidir/#esqui" style="color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:4px;padding:2px 9px">Decidir</a>
 <a href="../" aria-label="Volver a observatorios" style="color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:4px;padding:2px 9px">← Observatorios</a>
-  <h1>Pirineo <span>Observatorio</span></h1>
-  <div class="meta"><span id="m-issued">esperando datos…</span><span id="m-src"></span></div>
-  <div class="actions"><a class="btn act" href="ruta/" style="text-decoration:none">Ruta y tiempo</a><button class="btn act" id="btn-refresh" type="button" hidden>Actualizar y publicar</button><span id="refresh-st" role="status" aria-live="polite"></span><button class="btn act" id="btn-chat" type="button" hidden aria-expanded="false">Preguntar a Claude</button></div>
-  <label for="pir-language" class="lang-control">Idioma / Language
-    <select id="pir-language"><option value="es">Español</option><option value="en">English (partial)</option></select>
-  </label>
-  <p id="language-note" class="src" hidden lang="en">English is incomplete: some interface text, forecasts and official warnings remain in their original language. Check official warnings at their source.</p>
-  <nav class="tabs" aria-label="Secciones del observatorio">
-    <a href="#vigilancia" data-tab="vigilancia">Situación</a>
-    <a href="#puntos" data-tab="puntos">Localidades</a>
-    <a href="#mapa" data-tab="mapa">Mapa</a>
-    <a href="#atmosfera" data-tab="atmosfera">Atmósfera</a>
-    <a href="#extendido" data-tab="extendido">15 días</a>
-    <details id="other-sections"><summary>Más herramientas</summary>
-      <div class="tab-menu">
-        <span class="menu-label">Explorar condiciones</span>
-        <a href="#satelite" data-tab="satelite">Satélite / radar</a>
-        <a href="#corte" data-tab="corte">Corte y cotas</a>
-        <a href="#diagnostico" data-tab="diagnostico">Superficie</a>
-        <a href="#modelos" data-tab="modelos">Modelos</a>
-        <span class="menu-label">Verificación y herramientas</span>
-        <a href="#forense" data-tab="forense">Forense</a>
-        <a href="#gobernanza" data-tab="gobernanza">Fuentes y estado</a>
-        <a href="#laboratorio" data-tab="laboratorio">Laboratorio</a>
-      </div>
-    </details>
-  </nav>
+  <h1>Pirineo <span>Nowcast</span></h1>
+  <div class="meta">
+    <span id="m-issued">esperando el primer ciclo…</span>
+    <span id="m-src"></span>
+  </div>
+  <div class="refresh"><a class="btn act" href="ruta/" style="text-decoration:none">Ruta y tiempo</a><a class="btn" href="clasica/" style="text-decoration:none">Consola anterior</a><button class="btn act" id="btn-refresh" type="button" hidden>Actualizar</button><span id="refresh-st" role="status" aria-live="polite"></span><button class="btn act" id="btn-chat" type="button" hidden aria-controls="chat" aria-expanded="false">Preguntar a Claude</button></div>
+<label for="pir-language" class="lang-control">Idioma / Language <select id="pir-language"><option value="es">Español</option><option value="en">English (partial)</option></select></label>
+<p id="language-note" class="src" hidden lang="en">English is incomplete: some interface text, forecasts and official warnings remain in their original language. Check official warnings at their source.</p>
+<nav class="tabs" aria-label="Secciones del observatorio">
+  <a href="#vigilancia" data-tab="vigilancia">Vigilancia</a>
+  <a href="#satelite" data-tab="satelite">Satélite</a>
+  <a href="#atmosfera" data-tab="atmosfera">Atmósfera</a>
+  <a href="#territorio" data-tab="territorio">Territorio</a>
+  <a href="#esqui" data-tab="esqui">Nieve y esquí</a>
+  <a href="#superficie" data-tab="superficie">Superficie</a>
+  <a href="#modelos" data-tab="modelos">Modelos</a>
+  <a href="#ensemble" data-tab="ensemble">Ensemble</a>
+  <a href="#forense" data-tab="forense">Forense</a>
+  <a href="#gobernanza" data-tab="gobernanza">Gobernanza</a>
+  <a href="#laboratorio" data-tab="laboratorio" class="lab">Laboratorio</a>
+</nav>
 </header>
 
 <main id="contenido">
-  <div class="tab" id="tab-vigilancia" hidden>
-    <section class="card"><h2>Tres ejes · aviso oficial / observación / diagnóstico</h2>
-      <div class="kv" id="pov-axes"></div><div id="pov-evidence"></div>
-      <p class="src">El diagnóstico de montaña no equivale a un aviso institucional. Para aludes deben comprobarse los boletines de la autoridad competente.</p></section>
-    <section class="card"><h2>Avisos oficiales de las zonas pirenaicas</h2><div id="pov-official"></div>
-      <p class="src">CAP AEMET en España y MeteoAlarm para Francia y Andorra. La cobertura completa no está garantizada si una fuente falla.</p></section>
+  <div class="tab" id="tab-vigilancia">
+  <section class="axes" aria-label="Tres ejes: aviso oficial, observación y diagnóstico">
+    <article class="card axis l-unknown" id="ax-off">
+      <h3>Aviso oficial · AEMET · Météo-France · Andorra</h3>
+      <div class="big" id="off-level">—</div>
+      <div id="pov-official"><p class="empty">Sin datos todavía.</p></div>
+      <p class="src" id="off-aludes"></p>
+    </article>
+    <article class="card axis l-unknown" id="ax-haz">
+      <h3>Observado en montaña · ≤90 min</h3>
+      <div class="big" id="haz-level">—</div>
+      <div class="chips" id="haz-chips"></div>
+      <p class="src">Desconocido (UNKNOWN) = sin dato. Ausencia de dato no es calma.</p>
+    </article>
+    <article class="card axis l-diag" id="ax-pre">
+      <h3>Diagnóstico propio · montaña</h3>
+      <div class="big" id="pre-level">—</div>
+      <div class="chips" id="pre-chips"></div>
+      <details><summary>Estado de datos del ciclo</summary><div class="kv" id="pov-axes"></div></details>
+      <p class="src">Diagnóstico de modelo, no un aviso: no tiene niveles ni colores de aviso y no prolonga ni rebaja los oficiales.</p>
+    </article>
+  </section>
+  <section class="grid2">
+    <article class="card">
+      <div class="maphead">
+        <h2>Relieve y tiempo · Pirineo oriental</h2>
+        <div class="ctrl">
+          <button class="btn" id="play" aria-pressed="false">▶ Animar</button>
+          <label class="sr" for="hour">Hora de mapas y modelos</label>
+          <input type="range" id="hour" min="0" max="0" value="0">
+          <span id="hour-t" class="mono">—</span>
+        </div>
+      </div>
+      <div class="ctrl" style="margin-bottom:8px" role="group" aria-label="Capa">
+        <button class="btn" data-ov="relieve" aria-pressed="true">Relieve</button>
+        <button class="btn" data-ov="cota" aria-pressed="false">Cota de nieve</button>
+        <button class="btn" data-ov="temp" aria-pressed="false">Temperatura</button>
+        <button class="btn" data-ov="prec" aria-pressed="false">Precipitación 3 h</button>
+        <button class="btn" data-ov="racha" aria-pressed="false">Racha</button>
+        <button class="btn" id="tg-names" aria-pressed="true">Nombres</button><button class="btn" id="tg-cont" aria-pressed="true">Curvas</button>
+      </div>
+      <div class="ctrl" style="margin-bottom:8px" role="group" aria-label="Modelo" id="models"></div>
+      <div class="mapwrap"><canvas id="map" aria-label="Mapa de relieve del Pirineo oriental y central (de Cerler al Capcir) con curvas de nivel y la capa elegida"></canvas><div class="probe" id="probe" hidden></div></div>
+      <div class="legend" id="legend"></div>
+      <div class="kv" id="now-kv"></div>
+      <p class="src" id="map-note"></p>
+    </article>
+    <div class="charts">
+      <article class="card explore">
+        <h2>Explorar el Pirineo</h2>
+        <div class="ctrl">
+          <label>Lugar <select id="focus-point"></select></label>
+          <label>Comparar con <select id="compare-point"></select></label>
+        </div>
+        <p id="point-meta" aria-live="polite"></p>
+        <div class="tbl"><table><caption>Previsión por modelo · nieve nueva en 3 h</caption>
+          <thead><tr><th>Modelo</th><th>°C</th><th>Nieve (cm)</th><th>Racha (km/h)</th></tr></thead>
+          <tbody id="point-models"></tbody></table></div>
+        <div id="point-ski"></div>
+        <p class="src">Espesor y apertura según el parte de cada estación. Las previsiones corresponden a la cota del modelo. GFS y GEM son comparaciones experimentales de Open-Meteo.</p>
+        <details><summary>Simular temperatura e innivación por cota</summary>
+          <label>Altitud <input id="scenario-z" type="range" min="1000" max="3000" step="50" value="2000"></label>
+          <label>Umbral de bulbo húmedo <select id="scenario-tw"><option value="-2">−2 °C</option><option value="-4">−4 °C</option><option value="-6">−6 °C</option></select></label>
+          <p id="scenario-result" aria-live="polite"></p>
+          <div id="thermal-slots" class="tbl"></div>
+          <p class="src">Hipótesis por hora seleccionada. Gradiente de −6,5 °C/km y depresión del rocío constante. Tw ≈ T − (T − Td)/3. La inversión puede invalidar el cálculo. El umbral indica potencial térmico, sin predecir producción.</p>
+        </details>
+        <details id="water-sim"><summary>Simular agua, energía y espesor</summary>
+          <p class="src">Escenario hipotético para una máquina. Elige el tiempo efectivo de funcionamiento y la superficie cubierta. El cálculo es independiente de la previsión y del estado de las pistas.</p>
+          <div class="ctrl">
+            <label>Duración (h) <input type="number" min="0" max="24" step="0.5" id="water-hours" value="4"></label>
+            <label>Superficie (m²) <input type="number" min="1" max="1000000" id="water-area" value="1500"></label>
+            <label>Caudal (l/s) <input type="number" min="0.1" max="12" step="0.1" id="water-flow" value="5"></label>
+          </div>
+          <output id="water-result" class="kv" aria-live="polite"></output>
+          <p class="src">Supuestos centrales de GEO-05 · rendimiento 75 %, densidad 400 kg/m³, potencia 22 kW y bombeo 0,7 kWh/m³. Reparto uniforme sin fusión, compactación ni límite de suministro.</p>
+        </details>
+      </article>
+
+      <article class="card chart"><h3>Nieve · nueva prevista en 72 h por estación</h3><div class="sub" id="snow-sub">cm de modelo en la cota de referencia de cada estación · no es el espesor en pistas</div><div id="ch-snow"></div></article>
+      <article class="card chart"><h3>Viento · racha máxima 24 h en cimas y collados</h3><div class="sub" id="gust-sub">km/h de modelo · en crestas la aceleración real puede ser mayor</div><div id="ch-gust"></div></article>
+      <article class="card chart"><h3>Avisos · próximas horas</h3><div class="sub">barra = vigencia del aviso oficial · línea = ahora</div><div id="ch-warn"></div></article>
+    </div>
+  </section>
+  <section class="card explore" id="space">
+    <h2>Atmósfera y relieve</h2>
+    <div class="ctrl" id="space-controls">
+      <button class="btn" id="space-prev" aria-label="Hora anterior">← 3 h</button>
+      <label>Hora local <select id="space-hour"></select></label>
+      <button class="btn" id="space-next" aria-label="Hora siguiente">3 h →</button>
+    </div>
+    <div id="live-cut" class="tbl"></div><p class="src" id="live-cut-note"></p>
+    <p id="space-state" role="status">Sin campos para esta hora.</p>
+    <div id="space-views" hidden>
+      <div class="grid2">
+        <article><h3>Superficie y viento</h3><label>Variable <select id="asi-var"></select></label>
+          <canvas id="asi-surf" role="img" aria-label="Superficie y viento"></canvas><div class="legend" id="asi-surf-leg"></div>
+          <p class="src">Malla de 0,08°. Flechas hacia donde sopla el viento. El punto señala la ubicación seleccionada. Nieve en una hora.</p></article>
+        <article><h3>Corte térmico · Andorra → Cerdanya</h3>
+          <div class="tbl"><canvas id="asi-cut" role="img" aria-label="Corte vertical"></canvas></div>
+          <p class="src">Temperatura por perfil. La línea discontinua indica la isoterma de 0 °C. El trazado es fijo.</p></article>
+        <article><h3>Frentes · diagnóstico experimental</h3><canvas id="asi-front" role="img" aria-label="Frentes a 850 hPa"></canvas><div id="asi-front-leg" class="legend"></div></article>
+        <article><h3>Relieve 3D · bulbo húmedo e isocero</h3>
+          <div class="ctrl"><label>Giro <input id="asi-rot" type="range" min="-180" max="180" value="-30"></label>
+          <label>Escala vertical <input id="asi-exa" type="range" min="1" max="3" value="2"></label></div>
+          <canvas id="asi-3d" role="img" aria-label="Relieve e isocero"></canvas>
+          <p class="src">La superficie azul representa el isocero sobre el relieve. El color del terreno corresponde al bulbo húmedo a 2 m.</p></article>
+      </div>
+    </div>
+  </section>
+  <section class="grid2">
+    <article class="card">
+      <h2>Estaciones meteorológicas · observación</h2>
+      <div class="tbl"><table id="t-obs-mini"><thead><tr><th>Estación</th><th>Red</th><th class="num">Alt. m</th><th class="num">T °C</th><th class="num">Racha día</th><th class="num">Edad</th></tr></thead><tbody></tbody></table></div>
+      <p class="src">Ordenadas por altitud. Red oficial y redes no oficiales mezcladas: la columna «Red» dice cuál es cuál. Detalle en Superficie.</p>
+    </article>
+    <article class="card">
+      <h2>Esquí mañana · resumen</h2>
+      <div id="ski-mini"><p class="empty">Sin parte de esquí cargado.</p></div>
+      <p class="src"><a href="#esqui" data-goto="esqui">Ver Nieve y esquí →</a></p>
+    </article>
+  </section>
   </div>
+
   <div class="tab" id="tab-satelite" hidden>
     <section class="card"><h2>Satélite / radar · cobertura externa</h2>
-      <div class="pov-unknown">NOT_INTEGRATED EN ESTA CONSOLA · no se ingieren imágenes propias de satélite ni radar. La herramienta local de paquetes de zona puede descargar teselas de radar para puntos del Pirineo, con cobertura sin verificar. Ausencia de imágenes NO significa ausencia de lluvia o tormentas.</div>
+      <div class="pov-unknown">NOT_INTEGRATED EN ESTA CONSOLA · no se ingieren imágenes propias de satélite ni radar. Ausencia de imágenes NO significa ausencia de lluvia, nieve o tormentas.</div>
       <p class="src">Visores oficiales; consulta la hora y el producto en el sitio original. No alimentan el diagnóstico local.</p>
       <ul class="plain">
         <li><a href="https://view.eumetsat.int/" target="_blank" rel="noopener noreferrer">EUMETView · satélite EUMETSAT</a></li>
         <li><a href="https://www.aemet.es/es/eltiempo/observacion/radar/" target="_blank" rel="noopener noreferrer">AEMET · radar de precipitación</a></li>
         <li><a href="https://es.meteocat.gencat.cat/radar?lang=es" target="_blank" rel="noopener noreferrer">Meteocat · radar de Catalunya</a></li>
-      </ul><p class="src">El radar de Ibiza no es válido para el Pirineo. En una instalación local, <code>python3 src/nowcast.py zone fetch pirineo --output captura.zip</code> y <code>python3 src/nowcast.py zone report --pack captura.zip --output informe.html</code> generan un informe con las teselas disponibles. No las incorporan a esta consola. La hora de una composición RainViewer no garantiza la de cada medición subyacente; cobertura local y ecos orográficos requieren validación.</p></section>
+        <li><a href="https://meteofrance.com/images-radar" target="_blank" rel="noopener noreferrer">Météo-France · radar</a></li>
+      </ul></section>
   </div>
+
   <div class="tab" id="tab-atmosfera" hidden>
-    <section class="card"><h2>Perfil atmosférico detallado · Pirineo</h2>
+    <section class="card"><div class="maphead"><h2>Perfil atmosférico detallado · Pirineo</h2></div>
       <p class="src">Perfil de modelo en puntos representativos por vertiente; no es un sondeo observado. Su hora es independiente de la de mapas y modelos.</p>
       <div class="pov-pointbar"><label for="pa-side">Vertiente</label><select id="pa-side"><option value="sur">Sur · Cerdanya</option><option value="norte">Norte · Ariège / Capcir</option></select>
       <label for="pa-hour">Hora del perfil</label><input type="range" id="pa-hour" min="0" max="0" value="0" disabled><output id="pa-time" for="pa-hour">Sin hora verificable</output></div>
       <div id="pa-content">UNKNOWN · Perfil no disponible en este ciclo.</div>
     </section>
-    <section class="card"><h2>Termodinámica y viento · punto de control</h2>
-      <div class="pov-pointbar"><label for="pov-point">Punto de diagnóstico</label>
-        <select id="pov-point" aria-label="Punto del observatorio"></select></div>
-      <div class="kv" id="pov-atmos-cards"></div><p id="pov-atmos-note" class="src"></p></section>
-    <section class="card"><h2>Perfil a 700 hPa y cotas por vertiente</h2>
-      <div class="tbl"><table><thead><tr><th>Vertiente</th><th class="num">Isocero m</th><th class="num">Tw 0 °C m</th><th class="num">Copo m</th><th class="num">Viento 700 km/h</th><th>Flujo</th><th class="num">Froude</th></tr></thead><tbody id="pov-atmos-rows"></tbody></table></div>
-      <p class="src">Perfiles ARPEGE norte y sur independientes. Froude y cota son diagnósticos modelizados, no observaciones.</p></section>
-  </div>
-
-  <section class="card" aria-label="Modelo y hora de las vistas generales">
-    <p class="src">Mapas y modelos: selecciona el modelo disponible y su hora. El perfil atmosférico utiliza otra fuente y su propio control de hora.</p>
-    <div class="bar">
-      <div class="ctrl" role="group" aria-label="Modelo" id="models"></div>
-      <div class="hour"><label for="hour">Hora de mapas y modelos</label><input type="range" id="hour" min="0" max="0" value="0"><span id="hour-t" class="mono">—</span></div>
-    </div>
-    <div class="kv" id="now-kv"></div>
-  </section>
-
-  <div class="tab" id="tab-mapa">
-    <section class="card">
-      <div class="bar"><h2>Relieve y tiempo</h2>
-        <div class="ctrl" role="group" aria-label="Capa">
-          <button class="btn" data-ov="relieve" aria-pressed="true">Relieve</button>
-          <button class="btn" data-ov="cota" aria-pressed="false">Cota de nieve</button>
-          <button class="btn" data-ov="temp" aria-pressed="false">Temperatura</button>
-          <button class="btn" data-ov="prec" aria-pressed="false">Precipitación 3 h</button>
-          <button class="btn" data-ov="racha" aria-pressed="false">Racha</button>
-        </div>
-        <div class="ctrl"><button class="btn" id="tg-names" aria-pressed="true">Nombres</button><button class="btn" id="tg-cont" aria-pressed="true">Curvas</button></div>
-      </div>
-      <div class="mapwrap"><canvas id="map" aria-label="Mapa de relieve del Pirineo oriental y central (de Cerler al Capcir) con curvas de nivel y la capa elegida"></canvas><div class="probe" id="probe" hidden></div></div>
-      <div class="legend" id="legend"></div>
-      <p class="src" id="map-note"></p>
+    <section class="grid2">
+      <article class="card"><h2>Termodinámica y viento · punto de control</h2>
+        <div class="pov-pointbar"><label for="pov-point">Punto de diagnóstico</label>
+          <select id="pov-point" aria-label="Punto del observatorio"></select></div>
+        <div class="kv" id="pov-atmos-cards"></div><p id="pov-atmos-note" class="src"></p></article>
+      <article class="card"><h2>Perfil a 700 hPa y cotas por vertiente</h2>
+        <div class="tbl"><table><thead><tr><th>Vertiente</th><th class="num">Isocero m</th><th class="num">Tw 0 °C m</th><th class="num">Copo m</th><th class="num">Viento 700 km/h</th><th>Flujo</th><th class="num">Froude</th></tr></thead><tbody id="pov-atmos-rows"></tbody></table></div>
+        <p class="src">Perfiles ARPEGE norte y sur independientes. Froude y cota son diagnósticos modelizados, no observaciones.</p></article>
     </section>
   </div>
 
-  <div class="tab" id="tab-corte" hidden>
+  <div class="tab" id="tab-territorio" hidden>
     <section class="card">
-      <div class="bar"><h2>Corte vertical · Andorra la Vella → Envalira → Puymorens → Cerdanya → Tossa d'Alp</h2><span id="cut-st"></span></div>
+      <div class="maphead"><h2>Corte vertical · Andorra la Vella → Envalira → Puymorens → Cerdanya → Tossa d'Alp</h2><span id="cut-st"></span></div>
       <div id="ch-cut"></div>
       <p class="src" id="cut-note"></p>
     </section>
-    <section class="card">
-      <div class="bar"><h2>Cotas en las próximas 72 h</h2><div class="ctrl" role="group" aria-label="Vertiente"><button class="btn" data-pf="sur" aria-pressed="true">Vertiente sur (Cerdanya)</button><button class="btn" data-pf="norte" aria-pressed="false">Vertiente norte (Ariège)</button></div></div>
-      <div id="ch-cotas"></div>
-      <p class="src" id="cotas-note"></p>
+    <section class="grid2">
+      <article class="card">
+        <div class="maphead"><h2>Cotas en las próximas 72 h</h2><div class="ctrl" role="group" aria-label="Vertiente"><button class="btn" data-pf="sur" aria-pressed="true">Vertiente sur (Cerdanya)</button><button class="btn" data-pf="norte" aria-pressed="false">Vertiente norte (Ariège)</button></div></div>
+        <div id="ch-cotas"></div>
+        <p class="src" id="cotas-note"></p>
+      </article>
+      <article class="card">
+        <div class="maphead"><h2>Accesos · puertos y carreteras</h2><span id="roads-st"></span></div>
+        <div id="roads"></div>
+        <p class="src">Incidencias oficiales del Servei Català de Trànsit y Bison Futé cuando responden; Andorra (Mobilitat) e Inforoute 66 no tienen fuente abierta y quedan como enlace. La exposición por cota es un diagnóstico de modelo, no el estado de la calzada ni la obligación de cadenas.</p>
+      </article>
     </section>
-  </div>
-
-  <div class="tab" id="tab-puntos" hidden>
     <section class="card">
-      <div class="bar"><h2>Puntos de control</h2><span id="pts-st"></span></div>
+      <div class="maphead"><h2>Localidades, collados y cimas · puntos de control</h2><span id="pts-st"></span></div>
       <div class="tbl"><table id="t-pts"><thead><tr><th>Punto</th><th class="num">Alt. m</th><th class="num">T °C</th><th class="num">Tw °C</th><th class="num">Mín/Máx 24 h</th><th class="num">Lluvia 24/72 h</th><th class="num">Nieve 24/72 h</th><th class="num">Racha 24 h</th><th class="num">Viento</th><th>Nota</th></tr></thead><tbody></tbody></table></div>
       <p class="src" id="pts-note"></p>
     </section>
   </div>
 
-  <div class="tab" id="tab-diagnostico" hidden>
+  <div class="tab" id="tab-esqui" hidden>
+    <section class="card explore">
+      <div class="maphead"><h2>Tiempo en estaciones · 24 h</h2>
+        <label>Modelo <select id="ski-model"></select></label>
+      </div>
+      <p class="src" id="ski-window"></p>
+      <div class="tbl"><table id="ski-forecast">
+        <thead><tr><th>Estación o sector</th><th>Cota del modelo</th><th>Nieve nueva</th><th>Temperatura</th><th>Racha máxima</th></tr></thead>
+        <tbody></tbody></table></div>
+      <p class="src">Resumen automático de ocho bloques de 3 h. Temperaturas y rachas muestreadas al inicio de cada bloque. Si falta una muestra se omite el resultado de esa variable. La apertura y el espesor se consultan por separado.</p>
+    </section>
+    <section class="card" id="ski-head">
+      <div class="maphead"><h2>Parte de esquí · mañana y 10 días</h2><span id="ski-st"></span></div>
+      <div id="ski-summary"><p class="empty">Sin parte de esquí cargado.</p></div>
+      <p class="src" id="ski-aviso">Parte orientativo y experimental redactado por un agente a partir de fuentes públicas. No es un aviso oficial. Confirma estado y precios en la web de cada estación.</p>
+      <div class="ctrl" aria-label="Webs de las estaciones">
+        <a href="https://www.masella.com/" rel="noopener" target="_blank">Masella ↗</a>
+        <a href="https://www.grandvalira.com/" rel="noopener" target="_blank">Grandvalira ↗</a>
+        <a href="https://www.altiservice.com/" rel="noopener" target="_blank">Font-Romeu Pyrénées 2000 ↗</a>
+        <a href="https://www.lesangles.com/" rel="noopener" target="_blank">Les Angles ↗</a>
+      </div>
+    </section>
+      <section class="card">
+        <div class="maphead"><h2>Estaciones · dominio esquiable</h2><span id="ski-dom-st"></span></div>
+        <div class="tbl"><table id="t-ski"><thead><tr><th>Estación</th><th class="num">Pistas</th><th class="num">Km</th><th class="num">Remontes</th><th class="num">Cotas abiertas m</th><th class="num">Espesor cm</th><th>Nieve · última nevada</th><th class="num">Forfait adulto</th><th class="num">Parte</th></tr></thead><tbody></tbody></table></div>
+        <div id="ski-links"></div>
+        <p class="src">Cifras publicadas por cada estación y recogidas por el agente con su hora. «No publicado» = la fuente no lo da o no respondió (UNKNOWN), nunca cero ni cerrado.</p>
+      </section>
     <section class="grid2">
       <article class="card">
-        <div class="bar"><h2>Flujo y föhn</h2><span id="foehn-st"></span></div>
+        <div class="maphead"><h2>Aludes · boletines oficiales</h2><span id="ava-st"></span></div>
+        <div id="ava"></div>
+        <ul class="plain" id="links" style="margin-top:8px"></ul>
+        <p class="src">El riesgo de aludes solo procede del boletín oficial (BERA de Météo-France, BPA de ICGC/Meteocat, boletín de Andorra) y solo para los días que cubre. El motor no estima la estabilidad del manto.</p>
+      </article>
+      <article class="card">
+        <div class="maphead"><h2>Cimas, collados y travesías</h2><span id="peak-st"></span></div>
+        <div class="tbl"><table id="t-peaks"><thead><tr><th>Punto</th><th class="num">Alt. m</th><th class="num">T °C</th><th class="num">Nieve 24/72 h</th><th class="num">Racha 24 h</th><th>Ventisca</th><th>Fase</th></tr></thead><tbody></tbody></table></div>
+        <p class="src">Para esquí de montaña y raquetas: modelo en la altitud real del punto. La decisión de itinerario depende del boletín de aludes, la visibilidad y la experiencia; esta tabla no la sustituye.</p>
+        <h3 style="margin-top:12px">Ventanas de frío para producir nieve</h3>
+        <div class="tbl"><table id="t-cold"><thead><tr><th>Estación</th><th>Noche de inicio · muestras con Tw ≤ −2 °C</th><th class="num">Tw mín °C</th></tr></thead><tbody></tbody></table></div>
+        <p class="src">Muestras de 19 a 08 h locales, agrupadas por la fecha de inicio. No garantizan frío continuo. Umbral −2 °C SUPUESTO y orientativo; los cañones dependen de cada instalación.</p>
+      </article>
+    </section>
+    <section class="card">
+        <div class="maphead"><h2>Nieve en el territorio · cota y desnivel esquiable</h2><span id="terr-st"></span></div>
+        <div class="tbl"><table id="t-terr"><thead><tr><th>Área</th><th>Zona</th><th class="num">Base–techo m</th><th class="num">Cota copo efectiva m</th><th class="num">Desnivel con nieve</th><th>Lectura del modelo</th><th class="num">Nieve 72 h cm</th><th class="num">Racha 24 h</th></tr></thead><tbody></tbody></table></div>
+        <p class="src" id="terr-note">17 áreas del Pirineo oriental, también las que no cubre el parte. Parte del desnivel por encima de la cota de copo mínima de las próximas 24 h: dice dónde caería como nieve lo que precipite, no si hay nieve en pistas.</p>
+      </section>
+    <section class="card">
+      <div class="maphead"><h2>Próximos 10 días · parte del agente</h2><span id="proj-st"></span></div>
+      <div class="tbl"><table id="t-proj"><thead><tr><th>Día</th><th>Estación</th><th class="num">T mín/máx °C</th><th class="num">Nieve cm</th><th class="num">Cota nieve m</th><th class="num">Isocero m</th><th class="num">Viento/racha km/h</th><th>Aludes</th><th>Resumen</th></tr></thead><tbody></tbody></table></div>
+      <p class="src">Proyección del agente con sus fuentes. El metaanálisis propio de 15 días (fracciones de miembros del ensemble) está en Ensemble: son dos fuentes distintas y no se promedian. Las aperturas futuras solo figuran si la estación las ha anunciado.</p>
+    </section>
+    <section class="grid2">
+      <article class="card"><h2>Veredicto por perfil de esquiador</h2><ul class="plain" id="ski-verdict"><li class="empty">Sin parte.</li></ul>
+        <h2 style="margin-top:14px">Predicción de montaña de AEMET</h2>
+        <div id="aemet-mt" style="margin-top:8px;font-size:.86rem"></div></article>
+      <article class="card"><h2>Fuentes del parte</h2><ul class="plain" id="ski-sources" style="font-size:.8rem"><li class="empty">Sin parte.</li></ul></article>
+    </section>
+  </div>
+
+  <div class="tab" id="tab-superficie" hidden>
+    <section class="grid2">
+      <article class="card">
+        <div class="maphead"><h2>Flujo y föhn</h2><span id="foehn-st"></span></div>
         <div class="tbl"><table id="t-flow"><thead><tr><th>Hora</th><th class="num">700 hPa</th><th class="num">Froude</th><th class="num">Isocero</th><th class="num">Tw 0 °C</th><th class="num">Copo</th><th class="num">SLR</th><th>Lectura</th></tr></thead><tbody></tbody></table></div>
         <ul class="plain" id="foehn" style="margin-top:10px"></ul>
       </article>
       <article class="card">
-        <div class="bar"><h2>Inversión observada</h2><span id="inv-st"></span></div>
+        <div class="maphead"><h2>Inversión observada</h2><span id="inv-st"></span></div>
         <div id="ch-inv"></div>
         <p class="src" id="inv-note"></p>
       </article>
@@ -245,26 +509,33 @@ nav.tabs .menu-label{display:block;color:var(--muted);padding:8px 10px 2px;font-
       <article class="card">
         <h2>Observación</h2>
         <div class="tbl" style="margin-top:8px"><table id="t-obs"><thead><tr><th>Estación</th><th>Red</th><th class="num">Alt. m</th><th class="num">T °C</th><th class="num">HR %</th><th class="num">Viento km/h</th><th class="num">Racha día</th><th class="num">Lluvia día</th><th class="num">Hace</th></tr></thead><tbody></tbody></table></div>
-        <p class="src">AEMET (red oficial; La Molina, Planoles, Martinet, Tuixent), Météo-France DPObs (API oficial opcional, observación reciente), estaciones francesas y SMA de Andorra retransmitidos por Meteociel (lectura secundaria no oficial), ClimayNievePirineos (Envalira, Bordes, El Tarter, Incles), Meteoclimatic (aficionados, coordenadas de núcleo) y METAR de Andorra–La Seu. Las estaciones de AEMET publican con 1–2 h de retraso.</p>
+        <p class="src">AEMET (red oficial), XEMA de Meteocat, Météo-France DPObs (API oficial opcional), estaciones retransmitidas por Meteociel (lectura secundaria no oficial), ClimayNievePirineos y Meteoclimatic (redes no oficiales) y METAR de Andorra–La Seu.</p>
       </article>
       <article class="card">
         <h2>Avisos oficiales</h2>
         <ul class="plain" id="warns" style="margin-top:8px"></ul>
-        <h2 style="margin-top:14px">Predicción de montaña de AEMET</h2>
-        <div id="aemet-mt" style="margin-top:8px;font-size:.86rem"></div>
-        <h2 style="margin-top:14px">Aludes y carreteras</h2>
-        <ul class="plain" id="links" style="margin-top:8px"></ul>
-        <h2 style="margin-top:14px">Fuentes</h2>
-        <ul class="plain" id="srcs" style="margin-top:8px;font-size:.8rem"></ul>
+        <div id="pov-evidence" style="margin-top:10px"></div>
       </article>
     </section>
   </div>
 
-  <div class="tab" id="tab-extendido" hidden>
+  <div class="tab" id="tab-modelos" hidden>
+    <section class="grid2">
+      <article class="card"><h2>Modelos · contraste en el punto seleccionado</h2>
+        <div class="pov-pointbar"><label for="pov-model-point">Punto de control</label><select id="pov-model-point"></select></div>
+        <p class="src">Modelos deterministas en el punto elegido; no confundir su número con miembros estadísticamente independientes. La hora y el modelo de los mapas se eligen en Vigilancia.</p>
+        <div class="tbl"><table><thead><tr><th>Modelo</th><th class="num">T ahora °C</th><th class="num">Precip. 24 h mm</th><th class="num">Nieve 24 h cm</th><th class="num">Racha máx 24 h km/h</th><th>Origen</th></tr></thead><tbody id="pov-model-rows"></tbody></table></div></article>
+      <article class="card"><h2>Serie temporal · bloques 3 h</h2>
+        <div class="tbl"><table><thead><tr><th>Hora local</th><th class="num">T °C</th><th class="num">Precip mm</th><th class="num">Nieve cm</th><th class="num">Racha km/h</th><th class="num">HR %</th><th class="num">Nubes %</th></tr></thead><tbody id="pov-model-timeline"></tbody></table></div>
+        <p class="src" id="pov-model-note"></p></article>
+    </section>
+  </div>
+
+  <div class="tab" id="tab-ensemble" hidden>
     <section class="card">
-      <div class="bar"><h2>Metaanálisis de nieve y frío · 15 días</h2><span id="meta-st"></span></div>
+      <div class="maphead"><h2>Metaanálisis de nieve y frío · 15 días</h2><span id="meta-st"></span></div>
       <p class="src">Resultados por familias independientes ECMWF/ENS, GEFS y ICON-EPS. Los porcentajes son <b>fracciones de miembros, no probabilidades locales calibradas</b>. Los modelos no predicen qué remontes abrirán. ENOS/ENSO, NAO/AO, vórtice y Atlántico son contexto sin ajuste automático de probabilidades.</p>
-      <div class="bar">
+      <div class="ctrl" style="margin:8px 0">
         <label>Estación <select id="meta-station" aria-label="Estación del pronóstico extendido"><option value="masella">Masella</option><option value="la_molina">La Molina</option><option value="font_romeu">Font-Romeu</option><option value="les_angles">Les Angles</option><option value="formigueres">Formiguères</option><option value="porte">Porté-Puymorens</option></select></label>
         <label>Cota <select id="meta-level" aria-label="Nivel de pista"><option value="base">Base de pistas</option><option value="upper">Cota alta</option></select></label>
       </div>
@@ -277,16 +548,6 @@ nav.tabs .menu-label{display:block;color:var(--muted);padding:8px 10px 2px;font-
     </section>
   </div>
 
-
-  <div class="tab" id="tab-modelos" hidden>
-    <section class="card"><h2>Modelos · contraste en el punto seleccionado</h2>
-      <div class="pov-pointbar"><label for="pov-model-point">Punto de control</label><select id="pov-model-point"></select></div>
-      <p class="src">Modelos deterministas en el punto elegido; no confundir su número con miembros estadísticamente independientes.</p>
-      <div class="tbl"><table><thead><tr><th>Modelo</th><th class="num">T ahora °C</th><th class="num">Precip. 24 h mm</th><th class="num">Nieve 24 h cm</th><th class="num">Racha máx 24 h km/h</th><th>Origen</th></tr></thead><tbody id="pov-model-rows"></tbody></table></div></section>
-    <section class="card"><h2>Serie temporal · bloques 3 h</h2>
-      <div class="tbl"><table><thead><tr><th>Hora local</th><th class="num">T °C</th><th class="num">Precip mm</th><th class="num">Nieve cm</th><th class="num">Racha km/h</th><th class="num">HR %</th><th class="num">Nubes %</th></tr></thead><tbody id="pov-model-timeline"></tbody></table></div>
-      <p class="src" id="pov-model-note"></p></section>
-  </div>
   <div class="tab" id="tab-forense" hidden>
     <section class="card"><h2>Forense · revisión de modelos ≠ error observado</h2>
       <div id="pov-forensic"></div><p class="src">El ledger prospectivo privado no se publica: nunca copiar datos de vivienda ni registro local a Pages.</p></section>
@@ -294,15 +555,16 @@ nav.tabs .menu-label{display:block;color:var(--muted);padding:8px 10px 2px;font-
   <div class="tab" id="tab-gobernanza" hidden>
     <section class="card"><h2>Trazabilidad de fuentes y edad</h2>
       <div class="tbl"><table><thead><tr><th>Fuente</th><th>Estado</th><th class="num">Edad consulta / caché</th><th>Motivo / procedencia</th></tr></thead><tbody id="pov-source-rows"></tbody></table></div><div id="pov-governance"></div></section>
+    <section class="card"><h2>Fuentes</h2><ul class="plain" id="srcs" style="margin-top:8px;font-size:.8rem"></ul></section>
   </div>
   <div class="tab" id="tab-laboratorio" hidden>
     <section class="card"><h2>Laboratorio · escenario local de rachas</h2>
-      <p class="src">Solo navegador. Ajustar un umbral no cambia reglas, alertas ni el archivo forense.</p>
+      <p class="labwarn">Solo navegador. Ajustar un umbral no cambia reglas, alertas ni el archivo forense.</p>
       <label for="pov-wind-threshold">Umbral de racha <strong id="pov-lab-value">60 km/h</strong></label>
       <input type="range" id="pov-wind-threshold" min="30" max="120" step="5" value="60" style="display:block;width:min(100%,520px);margin:12px 0">
       <div id="pov-lab-result"></div></section>
   </div>
-  <footer>Estimación diagnóstica de un motor propio, no un aviso oficial: mandan el Servei Meteorològic d'Andorra, Meteocat/AEMET y Météo-France. Para aludes, los boletines oficiales. En emergencia, 112.</footer>
+  <footer>Estimación diagnóstica de un motor propio y parte orientativo de un agente, no avisos oficiales: mandan el Servei Meteorològic d'Andorra, Meteocat/AEMET y Météo-France. Para aludes, los boletines oficiales. En emergencia, 112.</footer>
 </main>
 
 <aside id="chat" class="chat" hidden aria-label="Chat con Claude">
@@ -504,6 +766,16 @@ nav.tabs .menu-label{display:block;color:var(--muted);padding:8px 10px 2px;font-
     "Banda climatológica": "Climatological band",
     "Rango percentil": "Percentile rank"
 });
+  Object.assign(translations, {
+    "Nowcast":"Nowcast", "Vigilancia":"Watch", "Territorio":"Terrain", "Nieve y esquí":"Snow and skiing", "Superficie":"Surface", "Ensemble":"Ensemble", "Gobernanza":"Governance", "Consola anterior":"Previous console",
+    "Observado en montaña · ≤90 min":"Observed in the mountains · ≤90 min", "Diagnóstico propio · montaña":"Own diagnosis · mountains", "Estado de datos del ciclo":"Cycle data status",
+    "Relieve y tiempo · Pirineo oriental":"Terrain and weather · eastern Pyrenees", "Nieve · nueva prevista en 72 h por estación":"Snow · new snow forecast in 72 h by resort", "Viento · racha máxima 24 h en cimas y collados":"Wind · maximum 24 h gust on peaks and passes", "Avisos · próximas horas":"Warnings · next hours",
+    "Estaciones meteorológicas · observación":"Weather stations · observations", "Esquí mañana · resumen":"Skiing tomorrow · summary", "Ver Nieve y esquí →":"See Snow and skiing →",
+    "Parte de esquí · mañana y 10 días":"Ski report · tomorrow and 10 days", "Estaciones · dominio esquiable":"Resorts · skiable area", "Aludes · boletines oficiales":"Avalanches · official bulletins",
+    "Nieve en el territorio · cota y desnivel esquiable":"Snow across the territory · snow level and skiable vertical", "Cimas, collados y travesías":"Peaks, passes and touring", "Ventanas de frío para producir nieve":"Cold windows for snowmaking",
+    "Próximos 10 días · parte del agente":"Next 10 days · agent report", "Veredicto por perfil de esquiador":"Verdict by skier profile", "Fuentes del parte":"Report sources", "Accesos · puertos y carreteras":"Access · passes and roads",
+    "Localidades, collados y cimas · puntos de control":"Towns, passes and peaks · control points", "no publicado":"not published", "Sin parte de esquí cargado.":"No ski report loaded."
+  });
   const generatedFragments = {
     "Isocero (sur)": "Freezing level (south)",
     "Tw 0 °C (sur / norte)": "Tw 0 °C (south / north)",
@@ -778,6 +1050,7 @@ nav.tabs .menu-label{display:block;color:var(--muted);padding:8px 10px 2px;font-
 <script src="../public_fetch.js"></script>
 <script src="pirineo_observatory.js"></script>
 <script src="pirineo_atmos.js"></script>
+<script src="pirineo_asi.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -787,7 +1060,7 @@ const TZ = "Europe/Madrid";
 const fmtT = (iso, o={weekday:"short",day:"2-digit",hour:"2-digit",minute:"2-digit"}) => { if(!iso) return "—"; const d=new Date(/Z|[+-]\d\d:?\d\d$/.test(iso)?iso:iso+"Z"); return isNaN(d)?"—":new Intl.DateTimeFormat(window.meteoLocale?.() || "es-ES",{timeZone:TZ,...o}).format(d); };
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const D = {core:null, dem:null, grid:null, series:null, extended:null};
-const S = {tab:"mapa", k:0, model:null, ov:"relieve", names:true, cont:true, pf:"sur", Z:null, times:[]};
+const S = {tab:"vigilancia", k:0, model:null, ov:"relieve", names:true, cont:true, pf:"sur", Z:null, times:[]};
 const ZONE_ORDER = ["Andorra","Puymorens","Cerdanya","Cerdagne","Capcir","Ariège","Donezan / Pays de Sault","Pallars Sobirà","Alta Ribagorça","Ribagorza","Aran"];
 const ST = k => { const s=D.core?.status?.[k]; return s ? `<span class="st st-${s.estado}" title="${esc(s.nota)}">${s.estado}</span>` : ""; };
 
@@ -795,6 +1068,7 @@ const ST = k => { const s=D.core?.status?.[k]; return s ? `<span class="st st-${
 async function start(){
   let db=null; try{ db = window.claude?.use ? await window.claude.use("db") : null; }catch(e){ db=null; }
   if (db){
+    db.doc("app/esqui").onSnapshot(s=>{ try{ SKI.data=s.exists?cleanSki(s.data()):null; SKI.state=s.exists?"OK":"NO_CARGADO"; SKI.error=null; }catch(e){ SKI.data=null; SKI.state="ERROR"; SKI.error=e.message; } renderAll(); },()=>{});
     for (const p of ["core","dem","grid","series","extended"]) db.doc("app/"+p).onSnapshot(s=>{ if(s.exists){ D[p]=s.data(); if(p==="dem") S.Z=null; renderAll(); } }, ()=>{});
     setupRefresh(db); setupChat();
   } else {
@@ -817,6 +1091,8 @@ async function loadLocal(){
           return [part,await r.json()];
         }))), source: "local"};
     Object.assign(D, packet.parts);
+    loadSpace(D.core.issued);
+    await loadSki();
     D.remote = packet.source;
     S.Z = null;
     renderAll();
@@ -850,15 +1126,15 @@ function demArr(){ if(S.Z || !D.dem?.data) return S.Z; const b=atob(D.dem.data),
 function demAt(lat, lon){ const d=D.dem, Z=demArr(); if(!Z) return null; const i=(d.lat_n-lat)/d.step, j=(lon-d.lon_w)/d.step; if(i<0||j<0||i>d.nlat-1||j>d.nlon-1) return null; const i0=Math.floor(i), j0=Math.floor(j), i1=Math.min(i0+1,d.nlat-1), j1=Math.min(j0+1,d.nlon-1), a=i-i0, b=j-j0, z=(r,c)=>Z[r*d.nlon+c]; return z(i0,j0)*(1-a)*(1-b)+z(i0,j1)*(1-a)*b+z(i1,j0)*a*(1-b)+z(i1,j1)*a*b; }
 const poi = id => D.core?.pois?.find(p=>p.id===id);
 function timeList(){ const s=D.series; if(!s) return []; const first=Object.values(s)[0]; return first?.time||[]; }
-function profAt(t, side){ const P=D.core?.perfil?.[side||S.pf]||[]; if(!P.length||!t) return null; const target=+new Date(t+"Z"); let best=P[0], bd=1e15; for(const p of P){ const d=Math.abs(+new Date(p.t+"Z")-target); if(d<bd){bd=d;best=p;} } return best; }
-function ser(pid, varName){ const P=D.series?.[pid]; if(!P) return null; const m=P.m[S.model]||P.m[Object.keys(P.m)[0]]; return m?.[varName]||null; }
+function profAt(t, side){ const P=D.core?.perfil?.[side||S.pf]||[]; if(!P.length||!t) return null; const target=+new Date(t+"Z"); let best=P[0], bd=1e15; for(const p of P){ const d=Math.abs(+new Date(p.t+"Z")-target); if(d<bd){bd=d;best=p;} } return bd===0 ? best : null; }
+function ser(pid, varName){ const P=D.series?.[pid]; if(!P) return null; const m=P.m[S.model]; return m?.[varName]||null; }
 
 /* ── cabecera, modelo y hora ── */
 function renderHeader(){
-  const c=D.core; if(!c) return;
+  const c=D.core; if(!c) return; spanishWarnings(c);
   $("m-issued").textContent = `Ciclo ${fmtT(c.issued)} · motor ${c.engine}`;
   const bad = Object.entries(c.fuentes||{}).filter(([k,v])=>!String(v).startsWith("ok")&&!String(v).startsWith("caché"));
-  $("m-src").textContent = `Puntos: ${c.modelo_puntos||"—"}` + (bad.length ? ` · sin datos: ${bad.map(([k])=>k).join(", ")}` : "");
+  $("m-src").textContent = `Puntos: ${c.modelo_puntos||"—"}` + (bad.length ? ` · ${bad.length} fuentes sin datos (detalle en Gobernanza)` : "");
   if(!S.model || !c.modelos.includes(S.model)) S.model=c.modelos[0];
   $("models").innerHTML = c.modelos.map(m=>`<button class="btn" data-m="${m}" aria-pressed="${m===S.model}">${esc(c.modelo_nombre?.[m]||m)}</button>`).join("");
   document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ S.model=b.dataset.m; renderAll(); });
@@ -887,10 +1163,11 @@ const RAMP_P = [[0.2,[120,170,230]],[1,[60,120,220]],[3,[40,80,200]],[6,[230,200
 const RAMP_G = [[20,[90,140,120]],[40,[200,200,90]],[60,[240,150,60]],[80,[230,70,60]],[100,[180,60,180]],[130,[120,40,140]]];
 function ramp(R,v){ if(v==null||isNaN(v)) return null; if(v<=R[0][0]) return R[0][1]; for(let i=0;i<R.length-1;i++) if(v<=R[i+1][0]){ const f=(v-R[i][0])/(R[i+1][0]-R[i][0]); return R[i][1].map((x,c)=>x+(R[i+1][1][c]-x)*f); } return R[R.length-1][1]; }
 function gridVal(field, lat, lon, kGrid){ const G=D.grid; if(!G?.fields?.[field]) return null; const la=G.lats, lo=G.lons, F=G.fields[field][kGrid]; if(!F) return null;
+  if(lat<la[0]||lat>la.at(-1)||lon<lo[0]||lon>lo.at(-1))return null;
   const fi=(lat-la[0])/(la[1]-la[0]), fj=(lon-lo[0])/(lo[1]-lo[0]); const i0=Math.max(0,Math.min(la.length-2,Math.floor(fi))), j0=Math.max(0,Math.min(lo.length-2,Math.floor(fj))); const a=Math.max(0,Math.min(1,fi-i0)), b=Math.max(0,Math.min(1,fj-j0));
-  const v=(i,j)=>F[i*lo.length+j]; const q=[v(i0,j0),v(i0,j0+1),v(i0+1,j0),v(i0+1,j0+1)]; if(q.some(x=>x==null)) return q.find(x=>x!=null)??null; return q[0]*(1-a)*(1-b)+q[1]*(1-a)*b+q[2]*a*(1-b)+q[3]*a*b; }
+  const v=(i,j)=>F[i*lo.length+j]; const q=[v(i0,j0),v(i0,j0+1),v(i0+1,j0),v(i0+1,j0+1)]; if(q.some(x=>x==null)) return null; return q[0]*(1-a)*(1-b)+q[1]*(1-a)*b+q[2]*a*(1-b)+q[3]*a*b; }
 function gridElev(lat, lon){ const G=D.grid; if(!G?.elev) return null; const la=G.lats, lo=G.lons; const i=Math.max(0,Math.min(la.length-1,Math.round((lat-la[0])/(la[1]-la[0])))), j=Math.max(0,Math.min(lo.length-1,Math.round((lon-lo[0])/(lo[1]-lo[0])))); return G.elev[i*lo.length+j]; }
-function gridK(){ const G=D.grid, t=S.times[S.k]; if(!G?.time||!t) return null; const T=+new Date(t+"Z"); let best=0,bd=1e15; G.time.forEach((x,i)=>{ const d=Math.abs(+new Date(x+"Z")-T); if(d<bd){bd=d;best=i;} }); return bd<=3*3600e3?best:null; }
+function gridK(){ const G=D.grid, t=S.times[S.k]; if(!G?.time||!t) return null; const T=+new Date(t+"Z"); let best=0,bd=1e15; G.time.forEach((x,i)=>{ const d=Math.abs(+new Date(x+"Z")-T); if(d<bd){bd=d;best=i;} }); return bd===0?best:null; }
 
 /* curvas de nivel: marching squares sobre la malla del DEM */
 function contourSegs(Z, nlat, nlon, level){
@@ -908,7 +1185,7 @@ function contourSegs(Z, nlat, nlon, level){
 }
 function setupCanvas(cv){ const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1; cv.width=Math.max(1,Math.round(r.width*d)); cv.height=Math.max(1,Math.round(r.height*d)); const ctx=cv.getContext("2d"); ctx.setTransform(d,0,0,d,0,0); return {ctx, W:r.width, H:r.height}; }
 function drawMap(){
-  const cv=$("map"); if(!cv || $("tab-mapa").hidden || !D.dem) return;
+  const cv=$("map"); if(!cv || $("tab-vigilancia").hidden) return; if(!D.dem?.data){cv.width=1; $("map-note").textContent="Sin datos de relieve."; $("legend").replaceChildren(); return;}
   const Z=demArr(), d=D.dem, g=setupCanvas(cv), {ctx,W,H}=g; const nlat=d.nlat, nlon=d.nlon;
   const lat_s=d.lat_n-(nlat-1)*d.step, lon_e=d.lon_w+(nlon-1)*d.step;
   const X=lon=>(lon-d.lon_w)/(lon_e-d.lon_w)*W, Y=lat=>(d.lat_n-lat)/(d.lat_n-lat_s)*H;
@@ -920,7 +1197,7 @@ function drawMap(){
     const z=Z[i*nlon+j], zl=Z[i*nlon+Math.max(0,j-1)], zr=Z[i*nlon+Math.min(nlon-1,j+1)], zu=Z[Math.max(0,i-1)*nlon+j], zd=Z[Math.min(nlat-1,i+1)*nlon+j];
     const sx=(zr-zl)/(2*dx), sy=(zd-zu)/(2*dy), slope=Math.atan(Math.hypot(sx,sy)), aspect=Math.atan2(sy,-sx);
     const hs=Math.max(0, Math.cos(alt)*Math.cos(slope)+Math.sin(alt)*Math.sin(slope)*Math.cos(az-aspect));
-    let col=hypso(z), shade=0.35+0.75*hs;
+    let col=hypso(z), shade=0.53+0.52*hs;
     const lat=d.lat_n-i*d.step, lon=d.lon_w+j*d.step;
     if(S.ov==="cota" && pr?.tw0_m!=null){ col=col.map(c=>c*0.55+40); if(pr.cota_copo_m!=null && z>=pr.cota_copo_m){ const f=z>=pr.cota_acum_m?0.85:z>=pr.cota_cuajado_m?0.6:0.35; col=col.map(c=>c*(1-f)+242*f); } }
     else if(S.ov!=="relieve" && kG!=null){
@@ -937,7 +1214,7 @@ function drawMap(){
   const toXY=([fi,fj])=>[fj/(nlon-1)*W, fi/(nlat-1)*H];
   if(S.cont){
     for(let lv=700; lv<=2900; lv+=100){ const idx=lv%500===0; const segs=contourSegs(Z,nlat,nlon,lv);
-      ctx.strokeStyle=idx?css("--contour-i"):css("--contour"); ctx.globalAlpha=idx?0.85:0.45; ctx.lineWidth=idx?1.1:0.6; ctx.beginPath();
+      ctx.strokeStyle=idx?css("--contour-i"):css("--contour"); ctx.globalAlpha=idx?0.66:0.21; ctx.lineWidth=idx?1.1:0.6; ctx.beginPath();
       for(const [a,b] of segs){ const A=toXY(a), B=toXY(b); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); } ctx.stroke(); ctx.globalAlpha=1;
       if(idx && W>500){ let placed=0; ctx.font="10px "+css("--f-mono"); ctx.fillStyle=css("--contour-i"); for(let s=Math.floor(segs.length/5); s<segs.length && placed<3; s+=Math.max(1,Math.floor(segs.length/3))){ const A=toXY(segs[s][0]); ctx.fillText(String(lv),A[0]+2,A[1]-2); placed++; } }
     }
@@ -948,15 +1225,25 @@ function drawMap(){
     for(const [lv,col,dash] of lines){ if(lv==null||lv>3000||lv<600) continue; ctx.strokeStyle=col; ctx.lineWidth=2; ctx.setLineDash(dash); ctx.beginPath(); for(const [a,b] of contourSegs(Z,nlat,nlon,lv)){ const A=toXY(a),B=toXY(b); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); } ctx.stroke(); ctx.setLineDash([]); }
   }
   // puntos de control
-  ctx.font="11px "+css("--f-body");
-  for(const p of D.core?.pois||[]){
+  ctx.font="600 13px "+css("--f-body");
+  const boxes=[], active=$("focus-point").value;
+  const points=[...(D.core?.pois||[])].sort((a,b)=>Number(b.id===active)-Number(a.id===active));
+  const labels=[];
+  for(const p of points){
     const x=X(p.lon), y=Y(p.lat); const peak=p.tipo==="cima", col=p.tipo==="collado";
     ctx.fillStyle=peak?"#ffffff":col?css("--ice"):css("--accent"); ctx.strokeStyle="#0d1417"; ctx.lineWidth=2;
     ctx.beginPath(); if(peak){ ctx.moveTo(x,y-5); ctx.lineTo(x+4.5,y+3); ctx.lineTo(x-4.5,y+3); ctx.closePath(); } else ctx.arc(x,y,3.5,0,7); ctx.stroke(); ctx.fill();
-    if(S.names && (W>560 || peak || p.tipo==="estacion")){
+    if(p.id===active){ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.lineWidth=3;ctx.strokeStyle="#fff";ctx.stroke();}
+    if(S.names && (p.id===active || W>560 || peak || p.tipo==="estacion")){
       let lab=p.nombre; if(S.ov==="temp"){ const v=ser(p.id,"temperature_2m"); if(v&&v[S.k]!=null) lab+=` ${v[S.k].toFixed(0)}°`; } else lab+=` ${p.alt_dem??p.alt_ref}`;
-      ctx.lineWidth=3; ctx.strokeStyle="rgba(13,20,23,.85)"; ctx.strokeText(lab,x+6,y+4); ctx.fillStyle=css("--ink"); ctx.fillText(lab,x+6,y+4);
+      const width=ctx.measureText(lab).width, left=Math.max(3,Math.min(x+8,W-width-4)), top=Math.min(H-5,Math.max(15,y+4));
+      if(boxes.some(([a,b,w])=>Math.abs(top-b)<18 && left<a+w+6 && left+width+6>a))continue;
+      boxes.push([left,top,width]);
+      labels.push([lab,left,top]);
     }
+  }
+  for(const [lab,left,top] of labels){
+    ctx.lineWidth=4;ctx.strokeStyle="#0d1417";ctx.strokeText(lab,left,top);ctx.fillStyle="#fff";ctx.fillText(lab,left,top);
   }
   // fronteras aproximadas por nombre de zona: no se dibujan para no inventar trazados
   legendFor(pr);
@@ -970,6 +1257,8 @@ function legendFor(pr){
   if(S.ov==="temp"){ h+=RAMP_T.map(([v,c])=>sw(c,v+"°")).join(""); note="Temperatura de AROME HD (malla 0,05°) reducida al relieve con −6,5 °C/km: no ve las inversiones de fondo de valle. Las etiquetas de los puntos llevan la del modelo elegido."; }
   if(S.ov==="prec"){ h+=RAMP_P.map(([v,c])=>sw(c,v)).join("")+"<span>mm en 3 h</span>"+sw([245,248,250],"nieve probable (sobre la cota de copo)"); note="Precipitación de AROME HD en 3 h. Fase según la cota de copo del perfil."; }
   if(S.ov==="racha"){ h+=RAMP_G.map(([v,c])=>sw(c,v)).join("")+"<span>km/h</span>"; note="Racha de AROME HD a 10 m. En collados y crestas la aceleración real puede superar la del modelo."; }
+  if(["temp","prec","racha"].includes(S.ov)) note+=gridK()==null?" Sin malla para esta hora.":" Fuera de la malla se muestra solo el relieve.";
+  if(D.grid?.modelo==="icon_eu") note=note.replace("AROME HD","ICON-EU (respaldo)").replace("0,05°","0,08°");
   if(S.cont) h+=ln(css("--contour-i"),"curvas cada 100 m (gruesas cada 500 m)");
   h+=`<span>▲ cima · ● pueblo o estación · <span style="color:var(--ice)">●</span> collado</span>`;
   $("legend").innerHTML=h; $("map-note").innerHTML=(note?esc(note)+" ":"")+`Relieve: <span data-source-text>${esc(D.dem?.fuente||"—")}</span>, remuestreado a ${esc(D.dem?.step)}°. <span data-source-text>${esc(ST("dem").replace(/<[^>]+>/g,""))}</span>`;
@@ -990,7 +1279,11 @@ function cutPath(){ const ids=D.core?.corte||[]; const P=ids.map(poi).filter(Boo
   const last=P[P.length-1]; pts.push({d:dist, z:demAt(last.lat,last.lon)}); let acc=0; const marks=P.map((p,i)=>{ if(i>0){ const a=P[i-1]; acc+=Math.hypot((p.lat-a.lat)*111.2,(p.lon-a.lon)*82); } return {p, d:acc}; });
   return {pts, marks, dist}; }
 function renderCut(){
-  if($("tab-corte").hidden||!D.dem||!D.core) return;
+  if(!D.dem?.data||!D.core?.corte?.length) {
+    $("ch-cut").replaceChildren(); $("live-cut").replaceChildren();
+    $("live-cut-note").textContent="Sin datos de relieve para el corte.";
+    return;
+  }
   const {pts, marks, dist}=cutPath(), t=S.times[S.k], ps=profAt(t,"sur"), pn=profAt(t,"norte");
   const W=900, H=360, P={l:44,r:12,t:16,b:34}, zmin=600, zmax=4000, X=d=>P.l+d/dist*(W-P.l-P.r), Y=z=>P.t+(1-(z-zmin)/(zmax-zmin))*(H-P.t-P.b);
   let s=`<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Corte vertical del relieve con cotas de nieve">`;
@@ -1004,13 +1297,15 @@ function renderCut(){
   s+=`<polygon points="${X(0)},${Y(zmin)} ${poly} ${X(dist)},${Y(zmin)}" fill="#5b5446" opacity=".95"/><polyline points="${poly}" fill="none" stroke="var(--contour-i)" stroke-width="1.4"/>`;
   let lastX=-1e9, lvl=0;
   for(const m of marks){ const z=m.p.alt_dem??m.p.alt_ref, T=ser(m.p.id,"temperature_2m")?.[S.k], pr=ser(m.p.id,"precipitation")?.[S.k], sn=ser(m.p.id,"snowfall")?.[S.k];
-    const isSnow=(sn||0)>0 || ((pr||0)>0.1 && ps?.cota_copo_m!=null && z>=ps.cota_copo_m);
+    const isSnow=sn!=null && sn>0;
     const x=X(m.d); lvl = (x-lastX<46) ? (lvl+1)%3 : 0; lastX=x; const stem=14+lvl*26, ty=Y(z)-stem-4, right=x>W-150;
-    const lab=`${esc(m.p.nombre)} ${T!=null?T.toFixed(0)+"°":""}${(pr||0)>0.1?(isSnow?" ❄":" · lluvia"):""}`;
+    const lab=`${esc(m.p.nombre)} ${T!=null?T.toFixed(0)+"°":""}${(pr||0)>0.1?(isSnow?" ❄":" · precip."):""}`;
     s+=`<line x1="${x}" x2="${x}" y1="${Y(z)}" y2="${Y(z)-stem}" stroke="var(--ink)" stroke-width=".7" opacity=".7"/><circle cx="${x}" cy="${Y(z)}" r="2.4" fill="var(--ink)"/><text x="${x+(right?-3:3)}" y="${ty}" text-anchor="${right?"end":"start"}" style="fill:var(--ink)" transform="rotate(-28 ${x} ${ty})">${lab}</text>`; }
   s+=`<text x="${P.l}" y="${H-8}">0 km</text><text x="${W-P.r}" y="${H-8}" text-anchor="end">${dist.toFixed(0)} km</text></svg>`;
   $("ch-cut").innerHTML=s+`<div class="legend"><span><i class="ln" style="border-top-color:var(--fz);border-top-style:dashed"></i>isocero</span><span><i class="ln" style="border-top-color:var(--ice)"></i>cero de bulbo húmedo</span><span><i class="ln" style="border-top-color:var(--snow);border-top-style:dashed"></i>cota de copo</span><span><i style="background:var(--snow);opacity:.3"></i>entre copo y acumulación fiable</span></div>`;
   $("cut-note").innerHTML=`${fmtT(t)} · tramo Envalira–Puymorens con el perfil de la vertiente norte, resto con el de la sur. Temperaturas del modelo elegido a la altitud real de cada punto. ${ST("cota")}`;
+  $("live-cut").innerHTML=$("ch-cut").innerHTML;
+  $("live-cut-note").textContent=fmtT(t)+" · Corte fijo Andorra–Cerdanya. Puntos del modelo elegido y cotas de los perfiles norte y sur.";
   renderCotas();
 }
 function renderCotas(){
@@ -1037,7 +1332,7 @@ document.querySelectorAll("[data-pf]").forEach(b=>b.addEventListener("click",()=
 
 /* ── puntos ── */
 function renderPoints(){
-  const c=D.core; if(!c||$("tab-puntos").hidden) return; $("pts-st").innerHTML=ST("puntos");
+  const c=D.core; if(!c||$("tab-territorio").hidden) return; $("pts-st").innerHTML=ST("puntos");
   const rows=c.puntos||[], byId=Object.fromEntries(rows.map(r=>[r.id,r])); let h="";
   // #8: cota de la vertiente de cada punto (norte/sur); en la divisoria, la más baja de las dos
   const copoAt=(v,pz)=>{ const t=S.times[S.k]; const sides=pz?[pz]:v==="divisoria"?["norte","sur"]:[v||"sur"]; const cs=sides.map(sd=>profAt(t,sd)?.cota_copo_m).filter(x=>x!=null); return cs.length?Math.min(...cs):null; };
@@ -1056,7 +1351,7 @@ function regime(p){ if(!p?.flujo) return "—"; const f=p.flujo, v=p.viento700_k
   if(["E","SE","NE"].includes(f)) return "Levante: humedad mediterránea hacia el Pirineo oriental (Capcir, Cerdanya, Puigmal)";
   return v>=36?"Oeste: flujo zonal parcialmente bloqueado por el relieve":"Oeste débil"; }
 function renderDiag(){
-  const c=D.core; if(!c||$("tab-diagnostico").hidden) return;
+  const c=D.core; if(!c||$("tab-superficie").hidden) return;
   $("foehn-st").innerHTML=ST("foehn"); $("inv-st").innerHTML=ST("inversion");
   const P=c.perfil?.sur||[];
   $("t-flow").querySelector("tbody").innerHTML=P.filter((_,i)=>i%6===0).slice(0,12).map(p=>`<tr><td>${fmtT(p.t)}</td><td class="num">${p.flujo||"—"} ${n0(p.viento700_kmh)}</td><td class="num">${p.froude??"—"}</td><td class="num">${n0(p.isocero_m)}</td><td class="num">${n0(p.tw0_m)}</td><td class="num">${n0(p.cota_copo_m)}</td><td class="num">${p.slr??"—"}</td><td style="white-space:normal;min-width:200px">${esc(regime(p))}</td></tr>`).join("")||'<tr><td colspan="8" class="empty">Perfil no disponible.</td></tr>';
@@ -1093,9 +1388,7 @@ function renderDiag(){
     am+=`<p class="src">AEMET · Pirineo catalán. Compárala con el isocero de los modelos en la pestaña Corte → Cotas.</p>`;
   } else am='<p class="empty">Sin predicción de AEMET (falta la clave en config.env o no respondió).</p>';
   if(A&&A.nivologico) am+=`<p class="src">${A.nivologico.fuera_de_campana?"Boletín nivológico de AEMET: fuera de campaña (se reanuda con la nieve).":`<span data-source-text>${esc(A.nivologico.texto.slice(0,600))}</span>`}</p>`;
-  $("aemet-mt").innerHTML=am;
   const L=c.enlaces||{}; const lab={aludes_andorra:"Estat de la neu i allaus · Andorra",aludes_meteocat:"Butlletí de perill d'allaus · Meteocat",aludes_meteofrance:"BERA · Météo-France montagne",carreteras_andorra:"Mobilitat · Andorra (Envalira)",carreteras_francia:"Inforoute 66 (Puymorens)",carreteras_cat:"Trànsit · Catalunya (Toses)"};
-  $("links").innerHTML=Object.entries(L).map(([k,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(lab[k]||k)}</a></li>`).join("");
   $("srcs").innerHTML=Object.entries(c.fuentes||{}).map(([k,v])=>`<li><b data-source-text>${esc(k)}</b> · <span class="ev" data-source-text>${esc(String(v).slice(0,140))}</span></li>`).join("");
   if((c.atribuciones||[]).length) $("srcs").innerHTML+=c.atribuciones.map(a=>`<li class="ev"><span>Datos:</span> <span data-source-text>${esc(String(a).slice(0,200))}</span></li>`).join("");
   const mfv=c.verificacion_mf; if(mfv&&Array.isArray(mfv.estaciones)) $("srcs").innerHTML+=`<li><b>Verificación Météo-France</b> · <span class="ev">archivo diario, no tiempo real · datos hasta ${fmtT(mfv.datos_hasta)}</span></li>`+mfv.estaciones.map(s=>`<li class="ev"><span data-source-text>${esc(s.nombre)}</span> (${n0(s.alt)} m): ${n1(s.T)} °C hace ${n1(s.edad_h)} h${s.QT==="9"?" · sin validar":""} · lluvia 24 h ${s.rr_24h==null?"—":n1(s.rr_24h)+" mm"}</li>`).join("");
@@ -1120,17 +1413,457 @@ function renderExtended(){
 $("meta-station").addEventListener("change",renderExtended);
 $("meta-level").addEventListener("change",renderExtended);
 
+
+/* ── v2: ejes de Vigilancia, gráficos de la columna y pestaña Nieve y esquí ── */
+// Área → serie propia, también en el dominio norte.
+const ORO_POI = {est_masella:"masella", est_la_molina:"la_molina", est_font_romeu:"font_romeu", est_pyrenees2000:"bolquere",
+  est_les_angles:"les_angles", est_formigueres:"formigueres", est_porte:"porte", est_cambre_aze:"cambre_aze",
+  est_gv_pas:"pas_casa", est_gv_soldeu:"soldeu", est_arcalis:"arcalis", est_puyvalador:"puyvalador_esqui", est_pal_arinsal:"pal_arinsal",
+  est_ax3d:"ax3d_esqui", est_ascou:"ascou_esqui", est_mijanes:"mijanes_esqui", est_camurac:"camurac_esqui",
+  // Oeste: sin ficha de relieve (relieve UNKNOWN); nieve y racha de su punto.
+  est_baqueira:"baqueira", est_cerler:"cerler", est_boi_taull:"boi_taull", est_espot:"espot", est_port_aine:"port_aine",
+  est_tavascan:"tavascan"};
+const SKI_MAX_AGE_H = 30;              // un parte más viejo sigue visible, pero marcado como no vigente
+const safeUrl = u => typeof u==="string" && /^https:\/\/[^\s"<>]+$/.test(u) ? u : null; // el parte es contenido externo
+const NP = '<span class="np">no publicado</span>';
+const nv = (x, f=n0) => x==null||isNaN(x) ? NP : f(x);
+const pair = (a,b,u="") => a==null&&b==null ? NP : `${a==null?"?":n0(a)} / ${b==null?"?":n0(b)}${u}`;
+const ageH = iso => { const t=Date.parse(iso||""); return Number.isFinite(t) ? (Date.now()-t)/36e5 : null; };
+const ageTxt = h => h==null ? "edad UNKNOWN" : h<1 ? `hace ${Math.max(0,Math.round(h*60))} min` : `hace ${h<48?Math.round(h)+" h":Math.round(h/24)+" d"}`;
+const LV_OFF = {amarillo:"l-watch", naranja:"l-alert", rojo:"l-alarm"};
+const LV_TXT = {amarillo:"Amarillo", naranja:"Naranja", rojo:"Rojo"};
+function snowModel(){ const c=D.core; const pref=[S.model,"icon_eu","ecmwf_ifs",...(c?.modelos||[])];
+  for(const m of pref){ if((c?.puntos||[]).some(p=>p.modelos?.[m]?.nieve24_cm!=null)) return m; } return null; }
+function pm(id, m){ return (D.core?.puntos||[]).find(p=>p.id===id)?.modelos?.[m||S.model]||null; }
+
+function renderAxes(){
+  const c=D.core; if(!c) return; const PO=window.PirineoObservatory; const e=PO?.derive(c,D.series,D.extended,{model:S.model,k:S.k});
+  // Eje 1 · oficial: el nivel más alto entre los avisos vigentes o próximos; UNKNOWN si las fuentes no respondieron.
+  const live=(e?.warnings||[]).filter(w=>["VIGENTE","PRÓXIMO","VIGENCIA NO INDICADA"].includes(w.estado_temporal));
+  const top=["rojo","naranja","amarillo"].find(l=>live.some(w=>w.nivel===l));
+  const off=$("ax-off"); off.className="card axis "+(top?LV_OFF[top]:e?.officialOk?"l-quiet":"l-unknown");
+  $("off-level").textContent = top ? `${LV_TXT[top]} · ${live.filter(w=>w.nivel===top).length} aviso(s)` : e?.officialOk ? "Sin avisos en vigor" : "UNKNOWN";
+  $("off-aludes").innerHTML = 'Aludes: manda el boletín oficial de cada macizo (BERA, ICGC/Meteocat, Andorra). <a href="#esqui" data-goto="esqui">Boletines y enlaces</a>.';
+  // Eje 2 · observado (≤90 min).
+  const obs=e?.observations||[]; const haz=$("ax-haz");
+  if(!obs.length){ haz.className="card axis l-unknown"; $("haz-level").textContent="UNKNOWN"; $("haz-chips").innerHTML='<span class="chip">sin estaciones frescas</span>'; }
+  else { const hi=obs.filter(o=>o.alt!=null).sort((a,b)=>b.alt-a.alt); const T=obs.filter(o=>o.T!=null), G=obs.filter(o=>o.racha_dia!=null);
+    const tmin=T.length?T.reduce((a,o)=>o.T<a.T?o:a):null, gmax=G.length?G.reduce((a,o)=>o.racha_dia>a.racha_dia?o:a):null;
+    haz.className="card axis l-obs"; $("haz-level").textContent=`${obs.length} estaciones`;
+    $("haz-chips").innerHTML=[tmin?`<span class="chip">T mín <b>${n1(tmin.T)} °C</b> <span data-source-text>${esc(tmin.nombre)}</span></span>`:"",
+      gmax?`<span class="chip">racha día máx <b>${n0(gmax.racha_dia)} km/h</b> <span data-source-text>${esc(gmax.nombre)}</span></span>`:'<span class="chip">racha UNKNOWN</span>',
+      hi[0]?`<span class="chip">más alta: <span data-source-text>${esc(hi[0].nombre)}</span> ${n0(hi[0].alt)} m</span>`:"",
+      hi[0]&&hi[0].alt<1800?'<span class="chip">sin estación por encima de 1800 m: cotas altas UNKNOWN</span>':"",
+      c.inversion_obs?.lectura?`<span class="chip">inversión: <span data-source-text>${esc(c.inversion_obs.lectura)}</span></span>`:""].join("");
+  }
+  // Eje 3 · diagnóstico propio, sin semáforo: hechos de modelo con su punto.
+  const sm=snowModel(); const P=c.puntos||[]; const name=id=>poi(id)?.nombre||id;
+  const sn=P.map(p=>({id:p.id,v:p.modelos?.[sm]?.nieve24_cm})).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v)[0];
+  const gu=P.filter(p=>["cima","collado"].includes(poi(p.id)?.tipo)).map(p=>({id:p.id,v:p.modelos?.[S.model]?.racha24})).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v)[0];
+  const ve=P.map(p=>({id:p.id,v:p.modelos?.[S.model]?.ventisca_h})).filter(x=>x.v).sort((a,b)=>b.v-a.v)[0];
+  const ice=P.filter(p=>p.cotas?.riesgo_engelante).map(p=>p.id);
+  const pr=profAt(S.times[S.k],"sur");
+  $("pre-level").textContent = pr?.cota_copo_m!=null ? `Cota de copo ${n0(pr.cota_copo_m)} m` : "Cota UNKNOWN";
+  $("pre-chips").innerHTML=[
+    sn?`<span class="chip">nieve 24 h máx <b>${n1(sn.v)} cm</b> ${esc(name(sn.id))}</span>`:'<span class="chip">nieve 24 h UNKNOWN</span>',
+    gu?`<span class="chip">racha 24 h en cimas/collados <b>${n0(gu.v)} km/h</b> ${esc(name(gu.id))}</span>`:'<span class="chip">racha en cimas UNKNOWN</span>',
+    ve?`<span class="chip">ventisca <b>${ve.v} h</b> ${esc(name(ve.id))}</span>`:"",
+    ice.length?`<span class="chip">⚠ engelante posible: ${ice.map(name).map(esc).join(", ")}</span>`:"",
+    ...(c.foehn||[]).filter(f=>f.horas).map(f=>`<span class="chip">föhn <span data-source-text>${esc(f.par)}</span> ${f.horas} h</span>`),
+    `<span class="chip">isocero sur ${pr?.isocero_m!=null?n0(pr.isocero_m)+" m":"UNKNOWN"}</span>`].join("");
+}
+
+function hbars(rows, max, unit, color){ // rows: [{label, v, note}]
+  if(!rows.length) return '<p class="empty">UNKNOWN · sin datos comparables.</p>';
+  const W=560, rh=20, H=rows.length*rh+8, L=150, R=60, X=v=>L+(W-L-R)*Math.min(1,v/max);
+  let s=`<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Barras ${esc(unit)}">`;
+  rows.forEach((r,i)=>{ const y=4+i*rh; s+=`<text x="${L-6}" y="${y+13}" text-anchor="end" style="fill:var(--ink)">${esc(r.label)}</text>`;
+    s+= r.v==null ? `<text x="${L}" y="${y+13}">UNKNOWN</text>` : `<rect x="${L}" y="${y+3}" width="${Math.max(1,X(r.v)-L)}" height="${rh-8}" fill="${color}" opacity=".85"/><text x="${X(r.v)+4}" y="${y+13}">${r.v<10&&unit==="cm"?n1(r.v):n0(r.v)} ${unit}${r.note?" "+esc(r.note):""}</text>`; });
+  return s+"</svg>";
+}
+function renderVigCharts(){
+  const c=D.core; if(!c||$("tab-vigilancia").hidden) return;
+  const sm=snowModel(); const ski=(c.pois||[]).filter(p=>p.tipo==="estacion");
+  $("snow-sub").textContent=`cm de ${c.modelo_nombre?.[sm]||sm||"modelo UNKNOWN"} en la cota de referencia de cada estación (72 h; si el modelo no cubre 72 h, 24 h) · no es el espesor en pistas`;
+  $("ch-snow").innerHTML=hbars(ski.map(p=>{ const m=pm(p.id,sm)||{}; const v=m.nieve72_cm??m.nieve24_cm; return {label:p.nombre, v, note:m.nieve72_cm==null&&m.nieve24_cm!=null?"(24 h)":""}; }), 40, "cm", "var(--snow)");
+  const ex=(c.pois||[]).filter(p=>["cima","collado"].includes(p.tipo));
+  $("gust-sub").textContent=`km/h de ${c.modelo_nombre?.[S.model]||S.model} · en crestas la aceleración real puede ser mayor`;
+  $("ch-gust").innerHTML=hbars(ex.map(p=>({label:p.nombre, v:pm(p.id)?.racha24})).sort((a,b)=>(b.v??-1)-(a.v??-1)), 120, "km/h", "var(--a)");
+  // Franja de avisos: vigencia de cada aviso frente a las próximas 48 h.
+  const W=(c.avisos||[]).filter(w=>!w.error&&w.nivel&&w.desde), now=Date.now(), t1=now+48*36e5;
+  const ws=W.filter(w=>Date.parse(w.hasta||w.desde)>=now&&Date.parse(w.desde)<=t1);
+  if(!ws.length){ $("ch-warn").innerHTML = window.PirineoObservatory?.derive(c,D.series,D.extended).officialOk ? '<p class="empty">Sin avisos en las próximas 48 h en las zonas procesadas (comprueba la cobertura en Superficie).</p>' : '<p class="empty">UNKNOWN · avisos no verificados: no equivale a calma.</p>'; }
+  else { const Wd=560, rh=20, L=170, X=t=>L+(Wd-L-8)*(t-now)/(t1-now), H=ws.length*rh+24; const col={amarillo:"var(--w)",naranja:"var(--a)",rojo:"var(--x)"};
+    let s=`<svg class="ch" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Vigencia de avisos en 48 h">`;
+    ws.forEach((w,i)=>{ const y=4+i*rh, a=Math.max(now,Date.parse(w.desde)), b=Math.min(t1,Date.parse(w.hasta||"")||t1);
+      s+=`<text x="${L-6}" y="${y+13}" text-anchor="end" style="fill:var(--ink)">${esc((w.area||"").slice(0,26))}</text><rect x="${X(a)}" y="${y+3}" width="${Math.max(2,X(b)-X(a))}" height="${rh-8}" fill="${col[w.nivel]||"var(--unk)"}" opacity=".85"><title>${esc(w.evento||"")}</title></rect>`; });
+    for(let h=0;h<=48;h+=12) s+=`<text x="${X(now+h*36e5)}" y="${H-4}" text-anchor="middle">${h?"+"+h+" h":"ahora"}</text>`;
+    s+=`<line x1="${X(now)}" x2="${X(now)}" y1="0" y2="${H-14}" stroke="var(--ink)" stroke-width="1"/>`;
+    $("ch-warn").innerHTML=s+"</svg>"; }
+  const O=[...(c.obs||[])].map(o=>({...o,e:window.PirineoObservatory.liveAge(o,c.issued)})).filter(o=>o.e!=null).sort((a,b)=>(b.alt??0)-(a.alt??0)).slice(0,10);
+  $("t-obs-mini").querySelector("tbody").innerHTML=O.map(o=>`<tr><td><span data-source-text>${esc(o.nombre)}</span></td><td class="ev">${esc(o.red||"")}</td><td class="num">${n0(o.alt)}</td><td class="num">${n1(o.T)}</td><td class="num">${n0(o.racha_dia)}</td><td class="num ${o.e>90?"stale":""}">${n0(o.e)} min</td></tr>`).join("")||'<tr><td colspan="6" class="empty">UNKNOWN · sin observaciones en este ciclo.</td></tr>';
+  renderSkiMini();
+}
+
+function renderRoads(){
+  const c=D.core; if(!c||$("tab-territorio").hidden) return; const R=c.carreteras||{}; const of=R.oficial?.fuentes||{}; const ex=R.exposicion?.carreteras||{};
+  const st={OK:"st-ok",SIN_FEED:"st-unk",UNKNOWN:"st-unk"};
+  let h='<ul class="plain">'+Object.values(of).map(f=>`<li><b>${esc(f.nombre)}</b> · <span class="st ${st[f.estado]||"st-unk"}">${esc(f.estado)}</span>${Array.isArray(f.incidencias)?` · ${f.incidencias.length} incidencia(s)`:""}${f.motivo?` · <span class="ev" data-source-text>${esc(f.motivo)}</span>`:""}${safeUrl(f.enlace)?` · <a href="${esc(safeUrl(f.enlace))}" target="_blank" rel="noopener">abrir</a>`:""}</li>`+
+    (Array.isArray(f.incidencias)?f.incidencias.slice(0,6).map(i=>`<li class="ev" data-source-text>${esc(i.via||i.carretera||"")} ${esc(i.descripcion||i.texto||i.tipo||"")}</li>`).join(""):"")).join("")+"</ul>";
+  h+=`<div class="tbl" style="margin-top:10px"><table><thead><tr><th>Vía</th><th class="num">Punto alto</th><th class="num">km con nieve prevista</th><th class="num">km UNKNOWN</th></tr></thead><tbody>${Object.values(ex).map(v=>`<tr><td>${esc(v.nombre)}</td><td class="num">${esc(v.punto_alto||"")} ${n0(v.z_max)}</td><td class="num">${v.km_sobre_cota==null?"UNKNOWN":n1(v.km_sobre_cota)+" / "+n1(v.km)}</td><td class="num ${v.km_unknown?"stale":""}">${n1(v.km_unknown)}</td></tr>`).join("")||'<tr><td colspan="4" class="empty">UNKNOWN</td></tr>'}</tbody></table></div>`;
+  $("roads").innerHTML=h; $("roads-st").innerHTML=R.oficial?.edad_min!=null?`<span class="ev">consulta hace ${n0(R.oficial.edad_min)} min</span>`:'<span class="ev">edad UNKNOWN</span>';
+}
+
+/* ── parte de esquí (esqui.json, opcional) ── */
+const SKI={data:null, state:"NO_CARGADO", error:null};
+const lvl = n => Number.isInteger(n) && n>=1 && n<=5 ? n : null;
+const LINK_STATES = ["abierto","cerrado","parcial","desconocido"];
+function cleanSki(j){ // normaliza lo que se pinta fuera de esc(): niveles y estados de enlace
+  if(!j||j.schema!=="parte-esqui/1"||!Array.isArray(j.estaciones)) throw Error("esquema desconocido");
+  for(const a of j.aludes||[]){ a.nivel=lvl(a.nivel); a.nivel_alto=lvl(a.nivel_alto); }
+  for(const d of j.proyeccion||[]) d.aludes=lvl(d.aludes);
+  for(const e of j.estaciones) for(const l of e.enlaces||[]) if(!LINK_STATES.includes(l.estado)) l.estado="desconocido";
+  return j; }
+async function loadSki(){
+  try{ const r=await fetch("api/esqui.json",{cache:"no-store"}); if(r.status===404){ SKI.data=null; SKI.state="NO_CARGADO"; return; }
+    if(!r.ok) throw Error("HTTP "+r.status); const j=await r.json();
+    SKI.data=cleanSki(j); SKI.state="OK"; SKI.error=null; }
+  catch(e){ SKI.data=null; SKI.state="ERROR"; SKI.error=e.message; }
+}
+function skiAge(){ return ageH(SKI.data?.generado); }
+function skiStale(){ const h=skiAge(); return h==null||h<0||h>SKI_MAX_AGE_H; }
+function skiStateHtml(){
+  if(!SKI.data) return SKI.state==="ERROR" ? `<span class="st st-unk">UNKNOWN · parte ilegible (${esc(SKI.error)})</span>` : '<span class="st st-unk">UNKNOWN · sin parte</span>';
+  const h=skiAge(); return `<span class="st ${skiStale()?"st-old":"st-diag"}">${skiStale()?"PARTE NO VIGENTE":"PARTE ORIENTATIVO"}</span> <span class="ev">generado ${esc(fmtT(SKI.data.generado))} · ${ageTxt(h)}</span>`;
+}
+const fmtDay = d => { if(!d) return "—"; const t=new Date(d+"T12:00:00Z"); return isNaN(t)?esc(d):new Intl.DateTimeFormat(window.meteoLocale?.()||"es-ES",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}).format(t); };
+function skiRows(){ const out=[]; for(const e of SKI.data?.estaciones||[]){ out.push({...e, lvl:0}); for(const s of e.sectores||[]) out.push({...s, practica:e.practica, fuente:s.fuente||e.fuente, lvl:1, parent:e.nombre}); } return out; }
+function stationWeather(serie,model,times) {
+  function complete(key) {
+    const values=times.map(t=>sample(serie,model,t,key));
+    return values.length===8 && values.every(Number.isFinite) ? values : null;
+  }
+  const temp=complete("temperature_2m"), gust=complete("wind_gusts_10m"), snow=complete("snowfall");
+  return {
+    low:temp ? Math.min(...temp) : null,
+    high:temp ? Math.max(...temp) : null,
+    gust:gust && gust.every(v=>v>=0) ? Math.max(...gust) : null,
+    snow:snow && snow.every(v=>v>=0) ? snow.reduce((a,b)=>a+b,0) : null
+  };
+}
+function renderStationWeather() {
+  const c=D.core, control=$("ski-model"), body=$("ski-forecast").tBodies[0];
+  const age=ageH(c?.issued), cached=c?.fuentes_edad_min?.puntos??0;
+  body.replaceChildren();
+  control.disabled=true;
+  $("ski-window").textContent="Sin ciclo reciente con 24 h de previsión verificable.";
+  if(!c?.modelos?.length || age==null || age<0 || !Number.isFinite(cached) || cached<0 || age+cached/60>8) {
+    control.replaceChildren();
+    return;
+  }
+  const start=S.times.findIndex(t=>Date.parse(t+"Z")+2*3600e3>Date.now());
+  if(start<0) return;
+  const times=S.times.slice(start,start+8);
+  const first=Date.parse(times[0]+"Z");
+  if(times.length!==8 || times.some((t,k)=>Date.parse(t+"Z")!==first+k*3*3600e3)) return;
+  const prev=control.value;
+  const extras=packetV2?.issued===c.issued ? packetV2.extra : null;
+  const labels={...c.modelo_nombre,gfs_global:"GFS global · experimental",gem_global:"GEM global · experimental"};
+  const models=[...new Set([...c.modelos,...Object.keys(extras||{})])];
+  control.replaceChildren(...models.map(m=>new Option(labels[m]||"Modelo sin nombre",m)));
+  control.value=models.includes(prev)?prev:S.model;
+  control.disabled=false;
+  const shift=h=>fmtT(new Date(first+h*3600e3).toISOString());
+  const offset=control.value==="metno"?0:-1;
+  const extra=extras?.[control.value];
+  $("ski-window").textContent="Previsión de "+(extra?"Open-Meteo":c.modelo_puntos||"modelo")+" · ciclo "+fmtT(c.issued)+
+    " · nieve de "+shift(offset)+" a "+shift(24+offset)+" (hora local).";
+  const points=c.pois.filter(p=>p.tipo==="estacion"||p.id==="bolquere");
+  body.innerHTML=points.map(p=>{
+    const row=stationWeather((extra||D.series)?.[p.id],control.value,times);
+    const label=p.id==="bolquere"?"Pyrénées 2000 · Bolquère":p.nombre;
+    const temp=row.low==null?"—":n1(row.low)+" a "+n1(row.high)+" °C";
+    return `<tr><th scope="row">${esc(label)}</th><td data-label="Cota del modelo">${n0(p.alt_dem??p.alt_ref)} m</td>
+      <td data-label="Nieve nueva">${row.snow==null?"—":n1(row.snow)+" cm"}</td><td data-label="Temperatura">${temp}</td>
+      <td data-label="Racha máxima">${row.gust==null?"—":n0(row.gust)+" km/h"}</td></tr>`;
+  }).join("");
+}
+$("ski-model").onchange=renderStationWeather;
+function skiSourceCurrent(row) {
+  const age=ageH(row?.fuente?.consultado);
+  return !skiStale() && age!=null && age>=0 && age<=SKI_MAX_AGE_H;
+}
+function skiNight(utc) {
+  const date=new Date(utc+"Z");
+  if(!Number.isFinite(+date))return null;
+  const h=Number(new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",hourCycle:"h23"}).format(date));
+  if(h>8 && h<19)return null;
+  // El tramo posterior a medianoche pertenece a la noche iniciada el día anterior.
+  if(h<=8)date.setUTCHours(date.getUTCHours()-12);
+  return fmtT(date.toISOString(),{weekday:"short",day:"2-digit",month:"short"});
+}
+function renderSkiMini(){
+  const el=$("ski-mini"); if(!SKI.data){ el.innerHTML=`<p class="empty">${SKI.state==="ERROR"?"UNKNOWN · el parte de esquí no se pudo leer.":"Sin parte de esquí cargado: el estado de pistas y remontes es UNKNOWN. El motor sigue dando nieve, cotas y viento por área."}</p>`; return; }
+  const rows=skiRows().filter(r=>r.lvl===0 && skiSourceCurrent(r));
+  el.innerHTML=`<p class="ev">${skiStateHtml()} · mañana ${fmtDay(SKI.data.manana)}</p><div class="tbl"><table><thead><tr><th>Estación</th><th class="num">Pistas</th><th class="num">Espesor cm</th></tr></thead><tbody>${rows.map(r=>`<tr><td><span data-source-text>${esc(r.nombre)}</span></td><td class="num">${pair(r.estado?.pistas_abiertas,r.estado?.pistas_total)}</td><td class="num">${pair(r.estado?.espesor_min_cm,r.estado?.espesor_max_cm)}</td></tr>`).join("")}</tbody></table></div>`+(SKI.data.resumen?`<p data-source-text>${esc(SKI.data.resumen.length>320?SKI.data.resumen.slice(0,320)+"…":SKI.data.resumen)}</p>`:"");
+}
+function renderSki(){
+  const c=D.core; if($("tab-esqui").hidden) return;
+  renderStationWeather();
+  const P=SKI.data; $("ski-st").innerHTML=skiStateHtml();
+  $("ski-summary").innerHTML = P ? `<p><b>Mañana ${fmtDay(P.manana)}</b> · horizonte hasta ${fmtDay((P.proyeccion||[]).map(d=>d.fecha).sort().pop()||P.manana)}</p>${P.resumen?`<p data-source-text>${esc(P.resumen)}</p>`:""}${skiStale()?'<p class="banner">Este parte tiene más de '+SKI_MAX_AGE_H+' h: puede no reflejar el estado actual. Úsalo solo como contexto.</p>':""}`
+    : '<div class="pov-unknown">Sin parte operativo. Consulta pistas, remontes y forfait en la web de cada estación.</div>';
+  $("ski-aviso").textContent=P?.aviso||"Confirma la apertura directamente con el operador.";
+  // Dominio por estación y sector
+  const rows=skiRows();
+  $("t-ski").querySelector("tbody").innerHTML = rows.length ? rows.map(r=>{ const s=skiSourceCurrent(r)?r.estado||{}:{}; const f=skiSourceCurrent(r)?r.forfait||{}:{}; const un=s.ultima_nevada;
+    const fa=ageH(r.fuente?.consultado);
+    return `<tr class="${r.lvl?"sub":""}"><td>${r.lvl?"↳ ":""}<span data-source-text>${esc(r.nombre)}</span> ${r.practica&&r.practica!=="alpino"?`<span class="ev">${esc({nordico:"nórdico",travesia:"travesía",raquetas:"raquetas",freeride:"freeride"}[r.practica]||r.practica)}</span>`:""}</td><td class="num">${pair(s.pistas_abiertas,s.pistas_total)}</td><td class="num">${pair(s.km_abiertos,s.km_total)}</td><td class="num">${pair(s.remontes_abiertos,s.remontes_total)}</td><td class="num">${pair(s.cota_min_m,s.cota_max_m)}</td><td class="num">${pair(s.espesor_min_cm,s.espesor_max_cm)}</td><td style="white-space:normal;min-width:140px">${s.calidad?`<span data-source-text>${esc(s.calidad)}</span>`:NP}${un?` · ${un.fecha?fmtDay(un.fecha):"fecha ?"}${un.cm!=null?" · "+n0(un.cm)+" cm":""}`:""}${s.horario?`<br><span class="ev" data-source-text>${esc(s.horario)}</span>`:""}${s.restricciones?`<details><summary>notas y restricciones</summary><span class="ev" data-source-text>${esc(s.restricciones)}</span></details>`:""}</td><td class="num">${r.lvl?"":f.adulto_online_eur!=null||f.adulto_taquilla_eur!=null?`${f.adulto_online_eur!=null?n0(f.adulto_online_eur)+" € online":""}${f.adulto_taquilla_eur!=null?" "+n0(f.adulto_taquilla_eur)+" € taquilla":""}`:NP}</td><td class="num">${safeUrl(r.fuente?.url)?`<a href="${esc(safeUrl(r.fuente.url))}" target="_blank" rel="noopener" title="${esc(r.fuente.nombre)}">fuente</a>`:""} <span class="ev ${fa!=null&&fa>SKI_MAX_AGE_H?"stale":""}">${ageTxt(fa)}</span></td></tr>`; }).join("")
+    : '<tr><td colspan="9" class="empty">UNKNOWN · sin parte de esquí: no se sabe qué pistas ni remontes están abiertos.</td></tr>';
+  const links=(P?.estaciones||[]).filter(skiSourceCurrent).flatMap(e=>(e.enlaces||[]).map(l=>({...l,est:e.nombre})));
+  $("ski-links").innerHTML = links.length ? `<h3 style="margin-top:10px">Enlaces esquiables</h3><ul class="plain">${links.map(l=>`<li><span data-source-text>${esc(l.nombre)}</span> · <span class="st st-${l.estado==="abierto"?"ok":l.estado==="cerrado"?"old":"unk"}">${l.estado==="desconocido"?"NO PUBLICADO":esc(l.estado.toUpperCase())}</span>${l.nota?` · <span class="ev" data-source-text>${esc(l.nota)}</span>`:""}</li>`).join("")}</ul>` : "";
+  $("ski-dom-st").innerHTML=P?`<span class="ev">${rows.length} filas</span>`:"";
+  // Aludes
+  const A=P?.aludes||[];
+  $("ava").innerHTML = A.length ? `<div class="ava">${A.map(a=>`<div class="ava-c ${a.nivel?"ava-"+a.nivel:"ava-null"}"><span data-source-text>${esc(a.macizo)}</span><b>${a.nivel==null?"sin nivel publicado":a.nivel+"/5"+(a.nivel_alto&&a.nivel_alto!==a.nivel?" · "+a.nivel_alto+"/5 en cota alta":"")}</b><span class="ev"><span data-source-text>${esc(a.organismo||"")}</span> · válido ${a.valido?fmtDay(a.valido):"fecha no publicada"}${safeUrl(a.fuente?.url)?` · <a href="${esc(safeUrl(a.fuente.url))}" target="_blank" rel="noopener">boletín</a>`:""} · ${ageTxt(ageH(a.fuente?.consultado))}</span></div>`).join("")}</div>`
+    : '<div class="pov-unknown">UNKNOWN · sin boletín de aludes integrado. Consulta el boletín oficial de tu macizo con los enlaces de abajo.</div>';
+  $("ava-st").innerHTML=A.length?'<span class="ev">transcrito por el agente; manda el boletín</span>':"";
+  const L=c?.enlaces||{}; const lab={aludes_andorra:"Estat de la neu i allaus · Andorra",aludes_meteocat:"Butlletí de perill d'allaus · ICGC / Meteocat",aludes_meteofrance:"BERA · Météo-France montagne",carreteras_andorra:"Mobilitat · Andorra (Envalira)",carreteras_francia:"Inforoute 66 (Puymorens)",carreteras_cat:"Trànsit · Catalunya (Toses)"};
+  $("links").innerHTML=Object.entries(L).filter(([,u])=>safeUrl(u)).map(([k,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(lab[k]||k)}</a></li>`).join("");
+  // Territorio: 17 áreas del motor
+  const E=c?.orografia?.estaciones_esqui?.estaciones||{}; const sm=snowModel();
+  $("terr-st").innerHTML=ST("cota");
+  $("t-terr").querySelector("tbody").innerHTML=Object.entries(E).map(([id,a])=>{ const p=ORO_POI[id]; const m=p?pm(p,sm):null, g=p?pm(p):null;
+    const read=a.estado!=="OK"?`UNKNOWN${a.estado==="PARCIAL"?" (parcial)":a.motivo?" · sin ficha de relieve":""}`:a.sin_precipitacion_24h?"sin precipitación en 24 h":esc(a.lectura||"—");
+    return `<tr><td>${esc(a.nombre)}</td><td class="ev">${esc(a.zona||"")}</td><td class="num">${n0(a.base_m)}–${n0(a.techo_m)}</td><td class="num">${a.cota_copo_efectiva_m==null?"—":n0(a.cota_copo_efectiva_m)}</td><td class="num">${a.fraccion_sobre_cota==null?"—":Math.round(a.fraccion_sobre_cota*100)+" %"}</td><td style="white-space:normal">${read}</td><td class="num">${!p?'<span class="ev">sin punto</span>':m?.nieve72_cm!=null?n1(m.nieve72_cm):m?.nieve24_cm!=null?n1(m.nieve24_cm)+" (24 h)":"UNKNOWN"}</td><td class="num">${!p?"—":g?.racha24==null?"UNKNOWN":n0(g.racha24)}</td></tr>`; }).join("")||'<tr><td colspan="8" class="empty">UNKNOWN · capa de relieve no disponible en este ciclo.</td></tr>';
+  $("terr-note").innerHTML=`${esc(c?.orografia?.estaciones_esqui?.nota||"")}. Nieve de ${esc(c?.modelo_nombre?.[sm]||sm||"modelo UNKNOWN")}; racha de ${esc(c?.modelo_nombre?.[S.model]||S.model||"—")}. «Sin punto»: el área no tiene serie propia en el motor; no significa que no nieve. «Sin ficha de relieve»: área del oeste con nieve y racha de su punto, pero sin cota efectiva.`;
+  // Cimas y collados
+  const pk=(c?.pois||[]).filter(p=>["cima","collado"].includes(p.tipo)).sort((a,b)=>(b.alt_dem??b.alt_ref)-(a.alt_dem??a.alt_ref));
+  const fase=id=>{ const ct=(c.puntos||[]).find(x=>x.id===id)?.cotas; if(!ct) return "UNKNOWN"; if(ct.riesgo_engelante) return "⚠ engelante posible"; return ct.sobre_cota_copo===true?"sobre la cota de copo":ct.sobre_cota_copo===false?"bajo la cota de copo":"UNKNOWN"; };
+  $("t-peaks").querySelector("tbody").innerHTML=pk.map(p=>{ const m=pm(p.id)||{}, s=pm(p.id,sm)||{}; return `<tr><td>${esc(p.nombre)} <span class="ev">${esc(p.tipo)}</span></td><td class="num">${n0(p.alt_dem??p.alt_ref)}</td><td class="num">${n1(m.T)}</td><td class="num">${s.nieve24_cm==null?"UNKNOWN":n1(s.nieve24_cm)} / ${s.nieve72_cm==null?"UNKNOWN":n1(s.nieve72_cm)}</td><td class="num">${m.racha24==null?"UNKNOWN":n0(m.racha24)}</td><td>${m.ventisca_h==null?"—":m.ventisca_h?m.ventisca_h+" h":"no"}</td><td>${fase(p.id)}</td></tr>`; }).join("")||'<tr><td colspan="7" class="empty">UNKNOWN</td></tr>';
+  // Ventanas de frío: Tw del modelo por bloques de 3 h en la cota de referencia de cada estación.
+  const st=(c?.pois||[]).filter(p=>p.tipo==="estacion");
+  $("t-cold").querySelector("tbody").innerHTML=st.map(p=>{ const ser=D.series?.[p.id]; const mm=ser?.m?.[S.model]; const T=mm?.temperature_2m, Td=mm?.dew_point_2m;
+    if(!ser||!T||!Td) return `<tr><td>${esc(p.nombre)}</td><td>UNKNOWN</td><td class="num">—</td></tr>`;
+    const nights=new Set(); let mn=null;
+    ser.time.forEach((t,i)=>{
+      const night=skiNight(t);
+      if(!night || !Number.isFinite(T[i]) || !Number.isFinite(Td[i]) || Td[i]>T[i]) return;
+      const wet=T[i]-(T[i]-Td[i])/3;
+      mn=mn==null?wet:Math.min(mn,wet);
+      if(wet<=-2)nights.add(night);
+    });
+    const text=mn==null?"sin dato":nights.size?[...nights].join(", "):"sin muestras bajo el umbral";
+    return `<tr><td>${esc(p.nombre)}</td><td>${esc(text)}</td><td class="num">${mn==null?"—":n1(mn)}</td></tr>`; }).join("");
+  // Proyección
+  const PR=(P?.proyeccion||[]).slice().sort((a,b)=>a.fecha.localeCompare(b.fecha)||String(a.estacion).localeCompare(String(b.estacion)));
+  const est=id=>id==="*"||!id?"todas":(P.estaciones||[]).find(e=>e.id===id)?.nombre||id;
+  $("t-proj").querySelector("tbody").innerHTML=PR.map(d=>`<tr><td class="mono">${fmtDay(d.fecha)}</td><td><span data-source-text>${esc(est(d.estacion))}</span></td><td class="num">${pair(d.tmin_c,d.tmax_c)}</td><td class="num">${nv(d.nieve_cm)}</td><td class="num">${nv(d.cota_nieve_m)}</td><td class="num">${nv(d.isocero_m)}</td><td class="num">${pair(d.viento_kmh,d.racha_kmh)}</td><td>${d.aludes==null?'<span class="ev">no publicado</span>':esc(d.aludes)+"/5"}</td><td style="white-space:normal;min-width:180px" data-source-text>${esc(d.resumen||"")}</td></tr>`).join("")||'<tr><td colspan="9" class="empty">UNKNOWN · sin proyección del agente. La tendencia propia a 15 días está en Ensemble.</td></tr>';
+  $("proj-st").innerHTML=PR.length?`<span class="ev">${PR.length} filas · orientativo</span>`:"";
+  $("ski-verdict").innerHTML=(P?.veredicto||[]).map(v=>`<li><b data-source-text>${esc(v.perfil)}</b> · <span data-source-text>${esc(v.texto)}</span></li>`).join("")||'<li class="empty">Sin veredicto: no hay parte.</li>';
+  $("ski-sources").innerHTML=(P?.fuentes||[]).map(f=>`<li><span class="st st-${f.estado==="ok"?"ok":f.estado==="bloqueado"||f.estado==="error"?"old":"unk"}">${esc(f.estado)}</span> ${safeUrl(f.url)?`<a href="${esc(safeUrl(f.url))}" target="_blank" rel="noopener" data-source-text>${esc(f.nombre)}</a>`:`<span data-source-text>${esc(f.nombre)}</span>`} <span class="ev">${f.consultado?esc(fmtT(f.consultado)):""}</span></li>`).join("")||'<li class="empty">Sin parte.</li>';
+  renderAemet();
+}
+function renderAemet(){
+  const A=D.core?.aemet; let am="";
+  if(A&&A.montana&&A.montana.length){
+    am=A.montana.map(m=>`<p><b>${m.dia===0?"Hoy":"Mañana"}</b>${m.isocero_m?` · isocero ${n0(m.isocero_m)} m`:""}</p><ul class="plain">${(m.prediccion||[]).map(a=>`<li data-source-text><b>${esc(a.cabecera)}:</b> ${esc(a.texto)}</li>`).join("")}</ul>`).join("")+`<p class="src">AEMET · Pirineo catalán.</p>`;
+  } else am='<p class="empty">Sin predicción de AEMET (falta la clave en config.env o no respondió).</p>';
+  if(A&&A.nivologico) am+=`<p class="src">${A.nivologico.fuera_de_campana?"Boletín nivológico de AEMET: fuera de campaña.":`<span data-source-text>${esc(A.nivologico.texto.slice(0,600))}</span>`}</p>`;
+  $("aemet-mt").innerHTML=am;
+}
+function skiGovRow(){
+  const tb=$("pov-source-rows"); if(!tb||tb.querySelector("[data-ski]")) return;
+  const h=skiAge(); tb.insertAdjacentHTML("beforeend",`<tr data-ski><td>parte_esqui (agente)</td><td>${SKI.data?(skiStale()?"NO VIGENTE":"OK · orientativo"):"UNKNOWN"}</td><td class="num">${h==null?"—":n0(h*60)+" min"}</td><td style="white-space:normal">${SKI.data?`esqui.json · ${esc(SKI.data.autor||"agente")} · ${(SKI.data.fuentes||[]).length} fuentes`:esc(SKI.error||"no instalado")}</td></tr>`);
+}
+document.addEventListener("click",e=>{ const a=e.target.closest("[data-goto]"); if(!a) return; e.preventDefault(); history.replaceState(null,"","#"+a.dataset.goto); showTab(a.dataset.goto); });
+const PLAY={timer:null};
+$("play").disabled=matchMedia("(prefers-reduced-motion: reduce)").matches;
+$("play").addEventListener("click",()=>{ const b=$("play"); if(PLAY.timer){ clearInterval(PLAY.timer); PLAY.timer=null; b.setAttribute("aria-pressed","false"); b.textContent="▶ Animar"; return; }
+  b.setAttribute("aria-pressed","true"); b.textContent="❚❚ Pausa"; PLAY.timer=setInterval(()=>{ if(!S.times.length) return; S.k=(S.k+1)%S.times.length; renderAll(); },900); });
+window.addEventListener("hashchange",()=>{ const t=location.hash.slice(1); if(TABS.includes(t)&&t!==S.tab) showTab(t); });
+/* Avisos de MeteoAlarm: el feed los da en inglés («Moderate snow warning»). Se rotulan en español y se conserva el
+   texto original entre paréntesis para poder cotejarlo con la fuente. No cambia nivel, área ni vigencia. */
+const MA_TYPE = {snow:"nieve", "snow-ice":"nieve o hielo", ice:"hielo", wind:"viento", thunderstorm:"tormentas",
+  thunderstorms:"tormentas", rain:"lluvia", fog:"niebla", avalanche:"aludes", avalanches:"aludes",
+  "low-temperature":"temperaturas bajas", "high-temperature":"temperaturas altas", "forest-fire":"incendios forestales",
+  flood:"inundaciones", "rain-flood":"lluvia e inundaciones", "coastal-event":"fenómenos costeros"};
+const MA_LEVEL = {minor:"menor", moderate:"moderado", severe:"importante", extreme:"extremo"};
+const PAIS = {spain:"España", france:"Francia", andorra:"Andorra"};
+function spanishWarnings(c){
+  for(const w of c?.avisos||[]){ if(w._es||typeof w.evento!=="string") continue; w._es=true;
+    const m=w.evento.trim().match(/^(minor|moderate|severe|extreme)\s+([a-z-]+?)\s+warning$/i);
+    if(m){ const t=MA_TYPE[m[2].toLowerCase()]; if(t) w.evento=`${t[0].toUpperCase()+t.slice(1)} · ${MA_LEVEL[m[1].toLowerCase()]} (original: ${w.evento})`; }
+    if(!w.fuente&&PAIS[w.pais]) w.fuente="MeteoAlarm · "+PAIS[w.pais]; }
+}
+
+/* V2. Todas las búsquedas se hacen por hora UTC y por punto, sin sustituir el modelo. */
+let packetV2 = null;
+async function loadSpace(issued) {
+  if (packetV2?.issued===issued) return;
+  packetV2 = null;
+  try {
+    const r = await fetch("api/espacio.json", {cache:"no-store"});
+    if (!r.ok) return;
+    const packet = await r.json();
+    if (packet.schema !== "pirineo-v2/1" || packet.issued !== issued || D.core?.issued !== issued) return;
+    packetV2 = packet;
+    renderExplorer();
+    if(S.tab==="esqui")renderStationWeather();
+  } catch { /* La consola funciona también sin los campos opcionales. */ }
+}
+function sample(series, model, time, key) {
+  const index = series?.time?.indexOf(time) ?? -1;
+  const value = index < 0 ? null : series.m?.[model]?.[key]?.[index];
+  return Number.isFinite(value) ? value : null;
+}
+function setPoints(id, points, initial) {
+  const control = $(id);
+  if (control.points === D.core.pois && control.options.length) return;
+  const prev = control.value;
+  control.replaceChildren(...points.map(p=>new Option(p.nombre, p.id)));
+  control.value = points.find(p=>p.id===prev)?.id || points.find(p=>p.id===initial)?.id || points[0]?.id || "";
+  control.points = D.core.pois;
+}
+function pointReadout(point, time) {
+  const row = skiRows().find(r=>r.poi === point.id);
+  const valid = skiSourceCurrent(row);
+  const state = valid ? row?.estado : null;
+  const area = Object.entries(ORO_POI).find(([,id])=>id===point.id)?.[0];
+  const info = D.core.orografia?.estaciones_esqui?.estaciones?.[area];
+  const snow = sample(D.series?.[point.id], S.model, time, "snowfall");
+  const cm = state?.espesor_min_cm != null && state?.espesor_max_cm != null
+    ? n0(state.espesor_min_cm)+"–"+n0(state.espesor_max_cm)+" cm" : "sin dato";
+  const open = state?.pistas_abiertas == null ? "sin dato" : n0(state.pistas_abiertas);
+  return `<h3>${esc(point.nombre)} · ${info ? n0(info.base_m)+"–"+n0(info.techo_m)+" m" : n0(point.alt_dem??point.alt_ref)+" m"}</h3>
+    <div class="kv"><div><span>Nueva · 3 h</span><b>${snow==null?"sin dato":n1(snow)+" cm"}</b></div>
+    <div><span>Espesor</span><b>${cm}</b></div><div><span>Pistas abiertas</span><b>${open}</b></div></div>
+    <p class="src">${valid ? esc(row.fuente.nombre)+" · "+fmtT(row.fuente.consultado) : "Sin parte vigente para este punto"}</p>`;
+}
+function waterBalance() {
+  const inputs=["water-hours","water-area","water-flow"].map($);
+  const out=$("water-result");
+  if(inputs.some(el=>!el.validity.valid || !Number.isFinite(el.valueAsNumber))){
+    out.textContent="Revisa la duración, la superficie y el caudal.";
+    return;
+  }
+  const [hours,area,flow]=inputs.map(el=>el.valueAsNumber);
+  const water=hours*flow*3.6;
+  const energy=hours*22+water*.7;
+  const depth=100*water*1000*.75/400/area;
+  out.innerHTML=[["Agua",water,"m³"],["Energía",energy,"kWh"],["Espesor medio",depth,"cm"]]
+    .map(([label,v,u])=>`<div><span>${label}</span><b>${n1(v)} ${u}</b></div>`).join("");
+}
+$("water-sim").addEventListener("input",waterBalance);
+waterBalance();
+
+function simulate(p,time) {
+  const z = +$("scenario-z").value, base = p.alt_dem??p.alt_ref;
+  const threshold=+$("scenario-tw").value;
+  function thermal(at) {
+    const val = k=>sample(D.series?.[p.id], S.model, at, k);
+    const t = val("temperature_2m"), td = val("dew_point_2m");
+    const temperature = t==null || base==null ? null : t-.0065*(z-base);
+    const wet = temperature==null || td==null || td>t ? null : temperature-(t-td)/3;
+    return {temperature,wet};
+  }
+  const {temperature,wet}=thermal(time);
+  $("scenario-result").textContent = z+" m · "+(temperature==null?"sin temperatura":n1(temperature)+" °C")+
+    (wet==null?" · potencial desconocido":" · Tw "+n1(wet)+" °C · "+(wet<=threshold?"cumple":"no cumple")+" el umbral");
+  const slots=S.times.slice(S.k,S.k+8);
+  $("thermal-slots").innerHTML=slots.length ? `<table><caption>Bulbo húmedo estimado · muestras puntuales cada 3 h</caption>
+    <thead><tr>${slots.map(t=>`<th scope="col">${fmtT(t)}</th>`).join("")}</tr></thead>
+    <tbody><tr>${slots.map(t=>{
+      const w=thermal(t).wet;
+      if(w==null) return "<td>Sin dato</td>";
+      const ok=w<=threshold;
+      return `<td class="${ok?"cold":""}">${n1(w)} °C<br>${ok?"Cumple":"Supera"}</td>`;
+    }).join("")}</tr></tbody></table>` : "";
+}
+function renderExplorer() {
+  const core = D.core, time = S.times[S.k];
+  const clock=$("space-hour");
+  if(clock.axis!==S.times){
+    clock.replaceChildren(...S.times.map((t,i)=>new Option(fmtT(t),i)));
+    clock.axis=S.times;
+  }
+  clock.value=String(S.k);
+  $("space-prev").disabled=S.k===0;
+  $("space-next").disabled=S.k>=S.times.length-1;
+  clock.disabled=!S.times.length;
+  if (!core?.pois?.length) {
+    $("space-views").hidden=true;
+    for(const id of ["point-models","point-ski","point-meta","scenario-result","thermal-slots","focus-point","compare-point"]) $(id).replaceChildren();
+    return;
+  }
+  setPoints("focus-point", core.pois, "masella");
+  setPoints("compare-point", core.pois.filter(p=>p.tipo==="estacion"), "pas_casa");
+  const point=poi($("focus-point").value), other=poi($("compare-point").value);
+  if (!point) return;
+  const names = {...core.modelo_nombre, gfs_global:"GFS global", gem_global:"GEM global"};
+  const modelName = m=>names[m] || "Modelo sin nombre";
+  const age = ageH(core.issued);
+  const usable = age != null && age>=0 && age<=8;
+  const packet = usable && packetV2?.issued===core.issued ? packetV2 : null;
+  const extras = packet?.extra;
+  $("point-meta").textContent = point.nombre+" · "+n0(point.alt_dem??point.alt_ref)+" m · "+fmtT(time)+" · "+modelName(S.model)+
+    (usable?"":" · ciclo antiguo o sin verificar")+
+    (point.lat>42.68?" · coordenadas de referencia. Cobertura de avisos limitada a los ámbitos publicados.":"");
+  $("point-models").innerHTML = [...core.modelos,...Object.keys(extras||{})].map(m=>{
+    const series = (extras?.[m] || D.series)?.[point.id];
+    const cells = ["temperature_2m","snowfall","wind_gusts_10m"].map(k=>n1(sample(series,m,time,k)));
+    return `<tr class="${m===S.model?"selected":""}"><th scope="row">${esc(modelName(m))}</th>${cells.map(v=>"<td>"+v+"</td>").join("")}</tr>`;
+  }).join("");
+  $("point-ski").innerHTML = pointReadout(point,time)+(other && point.id!==other.id ? pointReadout(other,time) : "");
+  simulate(point,time);
+  const f = packet?.fields;
+  const block = $("space-views");
+  block.hidden=true;
+  $("space-state").textContent="Sin campos compatibles con esta hora y ciclo.";
+  if (!f || !window.renderASI || f.modelo!=="icon_eu" || !(ageH(f.generado_utc)>=0 && ageH(f.generado_utc)<=8)) return;
+  const visible=window.renderASI(f,time,point);
+  if (!visible.length) return;
+  block.hidden=false;
+  const namesByLayer = {perfiles:"corte térmico", meso:"superficie y relieve 3D", sinoptica:"frentes"};
+  const missing = Object.keys(namesByLayer).filter(key=>!visible.includes(key));
+  $("space-state").textContent="ICON-EU · "+fmtT(time)+" · generado "+fmtT(f.generado_utc)+" · "+f.fuente+
+    (missing.length ? " · Sin datos de "+missing.map(k=>namesByLayer[k]).join(", ") : "");
+}
+function spaceTime(k) {
+  if(!Number.isInteger(k)||k<0||k>=S.times.length) return;
+  S.k=k;
+  renderAll();
+}
+$("space-prev").onclick=()=>spaceTime(S.k-1);
+$("space-next").onclick=()=>spaceTime(S.k+1);
+$("space-hour").onchange=e=>spaceTime(Number(e.target.value));
+for(const id of ["focus-point","compare-point","asi-var","asi-exa","asi-rot","scenario-z","scenario-tw"]){
+  $(id).addEventListener("input",()=>{
+    if(id.startsWith("scenario")) {const p=poi($("focus-point").value); if(p)simulate(p,S.times[S.k]);return;}
+    renderExplorer();
+    if(id==="focus-point")drawMap();
+  });
+}
+$("map").addEventListener("click", e=>{
+  const d=D.dem, r=e.currentTarget.getBoundingClientRect();
+  if (!d?.data) return;
+  const dist=p=>Math.hypot((p.lon-d.lon_w)/d.step/(d.nlon-1)*r.width-e.clientX+r.left,
+    (d.lat_n-p.lat)/d.step/(d.nlat-1)*r.height-e.clientY+r.top);
+  const p=[...D.core.pois].sort((a,b)=>dist(a)-dist(b))[0];
+  if(p && dist(p)<28){$("focus-point").value=p.id;renderExplorer();drawMap();}
+});
+
 /* ── pestañas ── */
-const TABS=["vigilancia","satelite","atmosfera","mapa","corte","diagnostico","puntos","modelos","extendido","forense","gobernanza","laboratorio"];
-function updateTabNav(t){ const links=document.querySelectorAll("nav.tabs a"); links.forEach(a=>a.setAttribute("aria-current",a.dataset.tab===t?"page":"false")); const selected=Array.from(links).find(a=>a.dataset.tab===t), more=$("other-sections"); more.querySelector("summary").textContent=selected&&more.contains(selected)?"Más herramientas · "+selected.textContent.trim():"Más herramientas"; }
-function showTab(t){ if(!TABS.includes(t)) t="vigilancia"; S.tab=t; TABS.forEach(x=>$("tab-"+x).hidden=x!==t); updateTabNav(t); $("other-sections").open=false; try{ localStorage.setItem("pir-tab",t); }catch(e){} renderAll(); }
+const TABS=["vigilancia","satelite","atmosfera","territorio","esqui","superficie","modelos","ensemble","forense","gobernanza","laboratorio"];
+function updateTabNav(t){ document.querySelectorAll("nav.tabs a").forEach(a=>a.setAttribute("aria-current",a.dataset.tab===t?"page":"false")); }
+function showTab(t){ if(!TABS.includes(t)) t="vigilancia"; S.tab=t; TABS.forEach(x=>$("tab-"+x).hidden=x!==t); updateTabNav(t); try{ localStorage.setItem("pir2-tab",t); }catch(e){} renderAll(); }
 document.querySelectorAll("nav.tabs a").forEach(a=>a.addEventListener("click",e=>{ e.preventDefault(); history.replaceState(null,"","#"+a.dataset.tab); showTab(a.dataset.tab); }));
 setInterval(()=>{ if(D.core){ try{renderDiag();}catch(e){console.error(e);} try{window.PirineoObservatory?.render({core:D.core,series:D.series,extended:D.extended,model:S.model,k:S.k});}catch(e){console.error(e);} } },60000);
 const PA={index:null,side:null};
 function renderPirineoAtmos(){if(!window.PirineoAtmos)return;const side=$("pa-side").value,p=D.core?.atmosfera_detalle?.[side];if(PA.index===null||PA.side!==side){let best=Infinity,found=0;(p?.time||[]).forEach((t,i)=>{let v=Date.parse(/(?:Z|[+-]\d\d:\d\d)$/.test(t)?t:t+"Z"),d=Math.abs(v-Date.now());if(Number.isFinite(d)&&d<best){best=d;found=i}});PA.index=found;PA.side=side}const result=window.PirineoAtmos.render(D.core,side,PA.index);PA.index=result.index;$("pa-content").innerHTML=result.html;$("pa-hour").max=Math.max(0,result.count-1);$("pa-hour").value=result.index;$("pa-hour").disabled=!result.count;$("pa-time").textContent=result.time||"Sin hora verificable";}
 $("pa-side").addEventListener("change",()=>{PA.index=null;renderPirineoAtmos()});$("pa-hour").addEventListener("input",e=>{PA.index=Number(e.target.value);renderPirineoAtmos()});
-function renderAll(){ const run=f=>{ try{ f(); }catch(e){ console.error(e); } }; run(renderHeader); run(drawMap); run(renderCut); run(renderPoints); run(renderDiag); run(renderExtended); run(renderPirineoAtmos); run(()=>window.PirineoObservatory?.render({core:D.core,series:D.series,extended:D.extended,model:S.model,k:S.k})); }
-window.addEventListener("resize", ()=>{ if(S.tab==="mapa") drawMap(); });
+function renderAll(){ const run=f=>{ try{ f(); }catch(e){ console.error(e); } }; run(renderHeader); run(renderExplorer); run(drawMap); run(renderCut); run(renderPoints); run(renderDiag); run(renderExtended); run(renderPirineoAtmos); run(()=>window.PirineoObservatory?.render({core:D.core,series:D.series,extended:D.extended,model:S.model,k:S.k})); run(renderAxes); run(renderVigCharts); run(renderRoads); run(renderSki); run(skiGovRow); }
+window.addEventListener("resize", ()=>{ if(S.tab==="vigilancia") drawMap(); });
 
 /* ── botón Actualizar y publicar (tarea en la nube) ── */
 const R={busy:false,base:null,t0:0,ctl:null,mcp:null,db:null,timer:null};
@@ -1165,7 +1898,7 @@ const md=t=>{ let h="",L=false; for(let l of esc(t).split("\n")){ l=l.replace(/\
 function renderChat(extra){ $("chat-log").innerHTML=CHAT.turns.map(t=>t.role==="user"?`<div class="msg u">${esc(t.content)}</div>`:`<div class="msg a">${md(t.content)}${t.meta?`<div class="mt">${esc(t.meta)}</div>`:""}</div>`).join("")+(extra||""); $("chat-log").scrollTop=1e9; }
 async function ask(q){ q=(q||"").trim(); if(!q||CHAT.busy) return; CHAT.busy=true; $("chat-send").disabled=true; $("chat-stop").hidden=false; $("chat-in").value="";
   const hist=CHAT.turns.slice(-10).map(t=>({role:t.role,content:t.content})); CHAT.turns.push({role:"user",content:q});
-  const cvId=S.tab==="mapa"?"map":null; let img=null; if(CHAT.images&&$("chat-img").checked&&cvId){ try{ img=await new Promise(r=>$(cvId).toBlob(r,"image/png")); }catch(e){} }
+  const cvId=S.tab==="vigilancia"?"map":null; let img=null; if(CHAT.images&&$("chat-img").checked&&cvId){ try{ img=await new Promise(r=>$(cvId).toBlob(r,"image/png")); }catch(e){} }
   renderChat(`<div class="msg a think" id="live">${chatEnglish()?`Analysing cycle data${img?" and your screen map":""}…`:`Pensando con los datos del ciclo${img?" y el mapa de tu pantalla":""}…`}</div>`);
   const input=[{role:"user",content:RULES+`\nIdioma de respuesta obligatorio / Required response language: ${chatEnglish()?"English":"español"}.`},...hist,{role:"user",content:`DATOS (JSON):\n${digest()}\n\nVISTA: ${S.tab}${img?" (se adjunta el mapa: relieve con curvas cada 100 m, capa "+S.ov+")":""}.\n\nPREGUNTA: ${q}`}];
   CHAT.ctl=new AbortController(); const opts={signal:CHAT.ctl.signal,cache:false,modelTier:$("chat-deep").checked?"complex":"default",onText:({text})=>{ const el=$("live"); if(el){ el.classList.remove("think"); el.innerHTML=md(text); } }}; if(img) opts.images=img;
@@ -1181,6 +1914,7 @@ $("chat-stop").onclick=()=>CHAT.ctl?.abort();
 $("chat-f").addEventListener("submit",e=>{ e.preventDefault(); ask($("chat-in").value); });
 $("chat-in").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); ask($("chat-in").value); } });
 
-{ let t=location.hash.slice(1); if(!TABS.includes(t)){ try{ t=localStorage.getItem("pir-tab")||"vigilancia"; }catch(e){ t="vigilancia"; } } S.tab=t; TABS.forEach(x=>$("tab-"+x).hidden=x!==t); updateTabNav(t); }
+{ let t=location.hash.slice(1); if(!TABS.includes(t)){ try{ t=localStorage.getItem("pir2-tab")||"vigilancia"; }catch(e){ t="vigilancia"; } } S.tab=t; TABS.forEach(x=>$("tab-"+x).hidden=x!==t); updateTabNav(t); }
 start();
 </script>
+</body></html>
