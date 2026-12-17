@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Independent snowpack unit tests
+        run: python -m unittest discover -s tests -p 'test_alp_snowpack*.py'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -41,12 +43,17 @@ jobs:
         run: |
           mkdir -p evidence/site
           python scripts/nwp_archivo_release.py recuperar --dest archive --ultimas 1 --informe evidence/recovery.json
-          python scripts/alp_microclimate.py --terrain terrain/terrain.json --topology terrain/topology.json --archive archive --out evidence/microclimate.json
+          python scripts/alp_profile_audit.py --archive archive --out evidence/profile-audit-latest.json
+          if ! python scripts/alp_microclimate.py --terrain terrain/terrain.json --topology terrain/topology.json --archive archive --out evidence/microclimate.json; then
+            cp evidence/microclimate.json evidence/microclimate-latest-failed.json
+            python scripts/nwp_archivo_release.py recuperar --dest archive --ultimas 5 --informe evidence/recovery-fallback.json
+            python scripts/alp_profile_audit.py --archive archive --out evidence/profile-audit-fallback.json
+            python scripts/alp_microclimate.py --terrain terrain/terrain.json --topology terrain/topology.json --archive archive --out evidence/microclimate.json
+          fi
           python scripts/alp_forecast.py --archive archive --microclimate evidence/microclimate.json --out evidence/forecast.json
           python scripts/alp_dynamic.py --mesh seed/site/alp-mesh.json --micro evidence/microclimate.json --forecast evidence/forecast.json --topology terrain/topology.json --out evidence/dynamic.json
           python scripts/alp_snowpack.py --mesh seed/site/alp-mesh.json --dynamic evidence/dynamic.json --archive archive --guns docs/datos/innivacion/osm/masella-canones-relieve.csv --out evidence/snowpack.json
           python scripts/alp_snowpack_view.py --mesh seed/site/alp-mesh.json --snowpack evidence/snowpack.json --topology terrain/topology.json --out evidence/site/index.html
-          python -m unittest discover -s tests -p 'test_alp_snowpack*.py'
       - name: Browser regressions
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
