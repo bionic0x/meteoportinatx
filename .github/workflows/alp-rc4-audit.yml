@@ -1,0 +1,69 @@
+name: ALP RC4 scenario and browser evidence
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/alp_pack.py'
+      - 'scripts/alp_plan.py'
+      - 'tests/test_alp_rc4_scenarios.py'
+      - 'tests/test_alp_rc4_audit.cjs'
+      - '.github/workflows/alp-rc4-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-portable-preview
+          run-id: 50038750223
+          github-token: ${{ github.token }}
+          path: seed
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-operator-evidence
+          run-id: 50010310580
+          github-token: ${{ github.token }}
+          path: reports
+      - name: Replay synthetic SWE and dated itinerary
+        run: |
+          mkdir -p evidence
+          python - <<'PY'
+          import json, pathlib
+          spec={"schema":"alp-pack-input/1","basis":"hypothesis","initial":{"natural_swe_mm":10,"technical_swe_mm":20},"times_utc":["2026-12-17T00:00Z","2026-12-17T01:00Z","2026-12-17T02:00Z"],"natural_swe_input_mm":[2,0,0],"technical_swe_input_mm":[3,0,0],"temperature_c":[-2,4,8]}
+          pathlib.Path("pack.json").write_text(json.dumps(spec))
+          v={"date":"2026-12-17","domain":"masella","ticket_eur":57,"pass_eligible":True,"pass_surcharge_eur":0,"roundtrip_km":60,"litres_per_100km":6,"fuel_eur_l":1.5,"tolls_eur":0,"parking_eur":0}
+          pathlib.Path("plan.json").write_text(json.dumps({"pass_cost_eur":100,"visits":[v,{**v,"date":"2026-12-18","domain":"la-molina"}]}))
+          PY
+          python scripts/alp_pack.py --input pack.json --out evidence/pack.json
+          python scripts/alp_plan.py --input plan.json --reports reports --out evidence/plan.json
+      - name: Restore exact tested preview
+        run: python scripts/alp_release.py seed/ALP-preview.zip --sha256 "$(cat seed/ALP-preview.sha256)" --out site
+      - name: Browser audit and screenshots
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          python -m http.server 8765 --bind 127.0.0.1 --directory site &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          node tests/test_alp_rc4_audit.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alp-rc4-scenario-audit
+          path: evidence/
+          retention-days: 30
