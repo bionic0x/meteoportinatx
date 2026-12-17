@@ -30,8 +30,4 @@ jobs:
           python-version: '3.11'
       - name: Refresh and independently restore from private archive
         run: python scripts/alp_operate.py --backend gdrive run --out exported
-      - uses: actions/upload-artifact@v4
-        with:
-          name: alp-rc3-preview
-          path: exported/
-          retention-days: 30
+      # Preview and receipt already persisted and read back in private Drive.
