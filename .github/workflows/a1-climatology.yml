@@ -1,0 +1,56 @@
+name: A1.5c historical climatology candidate and reproducible restore
+on:
+  pull_request:
+    paths:
+      - 'scripts/a1_climatology.py'
+      - 'scripts/a1_episodes.py'
+      - 'tests/test_a1_climatology_episodes.py'
+      - '.github/workflows/a1-climatology.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      cid: ${{ steps.pack.outputs.capture_id }}
+      sha: ${{ steps.pack.outputs.manifest_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_a1_climatology_episodes.py
+      - name: Acquire pinned historical MF sources and build candidate table
+        id: pack
+        run: python scripts/a1_climatology.py build --id "${{ github.run_id }}-${{ github.run_attempt }}" --code-sha "$(git rev-parse HEAD)" --out "$RUNNER_TEMP/clim"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.pack.outputs.capture_id != ''
+        with:
+          name: a1-climatology-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/clim/
+          retention-days: 30
+          if-no-files-found: error
+  restore:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: a1-climatology-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/clim
+      - name: Recompute climatology from restored subsets
+        env:
+          CID: ${{ needs.build.outputs.cid }}
+          SHA: ${{ needs.build.outputs.sha }}
+        run: python scripts/a1_climatology.py restore --id "$CID" --manifest-sha "$SHA" --dir "$RUNNER_TEMP/clim" --dest "$RUNNER_TEMP/restored"
