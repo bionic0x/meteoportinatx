@@ -116,6 +116,7 @@ def refresh(base_zip,base_sha,terrain_zip,terrain_sha,store,source_archive=None)
                 raise ValueError("source index digest mismatch")
             objects[rel]=archive(store,raw)
         data["nwp_snapshot"]=f
+        data["tariff_snapshot"]=json.loads((ROOT/"docs/datos/alp/tariffs-20261217.json").read_bytes())
         data["source_sha256"].update(forecast=digest(fr),microclimate=digest(mr))
         files["alp-data.json"]=json.dumps(data,ensure_ascii=False,allow_nan=False).encode()
         files["alp-dynamic.json"]=json.dumps(align({"mesh":files["alp-mesh.json"],"micro":mr,"forecast":fr,"topology":o}),allow_nan=False,separators=(",",":")).encode()
