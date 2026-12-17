@@ -1,0 +1,42 @@
+name: ALP validation and release gates
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/alp_validation.py'
+      - '.github/workflows/alp-validation.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-dashboard-preview
+          run-id: 50007566164
+          github-token: ${{ github.token }}
+          path: dashboard
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-operator-evidence
+          run-id: 50009022063
+          github-token: ${{ github.token }}
+          path: reports
+      - name: Audit historical evidence, no public deployment
+        run: |
+          python scripts/alp_validation.py readiness --dashboard dashboard/site/alp-data.json --reports reports/manifest.json --out evidence/readiness.json
+          python scripts/alp_validation.py archive --root "$RUNNER_TEMP/alp-archive" dashboard/site/alp-data.json reports/manifest.json
+          python scripts/alp_validation.py verify --root "$RUNNER_TEMP/alp-archive"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-release-gates
+          path: evidence/
+          retention-days: 30

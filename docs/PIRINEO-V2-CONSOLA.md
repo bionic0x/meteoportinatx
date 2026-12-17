@@ -114,12 +114,11 @@ Las secciones están ordenadas por lo que necesita quien va a esquiar mañana. C
     - Se descartaron dos puntos de snow-forecast que no caían en la estación: Boí Taüll en un valle a 1108 m y
       Baqueira a 1870 m.
     - Zonas y vertiente: Aran, vertiente norte (atlántica); Ribagorza, Alta Ribagorça y Pallars Sobirà, vertiente sur.
-  - **Sin ficha de relieve** (`POIS_SIN_RELIEVE`). Baqueira, Cerler, Boí Taüll y Espot quedan al oeste del dominio de
-    `src/pirineo_orografia.json` (1,15° E). Port Ainé y Tavascan están dentro, pero a unos 5 km del borde, donde el
-    modelo lineal no ve el relieve a barlovento. En «Nieve en el territorio» salen con cota efectiva y fracción UNKNOWN
-    («sin ficha de relieve»); no se inventa una cota. El generador (`scripts/build_orografia_pirineo.py`) se los salta
-    para no extrapolar en silencio. Para darles ficha hay que ampliar el dominio de la tabla hacia el oeste y regenerarla
-    con su DEM. Es un cambio aparte, porque cambia todos los valores calibrados.
+  - **Relieve en un dominio aparte (17/12/2026).** Las seis áreas tienen ficha de relieve completa, calculada con el
+    mismo método y los mismos parámetros que la tabla oriental en un dominio occidental
+    (`scripts/build_orografia_oeste.py`). Los valores orientales no cambian. Método, controles y un hallazgo sobre el
+    borde oeste de la tabla oriental: [PIRINEO-RELIEVE-OESTE.md](PIRINEO-RELIEVE-OESTE.md). En «Nieve en el territorio»
+    salen con cota efectiva y parte del desnivel sobre la cota, calculadas con el perfil propio de su zona.
   - **Perfil vertical propio** (`PERFIL_ZONA`, `PROFILE_POINTS`): `aran` (42,72 N 0,85 E) y `pallars` (42,52 N
     0,95 E). Son puntos representativos elegidos (SUPUESTO). El de la Cerdanya queda a 70–130 km y el del Ariège, a
     ~70 km de Aran: no se usan para el oeste. Sin su perfil, la cota del punto es UNKNOWN. La tabla de puntos de la
@@ -133,11 +132,20 @@ Las secciones están ordenadas por lo que necesita quien va a esquiar mañana. C
     - DEM de `app.json`: el doble de celdas (malla ~131 × 444; ~150 kB frente a ~74 kB, estimado por celdas; con
       42,83 N se midieron 159 kB);
     - `series.json`: ~+15 %.
-  - **Sin cambios:** la malla del mapa y de rutas no se amplía al oeste. En el oeste, las capas de temperatura,
-    precipitación y racha quedan en gris: es un dato ausente, no calma. Tampoco cambian `CORTE` ni `FOEHN_PAIRS`.
-  - **El mapa:** abarca de Cerler al Capcir. El Pirineo oriental ocupa ahora un tercio del ancho y sus rótulos se
-    solapan más. La capa «cota» del mapa sigue pintando con el perfil sur (Cerdanya), así que en el oeste es
-    orientativa; en cada punto vale la cota de la tabla de puntos.
+  - **Observaciones de Clima y Nieve Pirineos** (17/12/2026): 11 estaciones de Aran y Ribagorza, con las coordenadas
+    del operador. Salen en la tabla de observaciones. No entran en la inversión observada, que es la del Pirineo
+    oriental. Detalle: `docs/OBS-NET.md` §2.
+  - **Malla del mapa y de rutas** (17/12/2026): llega al oeste (0,45–2,20° E; 396 celdas) como bloque opcional. Si
+    falla, la malla oriental se publica intacta, con la nota «oeste» en `grid.json`, y en el oeste las capas de
+    temperatura, precipitación y racha quedan en gris: es un dato ausente, no calma. Coste, cuota y fallos:
+    `docs/RUTAS-PIRINEO.md`. No cambian `CORTE` ni `FOEHN_PAIRS`.
+  - **El mapa** (17/12/2026): tiene tres encuadres. «Oriental» (por defecto) va de 1,40 a 2,22° E; «Central», de Cerler
+    a Andorra (0,45–1,50° E); y «Todo» es el DEM entero. Cada encuadre conserva la proporción geográfica (km de ancho
+    por km de alto), así que el relieve ya no se deforma. Un punto fuera del encuadre no se dibuja ni se rotula, y el
+    rótulo pasa a la izquierda del punto cuando no cabe a la derecha. La consola recuerda el encuadre elegido. La
+    capa «cota» sigue pintando con el perfil sur (Cerdanya). Fuera del encuadre oriental, la leyenda lo advierte: en
+    cada punto vale la cota de la tabla de puntos, con el perfil de su zona. La consola clásica
+    (`src/pirineo_clasica.html`) no tiene encuadres.
   - **Dominios de SEPI** (`src/pirineo_dominios.py`): no cambian. Aran y Benasque siguen «preparados» y el Pallars no
     tiene dominio. Ese registro gobierna la verificación científica con estaciones de observación. Activarlo exige
     permiso de la fuente y una estación del operador (`can_activate`), y los resultados de SEPI no se extienden al oeste

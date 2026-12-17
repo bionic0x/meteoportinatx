@@ -1601,32 +1601,42 @@ def gust_front(series: list[Point], *, window_min: int = 60) -> dict:
     """Firma de corriente de densidad en la última muestra.
     Puerta dura: sin subida de presión no hay frente de racha (calibración 51 días)."""
     g = CFG["gf"]
+    def unknown(reason):
+        return {"level": "unknown", "detected": False, "evaluable": False, "note": reason}
     if len(series) < 3:
-        return {"level": "none", "detected": False, "note": "serie corta"}
+        return unknown("serie corta")
     now = series[-1]
+    if not isinstance(now.t, datetime) or now.t.utcoffset() is None:
+        return unknown("hora sin zona o no verificable")
+    if any(not isinstance(p.t, datetime) or p.t.utcoffset() is None or p.t > now.t for p in series[:-1]):
+        return unknown("horas no verificables o desordenadas")
     win = [p for p in series[:-1] if 0 < (now.t - p.t).total_seconds() <= window_min * 60]
-    if not win:
-        win = series[-3:-1]
+    if len({p.t for p in win}) < 2:
+        return unknown("sin dos referencias distintas dentro de la ventana")
+    def finite(value):
+        return type(value) in (int, float) and math.isfinite(value)
     def best(vals, fn):
-        vals = [v for v in vals if v is not None]
+        vals = [v for v in vals if finite(v)]
         return fn(vals) if vals else None
-    dT = (now.T - best([p.T for p in win], max)) if now.T is not None and best([p.T for p in win], max) is not None else None
-    dP = (now.P - best([p.P for p in win], min)) if now.P is not None and best([p.P for p in win], min) is not None else None
-    dTd = (now.Td - best([p.Td for p in win], max)) if now.Td is not None and best([p.Td for p in win], max) is not None else None
+    dT = (now.T - best([p.T for p in win], max)) if finite(now.T) and best([p.T for p in win], max) is not None else None
+    dP = (now.P - best([p.P for p in win], min)) if finite(now.P) and best([p.P for p in win], min) is not None else None
+    dTd = (now.Td - best([p.Td for p in win], max)) if finite(now.Td) and best([p.Td for p in win], max) is not None else None
     # viento: SIEMPRE magnitudes homogéneas (racha con racha, medio con medio).
     g_ref = best([p.G for p in win], lambda v: sum(v) / len(v))
     u_ref = best([p.U for p in win], lambda v: sum(v) / len(v))
-    if now.G is not None and g_ref is not None:
+    if finite(now.G) and g_ref is not None:
         dU = now.G - g_ref
-    elif now.U is not None and u_ref is not None:
+    elif finite(now.U) and u_ref is not None:
         dU = now.U - u_ref
     else:
         dU = None
+    if not all(finite(v) for v in (dT, dP, dU)) or not (finite(dTd) or finite(now.G)):
+        return unknown("faltan componentes comparables de temperatura, presión, viento o humedad/racha")
     lT = 2 if dT is not None and dT <= g["dT_strong"] else 1 if dT is not None and dT <= g["dT_watch"] else 0
     lP = 2 if dP is not None and dP >= g["dP_strong"] else 1 if dP is not None and dP >= g["dP_watch"] else 0
     lU = 2 if dU is not None and dU >= g["dU_strong"] else 1 if dU is not None and dU >= g["dU_watch"] else 0
     lTd = 2 if dTd is not None and dTd <= g["dTd_strong"] else 1 if dTd is not None and dTd <= g["dTd_watch"] else 0
-    lG = 2 if now.G is not None and now.G >= g["gust_strong"] else 1 if now.G is not None and now.G >= g["gust_watch"] else 0
+    lG = 2 if finite(now.G) and now.G >= g["gust_strong"] else 1 if finite(now.G) and now.G >= g["gust_watch"] else 0
     if lP < 1:                                              # PUERTA DURA
         level = "watch" if (lT >= 2 and lU >= 1) else "none"
         detected = False
@@ -1819,10 +1829,18 @@ def ch_gustfront(sources: dict[str, SourceResult]) -> Channel:
         for st, pts in s.payload["series"].items():
             if sname == "metar" and st not in ("LEIB",):
                 continue
-            got = True
-            if pts:
-                _mark_time(ch, pts[-1].t)
             v = gust_front(pts, window_min=window)
+            if not v.get("evaluable", v["level"] != "unknown"):
+                ch.metrics["not_evaluable"] = ch.metrics.get("not_evaluable", 0) + 1
+                continue
+            # No mezclar un episodio antiguo con otra estación reciente en el mismo canal.
+            limit = channel_age_limit(ch.name)
+            age = (now_utc() - pts[-1].t).total_seconds() / 60
+            if limit is None or age > limit or age < -10:
+                ch.metrics["not_evaluable"] = ch.metrics.get("not_evaluable", 0) + 1
+                continue
+            got = True
+            _mark_time(ch, pts[-1].t)
             lvl = rank[v["level"]]
             dkm = CFG["station_km"].get(st)
             far = dkm is None or dkm > CFG["local_obs_km"]
@@ -1839,7 +1857,11 @@ def ch_gustfront(sources: dict[str, SourceResult]) -> Channel:
                                       if far else ""))
     ch.available = got
     if got and not ch.evidence:
-        ch.evidence.append("sin firma de corriente de densidad en ninguna estación")
+        ch.evidence.append("sin firma de corriente de densidad en las estaciones evaluables")
+    if not got:
+        ch.evidence.append("UNKNOWN: sin series frescas y completas para evaluar frente de racha")
+    elif ch.metrics.get("not_evaluable"):
+        ch.evidence.append("cobertura parcial: hay estaciones no evaluables")
     return ch
 
 
@@ -3098,7 +3120,10 @@ def cycle(state: dict) -> dict:
     notified = notify(changes, cid)
     # ── EJE 2: PELIGRO LOCAL OBSERVADO ──
     hazard = local_hazard_state({"lluvia_pluviometros": gauges, "lluvia_metar_aemet": rain, "radar": radar,
-                                 "rayos": light, "viento": wind, "mar": sea_obs}, manual)
+                                 "rayos": light, "viento": wind, "mar": sea_obs,
+                                 # V2-05: el frente de racha es peligro observado propio, no solo precaución
+                                 # (turbonada del 20-21/8/2026: viento sin lluvia relevante).
+                                 "frente_racha": gustfront}, manual)
     # ── EJE 3: PRECAUCIÓN OPERATIVA (nowcast + decisión de desescalada gobernada) ──
     fz_now = fuse([inst_now, *observed])
     fz_out = fuse([inst_all, *observed, *forecast], hr_gate)
@@ -3376,7 +3401,7 @@ INDEX_STATUS = {
                                "D2 = de dos días antes) frente a las lecturas archivadas de los pluviómetros, con la ventana exacta 00 h local → hora de la lectura. "
                                "Pocas estaciones de red aficionada y pocos episodios: las cifras describen este periodo, no el clima del modelo."),
     "aprendizaje": ("EXPERIMENTAL", "Factor de corrección por modelo y antelación = (lluvia medida / prevista) contraído hacia 1 según el tamaño de muestra "
-                                    "(n_eff/(n_eff+8)) y con olvido exponencial (vida media 10 días); pesos por error relativo. No modifica el aviso ni la precaución."),
+                                    "(n_eff/(n_eff+5)) y con olvido exponencial (vida media 10 días); pesos por error relativo. No modifica el aviso ni la precaución."),
     "gauge_wet": ("DIAGNÓSTICO", "Umbrales de pluviómetro rebajados con suelo saturado (≥60 mm ayer+hoy): 10/20/40 mm/h. n=2."),
 }
 # Normalización de componentes (lineal y recortada a [0,1]) y pesos. Todo editable en el modo laboratorio.
@@ -4534,6 +4559,9 @@ def _pct(vals: list[float], q: float) -> float | None:
 
 
 def build_app(snap: dict, state: dict) -> dict[str, dict]:
+    # PORTUS P0: sin fuente PORTUS activa no hay pareo boya/modelo publicable (ni siquiera NO_COMPARABLE);
+    # es lo que exige portus_policy.require_public_safe.
+    portus_live = any(s.get("name") == "portus" and s.get("status") == "ok" for s in snap.get("sources") or [])
     srcs: dict[str, SourceResult] = snap.get("_srcs", {})
     ok = lambda n: srcs.get(n) is not None and srcs[n].status == "ok"
     # ── núcleo ──
@@ -4578,7 +4606,7 @@ def build_app(snap: dict, state: dict) -> dict[str, dict]:
                        "episode": gv["episode"]},
         "channels": [{**{k: c[k] for k in ("name", "level", "kind", "confidence", "evidence", "available", "local")},
                       "data_time": c.get("data_time"), "age_min": (c.get("metrics") or {}).get("age_min"),
-                      **({"pareo_modelo": pm} if c["name"] == "mar_boyas"
+                      **({"pareo_modelo": pm} if c["name"] == "mar_boyas" and portus_live
                          and (pm := sea_pairing_public(c.get("metrics"))) else {})}
                      for c in snap["channels"]],
         "sources": snap["sources"],
@@ -4673,12 +4701,16 @@ def build_app(snap: dict, state: dict) -> dict[str, dict]:
         tot24 = lambda m: sum((x or 0) for x in m[:24])
         series["ensemble"]["p24_point"] = {str(t): round(sum(1 for m in mem if tot24(m) >= t) / len(mem), 3)
                                            for t in (10, 30, 50, 100)}
+        # V2-04: denominador explícito; 0/N es «ningún miembro», no «imposible» (resolución 1/N).
+        series["ensemble"]["p24_point_n"] = len(mem)
         # vecindad: algún punto de la vecindad supera (máximo por miembro entre puntos)
         if len(pp) > 1:
             nm = min(len(x) for x in pp)
             series["ensemble"]["p24_neigh"] = {str(t): round(sum(1 for j in range(nm)
                                                if max(tot24(pp[k][j]) for k in range(len(pp))) >= t) / nm, 3)
                                                for t in (10, 30, 50, 100)}
+            series["ensemble"]["p24_neigh_n"] = nm
+            series["ensemble"]["p24_neigh_km"] = round(neighborhood_km(), 1)
         series["ensemble"]["hist24"] = sorted(round(tot24(m), 1) for m in mem)
     # atmósfera
     atmos = {"status": {k: {"estado": v[0], "nota": v[1]} for k, v in INDEX_STATUS.items()},
@@ -5371,7 +5403,10 @@ def selftest() -> int:
     check("F8 un campo de modelo no puede ser EVIDENCE; entra como HYPOTHESIS/MODEL_ESTIMATE",
           f8 and c8[0].epistemic == "HYPOTHESIS" and c8[0].label == "MODEL_ESTIMATE")
     # F9 — frente de racha fuerte en LEIB/puerto que se debilitó hacia el norte
-    srcF9 = {"metar": SourceResult("metar", "ok", payload={"series": {"LEIB": gf}})}
+    # Desplazar el mismo episodio sintético a la hora del test para evaluar la puerta de frescura.
+    offsetF9 = now_utc() - gf[-1].t
+    gfF9 = [Point(t=p.t + offsetF9, T=p.T, Td=p.Td, P=p.P, U=p.U, G=p.G, D=p.D, R1=p.R1, RR=p.RR) for p in gf]
+    srcF9 = {"metar": SourceResult("metar", "ok", payload={"series": {"LEIB": gfF9}})}
     c9 = ch_gustfront(srcF9)
     check("F9 frente de racha CONFIRMED en LEIB (29 km) → techo alert, no local, marcado PRECURSOR",
           c9.level == 2 and not c9.local and any("PRECURSOR" in e for e in c9.evidence))
