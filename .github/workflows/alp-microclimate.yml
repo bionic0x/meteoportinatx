@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/alp_microclimate.py'
       - 'scripts/alp_forecast.py'
+      - 'scripts/alp_profile_audit.py'
       - 'tests/test_alp_forecast.py'
       - 'tests/test_alp_microclimate.py'
       - '.github/workflows/alp-microclimate.yml'
@@ -33,6 +34,7 @@ jobs:
         run: |
           mkdir -p evidence
           python scripts/nwp_archivo_release.py recuperar --dest archive --ultimas 1 --informe evidence/recovery.json
+      - run: python scripts/alp_profile_audit.py --archive archive --out evidence/profile-audit.json
       - run: python scripts/alp_microclimate.py --terrain terrain/terrain.json --topology terrain/topology.json --archive archive --out evidence/microclimate.json
       - run: python scripts/alp_forecast.py --archive archive --microclimate evidence/microclimate.json --out evidence/forecast.json
       - uses: actions/upload-artifact@v4
