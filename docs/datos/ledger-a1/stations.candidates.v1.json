@@ -1,0 +1,740 @@
+{
+  "schema": 1,
+  "kind": "A1_CANDIDATE_CATALOG",
+  "generated_on": "2026-12-17",
+  "source_commit": "787de2b148f0cfbc92e6a65fc27620f749f5ef76",
+  "coverage_period": [
+    "2015-01-01",
+    "2025-12-31"
+  ],
+  "coverage_note": "Historical availability only; viento is not verified gust availability. No station is admitted; no forecast or observation captured.",
+  "evidence_sha256": {
+    "docs/datos/geo07-cobertura/estaciones.csv": "96a084cc8038bc83f7c97a986dcfc83803744e78fc0a11cbd22ec2c408399784",
+    "docs/datos/geo07-cobertura/resumen.csv": "ed1486725f6cc4e78b162afe235d2e634f99dae6a27b86b25094f53fa5b025e5",
+    "docs/datos/geo07-cobertura/metadatos.json": "e9966d11efae2b2e176a68e6bf80363663625b245dbdb18298983326e600bf09",
+    "docs/datos/temporadas/aemet_la_molina.json": "8365d46eedf8ef799ac8b5a97d5f6a02ef0ab4c18dff4543c4870b3038d5d03a"
+  },
+  "policies": {
+    "mf-hor-v1": {
+      "source_id": "meteo-france-base-horaire",
+      "product": "BASE/HOR",
+      "license_status": "VERIFIED_PRODUCT",
+      "license_ref": "https://www.data.gouv.fr/datasets/donnees-climatologiques-de-base-horaires",
+      "metadata_ref": "https://www.data.gouv.fr/datasets/fiches-dinformations-sur-les-stations",
+      "qc_policy_id": "mf-hor-q01-v1",
+      "qc_accept": [
+        "0",
+        "1"
+      ],
+      "qc_field_by_variable": {
+        "temperature_c": "QT",
+        "precipitation_mm": "QRR1",
+        "wind_gust_mps": null
+      },
+      "variables": {
+        "temperature_c": {
+          "field": "T",
+          "aggregation": "INSTANT",
+          "duration_minutes": 60,
+          "window": "CONTAINER_AT_SAMPLE",
+          "unit": "C",
+          "status": "REVIEW_STATION"
+        },
+        "precipitation_mm": {
+          "field": "RR1",
+          "aggregation": "SUM",
+          "duration_minutes": 60,
+          "window": "PREVIOUS_HOUR",
+          "unit": "mm",
+          "status": "REVIEW_STATION"
+        },
+        "wind_gust_mps": {
+          "field": null,
+          "aggregation": "MAX",
+          "duration_minutes": 60,
+          "window": null,
+          "unit": "m/s",
+          "status": "BLOCKED_DICTIONARY"
+        }
+      },
+      "notes": "QC 0/1 is the existing repository policy; gust FXI/FXI3s not assumed equivalent."
+    },
+    "xema-period-v1": {
+      "source_id": "meteocat-xema-period",
+      "product": "nzvn-apee",
+      "license_status": "PENDING_EXACT_TERMS",
+      "license_ref": "https://analisi.transparenciacatalunya.cat/Medi-Ambient/Dades-meteorol-giques-de-la-XEMA/nzvn-apee",
+      "metadata_ref": "https://www.meteo.cat/observacions/llistat-xema",
+      "qc_policy_id": "xema-valid-v1",
+      "qc_accept": [
+        "V"
+      ],
+      "qc_field_by_variable": {
+        "temperature_c": "codi_estat",
+        "precipitation_mm": "codi_estat",
+        "wind_gust_mps": "codi_estat"
+      },
+      "variables": {
+        "temperature_c": {
+          "field": "32",
+          "aggregation": "MEAN",
+          "duration_minutes": 30,
+          "window": null,
+          "unit": "C",
+          "status": "BLOCKED_A1_AGGREGATION"
+        },
+        "precipitation_mm": {
+          "field": "35",
+          "aggregation": "SUM",
+          "duration_minutes": 30,
+          "window": null,
+          "unit": "mm",
+          "status": "BLOCKED_WINDOW_REVIEW"
+        },
+        "wind_gust_mps": {
+          "field": "50",
+          "aggregation": "MAX",
+          "duration_minutes": 30,
+          "window": null,
+          "unit": "m/s",
+          "status": "BLOCKED_WINDOW_REVIEW"
+        }
+      },
+      "notes": "V only proposed; T pending. No MEAN→INSTANT conversion. Confirm exact time label and height, aggregate two consecutive complete UTC halves only after review."
+    },
+    "aemet-conventional-v1": {
+      "source_id": "aemet-opendata-conventional",
+      "product": "observacion/convencional",
+      "license_status": "PENDING_EXACT_TERMS",
+      "license_ref": "https://opendata.aemet.es/dist/",
+      "metadata_ref": "https://www.aemet.es/es/datos_abiertos/AEMET_OpenData",
+      "qc_policy_id": null,
+      "qc_accept": [],
+      "qc_field_by_variable": {
+        "temperature_c": null,
+        "precipitation_mm": null,
+        "wind_gust_mps": null
+      },
+      "variables": {},
+      "notes": "Monthly climatology is not proof of hourly QC or sensor availability; API credentials and product semantics to verify."
+    }
+  },
+  "stations": [
+    {
+      "station_id": "mf-09024004",
+      "provider_station_id": "09024004",
+      "station_version": null,
+      "source_policy": "mf-hor-v1",
+      "station_name": "ASTON",
+      "country": "FR",
+      "lat": 42.724167,
+      "lon": 1.691,
+      "alt_m": 1781,
+      "altitude_datum": null,
+      "terrain_class": "UNKNOWN",
+      "geographic_stratum": "haute-ariege",
+      "priority": "PRIMARY",
+      "metadata_origin": "docs/datos/geo07-cobertura/estaciones.csv",
+      "metadata_sha256": "96a084cc8038bc83f7c97a986dcfc83803744e78fc0a11cbd22ec2c408399784",
+      "active_from": null,
+      "active_to": null,
+      "instrument_height_m": {},
+      "station_sheet_sha256": null,
+      "recent_coverage": null,
+      "eligibility": "PENDING",
+      "historical_coverage": {
+        "T": {
+          "mean_completeness": 0.989,
+          "last_month": "2025-12"
+        },
+        "precip": {
+          "mean_completeness": 0.98,
+          "last_month": "2025-12"
+        },
+        "viento": {
+          "mean_completeness": 0.991,
+          "last_month": "2025-12"
+        }
+      }
+    },
+    {
+      "station_id": "mf-09099001",
+      "provider_station_id": "09099001",
+      "station_version": null,
+      "source_policy": "mf-hor-v1",
+      "station_name": "COS",
+      "country": "FR",
+      "lat": 42.970167,
+      "lon": 1.5645,
+      "alt_m": 519,
+      "altitude_datum": null,
+      "terrain_class": "UNKNOWN",
+      "geographic_stratum": "ariege-lowland-control",
+      "priority": "PRIMARY",
+      "metadata_origin": "docs/datos/geo07-cobertura/estaciones.csv",
+      "metadata_sha256": "96a084cc8038bc83f7c97a986dcfc83803744e78fc0a11cbd22ec2c408399784",
+      "active_from": null,
+      "active_to": null,
+      "instrument_height_m": {},
+      "station_sheet_sha256": null,
+      "recent_coverage": null,
+      "eligibility": "PENDING",
+      "historical_coverage": {
+        "T": {
+          "mean_completeness": 1,
+          "last_month": "2025-12"
+        },
+        "precip": {
+          "mean_completeness": 0.992,
+          "last_month": "2025-12"
+        },
+        "viento": {
+          "mean_completeness": 0.998,
+          "last_month": "2025-12"
+        }
+      }
+    },
+    {
+      "station_id": "mf-66082004",
+      "provider_station_id": "66082004",
+      "station_version": null,
+      "source_policy": "mf-hor-v1",
+      "station_name": "FORMIGUERES",
+      "country": "FR",
+      "lat": 42.616,
+      "lon": 2.111333,
+      "alt_m": 1495,
+      "altitude_datum": null,
+      "terrain_class": "UNKNOWN",
+      "geographic_stratum": "capcir",
+      "priority": "PRIMARY",
+      "metadata_origin": "docs/datos/geo07-cobertura/estaciones.csv",
+      "metadata_sha256": "96a084cc8038bc83f7c97a986dcfc83803744e78fc0a11cbd22ec2c408399784",
+      "active_from": null,
+      "active_to": null,
+      "instrument_height_m": {},
+      "station_sheet_sha256": null,
+      "recent_coverage": null,
+      "eligibility": "PENDING",
+      "historical_coverage": {
+        "T": {
+          "mean_completeness": 0.998,
+          "last_month": "2025-12"
+        },
+        "precip": {
+          "mean_completeness": 0.988,
+          "last_month": "2025-12"
+        },
+        "viento": {
+          "mean_completeness": 0.995,
+          "last_month": "2025-12"
+        }
+      }
+    },
+    {
+      "station_id": "mf-66202001",
+      "provider_station_id": "66202001",
+      "station_version": null,
+      "source_policy": "mf-hor-v1",
+      "station_name": "TARGASONNE",
+      "country": "FR",
+      "lat": 42.504,
+      "lon": 1.973333,
+      "alt_m": 1600,
+      "altitude_datum": null,
+      "terrain_class": "UNKNOWN",
+      "geographic_stratum": "cerdagne-fr",
+      "priority": "PRIMARY",
+      "metadata_origin": "docs/datos/geo07-cobertura/estaciones.csv",
+      "metadata_sha256": "96a084cc8038bc83f7c97a986dcfc83803744e78fc0a11cbd22ec2c408399784",
+      "active_from": null,
+      "active_to": null,
+      "instrument_height_m": {},
+      "station_sheet_sha256": null,
+      "recent_coverage": null,
+      "eligibility": "PENDING",
+      "historical_coverage": {
+        "T": {
+          "mean_completeness": 0.792,
+          "last_month": "2025-12"
+        },
+        "precip": {
+          "mean_completeness": 0.785,
+          "last_month": "2025-12"
+        },
+        "viento": {
+          "mean_completeness": 0.768,
+          "last_month": "2025-12"
+        }
+      }
+    },
+    {
+      "station_id": "mf-66067402",
+      "provider_station_id": "66067402",
+      "station_version": null,
+      "source_policy": "mf-hor-v1",
+      "station_name": "PUIGMAL-NIVOSE",
+      "country": "FR",
+      "lat": 42.384667,
+      "lon": 2.095333,
+      "alt_m": 2471,
+      "altitude_datum": null,
+      "terrain_class": "UNKNOWN",
+      "geographic_stratum": "puigmal-high",
+      "priority": "PRIMARY",
+      "metadata_origin": "docs/datos/geo07-cobertura/estaciones.csv",
+      "metadata_sha256": "96a084cc8038bc83f7c97a986dcfc83803744e78fc0a11cbd22ec2c408399784",
+      "active_from": null,
+      "active_to": null,
+      "instrument_height_m": {},
+      "station_sheet_sha256": null,
+      "recent_coverage": null,
+      "eligibility": "PENDING",
+      "historical_coverage": {
+        "T": {
+          "mean_completeness": 1,
+          "last_month": "2025-12"
+        },
+        "precip": {
+          "mean_completeness": 0,
+          "last_month": null
+        },
+        "viento": {
+          "mean_completeness": 0.943,
+          "last_month": "2025-12"
+        }
+      }
+    },
+    {
+      "station_id": "mf-66204400",
+      "provider_station_id": "66204400",
+      "station_version": null,
+      "source_policy": "mf-hor-v1",
+      "station_name": "CANIGOU-NIVOSE",
+      "country": "FR",
+      "lat": 42.536667,
+      "lon": 2.465,
+      "alt_m": 2160,
+      "altitude_datum": null,
+      "terrain_class": "UNKNOWN",
+      "geographic_stratum": "canigou-high",
+      "priority": "PRIMARY",
+      "metadata_origin": "docs/datos/geo07-cobertura/estaciones.csv",
+      "metadata_sha256": "96a084cc8038bc83f7c97a986dcfc83803744e78fc0a11cbd22ec2c408399784",
+      "active_from": null,
+      "active_to": null,
+      "instrument_height_m": {},
+      "station_sheet_sha256": null,
+      "recent_coverage": null,
+      "eligibility": "PENDING",
+      "historical_coverage": {
+        "T": {
+          "mean_completeness": 0.954,
+          "last_month": "2025-12"
+        },
+        "precip": {
+          "mean_completeness": 0,
+          "last_month": null
+        },
+        "viento": {
+          "mean_completeness": 0.94,
+          "last_month": "2025-12"
+        }
+      }
+    },
+    {
+      "station_id": "mf-66194002",
+      "provider_station_id": "66194002",
+      "station_version": null,
+      "source_policy": "mf-hor-v1",
+      "station_name": "SERRALONGUE",
+      "country": "FR",
+      "lat": 42.399833,
+      "lon": 2.557667,
+      "alt_m": 700,
+      "altitude_datum": null,
+      "terrain_class": "UNKNOWN",
+      "geographic_stratum": "vallespir-control",
+      "priority": "PRIMARY",
+      "metadata_origin": "docs/datos/geo07-cobertura/estaciones.csv",
+      "metadata_sha256": "96a084cc8038bc83f7c97a986dcfc83803744e78fc0a11cbd22ec2c408399784",
+      "active_from": null,
+      "active_to": null,
+      "instrument_height_m": {},
+      "station_sheet_sha256": null,
+      "recent_coverage": null,
+      "eligibility": "PENDING",
+      "historical_coverage": {
+        "T": {
+          "mean_completeness": 0.978,
+          "last_month": "2025-12"
+        },
+        "precip": {
+          "mean_completeness": 0.973,
+          "last_month": "2025-12"
+        },
+        "viento": {
+          "mean_completeness": 0.967,
+          "last_month": "2025-12"
+        }
+      }
+    },
+    {
+      "station_id": "mf-66004401",
+      "provider_station_id": "66004401",
+      "station_version": null,
+      "source_policy": "mf-hor-v1",
+      "station_name": "Les Angles",
+      "country": "FR",
+      "lat": 42.571667,
+      "lon": 2.051667,
+      "alt_m": 2108,
+      "altitude_datum": null,
+      "terrain_class": "UNKNOWN",
+      "geographic_stratum": "capcir",
+      "priority": "RESERVE",
+      "metadata_origin": "docs/datos/geo07-cobertura/estaciones.csv",
+      "metadata_sha256": "96a084cc8038bc83f7c97a986dcfc83803744e78fc0a11cbd22ec2c408399784",
+      "active_from": null,
+      "active_to": null,
+      "instrument_height_m": {},
+      "station_sheet_sha256": null,
+      "recent_coverage": null,
+      "eligibility": "PENDING",
+      "historical_coverage": {
+        "T": {
+          "mean_completeness": 0.013,
+          "last_month": "2025-12"
+        },
+        "precip": {
+          "mean_completeness": 0,
+          "last_month": null
+        },
+        "viento": {
+          "mean_completeness": 0.01,
+          "last_month": "2025-12"
+        }
+      }
+    },
+    {
+      "station_id": "mf-66124402",
+      "provider_station_id": "66124402",
+      "station_version": null,
+      "source_policy": "mf-hor-v1",
+      "station_name": "FONT-ROMEU-GALINERA",
+      "country": "FR",
+      "lat": 42.535167,
+      "lon": 2.021,
+      "alt_m": 2144,
+      "altitude_datum": null,
+      "terrain_class": "UNKNOWN",
+      "geographic_stratum": "cerdagne-fr-high",
+      "priority": "RESERVE",
+      "metadata_origin": "docs/datos/geo07-cobertura/estaciones.csv",
+      "metadata_sha256": "96a084cc8038bc83f7c97a986dcfc83803744e78fc0a11cbd22ec2c408399784",
+      "active_from": null,
+      "active_to": null,
+      "instrument_height_m": {},
+      "station_sheet_sha256": null,
+      "recent_coverage": null,
+      "eligibility": "PENDING",
+      "historical_coverage": {
+        "T": {
+          "mean_completeness": 0.007,
+          "last_month": "2025-12"
+        },
+        "precip": {
+          "mean_completeness": 0,
+          "last_month": null
+        },
+        "viento": {
+          "mean_completeness": 0.005,
+          "last_month": "2025-12"
+        }
+      }
+    },
+    {
+      "station_id": "mf-66147402",
+      "provider_station_id": "66147402",
+      "station_version": null,
+      "source_policy": "mf-hor-v1",
+      "station_name": "PORTE-PUYMORENS",
+      "country": "FR",
+      "lat": 42.551667,
+      "lon": 1.789,
+      "alt_m": 2087,
+      "altitude_datum": null,
+      "terrain_class": "UNKNOWN",
+      "geographic_stratum": "puymorens",
+      "priority": "RESERVE",
+      "metadata_origin": "docs/datos/geo07-cobertura/estaciones.csv",
+      "metadata_sha256": "96a084cc8038bc83f7c97a986dcfc83803744e78fc0a11cbd22ec2c408399784",
+      "active_from": null,
+      "active_to": null,
+      "instrument_height_m": {},
+      "station_sheet_sha256": null,
+      "recent_coverage": null,
+      "eligibility": "PENDING",
+      "historical_coverage": {
+        "T": {
+          "mean_completeness": 0.01,
+          "last_month": "2025-12"
+        },
+        "precip": {
+          "mean_completeness": 0,
+          "last_month": null
+        },
+        "viento": {
+          "mean_completeness": 0,
+          "last_month": null
+        }
+      }
+    },
+    {
+      "station_id": "mf-66082400",
+      "provider_station_id": "66082400",
+      "station_version": null,
+      "source_policy": "mf-hor-v1",
+      "station_name": "FORMIGUERE",
+      "country": "FR",
+      "lat": 42.623667,
+      "lon": 2.068333,
+      "alt_m": 1753,
+      "altitude_datum": null,
+      "terrain_class": "UNKNOWN",
+      "geographic_stratum": "capcir-high",
+      "priority": "RESERVE",
+      "metadata_origin": "docs/datos/geo07-cobertura/estaciones.csv",
+      "metadata_sha256": "96a084cc8038bc83f7c97a986dcfc83803744e78fc0a11cbd22ec2c408399784",
+      "active_from": null,
+      "active_to": null,
+      "instrument_height_m": {},
+      "station_sheet_sha256": null,
+      "recent_coverage": null,
+      "eligibility": "PENDING",
+      "historical_coverage": {
+        "T": {
+          "mean_completeness": 0.003,
+          "last_month": "2025-12"
+        },
+        "precip": {
+          "mean_completeness": 0,
+          "last_month": null
+        },
+        "viento": {
+          "mean_completeness": 0.002,
+          "last_month": "2025-12"
+        }
+      }
+    },
+    {
+      "station_id": "mf-66095001",
+      "provider_station_id": "66095001",
+      "station_version": null,
+      "source_policy": "mf-hor-v1",
+      "station_name": "LATOUR DE CAROL",
+      "country": "FR",
+      "lat": 42.462333,
+      "lon": 1.888167,
+      "alt_m": 1246,
+      "altitude_datum": null,
+      "terrain_class": "UNKNOWN",
+      "geographic_stratum": "cerdagne-fr-valley",
+      "priority": "RESERVE",
+      "metadata_origin": "docs/datos/geo07-cobertura/estaciones.csv",
+      "metadata_sha256": "96a084cc8038bc83f7c97a986dcfc83803744e78fc0a11cbd22ec2c408399784",
+      "active_from": null,
+      "active_to": null,
+      "instrument_height_m": {},
+      "station_sheet_sha256": null,
+      "recent_coverage": null,
+      "eligibility": "PENDING",
+      "historical_coverage": {
+        "T": {
+          "mean_completeness": 0,
+          "last_month": null
+        },
+        "precip": {
+          "mean_completeness": 0,
+          "last_month": null
+        },
+        "viento": {
+          "mean_completeness": 0,
+          "last_month": null
+        }
+      }
+    },
+    {
+      "station_id": "xema-DP",
+      "provider_station_id": "DP",
+      "station_version": null,
+      "source_policy": "xema-period-v1",
+      "station_name": "Das - Aeròdrom",
+      "country": "ES",
+      "lat": 42.38603,
+      "lon": 1.86639,
+      "alt_m": 1096,
+      "altitude_datum": null,
+      "terrain_class": "UNKNOWN",
+      "geographic_stratum": "cerdanya-south-valley",
+      "priority": "PRIMARY",
+      "metadata_origin": "docs/datos/geo07-cobertura/estaciones.csv",
+      "metadata_sha256": "96a084cc8038bc83f7c97a986dcfc83803744e78fc0a11cbd22ec2c408399784",
+      "active_from": null,
+      "active_to": null,
+      "instrument_height_m": {},
+      "station_sheet_sha256": null,
+      "recent_coverage": null,
+      "eligibility": "PENDING",
+      "historical_coverage": {
+        "T": {
+          "mean_completeness": 0.998,
+          "last_month": "2025-12"
+        },
+        "precip": {
+          "mean_completeness": 0.998,
+          "last_month": "2025-12"
+        },
+        "viento": {
+          "mean_completeness": 0.998,
+          "last_month": "2025-12"
+        }
+      }
+    },
+    {
+      "station_id": "xema-YA",
+      "provider_station_id": "YA",
+      "station_version": null,
+      "source_policy": "xema-period-v1",
+      "station_name": "Puigcerdà",
+      "country": "ES",
+      "lat": 42.44013,
+      "lon": 1.93482,
+      "alt_m": 1214,
+      "altitude_datum": null,
+      "terrain_class": "UNKNOWN",
+      "geographic_stratum": "cerdanya-south-valley",
+      "priority": "PRIMARY",
+      "metadata_origin": "docs/datos/geo07-cobertura/estaciones.csv",
+      "metadata_sha256": "96a084cc8038bc83f7c97a986dcfc83803744e78fc0a11cbd22ec2c408399784",
+      "active_from": null,
+      "active_to": null,
+      "instrument_height_m": {},
+      "station_sheet_sha256": null,
+      "recent_coverage": null,
+      "eligibility": "PENDING",
+      "historical_coverage": {
+        "T": {
+          "mean_completeness": 0.886,
+          "last_month": "2025-12"
+        },
+        "precip": {
+          "mean_completeness": 0.886,
+          "last_month": "2025-12"
+        },
+        "viento": {
+          "mean_completeness": 0.885,
+          "last_month": "2025-12"
+        }
+      }
+    },
+    {
+      "station_id": "xema-ZD",
+      "provider_station_id": "ZD",
+      "station_version": null,
+      "source_policy": "xema-period-v1",
+      "station_name": "La Tosa d'Alp",
+      "country": "ES",
+      "lat": 42.32213,
+      "lon": 1.89716,
+      "alt_m": 2478,
+      "altitude_datum": null,
+      "terrain_class": "UNKNOWN",
+      "geographic_stratum": "masella-high",
+      "priority": "PRIMARY",
+      "metadata_origin": "docs/datos/geo07-cobertura/estaciones.csv",
+      "metadata_sha256": "96a084cc8038bc83f7c97a986dcfc83803744e78fc0a11cbd22ec2c408399784",
+      "active_from": null,
+      "active_to": null,
+      "instrument_height_m": {},
+      "station_sheet_sha256": null,
+      "recent_coverage": null,
+      "eligibility": "PENDING",
+      "historical_coverage": {
+        "T": {
+          "mean_completeness": 0.998,
+          "last_month": "2025-12"
+        },
+        "precip": {
+          "mean_completeness": 0,
+          "last_month": null
+        },
+        "viento": {
+          "mean_completeness": 0.974,
+          "last_month": "2025-12"
+        }
+      }
+    },
+    {
+      "station_id": "xema-Z3",
+      "provider_station_id": "Z3",
+      "station_version": null,
+      "source_policy": "xema-period-v1",
+      "station_name": "Malniu",
+      "country": "ES",
+      "lat": 42.46605,
+      "lon": 1.7785,
+      "alt_m": 2229,
+      "altitude_datum": null,
+      "terrain_class": "UNKNOWN",
+      "geographic_stratum": "cerdanya-south-high",
+      "priority": "PRIMARY",
+      "metadata_origin": "docs/datos/geo07-cobertura/estaciones.csv",
+      "metadata_sha256": "96a084cc8038bc83f7c97a986dcfc83803744e78fc0a11cbd22ec2c408399784",
+      "active_from": null,
+      "active_to": null,
+      "instrument_height_m": {},
+      "station_sheet_sha256": null,
+      "recent_coverage": null,
+      "eligibility": "PENDING",
+      "historical_coverage": {
+        "T": {
+          "mean_completeness": 0.998,
+          "last_month": "2025-12"
+        },
+        "precip": {
+          "mean_completeness": 0.998,
+          "last_month": "2025-12"
+        },
+        "viento": {
+          "mean_completeness": 0,
+          "last_month": null
+        }
+      }
+    },
+    {
+      "station_id": "aemet-9585",
+      "provider_station_id": "9585",
+      "station_version": null,
+      "source_policy": "aemet-conventional-v1",
+      "station_name": "LA MOLINA",
+      "country": "ES",
+      "lat": 42.3325,
+      "lon": 1.9394444444444445,
+      "alt_m": 1699,
+      "altitude_datum": null,
+      "terrain_class": "UNKNOWN",
+      "geographic_stratum": "la-molina",
+      "priority": "RESERVE",
+      "metadata_origin": "docs/datos/temporadas/aemet_la_molina.json",
+      "metadata_sha256": "8365d46eedf8ef799ac8b5a97d5f6a02ef0ab4c18dff4543c4870b3038d5d03a",
+      "active_from": null,
+      "active_to": null,
+      "instrument_height_m": {},
+      "station_sheet_sha256": null,
+      "recent_coverage": null,
+      "eligibility": "PENDING",
+      "historical_coverage": {}
+    }
+  ]
+}
