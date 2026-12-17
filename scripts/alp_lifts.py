@@ -20,6 +20,11 @@ TYPES = {"TCB": {"gondola"}, "TSD": {"chair_lift"}, "TSC": {"chair_lift"},
          "TQ": {"drag_lift", "t-bar", "j-bar", "platter"},
          "CT": {"magic_carpet"}, "TCD": {"rope_tow"}}
 PREFIX = re.compile(r"^(tsd|tsc|tcb|tcd|tq|ct|ts)\s+")
+# Explicit ID-scoped aliases observed in the frozen 2026-12-17 OSM capture.
+# Candidate identities, not confirmed operator crosswalks. No fuzzy matching.
+ALIASES = {"masella:cinta": {"la cinta"}, "masella:tgv": {"tgv masella"},
+           "masella:freestyle": {"freestyle"}, "la-molina:alabau": {"alabaus"},
+           "la-molina:cadi": {"cadi moixero", "telecabina cadi moixero"}}
 
 
 def normalize(name):
@@ -51,15 +56,18 @@ def crosswalk(inventory, raw):
             raise ValueError("duplicate inventory id")
         ids.add(lift["id"])
         target = normalize(lift["name"])
+        targets = {target} | ALIASES.get(lift["id"], set())
+        targets.discard("")
         allowed = TYPES[lift["type"]]
-        candidates = [w for w in ways if target and
-                      normalize(w["tags"].get("name", "")) == target and
+        candidates = [w for w in ways if
+                      normalize(w["tags"].get("name", "")) in targets and
                       w["tags"]["aerialway"] in allowed]
         matches = [f"way/{w['id']}" for w in candidates]
         matched.update(matches)
         results.append({"lift_id": lift["id"], "candidate_ids": sorted(matches),
                         "status": "unique_candidate" if len(matches) == 1 else
                         "ambiguous" if matches else "unmatched",
+                        "match_method": "exact_or_explicit_id_alias",
                         "reviewed": False, "direction": None, "operational_state": None})
     # One OSM candidate associated with multiple operator records remains ambiguous.
     owners = {}
@@ -76,7 +84,7 @@ def crosswalk(inventory, raw):
             "osm_way_count": len(ways), "osm_station_count": len(stations),
             "results": results, "unmatched_osm_ids": sorted(
                 f"way/{w['id']}" for w in ways if f"way/{w['id']}" not in matched),
-            "note": "Unique candidate is not verified ownership, direction or connectivity."}
+            "note": "Unique candidate is not verified ownership, direction or connectivity. Cadí aggregate requires section review."}
 
 
 def main(argv=None):
