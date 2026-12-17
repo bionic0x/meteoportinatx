@@ -58,3 +58,35 @@ jobs:
           name: geo05-ax-relief
           path: ${{ runner.temp }}/ax-relief/
           retention-days: 30
+  microclimate:
+    needs: relief
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-relief
+          path: ${{ runner.temp }}/ax-relief
+      - name: Ax microclimate regression
+        run: python -m unittest discover -s tests -p test_geo05_ax_microclima.py
+      - name: Synthetic full-inventory diagnostic
+        run: python scripts/geo05_ax_microclima.py --relief-dir "$RUNNER_TEMP/ax-relief" --out "$RUNNER_TEMP/ax-micro/synthetic.json" --synthetic
+      - name: Real profile diagnostic (shadow, no production deployment)
+        id: live
+        continue-on-error: true
+        run: python scripts/geo05_ax_microclima.py --relief-dir "$RUNNER_TEMP/ax-relief" --out "$RUNNER_TEMP/ax-micro/shadow.json"
+      - name: Record live diagnostic outcome
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ax-micro"
+          printf '%s\n' '${{ steps.live.outcome }}' > "$RUNNER_TEMP/ax-micro/live-outcome.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo05-ax-microclimate
+          path: ${{ runner.temp }}/ax-micro/
+          retention-days: 30
