@@ -26,8 +26,12 @@ const [chrome,file,shots]=process.argv.slice(1);
   await page.goto('http://ax.test/');
   const data=await page.locator('#data').evaluate(e=>JSON.parse(e.textContent));
   assert.equal(await page.locator('#piste option').count(),data.pistes.length);
-  assert.equal(await page.locator('#map path').count(),data.pistes.length);
+  assert.equal(await page.locator('#map path[data-piste]').count(),data.pistes.length);
   assert.match(await page.locator('#status').textContent(),data.kind==='SYNTHETIC'?/SINTÉTICOS/:/EXPERIMENTAL/);
+  assert.equal(await page.locator('#map circle[data-cannon]').count(),(data.cannons||[]).length);
+  assert.equal(await page.locator('#map path[data-lift]').count(),(data.lift_ways||[]).length);
+  if((data.cannons||[]).length){await page.uncheck('#show-cannons');assert.equal(await page.locator('#map circle[data-cannon]').count(),0);await page.check('#show-cannons')}
+  if((data.lift_ways||[]).length){await page.uncheck('#show-lifts');assert.equal(await page.locator('#map path[data-lift]').count(),0);await page.check('#show-lifts')}
   const known=data.pistes.find(p=>p.controlled_assets>0);
   const unknown=data.pistes.find(p=>p.controlled_assets===0);
   if(unknown){await page.selectOption('#piste',unknown.id);assert.match(await page.locator('#weather').textContent(),/Desconocido/)}
@@ -42,7 +46,7 @@ const [chrome,file,shots]=process.argv.slice(1);
   const category=data.pistes[0].difficulty||'unknown';
   await page.selectOption('#difficulty',category);
   const expected=data.pistes.filter(p=>(p.difficulty||'unknown')===category).length;
-  assert.equal(await page.locator('#map path').count(),expected);
+  assert.equal(await page.locator('#map path[data-piste]').count(),expected);
   assert.equal(await page.locator('#piste option').count(),expected);
   await page.selectOption('#lang','en');
   assert.equal(await page.locator('html').getAttribute('lang'),'en');
