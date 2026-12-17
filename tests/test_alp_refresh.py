@@ -1,10 +1,12 @@
 import sys
 import unittest
+import tempfile
+from unittest import mock
 from datetime import datetime,timezone
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from alp_refresh import fresh,pack
+from alp_refresh import fresh,pack,select_eligible_archive
 
 NOW=datetime(2026,12,17,10,tzinfo=timezone.utc)
 
@@ -40,3 +42,40 @@ class TestAlpRefresh(unittest.TestCase):
 
     def test_deterministic_zip(self):
         self.assertEqual(pack({"b":b"2","a":b"1"}),pack({"a":b"1","b":b"2"}))
+
+    def test_isolated_bounded_fallback(self):
+        captures=[{"marca":m} for m in
+                  ("20261217T102400Z","20261217T132818Z","20261217T152402Z")]
+        seen=[]
+        def recover(repo,dest,token,marca=None):
+            seen.append((marca,str(dest)))
+            return {"recuperadas":[marca],"rechazadas":[],"conflictos":[],
+                    "ficheros_nuevos":1}
+        def probe(root):
+            if "20261217T152402Z" in str(root):
+                raise ValueError("models 0")
+            return {"verified":True}
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch("nwp_archivo_release.listar",return_value=(captures,[])):
+                with mock.patch("nwp_archivo_release.recuperar",side_effect=recover):
+                    selected,mark,outcome,attempts=select_eligible_archive(
+                        Path(d),"o/r","synthetic-token",probe)
+        self.assertEqual(mark,"20261217T132818Z")
+        self.assertEqual(outcome,{"verified":True})
+        self.assertEqual([x[0] for x in seen],
+                         ["20261217T152402Z","20261217T132818Z"])
+        self.assertNotEqual(seen[0][1],seen[1][1])
+        self.assertEqual(attempts[0]["status"],"REJECTED_PROBE")
+        self.assertEqual(attempts[-1]["status"],"ACCEPTED")
+
+    def test_missing_coverage_aborts_without_archive_output(self):
+        captures=[{"marca":"20261217T152402Z"}]
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch("nwp_archivo_release.listar",return_value=(captures,[])):
+                with mock.patch("nwp_archivo_release.recuperar",return_value={
+                    "recuperadas":["20261217T152402Z"],"rechazadas":[],
+                    "conflictos":[],"ficheros_nuevos":1}):
+                    with self.assertRaisesRegex(ValueError,"no coherent, fresh"):
+                        select_eligible_archive(Path(d),"o/r","synthetic-token",lambda _: None)
+        with self.assertRaises(PermissionError):
+            select_eligible_archive(Path("."),"o/r",None,lambda _: True)

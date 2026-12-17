@@ -1,0 +1,73 @@
+name: A1 experimental second-provider seed backup and restore
+on:
+  pull_request:
+    paths:
+      - 'scripts/a1_drive_seed.py'
+      - 'tests/test_a1_drive_seed.py'
+      - '.github/workflows/a1-drive-seed.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/a1_drive_seed.py'
+      - '.github/workflows/a1-drive-seed.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: archive-gdrive
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_a1_drive_seed.py
+  copy:
+    needs: contract
+    if: ${{ github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.GDRIVE_ARCHIVE == 'activo' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      digest: ${{ steps.copy.outputs.manifest_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Copy fixed public A1 seed packages into isolated private namespace
+        id: copy
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/a1_drive_seed.py push
+  restore:
+    needs: copy
+    if: ${{ github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.GDRIVE_ARCHIVE == 'activo' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore solely from Drive using independent runner and manifest digest
+        env:
+          DIGEST: ${{ needs.copy.outputs.digest }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/a1_drive_seed.py restore --digest "$DIGEST"
