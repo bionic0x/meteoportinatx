@@ -45,3 +45,14 @@ Local replay:
 ```bash
 python scripts/geo05_ax_replay.py --out-dir /tmp/ax-replay
 ```
+
+## AX-E4a · Historical hydraulic constraints (17-12-2026)
+
+Source recovered: [CRC Occitanie official audit, 2018–2022](https://www.ccomptes.fr/sites/default/files/2023-12/OCR2023-87.pdf), pp. 13, 33–34. Structured historical facts are in `datos/innivacion/ax-historico-crc-2023.json`; this supersedes the corresponding *unverified* candidate figures above only for the historical period. Current fleet, actual usable storage, instantaneous flow, pump efficiency, water temperature and present authorization remain UNKNOWN. The 100,000 m³ reserve contribution is a seasonal water volume, not reservoir capacity.
+
+The reported EDF lift of 1,030 m implies a static energy floor of approximately 2.806 kWh/m³ of EDF-origin water, excluding losses. The historical 1,800 MWh / 250,000 m³ ratio is 7.2 kWh/m³ for the whole production system, not a pump efficiency estimate. Do not apply the generic E4 pumping assumption of 0.7 kWh/m³ to that lift. The independent E4a helper implements a hypothetical reservoir mass balance and static pumping sensitivity; it does not represent the actual network topology or enable production forecasts. The official PDF text was retrieved; image rendering was unavailable.
+
+```bash
+python -m unittest discover -s tests -p test_geo05_ax_hidraulica.py
+python scripts/geo05_ax_hidraulica.py --out /tmp/ax-hydraulics.json
+```
