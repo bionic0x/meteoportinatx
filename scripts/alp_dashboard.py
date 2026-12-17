@@ -102,6 +102,7 @@ def main():
     a=p.parse_args()
     raw={k:getattr(a,k).read_bytes() for k in ("terrain","topology","snow","opening","wind")}
     result=bundle(raw)
+    result["tariff_snapshot"]=json.loads((Path(__file__).resolve().parents[1]/"docs/datos/alp/tariffs-20261217.json").read_bytes())
     result["operator_snapshot"]=report_snapshot(a.reports) if a.reports else None
     result["fgc_rendered_snapshot"]=parse_probe(a.fgc_probe.read_bytes()) if a.fgc_probe else None
     if bool(a.forecast)!=bool(a.microclimate):
