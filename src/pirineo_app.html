@@ -1420,7 +1420,7 @@ const ORO_POI = {est_masella:"masella", est_la_molina:"la_molina", est_font_rome
   est_les_angles:"les_angles", est_formigueres:"formigueres", est_porte:"porte", est_cambre_aze:"cambre_aze",
   est_gv_pas:"pas_casa", est_gv_soldeu:"soldeu", est_arcalis:"arcalis", est_puyvalador:"puyvalador_esqui", est_pal_arinsal:"pal_arinsal",
   est_ax3d:"ax3d_esqui", est_ascou:"ascou_esqui", est_mijanes:"mijanes_esqui", est_camurac:"camurac_esqui",
-  // Oeste: sin ficha de relieve (relieve UNKNOWN); nieve y racha de su punto.
+  // Oeste: relieve de un dominio aparte (scripts/build_orografia_oeste.py) y perfil propio de su zona.
   est_baqueira:"baqueira", est_cerler:"cerler", est_boi_taull:"boi_taull", est_espot:"espot", est_port_aine:"port_aine",
   est_tavascan:"tavascan"};
 const SKI_MAX_AGE_H = 30;              // un parte más viejo sigue visible, pero marcado como no vigente
@@ -1636,7 +1636,7 @@ function renderSki(){
   $("t-terr").querySelector("tbody").innerHTML=Object.entries(E).map(([id,a])=>{ const p=ORO_POI[id]; const m=p?pm(p,sm):null, g=p?pm(p):null;
     const read=a.estado!=="OK"?`UNKNOWN${a.estado==="PARCIAL"?" (parcial)":a.motivo?" · sin ficha de relieve":""}`:a.sin_precipitacion_24h?"sin precipitación en 24 h":esc(a.lectura||"—");
     return `<tr><td>${esc(a.nombre)}</td><td class="ev">${esc(a.zona||"")}</td><td class="num">${n0(a.base_m)}–${n0(a.techo_m)}</td><td class="num">${a.cota_copo_efectiva_m==null?"—":n0(a.cota_copo_efectiva_m)}</td><td class="num">${a.fraccion_sobre_cota==null?"—":Math.round(a.fraccion_sobre_cota*100)+" %"}</td><td style="white-space:normal">${read}</td><td class="num">${!p?'<span class="ev">sin punto</span>':m?.nieve72_cm!=null?n1(m.nieve72_cm):m?.nieve24_cm!=null?n1(m.nieve24_cm)+" (24 h)":"UNKNOWN"}</td><td class="num">${!p?"—":g?.racha24==null?"UNKNOWN":n0(g.racha24)}</td></tr>`; }).join("")||'<tr><td colspan="8" class="empty">UNKNOWN · capa de relieve no disponible en este ciclo.</td></tr>';
-  $("terr-note").innerHTML=`${esc(c?.orografia?.estaciones_esqui?.nota||"")}. Nieve de ${esc(c?.modelo_nombre?.[sm]||sm||"modelo UNKNOWN")}; racha de ${esc(c?.modelo_nombre?.[S.model]||S.model||"—")}. «Sin punto»: el área no tiene serie propia en el motor; no significa que no nieve. «Sin ficha de relieve»: área del oeste con nieve y racha de su punto, pero sin cota efectiva.`;
+  $("terr-note").innerHTML=`${esc(c?.orografia?.estaciones_esqui?.nota||"")}. Nieve de ${esc(c?.modelo_nombre?.[sm]||sm||"modelo UNKNOWN")}; racha de ${esc(c?.modelo_nombre?.[S.model]||S.model||"—")}. «Sin punto»: el área no tiene serie propia en el motor; no significa que no nieve. En las seis áreas del oeste (Aran, Ribagorza y Pallars), el relieve sale de un dominio aparte y la cota del perfil propio de su zona.`;
   // Cimas y collados
   const pk=(c?.pois||[]).filter(p=>["cima","collado"].includes(p.tipo)).sort((a,b)=>(b.alt_dem??b.alt_ref)-(a.alt_dem??a.alt_ref));
   const fase=id=>{ const ct=(c.puntos||[]).find(x=>x.id===id)?.cotas; if(!ct) return "UNKNOWN"; if(ct.riesgo_engelante) return "⚠ engelante posible"; return ct.sobre_cota_copo===true?"sobre la cota de copo":ct.sobre_cota_copo===false?"bajo la cota de copo":"UNKNOWN"; };

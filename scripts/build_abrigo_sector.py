@@ -77,6 +77,8 @@ def main() -> None:
     doc = json.loads(JSON_OUT.read_text(encoding="utf-8"))
     n = 0
     for pid, s in doc["puntos"].items():
+        if s.get("dominio_relieve") == "oeste":        # abrigo calculado por build_orografia_oeste.py (mismo método V3)
+            continue
         s.pop("abrigo_grados", None)
         s.pop("barrera_m", None)
         sec = por_punto.get(pid, {})

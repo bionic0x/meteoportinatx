@@ -110,7 +110,7 @@ POIS = [
     ("toses", "Collada de Toses", 42.3335, 1.9865, "collado", "Cerdanya", 1800),
     ("puigmal", "Puigmal", 42.3833, 2.1167, "cima", "Cerdanya", 2913),
     # 16/12/2026 · Pirineo central (oeste). Punto: infonieve.es (contraste: snow-forecast o tiempo.com a ≤1,2 km). Base: cota
-    # inferior de snow-forecast; el DEM Terrarium da esa base ±45 m en el punto. Sin ficha de relieve (POIS_SIN_RELIEVE).
+    # inferior de snow-forecast; el DEM Terrarium da esa base ±45 m en el punto. Relieve: POIS_RELIEVE_OESTE.
     ("baqueira", "Baqueira Beret", 42.6988, 0.9344, "estacion", "Aran", 1538),
     ("cerler", "Cerler", 42.5870, 0.5403, "estacion", "Ribagorza", 1504),
     ("boi_taull", "Boí Taüll", 42.4779, 0.8691, "estacion", "Alta Ribagorça", 2025),
@@ -118,20 +118,13 @@ POIS = [
     ("port_aine", "Port Ainé", 42.4348, 1.2103, "estacion", "Pallars Sobirà", 1650),
     ("tavascan", "Tavascan", 42.6780, 1.2187, "estacion", "Pallars Sobirà", 1749),
 ]
-# Puntos sin ficha en src/pirineo_orografia.json: Baqueira, Cerler, Boí Taüll y Espot quedan al oeste del dominio de la
-# tabla (1,15° E). Port Ainé y Tavascan están dentro, pero a ~5 km del borde, donde el modelo lineal de relieve
-# (Smith y Barstad) no ve el relieve a barlovento. Sin ficha: cota efectiva y cubeta UNKNOWN; serie y cotas del perfil sí.
-POIS_SIN_RELIEVE = ("baqueira", "cerler", "boi_taull", "espot", "port_aine", "tavascan")
-# Áreas de esquí sin ficha de relieve: (área, punto, base, techo, fuente). Salen en «Nieve en el territorio» con relieve
-# UNKNOWN y nieve y racha de la serie del punto. Base y techo: cotas inferior y superior de snow-forecast.
-ESQUI_SIN_RELIEVE = {
-    "est_baqueira": ("baqueira", 1538, 2609, "snow-forecast (cotas) / infonieve.es (punto)"),
-    "est_cerler": ("cerler", 1504, 2636, "snow-forecast (cotas) / infonieve.es (punto)"),
-    "est_boi_taull": ("boi_taull", 2025, 2749, "snow-forecast (cotas) / infonieve.es y tiempo.com (punto)"),
-    "est_espot": ("espot", 1501, 2431, "snow-forecast (cotas) / infonieve.es (punto)"),
-    "est_port_aine": ("port_aine", 1650, 2441, "snow-forecast (cotas) / infonieve.es (punto)"),
-    "est_tavascan": ("tavascan", 1749, 2249, "snow-forecast (cotas) / infonieve.es (punto)"),
-}
+# Ficha de relieve de los seis puntos del oeste y de sus áreas est_*: scripts/build_orografia_oeste.py (dominio aparte,
+# mismo método y parámetros; marca «dominio_relieve»: «oeste»). Los scripts del dominio oriental no las recalculan.
+POIS_RELIEVE_OESTE = ("baqueira", "cerler", "boi_taull", "espot", "port_aine", "tavascan")
+# Puntos de POIS sin ficha de relieve, y áreas de esquí sin ficha: (área → punto, base, techo, fuente). Salen en «Nieve en
+# el territorio» con el relieve UNKNOWN y la nieve y la racha de su punto. Hoy, ninguno.
+POIS_SIN_RELIEVE: tuple = ()
+ESQUI_SIN_RELIEVE: dict = {}
 # #8: vertiente de cada punto para elegir el perfil de cotas (norte = Ariège/Aude; sur = Segre).
 # Los collados en la divisoria usan el perfil más desfavorable (la cota más baja de los dos).
 VERTIENTE_ZONA = {"Andorra": "sur", "Cerdanya": "sur", "Cerdagne": "sur", "Puymorens": "norte", "Capcir": "norte",
@@ -1276,7 +1269,8 @@ def relieve_diag(pois: list[dict], prof, series: dict | None, now=None) -> dict:
             continue
         # La tabla de relieve puede fijar la vertiente también para un punto del motor (meseta de Font-Romeu)
         vert = sample.get("vertiente") or (vertiente(p) if pid in pmap else None)
-        sides = oro.perfiles_del_punto(vert, prof)
+        pz = PERFIL_ZONA.get(sample.get("zona"))       # oeste: su perfil propio o ninguno, nunca el oriental
+        sides = ([pz] if prof.get(pz) else []) if pz else oro.perfiles_del_punto(vert, prof)
         d = oro.diag_punto(sample, doc, prof, sides, now, n_esperado=2 if vert == "divisoria" else 1)
         orog[pid] = {"nombre": sample.get("nombre"), "tipo": sample.get("tipo"), "zona": sample.get("zona"),
                      "vertiente": vert, "cpi": sample["cpi"], **d,

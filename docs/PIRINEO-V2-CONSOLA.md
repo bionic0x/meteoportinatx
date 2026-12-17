@@ -114,12 +114,11 @@ Las secciones están ordenadas por lo que necesita quien va a esquiar mañana. C
     - Se descartaron dos puntos de snow-forecast que no caían en la estación: Boí Taüll en un valle a 1108 m y
       Baqueira a 1870 m.
     - Zonas y vertiente: Aran, vertiente norte (atlántica); Ribagorza, Alta Ribagorça y Pallars Sobirà, vertiente sur.
-  - **Sin ficha de relieve** (`POIS_SIN_RELIEVE`). Baqueira, Cerler, Boí Taüll y Espot quedan al oeste del dominio de
-    `src/pirineo_orografia.json` (1,15° E). Port Ainé y Tavascan están dentro, pero a unos 5 km del borde, donde el
-    modelo lineal no ve el relieve a barlovento. En «Nieve en el territorio» salen con cota efectiva y fracción UNKNOWN
-    («sin ficha de relieve»); no se inventa una cota. El generador (`scripts/build_orografia_pirineo.py`) se los salta
-    para no extrapolar en silencio. Para darles ficha hay que ampliar el dominio de la tabla hacia el oeste y regenerarla
-    con su DEM. Es un cambio aparte, porque cambia todos los valores calibrados.
+  - **Relieve en un dominio aparte (17/12/2026).** Las seis áreas tienen ficha de relieve completa, calculada con el
+    mismo método y los mismos parámetros que la tabla oriental en un dominio occidental
+    (`scripts/build_orografia_oeste.py`). Los valores orientales no cambian. Método, controles y un hallazgo sobre el
+    borde oeste de la tabla oriental: [PIRINEO-RELIEVE-OESTE.md](PIRINEO-RELIEVE-OESTE.md). En «Nieve en el territorio»
+    salen con cota efectiva y parte del desnivel sobre la cota, calculadas con el perfil propio de su zona.
   - **Perfil vertical propio** (`PERFIL_ZONA`, `PROFILE_POINTS`): `aran` (42,72 N 0,85 E) y `pallars` (42,52 N
     0,95 E). Son puntos representativos elegidos (SUPUESTO). El de la Cerdanya queda a 70–130 km y el del Ariège, a
     ~70 km de Aran: no se usan para el oeste. Sin su perfil, la cota del punto es UNKNOWN. La tabla de puntos de la
