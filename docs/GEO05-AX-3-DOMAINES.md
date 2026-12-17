@@ -118,3 +118,7 @@ Run #23 exposed an obsolete duplicate ski-graph job invoking the new frozen grap
 ## AX-E6c · Connected elevation envelopes (not routes)
 
 Run #24: frozen downhill graph 109 ways, 1,989 vertices, 2,073 edges, nine geometric components, 72.546 km accumulated length and 1376.54–2342.53 m DSM range. Independent lift capture: 23 ways and 33 shared piste endpoint records out of 46. Neither lift ways nor accumulated lengths are official inventory figures. Component-wise elevation envelopes now prevent combining isolated high and low points into a claimed connected vertical. They remain undirected and do not establish skiable descent or sector identities. The 1,564 UNKNOWN direction hints prevent an operational directed route claim. Fixed unused import causing general CI F401.
+
+## AX-E6e · Piste overlay
+
+Join frozen GeoJSON, graph, E3 model-specific hourly Tw and optional E4c standardized-layer retention by exact OSM IDs. Source hashes are checked before joining. Only controlled geometric associations contribute to summaries; ambiguous candidates are retained separately, never counted as assigned machines. Per-model hourly coverage is explicit. No associated cannon means unknown weather coverage, not zero snowmaking. Official opening and snowmaking coverage remain null. This is a segment-level diagnostic of associated cannon locations, not a meteorological forecast for the entire piste. Sector identities and directed descent remain unverified.

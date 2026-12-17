@@ -304,3 +304,43 @@ jobs:
           name: geo05-ax-lifts
           path: ${{ runner.temp }}/ax-lifts/
           retention-days: 30
+  piste-overlay:
+    needs: [replay, relief, microclimate, retention]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-replay
+          path: ${{ runner.temp }}/ax-replay
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-graph
+          path: ${{ runner.temp }}/ax-graph
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-microclimate
+          path: ${{ runner.temp }}/ax-micro
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-retention
+          path: ${{ runner.temp }}/ax-retention
+      - name: Piste overlay regressions
+        run: python -m unittest discover -s tests -p test_geo05_ax_pistas.py
+      - name: Synthetic and shadow overlays
+        run: |
+          for kind in synthetic shadow; do
+            if [ -f "$RUNNER_TEMP/ax-retention/$kind.json" ] && [ -f "$RUNNER_TEMP/ax-micro/$kind.json" ]; then
+              python scripts/geo05_ax_pistas.py --geojson "$RUNNER_TEMP/ax-replay/ax-3-domaines.geojson" --graph "$RUNNER_TEMP/ax-graph/graph.json" --weather "$RUNNER_TEMP/ax-micro/$kind.json" --retention "$RUNNER_TEMP/ax-retention/$kind.json" --out "$RUNNER_TEMP/ax-overlay/$kind.json"
+            fi
+          done
+          test -f "$RUNNER_TEMP/ax-overlay/synthetic.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-ax-piste-overlay
+          path: ${{ runner.temp }}/ax-overlay/
+          retention-days: 30
