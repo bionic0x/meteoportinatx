@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
 import os
 import tempfile
 from collections import Counter
@@ -163,7 +162,7 @@ def score(forecasts, observations):
             raise ValueError("invalid prediction")
         counts["TP" if x and y else "FP" if x else "FN" if y else "TN"] += 1
         pairs.append({"key": list(key), "model": f["model"], "prediction": x, "observed": y})
-    return {"pairs": len(pairs), "independent_event_ids": len({p["key"][3] for p in pairs}),
+    return {"pairs": len(pairs), "distinct_event_ids": len({p["key"][3] for p in pairs}),
             "contingency": {k: counts[k] for k in ("TP","FP","FN","TN")},
             "exclusions": dict(exclusions), "paired_records": pairs,
             "scientific_skill_verified": False, "calibration_status": "NOT_ESTABLISHED"}
