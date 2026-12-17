@@ -46,7 +46,7 @@ jobs:
           python scripts/alp_dynamic.py --mesh seed/site/alp-mesh.json --micro evidence/microclimate.json --forecast evidence/forecast.json --topology terrain/topology.json --out evidence/dynamic.json
           python scripts/alp_snowpack.py --mesh seed/site/alp-mesh.json --dynamic evidence/dynamic.json --archive archive --guns docs/datos/innivacion/osm/masella-canones-relieve.csv --out evidence/snowpack.json
           python scripts/alp_snowpack_view.py --mesh seed/site/alp-mesh.json --snowpack evidence/snowpack.json --topology terrain/topology.json --out evidence/site/index.html
-          python -m unittest discover -s tests -p test_alp_snowpack.py
+          python -m unittest discover -s tests -p 'test_alp_snowpack*.py'
       - name: Browser regressions
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
