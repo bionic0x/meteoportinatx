@@ -211,3 +211,33 @@ jobs:
           name: geo05-ax-coupled-snowpack
           path: ${{ runner.temp }}/ax-pack/
           retention-days: 30
+  forensic:
+    needs: relief
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: geo05-ax-relief
+          path: ${{ runner.temp }}/ax-relief
+      - name: Forensic regressions
+        run: python -m unittest discover -s tests -p test_geo05_ax_forense.py
+      - name: Retrieve historical fixed-lead fields
+        id: archive
+        continue-on-error: true
+        run: python scripts/geo05_ax_forense.py --relief-dir "$RUNNER_TEMP/ax-relief" --out-dir "$RUNNER_TEMP/ax-forensic"
+      - name: Archive status
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ax-forensic"
+          printf '%s\n' '${{ steps.archive.outcome }}' > "$RUNNER_TEMP/ax-forensic/archive-status.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo05-ax-forensic
+          path: ${{ runner.temp }}/ax-forensic/
+          retention-days: 30
