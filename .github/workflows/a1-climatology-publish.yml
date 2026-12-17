@@ -1,0 +1,53 @@
+name: A1 climatology blocked candidate durable publication
+on:
+  pull_request:
+    paths:
+      - 'scripts/a1_climatology_publish.py'
+      - '.github/workflows/a1-climatology-publish.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: a1-climatology-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: ${{ github.repository == 'bionic0x/meteoportinatx' && (github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/a1-climatology-durable-candidate' && github.actor == github.repository_owner && github.event.pull_request.user.login == github.repository_owner)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50040162781
+          name: a1-climatology-50040162781-1
+          path: ${{ runner.temp }}/clim
+      - name: Publish exact verified historical artifact, still blocked
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/a1_climatology_publish.py publish --dir "$RUNNER_TEMP/clim"
+  restore:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download from Release and recompute candidate table
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/a1_climatology_publish.py restore
