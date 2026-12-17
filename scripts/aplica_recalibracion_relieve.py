@@ -71,7 +71,9 @@ def main() -> None:
     dx = bo.DOMAIN["step"] * 111320 * math.cos(math.radians(42.5))
     dy = bo.DOMAIN["step"] * 111320
 
-    muestras = list(doc["puntos"].values()) + [s for r in doc["carreteras"].values() for s in r["muestras"]]
+    # Las fichas del oeste ya nacen con los parámetros recalibrados (build_orografia_oeste.py): no se tocan.
+    muestras = [s for s in doc["puntos"].values() if s.get("dominio_relieve") != "oeste"] + \
+        [s for r in doc["carreteras"].values() for s in r["muestras"]]
     delta_full, delta_res, factor = {}, {}, {}
     for i, d in enumerate(bo.DIRS):
         cw_old, hw = interp(PREV_MOIST, d)

@@ -1601,32 +1601,42 @@ def gust_front(series: list[Point], *, window_min: int = 60) -> dict:
     """Firma de corriente de densidad en la última muestra.
     Puerta dura: sin subida de presión no hay frente de racha (calibración 51 días)."""
     g = CFG["gf"]
+    def unknown(reason):
+        return {"level": "unknown", "detected": False, "evaluable": False, "note": reason}
     if len(series) < 3:
-        return {"level": "none", "detected": False, "note": "serie corta"}
+        return unknown("serie corta")
     now = series[-1]
+    if not isinstance(now.t, datetime) or now.t.utcoffset() is None:
+        return unknown("hora sin zona o no verificable")
+    if any(not isinstance(p.t, datetime) or p.t.utcoffset() is None or p.t > now.t for p in series[:-1]):
+        return unknown("horas no verificables o desordenadas")
     win = [p for p in series[:-1] if 0 < (now.t - p.t).total_seconds() <= window_min * 60]
-    if not win:
-        win = series[-3:-1]
+    if len({p.t for p in win}) < 2:
+        return unknown("sin dos referencias distintas dentro de la ventana")
+    def finite(value):
+        return type(value) in (int, float) and math.isfinite(value)
     def best(vals, fn):
-        vals = [v for v in vals if v is not None]
+        vals = [v for v in vals if finite(v)]
         return fn(vals) if vals else None
-    dT = (now.T - best([p.T for p in win], max)) if now.T is not None and best([p.T for p in win], max) is not None else None
-    dP = (now.P - best([p.P for p in win], min)) if now.P is not None and best([p.P for p in win], min) is not None else None
-    dTd = (now.Td - best([p.Td for p in win], max)) if now.Td is not None and best([p.Td for p in win], max) is not None else None
+    dT = (now.T - best([p.T for p in win], max)) if finite(now.T) and best([p.T for p in win], max) is not None else None
+    dP = (now.P - best([p.P for p in win], min)) if finite(now.P) and best([p.P for p in win], min) is not None else None
+    dTd = (now.Td - best([p.Td for p in win], max)) if finite(now.Td) and best([p.Td for p in win], max) is not None else None
     # viento: SIEMPRE magnitudes homogéneas (racha con racha, medio con medio).
     g_ref = best([p.G for p in win], lambda v: sum(v) / len(v))
     u_ref = best([p.U for p in win], lambda v: sum(v) / len(v))
-    if now.G is not None and g_ref is not None:
+    if finite(now.G) and g_ref is not None:
         dU = now.G - g_ref
-    elif now.U is not None and u_ref is not None:
+    elif finite(now.U) and u_ref is not None:
         dU = now.U - u_ref
     else:
         dU = None
+    if not all(finite(v) for v in (dT, dP, dU)) or not (finite(dTd) or finite(now.G)):
+        return unknown("faltan componentes comparables de temperatura, presión, viento o humedad/racha")
     lT = 2 if dT is not None and dT <= g["dT_strong"] else 1 if dT is not None and dT <= g["dT_watch"] else 0
     lP = 2 if dP is not None and dP >= g["dP_strong"] else 1 if dP is not None and dP >= g["dP_watch"] else 0
     lU = 2 if dU is not None and dU >= g["dU_strong"] else 1 if dU is not None and dU >= g["dU_watch"] else 0
     lTd = 2 if dTd is not None and dTd <= g["dTd_strong"] else 1 if dTd is not None and dTd <= g["dTd_watch"] else 0
-    lG = 2 if now.G is not None and now.G >= g["gust_strong"] else 1 if now.G is not None and now.G >= g["gust_watch"] else 0
+    lG = 2 if finite(now.G) and now.G >= g["gust_strong"] else 1 if finite(now.G) and now.G >= g["gust_watch"] else 0
     if lP < 1:                                              # PUERTA DURA
         level = "watch" if (lT >= 2 and lU >= 1) else "none"
         detected = False
@@ -1819,10 +1829,18 @@ def ch_gustfront(sources: dict[str, SourceResult]) -> Channel:
         for st, pts in s.payload["series"].items():
             if sname == "metar" and st not in ("LEIB",):
                 continue
-            got = True
-            if pts:
-                _mark_time(ch, pts[-1].t)
             v = gust_front(pts, window_min=window)
+            if not v.get("evaluable", v["level"] != "unknown"):
+                ch.metrics["not_evaluable"] = ch.metrics.get("not_evaluable", 0) + 1
+                continue
+            # No mezclar un episodio antiguo con otra estación reciente en el mismo canal.
+            limit = channel_age_limit(ch.name)
+            age = (now_utc() - pts[-1].t).total_seconds() / 60
+            if limit is None or age > limit or age < -10:
+                ch.metrics["not_evaluable"] = ch.metrics.get("not_evaluable", 0) + 1
+                continue
+            got = True
+            _mark_time(ch, pts[-1].t)
             lvl = rank[v["level"]]
             dkm = CFG["station_km"].get(st)
             far = dkm is None or dkm > CFG["local_obs_km"]
@@ -1839,7 +1857,11 @@ def ch_gustfront(sources: dict[str, SourceResult]) -> Channel:
                                       if far else ""))
     ch.available = got
     if got and not ch.evidence:
-        ch.evidence.append("sin firma de corriente de densidad en ninguna estación")
+        ch.evidence.append("sin firma de corriente de densidad en las estaciones evaluables")
+    if not got:
+        ch.evidence.append("UNKNOWN: sin series frescas y completas para evaluar frente de racha")
+    elif ch.metrics.get("not_evaluable"):
+        ch.evidence.append("cobertura parcial: hay estaciones no evaluables")
     return ch
 
 
@@ -5381,7 +5403,10 @@ def selftest() -> int:
     check("F8 un campo de modelo no puede ser EVIDENCE; entra como HYPOTHESIS/MODEL_ESTIMATE",
           f8 and c8[0].epistemic == "HYPOTHESIS" and c8[0].label == "MODEL_ESTIMATE")
     # F9 — frente de racha fuerte en LEIB/puerto que se debilitó hacia el norte
-    srcF9 = {"metar": SourceResult("metar", "ok", payload={"series": {"LEIB": gf}})}
+    # Desplazar el mismo episodio sintético a la hora del test para evaluar la puerta de frescura.
+    offsetF9 = now_utc() - gf[-1].t
+    gfF9 = [Point(t=p.t + offsetF9, T=p.T, Td=p.Td, P=p.P, U=p.U, G=p.G, D=p.D, R1=p.R1, RR=p.RR) for p in gf]
+    srcF9 = {"metar": SourceResult("metar", "ok", payload={"series": {"LEIB": gfF9}})}
     c9 = ch_gustfront(srcF9)
     check("F9 frente de racha CONFIRMED en LEIB (29 km) → techo alert, no local, marcado PRECURSOR",
           c9.level == 2 and not c9.local and any("PRECURSOR" in e for e in c9.evidence))

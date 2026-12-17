@@ -407,8 +407,8 @@ def main():
     basin += [(lat, lon) for _, _, lat, lon, tipo, zona, _, _ in EXTRA if tipo == "pueblo" and zona in BASIN_ZONES]
     pois = {}
     for pid, name, lat, lon, tipo, zona, alt in pirineo.POIS:
-        if pid in pirineo.POIS_SIN_RELIEVE:       # fuera del dominio o en su borde: bilinear() extrapolaría en silencio
-            continue
+        if pid in pirineo.POIS_SIN_RELIEVE or pid in pirineo.POIS_RELIEVE_OESTE:   # fuera del dominio: bilinear()
+            continue                                                                # extrapolaría en silencio
         pois[pid] = {"nombre": name, "lat": lat, "lon": lon, "tipo": tipo, "zona": zona, "alt_ref": alt, "fuente": "pirineo.POIS",
                      **sample(lat, lon), "cubeta_calibrable": tipo == "pueblo" and zona in BASIN_ZONES}
         if pid in VERTIENTE_RELIEVE:
@@ -422,6 +422,19 @@ def main():
         pois[pid] = {"nombre": name, "lat": lat, "lon": lon, "tipo": "estacion_esqui", "zona": zona, "vertiente": vert,
                      "base_m": base, "techo_m": top, "estado_estacion": estado, "fuente": fuente,
                      **sample(lat, lon), "cubeta_calibrable": False}
+    # Fichas del oeste (scripts/build_orografia_oeste.py, dominio aparte): se conservan tal cual de la tabla vigente.
+    # Se leen siempre de la tabla vigente (OUT), aunque --out apunte a otro fichero. Si no se puede leer, se aborta:
+    # regenerar sin ellas las perdería sin aviso.
+    try:
+        prev = json.loads(OUT.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"No se puede leer {OUT} para conservar las fichas del oeste: {exc}")
+    for pid, s in prev.get("puntos", {}).items():
+        if s.get("dominio_relieve") == "oeste" and pid not in pois:
+            pois[pid] = s
+    oeste = prev.get("relieve_oeste")
+    if oeste and not all(p in pois for p in oeste.get("puntos", [])):
+        raise SystemExit("Faltan fichas del oeste declaradas en relieve_oeste: no se regenera")
     cpi_ref = pois["das"]["cpi"]
 
     def in_basin(lat, lon):
@@ -452,6 +465,8 @@ def main():
            "tipos": {"cima": "cumbre (geocodificada; el DEM de ~1 km rebaja las cimas)", "collado": "collado o puerto",
                      "pueblo": "núcleo", "estacion": "zona de esquí ya en pirineo.POIS",
                      "estacion_esqui": "estación de esquí: punto de referencia y rango esquiable publicado (base_m–techo_m)"}}
+    if oeste:
+        doc["relieve_oeste"] = oeste
     Path(a.out).write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")))
     print(f"{a.out}: {len(pois)} puntos, {len(roads)} carreteras, CPI(Das) {cpi_ref}, {Path(a.out).stat().st_size // 1024} kB")
 

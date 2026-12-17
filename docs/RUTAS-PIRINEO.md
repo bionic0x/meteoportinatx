@@ -44,7 +44,10 @@ Tormentas y rayos, niebla y visibilidad, **crecidas y cruces de cauces**, aludes
 ## Límites conocidos
 
 - Un solo modelo determinista, sin probabilidades; 3 h de resolución temporal: los chubascos breves se diluyen.
-- Dominio de la rejilla: AROME HD a 0,05°, lat 42,30–42,80 (42,65 si falla el bloque norte), lon 1,45–2,20 (Cerdanya, Capcir, Andorra y alrededores). El Pirineo central y oscense quedan fuera: se marcan como sin datos.
+- Dominio de la rejilla: AROME HD a 0,05°.
+  - Latitud: 42,30–42,80 (42,65 si falla el bloque norte).
+  - Longitud: 0,45–2,20, de Cerler al Capcir, desde el 17/12/2026 (1,45–2,20 si falla el bloque oeste).
+  - Al oeste de Cerler, fuera del dominio: se marca como sin datos.
 - Los factores de actividad (1,0 / 0,75 / 1,7 / 0,6) son orientativos, sin calibrar.
 - Los cortes de nivel de lluvia y nieve se recuerdan de convenciones usuales, no se han contrastado con el glosario oficial.
 - **Rejilla real comprobada (2026-12-08)** con el `grid.json` publicado (fixture en `tests/fixtures/`): 128 celdas en orden latitud-mayor, 7 variables, 16 bloques de 3 h (48 h), tiempos UTC. Pero en el modelo real **`freezing_level_height` llega vacío** en todas las celdas, y `snowfall` también sale vacío (es una suma de 3 h que vale null si falta una hora; sin la respuesta cruda no se sabe si el modelo no lo da o si falta una hora): el motor usa siempre 6,5 K/km (perfil «estándar», no isocero), y el último bloque de lluvia queda incompleto (UNKNOWN, no cero). La respuesta cruda de Open-Meteo no se pudo guardar: la única petición de prueba devolvió 429.
@@ -72,9 +75,17 @@ Tormentas y rayos, niebla y visibilidad, **crecidas y cruces de cauces**, aludes
 **Endurecimiento del contrato de rejilla:** se exigen 48 horas UTC consecutivas. Las series ausentes, cortas o inválidas quedan en null, incluida la isocero y los acumulados incompletos. El cliente HTTP compartido no reintenta un 429. No se añade otra petición de modelo para rellenar la isocero; se conserva el gradiente estándar como estimación de incertidumbre.
 ## Verificación de la malla en Pages
 
-AROME HD se descarga por bloques contiguos de 64, 64 y 48 puntos. Si el bloque opcional del norte
-no coincide con las 48 horas UTC de la base, se conservan las 128 celdas originales. La cobertura completa
-alcanza 176 celdas. Si falla la base, Pages puede usar la malla horaria ICON-EU de ASI a 0,08° del
+AROME HD se descarga por bloques contiguos de 64, 64 y 48 puntos para el núcleo oriental y el norte. El oeste
+(0,45–1,40 E, 20 columnas) va en bloques de hasta 4 filas, con la misma hora de inicio. Los bloques opcionales:
+- si falla el del norte, o no coincide con las 48 horas UTC de la base, se conservan las 128 celdas originales;
+- si falla el del oeste (también con un 429 por cuota), se publica la malla anterior intacta, con la nota «oeste»
+  en `grid.json`.
+
+La cobertura completa alcanza 396 celdas (11 × 36). Comprobado con Open-Meteo real el 17/12/2026: 396 celdas, ninguna
+temperatura nula y `grid.json` de unos 202 kB sin comprimir. Coste: unas 220 celdas más por ciclo. Cada celda cuenta
+como una llamada (7 variables y 48 h), así que son unas 880 llamadas más al día con el despliegue cada 6 h. Equivale
+a un 9 % de la cuota diaria de 10 000, que ya se agotó el 08/12/2026. El consumo total del proyecto no está medido
+(UNKNOWN). Si falla la base, Pages puede usar la malla horaria ICON-EU de ASI a 0,08° del
 mismo ciclo sin pedir datos adicionales. La interfaz identifica el respaldo y su límite geográfico.
 El motor no mezcla proveedores. La falta de una hora de lluvia deja el bloque sin acumulado.
 Se comprueban la forma, la secuencia temporal y las muestras utilizables. Una rejilla sin datos de temperatura,
