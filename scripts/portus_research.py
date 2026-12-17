@@ -118,6 +118,87 @@ def discover(product, url=None, fetch=read_bounded):
     }
 
 
+def _choose_catalog(links, visited):
+    def rank(url):
+        parts = urllib.parse.urlsplit(url).path.split("/")
+        leaf = parts[-2].lower()
+        preferred = leaf in ("latest", "latest-files", "hourly")
+        return preferred, leaf
+    choices = [url for url in links if url not in visited]
+    return max(choices, key=rank) if choices else None
+
+
+def inspect(product, fetch=read_bounded):
+    """Bounded metadata walk, one advertised dataset, never fetch a data array."""
+    visited = set()
+    catalog = BASE + "catalog/" + PRODUCTS[product] + "/catalog.html"
+    result = {"product": product, "status": "UNKNOWN", "data_time": None,
+              "permission": "NOT_ESTABLISHED_BY_CATALOG", "catalogs": 0}
+    for _ in range(5):
+        if not catalog or catalog in visited:
+            break
+        visited.add(catalog)
+        try:
+            page = discover(product, catalog, fetch)
+        except (OSError, ValueError):
+            break
+        result["catalogs"] = len(visited)
+        if not page["dataset_ids"]:
+            catalog = _choose_catalog(page["catalogs"], visited)
+            continue
+        # A filename order is a reproducible sample choice, NOT freshness.
+        dataset = page["dataset_ids"][-1]
+        detail_url = catalog + "?" + urllib.parse.urlencode({"dataset": dataset})
+        try:
+            detail = fetch(detail_url, MAX_CATALOG)
+        except (OSError, ValueError):
+            break
+        links = Links()
+        links.feed(detail.decode("utf-8", errors="replace"))
+        dods = BASE + "dodsC/" + dataset
+        # Require the exact service to be advertised by the provider page.
+        advertised = False
+        for href in links.hrefs:
+            link = urllib.parse.urlsplit(urllib.parse.urljoin(detail_url, href))
+            if link.scheme not in ("http", "https") or link.netloc != HOST or link.query or link.fragment:
+                continue
+            url = urllib.parse.urlunsplit(("https", HOST, link.path, "", ""))
+            if url in (dods, dods + ".html"):
+                advertised = True
+                break
+        result.update(status="DATASET_METADATA_ONLY", dataset=dataset,
+                      catalog_sha256=page["sha256"],
+                      detail_sha256=hashlib.sha256(detail).hexdigest(),
+                      opendap_advertised=advertised)
+        if not advertised:
+            return result
+        checked_url(dods, product, "dodsC")
+        try:
+            dds = fetch(dods + ".dds", MAX_CATALOG)
+            das = fetch(dods + ".das", MAX_CATALOG)
+        except (OSError, ValueError):
+            return result
+        descriptor = dds.decode("utf-8", errors="replace")
+        attributes = das.decode("utf-8", errors="replace")
+        if not descriptor.lstrip().startswith("Dataset {") or not attributes.lstrip().startswith("Attributes {"):
+            return result
+        variables = sorted(set(re.findall(
+            r"(?m)^\s*(?:Byte|Int16|UInt16|Int32|UInt32|Float32|Float64|String|Url)\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:\[|;)",
+            descriptor)))
+        if not variables:
+            return result
+        result.update(status="DESCRIPTORS_VERIFIED", variables=variables,
+                      dds_sha256=hashlib.sha256(dds).hexdigest(),
+                      das_sha256=hashlib.sha256(das).hexdigest(),
+                      attribute_keys_present=sorted(k for k in ("units", "standard_name", "calendar",
+                          "flag_values", "flag_meanings", "_FillValue", "missing_value",
+                          "time_coverage_start", "time_coverage_end", "geospatial_lat_min",
+                          "geospatial_lon_min", "vertical_datum", "license")
+                          if re.search(r"\b" + re.escape(k) + r"\b", attributes)))
+        return result
+    return result
+
+
 def private_root(path):
     if any(os.environ.get(k) for k in ("CI", "GITHUB_ACTIONS", "RENDER")):
         raise ValueError("private acquisition is not allowed in CI or Render")
@@ -191,6 +272,8 @@ def main():
     probe = subs.add_parser("discover")
     probe.add_argument("product", choices=PRODUCTS)
     probe.add_argument("--url")
+    metadata = subs.add_parser("inspect")
+    metadata.add_argument("product", choices=PRODUCTS)
     get = subs.add_parser("acquire")
     get.add_argument("product", choices=PRODUCTS)
     get.add_argument("--url", required=True)
@@ -200,6 +283,8 @@ def main():
     try:
         if args.command == "discover":
             result = discover(args.product, args.url)
+        elif args.command == "inspect":
+            result = inspect(args.product)
         else:
             result = acquire(args.product, args.url, args.grant, args.private_root)
     except (OSError, ValueError, KeyError, TypeError):
