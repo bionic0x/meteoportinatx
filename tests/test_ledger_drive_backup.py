@@ -83,6 +83,17 @@ class LedgerDriveTests(unittest.TestCase):
                 backup.push(root, store)
             self.assertEqual(store.items, {})
 
+    def test_unknown_or_low_quota_no_upload(self):
+        for quota in (None, {"libre_bytes": 100}):
+            with self.subTest(quota=quota), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                ledger_at(root)
+                store = Store()
+                store.quota = lambda: quota
+                with self.assertRaises(ValueError):
+                    backup.push(root, store)
+                self.assertEqual(store.items, {})
+
     def test_wrong_digest_no_restore(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "ledger"
