@@ -1,0 +1,14 @@
+const {chromium}=require("playwright");
+const assert=require("node:assert/strict");
+(async()=>{const browser=await chromium.launch({channel:"chrome",headless:true,args:["--no-sandbox"]});
+try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{width,height:900}});const errors=[];page.on("pageerror",e=>errors.push(String(e)));
+await page.goto("http://127.0.0.1:8765/");await page.locator("#content").waitFor({state:"visible"});
+assert.equal(await page.locator("#summary .card").count(),4);assert.ok(await page.locator("#map polyline").count()>0);
+await page.locator("#en").click();assert.equal(await page.locator("html").getAttribute("lang"),"en");assert.match(await page.locator("#notice").innerText(),/NOT a current/);
+await page.locator("#domain").selectOption("masella");assert.ok(await page.locator("#asset option").count()>0);
+await page.locator("#gust").selectOption("100");assert.match(await page.locator("#wind").innerText(),/crosswind/);
+assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);
+await page.screenshot({path:"evidence/alp-"+width+".png",fullPage:true});await page.close();}
+const fail=await browser.newPage();await fail.route("**/alp-data.json",r=>r.abort());await fail.goto("http://127.0.0.1:8765/");await fail.locator("#error").waitFor({state:"visible"});assert.equal(await fail.locator("#content").isVisible(),false);await fail.close();
+console.log("PASS ALP desktop/mobile, language, filters, wind and fail-closed");
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
