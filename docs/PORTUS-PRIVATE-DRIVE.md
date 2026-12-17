@@ -28,3 +28,19 @@ Sources:
 - https://www.puertos.es/servicios/oceanografia/faqs
 - https://portuscopia.puertos.es/
 - DATA-PERSIST.md, PR #201, PR #203 and issue #7.
+
+## Descriptor discovery and regional buoy identities / Descriptores y boyas
+
+The two official catalog probes on #214 and #220 reached all seven catalog roots (runs 50022224053 and 50028350864). Drive snapshot 1004Z restored independently (50027349303); this does not authorize PORTUS cloud storage.
+
+The inspect command follows at most five linked catalogs, selects one advertised NetCDF sample by deterministic filename ordering (not newest observation), checks its exact OPeNDAP service link and reads only DDS/DAS descriptors. No arrays, time values, data download, licence inference or freshness inference. Attribute presence is not validated attribute meaning. Failed descriptor access remains UNKNOWN or DATASET_METADATA_ONLY.
+
+    python scripts/portus_research.py inspect ibiza_tide
+
+ES: Dragonera (WMO 6100430), Tarragona (6100280) y Valencia (6100281) aparecen en el inventario JERICO-S3 2024, p. 11, con rutas EMODnet/CMEMS indicadas. Es evidencia historica de identidad y distribucion, no prueba de entrega actual. El catalogo raiz PdE ofrece mareografos, HF y modelos; no lista estas boyas como un catalogo THREDDS de oleaje observado. Buscar por WMO en el catalogo in-situ mediterraneo, no tratar un mareografo como boya ni inventar un endpoint.
+
+- https://www.jerico-ri.eu/download/jerico-s3_deliverables/DL6.10_JERICO-S3_D6.10_Data-Management-plan-for-multidisciplinary-coastal-data.pdf (table text p. 11; visual check unavailable)
+- https://data.marine.copernicus.eu/product/INSITU_MED_PHYBGCWAV_DISCRETE_MYNRT_013_035/description
+- https://instac.nowsystems.eu/dashboard/
+
+Next gates: station metadata and coordinates, product licence and local acquisition rights, exact observation time, sampling interval and variable-specific QC flags, datum for level, no fill values, same location/window/unit for model pairing. Different distributors of the same physical buoy are one observation family. No direct Portinatx extrapolation. No automated capture or data upload enabled.

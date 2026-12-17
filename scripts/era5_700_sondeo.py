@@ -10,10 +10,14 @@ No repite trabajo:
   1. lee lo que ya hay en --cache (ficheros .nc de ejecuciones anteriores);
   2. revisa los trabajos de la cuenta del CDS (en cola, en curso o terminados) que pidieron estas mismas
      variables, nivel, horas y caja; descarga los terminados y espera a los pendientes, sin volver a enviarlos;
-  3. solo envía lo que falte, en bloques de POR_BLOQUE temporadas (el CDS rechaza las 17 de una vez por coste),
-     todos a la vez para que esperen en la cola en paralelo.
+  3. solo envía lo que falte, en bloques de POR_BLOQUE temporadas (el CDS rechaza las 17 de una vez por coste).
+     Envía varios a la vez, pero si el CDS rechaza uno mientras otros esperan, baja el número de trabajos
+     simultáneos y lo reenvía cuando se libere un hueco; si lo rechaza estando solo, lo parte en dos. Imprime
+     siempre el motivo que da el CDS. La última temporada se pide con sus meses exactos, sin meses futuros.
 Si se agota --max-min sale con código 3 y lo descargado queda en la caché; la siguiente ejecución se engancha a
-los trabajos que siguen en cola.
+los trabajos que siguen en cola. Un resultado caducado se vuelve a pedir y su trabajo no se reutiliza más. Ante un
+rechazo permanente (licencia, petición inválida) o más de MAX_RECHAZOS en una ejecución sale con código 5 sin
+insistir.
 
 Credenciales: CDSAPI_URL y CDSAPI_KEY del entorno, que define el titular; este script no las imprime ni las
 escribe. Hay que aceptar en la web del CDS la licencia de «reanalysis-era5-pressure-levels».
@@ -23,6 +27,7 @@ escribe. Hay que aceptar en la web del CDS la licencia de «reanalysis-era5-pres
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import math
 import os
@@ -95,6 +100,64 @@ def plan(desde: int, hasta: int, cubierto: set[tuple[int, int]], n: int = POR_BL
             if any(not unidades_temporada(y) <= cubierto for y in range(y0, y1 + 1))]
 
 
+# Piezas de trabajo: ("b", y0, y1) es un bloque de temporadas; ("m", año, meses) son meses exactos de un año.
+def piezas(desde: int, hasta: int, cubierto: set[tuple[int, int]], anio_actual: int) -> list[tuple]:
+    """Lo que hay que pedir. Un bloque que llega al año en curso se pide por meses exactos: sin meses futuros."""
+    out = []
+    for y0, y1 in plan(desde, hasta, cubierto):
+        if y1 + 1 < anio_actual:
+            out.append(("b", y0, y1))
+            continue
+        for y in range(y0, y1 + 1):
+            for _, req in peticiones(y):
+                meses = cubre(req)
+                if not meses <= cubierto:
+                    out.append(("m", int(req["year"][0]), tuple(req["month"])))
+    return out
+
+
+def peticion_de(p: tuple) -> dict:
+    return peticion_unica(p[1], p[2]) if p[0] == "b" else peticion(p[1], p[2])
+
+
+def parte(p: tuple) -> list[tuple]:
+    """Divide una pieza que el CDS rechaza estando sola: bloque en dos mitades, temporada en sus dos peticiones."""
+    if p[0] == "b" and p[2] > p[1]:
+        mitad = (p[1] + p[2]) // 2
+        return [("b", p[1], mitad), ("b", mitad + 1, p[2])]
+    if p[0] == "b":
+        return [("m", int(r["year"][0]), tuple(r["month"])) for _, r in peticiones(p[1])]
+    return []
+
+
+def motivo(r) -> str:
+    """Motivo del rechazo según el CDS (título y detalle); nunca incluye credenciales (van en una cabecera)."""
+    try:
+        r.results_ready
+    except Exception as e:                    # requests.HTTPError (4xx con JSON) o ProcessingFailedError
+        partes = []
+        try:
+            j = e.response.json()
+            partes = [str(j[k]) for k in ("title", "detail") if j.get(k)]
+        except Exception:
+            pass
+        texto = " ".join(" ".join(partes).split()) if partes else " ".join(str(e).split())[-400:]
+        return texto[:600] or type(e).__name__
+    return "sin motivo"
+
+
+PERMANENTE = ("licen", "terms of use", "invalid request", "not valid")   # «too large»/coste no: eso se parte
+MAX_RECHAZOS = 8            # por ejecución: ante un rechazo que no se arregla partiendo, no se insiste sin fin
+
+
+def piezas_de_meses(meses: set[tuple[int, int]]) -> list[tuple]:
+    """Piezas ("m", año, meses) que piden exactamente esos meses."""
+    por_anio: dict[int, list[str]] = {}
+    for y, m in sorted(meses):
+        por_anio.setdefault(y, []).append(f"{m:02d}")
+    return [("m", y, tuple(ms)) for y, ms in sorted(por_anio.items())]
+
+
 def a_sondeo(u: float, v: float) -> list[float]:
     return [round((math.degrees(math.atan2(-u, -v)) % 360.0), 1), round(math.hypot(u, v), 2)]
 
@@ -132,18 +195,103 @@ def meses_en(serie: dict[str, list[float]]) -> set[tuple[int, int]]:
     return {m for m, c in cuenta.items() if c >= 54}
 
 
-def trabajos_previos(cliente) -> list:
-    """Trabajos de la cuenta para este conjunto de datos que no han fallado, del más reciente al más antiguo."""
+def trabajos_previos(cliente, excluidos: set[str] = frozenset()) -> list:
+    """Trabajos de la cuenta para este conjunto de datos que no han fallado, del más reciente al más antiguo.
+    `excluidos`: trabajos «successful» cuyo resultado ya no se pudo descargar (caducado)."""
     jobs = cliente.get_jobs(limit=100, sortby="-created", status=["accepted", "running", "successful"])
     out = []
     for j in jobs.json.get("jobs", []):
-        if j.get("processID") != DATASET:
+        if j.get("processID") != DATASET or j.get("jobID") in excluidos:
             continue
         try:
             out.append(cliente.get_remote(j["jobID"]))
         except Exception as e:              # un trabajo borrado o caducado no debe parar el resto
             print(f"trabajo {j.get('jobID')}: no se puede consultar ({type(e).__name__})")
     return out
+
+
+def espera(cliente, cache: Path, pendientes: dict, por_enviar: list, serie: dict, necesarios: set,
+           limite: int, max_min: float, sondeo_s: float, t0: float, dormir=time.sleep) -> dict:
+    """Bucle de envío y descarga. Sale con 3 si se agota el tiempo; devuelve la serie si no queda nada.
+    Lo que no se puede usar (descarga caducada, trabajo previo fallido) vuelve a pedirse por meses exactos."""
+    limite = max(1, limite)
+    mia: dict[str, tuple] = {}                  # trabajo enviado aquí → su pieza, para reenviarla o partirla
+    invalidos = cache / "trabajos_invalidos.json"
+    rechazos = 0
+
+    def recupera(rid, r, por_que):
+        """Devuelve a la cola lo que pedía un trabajo inservible; un previo caducado no se vuelve a reutilizar."""
+        p = mia.pop(rid, None)
+        trozos = [p] if p else piezas_de_meses(cubre(getattr(r, "request", {}) or {}) & necesarios
+                                               - (meses_en(serie) & necesarios))
+        por_enviar.extend(t for t in trozos if t not in por_enviar)
+        print(f"{rid}: {por_que}; se vuelve a pedir {trozos}", flush=True)
+
+    while True:
+        rechazados = []
+        while por_enviar and len(pendientes) < limite:
+            p = por_enviar.pop(0)
+            try:
+                r = cliente.submit(DATASET, peticion_de(p))
+            except Exception as e:               # p. ej. 403 «cost limits exceeded» al enviar
+                razon = " ".join(str(getattr(e, "response", None) and e.response.text or e).split())[:600]
+                print(f"rechazado al enviar {p}: {razon}", flush=True)
+                rechazados.append(("envío", p, razon))
+                break
+            pendientes[r.request_id] = r
+            mia[r.request_id] = p
+            print(f"enviado {p}: {r.request_id}", flush=True)
+        for rid, r in list(pendientes.items()):
+            estado = r.status
+            if estado == "successful":
+                destino = cache / f"era5_700_{rid}.nc"
+                tmp = destino.with_suffix(".part")
+                del pendientes[rid]
+                try:
+                    r.download(str(tmp))
+                except Exception as e:           # resultado caducado o descarga cortada
+                    try:
+                        viejos = set(json.loads(invalidos.read_text())) if invalidos.exists() else set()
+                        invalidos.write_text(json.dumps(sorted(viejos | {rid})))
+                    except (OSError, ValueError):
+                        pass
+                    recupera(rid, r, f"no se puede descargar ({type(e).__name__})")
+                    continue
+                tmp.rename(destino)
+                serie.update(lee_todo(destino))
+                mia.pop(rid, None)
+                print(f"{rid}: descargado", flush=True)
+            elif estado in FALLIDOS:
+                del pendientes[rid]
+                razon = motivo(r)
+                print(f"{rid}: {estado} en el CDS: {razon}", flush=True)
+                if rid not in mia:               # trabajo previo: se piden sus meses de nuevo
+                    recupera(rid, r, "trabajo previo inservible")
+                else:
+                    rechazados.append((rid, mia.pop(rid), razon))
+        if rechazados:
+            rechazos += len(rechazados)
+            permanente = any(k in razon.lower() for _, _, razon in rechazados for k in PERMANENTE)
+            if permanente or rechazos > MAX_RECHAZOS:
+                print(f"rechazo que no se arregla reenviando o partiendo ({rechazos} en esta ejecución); "
+                      "se para sin insistir. Revisa el motivo de arriba.", flush=True)
+                raise SystemExit(5)
+            if pendientes or len(rechazados) > 1:  # había cola: el límite es menor; se reenvían en su orden
+                limite = max(1, len(pendientes))
+                por_enviar[:0] = [p for _, p, _ in rechazados]
+                print(f"  límite de trabajos simultáneos: {limite}; se reenvían al liberarse un hueco", flush=True)
+            elif trozos := parte(rechazados[0][1]):  # solo y rechazado: más pequeño
+                por_enviar[:0] = trozos
+                print(f"  rechazado estando solo: se parte en {trozos}", flush=True)
+            else:
+                print(f"  {rechazados[0][1]} no se puede partir más; queda sin pedir", flush=True)
+        if meses_en(serie) & necesarios >= necesarios or (not pendientes and not por_enviar):
+            return serie
+        if (time.monotonic() - t0) / 60 > max_min:
+            print(f"tiempo agotado: {len(pendientes)} trabajos siguen en el CDS (la próxima ejecución se engancha "
+                  f"a ellos) y {len(por_enviar)} piezas sin enviar (se recalculan)", flush=True)
+            raise SystemExit(3)
+        dormir(sondeo_s)
 
 
 def main() -> None:
@@ -153,8 +301,11 @@ def main() -> None:
     ap.add_argument("--desde", type=int, default=2009)
     ap.add_argument("--hasta", type=int, default=2025, help="temporada inicial de la última (2025 = 2025-26)")
     ap.add_argument("--max-min", type=float, default=320.0, help="minutos de espera como máximo antes de salir")
+    ap.add_argument("--simultaneos", type=int, default=3, help="trabajos del CDS a la vez como máximo al empezar")
     ap.add_argument("--sondeo-s", type=float, default=60.0, help="segundos entre consultas de estado")
     a = ap.parse_args()
+    if a.simultaneos < 1:
+        ap.error("--simultaneos debe ser 1 o más")
     t0 = time.monotonic()
     cache = Path(a.cache)
     cache.mkdir(parents=True, exist_ok=True)
@@ -176,7 +327,12 @@ def main() -> None:
     # 2. Trabajos que esta cuenta ya envió al CDS (de ejecuciones anteriores, también canceladas).
     pendientes: dict[str, object] = {}
     cubierto = set(hecho)
-    for r in trabajos_previos(cliente):
+    inv = cache / "trabajos_invalidos.json"
+    try:
+        excluidos = set(json.loads(inv.read_text())) if inv.exists() else set()
+    except (OSError, ValueError):
+        excluidos = set()
+    for r in trabajos_previos(cliente, excluidos):
         meses = cubre(r.request) & necesarios
         if not meses or meses <= cubierto:
             continue
@@ -185,33 +341,11 @@ def main() -> None:
     print(f"trabajos previos reutilizados: {len(pendientes)}; meses cubiertos con caché y CDS: "
           f"{len(cubierto)} de {len(necesarios)}", flush=True)
 
-    # 3. Solo lo que falte, todo a la vez.
-    for y0, y1 in plan(a.desde, a.hasta, cubierto):
-        r = cliente.submit(DATASET, peticion_unica(y0, y1))
-        pendientes[r.request_id] = r
-        print(f"enviado el bloque {y0}-{y1 + 1}: {r.request_id}", flush=True)
-
-    # 4. Espera y descarga según van terminando.
-    while pendientes:
-        for rid, r in list(pendientes.items()):
-            estado = r.status
-            if estado == "successful":
-                destino = cache / f"era5_700_{rid}.nc"
-                tmp = destino.with_suffix(".part")
-                r.download(str(tmp))
-                tmp.rename(destino)
-                serie.update(lee_todo(destino))
-                del pendientes[rid]
-                print(f"{rid}: descargado", flush=True)
-            elif estado in FALLIDOS:
-                del pendientes[rid]
-                print(f"{rid}: {estado} en el CDS", flush=True)
-        if meses_en(serie) & necesarios >= necesarios or not pendientes:
-            break
-        if (time.monotonic() - t0) / 60 > a.max_min:
-            print(f"tiempo agotado con {len(pendientes)} trabajos en el CDS; la próxima ejecución se engancha a ellos")
-            raise SystemExit(3)
-        time.sleep(a.sondeo_s)
+    # 3 y 4. Envía lo que falte sin pasar del límite de trabajos simultáneos; descarga según van terminando.
+    por_enviar = piezas(a.desde, a.hasta, cubierto, dt.datetime.now(dt.timezone.utc).year)
+    print(f"por enviar: {len(por_enviar)} piezas", flush=True)
+    serie = espera(cliente, cache, pendientes, por_enviar, serie, necesarios, a.simultaneos, a.max_min,
+                   a.sondeo_s, t0)
 
     faltan = sorted(necesarios - (meses_en(serie) & necesarios))
     if faltan:

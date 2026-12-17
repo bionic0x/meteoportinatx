@@ -55,6 +55,46 @@ class PortusResearchTests(unittest.TestCase):
                 pr.write_once(path, b"two")
             self.assertEqual(path.read_bytes(), b"one")
 
+    def test_metadata_walk_descriptors_only(self):
+        base = pr.BASE + "catalog/tidegauge_ibi2/"
+        dataset = "tidegauge_ibi2/latest/sample.nc"
+        dods = pr.BASE + "dodsC/" + dataset
+        seen = []
+        def fetch(url, limit):
+            seen.append(url)
+            self.assertEqual(limit, pr.MAX_CATALOG)
+            if url == base + "catalog.html":
+                return b'<a href="latest/catalog.html">latest</a>'
+            if url == base + "latest/catalog.html":
+                return ('<a href="catalog.html?dataset=' + dataset + '">sample</a>').encode()
+            if "?" in url:
+                return ('<a href="' + dods + '.html">OPeNDAP</a>').encode()
+            if url == dods + ".dds":
+                return b"Dataset {\n Float64 time[time = 10];\n Float32 sea_level[time = 10];\n} sample;"
+            if url == dods + ".das":
+                return b'Attributes {\n time { String units "seconds since 1970-01-01"; }\n}'
+            self.fail("unexpected data request")
+        result = pr.inspect("ibiza_tide", fetch=fetch)
+        self.assertEqual(result["status"], "DESCRIPTORS_VERIFIED")
+        self.assertEqual(result["variables"], ["sea_level", "time"])
+        self.assertIsNone(result["data_time"])
+        self.assertEqual(len(seen), 5)
+
+    def test_unadvertised_service_not_requested(self):
+        base = pr.BASE + "catalog/tidegauge_ibi2/catalog.html"
+        calls = []
+        def fetch(url, limit):
+            calls.append(url)
+            if url == base:
+                return b'<a href="?dataset=tidegauge_ibi2/sample.nc">sample</a>'
+            if url.startswith(base + "?"):
+                return b'<a href="https://evil.test/sample.nc.html">untrusted</a>'
+            self.fail("service not advertised")
+        result = pr.inspect("ibiza_tide", fetch=fetch)
+        self.assertEqual(result["status"], "DATASET_METADATA_ONLY")
+        self.assertFalse(result["opendap_advertised"])
+        self.assertEqual(len(calls), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
