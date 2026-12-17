@@ -6,7 +6,7 @@ await page.goto("http://127.0.0.1:8765/");await page.locator("#content").waitFor
 assert.equal(await page.locator("#summary .card").count(),4);assert.ok(await page.locator("#map polyline").count()>0);
 await page.locator("#en").click();assert.equal(await page.locator("html").getAttribute("lang"),"en");assert.match(await page.locator("#notice").innerText(),/NOT a current/);
 assert.match(await page.locator("#operatorReports").innerText(),/Transport only/);assert.match(await page.locator("#operatorReports").innerText(),/Declared km: 7 \/ 71/);assert.match(await page.locator("#operatorReports").innerText(),/report issue time unknown/);
-await page.locator("#domain").selectOption("masella");assert.ok(await page.locator("#asset option").count()>0);
+assert.match(await page.locator("#nwp").innerText(),/Complete members/);assert.match(await page.locator("#nwp").innerText(),/ncep_gefs_seamless/);await page.locator("#domain").selectOption("masella");assert.ok(await page.locator("#asset option").count()>0);
 await page.locator("#gust").selectOption("100");assert.match(await page.locator("#wind").innerText(),/crosswind/);
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);
 await page.screenshot({path:"evidence/alp-"+width+".png",fullPage:true});await page.close();}
