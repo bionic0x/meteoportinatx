@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -78,6 +79,46 @@ def run(script,*args):
     subprocess.run([sys.executable,str(ROOT/"scripts"/script),*map(str,args)],check=True)
 
 
+
+def select_eligible_archive(root, repo, token, probe, limit=5):
+    """Select an independently verified capture without ever combining indexes.
+
+    The probe must enforce model coverage, lineage and freshness before return.
+    Failure to find a suitable capture is fatal and creates no success receipt.
+    """
+    import nwp_archivo_release as nwp
+
+    if not repo or not token:
+        raise PermissionError("GitHub repository/token required for private NWP recovery")
+    if type(limit) is not int or not 1 <= limit <= 5:
+        raise ValueError("invalid capture search limit")
+    captures, _incomplete = nwp.listar(repo, token)
+    attempts = []
+    for c in reversed(captures[-limit:]):
+        mark = c["marca"]
+        archive_dir = root / mark / "archive"
+        archive_dir.mkdir(parents=True, exist_ok=False)
+        try:
+            status = nwp.recuperar(repo, archive_dir, token, marca=mark)
+            if (status["recuperadas"] != [mark] or status["rechazadas"]
+                    or status["conflictos"] or not status["ficheros_nuevos"]):
+                attempts.append({"capture": mark, "status": "REJECTED_INTEGRITY_OR_EMPTY"})
+                continue
+            outcome = probe(archive_dir)
+            if outcome is None:
+                attempts.append({"capture": mark, "status": "REJECTED_NO_COVERAGE"})
+                continue
+        except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
+            attempts.append({"capture": mark, "status": "REJECTED_PROBE",
+                             "error_type": type(exc).__name__})
+            continue
+        attempts.append({"capture": mark, "status": "ACCEPTED"})
+        return archive_dir, mark, outcome, attempts
+    raise ValueError("no coherent, fresh, complete NWP capture among "
+                     + str(len(attempts)) + " isolated candidates; "
+                     + json.dumps(attempts, separators=(",", ":")))
+
+
 def refresh(base_zip,base_sha,terrain_zip,terrain_sha,store,source_archive=None):
     store=private_root(store)
     old=base_zip.read_bytes()
@@ -92,15 +133,27 @@ def refresh(base_zip,base_sha,terrain_zip,terrain_sha,store,source_archive=None)
         terrain,topo=tmp/"terrain.json",tmp/"topology.json"
         terrain.write_bytes(t)
         topo.write_bytes(o)
-        source=source_archive or tmp/"archive"
+        capture_mark = None
+        attempts = []
+        def check_candidate(archive_dir):
+            # Candidate-local paths prevent digest conflicts across captures.
+            micro, forecast = archive_dir.parent/"microclimate.json", archive_dir.parent/"forecast.json"
+            run("alp_microclimate.py","--terrain",terrain,"--topology",topo,
+                "--archive",archive_dir,"--out",micro)
+            run("alp_forecast.py","--archive",archive_dir,"--microclimate",micro,
+                "--out",forecast)
+            mr, fr = micro.read_bytes(), forecast.read_bytes()
+            candidate = forecast_snapshot(fr,mr,t,o)
+            accepted = fresh(candidate,datetime.now(timezone.utc))
+            return mr, fr, candidate, accepted
         if source_archive is None:
-            run("nwp_archivo_release.py","recuperar","--dest",source,"--ultimas",1,"--informe",tmp/"recovery.json")
-        micro,forecast=tmp/"microclimate.json",tmp/"forecast.json"
-        run("alp_microclimate.py","--terrain",terrain,"--topology",topo,"--archive",source,"--out",micro)
-        run("alp_forecast.py","--archive",source,"--microclimate",micro,"--out",forecast)
-        mr,fr=micro.read_bytes(),forecast.read_bytes()
-        f=forecast_snapshot(fr,mr,t,o)
-        report=fresh(f,datetime.now(timezone.utc))
+            source, capture_mark, verified, attempts = select_eligible_archive(
+                tmp/"candidates", os.environ.get("GITHUB_REPOSITORY"),
+                os.environ.get("GITHUB_TOKEN"), check_candidate)
+            mr, fr, f, report = verified
+        else:
+            source = source_archive
+            mr, fr, f, report = check_candidate(source)
         # Preserve exact indexed NWP inputs privately, not in the web site.
         indices=list((source/"indice").glob("*.json"))
         if len(indices)!=1:
@@ -129,7 +182,10 @@ def refresh(base_zip,base_sha,terrain_zip,terrain_sha,store,source_archive=None)
         receipt={"schema":"alp-private-refresh/1","preview_sha256":h,"base_sha256":base_sha,
                  "terrain_zip_sha256":terrain_sha,"microclimate_sha256":archive(store,mr),
                  "forecast_sha256":archive(store,fr),"nwp_index_sha256":archive(store,idx),
-                 "nwp_objects":objects,"freshness":report,"scope":"experimental; historical operator/snowmaking layers unchanged"}
+                 "nwp_objects":objects,"freshness":report,
+                 "capture_selection":{"selected":capture_mark,"attempts":attempts,
+                     "mode":"verified_single_capture" if capture_mark else "provided_archive"},
+                 "scope":"experimental; historical operator/snowmaking layers unchanged"}
         receipt_hash=archive(store,json.dumps(receipt,sort_keys=True,allow_nan=False).encode())
         # Immutable receipt; no mutable public pointer or deployment.
         return {**receipt,"receipt_sha256":receipt_hash,"store_integrity":verify_objects(store)}
