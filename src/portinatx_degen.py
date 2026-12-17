@@ -141,7 +141,7 @@ from typing import Any, Callable
 import radar_motion  # noqa: E402  (#10: advección de ecos, stdlib)
 from portus_policy import AFFECTED as PORTUS_AFFECTED, HOLD as PORTUS_HOLD
 
-VERSION = "0.6.1"
+from meteo_version import PRODUCT_VERSION as VERSION  # noqa: E402  (fuente única: src/meteo_version.py)
 UTC = timezone.utc
 
 
