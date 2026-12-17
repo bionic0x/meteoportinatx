@@ -109,7 +109,7 @@ def ensemble_record(rec,digest,asof,axis):
     if len(rows)!=len(points) or len({p["id"] for p in points})!=len(points):
         raise ValueError("ensemble point mismatch")
     result={"model":rec["modelo"],"family":rec["familia"],"cycle":rec["tiempos"]["inicializacion_utc"],
-            "capture":rec["tiempos"]["captura_utc"],"record_sha256":digest,"points":{}}
+            "capture":rec["tiempos"]["captura_utc"],"downloaded_at":rec["tiempos"]["descarga_utc"],"record_sha256":digest,"points":{}}
     wanted={s+":"+l for s in STATIONS.values() for l in ("base","upper")}
     for row,p in zip(rows,points):
         if p["id"] not in wanted:
