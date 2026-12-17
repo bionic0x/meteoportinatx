@@ -1,0 +1,32 @@
+name: A1.5c pinned historical climatology candidate
+on:
+  pull_request:
+    paths:
+      - 'scripts/a1_climatology.py'
+      - 'src/ledger_a1_blocks.py'
+      - 'tests/test_a1_climatology_blocks.py'
+      - '.github/workflows/a1-climatology-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  historical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Synthetic coverage and block separation guards
+        run: python -m unittest discover -s tests -p test_a1_climatology_blocks.py
+      - name: Recompute pinned historical reference table
+        run: python scripts/a1_climatology.py --out "$RUNNER_TEMP/a1-climatology/candidate.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a1-climatology-candidate
+          path: ${{ runner.temp }}/a1-climatology/candidate.json
+          retention-days: 30
+          if-no-files-found: error

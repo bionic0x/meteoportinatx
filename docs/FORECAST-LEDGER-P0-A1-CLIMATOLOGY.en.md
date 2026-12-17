@@ -1,0 +1,5 @@
+# A1.5c — Candidate historical hourly climatology and rain blocks
+
+Fixed 2015–2024 training period, four GEO-07 hash-pinned MF HOR files. Reject changed source versions. Five candidate stations, unique hourly labels, QC0/1, 25m/2m location guard. Month × UTC label hour, at least 80% calendar coverage per year cell and eight of ten eligible years. Equal-year means and rain frequencies, median of yearly medians, null for insufficient data. Not official 30-year normals or homogenized station series. Candidate artifact only; no retrospective baseline assignment, no activation before review and prospective version freeze.
+
+Rain block module: WET if any valid RR1 >=1 mm/h; DRY only if all five observed below threshold, otherwise UNKNOWN. Split only after 48 consecutive fully observed dry hours. Censored boundaries and unknown gaps retained. Snapshot-local blocks, not independent events. Synthetic tests only until real observation archive diagnosis. No inference, official campaign, or weight changes.
