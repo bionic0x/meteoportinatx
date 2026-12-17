@@ -1,0 +1,53 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
+from alp_surface_energy import Pack, step, SIGMA, LF, LS
+
+
+class SurfaceEnergyTest(unittest.TestCase):
+    def forcing(self, **kw):
+        return dict(sw=0, lw=SIGMA*273.15**4, surface_c=0, albedo=.8,
+                    sensible=0, latent=0, ground=0, rain_heat=0,
+                    vapor_kg=0, **{}) | kw
+
+    def test_equilibrium(self):
+        p, d = step(Pack(100, 0, 0), **self.forcing())
+        self.assertAlmostEqual(p.ice, 100)
+        self.assertAlmostEqual(d["energy_residual_j_m2"], 0)
+
+    def test_warm_before_melt(self):
+        p, d = step(Pack(100, 0, LF), **self.forcing(sensible=2*LF/3600))
+        self.assertAlmostEqual(p.ice, 99)
+        self.assertAlmostEqual(p.cold, 0)
+        self.assertAlmostEqual(d["melt_kg_m2"], 1)
+
+    def test_refreeze(self):
+        p, d = step(Pack(100, 2, 0), **self.forcing(sensible=-3*LF/3600))
+        self.assertAlmostEqual(p.ice, 102)
+        self.assertAlmostEqual(p.cold, LF)
+        self.assertAlmostEqual(d["energy_residual_j_m2"], 0)
+
+    def test_complete_melt(self):
+        p, d = step(Pack(1, 0, 0), **self.forcing(sensible=2*LF/3600))
+        self.assertEqual(p, Pack(0, 0, 0))
+        self.assertAlmostEqual(d["runoff_kg_m2"], 1)
+        self.assertAlmostEqual(d["unallocated_j_m2"], LF)
+
+    def test_sublimation(self):
+        p, d = step(Pack(100, 0, 0), **self.forcing(latent=-LS/3600, vapor_kg=-1))
+        self.assertAlmostEqual(p.ice, 99)
+        self.assertAlmostEqual(d["mass_residual_kg_m2"], 0)
+
+    def test_latent_mismatch(self):
+        with self.assertRaises(ValueError):
+            step(Pack(100, 0, 0), **self.forcing(vapor_kg=-1))
+
+    def test_missing_flux(self):
+        with self.assertRaises(ValueError):
+            step(Pack(100, 0, 0), **self.forcing(sw=None))
+
+    def test_bare(self):
+        with self.assertRaises(ValueError):
+            step(Pack(0, 0, 0), **self.forcing())
