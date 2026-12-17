@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Build a historical ALP laboratory bundle, never a live resort report."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def bundle(raw):
+    data={k:json.loads(v) for k,v in raw.items()}
+    terrain,topo,snow,opening,wind=(data[k] for k in ("terrain","topology","snow","opening","wind"))
+    expected={"terrain":"alp-terrain/1","topology":"alp-topology-candidates/1",
+              "snow":"alp-snowmaking/1","opening":"alp-opening-diagnostic/1",
+              "wind":"alp-wind-sensitivity/1"}
+    for k,schema in expected.items():
+        if data[k].get("schema")!=schema:
+            raise ValueError(f"invalid {k} schema")
+    checks=((terrain["source"]["topology_sha256"],"topology"),
+            (snow["source_sha256"]["terrain"],"terrain"),
+            (opening["source_sha256"]["snow"],"snow"),
+            (opening["source_sha256"]["topology"],"topology"),
+            (wind["source_sha256"]["terrain"],"terrain"))
+    if any(h!=digest(raw[k]) for h,k in checks):
+        raise ValueError("inconsistent evidence lineage")
+    names={w["osm_id"]:w for w in topo["ways"]}
+    if len(names)!=len(topo["ways"]):
+        raise ValueError("duplicate topology ID")
+    profiles=[]
+    for r in terrain["profiles"]:
+        n=names.get(r["osm_id"],{})
+        profiles.append({"id":r["osm_id"],"kind":r["kind"],
+                         "name":n.get("name",r["osm_id"]),"domains":n.get("domains",[]),
+                         "samples":[[v["x"],v["y"],v["distance_m"],v["elevation_m"]] for v in r["samples"]],
+                         "min_m":r["min_sampled_m"],"max_m":r["max_sampled_m"],
+                         "slope_deg":r["median_sampled_slope_deg"],"coverage":r["elevation_coverage"]})
+    return {"schema":"alp-dashboard/1","mode":"historical_experimental",
+            "source_sha256":{k:digest(v) for k,v in raw.items()},
+            "forecast_issued_at":snow["forecast_issued_at"],"diagnostic_valid_at":opening["valid_at"],
+            "profiles":profiles,"snow":{"sample_guns":snow["sample_guns"],
+                "unallocated_guns":snow["unallocated_guns"],"candidate_pistes":snow["candidate_pistes"],
+                "hours":snow["hours"],"scenarios":{k:{"known_water_m3":round(sum(r["known_hours_water_m3"] for r in rows),3),
+                    "missing_gun_hours":sum(r["missing_gun_hours"] for r in rows)}
+                    for k,rows in snow["scenarios"].items()}},
+            "opening_counts":opening["counts"],"wind":wind,
+            "official_status":None,"operational_graph_ready":False}
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    for k in ("terrain","topology","snow","opening","wind","out"):
+        p.add_argument("--"+k,type=Path,required=True)
+    a=p.parse_args()
+    raw={k:getattr(a,k).read_bytes() for k in ("terrain","topology","snow","opening","wind")}
+    result=bundle(raw)
+    a.out.parent.mkdir(parents=True,exist_ok=True)
+    a.out.write_text(json.dumps(result,ensure_ascii=False,allow_nan=False)+"\n",encoding="utf-8")
+    print(json.dumps({"profiles":len(result["profiles"]),"wind_profiles":len(result["wind"]["profiles"]),
+                      "opening_counts":result["opening_counts"]}))
+
+
+if __name__=="__main__":
+    main()
