@@ -27,6 +27,18 @@ class TestObservationInit(unittest.TestCase):
         self.row.pop("solid_density_kg_m3")
         self.assertIsNone(initialize([self.row], "p", self.cutoff)["state"])
 
+    def test_ice_and_liquid_must_fit_measured_layer(self):
+        self.row.update(depth_cm=100, solid_density_kg_m3=917, liquid_mm=500)
+        result = initialize([self.row], "p", self.cutoff)
+        self.assertEqual(result["status"], "UNKNOWN")
+        self.assertIsNone(result["state"])
+
+    def test_saturated_pore_volume_is_accepted(self):
+        # 0.5 m3 of ice plus 0.5 m3 of water exactly fills a 1 m layer.
+        self.row.update(depth_cm=100, solid_density_kg_m3=458.5, liquid_mm=500)
+        result = initialize([self.row], "p", self.cutoff)
+        self.assertEqual(result["state"], [458.5, 500, 1])
+
     def test_future_availability(self):
         self.row["available_at"] = "2026-12-17T03:00:00Z"
         self.assertIsNone(initialize([self.row], "p", self.cutoff)["state"])

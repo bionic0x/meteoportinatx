@@ -2,6 +2,8 @@
 
 Experimental adapter; no RC3/RC4 publication changes. / Adaptador experimental; sin cambios de publicación RC3/RC4.
 
+Physical volume gate / Control de volumen: solid_density_kg_m3 is dry bulk density (solid mass per measured layer volume). Ice volume (solid mass / 917 kg/m³) plus liquid volume (liquid mass / 1000 kg/m³) must fit the measured depth. Impossible mixtures return UNKNOWN; direct H9 state replay rejects them too. La comprobación no convierte un punto de muestreo en una medida de toda la pista.
+
 Input JSON schema: alp-snow-observations/1, records array. Each record requires piste_id, observation_id, source, kind=instrumental, qc=PASS, representativeness=direct_piste_sample, observed_at and available_at (UTC), depth_cm, solid_density_kg_m3, liquid_mm and corresponding depth_uncertainty_cm, density_uncertainty_kg_m3, liquid_uncertainty_mm. Availability must precede the forecast cutoff. Default maximum age is 24 h, experimental, not calibrated.
 
 Output state follows H9 (solid kg/m², liquid kg/m², solid volume m³/m²). Bounds are deterministic input envelopes, not confidence intervals. No density imputation, station-to-piste transfer, operator-report assimilation, or whole-piste claim. Ambiguous latest samples fail closed. No live observations supplied. Integration into H9 replay and real-source adapters remain pending.

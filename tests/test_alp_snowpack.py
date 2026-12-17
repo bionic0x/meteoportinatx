@@ -56,3 +56,5 @@ class TestSnowpack(unittest.TestCase):
     def test_invalid_initial_state(self):
         with self.assertRaises(ValueError):
             run_state_series([], (100.,0.,0.))
+        with self.assertRaises(ValueError):
+            run_state_series([], (917.,500.,1.))

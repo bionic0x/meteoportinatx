@@ -48,8 +48,11 @@ def initialize(records, piste_id, as_of, max_age_hours=24):
                     and number(dh, 0, 2000) and number(dr, 0, 917)
                     and number(liquid, 0, 2000) and number(dl, 0, 2000)):
                 raise ValueError("missing or invalid measured state/uncertainty")
-            if liquid > h/100*1000 or (h == 0 and liquid != 0):
-                raise ValueError("inconsistent liquid content")
+            # Dry bulk density is solid mass per measured bulk volume.
+            # Ice and liquid must fit that same layer, including its pore space.
+            occupied = h/100*rho/917 + liquid/1000
+            if occupied > h/100 + 1e-10:
+                raise ValueError("ice and liquid exceed measured layer volume")
             lo, hi = max(0, h-dh)/100, (h+dh)/100
             rlo, rhi = max(0, rho-dr), min(917, rho+dr)
             accepted.append((observed, row["observation_id"], {

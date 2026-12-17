@@ -100,7 +100,8 @@ def run_state_series(forcing,state,machine=False):
     if len(state)!=3 or not all(finite(v) and v>=0 for v in state):
         raise ValueError("invalid initial state")
     ice,liquid,volume=state
-    if (ice==0)!=(volume==0) or ice>917*volume+1e-8 or (ice==0 and liquid>0):
+    if ((ice==0)!=(volume==0) or ice>917*volume+1e-8
+            or ice/917+liquid/1000>volume+1e-10 or (ice==0 and liquid>0)):
         raise ValueError("inconsistent initial state")
     results=[]
     alive=True
