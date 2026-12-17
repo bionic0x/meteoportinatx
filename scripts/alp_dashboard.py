@@ -5,9 +5,39 @@ import hashlib
 import json
 from pathlib import Path
 
+from alp_reports import parse, URLS
+
 
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
+
+
+def report_snapshot(folder):
+    """Verify archived bytes and independently reparse; no live label promotion."""
+    manifest_raw=(folder/"manifest.json").read_bytes()
+    m=json.loads(manifest_raw)
+    if m.get("schema")!="alp-operator-capture/1":
+        raise ValueError("invalid reports manifest")
+    records=[]
+    seen=set()
+    for r in m["records"]:
+        d=r["domain"]
+        if d in seen or d not in URLS or r["source_url"]!=URLS[d]:
+            raise ValueError("invalid report identity")
+        seen.add(d)
+        if r.get("raw_file")!=d+".html":
+            raise ValueError("invalid report filename")
+        raw=(folder/r["raw_file"]).read_bytes()
+        if digest(raw)!=r["raw_sha256"]:
+            raise ValueError("report hash mismatch")
+        actual=parse(d,raw.decode("utf-8",errors="replace"))
+        if actual!=r.get("report"):
+            raise ValueError("report parser mismatch")
+        records.append({"domain":d,"source_url":r["source_url"],"retrieved_at":r["retrieved_at"],
+                        "raw_sha256":r["raw_sha256"],"state":r["state"],"report":actual})
+    if seen!=set(URLS):
+        raise ValueError("incomplete report manifest")
+    return {"semantic":"historical_daily_declaration_not_live","manifest_sha256":digest(manifest_raw),"records":records}
 
 
 def bundle(raw):
@@ -53,9 +83,11 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for k in ("terrain","topology","snow","opening","wind","out"):
         p.add_argument("--"+k,type=Path,required=True)
+    p.add_argument("--reports",type=Path)
     a=p.parse_args()
     raw={k:getattr(a,k).read_bytes() for k in ("terrain","topology","snow","opening","wind")}
     result=bundle(raw)
+    result["operator_snapshot"]=report_snapshot(a.reports) if a.reports else None
     a.out.parent.mkdir(parents=True,exist_ok=True)
     a.out.write_text(json.dumps(result,ensure_ascii=False,allow_nan=False)+"\n",encoding="utf-8")
     print(json.dumps({"profiles":len(result["profiles"]),"wind_profiles":len(result["wind"]["profiles"]),
