@@ -927,18 +927,24 @@ def src_openmeteo_ens() -> SourceResult:
     pts = [(SITE["lat"] + a, SITE["lon"] + b) for a, b in CFG["neighborhood"]]
     res = _om_multi("https://ensemble-api.open-meteo.com/v1/ensemble", {
         "hourly": "precipitation", "models": CFG["ens_model"], "forecast_hours": 72}, pts)
-    per_pt = []
+    per_pt, ids_by_point, time_by_point = [], [], []
     import re
     pat = re.compile(r"precipitation(_member\d+)?")           # control + miembros, nada más
     for loc in res:
         h = loc.get("hourly", {})
-        nt = len(h.get("time", []))
+        times = h.get("time", [])
+        times = times if isinstance(times, list) else []
+        nt = len(times)
         keys = sorted(k for k in h if pat.fullmatch(k) and isinstance(h[k], list) and len(h[k]) == nt)
         per_pt.append([h[k] for k in keys])
+        ids_by_point.append(keys)
+        time_by_point.append(times)
     n = len(per_pt[0]) if per_pt else 0
     return SourceResult(name="openmeteo_ens", status="ok" if n else "error", kind="ensemble",
                         data_time=now_utc().isoformat(), detail=f"{n} miembros × {len(per_pt)} puntos",
-                        payload={"members": per_pt[0] if per_pt else [], "per_point": per_pt})
+                        payload={"members": per_pt[0] if per_pt else [], "per_point": per_pt,
+                                 "member_ids_by_point": ids_by_point, "time_by_point": time_by_point,
+                                 "expected_points": len(pts)})
 
 
 def model_run_init(model: str) -> str:
@@ -2087,15 +2093,28 @@ def ch_ensemble(src: SourceResult | None) -> Channel:
     p24 = sum(w24[i] >= 50 for i in ok) / n
     p12 = sum(w12[i] >= 100 for i in ok) / n
     p1 = sum((w1[i] or 0) >= 30 for i in ok) / n
-    pp = src.payload.get("per_point") or [mem]
-    nn = min(len(x) for x in pp)
-    p24_any = sum(any((_window_max(pt[i], 24) or 0) >= 50 for pt in pp) for i in range(nn)) / nn
-    p12_any = sum(any((_window_max(pt[i], 12) or 0) >= 100 for pt in pp) for i in range(nn)) / nn
+    # La vecindad es solo contexto, nunca se alinea por posición de arrays.
+    aligned = _ensemble_aligned_members(src.payload, 72)
+    aligned = [points for points in aligned
+               if all(len(point) >= 72 and all(_ensemble_value_valid(x) for x in point[:72])
+                      for point in points)]
+    if aligned:
+        nn = len(aligned)
+        p24_any = sum(any(_window_max(pt[:72], 24) >= 50 for pt in points) for points in aligned) / nn
+        p12_any = sum(any(_window_max(pt[:72], 12) >= 100 for pt in points) for points in aligned) / nn
+        neighbor = (f"vecindad ≤{neighborhood_km():.0f} km ({nn} miembros completos alineados): "
+                    f"P(24h≥50)={p24_any:.0%} · P(12h≥100)={p12_any:.0%} "
+                    "— no equivale a probabilidad en Portinatx")
+    else:
+        neighbor = "vecindad UNKNOWN: faltan miembros, puntos u horas verificables"
     mem = [mem[i] for i in ok]
-    c.evidence.append(f"vecindad ≤{neighborhood_km():.0f} km (algún punto): P(24h≥50)={p24_any:.0%} · P(12h≥100)={p12_any:.0%} "
-                      f"— no equivale a probabilidad en Portinatx")
-    tot = sorted(sum(x or 0 for x in m) for m in mem)
-    med, p90 = tot[n // 2], tot[min(n - 1, int(0.9 * n))]
+    c.evidence.append(neighbor)
+    # El resumen de 72 h exige ventana completa de las 72 horas del proveedor.
+    axis = _ensemble_hourly_axis((src.payload.get("time_by_point") or [None])[0])
+    tot = sorted(sum(m[:72]) for m in mem if len(axis) >= 72 and len(m) >= 72
+                 and all(_ensemble_value_valid(x) for x in m[:72]))
+    med = f"{tot[len(tot) // 2]:.0f}" if tot else "UNKNOWN"
+    p90 = f"{tot[min(len(tot) - 1, int(0.9 * len(tot)))]:.0f}" if tot else "UNKNOWN"
     th = CFG["ens_thresholds"]
     lvl = 0
     for p, key in ((p24, "p24_50"), (p12, "p12_100"), (p1, "p1_30")):
@@ -2105,7 +2124,7 @@ def ch_ensemble(src: SourceResult | None) -> Channel:
             lvl = max(lvl, 1)
     c.level = lvl
     c.evidence.append(f"{n} miembros · P(24h≥50)={p24:.0%} · P(12h≥100)={p12:.0%} · P(1h≥30)={p1:.0%} · "
-                      f"total 72 h mediana {med:.0f} / p90 {p90:.0f} mm (0,25°: cota inferior en convección)")
+                      f"total 72 h mediana {med} / p90 {p90} mm ({len(tot)} miembros completos; 0,25°)")
     return c
 
 
@@ -4533,6 +4552,123 @@ def _pct(vals: list[float], q: float) -> float | None:
     return v[f] + (v[min(f + 1, len(v) - 1)] - v[f]) * (k - f)
 
 
+def _ensemble_value_valid(value: Any) -> bool:
+    """Precipitación válida; un dato ausente, infinito o negativo nunca es cero."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0
+
+
+def _ensemble_hourly_axis(values: Any) -> list[datetime]:
+    """El proveedor se consulta en UTC; no reconstruir fechas ni huecos."""
+    if not isinstance(values, list) or not values:
+        return []
+    out = []
+    for value in values[:72]:
+        if not isinstance(value, str):
+            return []
+        t = parse_time(value)
+        if t is None:
+            return []
+        t = t.astimezone(UTC)
+        if out and (t - out[-1]).total_seconds() != 3600:
+            return []
+        out.append(t)
+    return out
+
+
+def _ensemble_aligned_members(payload: dict, hours: int) -> list[list[list[float]]]:
+    """Miembros identificados con todos los puntos y horas comparables."""
+    per_point = payload.get("per_point")
+    ids = payload.get("member_ids_by_point")
+    times = payload.get("time_by_point")
+    expected = payload.get("expected_points")
+    axis = _ensemble_hourly_axis(times[0] if isinstance(times, list) and times else None)
+    if (len(axis) < hours or not isinstance(expected, int) or isinstance(expected, bool) or expected < 2
+            or not isinstance(per_point, list) or len(per_point) != expected
+            or not isinstance(ids, list) or len(ids) != expected
+            or not isinstance(times, list) or len(times) != expected):
+        return []
+    maps = []
+    for point, keys, point_times in zip(per_point, ids, times):
+        point_axis = _ensemble_hourly_axis(point_times)
+        if (not isinstance(point, list) or not isinstance(keys, list) or len(point) != len(keys)
+                or not all(isinstance(k, str) for k in keys) or len(set(keys)) != len(keys)
+                or len(point_axis) < hours or point_axis[:hours] != axis[:hours]):
+            return []
+        maps.append(dict(zip(keys, point)))
+    common = set.intersection(*(set(m) for m in maps))
+    return [[point[key] for point in maps] for key in sorted(common)]
+
+
+def ensemble_public_summary(payload: dict) -> dict | None:
+    """Resumen público: cobertura verificable por hora y ventanas completas por miembro.
+
+    La vecindad exige todos los puntos solicitados y alinea miembro por ID y hora,
+    nunca por índice independiente. No altera canales, umbrales ni niveles.
+    """
+    members = payload.get("members")
+    if not isinstance(members, list) or not members:
+        return None
+    per_point = payload.get("per_point")
+    ids = payload.get("member_ids_by_point")
+    time_by_point = payload.get("time_by_point")
+    axis = _ensemble_hourly_axis(time_by_point[0] if isinstance(time_by_point, list) and time_by_point else None)
+    n = len(axis)
+    columns = [[m[i] for m in members if isinstance(m, list) and len(m) > i and _ensemble_value_valid(m[i])]
+               for i in range(n)]
+    def total(row: Any, hours: int) -> float | None:
+        if len(axis) < hours or not isinstance(row, list) or len(row) < hours:
+            return None
+        values = row[:hours]
+        return sum(values) if all(_ensemble_value_valid(v) for v in values) else None
+
+    totals24 = [v for v in (total(m, 24) for m in members) if v is not None]
+    totals72 = [v for v in (total(m, 72) for m in members) if v is not None]
+    def fractions(totals: list[float], thresholds: tuple[int, ...]) -> dict:
+        return {str(t): round(sum(v >= t for v in totals) / len(totals), 3) if totals else None
+                for t in thresholds}
+
+    cumulative = []
+    for member in members:
+        acc = 0.0
+        complete = True
+        row = []
+        for i in range(n):
+            value = member[i] if isinstance(member, list) and i < len(member) else None
+            if complete and _ensemble_value_valid(value):
+                acc += value
+                row.append(round(acc, 1))
+            else:
+                complete = False
+                row.append(None)
+        cumulative.append(row[::3])
+
+    neighborhood_totals = []
+    for points in _ensemble_aligned_members(payload, 24):
+        totals = [total(point, 24) for point in points]
+        if all(value is not None for value in totals):
+            neighborhood_totals.append(max(totals))
+
+    return {
+        "n": len(members), "start": axis[0].strftime("%Y-%m-%dT%H:%M:%S") if axis else None,
+        "hourly_n": [len(col) for col in columns],
+        "p10": [_r(_pct(col, .1)) for col in columns],
+        "p50": [_r(_pct(col, .5)) for col in columns],
+        "p90": [_r(_pct(col, .9)) for col in columns],
+        "max": [_r(max(col)) if col else None for col in columns],
+        "total72": {"p10": _r(_pct(totals72, .1), 1), "p50": _r(_pct(totals72, .5), 1),
+                    "p90": _r(_pct(totals72, .9), 1), "max": _r(max(totals72), 1) if totals72 else None},
+        "total72_n": len(totals72),
+        "exceed": {str(t): [round(sum(v >= t for v in col) / len(col), 3) if col else None
+                            for col in columns] for t in (1, 5, 10, 20)},
+        "cum": cumulative,
+        "p24_point": fractions(totals24, (10, 30, 50, 100)), "p24_point_n": len(totals24),
+        "p24_neigh": fractions(neighborhood_totals, (10, 30, 50, 100)),
+        "p24_neigh_n": len(neighborhood_totals),
+        "p24_neigh_km": round(neighborhood_km(), 1) if neighborhood_totals else None,
+        "hist24": sorted(round(v, 1) for v in totals24),
+    }
+
+
 def build_app(snap: dict, state: dict) -> dict[str, dict]:
     srcs: dict[str, SourceResult] = snap.get("_srcs", {})
     ok = lambda n: srcs.get(n) is not None and srcs[n].status == "ok"
@@ -4629,18 +4765,9 @@ def build_app(snap: dict, state: dict) -> dict[str, dict]:
             series["models"][m] = {"time": p0.get("time", []), "pr": p0.get("pr", []), "gust": p0.get("gust", []),
                                    "cape": p0.get("cape", []), "pr_neigh_max": nb}
     if ok("openmeteo_ens"):
-        mem = srcs["openmeteo_ens"].payload["members"]
-        if mem:
-            n = len(mem[0])
-            cols = [[m[i] for m in mem] for i in range(n)]
-            acc = [sum(x or 0 for x in m) for m in mem]
-            base_t = srcs["openmeteo_det"].payload[next(iter(srcs["openmeteo_det"].payload))][0]["time"][0] \
-                if ok("openmeteo_det") else None
-            series["ensemble"] = {"n": len(mem), "start": base_t,
-                                  "p10": [_r(_pct(c, .1)) for c in cols], "p50": [_r(_pct(c, .5)) for c in cols],
-                                  "p90": [_r(_pct(c, .9)) for c in cols], "max": [_r(max(x or 0 for x in c)) for c in cols],
-                                  "total72": {"p10": _r(_pct(acc, .1), 1), "p50": _r(_pct(acc, .5), 1),
-                                              "p90": _r(_pct(acc, .9), 1), "max": _r(max(acc), 1)}}
+        summary = ensemble_public_summary(srcs["openmeteo_ens"].payload)
+        if summary is not None:
+            series["ensemble"] = summary
     if ok("marine"):
         h = srcs["marine"].payload
         series["marine"] = {"time": h.get("time", []), "hs": h.get("wave_height", []),
@@ -4655,31 +4782,6 @@ def build_app(snap: dict, state: dict) -> dict[str, dict]:
         for icao, pts in srcs["metar"].payload["series"].items():
             series["surface"][icao] = [{"t": p.t.isoformat(), "T": p.T, "Td": p.Td, "P": p.P,
                                         "U": _r(p.U, 0), "G": _r(p.G, 0), "D": p.D} for p in pts]
-    # ensemble: probabilidad de superación por hora y trazas acumuladas (punto y vecindad)
-    if ok("openmeteo_ens") and series.get("ensemble"):
-        pp = srcs["openmeteo_ens"].payload["per_point"]
-        mem = pp[0] if pp else []
-        n = len(mem[0]) if mem else 0
-        thr = (1, 5, 10, 20)
-        series["ensemble"]["exceed"] = {str(t): [round(sum(1 for m in mem if (m[i] or 0) >= t) / len(mem), 3)
-                                                 for i in range(n)] for t in thr}
-        def cum(v):
-            acc, out = 0.0, []
-            for x in v:
-                acc += x or 0
-                out.append(round(acc, 1))
-            return out
-        series["ensemble"]["cum"] = [cum(m)[::3] for m in mem]          # cada 3 h
-        tot24 = lambda m: sum((x or 0) for x in m[:24])
-        series["ensemble"]["p24_point"] = {str(t): round(sum(1 for m in mem if tot24(m) >= t) / len(mem), 3)
-                                           for t in (10, 30, 50, 100)}
-        # vecindad: algún punto de la vecindad supera (máximo por miembro entre puntos)
-        if len(pp) > 1:
-            nm = min(len(x) for x in pp)
-            series["ensemble"]["p24_neigh"] = {str(t): round(sum(1 for j in range(nm)
-                                               if max(tot24(pp[k][j]) for k in range(len(pp))) >= t) / nm, 3)
-                                               for t in (10, 30, 50, 100)}
-        series["ensemble"]["hist24"] = sorted(round(tot24(m), 1) for m in mem)
     # atmósfera
     atmos = {"status": {k: {"estado": v[0], "nota": v[1]} for k, v in INDEX_STATUS.items()},
              "composites_spec": COMPOSITES, "profile": None}
