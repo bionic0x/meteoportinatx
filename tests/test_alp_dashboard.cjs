@@ -5,7 +5,7 @@ try{for(const width of [1280,390]){const page=await browser.newPage({viewport:{w
 await page.goto("http://127.0.0.1:8765/");await page.locator("#content").waitFor({state:"visible"});
 assert.equal(await page.locator("#summary .card").count(),4);assert.ok(await page.locator("#map polyline").count()>0);
 await page.locator("#en").click();assert.equal(await page.locator("html").getAttribute("lang"),"en");assert.match(await page.locator("#notice").innerText(),/NOT a current/);
-assert.match(await page.locator("#operatorReports").innerText(),/Transport only/);assert.match(await page.locator("#operatorReports").innerText(),/No extracted data/);
+assert.match(await page.locator("#operatorReports").innerText(),/Transport only/);assert.match(await page.locator("#operatorReports").innerText(),/Declared km: 7 \/ 71/);assert.match(await page.locator("#operatorReports").innerText(),/report issue time unknown/);
 await page.locator("#domain").selectOption("masella");assert.ok(await page.locator("#asset option").count()>0);
 await page.locator("#gust").selectOption("100");assert.match(await page.locator("#wind").innerText(),/crosswind/);
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);
