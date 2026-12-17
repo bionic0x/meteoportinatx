@@ -92,3 +92,11 @@ Run #19 completed the four-model forensic reconstruction: at Tw <= -2 C, 4 conse
 The initial three-station download returned no rows at Saquet or Ax-les-Thermes and 544 rows at Ascou Lavail (1090 m), but no accepted paired Tw. The archive job explicitly reported failure despite the non-blocking CI step. Evidence: https://github.com/bionic0x/meteoportinatx/actions/runs/50010168276/artifacts/17094709917 .
 
 Audit all department 09 stations for raw T/RH availability and quality flags before selecting additional observation sites. The predeclared selection rule is nearest station within 35 km of the Ax POI per altitude band (0–999, 1000–1699, 1700–2999 m), with at least 75% strict paired coverage over the requested period. Candidate sites remain distinct from Ax pistes; all forecasts must be queried at the station's own coordinates/elevation. No model error is used to select stations and quality filters are unchanged. The department inventory and selection are saved separately.
+
+## AX-E5c · Common-support verification
+
+Run #20 selected Aston (09024004, 1781 m, 10.37 km) and Léran (09161003, 391 m, 33.33 km), each with 511/544 strict paired T/RH hours. Ascou Lavail has 512 validated T hours and zero raw RH hours. Saquet and Ax-les-Thermes had no rows. Artifact: https://github.com/bionic0x/meteoportinatx/actions/runs/50014043865/artifacts/17097525838 .
+
+At Aston, descriptive D-1 accuracy for Tw <= -2 C was GFS 14/15, ICON 12/15, Météo-France and ECMWF 9/15. At -4 C ECMWF had six false positives in ten evaluated nights at both leads. These are small-sample results, not calibration or validated skill. No operational weights are changed.
+
+E5c evaluates models on identical observed nights, reports confusion matrices, balanced accuracy (undefined without both classes), frequency bias and critical success index. Persistence is deliberately conservative: observed night two calendar days earlier for D1, four for D3, to avoid using a night that may still be ongoing at forecast issuance. Compare models and persistence on their common subset only. This is a fixed-lead benchmark, not a reconstruction of exact issuance times. A separate Aston–Ascou paired temperature contrast is computed without RH imputation; distinct valley locations preclude proving a local vertical inversion from the contrast alone.

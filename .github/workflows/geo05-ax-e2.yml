@@ -250,7 +250,9 @@ jobs:
         with:
           python-version: '3.11'
       - name: Observation ingestion regressions
-        run: python -m unittest discover -s tests -p test_geo05_ax_observaciones.py
+        run: |
+          python -m unittest discover -s tests -p test_geo05_ax_observaciones.py
+          python -m unittest discover -s tests -p test_geo05_ax_validacion.py
       - name: Download official hourly station archive
         id: live
         continue-on-error: true

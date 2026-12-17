@@ -18,6 +18,7 @@ import geo05_ax_forense as af
 import geo05_ax_microclima as ax
 import geo05_microclima as gm
 import pirineo_meta as pm
+import geo05_ax_validacion as av
 
 DATASET = "https://www.data.gouv.fr/api/1/datasets/donnees-climatologiques-de-base-horaires/"
 STATIONS = {"09032403": "Ax Saquet", "09032001": "Ax-les-Thermes", "09023002": "Ascou Lavail"}
@@ -222,6 +223,8 @@ def main():
     (args.out_dir / "station-matched-forecasts.json").write_text(json.dumps(models, allow_nan=False), encoding="utf-8")
     report = {"source": source, "times": times, "observations": observations,
               "verification": compare_observations(observations, models, times), "errors": errors,
+              "common_support": av.verification(observations, models, times),
+              "thermal_contrast": av.thermal_contrast(observations, times),
               "actual_production": None, "skill": None,
               "limitations": ["Station samples, not all cannons",
                               "Short sample, no independent skill demonstration",
@@ -233,6 +236,10 @@ def main():
                                    for s, v in observations.items()},
                       "verification": report["verification"], "errors": errors,
                       "department_station_count": len(inventory), "selected": selected,
+                      "common_support_summary": {sid: {lead: {th: {k: v for k,v in row.items() if k != "night_records"}
+                                                       for th,row in thresholds.items()} for lead,thresholds in leads.items()}
+                                                 for sid,leads in report["common_support"].items()},
+                      "thermal_contrast_summary": {k:v for k,v in (report["thermal_contrast"] or {}).items() if k != "pairs"},
                       "nearby_coverage": {k: v for k, v in inventory.items()
                                           if v["distance_from_ax_km"] is not None and v["distance_from_ax_km"] <= 35}}))
     if not any(v["policies"]["including_filtered_provisional"]["valid_tw_hours"] for v in observations.values()):
