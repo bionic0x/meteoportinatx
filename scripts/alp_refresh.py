@@ -50,6 +50,8 @@ def fresh(f,now):
                 raise ValueError("missing first-block ensemble coverage")
     return {"generated_at":f["generated_at"],"checked_at":now.isoformat(),
             "profile_models":[m["model"] for m in profiles],"ensemble_models":[m["model"] for m in ensembles],
+            "vertical_quality":[{"model":m["model"],"stations":m.get("vertical_quality",{})}
+                                for m in profiles],
             "operational_release_ready":False}
 
 
