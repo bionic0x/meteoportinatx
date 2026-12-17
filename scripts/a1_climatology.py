@@ -122,7 +122,8 @@ def table(folder,stations,sources):
             counts[variable+":ACCEPTED"]+=1
     entries=[]
     eligible=0
-    all_pinned=set(sources)==set(FILES) and all(s["status"]=="CAPTURED" and s["matches_geo07"] for s in sources.values())
+    all_captured=set(sources)==set(FILES) and all(s["status"]=="CAPTURED" for s in sources.values())
+    all_pinned=all_captured and all(s.get("matches_geo07") is True and s.get("source_sha256") == s.get("expected_geo07_sha256") and bool(s.get("source_sha256")) for s in sources.values())
     for sid,s in sorted(by_provider.items()):
         for variable in refs.VARIABLES:
             for month in range(1,13):
@@ -149,7 +150,8 @@ def table(folder,stations,sources):
                         e.update(mean=None,median=None)
                     entries.append(e)
                     eligible+=e["eligible_candidate"]
-    return {"kind":KIND,"period_start":START,"period_end_exclusive":END,"source_hashes_match_geo07":all_pinned,
+    status=("BLOCKED_SOURCE_UNAVAILABLE" if not all_captured else "BLOCKED_SOURCE_VERSION" if not all_pinned else "CANDIDATE_COVERAGE_PASS" if eligible else "BLOCKED_COVERAGE")
+    return {"kind":KIND,"candidate_status":status,"all_sources_captured":all_captured,"coverage_pass_bins":sum(e["coverage_pass"] for e in entries),"period_start":START,"period_end_exclusive":END,"source_hashes_match_geo07":all_pinned,
             "station_count":len(stations),"bins":entries,"eligible_candidate_bins":eligible,
             "counts":dict(sorted(counts.items())),"location_versions":{k:dict(v) for k,v in sorted(locations.items())},
             "campaign_started":False,"operational_reference":False,"homogenization_verified":False}
@@ -202,10 +204,12 @@ def build(cid,code,out):
         print(json.dumps({"capture_id":cid,"manifest_sha256":digest,"package_bytes":tar.stat().st_size,
               "sources":{k:{x:y for x,y in v.items() if x not in ("subset",)} for k,v in sources.items()},
               "eligible_candidate_bins":report["eligible_candidate_bins"],
-              "total_bins":len(report["bins"]),"counts":report["counts"],
+              "total_bins":len(report["bins"]),"coverage_pass_bins":report["coverage_pass_bins"],"candidate_status":report["candidate_status"],"counts":report["counts"],
               "by_station":{s["station_id"]:{v:sum(e["eligible_candidate"] for e in report["bins"] if e["station_id"]==s["station_id"] and e["variable"]==v) for v in refs.VARIABLES} for s in stations},
               "operational_reference":False},sort_keys=True))
-        return 0 if report["eligible_candidate_bins"] else 2
+        # Acquisition/restore integrity is separate from scientific eligibility.
+        # A changed upstream version stays blocked but its diagnostic must be restorable.
+        return 0 if report["all_sources_captured"] else 2
 
 
 def restore(folder,cid,expected,dest):
@@ -230,9 +234,9 @@ def restore(folder,cid,expected,dest):
     if report!=json.loads((dest/"climatology.json").read_bytes()):
         raise ValueError("climatology not reproducible")
     print(json.dumps({"capture_id":cid,"restored_identical":True,"restored_files":r["nuevos"],
-                      "eligible_candidate_bins":report["eligible_candidate_bins"],"manifest_sha256":expected,
+                      "eligible_candidate_bins":report["eligible_candidate_bins"],"coverage_pass_bins":report["coverage_pass_bins"],"candidate_status":report["candidate_status"],"manifest_sha256":expected,
                       "operational_reference":False}))
-    return 0 if report["eligible_candidate_bins"] else 2
+    return 0 if report["all_sources_captured"] else 2
 
 
 def main():

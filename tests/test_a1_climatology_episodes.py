@@ -27,6 +27,7 @@ class Training(unittest.TestCase):
             report=c.table(Path(tmp),[ST],{"H_09_previous-2020-2024.csv.gz":{"status":"CAPTURED","subset":p.name,"subset_sha256":c.p.sha256(p.read_bytes()),"selected_rows":n,"matches_geo07":True}})
             self.assertEqual(report["counts"]["DUPLICATE_LABEL"],1)
             self.assertEqual(report["eligible_candidate_bins"],0)
+            self.assertEqual(report["candidate_status"],"BLOCKED_SOURCE_UNAVAILABLE")
             self.assertTrue(all(b["mean"] is None for b in report["bins"]))
 
     def test_location_qc_and_year_count(self):
@@ -42,6 +43,17 @@ class Training(unittest.TestCase):
             self.assertEqual(b["qualified_years"],5)
             self.assertEqual(b["mean"],-2)
             self.assertFalse(b["eligible_candidate"]) # missing other pinned sources
+            sources={name:{"status":"CAPTURED","subset":p.name,"subset_sha256":c.p.sha256(p.read_bytes()),"selected_rows":n,"matches_geo07":False,"source_sha256":"a"*64,"expected_geo07_sha256":"b"*64} for name in c.FILES if name.startswith("H_09")}
+            # Explicitly test the global source-version gate with empty, valid other subsets.
+            empty=Path(tmp)/"empty.gz"
+            c.save_subset(empty,gzip.compress((";".join(c.FIELDS)+"\n").encode()),set())
+            for name in c.FILES:
+                if name!="H_09_previous-2020-2024.csv.gz":
+                    sources[name]={"status":"CAPTURED","subset":empty.name,"subset_sha256":c.p.sha256(empty.read_bytes()),"selected_rows":0,"matches_geo07":True,"source_sha256":"c"*64,"expected_geo07_sha256":"c"*64}
+            report=c.table(Path(tmp),[ST],sources)
+            self.assertEqual(report["candidate_status"],"BLOCKED_SOURCE_VERSION")
+            self.assertGreater(report["coverage_pass_bins"],0)
+            self.assertEqual(report["eligible_candidate_bins"],0)
 
 
 class Episodes(unittest.TestCase):
