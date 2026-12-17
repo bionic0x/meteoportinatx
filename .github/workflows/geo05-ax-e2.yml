@@ -355,7 +355,24 @@ jobs:
             fi
           done
           test -f "$RUNNER_TEMP/ax-explorer/synthetic.html"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned browser driver
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm install --no-save --no-audit --no-fund playwright@1.63.0
+      - name: Browser QA of generated explorer
+        env:
+          METEO_REQUIRE_BROWSER: '1'
+        run: |
+          for kind in synthetic shadow; do
+            if [ -f "$RUNNER_TEMP/ax-explorer/$kind.html" ]; then
+              AX_EXPLORER_HTML="$RUNNER_TEMP/ax-explorer/$kind.html" AX_EXPLORER_SCREENSHOTS="$RUNNER_TEMP/ax-explorer/screenshots/$kind" python -m unittest discover -s tests -p test_geo05_ax_explorer_browser.py
+            fi
+          done
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: geo05-ax-explorer
           path: ${{ runner.temp }}/ax-explorer/
