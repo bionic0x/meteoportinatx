@@ -42,3 +42,18 @@ RC3 uses a separate main-based PR after #205 was merged externally at RC2.
 The scheduled workflow writes the full preview and receipt to the private
 backend only; the public-repository smoke exports derived preview artifacts.
 The folder created by the connected Drive tool is not proof of OAuth access.
+
+## First real smoke and observed schema
+Run 50033266917 generated at 2026-12-17T10:37:36.487875+00:00,
+restored 192 profiles/15707 vertices/240 hours. Inner preview SHA256
+0d095612bf1572b9ca6fce4b42abae47748fc70ef12ae1b49306a27c55c06e25.
+Outer artifact 17105612649 SHA256
+093ae66655d97ee5e310cd9f38ca1e8518c4f6adcc2e78bc8eca489f3605c4a1.
+Saved in personal library. Browser tariff filter initially failed because
+render() did not invoke tariffs(); corrected. XEMA raw artifact 17106305576:
+3865 source rows (DP 1555, Z3 1114, Z9 1196), 68 metadata definitions,
+19 explicit V, 3846 omitted QC. Actual value field valor_lectura. Never
+promote omitted QC. No prospective pairs. Original bytes retained even
+on failed parsing. Unified regression initially failed on inherited
+main manifest mismatch for src/nowcast_backend.py; file itself was
+unchanged relative to RC3 base. Only its manifest hash was updated.
