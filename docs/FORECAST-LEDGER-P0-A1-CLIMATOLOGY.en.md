@@ -1,0 +1,7 @@
+# A1.5c — Historical reference candidate and observed wet clusters
+
+Fixed 2015–2024 UTC training, five MF stations, four GEO-07 HOR inputs with pinned historical hashes. Retain selected source strings and digests, not full original departmental gzip. QC0/1, exact unique labels, location tolerance 25 m/2 m, nonnegative RR. Station/variable/month/UTC label-hour bins, at least 80% coverage per qualifying year and five qualifying years. Mean, median and empirical rain frequencies; not calibrated, homogeneous or official climate normals. All four source hashes must match GEO-07 for eligibility. Artifact retained for 30 days, fresh runner restores and recomputes. Not yet a prospectively frozen operational reference.
+
+Daily MF snapshot includes an observed cluster audit: any valid station ≥1 mm/h is wet; below-threshold requires all five valid; otherwise unknown. 48 consecutive below-threshold hours separate clusters, unknown interrupts separation, rolling edges censored. No independence or event skill claim. Earlier snapshots remain valid. Durable candidate publication and prospective linkage, longitudinal blocks, null events and external recovery still pending. MF Open Licence 2.0.
+
+Acquisition and restore integrity are separate from scientific eligibility. BLOCKED_SOURCE_VERSION may coexist with a successful diagnostic restore; eligible_candidate_bins remains zero, coverage_pass_bins only describes coverage before the source-version gate. Never auto-approve changed source versions.
