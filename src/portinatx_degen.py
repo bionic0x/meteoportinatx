@@ -5393,7 +5393,10 @@ def selftest() -> int:
     check("F8 un campo de modelo no puede ser EVIDENCE; entra como HYPOTHESIS/MODEL_ESTIMATE",
           f8 and c8[0].epistemic == "HYPOTHESIS" and c8[0].label == "MODEL_ESTIMATE")
     # F9 — frente de racha fuerte en LEIB/puerto que se debilitó hacia el norte
-    srcF9 = {"metar": SourceResult("metar", "ok", payload={"series": {"LEIB": gf}})}
+    # Desplazar el mismo episodio sintético a la hora del test para evaluar la puerta de frescura.
+    offsetF9 = now_utc() - gf[-1].t
+    gfF9 = [Point(t=p.t + offsetF9, T=p.T, Td=p.Td, P=p.P, U=p.U, G=p.G, D=p.D, R1=p.R1, RR=p.RR) for p in gf]
+    srcF9 = {"metar": SourceResult("metar", "ok", payload={"series": {"LEIB": gfF9}})}
     c9 = ch_gustfront(srcF9)
     check("F9 frente de racha CONFIRMED en LEIB (29 km) → techo alert, no local, marcado PRECURSOR",
           c9.level == 2 and not c9.local and any("PRECURSOR" in e for e in c9.evidence))
