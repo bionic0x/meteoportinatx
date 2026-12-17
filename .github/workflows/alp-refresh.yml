@@ -47,6 +47,15 @@ jobs:
           h=$(python -c 'import json;print(json.load(open("evidence/receipt.json"))["preview_sha256"])')
           python scripts/alp_refresh.py restore --store "$RUNNER_TEMP/alp-private" --sha256 "$h" --out "$RUNNER_TEMP/independent-restore"
           cp "$RUNNER_TEMP/independent-restore/RECEIPT.json" evidence/restore.json
+          mkdir -p exported
+          cp "$RUNNER_TEMP/alp-private/objects/${h:0:2}/$h" exported/ALP-preview.zip
+          printf "%s\n" "$h" > exported/ALP-preview.sha256
+          cp evidence/receipt.json evidence/restore.json exported/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-refreshed-preview
+          path: exported/
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: alp-refresh-receipts
