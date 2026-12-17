@@ -57,3 +57,25 @@ promote omitted QC. No prospective pairs. Original bytes retained even
 on failed parsing. Unified regression initially failed on inherited
 main manifest mismatch for src/nowcast_backend.py; file itself was
 unchanged relative to RC3 base. Only its manifest hash was updated.
+
+## RC3.1 — regression and end-to-end operation smoke
+
+Head 514f2ffc4b6e858bd22ff825d5231f6361c7784f: unified CI,
+XEMA (3865 rows, 19 validated), and refresh (23 verified objects)
+passed; dashboard failed the scrollWidth assertion. Fix min-width
+and zero-minimum grid tracks; keep horizontal scrolling inside the
+module navigation. Browser assertions retained and extended to the
+entire tariff list and scrolled navigation. No overflow masking.
+
+New end-to-end smoke uses the original terrain artifact ZIP via the
+authenticated Actions API and the exact inner RC1 preview. It bootstraps
+the existing local backend, runs the same alp_operate entrypoint as the
+scheduled private job, reads back every object, and independently
+restores the final preview. No Drive secrets, no raw archive upload:
+only the derived preview checksum and a summary receipt. This is a
+runner filesystem test, not a persistent Drive activation.
+
+Provider acquisition errors remain UNKNOWN; partial raw XEMA evidence
+is retained, and archive/readback failures are fatal rather than
+being hidden as observation unavailability. Scientific pairing remains
+zero; no calibration or operational release.
