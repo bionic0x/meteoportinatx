@@ -37,3 +37,8 @@ inventory with unknown values, source links and original conditions.
 Economics remains homogeneous scenario, no dynamic entitlement. Tariffs are attached to the refreshed bundle and new builds; older snapshots remain unchanged.
 No complete NEXUS, screen-reader, pentest or performance audit claimed.
 Operational release gate remains false; no merge or deployment.
+
+RC3 uses a separate main-based PR after #205 was merged externally at RC2.
+The scheduled workflow writes the full preview and receipt to the private
+backend only; the public-repository smoke exports derived preview artifacts.
+The folder created by the connected Drive tool is not proof of OAuth access.
