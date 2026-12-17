@@ -47,13 +47,13 @@ def normalize(raw):
             raise ValueError("duplicate observation")
         seen.add(key)
         try:
-            v=float(row["valor"])
+            v=float(row.get("valor_lectura"))
         except (ValueError,TypeError):
             v=None
         if v is not None and not math.isfinite(v):
             v=None
         out.append({"station_id":station,"variable_code":code,"source_timestamp":stamp,
-                    "value":v if state in ("T","V") else None,"qc":state,
+                    "raw_numeric_value":v,"value":v if state in ("T","V") else None,"qc":state,
                     "validated":state=="V" and v is not None,
                     "interval_metadata":row.get("codi_base"),"extreme_timestamp":row.get("data_extrem")})
     return out
