@@ -5,7 +5,8 @@ import math
 LF = 334000.0  # J/kg
 LS = 2834000.0
 SIGMA = 5.670374419e-8
-CI = 2100.0
+CI = 2100.0  # J/(kg K), constant-capacity approximation
+MAX_BULK_COLD_K = 80.0  # experimental validity domain, not a universal bound
 
 
 def finite(x):
@@ -17,6 +18,11 @@ class Pack:
     ice: float
     liquid: float
     cold: float  # positive energy deficit, J/m2
+
+
+def check_cold_domain(ice, cold):
+    if cold > ice*CI*MAX_BULK_COLD_K:
+        raise ValueError("bulk cold deficit outside experimental temperature domain")
 
 
 def step(pack, *, sw, lw, surface_c, albedo, sensible, latent, ground,
@@ -37,6 +43,9 @@ def step(pack, *, sw, lw, surface_c, albedo, sensible, latent, ground,
             or (pack.cold > 0 and pack.liquid > 0)
             or (pack.ice == 0 and (pack.cold > 0 or pack.liquid > 0))):
         raise ValueError("invalid state or flux")
+    check_cold_domain(pack.ice, pack.cold)
+    if pack.cold > 0 and vapor_kg != 0:
+        raise ValueError("cold-pack vapor exchange requires explicit sensible enthalpy transport")
     if abs(latent*dt-vapor_kg*LS) > max(1e-5, abs(latent*dt)*1e-9):
         raise ValueError("inconsistent latent mass/energy")
     if pack.ice + vapor_kg < 0:
@@ -59,16 +68,23 @@ def step(pack, *, sw, lw, surface_c, albedo, sensible, latent, ground,
         liquid += melt
         unused = remaining-melt*LF
     else:
-        freeze = min(liquid, -energy/LF)
+        # Partial refreezing consumes all cooling at the phase boundary.
+        # Subtracting freeze*LF after division can leave a spurious cold
+        # deficit alongside liquid and make the next step reject this state.
+        if -energy >= liquid*LF:
+            freeze = liquid
+            cold += -energy-liquid*LF
+        else:
+            freeze = min(liquid, -energy/LF)
         ice += freeze
         liquid -= freeze
-        cold += -energy-freeze*LF
     runoff = max(0.0, liquid-0.05*ice)
     liquid -= runoff
     if ice == 0 and cold > 0:
         # No snow heat reservoir remains: expose unmet negative flux.
         unused -= cold
         cold = 0.0
+    check_cold_domain(ice, cold)
     mass_residual = pack.ice+pack.liquid+vapor_kg-ice-liquid-runoff
     residual = energy-((pack.cold-cold)+(melt-freeze)*LF+unused)
     if abs(mass_residual)>1e-8 or abs(residual)>1e-5:
