@@ -6,6 +6,7 @@ on:
       - 'src/alp_lab.html'
       - 'src/alp_3d.js'
       - 'scripts/alp_mesh.py'
+      - 'scripts/alp_dynamic.py'
       - 'scripts/alp_dashboard.py'
       - 'tests/test_alp_dashboard.cjs'
       - '.github/workflows/alp-dashboard.yml'
@@ -86,6 +87,7 @@ jobs:
           cp src/alp_lab.html evidence/site/index.html
           cp src/alp_3d.js evidence/site/alp_3d.js
           python scripts/alp_dashboard.py --terrain terrain/terrain.json --topology terrain/topology.json --snow snow/snowmaking.json --opening opening/opening.json --wind wind/wind.json --reports reports --fgc-probe fgc/fgc-probe.json --forecast nwp/forecast.json --microclimate nwp/microclimate.json --out evidence/site/alp-data.json
+      - run: python scripts/alp_dynamic.py --mesh evidence/site/alp-mesh.json --micro nwp/microclimate.json --forecast nwp/forecast.json --topology terrain/topology.json --out evidence/site/alp-dynamic.json
       - name: Browser regressions
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
