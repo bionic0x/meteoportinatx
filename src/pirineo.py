@@ -45,7 +45,8 @@ import pirineo_fase as fase  # noqa: E402  (fase de la precipitación y glaciaci
 import pirineo_orografia as oro  # noqa: E402  (relieve fino: cota efectiva y cubeta fría, EXPERIMENTAL)
 import pirineo_saber as saber  # noqa: E402  (saber local de observadores y eficiencia XEMA por rumbo, informativo)
 import pirineo_carreteras as roads  # noqa: E402  (estado oficial de las vías y exposición, EXPERIMENTAL)
-from zone_sources import area_matches  # noqa: E402  (nombres de área de MeteoAlarm, misma regla en ambos motores)
+from zone_sources import area_matches  # noqa: E402
+import pirineo_dominios as dominios  # noqa: E402  (dominio de cada estación observada; solo etiqueta)  (nombres de área de MeteoAlarm, misma regla en ambos motores)
 
 VERSION = "0.6.1"
 UTC = timezone.utc
@@ -713,9 +714,14 @@ def foehn_diag(points: dict | None, pois: dict, prof: list[dict] | None) -> list
     return out
 
 
+INVERSION_LON_MIN = 1.35      # el gradiente es del Pirineo oriental: Aran y Ribagorza son otros valles y otra masa de aire
+
+
 def obs_inversion(obs: list[dict]) -> dict | None:
-    """Gradiente observado con la altitud (°C/km) entre las estaciones frescas de la Cerdanya y Andorra."""
-    pts = [(o["alt"], o["T"]) for o in obs if o.get("T") is not None and o.get("alt") is not None and o["edad_min"] <= 90]
+    """Gradiente observado con la altitud (°C/km) entre las estaciones frescas de la Cerdanya y Andorra.
+    Las estaciones al oeste de INVERSION_LON_MIN (Pirineo central) no entran: mezclarían valles distintos."""
+    pts = [(o["alt"], o["T"]) for o in obs if o.get("T") is not None and o.get("alt") is not None and o["edad_min"] <= 90
+           and (o.get("lon") is None or o["lon"] >= INVERSION_LON_MIN)]
     if len(pts) < 3:
         return None
     n = len(pts)
@@ -835,12 +841,30 @@ AEMET_NIVO = "0"              # información nivológica: Pirineo catalán
 # `activa` con coordenadas; el resto queda PREPARADO hasta tener coordenadas del operador y la decisión del titular
 # de ampliar el dominio publicado. Coordenadas aproximadas; altitud de la propia tabla de la estación.
 # Las tablas publican T y precipitación pero NO humedad: sin HR no hay bulbo húmedo observado desde CYNP.
-_CNP_P1 = (("pladeberet", "Pla de Beret", "Aran · esquí/transecto"), ("baqueira", "Baqueira", "Aran · esquí/transecto"),
-           ("salardu", "Salardú", "Aran · transecto"), ("llanos", "Llanos del Hospital", "Benasque · transecto"),
-           ("cerler", "Cerler", "Benasque · esquí/transecto"), ("benasque", "Benasque", "Benasque · transecto"),
-           ("castejon", "Castejón de Sos", "Benasque · transecto"), ("portalet", "Puerto de Portalet", "Tena · esquí/transecto"),
+# Pendientes: sin coordenadas del operador (Pla de Beret no está en su mapa y su tabla da 404) o fuera de BOX (Tena y
+# Jacetania, al oeste de 0,45° E).
+_CNP_P1 = (("pladeberet", "Pla de Beret", "Aran · esquí/transecto"),
+           ("portalet", "Puerto de Portalet", "Tena · esquí/transecto"),
            ("sallent", "Sallent de Gállego", "Tena · transecto"), ("candanchu", "Candanchú", "Aragón · esquí"),
            ("canfranc%20estacion", "Canfranc Estación", "Aragón · transecto"))
+# 17/12/2026 · Pirineo central (Aran y Ribagorza), activadas por decisión del titular al ampliar el motor al oeste.
+# Coordenadas DEL OPERADOR: marcador `m_<id>` del mapa de www.climaynievepirineos.com/estaciones/, consultado el
+# 17/12/2026. Altitud: la de la tabla de cada estación. Tablas comprobadas ese día con parse_cnp_table.
+_CNP_CENTRAL = (
+    ("baqueira", "Baqueira", "Aran · esquí/transecto", 42.702778, 0.935250),
+    ("salardu", "Salardú", "Aran · transecto", 42.708583, 0.904083),
+    ("llanos", "Llanos del Hospital", "Benasque · transecto", 42.684556, 0.611694),
+    ("cerler", "Cerler", "Benasque · esquí/transecto", 42.594583, 0.538194),
+    ("benasque", "Benasque", "Benasque · transecto", 42.6052663, 0.5237318),
+    ("anciles", "Anciles", "Benasque · transecto", 42.590633, 0.509959),
+    ("castejon", "Castejón de Sos", "Benasque · transecto", 42.512528, 0.491722),
+    ("sos", "Sos", "Benasque · transecto", 42.539722, 0.482194),
+    ("villanova", "Villanova", "Benasque · transecto", 42.5476, 0.46103),
+    ("sesue", "Sesué", "Benasque · transecto", 42.559306, 0.464528),
+    ("laspaules", "Laspaúles", "Ribagorza · Alto Isábena", 42.471444, 0.600194),
+)
+# Ruta de la tabla cuando la carpeta no coincide con el id (por defecto, <id>/tabla_<id>.htm).
+CNP_TABLA = {"llanos": "llanosdelhospital/tabla_llanos.htm"}
 CNP_REGISTRY = {
     "envalira": {"nombre": "Port d'Envalira (CNP)", "lat": 42.540, "lon": 1.719, "zona": "Andorra", "prioridad": "P0", "activa": True},
     "bordesdenvalira": {"nombre": "Bordes d'Envalira (CNP)", "lat": 42.566, "lon": 1.689, "zona": "Andorra", "prioridad": "P0", "activa": True},
@@ -848,6 +872,8 @@ CNP_REGISTRY = {
     "incleslovellanegra": {"nombre": "Incles (CNP)", "lat": 42.590, "lon": 1.665, "zona": "Andorra", "prioridad": "P0", "activa": True},
     **{sid: {"nombre": f"{name} (CNP)", "lat": None, "lon": None, "zona": zona, "prioridad": "P1", "activa": False}
        for sid, name, zona in _CNP_P1},
+    **{sid: {"nombre": f"{name} (CNP)", "lat": la, "lon": lo, "zona": zona, "prioridad": "P1", "activa": True}
+       for sid, name, zona, la, lo in _CNP_CENTRAL},
 }
 CNP_STATIONS = {sid: (r["nombre"], r["lat"], r["lon"]) for sid, r in CNP_REGISTRY.items()
                 if r["activa"] and r["lat"] is not None and r["lon"] is not None}
@@ -1087,7 +1113,8 @@ def src_cnp() -> list[dict]:
     out, now = [], pd.now_utc()
     for sid, (name, la, lo) in CNP_STATIONS.items():
         try:
-            raw = pd.http_get(f"https://www.climaynievepirineos.com/estaciones/{sid}/tabla_{sid}.htm", headers=UA).decode("latin-1")
+            path = CNP_TABLA.get(sid, f"{sid}/tabla_{sid}.htm")
+            raw = pd.http_get(f"https://www.climaynievepirineos.com/estaciones/{path}", headers=UA).decode("latin-1")
         except Exception:
             continue
         r = parse_cnp_table(raw, now)
@@ -1466,6 +1493,8 @@ def build(dem: dict | None = None) -> dict:
         else:
             aemet_txt = val
     obs = [o for o in obs if o.get("edad_min") is not None and o["edad_min"] <= 24 * 60]
+    for o in obs:          # dominio de cada estación (solo orienta: la inversión observada es la del oriental)
+        o["dominio"] = "oriental" if o.get("lon") is None or o["lon"] >= INVERSION_LON_MIN else dominios.domain_of(o.get("lat"), o.get("lon"))
     obs_all = obs + [{"nombre": m["icao"] + " " + (m["nombre"] or ""), "lat": m["lat"], "lon": m["lon"], "alt": m["alt"],
                       "T": m["T"], "edad_min": m["edad_min"]} for m in metar]
     # Contexto climatológico/nieve de un sidecar opcional: solo estado y procedencia (sin valores). Cualquier estado

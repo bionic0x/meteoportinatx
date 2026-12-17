@@ -132,6 +132,9 @@ Las secciones están ordenadas por lo que necesita quien va a esquiar mañana. C
     - DEM de `app.json`: el doble de celdas (malla ~131 × 444; ~150 kB frente a ~74 kB, estimado por celdas; con
       42,83 N se midieron 159 kB);
     - `series.json`: ~+15 %.
+  - **Observaciones de Clima y Nieve Pirineos** (17/12/2026): 11 estaciones de Aran y Ribagorza, con las coordenadas
+    del operador. Salen en la tabla de observaciones. No entran en la inversión observada, que es la del Pirineo
+    oriental. Detalle: `docs/OBS-NET.md` §2.
   - **Malla del mapa y de rutas** (17/12/2026): llega al oeste (0,45–2,20° E; 396 celdas) como bloque opcional. Si
     falla, la malla oriental se publica intacta, con la nota «oeste» en `grid.json`, y en el oeste las capas de
     temperatura, precipitación y racha quedan en gris: es un dato ausente, no calma. Coste, cuota y fallos:
