@@ -100,6 +100,11 @@ jobs:
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           node tests/test_alp_dashboard.cjs
+          if [ "${{ github.head_ref }}" = "codex/alp-terrain-cache" ]; then
+            git fetch --no-tags --depth=1 origin abf9bed3380867dc663be9c4577e530c5200b039
+            git show abf9bed3380867dc663be9c4577e530c5200b039:src/alp_3d.js > "$RUNNER_TEMP/alp-3d-baseline.js"
+            BASELINE_JS="$RUNNER_TEMP/alp-3d-baseline.js" node tests/bench_alp_terrain.cjs
+          fi
       - name: Package exact portable preview and verify offline restore
         run: |
           mkdir -p portable
