@@ -1,0 +1,56 @@
+name: ALP RC3 private operation
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [run, bootstrap]
+        default: run
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: alp-private-operation
+  cancel-in-progress: false
+jobs:
+  operation:
+    # Deliberately no PR trigger with OAuth secrets; owner enables after reviewed merge.
+    if: github.ref == 'refs/heads/main' && vars.ALP_ARCHIVE == 'activo' && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+      GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+      GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+      GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        if: inputs.mode == 'bootstrap'
+        with:
+          name: alp-portable-preview
+          run-id: 50028318691
+          github-token: ${{ github.token }}
+          path: seed
+      - name: Bootstrap from verified original ZIP (owner supplies file locally if expired)
+        if: inputs.mode == 'bootstrap'
+        run: |
+          echo 'Use local alp_operate.py bootstrap with original terrain ZIP; runner extraction is not original ZIP.'
+          exit 1
+      - name: Refresh and independently restore from private archive
+        if: inputs.mode != 'bootstrap'
+        run: python scripts/alp_operate.py --backend gdrive run --out exported
+      - uses: actions/upload-artifact@v4
+        if: inputs.mode != 'bootstrap'
+        with:
+          name: alp-rc3-private-preview
+          path: exported/
+          retention-days: 30
