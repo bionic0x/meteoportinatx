@@ -24,6 +24,8 @@ import nwp_station_probe as p
 import nwp_archivo_release as arc
 from ledger_station_evidence import fetch_bytes
 from mf_obs import candidate_urls, ATTRIBUTION
+from ledger_a1_scoring import score as score_a1
+import a1_references as refs
 
 UTC = timezone.utc
 KIND = "A1_EXPERIMENTAL_MF_MATCH"
@@ -164,12 +166,16 @@ def candidates(root,manifest_sha,published_at):
     """Read only restored, validated A1 capture. Track identities stay separate."""
     idx=archive.read(next((root/"indice").glob("*.json")))
     stations={s["station_id"]:s for s in archive.read(root/"catalog.json")["stations"]}
+    bundle=archive.read(root/"references.json") if "references_sha256" in idx else {}
     ar=archive.read(root/"aligned"/"receipt.json")
     for model,m in ar["models"].items():
         for sid,pair in m["station_pairs"].items():
             if pair["status"]!="CAPTURED_EXPERIMENTAL":
                 continue
             for rec in archive.read(root/"aligned"/f"{model}-{sid}-paired.json"):
+                ref=refs.reference_for(bundle,sid,rec["variable"],pair["cutoff_at"],rec["valid_from"])
+                if ref is not None:
+                    rec=dict(rec,persistence=ref)
                 yield (idx,stations[sid],model,"ALIGNED",m["run_requested_at"],pair["cutoff_at"],rec,manifest_sha,published_at)
     rr=archive.read(root/"residual"/"receipt.json")
     if rr["kind"]!="A1_EXPERIMENTAL_RESIDUAL_PROBE":
@@ -179,6 +185,9 @@ def candidates(root,manifest_sha,published_at):
             continue
         for rec in archive.read(root/"residual"/f"{sid}-variants.json"):
             if rec.get("correction_status")=="EXPERIMENTAL_C":
+                ref=refs.reference_for(bundle,sid,rec["variable"],pair["cutoff_at"],rec["valid_from"])
+                if ref is not None:
+                    rec=dict(rec,persistence=ref)
                 yield (idx,stations[sid],rr["model"],"RESIDUAL_C",rr["run_requested_at"],pair["cutoff_at"],rec,manifest_sha,published_at)
 
 
@@ -217,7 +226,7 @@ def matching(records,snapshot):
                         "capture_id":idx["capture_id"],"forecast_manifest_sha256":digest,
                         "variable":rec["variable"],"valid_from":rec["valid_from"],"valid_to":rec["valid_to"],
                         "lead_hours":(dt(rec["valid_from"])-dt(run)).total_seconds()/3600,
-                        "observation":obs,"variants":variants})
+                        "observation":obs,"variants":variants,**({"persistence":rec["persistence"]} if "persistence" in rec else {})})
     return {"kind":"A1_EXPERIMENTAL_MATCH_SNAPSHOT","as_of":snapshot["as_of"],
             "counts":dict(sorted(counts.items())),"pairs":matches,"unique_forecast_windows":len(unique),
             "campaign_started":False,"official_ledger_records":0,
@@ -298,6 +307,15 @@ def validate(root):
         o,status=match_observation(index,stations[rec["station_id"]],rec,dt(obs["as_of"]))
         if status!="MATCHED_EXPERIMENTAL" or o!=rec["observation"]:
             raise ValueError("observation matching not reproducible")
+    if "scores.json" in idx["sha256"]:
+        archive.check_original(root/"scores.json",idx["sha256"]["scores.json"])
+        if archive.read(root/"scores.json")!=score_a1(match):
+            raise ValueError("score snapshot not reproducible")
+    if "revision-audit.json" in idx["sha256"]:
+        archive.check_original(root/"revision-audit.json",idx["sha256"]["revision-audit.json"])
+        audit=archive.read(root/"revision-audit.json")
+        if audit["status"]=="COMPARED" and refs.revisions(refs.source_observations(audit["source"]),obs)!=audit["report"]:
+            raise ValueError("revision audit not reproducible")
     return {"capture_id":idx["capture_id"],"source_rows":sum(len(f["rows"]) for d in obs["sources"].values() for f in d["files"]),
             "departments_captured":sum(d["status"]=="CAPTURED" for d in obs["sources"].values()),
             "unique_forecast_windows":match["unique_forecast_windows"],"matched_windows":len(ids),
@@ -324,8 +342,11 @@ def capture(repo,token,cid,code_sha,out):
             matches.update(counts={"FORECAST_ARCHIVE_UNAVAILABLE":1},error_type=type(exc).__name__)
         archive.dump(root/"observations.json",obs)
         archive.dump(root/"matches.json",matches)
+        archive.dump(root/"scores.json",score_a1(matches))
+        revision=refs.audit(repo,token,obs,now)
+        archive.dump(root/"revision-audit.json",revision)
         idx={"kind":KIND,"capture_id":cid,"captura_utc":p.iso(now),"code_commit":code_sha,
-             "campaign_started":False,"sha256":{n:p.sha256((root/n).read_bytes()) for n in ("observations.json","matches.json")}}
+             "campaign_started":False,"sha256":{n:p.sha256((root/n).read_bytes()) for n in ("observations.json","matches.json","scores.json","revision-audit.json")}}
         archive.dump(root/"indice"/f"{cid}.json",idx)
         summary=validate(root)
         tar,man=arc.empaquetar(root,out)
@@ -338,7 +359,7 @@ def capture(repo,token,cid,code_sha,out):
         digest=p.sha256(man.read_bytes())
         for k,v in (("capture_id",cid),("manifest_sha",digest),("tag",m["tag"])):
             archive.outvar(k,v)
-        print(json.dumps({**summary,"tag":m["tag"],"manifest_sha256":digest,"package_bytes":tar.stat().st_size}))
+        print(json.dumps({**summary,"tag":m["tag"],"manifest_sha256":digest,"package_bytes":tar.stat().st_size,"revision_status":revision["status"],"revision_counts":revision.get("report",{}).get("counts",{})}))
 
 
 def release(repo,tag,token,http=arc._http,create=False):
