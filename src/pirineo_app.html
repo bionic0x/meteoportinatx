@@ -1274,6 +1274,8 @@ function legendFor(pr){
   if(S.ov==="prec"){ h+=RAMP_P.map(([v,c])=>sw(c,v)).join("")+"<span>mm en 3 h</span>"+sw([245,248,250],"nieve probable (sobre la cota de copo)"); note="Precipitación de AROME HD en 3 h. Fase según la cota de copo del perfil."; }
   if(S.ov==="racha"){ h+=RAMP_G.map(([v,c])=>sw(c,v)).join("")+"<span>km/h</span>"; note="Racha de AROME HD a 10 m. En collados y crestas la aceleración real puede superar la del modelo."; }
   if(["temp","prec","racha"].includes(S.ov)) note+=gridK()==null?" Sin malla para esta hora.":" Fuera de la malla se muestra solo el relieve.";
+  if(["temp","prec","racha"].includes(S.ov)){ const falta=[D.grid?.norte&&"norte (Ariège y Donezan)",D.grid?.oeste&&"oeste (Aran, Pallars y Ribagorza)"].filter(Boolean);
+    if(falta.length) note+=` En este ciclo falta el bloque ${falta.join(" y el ")} de la malla: ahí el gris es dato ausente, no calma.`; }
   if(D.grid?.modelo==="icon_eu") note=note.replace("AROME HD","ICON-EU (respaldo)").replace("0,05°","0,08°");
   if(S.cont) h+=ln(css("--contour-i"),"curvas cada 100 m (gruesas cada 500 m)");
   h+=`<span>▲ cima · ● pueblo o estación · <span style="color:var(--ice)">●</span> collado</span>`;

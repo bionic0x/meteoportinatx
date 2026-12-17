@@ -53,7 +53,7 @@ MADRID = pd.MADRID
 HOME = Path(os.environ.get("PIRINEO_HOME") or (pd.HOME / "pirineo"))
 
 # Norte (Ariège y Donezan, hasta 42,80 N): integrado en main. Oeste, 16/12/2026: hasta Cerler (0,45° E; antes 1,40° E),
-# para Pallars, Alta Ribagorça, Aran y Benasque. La malla del mapa (src_grid_om) no se amplía al oeste.
+# para Pallars, Alta Ribagorça, Aran y Benasque. La malla del mapa (src_grid_om) llega al oeste como bloque opcional.
 BOX = {"lat_s": 42.28, "lat_n": 42.80, "lon_w": 0.45, "lon_e": 2.22}
 DEM_STEP = 0.004            # ~440 m (lat) × ~330 m (lon): malla que viaja a la aplicación
 DEM_ZOOM = 11               # teselas Terrarium de ~76 m
@@ -365,11 +365,12 @@ GRID_STEP_H = 3
 
 
 def src_grid_om() -> dict:
-    """Malla oriental en bloques completos de tres horas; None no equivale a 0."""
+    """Malla en bloques completos de tres horas; None no equivale a 0. Núcleo oriental obligatorio; norte y oeste,
+    bloques opcionales que, si fallan, dejan la malla anterior intacta y una nota («norte», «oeste»)."""
     las = [round(42.30 + 0.05 * i, 2) for i in range(8)]
     los = [round(1.45 + 0.05 * j, 2) for j in range(16)]
-    def batch(rows, first=None):
-        pts = [(a, b) for a in rows for b in los]
+    def batch(rows, first=None, cols=None):
+        pts = [(a, b) for a in rows for b in (cols or los)]
         q = {"hourly": ",".join(GRID_VARS), "models": OM_MODELS[0], "timezone": "UTC",
              "latitude": ",".join(f"{a:.2f}" for a, _ in pts),
              "longitude": ",".join(f"{b:.2f}" for _, b in pts)}
@@ -388,13 +389,30 @@ def src_grid_om() -> dict:
     first = res[0]["hourly"]["time"][0]
     res.extend(batch(las[4:], first))
     base = route_grid(res, las, los, OM_MODELS[0])
+    rows, cells, out = las, res, base
     north = [42.70, 42.75, 42.80]
     try:
         extra = batch(north, first)
-        return route_grid(res + extra, las + north, los, OM_MODELS[0])
+        out = route_grid(res + extra, las + north, los, OM_MODELS[0])
+        rows, cells = las + north, res + extra
     except (OSError, RuntimeError, ValueError, KeyError, TypeError, IndexError) as exc:
         base["norte"] = f"sin cobertura adicional ({type(exc).__name__})"
-        return base
+    # 17/12/2026 · Oeste (de Cerler a Andorra), mismas filas y mismo paso. Opcional: si falla (p. ej. 429 por cuota),
+    # se publica la malla anterior intacta con la nota «oeste». Coste: 20 columnas × filas, unas 220 celdas por ciclo.
+    west = [round(0.45 + 0.05 * j, 2) for j in range(20)]
+    try:
+        wcells = []
+        for i in range(0, len(rows), 4):
+            wcells += batch(rows[i:i + 4], first, west)
+        n_w, n_e = len(west), len(los)
+        merged = [c for r in range(len(rows)) for c in wcells[r * n_w:(r + 1) * n_w] + cells[r * n_e:(r + 1) * n_e]]
+        full = route_grid(merged, rows, west + los, OM_MODELS[0])
+        if "norte" in out:
+            full["norte"] = out["norte"]
+        return full
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, IndexError) as exc:
+        out["oeste"] = f"sin cobertura adicional ({type(exc).__name__})"
+        return out
 
 
 def route_grid(res, las, los, model):
