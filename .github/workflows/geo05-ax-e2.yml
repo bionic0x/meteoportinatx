@@ -241,3 +241,28 @@ jobs:
           name: geo05-ax-forensic
           path: ${{ runner.temp }}/ax-forensic/
           retention-days: 30
+  observations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Observation ingestion regressions
+        run: python -m unittest discover -s tests -p test_geo05_ax_observaciones.py
+      - name: Download official hourly station archive
+        id: live
+        continue-on-error: true
+        run: python scripts/geo05_ax_observaciones.py --out-dir "$RUNNER_TEMP/ax-observations"
+      - name: Record observation status
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/ax-observations"
+          printf '%s\n' '${{ steps.live.outcome }}' > "$RUNNER_TEMP/ax-observations/status.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo05-ax-observations
+          path: ${{ runner.temp }}/ax-observations/
+          retention-days: 30
