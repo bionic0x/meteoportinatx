@@ -73,9 +73,13 @@ def execute(store,out):
         observation={"state":"UNKNOWN","objects":{}}
         try:
             if capture(obs):
-                observation={"state":"CAPTURED","objects":{p.name:put(store,p.read_bytes()) for p in sorted(obs.iterdir())}}
+                observation["state"]="CAPTURED"
         except (urllib.error.URLError,TimeoutError,ValueError,KeyError) as exc:
-            observation={"state":"UNKNOWN","error_type":type(exc).__name__,"objects":{}}
+            observation["error_type"]=type(exc).__name__
+        # Persist partial source evidence as well. Storage failures are fatal,
+        # not provider UNKNOWN: never publish a false readback receipt.
+        if obs.is_dir():
+            observation["objects"]={p.name:put(store,p.read_bytes()) for p in sorted(obs.iterdir()) if p.is_file()}
         final={"schema":"alp-operate/1","refresh":r,"restore":rr,"observation":observation,"remote_readback_verified":True,
                "operational_release_ready":False}
         manifest=(json.dumps(final,sort_keys=True,allow_nan=False)+"\n").encode()
