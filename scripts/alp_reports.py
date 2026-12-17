@@ -53,7 +53,7 @@ def unique(pattern, text, convert):
 
 def masella(text):
     """A dated daily forecast is a declaration, not proof lifts are running now."""
-    start = re.search(r"Previsi[oó]n para el\s+\w+,?\s+(\d{1,2})\s+de\s+(\w+)\s+de\s+(\d{4})",text,re.I)
+    start = re.search(r"(?:Previsi[oó]n para el|INFO NEU MASELLA)\s+\w+,?\s+(\d{1,2})\s+de\s+(\w+)\s+de\s+(\d{4})",text,re.I)
     if not start:
         return None
     d,m,y = start.groups()
@@ -71,6 +71,11 @@ def masella(text):
     depths = unique(r"(\d+)\s*[-–]\s*(\d+)\s*cm",summary,lambda t:tuple(map(int,t)))
     if depths and depths[0]>depths[1]:
         depths = None
+    if all(v is None for v in (pistes, km, lifts)):
+        return None
+    if (pistes is not None and pistes > 65 or km is not None and km > 74
+            or lifts is not None and lifts > 17):
+        return None
     names = []
     # Only use a name if explicitly listed in the running-lifts section.
     listed = re.search(r"remontes en funcionamiento\s*(.*?)\s*Meteo Hoy",summary,re.I)
@@ -119,6 +124,12 @@ def capture(domain, folder, opener=urllib.request.urlopen):
         result["raw_file"]=path.name
         result["report"]=parse(domain,raw.decode(charset,errors="replace"))
         result["state"]="parsed" if result["report"] else "not_parsed"
+        if result["report"]:
+            from zoneinfo import ZoneInfo
+            local_day = now.astimezone(ZoneInfo("Europe/Madrid")).date().isoformat()
+            result["report_date_matches_local_day"] = result["report"]["report_date"] == local_day
+            if not result["report_date_matches_local_day"]:
+                result["state"] = "dated_other_day"
     except (OSError,ValueError,LookupError) as exc:
         result["error_type"]=type(exc).__name__
     return result
