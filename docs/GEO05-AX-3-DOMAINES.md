@@ -30,3 +30,18 @@ Hipótesis a contrastar: mayor acumulación con N/NW pero mayor vulnerabilidad t
 
 ## English summary
 Ax already has a weather point in Pirineo V2. This extension adds controlled OSM resort classification only. Candidate technical figures are unverified and must not feed production estimates. Sector boundaries, DEM coverage, manufacturer curves, water and energy constraints, independent forecast validation and operator-reported openings remain acceptance gates.
+
+## AX-E2b · Frozen replay and native relief (17-12-2026)
+
+Independent archive inspection: 2,063 elements; closed 39-vertex boundary way/860985207; 141 historically unassigned IDs inside Ax; 109 downhill OSM ways selected by the midpoint rule. Gzip CRC32 and uncompressed length verified. These preliminary results are not a live OSM count.
+
+The original nine-resort snapshot remains immutable. `scripts/geo05_ax_replay.py` reproduces the Python classifier from the gzip capture, checks the exact old station summaries and asset IDs, checks the formerly unassigned IDs, and enforces conservation of parsed objects. It records both source hashes and raw-tag IDs excluded by the classifier. Do not equate raw tags with the classifier's parsed asset count.
+
+`scripts/geo05_ax_relieve.py` reuses the established V3 grid, Horn/TPI derivatives and GEO-05 Sx/radiation functions. It verifies the historical GLO-30 tile N42/E001 against the terrain manifest, crops to a 30 m UTM31N window with 6 km padding, and refuses incomplete DEM coverage. The TPI is the existing square-window convention. The source is a DSM, not a bare-earth survey. No sector labels are inferred from elevation alone.
+
+Workflow `geo05-ax-e2.yml` generates replay and relief artifacts separately. Network failure or a source hash change blocks relief, not the offline replay. These are diagnostic results, not an operator inventory or production estimate. The workflow must pass before updating archived inventories or merging.
+
+Local replay:
+```bash
+python scripts/geo05_ax_replay.py --out-dir /tmp/ax-replay
+```
