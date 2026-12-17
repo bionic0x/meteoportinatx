@@ -26,7 +26,7 @@ class TestRc3(unittest.TestCase):
             key("../x")
 
     def test_qc(self):
-        a={"codi_estacio":"DP","codi_variable":"32","data_lectura":"2026-12-17T09:00:00","valor":"-2.1","codi_estat":"T"}
+        a={"codi_estacio":"DP","codi_variable":"32","data_lectura":"2026-12-17T09:00:00","valor_lectura":"-2.1","codi_estat":"T"}
         b={**a,"codi_estat":"V","data_lectura":"2026-12-17T09:30:00"}
         rows=normalize(json.dumps([a,b]).encode())
         self.assertFalse(rows[0]["validated"])
@@ -38,4 +38,5 @@ class TestRc3(unittest.TestCase):
         r=normalize(json.dumps([missing]).encode())[0]
         self.assertIsNone(r["qc"])
         self.assertIsNone(r["value"])
+        self.assertEqual(r["raw_numeric_value"],-2.1)
         self.assertFalse(r["validated"])
