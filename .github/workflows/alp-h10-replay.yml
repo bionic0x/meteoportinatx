@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'scripts/alp_h10_replay.py'
+      - 'scripts/alp_h10_observed_replay.py'
+      - 'scripts/alp_snowpack_observations.py'
+      - 'tests/test_alp_h10_observed_replay.py'
       - 'scripts/alp_surface_energy.py'
       - 'scripts/alp_resource_constraints.py'
       - 'scripts/alp_snowmaking_control.py'
@@ -24,4 +27,4 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python scripts/integrity.py --check
-      - run: python -m unittest discover -s tests -p test_alp_h10_replay.py -v
+      - run: python -m unittest discover -s tests -p 'test_alp_h10_*replay.py' -v
