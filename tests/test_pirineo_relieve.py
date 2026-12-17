@@ -125,7 +125,7 @@ class Orografia(unittest.TestCase):
 
     def test_puntos_del_json_cubren_pois_y_extras_tienen_vertiente(self):
         pts = oro.load()["puntos"]
-        self.assertTrue({p[0] for p in pirineo.POIS} <= set(pts))
+        self.assertTrue({p[0] for p in pirineo.POIS} - set(pirineo.POIS_SIN_RELIEVE) <= set(pts))   # excepción acotada en test_cada_poi_tiene_su_propia_ficha_en_la_tabla
         extras = {k: v for k, v in pts.items() if v.get("fuente") != "pirineo.POIS"}
         self.assertGreater(len(extras), 60)
         for k, v in extras.items():
@@ -138,14 +138,20 @@ class Orografia(unittest.TestCase):
 
     def test_cada_poi_tiene_su_propia_ficha_en_la_tabla(self):
         # Un id de POIS que coincida con un punto extra (p. ej. el pueblo «puyvalador») heredaría una ficha ajena.
-        pts = oro.load()["puntos"]
+        doc = oro.load()
+        pts, dom = doc["puntos"], doc["dominio"]
         for pid, name, la, lo, kind, zone, ref in pirineo.POIS:
             with self.subTest(poi=pid):
+                if pid in pirineo.POIS_SIN_RELIEVE:
+                    self.assertNotIn(pid, pts)
+                    # fuera del dominio de la tabla o a menos de 0,1° de su borde oeste: no se extrapola
+                    self.assertLess(lo, dom["lon_w"] + 0.1)
+                    continue
                 p = pts[pid]
                 self.assertEqual((p["fuente"], p["tipo"], p["zona"], p["alt_ref"]), ("pirineo.POIS", kind, zone, ref))
                 self.assertEqual((p["lat"], p["lon"]), (la, lo))
 
-    def test_areas_de_esqui_en_el_recuadro_tienen_punto_y_las_de_fuera_no(self):
+    def test_areas_de_esqui_tienen_punto_del_motor_dentro_del_recuadro(self):
         import re
         html = (Path(__file__).resolve().parents[1] / "src" / "pirineo_v2_app.html").read_text(encoding="utf-8")
         body = re.search(r"const ORO_POI = \{(.*?)\};", html, re.S).group(1)
@@ -153,20 +159,40 @@ class Orografia(unittest.TestCase):
         pts, box = oro.load()["puntos"], pirineo.BOX
         ids = {p[0]: p for p in pirineo.POIS}
         est = {k: v for k, v in pts.items() if v["tipo"] == "estacion_esqui"}
-        self.assertEqual(set(oro_poi), set(est))
-        for k, v in est.items():
+        self.assertFalse(set(est) & set(pirineo.ESQUI_SIN_RELIEVE))
+        self.assertEqual(set(oro_poi), set(est) | set(pirineo.ESQUI_SIN_RELIEVE))
+        for k, pid in oro_poi.items():
             with self.subTest(area=k):
-                dentro = box["lat_s"] <= v["lat"] <= box["lat_n"] and box["lon_w"] <= v["lon"] <= box["lon_e"]
-                if dentro:
-                    self.assertIn(oro_poi[k], ids)          # en el recuadro: serie del motor
-                else:
-                    self.assertIsNone(oro_poi[k])           # fuera: «sin punto», nunca un punto vecino de relleno
-        self.assertEqual({k for k, v in oro_poi.items() if v is None}, {"est_ax3d", "est_ascou", "est_mijanes", "est_camurac"})
-        for area, pid in (("est_puyvalador", "puyvalador_esqui"), ("est_pal_arinsal", "pal_arinsal")):
-            self.assertEqual((ids[pid][2], ids[pid][3]), (est[area]["lat"], est[area]["lon"]))
-            self.assertEqual(ids[pid][6], est[area]["base_m"])
-            self.assertEqual(pirineo.vertiente({"id": pid, "zona": ids[pid][5]}), est[area]["vertiente"])
-            self.assertNotIn(pid, pirineo.CORTE)
+                self.assertIn(pid, ids)                     # ninguna área queda «sin punto»
+                la, lo = ids[pid][2], ids[pid][3]
+                self.assertTrue(box["lat_s"] <= la <= box["lat_n"] and box["lon_w"] <= lo <= box["lon_e"])
+        nuevas = {"est_puyvalador": "puyvalador_esqui", "est_pal_arinsal": "pal_arinsal", "est_ax3d": "ax3d",
+                  "est_ascou": "ascou_esqui", "est_mijanes": "mijanes_esqui", "est_camurac": "camurac_esqui"}
+        for area, pid in nuevas.items():
+            with self.subTest(area=area):
+                self.assertEqual(oro_poi[area], pid)
+                self.assertEqual((ids[pid][2], ids[pid][3]), (est[area]["lat"], est[area]["lon"]))
+                self.assertEqual(ids[pid][6], est[area]["base_m"])
+                self.assertEqual(pirineo.vertiente({"id": pid, "zona": ids[pid][5]}), est[area]["vertiente"])
+        nuevos = set(nuevas.values()) | {v[0] for v in pirineo.ESQUI_SIN_RELIEVE.values()}
+        self.assertFalse(nuevos & set(pirineo.CORTE))      # el corte Andorra–Cerdanya no cambia
+        self.assertFalse(nuevos & {x for pair in pirineo.FOEHN_PAIRS for x in pair[:2]})
+        for area, (pid, base, top, _) in pirineo.ESQUI_SIN_RELIEVE.items():
+            with self.subTest(area=area):
+                self.assertEqual(oro_poi[area], pid)
+                self.assertIn(pid, pirineo.POIS_SIN_RELIEVE)
+                self.assertEqual(ids[pid][6], base)
+                self.assertLess(base, top)
+
+    def test_areas_sin_ficha_salen_con_relieve_unknown(self):
+        pois = [{"id": "cerler", "nombre": "Cerler", "lat": 42.587, "lon": 0.5403, "zona": "Ribagorza", "tipo": "estacion"}]
+        r = pirineo.relieve_diag(pois, {"sur": [], "norte": []}, None, NOW)
+        row = r["orografia"]["estaciones_esqui"]["estaciones"]["est_cerler"]
+        self.assertEqual((row["estado"], row["cota_copo_efectiva_m"], row["fraccion_sobre_cota"]), ("UNKNOWN", None, None))
+        self.assertEqual((row["base_m"], row["techo_m"]), (1504, 2636))
+        self.assertIn("relieve", row["motivo"])
+        self.assertNotIn("est_baqueira", r["orografia"]["estaciones_esqui"]["estaciones"])   # sin su punto, no aparece
+        self.assertNotIn("cerler", r["orografia"]["puntos"])
 
     def test_dominio_incluye_el_ariege(self):
         d = oro.load()

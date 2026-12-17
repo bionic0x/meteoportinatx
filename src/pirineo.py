@@ -52,9 +52,9 @@ UTC = timezone.utc
 MADRID = pd.MADRID
 HOME = Path(os.environ.get("PIRINEO_HOME") or (pd.HOME / "pirineo"))
 
-BOX = {"lat_s": 42.28, "lat_n": 42.68, "lon_w": 1.40, "lon_e": 2.22}
-# Ax 3 Domaines, Ascou-Pailhères, Mijanès-Donezan y Camurac (≥42,70 N) quedan al norte de BOX: sin DEM del motor ni
-# punto de serie. Salen como «sin punto» en la consola v2 hasta que se amplíe el recuadro (docs/PIRINEO-V2-CONSOLA.md).
+# 16/12/2026: ampliado al norte (Ariège y Donezan, hasta Camurac) y al oeste (Pallars, Alta Ribagorça, Aran y Benasque,
+# hasta Cerler). Antes: lat_n 42,68 y lon_w 1,40. La malla del mapa (src_grid_om) sigue en el Pirineo oriental.
+BOX = {"lat_s": 42.28, "lat_n": 42.83, "lon_w": 0.45, "lon_e": 2.22}
 DEM_STEP = 0.004            # ~440 m (lat) × ~330 m (lon): malla que viaja a la aplicación
 DEM_ZOOM = 11               # teselas Terrarium de ~76 m
 
@@ -104,10 +104,44 @@ POIS = [
     ("tossa_alp", "Tossa d'Alp", 42.3236, 1.8878, "cima", "Cerdanya", 2531),
     ("toses", "Collada de Toses", 42.3335, 1.9865, "collado", "Cerdanya", 1800),
     ("puigmal", "Puigmal", 42.3833, 2.1167, "cima", "Cerdanya", 2913),
+    # 16/12/2026 · Ariège y Donezan: punto y base del área est_* de la tabla de relieve (fuentes en esa tabla). Contraste:
+    # infonieve.es publica el punto de cada estación a ≤1,6 km y el DEM Terrarium da la base ±35 m. Ids con sufijo:
+    # «ax», «ascou», «mijanes» y «camurac» ya son pueblos en la tabla de relieve.
+    ("ax3d", "Ax 3 Domaines", 42.7008, 1.8139, "estacion", "Ariège", 1400),
+    ("ascou_esqui", "Ascou-Pailhères", 42.7289, 1.9569, "estacion", "Ariège", 1500),
+    ("mijanes_esqui", "Mijanès-Donezan", 42.7279, 2.0164, "estacion", "Donezan / Pays de Sault", 1530),
+    ("camurac_esqui", "Camurac", 42.7986, 1.9155, "estacion", "Donezan / Pays de Sault", 1219),
+    # 16/12/2026 · Pirineo central (oeste). Punto: infonieve.es (contraste: snow-forecast o tiempo.com a ≤1,2 km). Base: cota
+    # inferior de snow-forecast; el DEM Terrarium da esa base ±45 m en el punto. Sin ficha de relieve (POIS_SIN_RELIEVE).
+    ("baqueira", "Baqueira Beret", 42.6988, 0.9344, "estacion", "Aran", 1538),
+    ("cerler", "Cerler", 42.5870, 0.5403, "estacion", "Ribagorza", 1504),
+    ("boi_taull", "Boí Taüll", 42.4779, 0.8691, "estacion", "Alta Ribagorça", 2025),
+    ("espot", "Espot", 42.5640, 1.0938, "estacion", "Pallars Sobirà", 1501),
+    ("port_aine", "Port Ainé", 42.4348, 1.2103, "estacion", "Pallars Sobirà", 1650),
+    ("tavascan", "Tavascan", 42.6780, 1.2187, "estacion", "Pallars Sobirà", 1749),
 ]
+# Puntos sin ficha en src/pirineo_orografia.json: Baqueira, Cerler, Boí Taüll y Espot quedan al oeste del dominio de la
+# tabla (1,15° E). Port Ainé y Tavascan están dentro, pero a ~5 km del borde, donde el modelo lineal de relieve
+# (Smith y Barstad) no ve el relieve a barlovento. Sin ficha: cota efectiva y cubeta UNKNOWN; serie y cotas del perfil sí.
+POIS_SIN_RELIEVE = ("baqueira", "cerler", "boi_taull", "espot", "port_aine", "tavascan")
+# Áreas de esquí sin ficha de relieve: (área, punto, base, techo, fuente). Salen en «Nieve en el territorio» con relieve
+# UNKNOWN y nieve y racha de la serie del punto. Base y techo: cotas inferior y superior de snow-forecast.
+ESQUI_SIN_RELIEVE = {
+    "est_baqueira": ("baqueira", 1538, 2609, "snow-forecast (cotas) / infonieve.es (punto)"),
+    "est_cerler": ("cerler", 1504, 2636, "snow-forecast (cotas) / infonieve.es (punto)"),
+    "est_boi_taull": ("boi_taull", 2025, 2749, "snow-forecast (cotas) / infonieve.es y tiempo.com (punto)"),
+    "est_espot": ("espot", 1501, 2431, "snow-forecast (cotas) / infonieve.es (punto)"),
+    "est_port_aine": ("port_aine", 1650, 2441, "snow-forecast (cotas) / infonieve.es (punto)"),
+    "est_tavascan": ("tavascan", 1749, 2249, "snow-forecast (cotas) / infonieve.es (punto)"),
+}
 # #8: vertiente de cada punto para elegir el perfil de cotas (norte = Ariège/Aude; sur = Segre).
 # Los collados en la divisoria usan el perfil más desfavorable (la cota más baja de los dos).
-VERTIENTE_ZONA = {"Andorra": "sur", "Cerdanya": "sur", "Cerdagne": "sur", "Puymorens": "norte", "Capcir": "norte"}
+VERTIENTE_ZONA = {"Andorra": "sur", "Cerdanya": "sur", "Cerdagne": "sur", "Puymorens": "norte", "Capcir": "norte",
+                  "Ariège": "norte", "Donezan / Pays de Sault": "norte", "Aran": "norte", "Ribagorza": "sur",
+                  "Alta Ribagorça": "sur", "Pallars Sobirà": "sur"}
+# Perfil vertical por zona cuando el de su vertiente oriental no la representa: Aran (vertiente atlántica, a ~70 km del
+# perfil norte del Ariège) y Pallars / Ribagorza (a 70–130 km del perfil sur de la Cerdanya). Resto: el de su vertiente.
+PERFIL_ZONA = {"Aran": "aran", "Ribagorza": "pallars", "Alta Ribagorça": "pallars", "Pallars Sobirà": "pallars"}
 VERTIENTE_PUNTO = {"pas_casa": "norte", "carlit": "norte", "envalira": "divisoria", "col_puymorens": "divisoria"}
 
 
@@ -133,7 +167,9 @@ METAR_IDS = ["LESU"]          # Andorra – La Seu d'Urgell
 OM_MODELS = ["meteofrance_arome_france_hd", "icon_eu", "ecmwf_ifs"]
 MODEL_NAME = {"meteofrance_arome_france_hd": "AROME HD 1,5 km", "icon_eu": "ICON-EU 7 km", "ecmwf_ifs": "ECMWF IFS 9 km",
               "metno": "MET Norway (ECMWF)"}
-PROFILE_POINTS = {"norte": (42.62, 1.80), "sur": (42.40, 1.90)}     # Ariège alto / Cerdanya
+# Ariège alto / Cerdanya / Val d'Aran (entre Vielha y Baqueira) / Pallars y Alta Ribagorça (entre Boí y Espot).
+# Los dos del oeste son una elección de punto representativo (SUPUESTO), no una estación.
+PROFILE_POINTS = {"norte": (42.62, 1.80), "sur": (42.40, 1.90), "aran": (42.72, 0.85), "pallars": (42.52, 0.95)}
 LEVELS = (925, 850, 700, 600, 500)
 # 0.6.1 · paridad con el motor costero: ausencia de dato = UNKNOWN, nunca 0 ni «sin señal».
 NOW_TOLERANCE_MIN = 90          # el valor «ahora» de un punto debe estar a ≤90 min de la hora actual
@@ -143,9 +179,10 @@ FOEHN_NORTH_SECTOR = (300.0, 30.0)
 # Girona». España = las zonas Meteoalerta de AEMET_ZONES («Pirineo de Lleida» y «Pirineo oscense» vistas en el feed
 # real el 26/11/2026; las otras dos siguen el mismo formato, SUPUESTO). 66 y 09 son departamentos enteros.
 WARN_AREAS = {"spain": ("pirineo de girona", "pirineo de gerona", "pirineo de lleida", "prepirineo de barcelona",
-                        "pirineo oscense"),
+                        "pirineo oscense", "valle de aran"),
               "france": ("pyrénées-orientales", "pyrenees-orientales", "ariège", "ariege"), "andorra": ("andorra",)}
-WARN_SCOPE = {"spain": ("España", "Pirineo de Girona, Pirineo de Lleida, Prepirineo de Barcelona y Pirineo oscense"),
+WARN_SCOPE = {"spain": ("España", "Pirineo de Girona, Pirineo de Lleida, Valle de Arán, Prepirineo de Barcelona y "
+                                  "Pirineo oscense"),
               "france": ("Francia", "departamentos de Pyrénées-Orientales (66) y Ariège (09), ámbito departamental: "
                                     "incluye también el litoral del Rosellón y la llanura"),
               "andorra": ("Andorra", "todo el país")}
@@ -739,7 +776,7 @@ AEMET_STATIONS = {   # indicativo: (nombre, lat, lon, alt) — inventario oficia
     "9590": ("Martinet (AEMET)", 42.362, 1.693, 1038), "9590D": ("Cap de Rec (AEMET)", 42.430, 1.667, 1940),
     "9632X": ("Tuixent (AEMET)", 42.230, 1.569, 1196)}
 AEMET_ZONES = {"691701": "Pirineo de Girona", "692502": "Pirineo de Lleida", "690801": "Prepirineo de Barcelona",
-               "622201": "Pirineo oscense"}
+               "622201": "Pirineo oscense", "692501": "Valle de Arán"}     # 692501: Baqueira (16/12/2026; código de aemet.es)
 AEMET_MOUNTAIN = "cat1"       # predicción de montaña: Pirineo catalán
 AEMET_NIVO = "0"              # información nivológica: Pirineo catalán
 # Clima y Nieve Pirineos (OBS-NET, docs/OBS-NET.md §9): registro con prioridad. Solo se consultan las estaciones
@@ -1103,8 +1140,8 @@ def _profile_now(prof: list[dict], now) -> dict | None:
 def point_snow_levels(poi: dict, prof: dict, now) -> dict:
     """Cotas de la hora actual con el perfil de la vertiente del punto, y su posición respecto a ellas."""
     side = vertiente(poi)
-    cand = {k: _profile_now(prof.get(k), now) for k in (("norte", "sur") if side == "divisoria" else (side,))
-            if k}
+    keys = (PERFIL_ZONA[poi["zona"]],) if poi.get("zona") in PERFIL_ZONA else ("norte", "sur") if side == "divisoria" else (side,)
+    cand = {k: _profile_now(prof.get(k), now) for k in keys if k}
     cand = {k: v for k, v in cand.items() if v}
     alt = poi.get("alt_dem") or poi.get("alt_ref")
     if not cand:
@@ -1138,6 +1175,8 @@ def summarize_points(points: dict, pois: list[dict], prof) -> list[dict]:
             continue
         tt = [pd.parse_time(t + "Z") for t in P["time"]]
         row = {"id": p["id"], "modelos": {}, "vertiente": vertiente(p), "cotas": point_snow_levels(p, prof, now)}
+        if p.get("zona") in PERFIL_ZONA:          # la consola debe usar este perfil, no el de la vertiente oriental
+            row["perfil_zona"] = PERFIL_ZONA[p["zona"]]
         for m, d in P["m"].items():
             coverage = {}
             def win(var, a, b, f=sum):
@@ -1216,6 +1255,13 @@ def relieve_diag(pois: list[dict], prof, series: dict | None, now=None) -> dict:
             c = oro.cubeta_punto(sample, doc, series[pid], prof.get(side) if side else None, now)
             if c["estado"] != "NO_APLICA":            # NO_CALIBRADO se publica: no desaparece en silencio
                 cub[pid] = c
+    # Áreas sin ficha de relieve: se listan igual, con el relieve UNKNOWN (no se inventa una cota efectiva).
+    for aid, (pid, base, top, fuente) in ESQUI_SIN_RELIEVE.items():
+        p = pmap.get(pid)
+        if p and aid not in esqui:
+            esqui[aid] = {"nombre": p["nombre"], "zona": p["zona"], "fuente": fuente, "base_m": base, "techo_m": top,
+                          "estado": "UNKNOWN", "motivo": "sin ficha de relieve (fuera del dominio de la tabla o en su borde)",
+                          "estado_estacion": None, "cota_copo_efectiva_m": None, "fraccion_sobre_cota": None}
     def global_state(rows):
         st = {r.get("estado") for r in rows.values()} - {"NO_CALIBRADO"}
         if st == {"OK"}:

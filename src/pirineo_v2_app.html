@@ -256,7 +256,7 @@ nav.tabs a{padding:6px 8px;letter-spacing:.04em}
         <button class="btn" id="tg-names" aria-pressed="true">Nombres</button><button class="btn" id="tg-cont" aria-pressed="true">Curvas</button>
       </div>
       <div class="ctrl" style="margin-bottom:8px" role="group" aria-label="Modelo" id="models"></div>
-      <div class="mapwrap"><canvas id="map" aria-label="Mapa de relieve de Andorra, la Cerdanya y el Capcir con curvas de nivel y la capa elegida"></canvas><div class="probe" id="probe" hidden></div></div>
+      <div class="mapwrap"><canvas id="map" aria-label="Mapa de relieve del Pirineo oriental y central (de Cerler al Capcir) con curvas de nivel y la capa elegida"></canvas><div class="probe" id="probe" hidden></div></div>
       <div class="legend" id="legend"></div>
       <div class="kv" id="now-kv"></div>
       <p class="src" id="map-note"></p>
@@ -824,7 +824,7 @@ nav.tabs a{padding:6px 8px;letter-spacing:.04em}
     "Modelo": "Model",
     "Capa": "Layer",
     "Vertiente": "Mountain side",
-    "Mapa de relieve de Andorra, la Cerdanya y el Capcir con curvas de nivel y la capa elegida": "Terrain map of Andorra, Cerdanya and Capcir with contours and selected layer",
+    "Mapa de relieve del Pirineo oriental y central (de Cerler al Capcir) con curvas de nivel y la capa elegida": "Terrain map of the eastern and central Pyrenees (Cerler to Capcir) with contours and selected layer",
     "Estación del pronóstico extendido": "Extended forecast station",
     "Nivel de pista": "Ski slope elevation",
     "Chat con Claude": "Chat with Claude",
@@ -951,7 +951,7 @@ const fmtT = (iso, o={weekday:"short",day:"2-digit",hour:"2-digit",minute:"2-dig
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const D = {core:null, dem:null, grid:null, series:null, extended:null};
 const S = {tab:"vigilancia", k:0, model:null, ov:"relieve", names:true, cont:true, pf:"sur", Z:null, times:[]};
-const ZONE_ORDER = ["Andorra","Puymorens","Cerdanya","Cerdagne","Capcir"];
+const ZONE_ORDER = ["Andorra","Puymorens","Cerdanya","Cerdagne","Capcir","Ariège","Donezan / Pays de Sault","Pallars Sobirà","Alta Ribagorça","Ribagorza","Aran"];
 const ST = k => { const s=D.core?.status?.[k]; return s ? `<span class="st st-${s.estado}" title="${esc(s.nota)}">${s.estado}</span>` : ""; };
 
 /* ── datos ── */
@@ -1205,9 +1205,9 @@ function renderPoints(){
   const c=D.core; if(!c||$("tab-territorio").hidden) return; $("pts-st").innerHTML=ST("puntos");
   const rows=c.puntos||[], byId=Object.fromEntries(rows.map(r=>[r.id,r])); let h="";
   // #8: cota de la vertiente de cada punto (norte/sur); en la divisoria, la más baja de las dos
-  const copoAt=v=>{ const t=S.times[S.k]; const sides=v==="divisoria"?["norte","sur"]:[v||"sur"]; const cs=sides.map(sd=>profAt(t,sd)?.cota_copo_m).filter(x=>x!=null); return cs.length?Math.min(...cs):null; };
-  for(const z of ZONE_ORDER){ const ps=c.pois.filter(p=>p.zona===z); if(!ps.length) continue; h+=`<tr class="zone"><td colspan="10">${z}</td></tr>`;
-    for(const p of ps){ const m=byId[p.id]?.modelos?.[S.model]||{}; const alt=p.alt_dem??p.alt_ref; const copo=copoAt(byId[p.id]?.vertiente); const above=copo!=null&&alt>=copo;
+  const copoAt=(v,pz)=>{ const t=S.times[S.k]; const sides=pz?[pz]:v==="divisoria"?["norte","sur"]:[v||"sur"]; const cs=sides.map(sd=>profAt(t,sd)?.cota_copo_m).filter(x=>x!=null); return cs.length?Math.min(...cs):null; };
+  for(const z of [...ZONE_ORDER, ...new Set((c.pois||[]).map(p=>p.zona).filter(z=>!ZONE_ORDER.includes(z)))]){ const ps=c.pois.filter(p=>p.zona===z); if(!ps.length) continue; h+=`<tr class="zone"><td colspan="10">${z}</td></tr>`;
+    for(const p of ps){ const m=byId[p.id]?.modelos?.[S.model]||{}; const alt=p.alt_dem??p.alt_ref; const copo=copoAt(byId[p.id]?.vertiente, byId[p.id]?.perfil_zona); const above=copo!=null&&alt>=copo;
       const note=[m.ventisca_h?`ventisca ${m.ventisca_h} h`:"", (m.nieve72_cm||0)>=1?"nieve":"", m.racha24>=80?"viento fuerte":"", above?"sobre la cota":""].filter(Boolean).join(" · ");
       h+=`<tr><td><span data-source-text>${esc(p.nombre)}</span> <span class="ev">${esc(p.tipo)}</span></td><td class="num">${n0(alt)}</td><td class="num ${m.T!=null&&m.T<=0?"snow":""}">${n1(m.T)}</td><td class="num">${n1(m.Tw)}</td><td class="num">${n0(m.tmin24)} / ${n0(m.tmax24)}</td><td class="num">${n1(m.pr24)} / ${n1(m.pr72)}</td><td class="num ${(m.nieve72_cm||0)>=1?"snow":""}">${m.nieve24_cm==null?"—":n1(m.nieve24_cm)} / ${m.nieve72_cm==null?"—":n1(m.nieve72_cm)}</td><td class="num">${n0(m.racha24)}</td><td class="num">${n0(m.viento_ahora)} ${m.dir_ahora!=null?["N","NE","E","SE","S","SW","W","NW"][Math.floor(((m.dir_ahora+22.5)%360)/45)]:""}</td><td>${esc(note)}</td></tr>`; } }
   $("t-pts").querySelector("tbody").innerHTML=h;
@@ -1285,12 +1285,14 @@ $("meta-level").addEventListener("change",renderExtended);
 
 
 /* ── v2: ejes de Vigilancia, gráficos de la columna y pestaña Nieve y esquí ── */
-// Áreas del motor (tabla de orografía) → punto de la serie para nieve y racha. null = sin punto de serie propio:
-// Ax 3 Domaines, Ascou-Pailhères, Mijanès-Donezan y Camurac quedan al norte del recuadro del motor (BOX, 42,68° N).
+// Áreas del motor (core.orografia.estaciones_esqui) → punto de la serie para nieve y racha. Un área sin entrada sale
+// como «sin punto»; no se rellena con un punto vecino. Las seis del oeste no tienen ficha de relieve (relieve UNKNOWN).
 const ORO_POI = {est_masella:"masella", est_la_molina:"la_molina", est_font_romeu:"font_romeu", est_pyrenees2000:"bolquere",
   est_les_angles:"les_angles", est_formigueres:"formigueres", est_porte:"porte", est_cambre_aze:"cambre_aze",
   est_gv_pas:"pas_casa", est_gv_soldeu:"soldeu", est_arcalis:"arcalis", est_puyvalador:"puyvalador_esqui", est_pal_arinsal:"pal_arinsal",
-  est_ax3d:null, est_ascou:null, est_mijanes:null, est_camurac:null};
+  est_ax3d:"ax3d", est_ascou:"ascou_esqui", est_mijanes:"mijanes_esqui", est_camurac:"camurac_esqui",
+  est_baqueira:"baqueira", est_cerler:"cerler", est_boi_taull:"boi_taull", est_espot:"espot", est_port_aine:"port_aine",
+  est_tavascan:"tavascan"};
 const SKI_MAX_AGE_H = 30;              // un parte más viejo sigue visible, pero marcado como no vigente
 const safeUrl = u => typeof u==="string" && /^https:\/\/[^\s"<>]+$/.test(u) ? u : null; // el parte es contenido externo
 const NP = '<span class="np">no publicado</span>';
@@ -1437,9 +1439,9 @@ function renderSki(){
   const E=c?.orografia?.estaciones_esqui?.estaciones||{}; const sm=snowModel();
   $("terr-st").innerHTML=ST("cota");
   $("t-terr").querySelector("tbody").innerHTML=Object.entries(E).map(([id,a])=>{ const p=ORO_POI[id]; const m=p?pm(p,sm):null, g=p?pm(p):null;
-    const read=a.estado!=="OK"?`UNKNOWN${a.estado==="PARCIAL"?" (parcial)":""}`:a.sin_precipitacion_24h?"sin precipitación en 24 h":esc(a.lectura||"—");
+    const read=a.estado!=="OK"?`UNKNOWN${a.estado==="PARCIAL"?" (parcial)":a.motivo?" · sin ficha de relieve":""}`:a.sin_precipitacion_24h?"sin precipitación en 24 h":esc(a.lectura||"—");
     return `<tr><td>${esc(a.nombre)}</td><td class="ev">${esc(a.zona||"")}</td><td class="num">${n0(a.base_m)}–${n0(a.techo_m)}</td><td class="num">${a.cota_copo_efectiva_m==null?"—":n0(a.cota_copo_efectiva_m)}</td><td class="num">${a.fraccion_sobre_cota==null?"—":Math.round(a.fraccion_sobre_cota*100)+" %"}</td><td style="white-space:normal">${read}</td><td class="num">${!p?'<span class="ev">sin punto</span>':m?.nieve72_cm!=null?n1(m.nieve72_cm):m?.nieve24_cm!=null?n1(m.nieve24_cm)+" (24 h)":"UNKNOWN"}</td><td class="num">${!p?"—":g?.racha24==null?"UNKNOWN":n0(g.racha24)}</td></tr>`; }).join("")||'<tr><td colspan="8" class="empty">UNKNOWN · capa de relieve no disponible en este ciclo.</td></tr>';
-  $("terr-note").innerHTML=`${esc(c?.orografia?.estaciones_esqui?.nota||"")}. Nieve de ${esc(c?.modelo_nombre?.[sm]||sm||"modelo UNKNOWN")}; racha de ${esc(c?.modelo_nombre?.[S.model]||S.model||"—")}. «Sin punto»: el área queda al norte del recuadro del motor (Ariège y Donezan), sin serie propia; no significa que no nieve.`;
+  $("terr-note").innerHTML=`${esc(c?.orografia?.estaciones_esqui?.nota||"")}. Nieve de ${esc(c?.modelo_nombre?.[sm]||sm||"modelo UNKNOWN")}; racha de ${esc(c?.modelo_nombre?.[S.model]||S.model||"—")}. «Sin punto»: el área no tiene serie propia en el motor; no significa que no nieve. Relieve UNKNOWN: área sin ficha de relieve (oeste), con nieve y racha de su punto.`;
   // Cimas y collados
   const pk=(c?.pois||[]).filter(p=>["cima","collado"].includes(p.tipo)).sort((a,b)=>(b.alt_dem??b.alt_ref)-(a.alt_dem??a.alt_ref));
   const fase=id=>{ const ct=(c.puntos||[]).find(x=>x.id===id)?.cotas; if(!ct) return "UNKNOWN"; if(ct.riesgo_engelante) return "⚠ engelante posible"; return ct.sobre_cota_copo===true?"sobre la cota de copo":ct.sobre_cota_copo===false?"bajo la cota de copo":"UNKNOWN"; };

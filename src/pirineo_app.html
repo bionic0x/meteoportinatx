@@ -201,7 +201,7 @@ nav.tabs .menu-label{display:block;color:var(--muted);padding:8px 10px 2px;font-
         </div>
         <div class="ctrl"><button class="btn" id="tg-names" aria-pressed="true">Nombres</button><button class="btn" id="tg-cont" aria-pressed="true">Curvas</button></div>
       </div>
-      <div class="mapwrap"><canvas id="map" aria-label="Mapa de relieve de Andorra, la Cerdanya y el Capcir con curvas de nivel y la capa elegida"></canvas><div class="probe" id="probe" hidden></div></div>
+      <div class="mapwrap"><canvas id="map" aria-label="Mapa de relieve del Pirineo oriental y central (de Cerler al Capcir) con curvas de nivel y la capa elegida"></canvas><div class="probe" id="probe" hidden></div></div>
       <div class="legend" id="legend"></div>
       <p class="src" id="map-note"></p>
     </section>
@@ -662,7 +662,7 @@ nav.tabs .menu-label{display:block;color:var(--muted);padding:8px 10px 2px;font-
     "Modelo": "Model",
     "Capa": "Layer",
     "Vertiente": "Mountain side",
-    "Mapa de relieve de Andorra, la Cerdanya y el Capcir con curvas de nivel y la capa elegida": "Terrain map of Andorra, Cerdanya and Capcir with contours and selected layer",
+    "Mapa de relieve del Pirineo oriental y central (de Cerler al Capcir) con curvas de nivel y la capa elegida": "Terrain map of the eastern and central Pyrenees (Cerler to Capcir) with contours and selected layer",
     "Estación del pronóstico extendido": "Extended forecast station",
     "Nivel de pista": "Ski slope elevation",
     "Chat con Claude": "Chat with Claude",
@@ -788,7 +788,7 @@ const fmtT = (iso, o={weekday:"short",day:"2-digit",hour:"2-digit",minute:"2-dig
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const D = {core:null, dem:null, grid:null, series:null, extended:null};
 const S = {tab:"mapa", k:0, model:null, ov:"relieve", names:true, cont:true, pf:"sur", Z:null, times:[]};
-const ZONE_ORDER = ["Andorra","Puymorens","Cerdanya","Cerdagne","Capcir"];
+const ZONE_ORDER = ["Andorra","Puymorens","Cerdanya","Cerdagne","Capcir","Ariège","Donezan / Pays de Sault","Pallars Sobirà","Alta Ribagorça","Ribagorza","Aran"];
 const ST = k => { const s=D.core?.status?.[k]; return s ? `<span class="st st-${s.estado}" title="${esc(s.nota)}">${s.estado}</span>` : ""; };
 
 /* ── datos ── */
@@ -1040,9 +1040,9 @@ function renderPoints(){
   const c=D.core; if(!c||$("tab-puntos").hidden) return; $("pts-st").innerHTML=ST("puntos");
   const rows=c.puntos||[], byId=Object.fromEntries(rows.map(r=>[r.id,r])); let h="";
   // #8: cota de la vertiente de cada punto (norte/sur); en la divisoria, la más baja de las dos
-  const copoAt=v=>{ const t=S.times[S.k]; const sides=v==="divisoria"?["norte","sur"]:[v||"sur"]; const cs=sides.map(sd=>profAt(t,sd)?.cota_copo_m).filter(x=>x!=null); return cs.length?Math.min(...cs):null; };
-  for(const z of ZONE_ORDER){ const ps=c.pois.filter(p=>p.zona===z); if(!ps.length) continue; h+=`<tr class="zone"><td colspan="10">${z}</td></tr>`;
-    for(const p of ps){ const m=byId[p.id]?.modelos?.[S.model]||{}; const alt=p.alt_dem??p.alt_ref; const copo=copoAt(byId[p.id]?.vertiente); const above=copo!=null&&alt>=copo;
+  const copoAt=(v,pz)=>{ const t=S.times[S.k]; const sides=pz?[pz]:v==="divisoria"?["norte","sur"]:[v||"sur"]; const cs=sides.map(sd=>profAt(t,sd)?.cota_copo_m).filter(x=>x!=null); return cs.length?Math.min(...cs):null; };
+  for(const z of [...ZONE_ORDER, ...new Set((c.pois||[]).map(p=>p.zona).filter(z=>!ZONE_ORDER.includes(z)))]){ const ps=c.pois.filter(p=>p.zona===z); if(!ps.length) continue; h+=`<tr class="zone"><td colspan="10">${z}</td></tr>`;
+    for(const p of ps){ const m=byId[p.id]?.modelos?.[S.model]||{}; const alt=p.alt_dem??p.alt_ref; const copo=copoAt(byId[p.id]?.vertiente, byId[p.id]?.perfil_zona); const above=copo!=null&&alt>=copo;
       const note=[m.ventisca_h?`ventisca ${m.ventisca_h} h`:"", (m.nieve72_cm||0)>=1?"nieve":"", m.racha24>=80?"viento fuerte":"", above?"sobre la cota":""].filter(Boolean).join(" · ");
       h+=`<tr><td><span data-source-text>${esc(p.nombre)}</span> <span class="ev">${esc(p.tipo)}</span></td><td class="num">${n0(alt)}</td><td class="num ${m.T!=null&&m.T<=0?"snow":""}">${n1(m.T)}</td><td class="num">${n1(m.Tw)}</td><td class="num">${n0(m.tmin24)} / ${n0(m.tmax24)}</td><td class="num">${n1(m.pr24)} / ${n1(m.pr72)}</td><td class="num ${(m.nieve72_cm||0)>=1?"snow":""}">${m.nieve24_cm==null?"—":n1(m.nieve24_cm)} / ${m.nieve72_cm==null?"—":n1(m.nieve72_cm)}</td><td class="num">${n0(m.racha24)}</td><td class="num">${n0(m.viento_ahora)} ${m.dir_ahora!=null?["N","NE","E","SE","S","SW","W","NW"][Math.floor(((m.dir_ahora+22.5)%360)/45)]:""}</td><td>${esc(note)}</td></tr>`; } }
   $("t-pts").querySelector("tbody").innerHTML=h;

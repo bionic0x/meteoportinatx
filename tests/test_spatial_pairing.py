@@ -115,6 +115,24 @@ class SlopeSnowLevels(unittest.TestCase):
                                   d.now_utc())
         self.assertEqual((lv["perfil"], lv["cota_copo_m"]), ("sur", 1500))
 
+    def test_western_points_use_their_own_profile_never_the_eastern_one(self):
+        t = d.now_utc().strftime("%Y-%m-%dT%H:%M")
+        prof = {**self.prof(1200, 1800), "aran": [{"t": t, "cota_copo_m": 1400}], "pallars": [{"t": t, "cota_copo_m": 1700}]}
+        aran = pi.point_snow_levels({"id": "baqueira", "zona": "Aran", "alt_dem": 1500}, prof, d.now_utc())
+        cerler = pi.point_snow_levels({"id": "cerler", "zona": "Ribagorza", "alt_dem": 1500}, prof, d.now_utc())
+        self.assertEqual((aran["vertiente"], aran["perfil"], aran["cota_copo_m"]), ("norte", "aran", 1400))
+        self.assertEqual((cerler["vertiente"], cerler["perfil"], cerler["cota_copo_m"]), ("sur", "pallars", 1700))
+        # sin el perfil del oeste: UNKNOWN, no el de la Cerdanya o el Ariège
+        lv = pi.point_snow_levels({"id": "espot", "zona": "Pallars Sobirà", "alt_dem": 1500}, self.prof(1200, 1800), d.now_utc())
+        self.assertEqual((lv["estado"], lv["perfil"]), ("UNKNOWN", None))
+
+    def test_every_profile_zone_has_a_profile_point(self):
+        self.assertTrue(set(pi.PERFIL_ZONA.values()) <= set(pi.PROFILE_POINTS))
+        for poi in pi.POIS:
+            with self.subTest(poi=poi[0]):
+                if poi[3] < 1.35:                            # al oeste de Andorra: perfil del oeste obligatorio
+                    self.assertIn(poi[5], pi.PERFIL_ZONA)
+
     def test_missing_profile_is_unknown(self):
         lv = pi.point_snow_levels({"id": "les_angles", "zona": "Capcir", "alt_dem": 1600}, {"sur": []}, d.now_utc())
         self.assertEqual(lv["estado"], "UNKNOWN")
