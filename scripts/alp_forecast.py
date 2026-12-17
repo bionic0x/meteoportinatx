@@ -10,7 +10,7 @@ import math
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from alp_microclimate import utc, STATIONS
+from alp_microclimate import utc, STATIONS, read_records
 from nwp_capture import _series
 
 HOURS=240
@@ -45,6 +45,13 @@ def has_window(values,threshold,minimum=4):
     return False
 
 
+def window_start_in_block(values,threshold):
+    """A four-sample run starting within a 24h block, including up to 3 following samples."""
+    if len(values)!=27 or any(v is None for v in values):
+        return None
+    return any(all(v<=threshold for v in values[i:i+4]) for i in range(24))
+
+
 def ensemble_blocks(times,tw,expected,axis):
     if not set(tw)<=set(expected):
         raise ValueError("unexpected derived member")
@@ -53,9 +60,14 @@ def ensemble_blocks(times,tw,expected,axis):
     for i in range(0,HOURS,24):
         complete=[v[i:i+24] for v in members.values() if all(x is not None for x in v[i:i+24])]
         n=len(complete)
+        cross=[v[i:i+27] for v in members.values() if len(v[i:i+27])==27 and all(x is not None for x in v[i:i+27])]
+        nc=len(cross)
         result.append({"start_utc":axis[i],"expected_members":len(expected),"complete_members":n,
                        "fraction_members_with_4h_tw_le_minus2":sum(has_window(v,-2) for v in complete)/n if n>=MIN_MEMBERS else None,
-                       "fraction_members_with_4h_tw_le_minus4":sum(has_window(v,-4) for v in complete)/n if n>=MIN_MEMBERS else None})
+                       "fraction_members_with_4h_tw_le_minus4":sum(has_window(v,-4) for v in complete)/n if n>=MIN_MEMBERS else None,
+                       "complete_members_27h":nc,
+                       "fraction_members_with_4h_start_le_minus2":sum(window_start_in_block(v,-2) for v in cross)/nc if nc>=MIN_MEMBERS else None,
+                       "fraction_members_with_4h_start_le_minus4":sum(window_start_in_block(v,-4) for v in cross)/nc if nc>=MIN_MEMBERS else None})
     return result
 
 
@@ -114,6 +126,23 @@ def ensemble_record(rec,digest,asof,axis):
     return result
 
 
+def verify_profile_receipts(micro,archive,asof):
+    """Bind derived model identity to the exact indexed NWP receipt and its download time."""
+    receipts={h:rec for rec,h in read_records(archive)}
+    out=[]
+    for m in micro["models"]:
+        rec=receipts.get(m["record_sha256"])
+        if rec is None or rec["modelo"]!=m["model"]:
+            raise ValueError("unmatched profile receipt")
+        meta=rec["tiempos"]
+        if (utc(meta["inicializacion_utc"])!=utc(m["cycle"])
+                or utc(meta["captura_utc"])!=utc(m["captured_at"])):
+            raise ValueError("profile receipt time mismatch")
+        if eligible(meta,asof):
+            out.append({**m,"downloaded_at":meta["descarga_utc"]})
+    return {**micro,"models":out}
+
+
 def profile_summary(micro,axis,asof):
     if micro.get("schema")!="alp-microclimate/1":
         raise ValueError("invalid profile summary")
@@ -134,11 +163,13 @@ def profile_summary(micro,axis,asof):
                     blocks.append({"start_utc":axis[i],"known_hours":len(known),
                                    "tw_min_c":min(known) if len(known)==24 else None,
                                    "window_le_minus2":has_window(v,-2) if len(known)==24 else None,
-                                   "window_le_minus4":has_window(v,-4) if len(known)==24 else None})
+                                   "window_le_minus4":has_window(v,-4) if len(known)==24 else None,
+                                   "window_start_le_minus2":window_start_in_block(vals[i:i+27],-2),
+                                   "window_start_le_minus4":window_start_in_block(vals[i:i+27],-4)})
                 pistes.append({"osm_id":w["osm_id"],"name":w["name"],"blocks":blocks})
             stations[d]=pistes
         out.append({"model":m["model"],"cycle":m["cycle"],"capture":m["captured_at"],
-                    "record_sha256":m["record_sha256"],"stations":stations})
+                    "record_sha256":m["record_sha256"],"downloaded_at":m.get("downloaded_at"),"stations":stations})
     return out
 
 
@@ -151,12 +182,14 @@ def main():
     asof=datetime.now(timezone.utc)
     axis=axis_at(asof)
     raw=a.microclimate.read_bytes()
-    profiles=profile_summary(json.loads(raw),axis,asof)
+    micro=verify_profile_receipts(json.loads(raw),a.archive,asof)
+    profiles=profile_summary(micro,axis,asof)
     ensembles=[x for rec,h in records(a.archive) if (x:=ensemble_record(rec,h,asof,axis)) is not None]
     result={"schema":"alp-forecast/1","generated_at":asof.isoformat(),"first_hour_utc":axis[0],
             "last_hour_utc":axis[-1],"hours":HOURS,"blocks":"24-hour UTC blocks from next full hour",
             "source_sha256":{"microclimate":hashlib.sha256(raw).hexdigest()},
             "profiles":profiles,"ensembles":ensembles,"minimum_complete_members":MIN_MEMBERS,
+            "cross_block_window":"four qualifying hourly samples starting in the block; requires 27 known hours; last block unknown",
             "calibrated":False,"actual_production":None,"opening_probability":None,
             "warning":"Ensemble fractions per model at requested base/upper points; not piste probabilities. No pooled weights, no current observed conditions."}
     a.out.parent.mkdir(parents=True,exist_ok=True)
