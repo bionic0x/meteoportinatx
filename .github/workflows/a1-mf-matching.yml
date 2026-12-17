@@ -6,6 +6,8 @@ on:
       - 'src/ledger_a1_scoring.py'
       - 'scripts/a1_references.py'
       - 'scripts/a1_episodes.py'
+      - 'scripts/a1_ensemble_matching.py'
+      - 'tests/test_a1_ensemble_matching.py'
       - 'tests/test_a1_climatology_episodes.py'
       - 'tests/test_a1_references.py'
       - 'tests/test_ledger_a1_scoring.py'
@@ -20,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   capture:
-    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'feat/forecast-ledger-a1-mf-matching' || github.event.pull_request.head.ref == 'feat/forecast-ledger-a1-5-descriptive-scoring' || github.event.pull_request.head.ref == 'feat/forecast-ledger-a1-5b-prospective-reference' || github.event.pull_request.head.ref == 'feat/forecast-ledger-a1-5c-climatology-episodes') && github.event.pull_request.user.login == github.repository_owner && github.actor == github.repository_owner) }}
+    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'feat/forecast-ledger-a1-mf-matching' || github.event.pull_request.head.ref == 'feat/forecast-ledger-a1-5-descriptive-scoring' || github.event.pull_request.head.ref == 'feat/forecast-ledger-a1-5b-prospective-reference' || github.event.pull_request.head.ref == 'feat/forecast-ledger-a1-5c-climatology-episodes' || github.event.pull_request.head.ref == 'feat/a1-ensemble-matching-3h') && github.event.pull_request.user.login == github.repository_owner && github.actor == github.repository_owner) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -40,6 +42,7 @@ jobs:
           python -m unittest discover -s tests -p test_ledger_a1_scoring.py
           python -m unittest discover -s tests -p test_a1_references.py
           python -m unittest discover -s tests -p test_a1_climatology_episodes.py
+          python -m unittest discover -s tests -p test_a1_ensemble_matching.py
       - name: Read MF HOR and restore frozen NWP, archive rolling matches
         id: pack
         env:
