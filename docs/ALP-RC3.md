@@ -79,3 +79,31 @@ Provider acquisition errors remain UNKNOWN; partial raw XEMA evidence
 is retained, and archive/readback failures are fatal rather than
 being hidden as observation unavailability. Scientific pairing remains
 zero; no calibration or operational release.
+
+### Activation from GitHub without a local seed upload
+
+The end-to-end local-runner smoke 50036691861 succeeded with the exact
+original ZIPs, 192 profiles, 15707 vertices, 240 hours and all three XEMA
+evidence objects captured. The same seed acquisition is now available
+in the main-only alp-operate workflow as manual mode bootstrap.
+Existing GDRIVE_ARCHIVE=activo and OAuth secrets are required. No
+ALP_ARCHIVE flag needed to bootstrap; the normal run/schedule stays
+disabled until that flag is explicitly set. No PR can read OAuth.
+The bootstrap checks both original hashes and Drive readback, not
+just upload success. The seed Actions artifacts still expire; after
+expiry use the already retained original ZIPs with the local bootstrap.
+Do not reset or overwrite the remote store.
+
+After reviewed merge, owner with repository access may run:
+
+    gh workflow run alp-operate.yml --ref main -f mode=bootstrap
+    gh run list --workflow alp-operate.yml --limit 5
+
+Only after a successful bootstrap receipt:
+    gh variable set ALP_ARCHIVE --body activo
+    gh workflow run alp-operate.yml --ref main -f mode=run
+
+Verify the real operation result. A skipped job is not a successful
+archive. To disable recurring operation set ALP_ARCHIVE=inactivo.
+No credential values in chat, logs, commits or commands. These are
+owner activation steps, not operations performed by this PR.
