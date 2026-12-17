@@ -15,6 +15,7 @@ f2aeb6ebef9148cd741ef6475e8a5efb112236b37318a2f2b8738e6930fdbf0b  .codex/nexus/s
 62f020d6718cedead10a6e7eb091b026e35c834bcf8feb146dafc622906a8deb  .codex/nexus/ui-designer.toml
 e977387b984942b1702026eb5dd3947379cfaf6168ca74fac44f2bf94710cca0  .codex/nexus/ux-architect.toml
 2d4c221bea4d81793fe0ddfd210e1bcb9097fa1ab77d5d3775bba9eaea25d454  .codex/nexus/ux-researcher.toml
+15889fd7a3ed5f329df82e8550c6a54a299d40702c0ab7b71c2cff88751de494  .github/workflows/alp-aerialways.yml
 81c4c816ff90ea8d17f6bdca28241932d33efc37fe6bfae7d876ec878f4aa2d2  .github/workflows/archive-gdrive-verify.yml
 faf63aee5cfd7ccbd086d2f0ce91474d4abff1c3c7d2b3d60044c2c2106df77a  .github/workflows/archive-gdrive.yml
 6698b352241ea5c4c95e9c63eee978d05a3174eac2aa5578ee1927d3f5fedd90  .github/workflows/archive-verify.yml
@@ -208,6 +209,7 @@ bb53788edefc64724888dc738f00b0fb26df190037550eeff0efb46c5167defb  docs/ante/paqu
 c2fc5791826eb98ba4edd1c060eb63dcb5291851112839f0e97e675bde3ad304  docs/ante/paquetes/VI-D4.md
 09093df45c106d3b3e7426250509cdd10e903fef5519832bfeff60e3ce15a620  docs/ante/paquetes/VI-D5.md
 ff091301d76ed1a1de76f7238f2757efaf0208a5873503b9c934777e95f0584f  docs/ante/paquetes/VI-D6.md
+fb96efdbf386372122e6b05cfc132da36dee2f57638956932816049cee16313b  docs/datos/alp/access-20261217.json
 7a4a4fbeddc1795ab1bb49cf0aea68bcf26b89034551e5bc5b54d531dbbb28f8  docs/datos/alp/inventario-20261217.csv
 4683461a87b3a4cc129bd85afa38f6128c2cb3df0ceb6d3ca61e99b252093b91  docs/datos/alp/lifts-20261217.json
 45d010ea0686cd685e9152573e93e8c2fab8ba0cd311dc8b24a10a3cb6e9eb17  docs/datos/experimentos/contraste-nivosas-2026-12.json
