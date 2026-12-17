@@ -1,4 +1,4 @@
-name: ERA5 700 hPa como sondeo para los contrastes del relieve (manual)
+name: ERA5 700 hPa como sondeo para los contrastes del relieve
 
 # Manual. Necesita el secreto CDSAPI_KEY (token personal del CDS) y la licencia de
 # reanalysis-era5-pressure-levels aceptada en el perfil del CDS. Descarga u y v a 700 hPa (00 y 12 UTC,
@@ -7,10 +7,18 @@ name: ERA5 700 hPa como sondeo para los contrastes del relieve (manual)
 #   - en la rama datos/era5-700 (docs/datos/sondeos/era5_700_pirineo.json), nunca en main.
 # La rama datos/era5-700 es desechable: cada ejecución la rehace con un commit huérfano que solo lleva el JSON.
 # No repite trabajo: reutiliza la caché y los trabajos ya enviados desde la cuenta del CDS (en cola o terminados);
-# si se agota el tiempo, relanzar se engancha a los que siguen en cola.
+# si se agota el tiempo, relanzar se engancha a los que siguen en cola. Se relanza solo cada 6 h hasta que exista la
+# rama datos/era5-700; entonces las ejecuciones programadas no hacen nada (a mano, «forzar» la rehace).
 # No toca la web ni el modelo. Los contrastes se repiten después con --sondeos (docs/EXPERIMENTO-RECALIBRACION-RELIEVE.md).
 on:
   workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Descargar aunque ya exista la rama datos/era5-700"
+        type: boolean
+        default: false
+  schedule:
+    - cron: '23 */6 * * *'
 
 permissions:
   contents: read
@@ -20,7 +28,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  comprueba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      falta: ${{ steps.rama.outputs.falta }}
+    steps:
+      - id: rama
+        env:
+          FORZAR: ${{ inputs.forzar }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$FORZAR" != "true" ] && gh api "repos/${{ github.repository }}/branches/datos%2Fera5-700" --silent 2>/dev/null; then
+            echo "datos/era5-700 ya existe: no hay nada que descargar"; echo "falta=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "falta=si" >> "$GITHUB_OUTPUT"
+          fi
+
   descarga:
+    needs: comprueba
+    if: needs.comprueba.outputs.falta == 'si'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
