@@ -4529,6 +4529,9 @@ def _pct(vals: list[float], q: float) -> float | None:
 
 
 def build_app(snap: dict, state: dict) -> dict[str, dict]:
+    # PORTUS P0: sin fuente PORTUS activa no hay pareo boya/modelo publicable (ni siquiera NO_COMPARABLE);
+    # es lo que exige portus_policy.require_public_safe.
+    portus_live = any(s.get("name") == "portus" and s.get("status") == "ok" for s in snap.get("sources") or [])
     srcs: dict[str, SourceResult] = snap.get("_srcs", {})
     ok = lambda n: srcs.get(n) is not None and srcs[n].status == "ok"
     # ── núcleo ──
@@ -4573,7 +4576,7 @@ def build_app(snap: dict, state: dict) -> dict[str, dict]:
                        "episode": gv["episode"]},
         "channels": [{**{k: c[k] for k in ("name", "level", "kind", "confidence", "evidence", "available", "local")},
                       "data_time": c.get("data_time"), "age_min": (c.get("metrics") or {}).get("age_min"),
-                      **({"pareo_modelo": pm} if c["name"] == "mar_boyas"
+                      **({"pareo_modelo": pm} if c["name"] == "mar_boyas" and portus_live
                          and (pm := sea_pairing_public(c.get("metrics"))) else {})}
                      for c in snap["channels"]],
         "sources": snap["sources"],
