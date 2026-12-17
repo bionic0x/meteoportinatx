@@ -6,7 +6,7 @@ import hashlib
 import json
 import math
 import subprocess
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from ledger_station_catalog import load_candidates
