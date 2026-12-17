@@ -1131,12 +1131,17 @@ function renderCharts(){
     $("ch-models").innerHTML = lineChart({label:"Lluvia horaria de los modelos en Portinatx, en mm/h", series:ser, xmin, xmax, yfmt:v=>v.toFixed(0)}) + legend(lg);
   }
   const e = se.ensemble;
-  if (e && e.start){
-    const t0 = +new Date(e.start+"Z"), T = e.p50.map((_,k)=>t0+k*3600e3);
+  const coverage = e?.hourly_n;
+  if (e?.start && Array.isArray(coverage) && coverage.length === e.p50?.length &&
+      coverage.length > 1 && coverage.every(n=>Number.isInteger(n) && n>0)){
+    const t0 = tOf(e.start), T = e.p50.map((_,k)=>t0+k*3600e3);
     const xmin=Date.now()-3*3600e3, xmax=Math.min(T[T.length-1], Date.now()+66*3600e3);
     $("ch-ens").innerHTML = lineChart({label:"Ensemble ECMWF en el punto: banda p10–p90, mediana y máximo, en mm/h", series:[{pts:T.map((t,k)=>[t,e.p50[k]]),color:"var(--ink)",w:1.6},{pts:T.map((t,k)=>[t,e.max[k]]),color:"var(--x)",w:.9,dash:"3 3"}], bands:[{pts:T.map((t,k)=>[t,e.p10[k],e.p90[k]]),color:"#1f77b4"}], xmin, xmax, yfmt:v=>v.toFixed(1)})
       + legend([["#1f77b4","p10–p90"],["var(--ink)","mediana"],["var(--x)","máximo de los miembros",1]]);
-    $("ens-sub").textContent = uiText(`mm/h · ${e.n} miembros · total 72 h: p10 ${n0(e.total72.p10)} · mediana ${n0(e.total72.p50)} · p90 ${n0(e.total72.p90)} · máx ${n0(e.total72.max)} mm (0,25°: cota inferior en convección)`, `mm/h · ${e.n} members · 72 h total: p10 ${n0(e.total72.p10)} · median ${n0(e.total72.p50)} · p90 ${n0(e.total72.p90)} · max ${n0(e.total72.max)} mm (0.25°: lower bound in convection)`);
+    $("ens-sub").textContent = uiText(`mm/h · miembros válidos por hora ${Math.min(...coverage)}–${Math.max(...coverage)} de ${e.n} · total 72 h (${e.total72_n} completos): p10 ${n0(e.total72.p10)} · mediana ${n0(e.total72.p50)} · p90 ${n0(e.total72.p90)} · máx ${n0(e.total72.max)} mm`, `mm/h · valid members per hour ${Math.min(...coverage)}–${Math.max(...coverage)} of ${e.n} · 72 h total (${e.total72_n} complete): p10 ${n0(e.total72.p10)} · median ${n0(e.total72.p50)} · p90 ${n0(e.total72.p90)} · max ${n0(e.total72.max)} mm`);
+  } else {
+    $("ch-ens").innerHTML = '<p class="empty">UNKNOWN · cobertura u horario del ensemble no verificables.</p>';
+    $("ens-sub").textContent = "";
   }
   // trayectorias
   const tr = Object.entries(se.tracks||{});
@@ -1331,43 +1336,54 @@ function renderSurface(){
 
 /* ── ensemble ampliado ── */
 function renderEnsembleX(){
-  const e=S.series?.ensemble; if(!e?.exceed) return;
-  const t0=tOf(e.start), n=e.exceed["1"].length, thr=Object.keys(e.exceed);
-  const W=600, rowH=22, P={l:60,r:10,t:6,b:20}, H=P.t+P.b+rowH*thr.length, cw=(W-P.l-P.r)/n;
-  let s=`<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Probabilidad de superar umbrales de lluvia por hora: fracción de miembros ECMWF ENS, umbrales en mm/h">`;
-  thr.forEach((k,r)=>{ s+=`<text x="${P.l-6}" y="${P.t+r*rowH+14}" text-anchor="end">≥${k} mm/h</text>`; e.exceed[k].forEach((v,c)=>{ if(v>0) s+=`<rect x="${P.l+c*cw}" y="${P.t+r*rowH+2}" width="${Math.max(1,cw-.3)}" height="${rowH-4}" fill="var(--std)" opacity="${Math.min(1,.12+v*1.6)}"><title>${fmtDT(new Date(t0+c*3600e3).toISOString())}: ${(v*100).toFixed(0)} %</title></rect>`; }); });
-  for(let c=0;c<n;c+=12) s+=`<text x="${P.l+c*cw}" y="${H-5}">${fmtT(new Date(t0+c*3600e3).toISOString(),{weekday:"short",hour:"2-digit"})}</text>`;
-  $("ch-exceed").innerHTML = s+"</svg>"+`<div class="sub">Opacidad = fracción de miembros. Con 0,25° de resolución, la convección estrecha queda infraestimada: léase como cota inferior.</div>`;
-  if (e.cum?.length){
-    const m=e.cum[0].length, xs=k=>t0+k*3*3600e3, xmin=t0, xmax=xs(m-1), med=[...Array(m).keys()].map(k=>{ const v=e.cum.map(c=>c[k]).sort((a,b)=>a-b); return v[Math.floor(v.length/2)]; });
-    $("ch-spag").innerHTML = lineChart({label:"Lluvia acumulada por miembro del ensemble, en mm desde ahora", series:[...e.cum.map(c=>({pts:c.map((v,k)=>[xs(k),v]),color:"var(--muted)",w:.5})),{pts:med.map((v,k)=>[xs(k),v]),color:"var(--accent)",w:2.4,end:true}], xmin, xmax, yfmt:v=>v.toFixed(0)});
+  const e=S.series?.ensemble;
+  const n=e?.exceed?.["1"]?.length||0;
+  if(!e?.start || !Array.isArray(e.hourly_n) || e.hourly_n.length!==n || !n){
+    for(const id of ["ch-exceed","ch-spag","ch-hist24"]) $(id).innerHTML='<p class="empty">UNKNOWN · cobertura u horario del ensemble no verificables.</p>';
+    $("hist-sub").textContent="UNKNOWN · miembros completos no verificables";
+    return;
   }
+  const t0=tOf(e.start), thr=Object.keys(e.exceed);
+  const W=600, rowH=22, P={l:60,r:10,t:6,b:20}, H=P.t+P.b+rowH*thr.length, cw=(W-P.l-P.r)/n;
+  let s=`<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Fracción de miembros válidos por hora que superan umbrales de lluvia">`;
+  thr.forEach((k,r)=>{ s+=`<text x="${P.l-6}" y="${P.t+r*rowH+14}" text-anchor="end">≥${k} mm/h</text>`; e.exceed[k].forEach((v,c)=>{
+    const valid=typeof v==="number"&&Number.isFinite(v), count=e.hourly_n[c];
+    const label=valid?`${(v*100).toFixed(0)} % · ${count}/${e.n} miembros válidos`:"UNKNOWN · sin miembros válidos";
+    s+=`<rect x="${P.l+c*cw}" y="${P.t+r*rowH+2}" width="${Math.max(1,cw-.3)}" height="${rowH-4}" fill="${valid?'var(--std)':'var(--unk)'}" opacity="${valid?Math.max(.06,Math.min(1,.12+v*1.6)):0.8}"><title>${fmtDT(new Date(t0+c*3600e3).toISOString())}: ${label}</title></rect>`;
+  }); });
+  for(let c=0;c<n;c+=12) s+=`<text x="${P.l+c*cw}" y="${H-5}">${fmtT(new Date(t0+c*3600e3).toISOString(),{weekday:"short",hour:"2-digit"})}</text>`;
+  $("ch-exceed").innerHTML = s+"</svg>"+`<div class="sub">Opacidad = fracción de miembros válidos; gris = UNKNOWN. El denominador puede variar por hora.</div>`;
+  if (e.cum?.length && e.cum[0].length>1){
+    const m=e.cum[0].length, xs=k=>t0+k*3*3600e3, xmin=t0, xmax=xs(m-1), med=[...Array(m).keys()].map(k=>{ const v=e.cum.map(c=>c[k]).filter(Number.isFinite).sort((a,b)=>a-b); return v.length?v[Math.floor(v.length/2)]:null; });
+    $("ch-spag").innerHTML = lineChart({label:"Lluvia acumulada por miembro válido del ensemble, en mm", series:[...e.cum.map(c=>({pts:c.map((v,k)=>[xs(k),v]),color:"var(--muted)",w:.5})),{pts:med.map((v,k)=>[xs(k),v]),color:"var(--accent)",w:2.4,end:true}], xmin, xmax, yfmt:v=>v.toFixed(0)})+'<div class="sub">La serie acumulada termina al faltar una hora; la mediana usa solo miembros con acumulado completo hasta cada hora.</div>';
+  } else $("ch-spag").innerHTML='<p class="empty">UNKNOWN · sin acumulados verificables.</p>';
   if (e.hist24?.length){
     const v=e.hist24, mx=Math.max(10,...v), bins=12, bw=niceMax(mx)/bins, cnt=Array(bins).fill(0); v.forEach(x=>cnt[Math.min(bins-1,Math.floor(x/bw))]++);
     const W2=600,H2=140,P2={l:30,r:10,t:8,b:22}, cm=Math.max(...cnt), bwpx=(W2-P2.l-P2.r)/bins;
-    let h=`<svg class="ch" viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Distribución de la lluvia en 24 h: miembros por intervalo, en mm">`;
+    let h=`<svg class="ch" viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Distribución de lluvia en 24 h: miembros completos por intervalo, en mm">`;
     cnt.forEach((c,k)=>{ const hh=c/cm*(H2-P2.t-P2.b); h+=`<rect x="${P2.l+k*bwpx+1}" y="${H2-P2.b-hh}" width="${bwpx-2}" height="${hh}" fill="var(--std)"/><text x="${P2.l+k*bwpx+bwpx/2}" y="${H2-8}" text-anchor="middle">${Math.round(k*bw)}</text>`; if(c) h+=`<text x="${P2.l+k*bwpx+bwpx/2}" y="${H2-P2.b-hh-3}" text-anchor="middle">${c}</text>`; });
     $("ch-hist24").innerHTML = h+"</svg>";
-    $("hist-sub").innerHTML = ensSub(e);
-  }
+  } else $("ch-hist24").innerHTML='<p class="empty">UNKNOWN · ningún miembro con 24 horas completas.</p>';
+  $("hist-sub").innerHTML=ensSub(e);
 }
 
 // V2-04: fracción de miembros con su denominador. 0/N no es «imposible»: solo que ningún miembro lo da
 // (resolución 1/N). La vecindad es «en algún punto del radio», no una probabilidad en el punto.
 function ensFrac(o, n){
-  if (!o) return "—";
+  if (!o || !Number.isInteger(n) || n <= 0) return "UNKNOWN";
   return Object.entries(o).map(([k,v]) => {
-    const m = Number.isInteger(n) && n > 0 ? Math.round(v*n) : null;
-    if (m == null) return `≥${k} mm ${(v*100).toFixed(0)} %`;
+    if (!Number.isFinite(v) || v < 0 || v > 1) return `≥${k} mm UNKNOWN`;
+    const m=Math.round(v*n);
     return m === 0 ? `≥${k} mm 0/${n} ${uiText("(ningún miembro; no es imposible)","(no member; not impossible)")}`
                    : `≥${k} mm ${m}/${n} (${(v*100).toFixed(0)} %)`;
   }).join(" · ");
 }
 function ensSub(e){
-  const np = Number.isInteger(e.p24_point_n) ? e.p24_point_n : e.n;
-  const km = e.p24_neigh_km != null ? ` ${uiText("radio","radius")} ${e.p24_neigh_km} km` : "";
-  return uiText(`mm en las próximas 24 h · ${e.n} miembros · fracción de miembros sin calibrar · <b>en el punto</b>: ${ensFrac(e.p24_point, np)} · <b>en algún punto de la vecindad</b> (${km.trim()||"radio no indicado"}; no es probabilidad en el punto): ${ensFrac(e.p24_neigh, e.p24_neigh_n)}`,
-                `mm in the next 24 h · ${e.n} members · uncalibrated member fraction · <b>at the point</b>: ${ensFrac(e.p24_point, np)} · <b>somewhere in the neighbourhood</b> (${km.trim()||"radius not given"}; not a point probability): ${ensFrac(e.p24_neigh, e.p24_neigh_n)}`);
+  const np=Number.isInteger(e.p24_point_n)?e.p24_point_n:0;
+  const nn=Number.isInteger(e.p24_neigh_n)?e.p24_neigh_n:0;
+  const km=Number.isFinite(e.p24_neigh_km)?` ${uiText("radio","radius")} ${e.p24_neigh_km} km`:"";
+  return uiText(`Próximas 24 h · ${np}/${e.n} miembros completos · fracción sin calibrar · <b>en el punto</b>: ${ensFrac(e.p24_point,np)} · <b>en algún punto de la vecindad</b> (${km.trim()||"radio no indicado"}; ${nn} miembros completos y alineados; no es probabilidad en el punto): ${ensFrac(e.p24_neigh,nn)}`,
+                `Next 24 h · ${np}/${e.n} complete members · uncalibrated member fraction · <b>at the point</b>: ${ensFrac(e.p24_point,np)} · <b>somewhere in the neighbourhood</b> (${km.trim()||"radius not given"}; ${nn} complete aligned members; not a point probability): ${ensFrac(e.p24_neigh,nn)}`);
 }
 
 /* ── laboratorio ── */

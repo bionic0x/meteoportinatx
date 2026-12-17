@@ -95,7 +95,7 @@ const [chrome, file] = process.argv.slice(1);
   assert.match(ens.frac, /≥10 mm 0\/31/); assert.match(ens.frac, /≥30 mm 1\/31/);
   assert.doesNotMatch(ens.frac, /≥10 mm 0 %/);
   assert.match(ens.sub, /radio 27\.4 km/); assert.match(ens.sub, /no es probabilidad en el punto/);
-  assert.match(ens.legacy, /50 %/);
+  assert.match(ens.legacy, /UNKNOWN/);
  } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exit(1)});
 '''

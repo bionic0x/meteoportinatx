@@ -59,8 +59,10 @@ const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return (x+0.05)
       governance:{episode:{id:'EP-1',phase:'ACTIVE',opened:iso(now-7200e3),closure_blockers:[]},claims:[{epistemic:'UNKNOWN',text:'x',source_root:'r',scope:'s',expires:iso(now)}],claims_count:{UNKNOWN:1},predictions:[],anomalies:[]}};
      S.series={portus:{'Boya Dragonera':{kind:'boya',rows},'Estación Ibiza':{kind:'viento',rows}},
       models:{arome_hd:{time:T,pr:seq(k=>k%7),pr_neigh_max:seq(k=>k%9)}},
-      ensemble:{start:T[0],p50:seq(()=>1),max:seq(()=>4),p10:seq(()=>0),p90:seq(()=>2),n:51,total72:{p10:1,p50:2,p90:3,max:5},
-       exceed:{'1':seq(k=>k%3/3),'5':seq(k=>k%5/10)},cum:[1,2,3].map(d=>seq(k=>k/d).slice(0,16)),hist24:[1,3,5,8,13,2,4],p24_point:.3,p24_neigh:.5},
+      ensemble:{start:T[0],p50:seq(()=>1),max:seq(()=>4),p10:seq(()=>0),p90:seq(()=>2),n:3,hourly_n:seq(()=>3),
+       total72:{p10:null,p50:null,p90:null,max:null},total72_n:0,
+       exceed:{'1':seq(k=>k%3/3),'5':seq(k=>k%2/3)},cum:[1,2,3].map(d=>seq(k=>k/d).slice(0,16)),hist24:[1,8,13],
+       p24_point:{'10':1/3},p24_point_n:3,p24_neigh:{'10':2/3},p24_neigh_n:3,p24_neigh_km:27.4},
       tracks:{arome_hd:[{init:iso(now-12*3600e3),max_dist_km:30,max12:20,centered:false},{init:iso(now-6*3600e3),max_dist_km:15,max12:25,centered:true}]},
       marine:{time:T,hs:seq(()=>1.2)},
       surface:{LEIB:Array.from({length:8},(_,k)=>({t:iso(now-(8-k)*3600e3),T:15+k/4,Td:10,P:1012+k/5,U:10+k,G:20+k}))}};
