@@ -65,13 +65,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: alp-microclimate-evidence
-          run-id: 50017900481
+          run-id: 50026292422
           github-token: ${{ github.token }}
           path: nwp
       - uses: actions/download-artifact@v4
         with:
           name: alp-exposure-extended
-          run-id: 50020580463
+          run-id: 50026292393
           github-token: ${{ github.token }}
           path: exposure
       - name: Assemble 3D mesh
