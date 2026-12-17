@@ -110,7 +110,7 @@ jobs:
           with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as z:
               for p in sorted(root.iterdir()):
                   z.write(p, "site/" + p.name)
-          pathlib.Path("portable/ALP-preview.sha256").write_text(hashlib.sha256(out.read_bytes()).hexdigest() + "\\n")
+          pathlib.Path("portable/ALP-preview.sha256").write_text(hashlib.sha256(out.read_bytes()).hexdigest() + chr(10))
           PY
           python scripts/alp_release.py portable/ALP-preview.zip --sha256 "$(cat portable/ALP-preview.sha256)" --out "$RUNNER_TEMP/alp-restored"
           cp "$RUNNER_TEMP/alp-restored/RECEIPT.json" portable/
