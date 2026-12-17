@@ -347,12 +347,12 @@ def recuperar(repo, dest, token=None, desde=None, hasta=None, ultimas=None, http
 
     Los SHA-256 (manifiesto y `digest` de GitHub) vienen de la misma release: detectan corrupción y subidas
     incompletas, no una manipulación por quien pueda escribir en las releases del repositorio."""
+    if marca is not None and not re.fullmatch(r"\d{8}T\d{6}Z", marca):
+        raise ValueError("invalid exact capture mark")
     completas, incompletas = listar(repo, token, http)
     sel = [c for c in completas if (not desde or c["marca"][:8] >= desde) and (not hasta or c["marca"][:8] <= hasta)]
     # Opt-in exact selection; never mix indexed profiles from different captures.
     if marca is not None:
-        if not re.fullmatch(r"\d{8}T\d{6}Z", marca):
-            raise ValueError("invalid exact capture mark")
         sel = [c for c in sel if c["marca"] == marca]
     if ultimas:
         sel = sel[-ultimas:]
