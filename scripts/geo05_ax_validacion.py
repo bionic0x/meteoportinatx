@@ -1,10 +1,8 @@
 """AX-E5c: common-support verification, persistence and thermal contrast diagnostics."""
 from datetime import datetime, timedelta
-import math
 
 import geo05_ax_forense as af
 import geo05_ax_microclima as ax
-import geo05_microclima as gm
 
 
 def metrics(pairs):
