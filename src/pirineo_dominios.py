@@ -1,4 +1,4 @@
-"""B5: arquitectura multidominio del Pirineo (preparada; los dominios nuevos NO se publican todavía).
+"""B5: arquitectura multidominio del Pirineo. Publicados: oriental (referencia), y Aran y Benasque desde el 17/12/2026.
 
 El Pirineo oriental (Andorra, Cerdanya, Capcir, Puymorens) es el **dominio científico de referencia** de SEPI. Los
 dominios occidentales (Arán, Benasque, Tena, Jacetania) se añaden para **comparar vertientes y regímenes**, no
@@ -28,16 +28,16 @@ DOMINIOS = {
         "zonas_cnp": ("Andorra",), "decision": "dominio publicado desde v0.6"},
     "aran": {
         "nombre": "Val d'Aran", "caja": (42.62, 42.90, 0.62, 1.05),
-        "estado": "preparado", "rol": "comparación (vertiente atlántica)",
+        "estado": "activo", "rol": "comparación (vertiente atlántica)",
         "vertientes": {"norte": "valle del Garona (Aran)", "sur": "Pallars por el Port de la Bonaigua"},
         "regimen": "Vertiente atlántica: flujos de N y NW, precipitación de retención",
-        "zonas_cnp": ("Aran",), "decision": None},
+        "zonas_cnp": ("Aran",), "decision": "17/12/2026, decisión del titular: activo con las estaciones de Clima y Nieve Pirineos de Aran (permiso permisos/cnp.json; coordenadas del operador). Los resultados de SEPI no se extienden (sepi_applicable)."},
     "benasque": {
         "nombre": "Alta Ribagorza (Benasque)", "caja": (42.45, 42.75, 0.35, 0.62),
-        "estado": "preparado", "rol": "comparación (vertiente sur, alta montaña)",
+        "estado": "activo", "rol": "comparación (vertiente sur, alta montaña)",
         "vertientes": {"norte": "Luchonnais", "sur": "valle de Benasque"},
         "regimen": "Vertiente sur bajo el macizo de la Maladeta: derrame del norte y entradas del sur",
-        "zonas_cnp": ("Benasque",), "decision": None},
+        "zonas_cnp": ("Benasque",), "decision": "17/12/2026, decisión del titular: activo con las estaciones de Clima y Nieve Pirineos del valle de Benasque y la Ribagorza (permiso permisos/cnp.json; coordenadas del operador). SEPI no se extiende."},
     "tena": {
         "nombre": "Valle de Tena", "caja": (42.60, 42.85, -0.45, -0.15),
         "estado": "preparado", "rol": "comparación (vertiente sur occidental)",

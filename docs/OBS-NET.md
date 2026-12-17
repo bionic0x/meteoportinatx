@@ -48,7 +48,7 @@ Lo que sí faltaba es lo que pide este trabajo: el **inventario completo de la r
 - **Pla de Beret:** queda pendiente. No está en el mapa y su tabla da 404.
 - **Coste:** el permiso (`permisos/cnp.json`) fija 30 min como mínimo entre consultas, y se respeta. Por ciclo se pasa de 4 a 15 peticiones a CyNP.
 - **Inversión observada:** `obs_inversion` y la gráfica de la consola solo usan estaciones del Pirineo oriental (≥1,35° E). Aran y la Ribagorza son otros valles y otra masa de aire, así que no se mezclan.
-- **Dominios de SEPI:** no cambian (`src/pirineo_dominios.py`: Aran y Benasque siguen «preparados»). Registrar su activación es una decisión del titular.
+- **Dominios de SEPI** (`src/pirineo_dominios.py`): el titular activó Aran y Benasque el 17/12/2026. Cumplen las tres condiciones de `can_activate`: decisión registrada, permiso vigente y estaciones con coordenadas del operador. Los resultados de SEPI no se extienden a ellos (`sepi_applicable`).
 
 **Discrepancias con el conector actual** (a revisar antes de cualquier activación, sin consultar las tablas):
 - **Bordes d'Envalira:** el mapa del operador la sitúa en 42,5606 N 1,6822 E. El conector usa 42,566 N 1,689 E, unos 0,8 km más allá. Está sin corregir.
