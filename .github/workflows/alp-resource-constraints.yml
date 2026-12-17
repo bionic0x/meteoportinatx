@@ -1,0 +1,24 @@
+name: ALP H10.3 resource constraints
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_resource_constraints.py'
+      - 'tests/test_alp_resource_constraints.py'
+      - '.github/workflows/alp-resource-constraints.yml'
+      - 'SHA256SUMS.txt'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  physics:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.10', '3.11']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python scripts/integrity.py --check
+      - run: python -m unittest discover -s tests -p test_alp_resource_constraints.py -v

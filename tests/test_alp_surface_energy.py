@@ -70,3 +70,18 @@ class SurfaceEnergyTest(unittest.TestCase):
         p, d = step(Pack(1, 0, CI*MAX_BULK_COLD_K), **self.forcing())
         self.assertAlmostEqual(p.cold, CI*MAX_BULK_COLD_K)
         self.assertAlmostEqual(d["energy_residual_j_m2"], 0)
+
+    def test_vapor_loss_uses_remaining_ice_for_final_cold_domain(self):
+        # Start temperate; prescribe 1 kg sublimation leaving only 1 kg ice.
+        # Offset latent cooling so the final deficit is exactly at the cutoff.
+        dt = 3600
+        cutoff = CI*MAX_BULK_COLD_K
+        forcing = self.forcing(vapor_kg=-1, latent=-LS/dt,
+                               sensible=(LS-cutoff)/dt)
+        p, d = step(Pack(2, 0, 0), **forcing)
+        self.assertAlmostEqual(p.ice, 1)
+        self.assertAlmostEqual(p.cold, cutoff)
+        self.assertAlmostEqual(d["energy_residual_j_m2"], 0)
+        forcing["sensible"] -= 1/dt
+        with self.assertRaisesRegex(ValueError, "bulk cold deficit"):
+            step(Pack(2, 0, 0), **forcing)
