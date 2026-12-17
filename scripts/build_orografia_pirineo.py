@@ -407,6 +407,8 @@ def main():
     basin += [(lat, lon) for _, _, lat, lon, tipo, zona, _, _ in EXTRA if tipo == "pueblo" and zona in BASIN_ZONES]
     pois = {}
     for pid, name, lat, lon, tipo, zona, alt in pirineo.POIS:
+        if pid in pirineo.POIS_SIN_RELIEVE:       # fuera del dominio o en su borde: bilinear() extrapolaría en silencio
+            continue
         pois[pid] = {"nombre": name, "lat": lat, "lon": lon, "tipo": tipo, "zona": zona, "alt_ref": alt, "fuente": "pirineo.POIS",
                      **sample(lat, lon), "cubeta_calibrable": tipo == "pueblo" and zona in BASIN_ZONES}
         if pid in VERTIENTE_RELIEVE:

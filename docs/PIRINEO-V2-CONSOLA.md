@@ -52,7 +52,7 @@ Las secciones están ordenadas por lo que necesita quien va a esquiar mañana. C
    punto.
 5. **Ventanas de frío para producir nieve** (motor). Usa el umbral SUPUESTO de Tw ≤ −2 °C de noche, con el bulbo
    húmedo aproximado como T − (T − Td)/3.
-6. **Nieve en el territorio** (motor, `core.orografia.estaciones_esqui`). Las 17 áreas del Pirineo oriental, también
+6. **Nieve en el territorio** (motor, `core.orografia.estaciones_esqui`). Las 23 áreas del Pirineo oriental y central, también
    las que no cubre el parte. Para cada una: cota de copo efectiva y parte del desnivel por encima de ella. Esto
    indica dónde caería como nieve, no si hay nieve en las pistas.
 7. **Próximos 10 días** (agente). El metaanálisis propio sigue en Ensemble: son fuentes distintas y no se promedian.
@@ -105,6 +105,44 @@ Las secciones están ordenadas por lo que necesita quien va a esquiar mañana. C
     Pal Arinsal comparte punto y relieve con el pueblo `arinsal`. Puyvalador añade un control a ~2,5 km del pueblo, que
     puede cambiar la cota de copo asignada a muestras cercanas del Capcir. El ledger puede emparejarlos con una
     estación de Météo-France a ≤3 km y ≤150 m; con las estaciones de hoy no se espera pareja, pero no está medido.
+- **Extensión oeste (16/12/2026).** `BOX` pasa de 1,40° E a 0,45° E (queda 42,28–42,80 N × 0,45–2,22 E). Las 23 áreas
+  de «Nieve en el territorio» tienen punto propio en `POIS` y salen con nieve y racha de su serie; ninguna queda «sin
+  punto».
+  - **Áreas nuevas:** Baqueira Beret, Cerler, Boí Taüll, Espot, Port Ainé y Tavascan.
+    - Punto: infonieve.es, con contraste en snow-forecast o tiempo.com a ≤1,2 km. Base y techo: cotas inferior y
+      superior de snow-forecast. En el DEM Terrarium la base sale a ±45 m en todos.
+    - Se descartaron dos puntos de snow-forecast que no caían en la estación: Boí Taüll en un valle a 1108 m y
+      Baqueira a 1870 m.
+    - Zonas y vertiente: Aran, vertiente norte (atlántica); Ribagorza, Alta Ribagorça y Pallars Sobirà, vertiente sur.
+  - **Sin ficha de relieve** (`POIS_SIN_RELIEVE`). Baqueira, Cerler, Boí Taüll y Espot quedan al oeste del dominio de
+    `src/pirineo_orografia.json` (1,15° E). Port Ainé y Tavascan están dentro, pero a unos 5 km del borde, donde el
+    modelo lineal no ve el relieve a barlovento. En «Nieve en el territorio» salen con cota efectiva y fracción UNKNOWN
+    («sin ficha de relieve»); no se inventa una cota. El generador (`scripts/build_orografia_pirineo.py`) se los salta
+    para no extrapolar en silencio. Para darles ficha hay que ampliar el dominio de la tabla hacia el oeste y regenerarla
+    con su DEM. Es un cambio aparte, porque cambia todos los valores calibrados.
+  - **Perfil vertical propio** (`PERFIL_ZONA`, `PROFILE_POINTS`): `aran` (42,72 N 0,85 E) y `pallars` (42,52 N
+    0,95 E). Son puntos representativos elegidos (SUPUESTO). El de la Cerdanya queda a 70–130 km y el del Ariège, a
+    ~70 km de Aran: no se usan para el oeste. Sin su perfil, la cota del punto es UNKNOWN. La tabla de puntos de la
+    consola principal y de la clásica usa ese perfil (`puntos[].perfil_zona`), y también lo usan el observatorio y las
+    tarjetas, que leen `puntos[].cotas`.
+  - **Avisos:** se añade la zona de AEMET «Valle de Arán» (692501; Baqueira) en MeteoAlarm y en el CAP de AEMET. Cerler
+    ya estaba en «Pirineo oscense», y Pallars y Alta Ribagorça en «Pirineo de Lleida».
+  - **Coste:**
+    - puntos a Open-Meteo: de 40 a 46 ubicaciones (+15 %, cada 6 h), más dos perfiles;
+    - respaldo MET Norway y sidecar ERA5-Land: seis peticiones más cada uno;
+    - DEM de `app.json`: el doble de celdas (malla ~131 × 444; ~150 kB frente a ~74 kB, estimado por celdas; con
+      42,83 N se midieron 159 kB);
+    - `series.json`: ~+15 %.
+  - **Sin cambios:** la malla del mapa y de rutas no se amplía al oeste. En el oeste, las capas de temperatura,
+    precipitación y racha quedan en gris: es un dato ausente, no calma. Tampoco cambian `CORTE` ni `FOEHN_PAIRS`.
+  - **El mapa:** abarca de Cerler al Capcir. El Pirineo oriental ocupa ahora un tercio del ancho y sus rótulos se
+    solapan más. La capa «cota» del mapa sigue pintando con el perfil sur (Cerdanya), así que en el oeste es
+    orientativa; en cada punto vale la cota de la tabla de puntos.
+  - **Dominios de SEPI** (`src/pirineo_dominios.py`): no cambian. Aran y Benasque siguen «preparados» y el Pallars no
+    tiene dominio. Ese registro gobierna la verificación científica con estaciones de observación. Activarlo exige
+    permiso de la fuente y una estación del operador (`can_activate`), y los resultados de SEPI no se extienden al oeste
+    (`sepi_applicable`). Los puntos de previsión del oeste son diagnóstico de modelo, sin la verificación local del
+    dominio oriental.
 - **Correspondencia de identificadores entre el parte y el motor:** explícita en `ORO_POI`. Una unión que falla se ve
   como «—» y no se rellena.
 - **Inglés parcial**, igual que en `/pirineo/`.
