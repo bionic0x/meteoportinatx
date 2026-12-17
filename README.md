@@ -6,7 +6,7 @@
 
 El tiempo no se comporta igual a ambos lados de una montaña, ni dentro y fuera de una cala. Una tormenta puede pasar cerca de Portinatx sin dejar lluvia y transformar las condiciones del mar; en la Cerdanya, una inversión térmica puede separar la lluvia de la nieve en unos cientos de metros.
 
-**MeteoPortinatx es un observatorio meteorológico experimental de código abierto** que combina observaciones, predicción numérica y conocimiento del territorio para interpretar esas diferencias. Su propósito es convertir información dispersa en una lectura útil de la situación, sin ocultar la incertidumbre ni confundir una hipótesis con una medición.
+**MeteoPortinatx es un observatorio meteorológico territorial y un laboratorio de investigación de código abierto.** Integra observaciones, predicción numérica, geografía física y herramientas de verificación para comprender el tiempo a escala local. Desde la costa de Ibiza hasta las estaciones del Pirineo, su propósito es transformar datos dispersos en evidencia útil para decidir y, después, comprobar qué ha acertado el pronóstico.
 
 [**Abrir observatorio**](https://bionic0x.github.io/meteoportinatx/) · [Portinatx](https://bionic0x.github.io/meteoportinatx/portinatx/) · [Pirineo](https://bionic0x.github.io/meteoportinatx/pirineo/) · [Decidir](https://bionic0x.github.io/meteoportinatx/decidir/) · [Rutas](https://bionic0x.github.io/meteoportinatx/pirineo/ruta/)
 
@@ -17,7 +17,8 @@ El tiempo no se comporta igual a ambos lados de una montaña, ni dentro y fuera 
 | Dominio | Qué permite estudiar |
 |---|---|
 | **Portinatx e Ibiza** | Convección, lluvia, radar, viento, frentes de racha, oleaje, boyas, nivel del mar y corrientes. La observación regional se distingue de las condiciones dentro de la cala. |
-| **Pirineo oriental** | Cerdanya, Capcir, Andorra y extensión hacia Haute-Ariège: perfiles atmosféricos, relieve, inversiones, fase de precipitación, nieve, viento en altura, estaciones y ensembles. |
+| **Pirineo oriental** | Cerdanya, Capcir, Andorra y Haute-Ariège: perfiles atmosféricos, relieve, inversiones, fase de precipitación, nieve, viento en altura y ensembles. Dominio científico de referencia de SEPI. |
+| **Pirineo central** | Val d'Aran y Alta Ribagorza (Benasque), incorporados como dominios activos de comparación en el código. Tena y Jacetania permanecen preparados, no activos. |
 
 Ambos dominios comparten adquisición modular, contratos de datos, trazabilidad y un núcleo atmosférico con controles de terreno y unidades. Los diagnósticos propios de cada territorio conservan sus requisitos físicos. La paridad completa no se presupone: se documenta y se prueba por algoritmo. [Arquitectura](docs/ARQUITECTURA-UNIFICADA.md) · [Paridad](docs/PARIDAD-ALGORITMOS.md) · [Zonas](docs/ZONAS-MODULARES.md).
 
@@ -36,36 +37,52 @@ Ambos dominios comparten adquisición modular, contratos de datos, trazabilidad 
 | Herramienta | Alcance |
 |---|---|
 | **Consolas territoriales** | Vigilancia, atmósfera, superficie, territorio, modelos, ensembles, forense y gobernanza; mar en Portinatx y nieve/esquí en Pirineo. |
-| **Nieve y esquí** | Previsión por estación, cotas de nieve, cimas, collados, accesos, ventanas orientativas de innivación y 17 áreas de esquí del motor. El parte de estaciones y forfaits es opcional: depende del agente y de datos publicados. Los boletines oficiales de aludes se remiten o transcriben, no se sustituyen. [Consola](docs/PIRINEO-V2-CONSOLA.md) |
+| **Nieve y esquí** | Previsión por estación, cotas de nieve, cimas, collados, accesos y ventanas orientativas de innivación. A las áreas orientales se suman fichas de seis estaciones del Pirineo central: Baqueira, Cerler, Boí Taüll, Espot, Port Ainé y Tavascan. El parte de estaciones y forfaits es opcional: depende del agente y de datos publicados. Los boletines oficiales de aludes se remiten o transcriben, no se sustituyen. [Consola](docs/PIRINEO-V2-CONSOLA.md) |
 | **Planificador GPX** | Meteorología por tramo y hora estimada, sin subir el recorrido a un servidor. Rejilla AROME HD de 48 h, 0,05°, bloques de 3 h: hasta 176 celdas, 128 si falla la extensión norte. Pages puede reutilizar ICON-EU del mismo ciclo como respaldo sin mezclar proveedores. [Contrato y límites](docs/RUTAS-PIRINEO.md) |
 | **Perfil atmosférico** | Temperatura, humedad, viento, hodógrafa, cizalladura y niveles de presión. Se excluyen niveles bajo el terreno; los índices experimentales no están calibrados localmente. |
 | **Climatología y relieve** | ERA5-Land 1991–2020 para 34 puntos, contexto percentilar de precipitación, orografía fina y diagnóstico de cubetas. Un reanálisis no es una estación. [Fuentes](docs/CATALOGO-FUENTES.md) |
 | **Archivo NWP** | Congelación prospectiva de deterministas, ensembles y perfiles; identificación de ciclos, integridad SHA-256 y análisis de deriva y convergencia entre pasadas. [NWP-05](docs/NWP-CAPTURA.md) · [NWP-EVO](docs/NWP-EVOLUCION.md) |
 | **SEPI y GEO** | Investigación reproducible sobre inviernos excepcionales, persistencia, regímenes atmosféricos, relieve y nieve. No genera probabilidades estacionales validadas. [SEPI](docs/SEPI.md) · [GEO](docs/SEPI-GEO-05.md) |
+| **ALP Intelligence** | Laboratorio de operaciones de esquí y gemelo digital de Alp 2500: topología de pistas y remontes, exposición, microclima, previsión por perfil, innivación, conectividad, escenarios económicos y simulación del manto nival. [ALP](docs/ALP-INTELLIGENCE.md) · [RC3](docs/ALP-RC3.md) |
+| **Verificación A1** | Comparación de pronósticos alineados con estaciones, ventanas temporales y QC instrumental; variantes bruta, ajustada por proveedor y corrección experimental de relieve. [Protocolo A1](docs/FORECAST-LEDGER-P0-A1.md) |
 | **Paquetes de zona** | Capturas verificables, instalación y generación de informes HTML sin conexión. [Guía](docs/ZONAS-MODULARES.md) |
 
 La nueva consola del Pirineo es la entrada principal definida en el repositorio desde el 16 de diciembre de 2026. La [consola clásica](https://bionic0x.github.io/meteoportinatx/pirineo/clasica/) se conserva; la antigua ruta `/pirineo/v2/` redirige a la principal. El parte de esquí a diez días se puede instalar mediante `python3 src/pirineo_esqui.py instalar parte.json`; su agente no forma parte del despliegue automático.
 
-## Estado operativo · 16 de diciembre de 2026
+## Investigación aplicada: del pronóstico al territorio
+
+**ALP Intelligence** reutiliza GEO-05 y el motor meteorológico existente; no constituye un segundo motor independiente. Su gemelo digital combina relieve, geometrías candidatas de pistas y remontes y campos meteorológicos congelados. La vista 3D y los controles temporales permiten examinar exposiciones y escenarios, no certificar itinerarios abiertos ni el estado de una pista. El módulo H9 simula agua equivalente, compactación, fusión, retención y nieve artificial bajo condiciones iniciales explícitas; no mide el manto existente ni acredita producción real. [Gemelo digital](docs/ALP-TWIN-CONSOLIDATION.md) · [H9](docs/ALP-H9-SNOWPACK.md).
+
+RC3 ya está integrado (PR [#226](https://github.com/bionic0x/meteoportinatx/pull/226)); sus cinco workflows de comprobación terminaron correctamente. El ensayo integral documentado restauró 192 perfiles, 15.707 vértices y 240 horas. La adquisición piloto XEMA registró 3.865 filas, de las cuales 19 llevaban QC V explícito. Estos ensayos no acreditan una operación privada recurrente en Drive, una campaña de pares prospectivos ni una release operacional de ALP.
+
+**A1** amplía la verificación prospectiva con identidad de estación, procedencia de ciclo, ventanas UTC, variantes de predicción y referencias congeladas. Los pilotos de adquisición y restauración están separados del ledger oficial; el scoring experimental informa de errores y denominadores, no de habilidad certificada. La climatología candidata 2015–2024 tiene una compuerta de versión de fuentes: su cobertura no basta para admitirla como referencia. [Archivo A1](docs/FORECAST-LEDGER-P0-A1-ARCHIVE.md) · [Scoring](docs/FORECAST-LEDGER-P0-A1-SCORING.md) · [Climatología](docs/FORECAST-LEDGER-P0-A1-CLIMATOLOGY.md).
+
+**GEO-05 y SEPI** amplían el análisis hacia Ax 3 Domaines y un dominio orográfico occidental separado. Los resultados orientales no se extrapolan a Aran, Benasque o el resto del Pirineo sin validación propia. [Ax](docs/GEO05-AX-3-DOMAINES.md) · [Relieve occidental](docs/PIRINEO-RELIEVE-OESTE.md).
+
+## Estado operativo · 17 de diciembre de 2026
 
 | Capa | Estado y evidencia |
 |---|---|
 | Código | Aplicación y API 0.6.0; motores 0.6.1. La rama de desarrollo contiene cambios posteriores sin declarar una nueva release. |
 | GitHub Pages | Publicación por snapshots, no streaming. El intervalo programado de seis horas no está garantizado: entre el 10 de noviembre y el 7 de diciembre se observaron unas dos publicaciones diarias y huecos de hasta 39,5 h. Consultar la emisión de cada vista. |
-| Render Free | Despliegue LIVE confirmado en la API de Render el 16 de diciembre, 20:23 CET, commit [8c65850](https://github.com/bionic0x/meteoportinatx/commit/8c6585018e248eebe6c1bcec9fe1981e1f0b8c00). Es anterior a los últimos cambios de main. No se ha revalidado HTTP de extremo a extremo. |
+| Render Free | Despliegue LIVE confirmado el 17 de diciembre: [787de2b](https://github.com/bionic0x/meteoportinatx/commit/787de2b148f0cfbc92e6a65fc27620f749f5ef76), finalizado a las 09:51 CET. Incluye la contención PORTUS del #203; está por detrás de main. No se ha comprobado HTTP de extremo a extremo en esta revisión. |
 | Disponibilidad | Render puede dormir, devuelve errores durante la inicialización y utiliza almacenamiento efímero. Autodespliegue desactivado; sin health check configurado en el servicio pese a estar definido en el blueprint. |
 | NWP-05 / EVO | Capturas reales iniciadas el 15 de diciembre; archivo público en Releases mensuales. Objetivo de cadencia de dos horas, con relanzamiento encadenado y cron de respaldo; continuidad no demostrada. Solo ciclos OK alimentan la comparación entre pasadas. |
-| Verificación científica | Ledger, CRPS, métricas por episodio y comparación con persistencia implementados; no constituyen una calibración fuera de muestra demostrada. Archivo de pares radar–pluviómetro preparado, pendiente de activación y acumulación instrumental. |
-| Persistencia privada | Destino duradero y ciclo supervisado aún pendientes de instalación o verificación. Las plantillas y los workflows no equivalen a ejecución efectiva. |
+| Verificación científica | Ledger, CRPS, métricas por episodio y comparación con persistencia implementados; A1 amplía adquisición, matching y scoring experimental. La campaña oficial y la calibración fuera de muestra no están acreditadas. |
+| Persistencia privada | Drive es el destino elegido; los workflows de ALP RC3 y A1 incorporan controles de archivo y restauración. No se acredita aquí operación recurrente privada ni una segunda copia independiente. |
+| ALP RC3 | Integrado y smoke integral aprobado ([ejecución](https://github.com/bionic0x/meteoportinatx/actions/runs/50038750207)); activación efectiva y release operacional no demostradas. |
+| PORTUS | Adquisición y redistribución pública suspendidas cautelarmente hasta verificar permisos. Los canales afectados permanecen UNKNOWN; la investigación privada tiene un adaptador aislado sujeto a autorización. [Política](docs/PORTUS-P0-2026-12-16.md) |
 | Calidad | CI en Python 3.10/3.11, JavaScript, navegador, compilación e integridad SHA-256. Consultar [Actions](https://github.com/bionic0x/meteoportinatx/actions) para el resultado de cada commit. |
 
 El archivo NWP público conserva respuestas y derivados sin sobrescribir; no es un almacén para información privada. El puente de lectura mediante `METEO_BACKEND_URL` es opcional y debe recurrir a un conjunto coherente de snapshots si el backend falla. No se garantiza vigilancia permanente ni entrega de alertas.
 
-## Fuentes y confianza
+## Fuentes, permisos y confianza
+
+La disponibilidad técnica de una fuente no implica permiso para capturar, almacenar o redistribuir sus datos. PORTUS está en cuarentena cautelar: no se consulta la API interna ni se publican sus series o derivados. Los modelos marinos y otras fuentes compatibles siguen separados. La investigación privada requiere permisos específicos por producto y destino; no se reactiva desde el motor público. [Investigación privada](docs/PORTUS-PRIVATE-DRIVE.md).
 
 La consola pirenaica integra AEMET, Meteocat XEMA y Météo-France DPObs. Una publicación del 11 de noviembre de 2026 incluyó observaciones de las tres redes y del archivo horario francés; la disponibilidad posterior depende de los proveedores, las credenciales y la frescura de cada medición. Los visores de radar y satélite pirenaicos son externos: comprueba su cobertura y antigüedad. En RainViewer, la hora del mosaico no garantiza la hora de cada radar.
 
-[**ClimayNievePirineos**](https://www.climaynievepirineos.com/estaciones/UsoYCaracteristicasCYNP.htm) es una red privada no oficial cuyo autor permite difundir datos citando la fuente o enlazando la estación. El artículo no establece una frecuencia máxima de consultas automáticas. El conector conserva actualmente un control de activación propio del proyecto: `permisos/cnp.json` o, solo en local privado, `CNP_PERMISSION_VERIFIED=1`; no es una prohibición expresada en el artículo. [Registro de condiciones](docs/CNP-PERMISO-20261111.md).
+[**ClimayNievePirineos**](https://www.climaynievepirineos.com/estaciones/UsoYCaracteristicasCYNP.htm) es una red privada no oficial cuyo autor permite difundir datos citando la fuente o enlazando la estación. El artículo no establece una frecuencia máxima de consultas automáticas. El inventario incorpora 11 estaciones adicionales de Aran y Ribagorza, además de las cuatro de Andorra; su cobertura y disponibilidad no se presuponen. [OBS-NET](docs/OBS-NET.md). El conector conserva un control de activación propio del proyecto: `permisos/cnp.json` o, solo en local privado, `CNP_PERMISSION_VERIFIED=1`; no es una prohibición expresada en el artículo. [Registro de condiciones](docs/CNP-PERMISO-20261111.md).
 
 El manual describe la intensidad de la tabla general como **máximo diario**, no como intensidad actual. El parser de páginas individuales conserva el campo `intensidad_mmh`, cuya semántica necesita verificación antes de tratarlo como instantáneo. El manual de 2014 también describe posibles subestimaciones de lluvia y viento; son advertencias orientativas que dependen de la estación, no factores de corrección universales.
 
@@ -105,7 +122,7 @@ También se pueden crear plantillas de perfiles, instalar paquetes y consultar e
 
 | Componente | Función |
 |---|---|
-| `src/portinatx_degen.py` | Motor costero: radar, observaciones, avisos, mar, modelos y forense privado. |
+| `src/portinatx_degen.py` | Motor costero: radar, observaciones, avisos, modelos marinos y forense privado; PORTUS suspendido. |
 | `src/pirineo.py` y `src/pirineo_meta.py` | Motor de montaña: relieve, perfiles, nieve y ensembles. |
 | `src/atmospheric_core.py` | Núcleo atmosférico compartido; la paridad cubre solo el bloque probado con entradas sintéticas. |
 | `src/nowcast.py` y `src/nowcast_backend.py` | Orquestación, servidor local y backend de lectura. |
@@ -115,6 +132,8 @@ También se pueden crear plantillas de perfiles, instalar paquetes y consultar e
 | `scripts/build_site.py`, `scripts/build.py` y `scripts/integrity.py` | Sitio, aplicación portátil e integridad SHA-256. |
 | `scripts/nwp_capture.py` y `scripts/nwp_archivo_release.py` | Captura prospectiva de pronósticos (NWP-05) con verificación del ciclo de cada modelo y archivo en Releases que nunca sobrescribe. |
 | `scripts/nwp_evolucion.py` | Evolución de las predicciones entre pasadas: deriva, vaivén y convergencia por nivel, variable y punto, con viento vectorial (experimental; [NWP-EVO](docs/NWP-EVOLUCION.md)). Análisis tras capturas válidas mediante `nwp-evolucion.yml`. |
+| `src/alp_intelligence.py`, `scripts/alp_*.py` | Laboratorio de operaciones de esquí, gemelo digital, escenarios de manto y archivo RC3. |
+| `src/ledger_a1_scoring.py`, `scripts/nwp_station_*.py` | Verificación experimental alineada con estaciones y variantes de pronóstico. |
 | `tests/` | Regresiones sintéticas de motores, interfaces y contratos. |
 
 CI comprueba Python 3.10 y 3.11, pruebas JavaScript, integridad y construcción de la aplicación portátil. Las pruebas sintéticas no calibran un pronóstico ni garantizan la disponibilidad de fuentes externas.
