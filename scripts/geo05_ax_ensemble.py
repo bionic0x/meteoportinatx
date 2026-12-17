@@ -51,16 +51,19 @@ def summarize(row, model, point, times):
     index = {t: i for i, t in enumerate(stamps)}
     temp = pm._members(h, "temperature_2m", model)
     dew = pm._members(h, "dew_point_2m", model)
-    members = sorted(set(temp) & set(dew))
+    members = sorted(set(temp) | set(dew))
     votes = {}
     pressure = gm.pressure_hpa_at(point["elevation"])
     for m in members:
-        if len(temp[m]) != len(stamps) or len(dew[m]) != len(stamps):
-            continue
+        tv, dv = temp.get(m, []), dew.get(m, [])
+        if len(tv) != len(stamps):
+            tv = [None] * len(stamps)
+        if len(dv) != len(stamps):
+            dv = [None] * len(stamps)
         tw = []
         for t in times:
             i = index.get(t)
-            v, d = (temp[m][i], dew[m][i]) if i is not None else (None, None)
+            v, d = (tv[i], dv[i]) if i is not None else (None, None)
             tw.append(gm.wet_bulb_psychro(v, d, pressure)
                       if ax.finite(v) and ax.finite(d) and d <= v else None)
         for threshold in ax.THRESHOLDS:
@@ -106,8 +109,17 @@ def main():
                            "No production estimates or independent per-cannon ensemble"]}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, allow_nan=False), encoding="utf-8")
-    print(json.dumps({"groups": len(points), "families_returned": list(models), "errors": errors}))
-    if not any(d for family in models.values() for d in family.values()):
+    coverage = {family: {"groups": len(groups),
+                         "known_member_events": sum(r["n_members"] - r["n_unknown"]
+                                                    for p in groups.values() for n in p.values() for r in n.values()),
+                         "unknown_member_events": sum(r["n_unknown"] for p in groups.values()
+                                                      for n in p.values() for r in n.values())}
+                for family, groups in models.items()}
+    print(json.dumps({"groups": len(points), "families_returned": list(models),
+                      "coverage": coverage, "errors": errors}))
+    if not any(row["n_members"] >= MIN_MEMBERS and row["n_unknown"] < row["n_members"]
+               for family in models.values() for point in family.values()
+               for night in point.values() for row in night.values()):
         raise ValueError("No ensemble member evidence")
 
 
