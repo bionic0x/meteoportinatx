@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Independent snowpack unit tests
+        run: python -m unittest discover -s tests -p 'test_alp_snowpack*.py'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -40,13 +42,45 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir -p evidence/site
-          python scripts/nwp_archivo_release.py recuperar --dest archive --ultimas 1 --informe evidence/recovery.json
-          python scripts/alp_microclimate.py --terrain terrain/terrain.json --topology terrain/topology.json --archive archive --out evidence/microclimate.json
-          python scripts/alp_forecast.py --archive archive --microclimate evidence/microclimate.json --out evidence/forecast.json
+          python - <<'PY'
+          import sys, os, json, subprocess
+          from pathlib import Path
+          sys.path.insert(0, "scripts")
+          import nwp_archivo_release as nwp
+          repo, token = os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"]
+          complete, incomplete = nwp.listar(repo, token)
+          original = nwp.listar
+          for capture in reversed(complete[-5:]):
+              mark = capture["marca"]
+              dest = Path("isolated") / mark
+              evidence = Path("evidence") / mark
+              evidence.mkdir(parents=True, exist_ok=True)
+              try:
+                  nwp.listar = lambda *args: ([capture], [])
+                  report = nwp.recuperar(repo, str(dest), token)
+              finally:
+                  nwp.listar = original
+              (evidence / "recovery.json").write_text(json.dumps(report))
+              if report["rechazadas"] or report["conflictos"] or not report["recuperadas"]:
+                  continue
+              commands = [
+                  ["alp_profile_audit.py", "--archive", str(dest), "--out", str(evidence/"profile-audit.json")],
+                  ["alp_microclimate.py", "--terrain", "terrain/terrain.json", "--topology", "terrain/topology.json", "--archive", str(dest), "--out", str(evidence/"microclimate.json")],
+                  ["alp_forecast.py", "--archive", str(dest), "--microclimate", str(evidence/"microclimate.json"), "--out", str(evidence/"forecast.json")],
+              ]
+              if all(subprocess.run([sys.executable, "scripts/"+c[0], *c[1:]]).returncode == 0 for c in commands):
+                  import shutil
+                  shutil.copytree(dest, "archive")
+                  for name in ("microclimate.json", "forecast.json"):
+                      shutil.copyfile(evidence/name, Path("evidence")/name)
+                  (Path("evidence")/"selected-capture.json").write_text(json.dumps({"capture": mark, "historical_replay": True}))
+                  break
+          else:
+              raise SystemExit("No coherent eligible capture among five isolated candidates")
+          PY
           python scripts/alp_dynamic.py --mesh seed/site/alp-mesh.json --micro evidence/microclimate.json --forecast evidence/forecast.json --topology terrain/topology.json --out evidence/dynamic.json
           python scripts/alp_snowpack.py --mesh seed/site/alp-mesh.json --dynamic evidence/dynamic.json --archive archive --guns docs/datos/innivacion/osm/masella-canones-relieve.csv --out evidence/snowpack.json
           python scripts/alp_snowpack_view.py --mesh seed/site/alp-mesh.json --snowpack evidence/snowpack.json --topology terrain/topology.json --out evidence/site/index.html
-          python -m unittest discover -s tests -p test_alp_snowpack.py
       - name: Browser regressions
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
