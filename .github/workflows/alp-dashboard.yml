@@ -8,6 +8,8 @@ on:
       - 'scripts/alp_mesh.py'
       - 'scripts/alp_dynamic.py'
       - 'scripts/alp_dashboard.py'
+      - 'scripts/alp_release.py'
+      - 'tests/test_alp_release.py'
       - 'tests/test_alp_dashboard.cjs'
       - '.github/workflows/alp-dashboard.yml'
 permissions:
@@ -98,6 +100,25 @@ jobs:
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           node tests/test_alp_dashboard.cjs
+      - name: Package exact portable preview and verify offline restore
+        run: |
+          mkdir -p portable
+          python - <<'PY'
+          import hashlib, pathlib, zipfile
+          root = pathlib.Path("evidence/site")
+          out = pathlib.Path("portable/ALP-preview.zip")
+          with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as z:
+              for p in sorted(root.iterdir()):
+                  z.write(p, "site/" + p.name)
+          pathlib.Path("portable/ALP-preview.sha256").write_text(hashlib.sha256(out.read_bytes()).hexdigest() + "\\n")
+          PY
+          python scripts/alp_release.py portable/ALP-preview.zip --sha256 "$(cat portable/ALP-preview.sha256)" --out "$RUNNER_TEMP/alp-restored"
+          cp "$RUNNER_TEMP/alp-restored/RECEIPT.json" portable/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-portable-preview
+          path: portable/
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:
