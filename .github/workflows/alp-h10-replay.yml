@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'scripts/alp_h10_replay.py'
+      - 'scripts/alp_h10_atmosphere.py'
+      - 'tests/test_alp_h10_atmosphere.py'
       - 'scripts/alp_h10_observed_replay.py'
       - 'scripts/alp_snowpack_observations.py'
       - 'tests/test_alp_h10_observed_replay.py'
@@ -28,3 +30,4 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python scripts/integrity.py --check
       - run: python -m unittest discover -s tests -p 'test_alp_h10_*replay.py' -v
+      - run: python -m unittest discover -s tests -p test_alp_h10_atmosphere.py -v
