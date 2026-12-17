@@ -11,3 +11,9 @@ La salida conserva las unidades H9 y procedencia. Los intervalos son envolventes
 Run / ejecutar:
 `python scripts/alp_snowpack_observations.py --observations input.json --piste-id ID --as-of 2026-12-17T02:00:00Z --out init.json`
 `python -m unittest discover -s tests -p test_alp_snowpack_observations.py`
+
+## Explicit-state replay / Replay con estado explícito
+
+The library function replay_sample connects the adapter to H9 natural-only physics without publication. It requires the observation exactly at the start of the first hourly interval, and availability before the first valid hour. No implicit ageing/spin-up. This is a sample-level replay; real-source adapters, uncertainty propagation through time and full pipeline integration remain pending.
+
+La función replay_sample conecta el estado medido con H9 sin publicación. Exige coincidencia temporal con el comienzo del intervalo y disponibilidad previa a su final. No extrapola el estado al conjunto de la pista.
