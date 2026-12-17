@@ -59,11 +59,17 @@ jobs:
           run-id: 50014228144
           github-token: ${{ github.token }}
           path: fgc
+      - uses: actions/download-artifact@v4
+        with:
+          name: alp-microclimate-evidence
+          run-id: 50017900481
+          github-token: ${{ github.token }}
+          path: nwp
       - name: Assemble historical preview
         run: |
           mkdir -p evidence/site
           cp src/alp_lab.html evidence/site/index.html
-          python scripts/alp_dashboard.py --terrain terrain/terrain.json --topology terrain/topology.json --snow snow/snowmaking.json --opening opening/opening.json --wind wind/wind.json --reports reports --fgc-probe fgc/fgc-probe.json --out evidence/site/alp-data.json
+          python scripts/alp_dashboard.py --terrain terrain/terrain.json --topology terrain/topology.json --snow snow/snowmaking.json --opening opening/opening.json --wind wind/wind.json --reports reports --fgc-probe fgc/fgc-probe.json --forecast nwp/forecast.json --microclimate nwp/microclimate.json --out evidence/site/alp-data.json
       - name: Browser regressions
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
