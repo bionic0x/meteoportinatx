@@ -146,11 +146,10 @@ Las secciones están ordenadas por lo que necesita quien va a esquiar mañana. C
     capa «cota» sigue pintando con el perfil sur (Cerdanya). Fuera del encuadre oriental, la leyenda lo advierte: en
     cada punto vale la cota de la tabla de puntos, con el perfil de su zona. La consola clásica
     (`src/pirineo_clasica.html`) no tiene encuadres.
-  - **Dominios de SEPI** (`src/pirineo_dominios.py`): no cambian. Aran y Benasque siguen «preparados» y el Pallars no
-    tiene dominio. Ese registro gobierna la verificación científica con estaciones de observación. Activarlo exige
-    permiso de la fuente y una estación del operador (`can_activate`), y los resultados de SEPI no se extienden al oeste
-    (`sepi_applicable`). Los puntos de previsión del oeste son diagnóstico de modelo, sin la verificación local del
-    dominio oriental.
+  - **Dominios de SEPI** (`src/pirineo_dominios.py`): el titular activó Aran y Benasque el 17/12/2026, con las
+    estaciones de Clima y Nieve Pirineos y sus coordenadas del operador. El Pallars no tiene dominio. Los resultados de
+    SEPI no se extienden al oeste (`sepi_applicable`): los puntos de previsión del oeste son diagnóstico de modelo, sin
+    la verificación local del dominio oriental.
 - **Correspondencia de identificadores entre el parte y el motor:** explícita en `ORO_POI`. Una unión que falla se ve
   como «—» y no se rellena.
 - **Inglés parcial**, igual que en `/pirineo/`.
