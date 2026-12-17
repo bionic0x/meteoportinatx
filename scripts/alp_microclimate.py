@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 import sys
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -98,6 +99,71 @@ def interpolate(points,z):
     return None
 
 
+
+def field_state(row, model, key, i, valid_units):
+    """Summarize provider-field admissibility; do not reinterpret units or fill gaps."""
+    hourly=row.get("hourly") or {}
+    name=key+"_"+model if key+"_"+model in hourly else key
+    if name not in hourly:
+        return "VARIABLE_ABSENT"
+    values=hourly[name]
+    if not isinstance(values,list) or len(values)!=len(hourly.get("time") or []):
+        return "INVALID_LENGTH"
+    if (row.get("hourly_units") or {}).get(name) not in valid_units:
+        return "UNIT_MISMATCH"
+    if i>=len(values) or not finite(values[i]):
+        return "MISSING_OR_NONFINITE"
+    return "OK"
+
+
+def vertical_evidence(row, model, idx):
+    """Aggregated, source-grounded vertical QC; never claims a missing model is valid.
+
+    Keeps counts and field names, never raw samples or calibration claims.
+    The code reports potential causes rather than silently relaxing MAX_GAP.
+    """
+    fields=[("temperature_2m",("°C","C")),
+            ("dew_point_2m",("°C","C")),
+            ("relative_humidity_2m",("%",)),
+            ("surface_pressure",("hPa",))]
+    for pressure in LEVELS:
+        fields.extend(((f"geopotential_height_{pressure}hPa",("m","gpm")),
+                       (f"temperature_{pressure}hPa",("°C","C")),
+                       (f"relative_humidity_{pressure}hPa",("%",))))
+    invalid=defaultdict(Counter)
+    columns=Counter()
+    for i in idx:
+        for key,units in fields:
+            status=field_state(row,model,key,i,units)
+            if status!="OK":
+                invalid[key][status]+=1
+        pts=column(row,model,i)
+        if not pts:
+            columns["NO_USABLE_COLUMN"]+=1
+        elif len(pts)==1:
+            columns["ONE_LEVEL_ONLY"]+=1
+        else:
+            columns["TWO_OR_MORE_LEVELS"]+=1
+    return {"inspected_hours":len(idx),
+            "model_surface_height_m":row.get("elevation"),
+            "columns":dict(sorted(columns.items())),
+            "field_rejections":{key:dict(sorted(c.items())) for key,c in sorted(invalid.items())},
+            "qc_basis":"raw archived hourly fields; no model extrapolation"}
+
+
+def coverage_status(known, expected):
+    """Availability is a statement about known hourly piste bands, not model count."""
+    if not expected:
+        return "UNKNOWN_NO_TERRAIN_COVERAGE"
+    if known==0:
+        return "NO_VERTICAL_COVERAGE"
+    if 0<known<expected:
+        return "PARTIAL_VERTICAL_COVERAGE"
+    if known==expected:
+        return "VALID"
+    raise ValueError("invalid vertical coverage counts")
+
+
 def windows(times,good,minimum=4):
     result=[]
     start=None
@@ -185,8 +251,15 @@ def evaluate_record(rec,grid):
                            "worst_sampled_band_tw_c":worst,
                            "windows_le_minus2":windows(axis,[v is not None and v<=-2 for v in worst]),
                            "windows_le_minus4":windows(axis,[v is not None and v<=-4 for v in worst])})
+        known=sum(w["known_hours"] for w in pistes)
+        expected=sum(w["expected_hours"] for w in pistes)
+        evidence=vertical_evidence(row,rec["modelo"],idx)
         result["stations"][domain]={"model_surface_m":row["elevation"],"times_utc":axis,
-                                     "bands":series,"pistes":pistes}
+                                     "bands":series,"pistes":pistes,
+                                     "quality":{"status":coverage_status(known,expected),
+                                                "known_piste_hours":known,
+                                                "expected_piste_hours":expected,
+                                                "input_evidence":evidence}}
     return result
 
 
@@ -248,7 +321,9 @@ def main():
     print(json.dumps({"models":len(models),"summary":[{"model":m["model"],"cycle":m["cycle"],
         "stations":{d:{"hours":len(s["times_utc"]),"pistes":len(s["pistes"]),
             "known_piste_hours":sum(w["known_hours"] for w in s["pistes"]),
-            "expected_piste_hours":sum(w["expected_hours"] for w in s["pistes"])}
+            "expected_piste_hours":sum(w["expected_hours"] for w in s["pistes"]),
+            "status":s["quality"]["status"],
+            "vertical_input_evidence":s["quality"]["input_evidence"]}
             for d,s in m["stations"].items()}} for m in models]}))
     return 0 if models else 1
 
