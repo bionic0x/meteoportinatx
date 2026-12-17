@@ -120,7 +120,8 @@ def push(root, store):
     raw, report = checkpoint(root)
     digest = storelib.sha256(raw)
     path = "ledger/checkpoints/" + digest + ".json.gz"
-    storelib.check_quota(store.quota(), 1_000_000_000 + len(raw))
+    if storelib.check_quota(store.quota(), 1_000_000_000 + len(raw)) is not True:
+        raise ValueError("insufficient or unknown quota")
     result = store.put(path, raw)
     actual = store.get(path)
     if actual != raw:
