@@ -36,6 +36,19 @@ class TestAlpLifts(unittest.TestCase):
     def test_accent(self):
         self.assertEqual(normalize("TSD Cadí-Moixeró"), "cadi moixero")
 
+    def test_alias_and_type(self):
+        inv={"lifts":[{"id":"masella:tgv","name":"TGV","type":"TSD"}]}
+        r=crosswalk(inv,{"elements":[way(1,"TSD TGV Masella","chair_lift"),
+                                      way(2,"TGV Masella","magic_carpet")]})
+        self.assertEqual(r["results"][0]["candidate_ids"],["way/1"])
+        self.assertFalse(r["results"][0]["reviewed"])
+
+    def test_gondola_sections_not_unique(self):
+        inv={"lifts":[{"id":"la-molina:cadi","name":"Telecabina Cadí-Moixeró","type":"TCB"}]}
+        r=crosswalk(inv,{"elements":[way(1,"TCB Cadí-Moixeró","gondola"),
+                                      way(2,"Telecabina Cadí-Moixeró","gondola")]})
+        self.assertEqual(r["results"][0]["status"],"ambiguous")
+
     def test_partial_response(self):
         with self.assertRaises(ValueError):
             crosswalk(self.inventory, {"elements": [], "remark": "timeout"})
