@@ -153,6 +153,179 @@ def restore(digest, dest, store):
     return {"records": report["records"], "integrity": report["integridad"], "campaign_receipt": False}
 
 
+# Immutable blocks: only new content is sent. The journal's full blocks remain
+# unchanged as it grows. Manifests are committed last; partial uploads are orphans.
+BLOCK = 1024 * 1024
+MAX_MANIFEST = 32 * 1024 * 1024
+MAX_TOTAL = 4 * 1024 * 1024 * 1024
+PREFIX = "ledger/incremental-v1"
+
+
+def _object(digest):
+    if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+        raise ValueError("invalid digest")
+    return PREFIX + "/objects/" + digest[:2] + "/" + digest
+
+
+def _manifest_path(digest):
+    _object(digest)
+    return PREFIX + "/manifests/" + digest + ".json"
+
+
+def _put_checked(store, path, raw):
+    digest = storelib.sha256(raw)
+    old = store.stat(path)
+    if old is not None:
+        if old.get("sha256") != digest or old.get("size") != len(raw):
+            raise ValueError("remote object conflict")
+        return False
+    store.put(path, raw)
+    new = store.stat(path)
+    if not new or new.get("sha256") != digest or new.get("size") != len(raw):
+        raise ValueError("remote object not verified")
+    return True
+
+
+def _stage(root, staged):
+    # All writers must honor the same lock, or be stopped by the operator.
+    root = private_dir(root)
+    with (root / ".cycle.lock").open("a") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        paths = safe_files(root)
+        original = gate(fl.Ledger(root))
+        total = 0
+        for rel, source in paths:
+            total += source.stat().st_size
+            if total > MAX_TOTAL:
+                raise ValueError("ledger exceeds incremental bound")
+            dest = staged / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with source.open("rb") as inp, dest.open("xb") as out:
+                copied = 0
+                while data := inp.read(BLOCK):
+                    copied += len(data)
+                    if copied > source.stat().st_size or copied > MAX_TOTAL:
+                        raise ValueError("source changed during staging")
+                    out.write(data)
+            if copied != source.stat().st_size:
+                raise ValueError("source changed during staging")
+        if safe_files(root) != paths or gate(fl.Ledger(staged)) != original:
+            raise ValueError("ledger changed during staging")
+    return original
+
+
+def _inventory(staged):
+    files = []
+    total = 0
+    for rel, path in safe_files(staged):
+        chunks = []
+        size = 0
+        with path.open("rb") as stream:
+            while raw := stream.read(BLOCK):
+                size += len(raw)
+                chunks.append(storelib.sha256(raw))
+        total += size
+        if total > MAX_TOTAL or not size:
+            raise ValueError("invalid file size or archive bound")
+        files.append({"path": rel, "size": size, "chunks": chunks})
+    manifest = fl._canonical({"schema": 1, "block": BLOCK, "files": files})
+    if len(manifest) > MAX_MANIFEST:
+        raise ValueError("manifest exceeds bound")
+    return manifest
+
+
+def push_incremental(root, store):
+    with tempfile.TemporaryDirectory(prefix="ledger-incremental-") as tmp:
+        staged = Path(tmp)
+        report = _stage(root, staged)
+        manifest = _inventory(staged)
+        digest = storelib.sha256(manifest)
+        files = json.loads(manifest)["files"]
+        new_objects = reused = uploaded_bytes = 0
+        # Quota check is deliberately conservative; may reject when dedup
+        # would fit. No remote writes until the entire staged ledger passes.
+        needed = sum(f["size"] for f in files) + len(manifest)
+        if storelib.check_quota(store.quota(), 1_000_000_000 + needed) is not True:
+            raise ValueError("insufficient or unknown quota")
+        for item in files:
+            with (staged / item["path"]).open("rb") as stream:
+                for expected in item["chunks"]:
+                    raw = stream.read(BLOCK)
+                    if storelib.sha256(raw) != expected:
+                        raise ValueError("staged bytes changed")
+                    if _put_checked(store, _object(expected), raw):
+                        new_objects += 1
+                        uploaded_bytes += len(raw)
+                    else:
+                        reused += 1
+                if stream.read(1):
+                    raise ValueError("staged bytes changed")
+        _put_checked(store, _manifest_path(digest), manifest)
+        if store.get(_manifest_path(digest)) != manifest:
+            raise ValueError("remote manifest mismatch")
+    return {"manifest_sha256": digest, "records": report["records"],
+            "new_objects": new_objects, "reused_objects": reused,
+            "uploaded_object_bytes": uploaded_bytes, "remote_checksum_verified": True,
+            "full_restore_verified": False, "campaign_receipt": False}
+
+
+def _parse_manifest(raw, digest):
+    if len(raw) > MAX_MANIFEST or storelib.sha256(raw) != digest:
+        raise ValueError("manifest digest or size mismatch")
+    obj = json.loads(raw)
+    if (not isinstance(obj, dict) or set(obj) != {"schema", "block", "files"}
+            or obj["schema"] != 1 or obj["block"] != BLOCK
+            or not isinstance(obj["files"], list) or fl._canonical(obj) != raw):
+        raise ValueError("invalid incremental manifest")
+    seen = set()
+    total = 0
+    for item in obj["files"]:
+        if not isinstance(item, dict) or set(item) != {"path", "size", "chunks"}:
+            raise ValueError("invalid file entry")
+        rel, size, chunks = item["path"], item["size"], item["chunks"]
+        if (not isinstance(rel, str) or not PATH.fullmatch(rel) or rel in seen
+                or type(size) is not int or not 0 < size <= MAX_TOTAL
+                or not isinstance(chunks, list) or len(chunks) != (size + BLOCK - 1) // BLOCK):
+            raise ValueError("invalid path, size or block count")
+        seen.add(rel)
+        total += size
+        if total > MAX_TOTAL:
+            raise ValueError("archive exceeds bound")
+        for chunk in chunks:
+            _object(chunk)
+    return obj["files"]
+
+
+def restore_incremental(digest, dest, store):
+    dest = private_root(str(dest))
+    if dest.exists():
+        raise ValueError("destination must not exist")
+    raw = store.get(_manifest_path(digest))
+    files = _parse_manifest(raw, digest)
+    with tempfile.TemporaryDirectory(prefix=".ledger-incremental-restore-", dir=dest.parent) as tmp:
+        staged = Path(tmp) / "restored"
+        staged.mkdir(mode=0o700)
+        for item in files:
+            path = staged / item["path"]
+            path.parent.mkdir(parents=True, exist_ok=True)
+            remaining = item["size"]
+            with path.open("xb") as stream:
+                for expected in item["chunks"]:
+                    data = store.get(_object(expected))
+                    if len(data) != min(remaining, BLOCK) or storelib.sha256(data) != expected:
+                        raise ValueError("remote block digest or size mismatch")
+                    stream.write(data)
+                    remaining -= len(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+        report = gate(fl.Ledger(staged))
+        if _inventory(staged) != raw or dest.exists():
+            raise ValueError("restored tree mismatch or destination exists")
+        staged.rename(dest)
+    return {"records": report["records"], "integrity": report["integridad"],
+            "full_restore_verified": True, "campaign_receipt": False}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -161,13 +334,25 @@ def main():
     r = sub.add_parser("restore")
     r.add_argument("--digest", required=True)
     r.add_argument("--dest", required=True)
+    ip = sub.add_parser("push-incremental")
+    ip.add_argument("--root", required=True)
+    ir = sub.add_parser("restore-incremental")
+    ir.add_argument("--digest", required=True)
+    ir.add_argument("--dest", required=True)
     args = parser.parse_args()
     try:
         if any(os.environ.get(k) for k in ("CI", "GITHUB_ACTIONS", "RENDER")):
             raise ValueError("private ledger cloud operation forbidden in public runner")
         from drive_setup import read_env
         store = storelib.GDriveStore(env=read_env())
-        result = push(args.root, store) if args.cmd == "push" else restore(args.digest, args.dest, store)
+        if args.cmd == "push":
+            result = push(args.root, store)
+        elif args.cmd == "restore":
+            result = restore(args.digest, args.dest, store)
+        elif args.cmd == "push-incremental":
+            result = push_incremental(args.root, store)
+        else:
+            result = restore_incremental(args.digest, args.dest, store)
     except (OSError, ValueError, RuntimeError, KeyError, TypeError):
         print(json.dumps({"status": "FAILED_CLOSED"}))
         return 1
