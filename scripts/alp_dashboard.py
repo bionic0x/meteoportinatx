@@ -80,17 +80,33 @@ def bundle(raw):
             "official_status":None,"operational_graph_ready":False}
 
 
+def forecast_snapshot(forecast_raw,micro_raw,terrain_raw,topology_raw):
+    f,m=json.loads(forecast_raw),json.loads(micro_raw)
+    if (f.get("schema")!="alp-forecast/1" or m.get("schema")!="alp-microclimate/1"
+            or f["source_sha256"]["microclimate"]!=digest(micro_raw)
+            or m["source_sha256"]["terrain"]!=digest(terrain_raw)
+            or m["source_sha256"]["topology"]!=digest(topology_raw)
+            or f.get("calibrated") is not False or f.get("opening_probability") is not None):
+        raise ValueError("forecast lineage mismatch")
+    return f
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for k in ("terrain","topology","snow","opening","wind","out"):
         p.add_argument("--"+k,type=Path,required=True)
     p.add_argument("--reports",type=Path)
     p.add_argument("--fgc-probe",type=Path)
+    p.add_argument("--forecast",type=Path)
+    p.add_argument("--microclimate",type=Path)
     a=p.parse_args()
     raw={k:getattr(a,k).read_bytes() for k in ("terrain","topology","snow","opening","wind")}
     result=bundle(raw)
     result["operator_snapshot"]=report_snapshot(a.reports) if a.reports else None
     result["fgc_rendered_snapshot"]=parse_probe(a.fgc_probe.read_bytes()) if a.fgc_probe else None
+    if bool(a.forecast)!=bool(a.microclimate):
+        raise ValueError("forecast and microclimate required together")
+    result["nwp_snapshot"]=forecast_snapshot(a.forecast.read_bytes(),a.microclimate.read_bytes(),raw["terrain"],raw["topology"]) if a.forecast else None
     a.out.parent.mkdir(parents=True,exist_ok=True)
     a.out.write_text(json.dumps(result,ensure_ascii=False,allow_nan=False)+"\n",encoding="utf-8")
     print(json.dumps({"profiles":len(result["profiles"]),"wind_profiles":len(result["wind"]["profiles"]),
