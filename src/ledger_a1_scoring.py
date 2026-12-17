@@ -75,6 +75,11 @@ def validate_row(r,asof):
         raise ValueError("invalid observation or forecast")
     if r["variable"]=="precipitation_mm" and any(v<0 for v in values):
         raise ValueError("negative precipitation")
+    if "persistence" in r:
+        ref=r["persistence"]
+        end,acq,pub,freeze=map(utc,(ref["source_valid_to"],ref["source_acquired_at"],ref["source_published_at"],ref["frozen_at"]))
+        if not end<=acq<=pub<freeze<=cut or freeze-end>timedelta(hours=48) or ref["qc"] not in ("0","1") or not finite(ref["value"]) or (r["variable"]=="precipitation_mm" and ref["value"]<0):
+            raise ValueError("invalid prospective persistence reference")
     return h
 
 
@@ -94,11 +99,17 @@ def score_group(rows):
     if rows[0]["variable"]=="precipitation_mm":
         for v in variants:
             metrics[v]["events"]=[contingency(rows,v,t) for t in RR_THRESHOLDS]
+    refrows=[r for r in rows if "persistence" in r]
+    reference={}
+    if refrows:
+        # Compare on the exact reference-bearing subset, not the entire group.
+        baseline=sum(abs(r["persistence"]["value"]-r["observation"]["value"]) for r in refrows)/len(refrows)
+        reference={"persistence":{"n_common":len(refrows),"mae":baseline,"comparisons":[{"variant":v,"mae":amount(refrows,v)["mae"],"mae_reduction":baseline-amount(refrows,v)["mae"],"relative_mae_reduction":ratio(baseline-amount(refrows,v)["mae"],baseline)} for v in variants]}}
     return {"n_windows":len(rows),
             "n_unique_observation_windows":len({(r["station_id"],r["variable"],r["valid_from"],r["valid_to"]) for r in rows}),
             "n_distinct_runs":len({r["run_requested_at"] for r in rows}),
             "n_utc_days":len({r["valid_from"][:10] for r in rows}),
-            "variants":metrics,"paired_comparisons":comparisons}
+            "variants":metrics,"paired_comparisons":comparisons,**reference}
 
 
 def score(snapshot):
@@ -132,7 +143,7 @@ def score(snapshot):
             "matched_windows":len(ids),"unique_observation_windows":len(observed),
             "matching_counts":snapshot["counts"],"groups":entries,
             "probabilistic_metrics":{"CRPS":None,"Brier":None,"BSS":None,"reason":"NO_VALID_PROBABILITIES_OR_ENSEMBLES"},
-            "baseline_status":"PERSISTENCE_AND_CLIMATOLOGY_NOT_FROZEN_AT_ISSUE",
+            "baseline_status":("PERSISTENCE_FROZEN_ON_SUBSET_CLIMATOLOGY_PENDING" if any("persistence" in r for r in snapshot["pairs"]) else "PERSISTENCE_AND_CLIMATOLOGY_NOT_FROZEN_AT_ISSUE"),
             "independent_events":None,"meteorological_skill_verified":False,
             "campaign_started":False,"official_ledger_records":0,
             "note":"One rolling snapshot only; hours/runs are dependent. Variant differences are descriptive, not skill. No weight updates."}
