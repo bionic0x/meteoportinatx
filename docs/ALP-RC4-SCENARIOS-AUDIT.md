@@ -29,3 +29,28 @@ performance), screenshots. A browser screenshot and timing cannot
 certify WCAG or constitute a pentest. Independent NEXUS room, human
 keyboard flow and screen reader, review of deployment headers and
 dependency vulnerabilities remain separate. No agents deployed.
+
+## Recorded audit results, 17 Dec 2026
+
+Workflow 50084853476 passed. Artifact 17130378130, SHA256
+dda7efc089659fa38e35fed6306b02b74ad99f556ef263fc8b9a5eae477cd71d.
+Archive CRC and digest verified independently. Synthetic pack: 35 mm
+initial plus additions before melt (30+5), 34/33.25/32.5 mm final SWE
+for low/central/high melt. No measured initial state or density.
+Dated operator replay: Masella 12 km declared 17 Dec; La Molina 18 Dec
+unknown. Two-day hypothetical tickets 124.80 EUR including travel,
+pass alternative 110.80 EUR; cost per available km-day null.
+
+Browser 1280/390/320: no document overflow, no page errors, no external
+requests during tested flow, keyboard skip link focused main. Harmless
+markup inserted as text. 240 synchronous redraws at mobile viewport
+on CI runner: median 125.6ms, p95 142.2ms, max 183.1ms, 240/240 >50ms.
+Not FPS or a physical mobile device benchmark. Cache static projected
+terrain faces/layer and redraw only dynamic paths; repeat exact test.
+Visual screenshots: overview distinguishes archived/operator claims;
+mobile 3D controls remain busy (solar/wind controls visible in Tw),
+machine-readable model and UTC strings; sticky nav clipped internally;
+tariff IDs instead of human names, source links abut conditions and
+long inventory precedes calculator. No full manual flow or screen
+reader audit. Prior general Python 3.10 failed on ISO Z parsing;
+normalize suffix to +00:00 without loosening timezone checks.

@@ -22,7 +22,7 @@ def index(snapshots):
             d=r.get("report")
             if r["domain"] not in NOMINAL or r["state"]!="parsed" or not d:
                 continue
-            retrieved=datetime.fromisoformat(r["retrieved_at"])
+            retrieved=datetime.fromisoformat(r["retrieved_at"].replace("Z","+00:00"))
             if retrieved.utcoffset() is None:
                 raise ValueError("timezone required")
             day=d.get("report_date")
