@@ -1,0 +1,24 @@
+name: ALP H10.5 sector optimization
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_sector_optimization.py'
+      - 'tests/test_alp_sector_optimization.py'
+      - '.github/workflows/alp-sector-optimization.yml'
+      - 'SHA256SUMS.txt'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.10', '3.11']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python scripts/integrity.py --check
+      - run: python -m unittest discover -s tests -p test_alp_sector_optimization.py -v
