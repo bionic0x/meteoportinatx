@@ -4,6 +4,7 @@ import importlib.util
 import json
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,6 +63,22 @@ class Archivo(unittest.TestCase):
             otro = [{"name": t.name, "digest": "sha256:" + "0" * 64}]
             with self.assertRaises(ar.Conflict):
                 ar.publicar(Path(d) / "p", "o/r", "t", FakeGitHub(otro))
+
+    def test_exact_capture_never_merges_indices(self):
+        records=[{"marca":"20261217T121500Z","tar":{"name":"first.tar.gz"},
+                  "manifiesto":{"name":"first.manifest.json"}},
+                 {"marca":"20261217T152402Z","tar":{"name":"second.tar.gz"},
+                  "manifiesto":{"name":"second.manifest.json"}}]
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(ar,"listar",return_value=(records,[])):
+                # Synthetic invalid data: only the requested mark may be considered.
+                report=ar.recuperar("o/r",Path(d),"t",marca="20261217T121500Z",
+                                   bajar=lambda *args: b"bad manifest")
+            self.assertEqual(report["seleccionadas"],1)
+            self.assertEqual(report["rechazadas"][0]["marca"],"20261217T121500Z")
+            self.assertEqual(report["recuperadas"],[])
+            with self.assertRaises(ValueError):
+                ar.recuperar("o/r",Path(d),"t",marca="../../secrets")
 
 
 if __name__ == "__main__":
