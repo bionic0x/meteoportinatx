@@ -57,6 +57,10 @@ jobs:
         run: python -m unittest discover -s tests -p test_geo05_ax_grafo.py
       - name: Build frozen downhill topology with GLO-30
         run: python scripts/geo05_ax_grafo.py --geojson "$RUNNER_TEMP/ax-replay/ax-3-domaines.geojson" --dem "$RUNNER_TEMP/ax-derived/V3_z.tif" --out "$RUNNER_TEMP/ax-graph/graph.json"
+      - name: Piste longitudinal profile regressions
+        run: python -m unittest discover -s tests -p test_geo05_ax_perfiles.py
+      - name: Longitudinal profiles and strict descending path sensitivity
+        run: python scripts/geo05_ax_perfiles.py --graph "$RUNNER_TEMP/ax-graph/graph.json" --out "$RUNNER_TEMP/ax-graph/profiles.json"
       - uses: actions/upload-artifact@v4
         with:
           name: geo05-ax-graph

@@ -122,3 +122,9 @@ Run #24: frozen downhill graph 109 ways, 1,989 vertices, 2,073 edges, nine geome
 ## AX-E6e · Piste overlay
 
 Join frozen GeoJSON, graph, E3 model-specific hourly Tw and optional E4c standardized-layer retention by exact OSM IDs. Source hashes are checked before joining. Only controlled geometric associations contribute to summaries; ambiguous candidates are retained separately, never counted as assigned machines. Per-model hourly coverage is explicit. No associated cannon means unknown weather coverage, not zero snowmaking. Official opening and snowmaking coverage remain null. This is a segment-level diagnostic of associated cannon locations, not a meteorological forecast for the entire piste. Sector identities and directed descent remain unverified.
+
+## AX-E6f · Longitudinal profiles and strict descent
+
+PR #204 merged into main on 17 Dec 2026 at 09:38 UTC. The final run #26 produced 109 piste ways, 1989 DEM-valid vertices, 2073 edges and nine geometric components. The main component spans 1376.54–2342.53 m (965.98 m elevation envelope, NOT skiable descent). Independent lift capture recovered 23 candidate lift ways and 33/46 shared piste endpoint records. Piste overlay mapped 53 controlled assets to 14 ways; 86 ambiguous and two unassociated assets remain. These results are not official infrastructure or open terrain.
+
+E6f adds a longitudinal distance/elevation sequence per frozen way, endpoint drop, signed mean grade and gross ascent/descent. Strict descending paths are evaluated on a DAG of DEM-decreasing edges at 0, 2 and 10 m minimum edge drop sensitivity. The largest reachable endpoint difference is a diagnostic only; flat/uphill traversals may be skiable, and noisy DSM, short edges, geometric junctions and unverified directions can fragment or misrepresent routes. Neither graph envelope nor strict descent is presented as operational skiable vertical. The new capture of lifts stays separate.
