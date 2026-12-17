@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from alp_snowpack import advance,production,run_series,snow_fraction,solar_hour
+from alp_snowpack import advance,production,run_series,run_state_series,snow_fraction,solar_hour
 
 
 class TestSnowpack(unittest.TestCase):
@@ -46,3 +46,13 @@ class TestSnowpack(unittest.TestCase):
         f={"t":-5,"tw":-6,"pr":1,"rad":0,"machine":None}
         self.assertEqual(run_series([f,None,f],(0,300))[1:],[None,None])
         self.assertEqual(run_series([f],(30,300),True),[None])
+
+    def test_explicit_observed_state(self):
+        f={"t":-5,"tw":-6,"pr":0,"rad":0,"machine":None}
+        r=run_state_series([f],(120.,2.,.3))[0]
+        self.assertAlmostEqual(r[0]+r[9],122)
+        self.assertGreater(r[8],0)
+
+    def test_invalid_initial_state(self):
+        with self.assertRaises(ValueError):
+            run_state_series([], (100.,0.,0.))
