@@ -110,3 +110,7 @@ E6a extracts a frozen piste-only graph from the November archive, with distinct 
 ## AX-E6a · Frozen downhill topology
 
 The graph uses the 109 classified OSM downhill ways, connecting exactly equal coordinates only. The original extraction lacks lift ways and OSM node IDs, so coordinate equality is a geometric proxy rather than proof of navigable junctions. No snapping or intersection inference is applied. GLO-30 samples provide endpoint elevation and a diagnostic direction hint only when the elevation difference is at least 10 m (uncalibrated design threshold). No directed ski routing, commercial length, official piste count, open status or lift connectivity is claimed. Connected components are geometric; elevation range is not connected vertical descent. ODbL attribution retained. The next stage requires independently archived lift geometry and OSM node identities.
+
+## AX-E6b · Independent lift capture and CI repair
+
+Run #23 exposed an obsolete duplicate ski-graph job invoking the new frozen graph CLI with old arguments. The frozen topology remains in the relief job; the separate ski-graph job now archives a new Overpass capture with original OSM node IDs, restricted to the Ax boundary by midpoint. Lift endpoint sharing is tested by node identity, not proximity. This is diagnostic only; valley access outside the boundary, transfers, operating status and official lift totals remain unverified. Separate artifact names and directory creation prevent the earlier collision and status-file error.
