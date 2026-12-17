@@ -56,3 +56,9 @@ The reported EDF lift of 1,030 m implies a static energy floor of approximately 
 python -m unittest discover -s tests -p test_geo05_ax_hidraulica.py
 python scripts/geo05_ax_hidraulica.py --out /tmp/ax-hydraulics.json
 ```
+
+## AX-E4b · Hourly thermal water-demand coupling
+
+E3 shadow and synthetic inputs feed the existing generic Tw-dependent machine demand curve, with the three inherited parameter sets explicitly marked as assumptions. The mapped sample is not scaled to the historic fleet. Missing Tw is represented by a zero-to-nominal contribution bound; this is a bound on the modelled thermal demand, not on actual production. Wind stops, actual hydraulic topology, machine electricity and retention are not inferred. A hypothetical reservoir trajectory requires a complete explicit scenario; unknown demand invalidates subsequent storage states. The EDF static lift is accounted for only on the EDF-origin refill, not all withdrawals. Current operational delivery, energy and retained snow remain UNKNOWN.
+
+ICON-EU EPS: added per-field/member source availability, timestamp range and paired T/Td coverage diagnostics. No hourly interpolation, substitution or voting with missing evidence. The cause of the prior all-UNKNOWN outcome remains unconfirmed until the new run.

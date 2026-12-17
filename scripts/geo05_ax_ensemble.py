@@ -79,6 +79,37 @@ def summarize(row, model, point, times):
                     for k, vals in thresholds.items()} for night, thresholds in votes.items()}
 
 
+def source_diagnostics(row, model, times):
+    """Report source fields and paired coverage without interpolating missing hours."""
+    h = row.get("hourly") or {}
+    stamps = [ax.timestamp(t) for t in h.get("time", [])]
+    index = {t: i for i, t in enumerate(stamps)}
+    fields = {v: pm._members(h, v, model) for v in ("temperature_2m", "dew_point_2m")}
+    ids = set().union(*(set(d) for d in fields.values()))
+    counts = {}
+    for key, series in fields.items():
+        counts[key] = {"members": len(series),
+                       "finite_samples": sum(ax.finite(v) for vals in series.values() for v in vals),
+                       "members_with_values": sum(any(ax.finite(v) for v in vals) for vals in series.values())}
+    paired = 0
+    by_hour = []
+    for t in times:
+        i = index.get(t)
+        count = 0
+        if i is not None:
+            for m in ids:
+                a = fields["temperature_2m"].get(m, [])
+                b = fields["dew_point_2m"].get(m, [])
+                if i < len(a) and i < len(b) and ax.finite(a[i]) and ax.finite(b[i]) and b[i] <= a[i]:
+                    count += 1
+        paired += count
+        by_hour.append(count)
+    return {"source_hours": len(stamps), "source_start": min(stamps, default=None),
+            "source_end": max(stamps, default=None), "fields": counts,
+            "paired_member_hours": paired, "paired_members_by_hour": by_hour,
+            "requested_hour_count": len(times), "hourly_keys_sample": sorted(h)[:12]}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--relief-dir", type=Path, required=True)
@@ -90,13 +121,15 @@ def main():
     points = group_assets(assets)
     now = datetime.now(timezone.utc)
     times = ax.axis(now.replace(minute=0, second=0, microsecond=0))
-    models, errors = {}, {}
+    models, errors, diagnostics = {}, {}, {}
     for model, family in pm.ENSEMBLES.items():
         try:
             rows = pm._get_json(url(model, points))
             rows = rows if isinstance(rows, list) else [rows]
             if len(rows) != len(points):
                 raise ValueError("Location count mismatch")
+            diagnostics[family] = {p["id"]: source_diagnostics(r, model, times)
+                                   for p, r in zip(points, rows)}
             models[family] = {p["id"]: summarize(r, model, p, times)
                               for p, r in zip(points, rows)}
         except Exception as exc:
@@ -104,6 +137,7 @@ def main():
     report = {"kind": "SHADOW", "issued_utc": now.isoformat(), "cycle": "UNVERIFIED",
               "method": "Provider elevation-adjusted 2m baseline, 100m bands; not native vertical profiles",
               "points": points, "families": models, "errors": errors,
+              "source_diagnostics": diagnostics,
               "warnings": ["Uncalibrated member fractions, not probabilities",
                            "Partial members retained as bounds, not negative votes",
                            "No production estimates or independent per-cannon ensemble"]}
@@ -116,7 +150,8 @@ def main():
                                                       for n in p.values() for r in n.values())}
                 for family, groups in models.items()}
     print(json.dumps({"groups": len(points), "families_returned": list(models),
-                      "coverage": coverage, "errors": errors}))
+                      "coverage": coverage, "errors": errors,
+                      "source_diagnostics_first_group": {f: next(iter(g.values()), {}) for f, g in diagnostics.items()}}))
     if not any(row["n_members"] >= MIN_MEMBERS and row["n_unknown"] < row["n_members"]
                for family in models.values() for point in family.values()
                for night in point.values() for row in night.values()):
