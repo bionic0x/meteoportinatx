@@ -33,15 +33,29 @@ if _LOG:
                 _COUNTS[host] += 1
                 _HOURS[hour][host] += 1
 
-    def _flush():
-        if not _COUNTS:
-            return
-        try:
-            with open(_LOG, "a", encoding="utf-8") as f:
-                f.write(json.dumps({"process": os.path.basename(sys.argv[0] or "python"),
-                                    "hosts": dict(_COUNTS), "hours_utc": {h: dict(c) for h, c in _HOURS.items()}}) + "\n")
-        except OSError:
-            pass
+    def flush_request_audit():
+        """Append only the pending counts. Failed writes leave counts pending."""
+        with _LOCK:
+            if not _COUNTS:
+                return
+            raw = (json.dumps({"process": os.path.basename(sys.argv[0] or "python"),
+                               "hosts": dict(_COUNTS),
+                               "hours_utc": {h: dict(c) for h, c in _HOURS.items()}}) + "\n").encode("utf-8")
+            fd = None
+            try:
+                fd = os.open(_LOG, os.O_APPEND | os.O_CREAT | os.O_WRONLY, 0o600)
+                if os.write(fd, raw) != len(raw):
+                    return
+            except OSError:
+                return
+            finally:
+                if fd is not None:
+                    try:
+                        os.close(fd)
+                    except OSError:
+                        pass
+            _COUNTS.clear()
+            _HOURS.clear()
 
     sys.addaudithook(_hook)
-    atexit.register(_flush)
+    atexit.register(flush_request_audit)

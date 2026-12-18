@@ -52,6 +52,18 @@ class Counter(unittest.TestCase):
             self.assertEqual(ra.total(log), {"localhost": 1})
             self.assertNotIn("127.0.0.1", log.read_text())
 
+    def test_runtime_flush_does_not_double_count_at_exit(self):
+        with tempfile.TemporaryDirectory() as td:
+            log = Path(td) / "runtime.jsonl"
+            env = dict(os.environ, PYTHONPATH=str(ROOT / "scripts/audit"),
+                       METEO_REQUEST_LOG=str(log), METEO_REQUEST_HOSTS="localhost,127.0.0.1")
+            program = PROBE + "\nimport sitecustomize\nsitecustomize.flush_request_audit()\nsitecustomize.flush_request_audit()\n" + PROBE
+            subprocess.run([sys.executable, "-c", program], env=env, check=True, timeout=60)
+            self.assertEqual(ra.total(log), {"127.0.0.1": 4, "localhost": 2})
+            self.assertEqual(len(log.read_text().splitlines()), 2)
+            if os.name == "posix":
+                self.assertEqual(log.stat().st_mode & 0o777, 0o600)
+
     def test_inert_without_the_variable(self):
         with tempfile.TemporaryDirectory() as td:
             self._run(None)

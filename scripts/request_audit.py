@@ -139,6 +139,8 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("summarize")
     s.add_argument("--log", type=Path, default=Path(os.environ.get("METEO_REQUEST_LOG", "requests.jsonl")))
+    local = sub.add_parser("local")
+    local.add_argument("--log", type=Path, default=Path(os.environ.get("METEO_REQUEST_LOG", "requests.jsonl")))
     r = sub.add_parser("report")
     r.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "bionic0x/meteoportinatx"))
     r.add_argument("--days", type=int, default=7)
@@ -146,6 +148,16 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if a.cmd == "summarize":
         return summarize(a.log)
+    if a.cmd == "local":
+        if not a.log.is_file():
+            print(json.dumps({"state": "UNKNOWN", "reason": "audit_file_missing"}))
+            return 1
+        buckets = hourly(a.log)
+        counts = total(a.log)
+        print(json.dumps({"state": "MEASURED" if buckets else "UNKNOWN",
+                          "scope": "instrumented urllib attempts only",
+                          "hosts": dict(counts), "hours_utc": buckets}, indent=2))
+        return 0
     print(json.dumps(report(a.repo, a.days, a.host), indent=2))
     return 0
 

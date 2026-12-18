@@ -21,6 +21,13 @@ services:
         value: /tmp/meteoportinatx/portinatx
       - key: PIRINEO_HOME
         value: /tmp/meteoportinatx/portinatx/pirineo
+      # Runtime audit is private, ephemeral and restricted to public NWP hosts.
+      - key: PYTHONPATH
+        value: scripts/audit
+      - key: METEO_REQUEST_LOG
+        value: /tmp/meteoportinatx/request-audit.jsonl
+      - key: METEO_REQUEST_HOSTS
+        value: api.open-meteo.com,ensemble-api.open-meteo.com,historical-forecast-api.open-meteo.com,previous-runs-api.open-meteo.com,single-runs-api.open-meteo.com
       - key: METEO_PUBLIC_BUILD
         value: '1'
       - key: PIRINEO_EXTENDED

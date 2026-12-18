@@ -195,6 +195,14 @@ class Collector:
             with self.lock:
                 self.state["last_error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
         finally:
+            # Optional private request audit: flush each cycle even in long-running serve mode.
+            audit = getattr(sys.modules.get("sitecustomize"), "flush_request_audit", None)
+            if os.environ.get("METEO_REQUEST_LOG") and callable(audit):
+                try:
+                    audit()
+                except Exception:
+                    # An optional diagnostic must not break forecast availability.
+                    pass
             end = datetime.now(timezone.utc)
             with self.lock:
                 self.state.update(running=False, last_end=end.isoformat(),
