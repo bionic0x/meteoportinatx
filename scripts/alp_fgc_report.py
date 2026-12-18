@@ -4,7 +4,8 @@ import argparse
 import hashlib
 import json
 import re
-from datetime import datetime
+from datetime import datetime, date
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 URL="https://pirineu365.cat/es/lamolina/en-directo/infonieve/"
@@ -26,6 +27,40 @@ def adjacent(snippets,label,pattern,convert):
 def ratio(m):
     a,b=(float(x.replace(",",".")) for x in m.groups())
     return (a,b) if 0<=a<=b and b>0 else None
+
+
+def explicit_report_date(snippets, retrieved):
+    """Use only the operator's adjacent Actualizado label, never retrieval day.
+
+    Accept unambiguous full numeric dates. Do not infer the year or time zone
+    from a time-only label. Conflicting, malformed, future or absent dates
+    remain unknown. This is diagnostic evidence, not a publication gate.
+    """
+    dates = set()
+    for snippet in snippets:
+        tokens = [x.strip() for x in snippet.split("|")]
+        for label, value in zip(tokens, tokens[1:]):
+            if label.rstrip(":").casefold() != "actualizado":
+                continue
+            if value in ("-", "–", "—", ""):
+                continue
+            try:
+                if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+                    day = date.fromisoformat(value)
+                elif re.fullmatch(r"\d{1,2}/\d{1,2}/\d{4}", value):
+                    d, m, y = map(int, value.split("/"))
+                    day = date(y, m, d)
+                else:
+                    return None
+            except ValueError:
+                return None
+            dates.add(day)
+    if len(dates) != 1:
+        return None
+    day = dates.pop()
+    if day > retrieved.astimezone(ZoneInfo("Europe/Madrid")).date():
+        return None
+    return day.isoformat()
 
 
 def parse_probe(raw):
@@ -55,8 +90,12 @@ def parse_probe(raw):
     if depth and depth[0]>depth[1]:
         depth=None
     quality=adjacent(snippets,"CALIDAD DE LA NIEVE",r"(Dura)",lambda m:"hard")
-    record["state"]="rendered_declaration_undated"
-    record["report"]={"report_date":None,"semantic":"rendered_operator_declaration_not_live",
+    report_date=explicit_report_date(snippets,retrieved)
+    record["state"]="rendered_declaration_dated" if report_date else "rendered_declaration_undated"
+    record["report_date_matches_local_day"]=(
+        report_date == retrieved.astimezone(ZoneInfo("Europe/Madrid")).date().isoformat()
+        if report_date else None)
+    record["report"]={"report_date":report_date,"semantic":"rendered_operator_declaration_not_live",
         "pistes_open_declared":int(pairs["pistes"][0]),"pistes_total_declared":int(pairs["pistes"][1]),
         "km_open_declared":pairs["km"][0],"km_total_declared":pairs["km"][1],
         "lifts_running_declared":int(pairs["lifts"][0]),"lifts_total_declared":int(pairs["lifts"][1]),
