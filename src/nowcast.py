@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 import portinatx_degen as coastal
 import pirineo as mountain
 import ledger_shadow
+import nowcast_shared
 
 from meteo_version import PRODUCT_VERSION as VERSION  # noqa: E402  (fuente única: src/meteo_version.py)
 DOMAINS = ("portinatx", "pirineo")
@@ -154,7 +155,9 @@ def page_for(path: str) -> bytes:
 
 
 class Collector:
-    def __init__(self, domain: str, interval_s: int):
+    def __init__(self, domain: str, interval_s: int, shared=False):
+        self.shared = shared and domain == "pirineo"
+        self.packet = None
         self.domain = domain
         self.interval_s = interval_s
         self.wake = threading.Event()
@@ -164,16 +167,30 @@ class Collector:
 
     def snapshot(self) -> dict:
         with self.lock:
-            return {"mode": "local", **self.state}
+            return {"mode": "shared" if self.shared else "local", **self.state,
+                    "data_source": self.packet.source if self.packet else ("UNKNOWN" if self.shared else "local"),
+                    "snapshot": self.packet.generation if self.packet else None}
 
     def run_once(self):
         with self.lock:
             self.state["running"] = True
         try:
-            result = export(self.domain)
-            with self.lock:
-                self.state["last_error"] = None
-                self.state["last_cycle"] = result["issued"]
+            if self.shared:
+                packet, failures = nowcast_shared.acquire()
+                if packet is None:
+                    result = export(self.domain)
+                    packet = nowcast_shared.make_packet(
+                        {p: read_data(self.domain, p) for p in PARTS[self.domain]}, "local-fallback")
+                with self.lock:
+                    self.packet = packet
+                    self.state["shared_failures"] = failures
+                    self.state["last_error"] = None
+                    self.state["last_cycle"] = packet.issued
+            else:
+                result = export(self.domain)
+                with self.lock:
+                    self.state["last_error"] = None
+                    self.state["last_cycle"] = result["issued"]
         except Exception as exc:
             with self.lock:
                 self.state["last_error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
@@ -195,12 +212,15 @@ def server_handler(workers: dict[str, Collector]):
         def log_message(self, fmt, *args):
             print(f"[{self.log_date_time_string()}] {fmt % args}", file=sys.stderr)
 
-        def send_bytes(self, code, data: bytes, mime: str):
+        def send_bytes(self, code, data: bytes, mime: str, packet=None):
             self.send_response(code)
             self.send_header("Content-Type", mime)
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Content-Length", str(len(data)))
+            if packet:
+                self.send_header("X-Meteo-Local-Snapshot", packet.generation)
+                self.send_header("X-Meteo-Local-Source", packet.source)
             self.end_headers()
             self.wfile.write(data)
 
@@ -258,6 +278,17 @@ def server_handler(workers: dict[str, Collector]):
                 if segments[2] == "status":
                     return self.json_reply(200, workers[domain].snapshot())
                 if segments[2].endswith(".json"):
+                    part = segments[2][:-5]
+                    worker = workers[domain]
+                    if worker.shared and part in PARTS[domain]:
+                        with worker.lock:
+                            packet = worker.packet
+                        if packet is None or not nowcast_shared.fresh(packet.issued):
+                            return self.send_error(503, "No fresh coherent shared or local packet")
+                        return self.send_bytes(200, packet.parts[part], "application/json; charset=utf-8", packet)
+                    if worker.shared and part == "espacio":
+                        # This optional local enrichment is not part of the shared generation.
+                        return self.send_error(404)
                     try:
                         return self.send_bytes(200, read_data(domain, segments[2][:-5]), "application/json; charset=utf-8")
                     except (OSError, KeyError):
@@ -284,10 +315,10 @@ def server_handler(workers: dict[str, Collector]):
     return Handler
 
 
-def serve(port: int, interval_portinatx: int, interval_pirineo: int, open_browser=False):
+def serve(port: int, interval_portinatx: int, interval_pirineo: int, open_browser=False, pirineo_source="local"):
     import webbrowser
     workers = {"portinatx": Collector("portinatx", interval_portinatx),
-               "pirineo": Collector("pirineo", interval_pirineo)}
+               "pirineo": Collector("pirineo", interval_pirineo, shared=pirineo_source == "shared")}
     srv = ThreadingHTTPServer(("127.0.0.1", port), server_handler(workers))
     for worker in workers.values():
         threading.Thread(target=worker.run, daemon=True, name=f"collector-{worker.domain}").start()
@@ -349,6 +380,8 @@ def main(argv=None):
     s.add_argument("--portinatx-interval", type=int, default=300)
     s.add_argument("--pirineo-interval", type=int, default=10800)
     s.add_argument("--open", action="store_true")
+    s.add_argument("--pirineo-source", choices=("local", "shared"), default="local",
+                   help="shared: Pages verificado, Render verificado, respaldo local")
     args = cli.parse_args(argv)
     if args.command in (None, "serve"):
         if args.command == "serve":
@@ -357,7 +390,7 @@ def main(argv=None):
             interval_p, interval_m, port, op = 300, 10800, 8787, True
         if not (60 <= interval_p <= 86400 and 60 <= interval_m <= 86400):
             cli.error("intervalos permitidos: 60–86400 segundos")
-        serve(port, interval_p, interval_m, op)
+        serve(port, interval_p, interval_m, op, getattr(args, "pirineo_source", "local"))
     elif args.command == "export":
         targets = DOMAINS if args.domain == "all" else (args.domain,)
         failures = []

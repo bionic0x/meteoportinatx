@@ -57,5 +57,18 @@ async function runCase(label, mapping, shouldSource, shouldOrigin) {
   const sandbox={window:{METEO_BACKEND_URL:''},fetch:async()=>{throw Error('no fetch expected')}};
   vm.runInNewContext(JS,sandbox);
   await assert.rejects(()=>sandbox.window.meteoLoadDomain('pirineo',['../../private'],'api/'),/invalid domain or parts/);
-  console.log('7 browser-bridge contract checks OK (whole-domain coherence, CORS, stale and failover)');
+  const shared={window:{METEO_BACKEND_URL:''},fetch:async url=>{
+    const v=response('core','static');
+    v.headers.get=k=>k==='X-Meteo-Local-Snapshot'?'a'.repeat(64):k==='X-Meteo-Local-Source'?'shared-pages':null;
+    return v;
+  }};
+  vm.runInNewContext(JS,shared);
+  assert.equal((await shared.window.meteoLoadDomain('pirineo',['core','dem'])).source,'shared-pages');
+  shared.fetch=async url=>{
+    const v=response('core','static');
+    v.headers.get=k=>k==='X-Meteo-Local-Snapshot'?(url.includes('core')?'a':'b').repeat(64):k==='X-Meteo-Local-Source'?'shared-pages':null;
+    return v;
+  };
+  await assert.rejects(()=>shared.window.meteoLoadDomain('pirineo',['core','dem']),/mixed local generations/);
+  console.log('9 browser-bridge contract checks OK');
 })().catch(e=>{console.error(e);process.exitCode=1});
