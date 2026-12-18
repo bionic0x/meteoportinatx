@@ -88,6 +88,8 @@ RC4 adds snow water-equivalent mass-balance scenarios and economic evaluation ti
 | PORTUS | Public acquisition and redistribution suspended pending verifiable permission. Affected channels remain UNKNOWN; private research uses an isolated, permission-gated adapter. [Policy (Spanish)](docs/PORTUS-P0-2026-12-16.md) |
 | Quality | Unified regression [50275734496](https://github.com/bionic0x/meteoportinatx/actions/runs/50275734496) passed on `f4cfa40`; Pages publication [50275734623](https://github.com/bionic0x/meteoportinatx/actions/runs/50275734623) pending at review time. Synthetic CI is not scientific validation or HTTP verification. [Actions](https://github.com/bionic0x/meteoportinatx/actions). |
 
+Reviewed code baseline: [`f4cfa40`](https://github.com/bionic0x/meteoportinatx/commit/f4cfa404fd0fbf571c5dbe3775b546a730d4ca49). Open priorities: verify Pages and Render parity; resolve ECMWF/GFS coverage and XEMA QC; independently restore prospective archives; migrate ALP seeds before expiration; and obtain mature pairs before calibration. [Issues](https://github.com/bionic0x/meteoportinatx/issues).
+
 The public NWP archive preserves responses and derived data without overwriting; it is not a private data store. The optional read bridge via `METEO_BACKEND_URL` must fall back to a coherent snapshot set if the backend fails. Continuous monitoring and alert delivery are not guaranteed.
 
 ## Sources, permissions and confidence
