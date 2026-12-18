@@ -86,7 +86,7 @@ class AndorraEvidenceTests(unittest.TestCase):
     def test_holiday_publication_date(self):
         balance = next(r for r in self.data["opening_evidence"]
                        if r["kind"] == "operator_reported_holiday_balance")
-        self.assertEqual(balance["publication_date"], "2026-12-08")
+        self.assertEqual(balance["publication_date"], "2026-12-09")
 
 
 if __name__ == "__main__":
