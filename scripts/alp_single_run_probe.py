@@ -8,10 +8,11 @@ import math
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from alp_microclimate import column, interpolate
+from alp_microclimate import MAX_GAP, column, finite, interpolate, vertical_evidence
 from nwp_capture import COMPONENTES_DET, META_DET_URL
 
 UTC = timezone.utc
@@ -71,6 +72,27 @@ def cold_windows(times, values, threshold):
     return runs
 
 
+def vertical_status(points, z, surface, result):
+    """Classify observed interpolation outcome; never extrapolate or change QC."""
+    if result is not None:
+        return "KNOWN" if finite(result.get("tw_c")) else "INVALID_TW"
+    if finite(surface) and z < surface:
+        return "BELOW_MODEL_SURFACE"
+    if not points:
+        return "NO_USABLE_COLUMN"
+    for a, b in zip(points, points[1:]):
+        if a[0] < z < b[0] and b[0] - a[0] > MAX_GAP:
+            return "EXCESSIVE_BRACKET_GAP"
+    return "NO_BRACKET"
+
+
+def error_evidence(exc):
+    out = {"status": "UNKNOWN", "error_type": type(exc).__name__}
+    if isinstance(exc, urllib.error.HTTPError):
+        out["http_status"] = exc.code
+    return out
+
+
 def coverage(raw, model, acquired):
     row = json.loads(raw)
     if not isinstance(row, dict) or row.get("error") or row.get("utc_offset_seconds") != 0:
@@ -91,12 +113,27 @@ def coverage(raw, model, acquired):
     counts = {}
     cold = {}
     future = [times[i] for i in indexes]
+    rejection_counts = {}
+    surface = row.get("elevation")
     for z in range(1600, 2551, 50):
-        tw = [(interpolate(col, z) or {}).get("tw_c") for col in columns]
-        counts[str(z)] = sum(v is not None and math.isfinite(v) for v in tw)
+        interpolated = [interpolate(col, z) for col in columns]
+        tw = [(value or {}).get("tw_c") for value in interpolated]
+        reasons = Counter(vertical_status(col, z, surface, value)
+                          for col, value in zip(columns, interpolated, strict=True))
+        rejection_counts[str(z)] = dict(sorted(reasons.items()))
+        counts[str(z)] = reasons.get("KNOWN", 0)
         if counts[str(z)]:
             cold[str(z)] = {str(k): cold_windows(future, tw, k) for k in (-2, -4)}
     return {"tw_windows_min_4h": cold, "acquired_utc": acquired.isoformat(),
+            "vertical_qc": {"schema": "alp-probe-vertical-qc/1",
+                            "max_gap_m": MAX_GAP,
+                            "outcomes_by_altitude_m": rejection_counts,
+                            "field_evidence": vertical_evidence(row, model, indexes),
+                            "hourly_column_geometry": [
+                                {"valid_at_utc": time.isoformat(),
+                                 "levels": [{"height_m": pt[0], "pressure_hpa": pt[3],
+                                             "level": pt[4]} for pt in col]}
+                                for time, col in zip(future, columns, strict=True)]},
             "usable_hours_by_pressure_hpa": levels, "future_hours": len(indexes), "known_hours_by_altitude_m": counts,
             "returned_lat": row.get("latitude"), "returned_lon": row.get("longitude"),
             "model_surface_m": row.get("elevation"),
@@ -129,7 +166,7 @@ def main():
                     (output / f"{model}-{point}.json").write_bytes(raw)
                     result["points"][point] = coverage(raw, model, now())
                 except (OSError, ValueError, KeyError, TypeError) as exc:
-                    result["points"][point] = {"status": "UNKNOWN", "error_type": type(exc).__name__}
+                    result["points"][point] = error_evidence(exc)
             after = get(META_DET_URL.format(components[0]))
             (output / f"{model}-metadata-after.json").write_bytes(after)
             result["cycle_after"] = cycle(after, now()).isoformat()
@@ -138,7 +175,7 @@ def main():
                                     any(p.get("usable_hours_by_pressure_hpa", {}).values()) and any(p.get("known_hours_by_altitude_m", {}).values()) for p in result["points"].values()
                                 ) else "UNKNOWN_NO_VERTICAL_COVERAGE")
         except (OSError, ValueError, KeyError, TypeError) as exc:
-            result["error_type"] = type(exc).__name__
+            result.update(error_evidence(exc))
     (output / "receipt.json").write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
     print(json.dumps(out, sort_keys=True))
 
