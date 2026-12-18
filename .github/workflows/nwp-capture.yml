@@ -39,6 +39,9 @@ jobs:
       contents: write   # solo para crear la release mensual y subir assets; el checkout no conserva el token
     timeout-minutes: 40
     env:
+      # #256: contador de peticiones por host (solo host y número); inerte sin METEO_REQUEST_LOG
+      METEO_REQUEST_LOG: ${{ github.workspace }}/.request-log.jsonl
+      PYTHONPATH: ${{ github.workspace }}/scripts/audit
       MODO: ${{ github.event_name == 'schedule' && 'real' || inputs.modo }}
     steps:
       - uses: actions/checkout@v4
@@ -85,6 +88,9 @@ jobs:
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
           GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
         run: python scripts/nwp_capture.py upload --root work/capturas --backend gdrive
+      - name: Count HTTP requests by host (#256)
+        if: always()
+        run: python3 scripts/request_audit.py summarize
 
   evo:
     needs: capture

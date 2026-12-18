@@ -24,6 +24,10 @@ jobs:
       manifest_sha: ${{ steps.pack.outputs.manifest_sha }}
       capture_id: ${{ steps.pack.outputs.capture_id }}
       tag: ${{ steps.pack.outputs.tag }}
+    env:
+      # #256: contador de peticiones por host (solo host y número); inerte sin METEO_REQUEST_LOG
+      METEO_REQUEST_LOG: ${{ github.workspace }}/.request-log.jsonl
+      PYTHONPATH: ${{ github.workspace }}/scripts/audit
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,6 +52,9 @@ jobs:
           path: ${{ runner.temp }}/a1-package/
           if-no-files-found: error
           retention-days: 30
+      - name: Count HTTP requests by host (#256)
+        if: always()
+        run: python3 scripts/request_audit.py summarize
   publish:
     needs: capture
     runs-on: ubuntu-latest

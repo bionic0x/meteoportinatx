@@ -40,3 +40,4 @@ lab/terrain/data-full/
 
 # #258: generated at build time (scripts/integrity.py --emit), never committed
 /SHA256SUMS.txt
+/.request-log.jsonl
