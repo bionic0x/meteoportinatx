@@ -53,7 +53,17 @@ def inspect(raw):
             count=sum(x is not None for x in v)
             state="COMPLETE" if count==len(axis) else "PARTIAL" if count else "ABSENT"
         coverage[k]={"state":state,"valid_hours":count,"unit":actual}
+    # Coverage from the first provider hour, not a verified forecast lead.
+    horizons={}
+    for n in (24,48,72,240):
+        horizons[str(n)]={}
+        for k,c in coverage.items():
+            v=h.get(k)
+            count=sum(x is not None for x in v[:n]) if c["state"] in ("COMPLETE","PARTIAL") else 0
+            horizons[str(n)][k]={"valid_hours":count,"requested_hours":n,
+                                  "complete":count==n}
     return {"schema":"alp-radiation-probe/1","hours":len(axis),"coverage":coverage,
+        "horizon_coverage":horizons,"horizon_basis":"first_provider_hour_not_verified_cycle",
         "first_valid_utc":axis[0].isoformat()+"Z","last_valid_utc":axis[-1].isoformat()+"Z",
         "downward_longwave_state":"NOT_ACQUIRED","energy_forcing_ready":False,
         "source_sha256":sha(raw),"provider_coordinates":{k:obj.get(k) for k in ("latitude","longitude","elevation")}}
