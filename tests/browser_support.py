@@ -6,12 +6,28 @@ una regresión de navegador no puede quedar oculta tras una omisión silenciosa.
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NODE = shutil.which("node")
-CHROME = next((path for path in map(shutil.which, ("google-chrome", "chromium", "chromium-browser")) if path), None)
 REQUIRED = os.environ.get("METEO_REQUIRE_BROWSER") == "1"
+
+
+def find_chrome(platform=None):
+    """En macOS, lanzar el binario desde su bundle, no desde un enlace en PATH."""
+    platform = sys.platform if platform is None else platform
+    if platform == "darwin":
+        for app_root in (Path("/Applications"), Path.home() / "Applications"):
+            app = app_root / "Google Chrome.app/Contents/MacOS/Google Chrome"
+            if path := shutil.which(str(app)):
+                return os.path.realpath(path)
+    path = next((p for p in map(shutil.which, ("google-chrome", "chromium", "chromium-browser")) if p), None)
+    # En Linux se conserva el launcher original (puede ser un wrapper).
+    return os.path.realpath(path) if path and platform == "darwin" else path
+
+
+CHROME = find_chrome()
 
 
 def require_browser(test):
