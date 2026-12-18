@@ -21,12 +21,21 @@
       if (needsSnapshot && (freshness !== 'fresh' || !/^\d{8}T\d{6}Z-(?:[a-f0-9]{12}|[a-f0-9]{64})$/.test(snapshot || ''))) {
         throw new Error('backend stale or snapshot header not exposed');
       }
-      return {part, data:await response.json(), snapshot};
+      const localGen = response.headers.get("X-Meteo-Local-Snapshot");
+      const localSource = response.headers.get("X-Meteo-Local-Source");
+      return {part, data:await response.json(), snapshot, localGen, localSource};
     }));
     if (needsSnapshot && fetched.some(x => x.snapshot !== fetched[0].snapshot)) {
       throw new Error('mixed backend generations');
     }
-    return Object.fromEntries(fetched.map(({part,data}) => [part,data]));
+    const first = fetched[0];
+    const shared = fetched.some(x => x.localGen || x.localSource);
+    if (shared && (!/^[a-f0-9]{64}$/.test(first.localGen || '') ||
+        !['shared-pages','shared-render','local-fallback'].includes(first.localSource) ||
+        fetched.some(x => x.localGen !== first.localGen || x.localSource !== first.localSource))) {
+      throw new Error('mixed local generations');
+    }
+    return {parts:Object.fromEntries(fetched.map(({part,data}) => [part,data])), source:shared ? first.localSource : null};
   }
   window.meteoLoadDomain = async function (domain, parts, staticPrefix='api/') {
     partsOk(domain, parts);
@@ -35,11 +44,11 @@
       try {
         const values = await loadAll(parts,
           part => backend + '/v1/' + domain + '/api/' + part + '.json', true);
-        return {parts: values, source: 'backend'};
+        return {parts: values.parts, source: 'backend'};
       } catch (_) { /* Entire domain falls back; never individual parts. */ }
     }
     const values = await loadAll(parts, part => staticPrefix + part + '.json', false);
-    return {parts: values, source: backend ? 'snapshot-fallback' : 'snapshot'};
+    return {parts: values.parts, source: values.source || (backend ? 'snapshot-fallback' : 'snapshot')};
   };
   // The portal only needs the single `core` document.
   window.meteoLoadPart = async function (domain, part, staticPath) {

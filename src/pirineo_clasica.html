@@ -857,7 +857,7 @@ function ser(pid, varName){ const P=D.series?.[pid]; if(!P) return null; const m
 /* ── cabecera, modelo y hora ── */
 function renderHeader(){
   const c=D.core; if(!c) return;
-  $("m-issued").textContent = `Ciclo ${fmtT(c.issued)} · motor ${c.engine}`;
+  $("m-issued").textContent = `Ciclo ${fmtT(c.issued)} · motor ${c.engine}` + (["shared-pages","shared-render","local-fallback"].includes(D.remote) ? " · "+({"shared-pages":"GitHub Pages","shared-render":"Render","local-fallback":"Local fallback"}[D.remote]) : "");
   const bad = Object.entries(c.fuentes||{}).filter(([k,v])=>!String(v).startsWith("ok")&&!String(v).startsWith("caché"));
   $("m-src").textContent = `Puntos: ${c.modelo_puntos||"—"}` + (bad.length ? ` · sin datos: ${bad.map(([k])=>k).join(", ")}` : "");
   if(!S.model || !c.modelos.includes(S.model)) S.model=c.modelos[0];

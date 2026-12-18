@@ -105,6 +105,8 @@ jobs:
         run: python scripts/pirineo_v2.py site/pirineo/api
       - name: Acquire shared regional modules and stage reports and downloads
         run: python scripts/build_zones.py
+      - name: Seal final public Pirineo snapshot (after optional enrichment)
+        run: PYTHONPATH=src python -c "from pathlib import Path; from nowcast_shared import emit_manifest; print(emit_manifest(Path('site/pirineo/api')))"
       - name: Publish the SHA-256 list of the exact source of this build (#258)
         run: python scripts/integrity.py --emit site/SHA256SUMS.txt --require-clean
       - name: Prohibit state/credentials and validate static output
