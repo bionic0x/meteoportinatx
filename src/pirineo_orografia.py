@@ -51,7 +51,8 @@ def load(path: Path | None = None) -> dict | None:
             loader = globals().get("__loader__")              # dentro del .pyz (zipimport)
             if path is not None or not hasattr(loader, "get_data"):
                 raise
-            raw = loader.get_data(str(p))
+            # Keep the loader's archive path; resolving it can change /var to /private/var on macOS.
+            raw = loader.get_data(str(Path(__file__).with_name(p.name)))
         doc = json.loads(raw.decode("utf-8"))
     except (OSError, ValueError):
         return None

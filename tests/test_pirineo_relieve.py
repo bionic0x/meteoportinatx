@@ -391,8 +391,16 @@ class Cubeta(unittest.TestCase):
                     z.write(src / n, n)
                 z.writestr("__main__.py", "import pirineo_orografia as o\nd = o.load()\nprint(d['puntos']['das']['cpi'] if d else 'NONE')\n")
             out = subprocess.run([sys.executable, "-I", str(pyz)], capture_output=True, text=True, timeout=60)
-        self.assertEqual(out.returncode, 0, out.stderr)
-        self.assertNotEqual(out.stdout.strip(), "NONE")
+            self.assertEqual(out.returncode, 0, out.stderr)
+            self.assertNotEqual(out.stdout.strip(), "NONE")
+            if sys.platform != "win32":
+                # macOS temp directories can be reached through /var -> /private/var.
+                alias = Path(td) / "alias"
+                alias.symlink_to(Path(td).resolve(), target_is_directory=True)
+                via_alias = subprocess.run([sys.executable, "-I", str(alias / pyz.name)],
+                                           capture_output=True, text=True, timeout=60)
+                self.assertEqual(via_alias.returncode, 0, via_alias.stderr)
+                self.assertEqual(via_alias.stdout.strip(), out.stdout.strip())
 
     def test_tablas_reales_das_es_cubeta_y_masella_menos(self):
         real = oro.load()

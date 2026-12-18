@@ -56,3 +56,18 @@ jobs:
         run: python scripts/build.py
       - name: Confirm that Pages workflow is separately gated
         run: test -f .github/workflows/deploy.yml
+  macos-portability:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Verify source integrity
+        run: python scripts/integrity.py --check
+      - name: Ledger restore and ZIP resource portability
+        run: |
+          python -m unittest discover -s tests -p test_ledger_campaign.py -v
+          python -m unittest discover -s tests -p test_pirineo_relieve.py -v
+          python -m unittest discover -s tests -p test_pirineo_saber.py -v
