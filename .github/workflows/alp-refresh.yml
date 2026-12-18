@@ -20,18 +20,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - uses: actions/download-artifact@v4
-        with:
-          name: alp-portable-preview
-          run-id: 50028318691
-          github-token: ${{ github.token }}
-          path: seed
-      - uses: actions/download-artifact@v4
-        with:
-          name: alp-terrain-evidence
-          run-id: 49999326529
-          github-token: ${{ github.token }}
-          path: terrain
+      - name: Restore ALP seed alp-portable-preview from the archive Release (verified SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/alp_seed_preserve.py fetch --repo "$GITHUB_REPOSITORY" --run-id 50028318691 --name alp-portable-preview --path seed
+      - name: Restore ALP seed alp-terrain-evidence from the archive Release (verified SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/alp_seed_preserve.py fetch --repo "$GITHUB_REPOSITORY" --run-id 49999326529 --name alp-terrain-evidence --path terrain
       - name: Repack exact terrain files, then refresh into temporary private store
         env:
           GITHUB_TOKEN: ${{ github.token }}

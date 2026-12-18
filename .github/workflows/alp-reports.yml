@@ -20,13 +20,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - uses: actions/download-artifact@v4
+      - name: Restore ALP seed alp-operator-evidence from the archive Release (verified SHA-256)
         if: github.event_name == 'pull_request'
-        with:
-          name: alp-operator-evidence
-          run-id: 50009645464
-          github-token: ${{ github.token }}
-          path: replay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/alp_seed_preserve.py fetch --repo "$GITHUB_REPOSITORY" --run-id 50009645464 --name alp-operator-evidence --path replay
       - name: Replay archived HTML, verify exact source hash
         if: github.event_name == 'pull_request'
         run: |

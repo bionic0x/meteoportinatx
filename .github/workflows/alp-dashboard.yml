@@ -28,54 +28,38 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          name: alp-terrain-evidence
-          run-id: 49999326529
-          github-token: ${{ github.token }}
-          path: terrain
-      - uses: actions/download-artifact@v4
-        with:
-          name: alp-snowmaking-evidence
-          run-id: 50005247046
-          github-token: ${{ github.token }}
-          path: snow
-      - uses: actions/download-artifact@v4
-        with:
-          name: alp-opening-evidence
-          run-id: 50006122468
-          github-token: ${{ github.token }}
-          path: opening
-      - uses: actions/download-artifact@v4
-        with:
-          name: alp-wind-evidence
-          run-id: 50006810280
-          github-token: ${{ github.token }}
-          path: wind
-      - uses: actions/download-artifact@v4
-        with:
-          name: alp-operator-evidence
-          run-id: 50010310580
-          github-token: ${{ github.token }}
-          path: reports
-      - uses: actions/download-artifact@v4
-        with:
-          name: alp-fgc-probe
-          run-id: 50014228144
-          github-token: ${{ github.token }}
-          path: fgc
-      - uses: actions/download-artifact@v4
-        with:
-          name: alp-microclimate-evidence
-          run-id: 50026292422
-          github-token: ${{ github.token }}
-          path: nwp
-      - uses: actions/download-artifact@v4
-        with:
-          name: alp-exposure-extended
-          run-id: 50026292393
-          github-token: ${{ github.token }}
-          path: exposure
+      - name: Restore ALP seed alp-terrain-evidence from the archive Release (verified SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/alp_seed_preserve.py fetch --repo "$GITHUB_REPOSITORY" --run-id 49999326529 --name alp-terrain-evidence --path terrain
+      - name: Restore ALP seed alp-snowmaking-evidence from the archive Release (verified SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/alp_seed_preserve.py fetch --repo "$GITHUB_REPOSITORY" --run-id 50005247046 --name alp-snowmaking-evidence --path snow
+      - name: Restore ALP seed alp-opening-evidence from the archive Release (verified SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/alp_seed_preserve.py fetch --repo "$GITHUB_REPOSITORY" --run-id 50006122468 --name alp-opening-evidence --path opening
+      - name: Restore ALP seed alp-wind-evidence from the archive Release (verified SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/alp_seed_preserve.py fetch --repo "$GITHUB_REPOSITORY" --run-id 50006810280 --name alp-wind-evidence --path wind
+      - name: Restore ALP seed alp-operator-evidence from the archive Release (verified SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/alp_seed_preserve.py fetch --repo "$GITHUB_REPOSITORY" --run-id 50010310580 --name alp-operator-evidence --path reports
+      - name: Restore ALP seed alp-fgc-probe from the archive Release (verified SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/alp_seed_preserve.py fetch --repo "$GITHUB_REPOSITORY" --run-id 50014228144 --name alp-fgc-probe --path fgc
+      - name: Restore ALP seed alp-microclimate-evidence from the archive Release (verified SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/alp_seed_preserve.py fetch --repo "$GITHUB_REPOSITORY" --run-id 50026292422 --name alp-microclimate-evidence --path nwp
+      - name: Restore ALP seed alp-exposure-extended from the archive Release (verified SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/alp_seed_preserve.py fetch --repo "$GITHUB_REPOSITORY" --run-id 50026292393 --name alp-exposure-extended --path exposure
       - name: Assemble 3D mesh
         run: |
           python -m pip install rasterio==1.4.4

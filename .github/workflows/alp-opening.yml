@@ -18,12 +18,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - uses: actions/download-artifact@v4
-        with:
-          name: alp-snowmaking-evidence
-          run-id: 50005247046
-          github-token: ${{ github.token }}
-          path: snow
+      - name: Restore ALP seed alp-snowmaking-evidence from the archive Release (verified SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/alp_seed_preserve.py fetch --repo "$GITHUB_REPOSITORY" --run-id 50005247046 --name alp-snowmaking-evidence --path snow
       - run: |
           python scripts/alp_topology.py --out evidence/topology.json
           python scripts/alp_opening.py --topology evidence/topology.json --snow snow/snowmaking.json --as-of 2026-12-05T14:00:00+00:00 --min-depth-cm 30 --out evidence/opening.json

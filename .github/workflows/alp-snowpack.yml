@@ -25,18 +25,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          name: alp-terrain-evidence
-          run-id: 49999326529
-          github-token: ${{ github.token }}
-          path: terrain
-      - uses: actions/download-artifact@v4
-        with:
-          name: alp-dashboard-preview
-          run-id: 50030853502
-          github-token: ${{ github.token }}
-          path: seed
+      - name: Restore ALP seed alp-terrain-evidence from the archive Release (verified SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/alp_seed_preserve.py fetch --repo "$GITHUB_REPOSITORY" --run-id 49999326529 --name alp-terrain-evidence --path terrain
+      - name: Restore ALP seed alp-dashboard-preview from the archive Release (verified SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/alp_seed_preserve.py fetch --repo "$GITHUB_REPOSITORY" --run-id 50030853502 --name alp-dashboard-preview --path seed
       - name: Recover coherent frozen forcing and build H9
         env:
           GITHUB_TOKEN: ${{ github.token }}
