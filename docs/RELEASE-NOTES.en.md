@@ -4,6 +4,8 @@
 
 > **Status at 7 December 2026.** The latest declared release is **0.6.0** (2026-11-11); there is no new release. Everything under “Changes on `main` since 0.6.0” is merged and, except where marked laboratory, shadow or inert, published on GitHub Pages. Full assessment and next steps in [Project status](ESTADO-PROYECTO-2026-12-07.md) (Spanish).
 
+> **17 December 2026 · unified version.** The code on `main` declares a single working version, **0.7.0-dev**, in `src/meteo_version.py` (previously 0.6.0 and 0.6.1 were hand-written side by side). The `-dev` suffix means there is **no release**: the last declared one is still 0.6.0. Product version 0.7 is unrelated to the `lab/v07` laboratory. Until Render is redeployed, the parity check will keep failing (it already failed on the commit) and will now also report that the backend serves 0.6.0.
+
 # Changes on `main` since 0.6.0 (no new release)
 
 ## 12 November – 7 December 2026: summary by workstream

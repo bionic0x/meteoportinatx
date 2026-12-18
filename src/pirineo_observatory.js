@@ -1,4 +1,4 @@
-/* Pirineo Nowcast 0.6.1 — evidence-first observatory views.
+/* Pirineo Nowcast (versión: src/meteo_version.py) — evidence-first observatory views.
  * Reads the existing mountain-domain export only. No cross-domain thresholds.
  * No network calls, external assets, or new claims of continuous surveillance.
  */

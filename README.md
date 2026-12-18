@@ -67,7 +67,7 @@ RC4 añade escenarios de balance de masa nival y economía vinculada a declaraci
 
 | Capa | Estado y evidencia |
 |---|---|
-| Código | Aplicación y API 0.6.0; motores 0.6.1. La rama de desarrollo contiene cambios posteriores sin declarar una nueva release. |
+| Código | Versión de trabajo **0.7.0-dev** en `main` (fuente única `src/meteo_version.py`); última release declarada 0.6.0. No hay release nueva: lo que sirva Render o Pages se verifica aparte, con fecha. |
 | GitHub Pages | Publicación por snapshots, no streaming. El intervalo programado de seis horas no está garantizado: entre el 10 de noviembre y el 7 de diciembre se observaron unas dos publicaciones diarias y huecos de hasta 39,5 h. Consultar la emisión de cada vista. |
 | Render Free | Despliegue LIVE confirmado el 17 de diciembre, 16:39 CET, commit [abf9bed](https://github.com/bionic0x/meteoportinatx/commit/abf9bed3380867dc663be9c4577e530c5200b039) (#237, diagnóstico probabilístico A1). Por detrás de main; HTTP de extremo a extremo no revalidado. |
 | Disponibilidad | Render puede dormir, devuelve errores durante la inicialización y utiliza almacenamiento efímero. Autodespliegue desactivado; sin health check configurado en el servicio pese a estar definido en el blueprint. |

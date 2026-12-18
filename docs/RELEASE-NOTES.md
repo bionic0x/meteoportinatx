@@ -4,6 +4,8 @@
 
 > **Estado a 7 de diciembre de 2026.** La última release declarada es la **0.6.0** (11-11-2026); no hay una release nueva. Todo lo que figura bajo «Cambios en `main` tras 0.6.0» está fusionado y, salvo lo marcado como laboratorio, sombra o inerte, publicado en GitHub Pages. Evaluación completa y próximos pasos en [Estado del proyecto](ESTADO-PROYECTO-2026-12-07.md).
 
+> **17 de diciembre de 2026 · versión unificada.** El código de `main` declara una sola versión de trabajo, **0.7.0-dev**, en `src/meteo_version.py` (antes convivían 0.6.0 y 0.6.1 escritas a mano). El sufijo `-dev` significa que **no hay release**: la última declarada sigue siendo la 0.6.0. La versión de producto 0.7 no tiene relación con el laboratorio `lab/v07`. Mientras Render no se redespliegue, la comprobación de paridad seguirá fallando (ya fallaba por commit) y ahora dirá también que el backend sirve 0.6.0.
+
 # Cambios en `main` tras 0.6.0 (sin nueva release)
 
 ## 12 noviembre – 7 diciembre 2026: resumen por líneas de trabajo

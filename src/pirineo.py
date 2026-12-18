@@ -48,7 +48,7 @@ import pirineo_carreteras as roads  # noqa: E402  (estado oficial de las vías y
 from zone_sources import area_matches  # noqa: E402
 import pirineo_dominios as dominios  # noqa: E402  (dominio de cada estación observada; solo etiqueta)  (nombres de área de MeteoAlarm, misma regla en ambos motores)
 
-VERSION = "0.6.1"
+from meteo_version import PRODUCT_VERSION as VERSION  # noqa: E402  (fuente única: src/meteo_version.py)
 UTC = timezone.utc
 MADRID = pd.MADRID
 HOME = Path(os.environ.get("PIRINEO_HOME") or (pd.HOME / "pirineo"))

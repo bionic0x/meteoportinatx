@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from portus_policy import require_public_safe  # noqa: E402
+from meteo_version import LAST_RELEASE, PRODUCT_VERSION  # noqa: E402
 
 PORT = ("core", "radar", "series", "atmos", "sat", "mar", "modx", "forense")
 PIR = ("core", "dem", "grid", "series", "extended")
@@ -112,7 +113,7 @@ def build_site(port_home: Path, pir_home: Path, target: Path, max_age_h: float =
                 (dest / "ruta").mkdir()
                 shutil.copy2(ROOT / "src" / "pirineo_ruta.html", dest / "ruta" / "index.html")
                 shutil.copy2(ROOT / "src" / "route_engine.js", dest / "ruta" / "route_engine.js")
-        (staging / "manifest.json").write_text(json.dumps({"schema": 1, "release": "0.6.0",
+        (staging / "manifest.json").write_text(json.dumps({"schema": 1, "release": LAST_RELEASE, "build_version": PRODUCT_VERSION,
            "generated_at": datetime.now(timezone.utc).isoformat(), "domains": reports},
            ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         old = target.with_name(target.name + ".previous")
