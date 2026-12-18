@@ -19,7 +19,9 @@ UTC=timezone.utc
 HOUR=timedelta(hours=1)
 HALF=timedelta(minutes=30)
 STATIONS={**ORIGINAL_STATIONS,"ZD":{"name":"la Tosa d'Alp","lat":42.32213,"lon":1.89716,"elevation_m":2478}}
-MODELS=("ecmwf_ifs025","ncep_gfs025")
+MODELS=("ecmwf_ifs025","ncep_gfs025","icon_eu")
+# Single Runs uses icon_eu, but its advertised metadata uses the DWD dataset ID.
+META_COMPONENT={"ecmwf_ifs025":"ecmwf_ifs025","ncep_gfs025":"ncep_gfs025","icon_eu":"dwd_icon_eu"}
 LEVELS=(1000,925,850,800,750,700,650,600,500)
 FIELDS=("temperature_2m","relative_humidity_2m","dew_point_2m","surface_pressure")
 FIELDS+=tuple(f"{v}_{p}hPa" for p in LEVELS for v in ("temperature","relative_humidity","geopotential_height"))
@@ -114,7 +116,7 @@ def acquire(out,get=get_bytes,now=clock):
         m={"stations":{}}
         receipt["models"][model]=m
         try:
-            raw=get(META.format(model))
+            raw=get(META.format(META_COMPONENT[model]))
             acquired=now()
             run,_=run_from_metadata(raw,acquired)
             name=model+"-meta.json"
