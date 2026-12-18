@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -139,3 +140,47 @@ def emit_manifest(folder: Path):
     target = folder / "snapshot-manifest.json"
     target.write_text(json.dumps(doc, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     return target
+
+
+def probe(getter=get, now=None):
+    """Check both remote origins independently; no local export or fallback."""
+    now = now or datetime.now(timezone.utc)
+    rows = {}
+    for name, loader in (("Pages", pages), ("Render", render)):
+        try:
+            packet = loader(getter, now)
+            core = read_json(packet.parts["core"])
+            extended = read_json(packet.parts["extended"])
+            sources = extended.get("sources")
+            rows[name] = {
+                "state": "VERIFIED_PACKET",
+                "issued": packet.issued,
+                "generation": packet.generation,
+                "age_seconds": round((now - issue_time(packet.issued)).total_seconds()),
+                "parts_verified": len(packet.parts),
+                "core_models_present": bool(core.get("modelos")),
+                "extended_models_ok": sum(isinstance(v, dict) and v.get("state") == "OK"
+                                          for v in sources.values()) if isinstance(sources, dict) else None,
+            }
+        except urllib.error.HTTPError as exc:
+            rows[name] = {"state": "UNKNOWN", "error_type": "HTTPError", "http_status": exc.code}
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            # Never include raw provider messages, URLs or response contents.
+            rows[name] = {"state": "UNKNOWN", "error_type": type(exc).__name__}
+    return {"schema": "meteo-shared-origin-probe/1", "checked_at": now.isoformat(),
+            "origins": rows, "both_verified": all(row["state"] == "VERIFIED_PACKET" for row in rows.values()),
+            "scientific_skill_verified": False, "local_fallback_used": False}
+
+
+def main():
+    import argparse
+    parser = argparse.ArgumentParser(description="Check public Pirineo packet integrity and freshness.")
+    parser.add_argument("--strict", action="store_true", help="Exit nonzero unless both origins verify.")
+    args = parser.parse_args()
+    result = probe()
+    print(json.dumps(result, indent=2, allow_nan=False))
+    return int(args.strict and not result["both_verified"])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
