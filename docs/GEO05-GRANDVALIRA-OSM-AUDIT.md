@@ -1,0 +1,8 @@
+# GEO-05 · Grandvalira — archived OSM audit / auditoría OSM
+18-12-2026. Source commit `84e03e5fa6392d1c5e8e3195a440609713e1166c`. Reuse original archived geometry; no new OSM acquisition.
+
+ES: 514 tramos, 197 nombrados y 317 sin nombre, 136 nombres distintos. La suma bruta de longitudes es 448.433 km; incluye geometrías que no se han deduplicado topológicamente. No es el kilometraje esquiable ni un dato comparable a los 215 km comerciales. 573 candidatos a cañón (71 asociados bajo control, 495 ambiguos, 7 sin pista); ningún modelo identificado. El relieve está disponible en los 573. El GeoJSON contiene un único límite de dominio, 514 líneas de pista y 573 puntos, sin capa de remontes ni límites sectoriales. No asignar sector por cercanía, nombre de operador, altitud ni inventar conectividad.
+
+EN: raw OSM segments are not unique pistes; summed raw length is not skiable length. Controlled association is a geometric heuristic, not verified machine-to-piste operation. No installed fleet or coverage inference. All source blobs are recorded in the JSON (Git blob SHA-1, not file SHA-256). Recompute with `python scripts/geo05_grandvalira_audit.py`; test against the pinned source snapshot. OSM attribution: © OpenStreetMap contributors, ODbL, https://www.openstreetmap.org/copyright.
+
+Next: acquire separate lift geometry and named sector boundaries with documented rights, reconcile crossing/overlapping piste segments, retain unresolved cases; derive candidate topology and DEM profiles only thereafter. Preserve historical snapshots if source files change; do not silently overwrite this audit. No production, H10, Pages or Render changes.
