@@ -85,7 +85,7 @@
         "Pas de la Casa"
       ],
       "km": null,
-      "url": "https://www.grandvalira.com/es/noticias/inicia-temporada-esqui-viernes-4-diciembre-apertura-parcial"
+      "url": "https://www.grandvalira.com/en/news/ski-season-partial-opening-friday-4-december"
     },
     {
       "event_date": "2026-12-05",
@@ -98,7 +98,7 @@
         "El Tarter"
       ],
       "km": null,
-      "url": "https://www.grandvalira.com/es/noticias/inicia-temporada-esqui-viernes-4-diciembre-apertura-parcial"
+      "url": "https://www.grandvalira.com/en/news/ski-season-partial-opening-friday-4-december"
     },
     {
       "event_date": "2026-12-06",
@@ -106,11 +106,11 @@
       "kind": "conditional_target",
       "sectors": [],
       "km": 34,
-      "url": "https://www.grandvalira.com/es/noticias/ampliacion-oferta-purissima-34-km-segun-condiciones"
+      "url": "https://www.grandvalira.com/en/news/expand-offer-purissima-34-km-conditions"
     },
     {
       "event_date": "2026-12-04",
-      "publication_date": "2026-12-09",
+      "publication_date": "2026-12-08",
       "kind": "operator_reported",
       "sectors": [
         "Pas de la Casa"
@@ -120,7 +120,7 @@
     },
     {
       "event_date": "2026-12-05",
-      "publication_date": "2026-12-09",
+      "publication_date": "2026-12-08",
       "kind": "operator_reported",
       "sectors": [
         "Grau Roig",
@@ -132,7 +132,7 @@
     },
     {
       "event_date": "2026-12-06",
-      "publication_date": "2026-12-09",
+      "publication_date": "2026-12-08",
       "kind": "operator_reported",
       "sectors": [
         "Encamp"
@@ -142,7 +142,7 @@
     },
     {
       "event_date": "2026-12-08",
-      "publication_date": "2026-12-09",
+      "publication_date": "2026-12-08",
       "kind": "operator_reported_holiday_balance",
       "sectors": [],
       "km": 27,
