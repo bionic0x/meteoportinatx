@@ -57,6 +57,15 @@ jobs:
         with:
           path: ${{ github.workspace }}/portinatx_state/pirineo/cache/dem.json
           key: pirineo-dem-terrain-v1-${{ hashFiles('src/pirineo.py') }}
+      - name: Restore only the non-sensitive bathymetry cache (#253)
+        # Public EMODnet seabed grid, almost static. EMODnet answers intermittent HTTP 502:
+        # with the last good grid, the engine serves it labelled «caché N min» (TTL 30 days)
+        # instead of publishing no bathymetry. A new key per run keeps the latest good copy.
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/portinatx_state/cache/batimetria.json
+          key: portinatx-bathymetry-v1-${{ github.run_id }}
+          restore-keys: portinatx-bathymetry-v1-
       - name: Report credential presence without revealing values
         run: |
           # Solo presencia/ausencia; nunca se imprime el valor.

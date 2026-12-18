@@ -161,5 +161,44 @@ class Source(unittest.TestCase):
         self.assertIn("prof. máx 50 m", res.detail)
 
 
+class DeployCache(unittest.TestCase):
+    """EMODnet responde 502 de forma intermitente: el despliegue conserva la última rejilla buena."""
+
+    def _source(self):
+        return next(fn for name, _, fn in d.SOURCES if name == "batimetria")
+
+    def test_cached_grid_is_served_labelled_when_emodnet_fails(self):
+        import tempfile
+        la0, la1, lo0, lo1 = d.CFG["bathy_box"]
+        r = d.CFG["bathy_res"]
+        w, h = round((lo1 - lo0) / r), round((la1 - la0) / r)
+        good = tiff([-12.0] * (w * h), w, h)
+        err = d.urllib.error.HTTPError("https://ows.emodnet-bathymetry.eu/wcs", 502, "Bad Gateway", {}, None)
+        saved = d.HOME
+        with tempfile.TemporaryDirectory() as td:
+            d.HOME = Path(td)
+            try:
+                with mock.patch.object(d, "http_get", side_effect=err):
+                    cold = d.run_source("batimetria", "obs", self._source())
+                self.assertEqual(cold.status, "error")          # sin copia: error explicado, nunca «mar plano»
+                with mock.patch.object(d, "http_get", return_value=good):
+                    self.assertEqual(d.run_source("batimetria", "obs", self._source()).status, "ok")
+                self.assertTrue((Path(td) / "cache" / "batimetria.json").is_file())
+                with mock.patch.object(d, "http_get", side_effect=err) as get:
+                    warm = d.run_source("batimetria", "obs", self._source())
+                self.assertEqual(warm.status, "ok")
+                self.assertIn("caché", warm.detail)               # etiquetada, no presentada como recién medida
+                self.assertEqual(get.call_count, 0)               # dentro del TTL ni se pide a EMODnet
+            finally:
+                d.HOME = saved
+
+    def test_deploy_persists_exactly_the_bathymetry_cache(self):
+        wf = (Path(__file__).resolve().parents[1] / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
+        self.assertIn("PORTINATX_HOME: './portinatx_state'", wf)
+        self.assertIn("path: ${{ github.workspace }}/portinatx_state/cache/batimetria.json", wf)
+        self.assertIn("restore-keys: portinatx-bathymetry-v1-", wf)
+        self.assertEqual(d._cache_path("batimetria").name, "batimetria.json")
+
+
 if __name__ == "__main__":
     unittest.main()
