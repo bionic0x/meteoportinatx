@@ -118,6 +118,61 @@ class Preserve(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 s.restore(doc_for(blobs), Path(td), "o/r", run=FakeGh(blobs, release={}))
 
+    def test_alp_workflows_no_longer_depend_on_expiring_artifacts(self):
+        for wf in (ROOT / ".github/workflows").glob("alp-*.yml"):
+            text = wf.read_text(encoding="utf-8")
+            self.assertNotIn("actions/download-artifact", text, wf.name)
+            self.assertNotRegex(text, r"run-id:\s*[0-9]+", wf.name)
+            self.assertNotRegex(text, r"actions/artifacts/[0-9]+/zip", wf.name)
+        self.assertEqual(len(s.pinned_alp_pairs()), 15)
+        self.assertEqual(s.pinned_alp_artifact_ids(), {17089773516})
+
+    @staticmethod
+    def _release(name, blob):
+        def get(url, accept=None):
+            if url.endswith("/releases/tags/archivo-alp-semillas-test"):
+                return json.dumps({"assets": [{"id": 99, "name": name}]}).encode()
+            if url.endswith("/releases/assets/99"):
+                return blob
+            raise AssertionError(url)
+        return get
+
+    @staticmethod
+    def _zip(entries):
+        import io
+        import zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            for k, v in entries.items():
+                z.writestr(k, v)
+        return buf.getvalue()
+
+    def test_fetch_extracts_like_download_artifact_and_keeps_zip_intact(self):
+        blob = self._zip({"a.json": "{}", "sub/b.txt": "x"})
+        doc = doc_for({7: blob})
+        row = doc["artifacts"][0]
+        get = self._release(s.asset_name(row), blob)
+        with tempfile.TemporaryDirectory() as td:
+            out = s.fetch(doc, row, "o/r", path=Path(td) / "seed", get=get)
+            self.assertEqual((out / "sub/b.txt").read_text(), "x")
+            z = s.fetch(doc, row, "o/r", zip_out=Path(td) / "seed/orig.zip", get=get)
+            self.assertEqual(z.read_bytes(), blob)
+
+    def test_fetch_rejects_a_tampered_asset_unsafe_paths_and_missing_seed(self):
+        evil = self._zip({"../evil.txt": "x"})
+        doc = doc_for({7: evil})
+        row = doc["artifacts"][0]
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(SystemExit):
+                s.fetch(doc, row, "o/r", path=Path(td) / "a", get=self._release(s.asset_name(row), b"tampered"))
+            with self.assertRaises(SystemExit):
+                s.fetch(doc, row, "o/r", path=Path(td) / "b", get=self._release(s.asset_name(row), evil))
+            self.assertFalse((Path(td) / "evil.txt").exists())
+            with self.assertRaises(SystemExit):
+                s.fetch(doc, row, "o/r", path=Path(td) / "c", get=self._release("otra.zip", evil))
+            with self.assertRaises(SystemExit):
+                s.fetch(doc, row, "o/r; rm -rf", path=Path(td) / "d", get=self._release(s.asset_name(row), evil))
+
     def test_workflow_is_manual_and_main_only(self):
         wf = (ROOT / ".github/workflows/alp-seed-preserve.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch", wf)

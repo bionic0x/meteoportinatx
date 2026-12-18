@@ -26,18 +26,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          name: alp-portable-preview
-          run-id: 50038750223
-          github-token: ${{ github.token }}
-          path: seed
-      - uses: actions/download-artifact@v4
-        with:
-          name: alp-operator-evidence
-          run-id: 50010310580
-          github-token: ${{ github.token }}
-          path: reports
+      - name: Restore ALP seed alp-portable-preview from the archive Release (verified SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/alp_seed_preserve.py fetch --repo "$GITHUB_REPOSITORY" --run-id 50038750223 --name alp-portable-preview --path seed
+      - name: Restore ALP seed alp-operator-evidence from the archive Release (verified SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/alp_seed_preserve.py fetch --repo "$GITHUB_REPOSITORY" --run-id 50010310580 --name alp-operator-evidence --path reports
       - name: Replay synthetic SWE and dated itinerary
         run: |
           mkdir -p evidence

@@ -16,6 +16,10 @@ import json
 import re
 import subprocess
 import sys
+import os
+import tempfile
+import urllib.request
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,15 +68,25 @@ def pinned_alp_runs(workflows: Path = WORKFLOWS) -> set[int]:
     """Todos los run-id fijados, aunque no se pueda leer el nombre del artefacto."""
     runs = set()
     for wf in workflows.glob("alp-*.yml"):
-        runs |= {int(x) for x in re.findall(r"run-id:\s*([0-9]+)", wf.read_text(encoding="utf-8"))}
+        runs |= {int(x) for x in re.findall(r"(?:run-id:\s*|--run-id\s+)([0-9]+)", wf.read_text(encoding="utf-8"))}
     return runs
+
+
+def pinned_alp_artifact_ids(workflows: Path = WORKFLOWS) -> set[int]:
+    ids = set()
+    for wf in workflows.glob("alp-*.yml"):
+        text = wf.read_text(encoding="utf-8")
+        ids |= {int(x) for x in re.findall(r"(?:actions/artifacts/|--artifact-id\s+)([0-9]+)", text)}
+    return ids
 
 
 def pinned_alp_pairs(workflows: Path = WORKFLOWS) -> set[tuple[int, str]]:
     """(run-id, nombre de artefacto) de cada `actions/download-artifact` fijado en alp-*.yml."""
     pairs = set()
     for wf in workflows.glob("alp-*.yml"):
-        for block in re.split(r"\n\s*-\s+(?:name:|uses:)", wf.read_text(encoding="utf-8")):
+        text = wf.read_text(encoding="utf-8")
+        pairs |= {(int(r), n) for r, n in re.findall(r"--run-id\s+([0-9]+)\s+--name\s+([\w.-]+)", text)}
+        for block in re.split(r"\n\s*-\s+(?:name:|uses:)", text):
             run = re.search(r"run-id:\s*([0-9]+)", block)
             name = re.search(r"\bname:\s*['\"]?([\w.-]+)", block)
             if run and name:
@@ -134,6 +148,71 @@ def restore(doc: dict, folder: Path, repo: str, *, run=subprocess.run) -> None:
         raise SystemExit("restauración no verificada: " + "; ".join(problems))
 
 
+def find(doc: dict, *, run_id: int | None = None, name: str | None = None, artifact_id: int | None = None) -> dict:
+    rows = [r for r in doc["artifacts"]
+            if (artifact_id is not None and r["artifact_id"] == artifact_id)
+            or (artifact_id is None and r["run_id"] == run_id and r["name"] == name)]
+    if len(rows) != 1:
+        raise SystemExit(f"semilla no encontrada (o ambigua) en el manifest: run={run_id} name={name} id={artifact_id}")
+    return rows[0]
+
+
+def safe_extract(archive: Path, dest: Path) -> int:
+    """Extrae como `actions/download-artifact`: el contenido del ZIP dentro de dest.
+    Rechaza rutas absolutas o que salgan de dest."""
+    dest.mkdir(parents=True, exist_ok=True)
+    root = dest.resolve()
+    with zipfile.ZipFile(archive) as z:
+        for info in z.infolist():
+            target = (root / info.filename).resolve()
+            if info.filename.startswith(("/", "\\")) or (target != root and root not in target.parents):
+                raise SystemExit(f"ruta insegura en la semilla: {info.filename}")
+        z.extractall(root)
+        return len(z.infolist())
+
+
+API = "https://api.github.com"
+MAX_SEED_BYTES = 50 * 1024 * 1024
+
+
+def http_get(url: str, *, accept: str = "application/vnd.github+json") -> bytes:
+    """GET por la API REST (o la descarga pública del asset). Usa GH_TOKEN si existe."""
+    headers = {"Accept": accept, "User-Agent": "meteoportinatx-alp-seeds", "X-GitHub-Api-Version": "2022-11-28"}
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if token and url.startswith(API):
+        headers["Authorization"] = f"Bearer {token}"
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
+        data = r.read(MAX_SEED_BYTES + 1)
+    if len(data) > MAX_SEED_BYTES:
+        raise SystemExit("semilla demasiado grande")
+    return data
+
+
+def fetch(doc: dict, row: dict, repo: str, *, path: Path | None = None, zip_out: Path | None = None,
+          get=http_get) -> Path:
+    """Descarga una semilla de la Release de archivo por la API REST, verifica su SHA-256
+    y la extrae en path (como download-artifact) o la deja tal cual en zip_out."""
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+        raise SystemExit("repositorio no válido")
+    name = asset_name(row)
+    rel = json.loads(get(f"{API}/repos/{repo}/releases/tags/{doc['release_tag']}"))
+    assets = [a for a in rel.get("assets", []) if a.get("name") == name]
+    if len(assets) != 1:
+        raise SystemExit(f"la Release {doc['release_tag']} no tiene la semilla {name}")
+    data = get(f"{API}/repos/{repo}/releases/assets/{assets[0]['id']}", accept="application/octet-stream")
+    if hashlib.sha256(data).hexdigest() != row["sha256"]:
+        raise SystemExit(f"semilla no verificada: {name}")
+    if zip_out is not None:
+        zip_out.parent.mkdir(parents=True, exist_ok=True)
+        zip_out.write_bytes(data)
+        return zip_out
+    with tempfile.TemporaryDirectory(prefix="alp-seed-") as td:
+        got = Path(td) / name
+        got.write_bytes(data)
+        safe_extract(got, path)
+    return path
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -144,11 +223,27 @@ def main(argv=None) -> int:
         p.add_argument("--repo", required=True)
         if name == "publish":
             p.add_argument("--target", required=True)
+    f = sub.add_parser("fetch", help="restaura una semilla desde la Release (sustituye a download-artifact)")
+    f.add_argument("--repo", required=True)
+    f.add_argument("--run-id", type=int)
+    f.add_argument("--name")
+    f.add_argument("--artifact-id", type=int)
+    out = f.add_mutually_exclusive_group(required=True)
+    out.add_argument("--path", type=Path, help="extrae el contenido aquí")
+    out.add_argument("--zip", type=Path, help="guarda el ZIP original sin reempaquetar")
     a = ap.parse_args(argv)
     doc = load()
+    if a.cmd == "fetch":
+        if (a.artifact_id is None) == (a.run_id is None or a.name is None):
+            ap.error("usa --artifact-id, o bien --run-id y --name")
+        row = find(doc, run_id=a.run_id, name=a.name, artifact_id=a.artifact_id)
+        where = fetch(doc, row, a.repo, path=a.path, zip_out=a.zip)
+        print(f"semilla {asset_name(row)} verificada y restaurada en {where}")
+        return 0
     if a.cmd == "check":
         have = {(r["run_id"], r["name"]) for r in doc["artifacts"]}
         missing = (pinned_alp_pairs() - have) | {(r, "?") for r in pinned_alp_runs() - {r for r, _ in have}}
+        missing |= {(i, "artifact-id") for i in pinned_alp_artifact_ids() - {r["artifact_id"] for r in doc["artifacts"]}}
         if missing:
             print("artefactos ALP fijados sin copia en el manifest: " + ", ".join(f"{r}/{n}" for r, n in sorted(missing)))
             return 1
