@@ -78,7 +78,22 @@ def capture(root,model,lat,lon,elevation,days,opener=urlopen):
         raise ValueError("response too large")
     retrieved=datetime.now(timezone.utc)
     archive(root,raw)
-    result={**inspect(raw),"model_requested":model,"request_url":url,
+    report=inspect(raw)
+    obj=json.loads(raw)
+    h=obj["hourly"]
+    axis=[datetime.fromisoformat(t).replace(tzinfo=timezone.utc) for t in h["time"]]
+    # Interval-ending fields: exclude intervals partly elapsed at retrieval.
+    future=[i for i,t in enumerate(axis) if (t-retrieved).total_seconds()>=3600]
+    prospective={}
+    for n in (24,48,72,240):
+        chosen=future[:n]
+        prospective[str(n)]={}
+        for k,c in report["coverage"].items():
+            count=sum(h[k][i] is not None for i in chosen) if c["state"] in ("COMPLETE","PARTIAL") else 0
+            prospective[str(n)][k]={"valid_hours":count,"requested_hours":n,"complete":count==n}
+    result={**report,"future_interval_coverage":prospective,
+        "future_basis":"complete_intervals_after_retrieval_not_verified_cycle",
+        "model_requested":model,"request_url":url,
         "request_started_at":started.isoformat(),"retrieved_at":retrieved.isoformat(),
         "cycle_state":"UNVERIFIED","track":"experimental"}
     return {**result,"receipt_sha256":archive(root,canonical(result))}
