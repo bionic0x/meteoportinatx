@@ -61,6 +61,21 @@ class SharedTests(unittest.TestCase):
         self.assertIsNone(p)
         self.assertEqual(failures, ["Pages: OSError", "Render: OSError"])
 
+    def test_independent_probe_no_fallback(self):
+        def get(url):
+            if url.startswith(s.RENDER):
+                from urllib.error import HTTPError
+                raise HTTPError(url, 503, "private message", None, None)
+            return self.getter(url)
+        result = s.probe(get, self.now)
+        self.assertEqual(result["origins"]["Pages"]["parts_verified"], 5)
+        self.assertEqual(result["origins"]["Render"], {"state": "UNKNOWN", "error_type": "HTTPError", "http_status": 503})
+        self.assertFalse(result["both_verified"])
+        self.assertFalse(result["local_fallback_used"])
+        self.assertFalse(result["scientific_skill_verified"])
+        self.assertNotIn("private message", json.dumps(result))
+        self.assertTrue(s.probe(self.getter, self.now)["both_verified"])
+
     def test_manifest_emitted_from_final_files(self):
         with TemporaryDirectory() as d:
             folder = Path(d)

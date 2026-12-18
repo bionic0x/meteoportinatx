@@ -1,0 +1,29 @@
+name: Shared Pirineo origin smoke
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/nowcast_shared.py'
+      - '.github/workflows/shared-origin-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  public-origin-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Independently verify published Pages and Render packets
+        run: python3 src/nowcast_shared.py | tee origin-probe.json
+        shell: bash
+      - name: Preserve diagnostic evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: shared-origin-probe
+          path: origin-probe.json
+          retention-days: 7
