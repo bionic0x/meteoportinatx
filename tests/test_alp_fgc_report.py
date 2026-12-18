@@ -29,6 +29,29 @@ class TestFgcReport(unittest.TestCase):
         self.assertIsNone(r["operator_observed_at"])
         self.assertIsNone(r["report"]["report_date"])
 
+    def test_explicit_dated_label(self):
+        for value in ("17/12/2026", "2026-12-17"):
+            r=self.parse(self.probe(["Actualizado: | "+value]))
+            self.assertEqual(r["state"],"rendered_declaration_dated")
+            self.assertEqual(r["report"]["report_date"],"2026-12-17")
+            self.assertTrue(r["report_date_matches_local_day"])
+            self.assertIsNone(r["operator_observed_at"])
+
+    def test_historical_date_not_today(self):
+        r=self.parse(self.probe(["Actualizado: | 16/12/2026"]))
+        self.assertEqual(r["report"]["report_date"],"2026-12-16")
+        self.assertFalse(r["report_date_matches_local_day"])
+
+    def test_no_inferred_or_conflicting_date(self):
+        for extra in (["Actualizado: | 08:30"], ["Actualizado: | 17/12"],
+                      ["Actualizado: | 18/12/2026"], ["Actualizado: | 31/11/2026"],
+                      ["Actualizado: | 17/12/2026", "Actualizado: | 16/12/2026"],
+                      ["Otro campo | 17/12/2026"]):
+            r=self.parse(self.probe(extra))
+            self.assertEqual(r["state"],"rendered_declaration_undated")
+            self.assertIsNone(r["report"]["report_date"])
+            self.assertIsNone(r["operator_observed_at"])
+
     def test_conflict(self):
         self.assertIsNone(self.parse(self.probe(["Km esquiables | 8 / 71"]))["report"])
 
