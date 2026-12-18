@@ -18,7 +18,8 @@ UTC = timezone.utc
 MODELS = ("icon_eu", "meteofrance_arome_france_hd", "meteofrance_arome_france", "ecmwf_ifs025")
 # The public model selector differs from the metadata dataset identifier.
 PROBE_COMPONENTS = {**COMPONENTES_DET, "meteofrance_arome_france": ("meteofrance_arome_france0025",)}
-POINTS = {"masella": (42.35, 1.9), "la_molina": (42.3361, 1.9405)}
+POINTS = {"masella": (42.35, 1.9), "la_molina": (42.3361, 1.9405),
+          "font_romeu": (42.5047, 2.0392), "arcalis": (42.6297, 1.4886)}
 LEVELS = (1000, 925, 850, 800, 750, 700, 650, 600, 500)
 FIELDS = ("temperature_2m", "dew_point_2m", "relative_humidity_2m", "surface_pressure") + tuple(
     f"{var}_{level}hPa" for level in LEVELS
@@ -50,6 +51,26 @@ def cycle(raw, acquired):
     return t
 
 
+def cold_windows(times, values, threshold):
+    """UTC hourly samples. Gaps, missing values and warm hours split runs."""
+    runs = []
+    previous = None
+    length = 0
+    for t, value in zip(times, values, strict=True):
+        if value is None or not math.isfinite(value) or value > threshold:
+            length = 0
+        else:
+            if previous is None or t - previous != timedelta(hours=1):
+                length = 0
+            length += 1
+            if length == 4:
+                runs.append({"start_utc": (t - timedelta(hours=3)).isoformat(), "hours": length})
+            elif length > 4:
+                runs[-1]["hours"] = length
+        previous = t
+    return runs
+
+
 def coverage(raw, model, acquired):
     row = json.loads(raw)
     if not isinstance(row, dict) or row.get("error") or row.get("utc_offset_seconds") != 0:
@@ -68,16 +89,22 @@ def coverage(raw, model, acquired):
     columns = [column(row, model, i) for i in indexes]
     levels = {str(p): sum(any(pt[4] == str(p) for pt in col) for col in columns) for p in LEVELS}
     counts = {}
+    cold = {}
+    future = [times[i] for i in indexes]
     for z in range(1600, 2551, 50):
-        counts[str(z)] = sum(interpolate(col, z) is not None for col in columns)
-    return {"usable_hours_by_pressure_hpa": levels, "future_hours": len(indexes), "known_hours_by_altitude_m": counts,
+        tw = [(interpolate(col, z) or {}).get("tw_c") for col in columns]
+        counts[str(z)] = sum(v is not None and math.isfinite(v) for v in tw)
+        if counts[str(z)]:
+            cold[str(z)] = {str(k): cold_windows(future, tw, k) for k in (-2, -4)}
+    return {"tw_windows_min_4h": cold, "acquired_utc": acquired.isoformat(),
+            "usable_hours_by_pressure_hpa": levels, "future_hours": len(indexes), "known_hours_by_altitude_m": counts,
             "returned_lat": row.get("latitude"), "returned_lon": row.get("longitude"),
             "model_surface_m": row.get("elevation"),
             "response_sha256": hashlib.sha256(raw).hexdigest()}
 
 
 def main():
-    out = {"schema": "alp-single-run-probe/1", "status": "EXPERIMENTAL", "models": {},
+    out = {"schema": "alp-single-run-probe/2", "status": "EXPERIMENTAL", "models": {},
            "notice": "Explicit requested run, not provider-attested. No skill or operational claim."}
     output = Path("alp-probe-evidence")
     output.mkdir(exist_ok=True)

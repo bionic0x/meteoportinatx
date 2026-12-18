@@ -2,12 +2,21 @@ import json
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from alp_single_run_probe import coverage, cycle
+from alp_single_run_probe import coverage, cycle, cold_windows
 
 UTC = timezone.utc
 
 
 class ProbeTest(unittest.TestCase):
+    def test_threshold_and_discontinuities(self):
+        t = datetime(2026, 12, 18, 22, tzinfo=UTC)
+        times = [t + timedelta(hours=i) for i in range(10)]
+        values = [-4, -4, -4, -4, -2, None, -4, -4, -4, -4]
+        self.assertEqual([r["hours"] for r in cold_windows(times, values, -2)], [5, 4])
+        self.assertEqual([r["hours"] for r in cold_windows(times, values, -4)], [4, 4])
+        self.assertFalse(cold_windows(times[:2] + times[3:5], [-5] * 4, -4))
+        self.assertFalse(cold_windows(times[:5], [-5, -5, float("nan"), -5, -5], -4))
+
     def test_cycle_rejects_stale(self):
         n = datetime(2026, 12, 17, tzinfo=UTC)
         raw = json.dumps({"last_run_initialisation_time": (n - timedelta(hours=40)).timestamp()}).encode()
