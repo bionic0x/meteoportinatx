@@ -163,7 +163,8 @@ class NowAndGaps(unittest.TestCase):
         self.assertIsNone(m["viento_ahora"])
 
     def test_engine_versions(self):
-        self.assertEqual((pi.VERSION, pm.VERSION), ("0.6.1", "0.6.1"))
+        import meteo_version
+        self.assertEqual((pi.VERSION, pm.VERSION), (meteo_version.PRODUCT_VERSION,) * 2)
 
 
 if __name__ == "__main__":
