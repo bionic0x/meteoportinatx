@@ -27,3 +27,19 @@ Independent OSM job 155186222045 failed with HTTP 406, so no lift counts or veri
 
 ## Independent artifact audit
 ZIP downloaded and independently verified: SHA-256 b6274aa1785e049ee5ce2b55ad0903aae0bfdca668d2c69c38b808e95e3a82e6, CRC pass, graph hash matches profiles source hash, DEM hashes agree. Named way diagnostics (length m, signed endpoint drop m, rounded): Àliga way/52172909 (2860,769); Avet way/48928233 (1444,447); Gall de Bosc way/759038522 (6425,770); Esquirol way/52163745 (5032,766). These are raw OSM way diagnostics, not official piste dimensions. Gall de Bosc has five named ways, Esquirol two. Endpoint drop and strictly monotone graph descent differ; do not identify either as certified skiable vertical. Drive upload rejected connector handoff; durable Drive copy not verified.
+
+## Second replay and profile sensitivity
+
+Run 50315146031: physical job 155203156533 passed all 9 tests and reproduced the same graph/profile summary. Unified regression 50315146568 passed. Separate OSM job 155203155783 failed twice with HTTP 502; downloaded failure ZIP 17234524612 verified SHA-256 e9921f93cf966162b19f8edef1548aacdea12c1bb8678229e1844b644e2912c6 and CRC. Server response explicitly reports workers busy and queue full. Do not retry on every PR. Acquisition is now a separate manually dispatched research workflow, with bounded retry/backoff, failure evidence retained and failure still visible. No new lifts validated.
+
+Distance sensitivity calculated locally on the original verified profile artifact. All 514 complete profiles processed; three synthetic regression tests passed locally. Higher endpoint orientation; approximately 30 m uniform distance resampling, then centred 60/120 m windows with endpoints preserved. 197 ways have an original point gap >90 m; interpolation does not recover missing terrain detail. Windows and thresholds are diagnostic design choices, not calibrated skiability thresholds.
+
+| Way | Raw cumulative uphill (m) | 60 m smooth (m) | 120 m smooth (m) |
+|---|---:|---:|---:|
+| Àliga 52172909 | 0.88 | 0.00 | 0.00 |
+| Avet 48928233 | 0.22 | 0.00 | 0.00 |
+| Gall de Bosc 759038522 | 43.52 | 3.95 | 1.62 |
+| Esquirol 52163745 | 15.00 | 0.60 | 0.05 |
+| Median across 514 ways | 12.05 | 5.22 | 4.08 |
+
+Smoothing reduces apparent climbs but can erase genuine counter-slopes; do not treat as validation or modify the original DSM. Preserve raw/resampled/smoothed values and missing data. No graph-level route inference. New CI pending. Physical artifact generation now includes profile-sensitivity.json; live OSM is not a PR gate because it is a separate acquisition, not part of reproducible physical evidence.
