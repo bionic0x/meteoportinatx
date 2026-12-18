@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'scripts/alp_radiation_probe.py'
+      - 'scripts/alp_forcing_units.py'
+      - 'tests/test_alp_forcing_units.py'
       - 'tests/test_alp_radiation_probe.py'
       - '.github/workflows/alp-radiation-probe.yml'
       - 'SHA256SUMS.txt'
@@ -22,6 +24,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python scripts/integrity.py --check
       - run: python -m unittest discover -s tests -p test_alp_radiation_probe.py -v
+      - run: python -m unittest discover -s tests -p test_alp_forcing_units.py -v
   live-probe:
     runs-on: ubuntu-latest
     needs: tests
