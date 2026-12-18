@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "release_tag": "archivo-alp-gap-2026-12-18",
+  "artifacts": [
+    {
+      "run_id": 50320744879,
+      "artifact_id": 17237906598,
+      "name": "alp-single-run-probe",
+      "size_bytes": 69581,
+      "sha256": "de0a34b6837a98ff7c4e7767a6a0cedc969defb0e5965c3e08a02448e03bf5e3",
+      "expires_at": "2026-12-25T14:57:14Z"
+    }
+  ]
+}

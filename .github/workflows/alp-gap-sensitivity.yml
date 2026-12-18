@@ -8,12 +8,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
-  frozen-replay:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+  synthetic:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,19 +21,32 @@ jobs:
           python-version: '3.11'
       - name: Synthetic regression
         run: PYTHONPATH=scripts python -m unittest discover -s tests -p test_alp_gap_sensitivity.py -v
-      - name: Restore pinned probe archive
+  frozen-replay:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore permanent archive
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17237906598/zip" > "$RUNNER_TEMP/probe.zip"
-          printf '%s  %s\n' de0a34b6837a98ff7c4e7767a6a0cedc969defb0e5965c3e08a02448e03bf5e3 "$RUNNER_TEMP/probe.zip" | sha256sum --check
-          python - "$RUNNER_TEMP" <<'PY'
-          import sys, zipfile
+          PYTHONPATH=scripts python - <<'PY'
+          import os, zipfile
           from pathlib import Path
-          root = Path(sys.argv[1])
+          import alp_seed_preserve as s
+          root = Path(os.environ["RUNNER_TEMP"])
+          doc = s.load(Path("docs/datos/alp-gap-evidence-manifest.json"))
+          target = root / "probe.zip"
+          s.fetch(doc, doc["artifacts"][0], os.environ["GITHUB_REPOSITORY"], zip_out=target)
           dest = root / "probe"
           dest.mkdir()
-          with zipfile.ZipFile(root / "probe.zip") as z:
+          with zipfile.ZipFile(target) as z:
               if z.testzip() is not None:
                   raise ValueError("CRC mismatch")
               seen = set()
