@@ -1,11 +1,13 @@
 import json
 import sys
+import tempfile
 import unittest
 from datetime import datetime,timezone
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from alp_rc4 import observations,psychro,metrics,utc,CODES,window_metrics
+from alp_rc4 import (observations,psychro,metrics,utc,CODES,window_metrics,
+                     acquire,derive,match,digest,canonical,STATIONS)
 
 
 class TestRC4(unittest.TestCase):
@@ -60,3 +62,54 @@ class TestRC4(unittest.TestCase):
     def test_empty_scores(self):
         self.assertFalse(metrics({"pairs":[]})["skill_verified"])
         self.assertEqual(metrics({"pairs":[]})["groups"],[])
+
+    def test_icon_advertised_component_uses_dwd_metadata(self):
+        urls=[]
+        def fake_get(url):
+            urls.append(url)
+            raise OSError("offline")
+        with tempfile.TemporaryDirectory() as tmp:
+            acquire(Path(tmp)/"forecasts",get=fake_get,
+                    now=lambda:datetime(2026,12,17,tzinfo=timezone.utc))
+        self.assertTrue(any("/data/dwd_icon_eu/static/meta.json" in u for u in urls))
+        self.assertFalse(any("/data/icon_eu/static/meta.json" in u for u in urls))
+
+    def test_icon_frozen_match_obeys_qc_and_chronology(self):
+        run=utc("2026-12-14T08:00Z")
+        acquired=utc("2026-12-14T08:05Z")
+        captured=utc("2026-12-14T08:10Z")
+        published=utc("2026-12-14T08:15Z")
+        asof=utc("2026-12-17T00:00Z")
+        h={"time":["2026-12-14T09:00","2026-12-14T10:00"],
+           "temperature_2m":[-2,-2],"dew_point_2m":[-4,-4],
+           "surface_pressure":[830,830],"temperature_800hPa":[-6,-6],
+           "relative_humidity_800hPa":[80,80],"geopotential_height_800hPa":[2500,2500]}
+        units={"temperature_2m":"°C","dew_point_2m":"°C","surface_pressure":"hPa",
+               "temperature_800hPa":"°C","relative_humidity_800hPa":"%","geopotential_height_800hPa":"m"}
+        row={"latitude":STATIONS["Z3"]["lat"],"longitude":STATIONS["Z3"]["lon"],
+             "elevation":1600,"utc_offset_seconds":0,"hourly":h,"hourly_units":units}
+        raw=canonical(row)
+        meta=canonical({"last_run_initialisation_time":run.timestamp()})
+        derived=derive(row,STATIONS["Z3"],"icon_eu",run,captured)
+        entry={"state":"CAPTURED","raw_file":"icon_eu-Z3.json","raw_sha256":digest(raw),
+               "captured_at":captured.isoformat(),**derived}
+        receipt={"schema":"alp-rc4-stations/1","stations":STATIONS,
+                 "models":{"icon_eu":{"cycle":run.isoformat(),"meta_acquired_at":acquired.isoformat(),
+                           "meta_sha256":digest(meta),"stations":{"Z3":entry}}}}
+        rows,obs_meta=self.fixture()
+        for r in rows:
+            r["codi_estacio"]="Z3"
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            (folder/"receipt.json").write_bytes(canonical(receipt))
+            (folder/"icon_eu-meta.json").write_bytes(meta)
+            (folder/"icon_eu-Z3.json").write_bytes(raw)
+            result=match(folder,canonical(rows),obs_meta,asof,published,digest(canonical(receipt)))
+            self.assertEqual({r["variable"] for r in result["pairs"]},{"temperature_c","wet_bulb_c"})
+            self.assertTrue(all(r["model"]=="icon_eu" for r in result["pairs"]))
+            late=match(folder,canonical(rows),obs_meta,asof,utc("2026-12-14T09:30Z"),
+                       digest(canonical(receipt)))
+            self.assertEqual(late["pairs"],[])
+            rows[0].pop("codi_estat")
+            rejected=match(folder,canonical(rows),obs_meta,asof,published,digest(canonical(receipt)))
+            self.assertEqual(rejected["pairs"],[])
