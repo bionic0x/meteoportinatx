@@ -21,8 +21,18 @@ class ProbeTest(unittest.TestCase):
                           "surface_pressure": [830, 830]},
                "hourly_units": {"temperature_2m": "°C", "dew_point_2m": "°C", "surface_pressure": "hPa"}}
         result = coverage(json.dumps(row).encode(), "icon_eu", datetime(2026, 12, 17, 10, 30, tzinfo=UTC))
+        self.assertEqual(sum(result["usable_hours_by_pressure_hpa"].values()), 0)
         self.assertEqual(result["future_hours"], 1)
         self.assertEqual(result["known_hours_by_altitude_m"]["2000"], 0)
+
+        for name, value, unit in (("geopotential_height", 2100, "m"),
+                                  ("temperature", -6, "°C"), ("relative_humidity", 80, "%")):
+            key = name + "_800hPa"
+            row["hourly"][key] = [value, value]
+            row["hourly_units"][key] = unit
+        result = coverage(json.dumps(row).encode(), "icon_eu", datetime(2026, 12, 17, 10, 30, tzinfo=UTC))
+        self.assertEqual(result["usable_hours_by_pressure_hpa"]["800"], 1)
+        self.assertEqual(result["known_hours_by_altitude_m"]["2000"], 1)
 
 
 if __name__ == "__main__":
