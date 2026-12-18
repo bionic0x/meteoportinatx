@@ -30,6 +30,7 @@ async function verifyPublic() {
   const base = "https://bionic0x.github.io/meteoportinatx/pirineo/";
   const files = ["index.html","ruta/index.html","ruta/route_engine.js","pirineo_asi.js","api/grid.json","api/core.json","api/series.json"];
   if (fs.existsSync(path.join(dir,"api/espacio.json"))) files.push("api/espacio.json");
+  if (fs.existsSync(path.join(dir,"api/snapshot-manifest.json"))) files.push("api/snapshot-manifest.json","api/dem.json","api/extended.json");
   const pending = new Set(files);
   for (let attempt=0;attempt<4 && pending.size;attempt++) {
     if(attempt) await delay(10000);

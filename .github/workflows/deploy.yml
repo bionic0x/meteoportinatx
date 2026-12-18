@@ -105,6 +105,11 @@ jobs:
         run: python scripts/pirineo_v2.py site/pirineo/api
       - name: Acquire shared regional modules and stage reports and downloads
         run: python scripts/build_zones.py
+      - name: Stage dated operator declarations (explicit public permission)
+        timeout-minutes: 2
+        env:
+          ALP_OPERATOR_PUBLIC: ${{ vars.ALP_OPERATOR_PUBLIC }}
+        run: python scripts/pirineo_operator_public.py --api site/pirineo/api
       - name: Seal final public Pirineo snapshot (after optional enrichment)
         run: PYTHONPATH=src python -c "from pathlib import Path; from nowcast_shared import emit_manifest; print(emit_manifest(Path('site/pirineo/api')))"
       - name: Publish the SHA-256 list of the exact source of this build (#258)
