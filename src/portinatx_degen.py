@@ -3568,7 +3568,8 @@ def _wcs_exception_text(blob: bytes) -> str | None:
     if not head.startswith(b"<"):
         return None
     text = head.decode("utf-8", "replace")
-    m = re.search(r"<(?:\w+:)?ServiceException(?:\s[^>]*)?>(.*?)</", text, re.S)
+    m = (re.search(r"<(?:\w+:)?ServiceException(?:\s[^>]*)?>(.*?)</", text, re.S)
+         or re.search(r"<(?:\w+:)?ExceptionText(?:\s[^>]*)?>(.*?)</", text, re.S))
     if m:
         msg = re.sub(r"\s+", " ", m.group(1)).strip()
         return "excepción del servicio WCS: " + (re.sub(r"[^\w .,:;()/=-]", "", msg)[:120] or "sin motivo")
@@ -3685,14 +3686,22 @@ def src_terrain() -> SourceResult:
 def src_bathy() -> SourceResult:
     la0, la1, lo0, lo1 = CFG["bathy_box"]
     r = CFG["bathy_res"]
-    url = ("https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=1.0.0&request=GetCoverage&coverage=emodnet:mean"
-           f"&crs=EPSG:4326&bbox={lo0},{la0},{lo1},{la1}&format=image/tiff&resx={r}&resy={r}")
+    # WCS 2.0.1: desde dic. 2026 EMODnet rechaza 1.0.0 («Could not understand version:1.0.0», #253)
+    # y no admite reescalado en el servidor, así que se pide la resolución nativa (~1/16′).
+    url = ("https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean"
+           f"&subset=Lat({la0},{la1})&subset=Long({lo0},{lo1})&format=image/tiff")
     w, h, v = parse_tiff_f32(http_get(url, timeout=90))
     # El WCS puede redondear o servir otra resolución; las celdas se recalculan con w y h
     # reales. Se exige la proporción de la caja pedida y un tamaño mínimo útil.
     ew, eh = round((lo1 - lo0) / r), round((la1 - la0) / r)
     if w < 10 or h < 10 or abs((w / h) / (ew / eh) - 1) > 0.15:
         raise TiffDecodeError(f"rejilla de batimetría {w}×{h} no corresponde a la caja pedida (~{ew}×{eh})")
+    if w > ew * 1.1 or h > eh * 1.1:
+        # Muestreo de la celda más próxima a la resolución configurada: conserva valores
+        # medidos (no promedia costa con mar) y mantiene el tamaño publicado.
+        cols = [min(w - 1, int((j + 0.5) * w / ew)) for j in range(ew)]
+        v = [v[min(h - 1, int((i + 0.5) * h / eh)) * w + c] for i in range(eh) for c in cols]
+        w, h = ew, eh
     rows = [[None if (abs(x) > 1e5 or x != x or x >= 0) else round(-x, 1) for x in v[i * w:(i + 1) * w]] for i in range(h)]
     if not any(x is not None for row in rows for x in row):
         # Sin una sola celda marina válida no hay batimetría: nunca «mar sin profundidad».
