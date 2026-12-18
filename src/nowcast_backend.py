@@ -508,7 +508,28 @@ class Service:
             # only after a short backoff to prevent provider hammering.
             self.stop.wait(max(10, self.intervals[domain] - (time.monotonic() - began)))
 
+    def serial_loop(self, clock=time.monotonic):
+        """One collector subprocess at a time; oldest due domain first.
+        Preserve both domains, their freshness gates and independent intervals.
+        A long cycle can delay the other domain; missed periods are not replayed.
+        """
+        due = {d: clock() for d in DOMAINS}
+        while not self.stop.is_set():
+            domain = min(DOMAINS, key=due.__getitem__)
+            delay = max(0, due[domain] - clock())
+            if self.stop.wait(delay):
+                break
+            began = clock()
+            try:
+                self.collect_once(domain)
+            except Exception as exc:
+                print(f"collector {domain}: {type(exc).__name__}", file=sys.stderr, flush=True)
+            due[domain] = max(began + self.intervals[domain], clock() + 10)
+
     def start(self):
+        if os.environ.get("NOWCAST_SERIAL_COLLECTORS") == "1":
+            threading.Thread(target=self.serial_loop, daemon=True, name="collector-serial").start()
+            return
         for d in DOMAINS:
             threading.Thread(target=self.loop,args=(d,),daemon=True,name="collector-"+d).start()
 

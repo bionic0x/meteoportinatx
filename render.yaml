@@ -17,6 +17,9 @@ services:
         value: /tmp/meteoportinatx
       - key: NOWCAST_REQUIRE_DISK
         value: '0'
+      # Free instance has 512 MiB; do not launch both export processes together.
+      - key: NOWCAST_SERIAL_COLLECTORS
+        value: '1'
       - key: PORTINATX_HOME
         value: /tmp/meteoportinatx/portinatx
       - key: PIRINEO_HOME
