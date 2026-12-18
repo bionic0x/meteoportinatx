@@ -232,7 +232,7 @@ nav.tabs a{padding:6px 8px;letter-spacing:.04em}
     <span id="m-issued">esperando el primer ciclo…</span>
     <span id="m-src"></span>
   </div>
-  <div class="refresh"><a class="btn act" href="ruta/" style="text-decoration:none">Ruta y tiempo</a><a class="btn" href="clasica/" style="text-decoration:none">Consola anterior</a><button class="btn act" id="btn-refresh" type="button" hidden>Actualizar</button><span id="refresh-st" role="status" aria-live="polite"></span><button class="btn act" id="btn-chat" type="button" hidden aria-controls="chat" aria-expanded="false">Preguntar a Claude</button></div>
+  <div class="refresh"><a class="btn act" href="ruta/" style="text-decoration:none">Ruta y tiempo</a><a class="btn" href="clasica/" style="text-decoration:none">Consola anterior</a><a class="btn" id="alp-local-link" href="alp/" style="text-decoration:none" hidden>ALP Intelligence</a><button class="btn act" id="btn-refresh" type="button" hidden>Actualizar</button><span id="refresh-st" role="status" aria-live="polite"></span><button class="btn act" id="btn-chat" type="button" hidden aria-controls="chat" aria-expanded="false">Preguntar a Claude</button></div>
 <label for="pir-language" class="lang-control">Idioma / Language <select id="pir-language"><option value="es">Español</option><option value="en">English (partial)</option></select></label>
 <p id="language-note" class="src" hidden lang="en">English is incomplete: some interface text, forecasts and official warnings remain in their original language. Check official warnings at their source.</p>
 <nav class="tabs" aria-label="Secciones del observatorio">
@@ -250,6 +250,7 @@ nav.tabs a{padding:6px 8px;letter-spacing:.04em}
 </nav>
 </header>
 
+<script>if(["localhost","127.0.0.1"].includes(location.hostname))document.getElementById("alp-local-link").hidden=false;</script>
 <main id="contenido">
   <div class="tab" id="tab-vigilancia">
   <section class="axes" aria-label="Tres ejes: aviso oficial, observación y diagnóstico">

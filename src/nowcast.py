@@ -7,6 +7,7 @@ become a mountain snow alert. Only the meteorological utilities are reused.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -38,6 +39,49 @@ PAGES = {"/": "nowcast_hub.html", "/index.html": "nowcast_hub.html",
          "/pirineo/v2/": "pirineo_v2_app.html", "/pirineo/v2/index.html": "pirineo_v2_app.html",
          "/pirineo/clasica/": "pirineo_clasica.html", "/pirineo/clasica/index.html": "pirineo_clasica.html",
          "/pirineo/ruta/": "pirineo_ruta.html", "/pirineo/ruta/index.html": "pirineo_ruta.html"}
+
+
+# Only the explicitly restored experimental preview is available on localhost.
+# Never serve the archive store, private captures, arbitrary files or credentials.
+ALP_FILES = {"index.html": "text/html; charset=utf-8",
+             "alp_3d.js": "text/javascript; charset=utf-8",
+             "alp-data.json": "application/json; charset=utf-8",
+             "alp-mesh.json": "application/json; charset=utf-8",
+             "alp-dynamic.json": "application/json; charset=utf-8"}
+ALP_LIMIT = 64 * 1024 * 1024
+ALP_EMPTY = b"""<!doctype html><html lang="es"><meta charset="utf-8">
+<title>ALP Intelligence - UNKNOWN</title><h1>ALP Intelligence</h1>
+<p>UNKNOWN: paquete experimental no instalado / experimental preview not installed.</p>
+<p>Consulta docs/ALP-LOCAL.md en el repositorio. No hay previsiones ALP disponibles.</p>
+<p><a href="../">Pirineo Nowcast</a></p></html>"""
+
+
+def read_alp_preview(name: str) -> bytes:
+    """Read an exact restored preview, rejecting missing or modified files."""
+    if name not in ALP_FILES:
+        raise KeyError("Unknown ALP file")
+    root = mountain.HOME / "alp-preview"
+    if root.is_symlink():
+        raise ValueError("Invalid ALP directory")
+    if not root.exists():
+        raise FileNotFoundError("ALP preview not installed")
+    receipt_path = root / "RECEIPT.json"
+    if receipt_path.is_symlink() or receipt_path.stat().st_size > 65536:
+        raise ValueError("Invalid ALP receipt")
+    receipt = json.loads(receipt_path.read_bytes())
+    if (not isinstance(receipt, dict) or receipt.get("schema") != "alp-preview-restore/1"
+            or receipt.get("operational_release_ready") is not False
+            or receipt.get("hours") != 240
+            or not isinstance(receipt.get("site_sha256"), dict)
+            or set(receipt["site_sha256"]) != set(ALP_FILES)):
+        raise ValueError("Invalid ALP receipt")
+    path = root / name
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > ALP_LIMIT:
+        raise ValueError("Invalid ALP preview file")
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != receipt["site_sha256"][name]:
+        raise ValueError("ALP preview hash mismatch")
+    return raw
 
 
 def home(domain: str) -> Path:
@@ -165,6 +209,19 @@ def server_handler(workers: dict[str, Collector]):
 
         def do_GET(self):
             path = urlsplit(self.path).path
+            if path.startswith("/pirineo/alp/"):
+                name = path.removeprefix("/pirineo/alp/") or "index.html"
+                if name not in ALP_FILES:
+                    return self.send_error(404)
+                try:
+                    raw = read_alp_preview(name)
+                except FileNotFoundError:
+                    if name == "index.html" and not (mountain.HOME / "alp-preview").exists():
+                        return self.send_bytes(200, ALP_EMPTY, ALP_FILES[name])
+                    return self.send_error(503, "ALP preview unavailable")
+                except (OSError, ValueError, TypeError):
+                    return self.send_error(503, "ALP preview failed integrity check")
+                return self.send_bytes(200, raw, ALP_FILES[name])
             if path in PAGES:
                 try:
                     return self.send_bytes(200, page_for(path), "text/html; charset=utf-8")
