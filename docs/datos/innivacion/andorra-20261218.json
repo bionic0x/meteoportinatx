@@ -1,0 +1,169 @@
+{
+  "schema_version": "1.0",
+  "season": "2026-2027",
+  "review_date": "2026-12-18",
+  "evidence_kind": "operator_declaration_not_telemetry",
+  "hydraulics_source": {
+    "url": "https://www.grandvalira.com/es/noticias/grandvalira-resorts-invierten-cifra-record-428-millones",
+    "date": "2026-11-09"
+  },
+  "domains": [
+    {
+      "id": "grandvalira",
+      "nominal_storage_m3": 515000,
+      "previous_nominal_storage_m3": 370000,
+      "nominal_water_flow_m3_h": 6250,
+      "nominal_simultaneous_guns": 795,
+      "installed_guns": null,
+      "usable_storage_m3": null,
+      "actual_storage_m3": null,
+      "refill_m3_h": null,
+      "site_power_kw": null,
+      "new_reservoirs": [
+        {
+          "name": "Llac del Vaquer",
+          "sector": "Grau Roig",
+          "capacity_m3": 100000,
+          "coordinates": null
+        },
+        {
+          "name": "Solana del Forn",
+          "sector": "Soldeu",
+          "capacity_m3": 45000,
+          "coordinates": null
+        }
+      ]
+    },
+    {
+      "id": "ordino-arcalis",
+      "nominal_storage_m3": 44000,
+      "previous_nominal_storage_m3": 8000,
+      "nominal_water_flow_m3_h": 950,
+      "nominal_simultaneous_guns": null,
+      "installed_guns": null,
+      "usable_storage_m3": null,
+      "actual_storage_m3": null,
+      "refill_m3_h": null,
+      "site_power_kw": null,
+      "new_reservoirs": [
+        {
+          "name": "Coma",
+          "sector": null,
+          "capacity_m3": 36000,
+          "coordinates": null
+        }
+      ]
+    },
+    {
+      "id": "pal-arinsal",
+      "nominal_storage_m3": null,
+      "previous_nominal_storage_m3": null,
+      "nominal_water_flow_m3_h": 1640,
+      "nominal_simultaneous_guns": null,
+      "installed_guns": null,
+      "usable_storage_m3": null,
+      "actual_storage_m3": null,
+      "refill_m3_h": null,
+      "site_power_kw": null,
+      "new_reservoirs": []
+    }
+  ],
+  "group_only": {
+    "snowmaking_area_percent": 66,
+    "instantaneous_capacity_increase_percent": 22
+  },
+  "sector_circuits": {
+    "SAETDE": null,
+    "ENSISA": null
+  },
+  "opening_evidence": [
+    {
+      "event_date": "2026-12-04",
+      "publication_date": "2026-12-01",
+      "kind": "announced",
+      "sectors": [
+        "Pas de la Casa"
+      ],
+      "km": null,
+      "url": "https://www.grandvalira.com/es/noticias/inicia-temporada-esqui-viernes-4-diciembre-apertura-parcial"
+    },
+    {
+      "event_date": "2026-12-05",
+      "publication_date": "2026-12-01",
+      "kind": "announced",
+      "sectors": [
+        "Grau Roig",
+        "Encamp",
+        "Soldeu",
+        "El Tarter"
+      ],
+      "km": null,
+      "url": "https://www.grandvalira.com/es/noticias/inicia-temporada-esqui-viernes-4-diciembre-apertura-parcial"
+    },
+    {
+      "event_date": "2026-12-06",
+      "publication_date": "2026-12-03",
+      "kind": "conditional_target",
+      "sectors": [],
+      "km": 34,
+      "url": "https://www.grandvalira.com/es/noticias/ampliacion-oferta-purissima-34-km-segun-condiciones"
+    },
+    {
+      "event_date": "2026-12-04",
+      "publication_date": "2026-12-09",
+      "kind": "operator_reported",
+      "sectors": [
+        "Pas de la Casa"
+      ],
+      "km": null,
+      "url": "https://www.grandvalira.com/ca/noticies/grandvalira-estrena-la-temporada-desqui-amb-mes-de-19000-esquiadors"
+    },
+    {
+      "event_date": "2026-12-05",
+      "publication_date": "2026-12-09",
+      "kind": "operator_reported",
+      "sectors": [
+        "Grau Roig",
+        "Soldeu",
+        "El Tarter"
+      ],
+      "km": null,
+      "url": "https://www.grandvalira.com/ca/noticies/grandvalira-estrena-la-temporada-desqui-amb-mes-de-19000-esquiadors"
+    },
+    {
+      "event_date": "2026-12-06",
+      "publication_date": "2026-12-09",
+      "kind": "operator_reported",
+      "sectors": [
+        "Encamp"
+      ],
+      "km": null,
+      "url": "https://www.grandvalira.com/ca/noticies/grandvalira-estrena-la-temporada-desqui-amb-mes-de-19000-esquiadors"
+    },
+    {
+      "event_date": "2026-12-08",
+      "publication_date": "2026-12-09",
+      "kind": "operator_reported_holiday_balance",
+      "sectors": [],
+      "km": 27,
+      "url": "https://www.grandvalira.com/ca/noticies/grandvalira-estrena-la-temporada-desqui-amb-mes-de-19000-esquiadors"
+    },
+    {
+      "event_date": "2026-12-10",
+      "publication_date": "2026-12-10",
+      "kind": "operator_reported",
+      "sectors": [],
+      "km": 28,
+      "url": "https://www.grandvalira.com/es/noticias/pal-arinsal-ordino-arcalis-temporada-sabado-grandvalira-amplia-41-km"
+    },
+    {
+      "event_date": "2026-12-12",
+      "publication_date": "2026-12-10",
+      "kind": "announced",
+      "sectors": [],
+      "km": 41,
+      "url": "https://www.grandvalira.com/es/noticias/pal-arinsal-ordino-arcalis-temporada-sabado-grandvalira-amplia-41-km"
+    }
+  ],
+  "operational_use": false
+}
