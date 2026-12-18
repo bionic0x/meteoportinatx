@@ -109,10 +109,10 @@ def field_state(row, model, key, i, valid_units):
     values=hourly[name]
     if not isinstance(values,list) or len(values)!=len(hourly.get("time") or []):
         return "INVALID_LENGTH"
-    if (row.get("hourly_units") or {}).get(name) not in valid_units:
-        return "UNIT_MISMATCH"
     if i>=len(values) or not finite(values[i]):
         return "MISSING_OR_NONFINITE"
+    if (row.get("hourly_units") or {}).get(name) not in valid_units:
+        return "UNIT_MISMATCH"
     return "OK"
 
 
