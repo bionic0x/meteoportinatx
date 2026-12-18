@@ -9,7 +9,7 @@ El informe externo «Review exhaustiva de Grandvalira (temporada 2026-2027)» se
 - Las tres nuevas balsas son partes de los totales, nunca reservas adicionales. No se asigna capacidad a redes SAETDE/ENSISA sin documentación de circuitos.
 - El 66% es cobertura de superficie agregada del grupo, no kilómetros lineales de Grandvalira. El 22% también es agregado.
 - El cociente nominal almacenamiento/caudal da 82,4 h y 46,3 h respectivamente bajo el supuesto de depósitos llenos y totalmente utilizables, sin recarga. No es autonomía real ni entrada automática al replay H10.
-- Los anuncios del 1 y 3 de diciembre y el balance publicado el 8 son evidencia distinta; no se adelanta la disponibilidad del balance a las fechas de apertura. Los 34 y 41 km anunciados no se convierten en hechos observados.
+- Los anuncios del 1 y 3 de diciembre y el balance con sello visible del 9 de diciembre (08:16); el cuerpo dice que el 9 es mañana, por lo que se usa el límite conservador del 9 son evidencia distinta; no se adelanta la disponibilidad del balance a las fechas de apertura. Los 34 y 41 km anunciados no se convierten en hechos observados.
 - Los remontes proyectados para 2027-28 se excluyen del grafo actual.
 
 ### Puertas siguientes
