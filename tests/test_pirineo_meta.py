@@ -207,7 +207,7 @@ class MetaTests(unittest.TestCase):
                 headers = Message()
                 headers["Retry-After"] = "600"
                 raise HTTPError(url, 429, "Too Many Requests", headers, None)
-            return fixture(model=model, n=2, days=2)
+            return fixture(model=model, n=12, days=2)
         r = pm.run(fetch_json=get, now=datetime(2026, 11, 10, tzinfo=UTC))
         self.assertEqual(r["status"], "OK")
         self.assertEqual(r["status_scope"], "ensemble_family_availability")
