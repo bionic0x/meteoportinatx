@@ -3,10 +3,21 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from alp_microclimate import column,interpolate,dew,windows
+from alp_microclimate import column,interpolate,dew,windows,field_state
 
 
 class TestAlpMicroclimate(unittest.TestCase):
+    def test_missing_before_unit_mismatch(self):
+        row={"hourly":{"time":[0,1],"t":[None,4]},"hourly_units":{"t":"undefined"}}
+        self.assertEqual(field_state(row,"ecmwf_ifs025","t",0,("°C",)),"MISSING_OR_NONFINITE")
+        self.assertEqual(field_state(row,"ecmwf_ifs025","t",1,("°C",)),"UNIT_MISMATCH")
+
+    def test_vertical_boundary(self):
+        points=[(1500,0,-1,850,"850"),(3000,-10,-12,700,"700")]
+        self.assertIsNotNone(interpolate(points,2000))
+        points[1]=(3001,-10,-12,700,"700")
+        self.assertIsNone(interpolate(points,2000))
+
     def test_inversion(self):
         a=interpolate([(1700,-8,-10,830,"surface"),(2100,-2,-4,790,"800")],1900)
         self.assertAlmostEqual(a["t_c"],-5)
