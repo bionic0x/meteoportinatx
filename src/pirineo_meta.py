@@ -11,6 +11,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
+from email.utils import parsedate_to_datetime
 from weather_core import wet_bulb_psychro, pressure_hpa_at, complete_day as _complete_day
 import knowledge_base as kb
 from pathlib import Path
@@ -546,6 +547,47 @@ def load_replay_jsonl(path, evaluated_at=None):
     return score_replay(cases)
 
 
+# Separate endpoint scopes: a deterministic 429 must not invalidate ensembles.
+# Fallback is a conservative local policy, not a provider quota claim.
+QUOTA_SCOPES = ("ensemble", "deterministic")
+QUOTA_DEFAULT_SECONDS = 900
+QUOTA_MAX_SECONDS = 86400
+
+
+def quota_deadline(header, now):
+    if isinstance(header, str):
+        try:
+            if re.fullmatch(r"[0-9]{1,10}", header.strip()):
+                seconds = int(header.strip())
+            else:
+                dt = parsedate_to_datetime(header)
+                if dt.tzinfo is None:
+                    raise ValueError("naive Retry-After")
+                seconds = (dt - now).total_seconds()
+            return now + timedelta(seconds=max(0, min(seconds, QUOTA_MAX_SECONDS)))
+        except (ValueError, TypeError, OverflowError):
+            pass
+    return now + timedelta(seconds=QUOTA_DEFAULT_SECONDS)
+
+
+def quota_from_previous(previous, now):
+    """Reuse only bounded, unexpired deadlines from the preceding local capture."""
+    if not isinstance(previous, dict):
+        return {}
+    stored = previous.get("quota_backoff")
+    if not isinstance(stored, dict):
+        return {}
+    result = {}
+    for scope in QUOTA_SCOPES:
+        try:
+            dt = datetime.fromisoformat(stored[scope].replace("Z", "+00:00"))
+            if dt.tzinfo is not None and 0 < (dt - now).total_seconds() <= QUOTA_MAX_SECONDS:
+                result[scope] = dt.astimezone(UTC)
+        except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
+            continue
+    return result
+
+
 def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=None, include_deterministic=True,
         shadow=None):
     """`shadow`: dict opcional que se rellena con la combinación en sombra (SHADOW_ENSEMBLES). El resultado
@@ -557,6 +599,8 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
     issued = now.astimezone(UTC).isoformat()
     models = {}
     source_status = {}
+    blocked = quota_from_previous(previous, now)
+    backoff = dict(blocked)
     pts = _point_coords()
     meta_info = {}
     def fetch_one(model):
@@ -572,11 +616,24 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
     det = {}
     shadow_models, shadow_status = {}, {}
     with ThreadPoolExecutor(max_workers=8) as pool:
-        jobs = {pool.submit(fetch_one, model): ("ensemble", model) for model in ENSEMBLES}
+        jobs = {}
+        def submit_scope(kind, requested, fn):
+            scope = "ensemble" if kind == "shadow" else kind
+            for model in requested:
+                if scope in blocked:
+                    row = {"state": "UNKNOWN", "reason": "QUOTA_BACKOFF",
+                           "retry_not_before": blocked[scope].isoformat()}
+                    if kind == "shadow":
+                        shadow_status[model] = row
+                    else:
+                        source_status[model] = dict(row, kind=kind)
+                else:
+                    jobs[pool.submit(fn, model)] = (kind, model)
+        submit_scope("ensemble", ENSEMBLES, fetch_one)
         if shadow is not None:
-            jobs.update({pool.submit(fetch_one, model): ("shadow", model) for model in SHADOW_ENSEMBLES})
+            submit_scope("shadow", SHADOW_ENSEMBLES, fetch_one)
         if include_deterministic:
-            jobs.update({pool.submit(fetch_deterministic, model): ("deterministic", model) for model in DETERMINISTIC})
+            submit_scope("deterministic", DETERMINISTIC, fetch_deterministic)
         for fut in as_completed(jobs):
             kind, model = jobs[fut]
             if kind == "shadow":            # aislado: su estado nunca entra en `sources` ni en `status`
@@ -607,6 +664,9 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
                         retry = exc.headers.get("Retry-After") if exc.headers else None
                         if retry and len(retry) <= 80:
                             source_status[model]["retry_after"] = retry
+                        deadline = quota_deadline(retry if retry and len(retry) <= 80 else None, now)
+                        source_status[model]["retry_not_before"] = deadline.isoformat()
+                        backoff[kind] = max(backoff.get(kind, now), deadline)
     stations, weights = combine(models, verified_skill)
     # Backward compatibility: status describes the ensemble, not all providers.
     # This additional health contract describes acquisition, not valid-day coverage or skill.
@@ -614,10 +674,11 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
         rows = [source_status[m] for m in requested]
         ok = sum(row["state"] == "OK" for row in rows)
         limited = sum(row.get("reason") == "RATE_LIMITED" for row in rows)
+        deferred = sum(row.get("reason") == "QUOTA_BACKOFF" for row in rows)
         state = ("DISABLED" if not rows else "OK" if ok == len(rows) else
                  "PARTIAL" if ok else "UNKNOWN")
         return {"state": state, "requested": len(rows), "available": ok,
-                "rate_limited": limited, "kind": kind}
+                "rate_limited": limited, "deferred": deferred, "kind": kind}
     acquisition = {"ensemble": coverage("ensemble", ENSEMBLES),
                    "deterministic": coverage("deterministic", DETERMINISTIC if include_deterministic else ())}
     enabled = [row for row in acquisition.values() if row["requested"]]
@@ -628,6 +689,7 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
               "source": "Open-Meteo ensemble/forecast API", "model_families": weights, "sources": source_status,
               "stations": stations, "deterministic": det, "family_daily": _family_daily(models),
               "acquisition": acquisition, "status_scope": "ensemble_family_availability",
+              "quota_backoff": {scope: dt.isoformat() for scope, dt in sorted(backoff.items()) if dt > now},
               "teleconnections": classify_teleconnections(indices, now),
               "forecast_basis": "Ensemble member fractions, NOT locally calibrated probabilities; no observed snowpack or opening prediction",
               "status": "OK" if len(weights) >= 2 else ("PARTIAL" if weights else "UNKNOWN"),

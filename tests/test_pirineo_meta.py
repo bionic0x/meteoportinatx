@@ -223,6 +223,40 @@ class MetaTests(unittest.TestCase):
         self.assertEqual(pm.run(fetch_json=get, now=datetime(2026, 11, 10, tzinfo=UTC),
                                 include_deterministic=False)["acquisition"]["deterministic"]["state"], "DISABLED")
 
+    def test_quota_backoff_preserves_other_scope(self):
+        now = datetime(2026, 11, 10, tzinfo=UTC)
+        calls = []
+        def get(url):
+            model = parse_qs(urlsplit(url).query)["models"][0]
+            calls.append(model)
+            if model in pm.DETERMINISTIC:
+                headers = Message()
+                headers["Retry-After"] = "3600"
+                raise HTTPError(url, 429, "Too Many Requests", headers, None)
+            return fixture(model=model, n=12, days=2)
+        first = pm.run(fetch_json=get, now=now)
+        self.assertIn("deterministic", first["quota_backoff"])
+        calls.clear()
+        second = pm.run(fetch_json=get, now=now+pm.timedelta(minutes=1), previous=first)
+        self.assertCountEqual(calls, list(pm.ENSEMBLES))
+        self.assertEqual(second["status"], "OK")
+        self.assertEqual(second["acquisition"]["deterministic"]["deferred"], len(pm.DETERMINISTIC))
+        self.assertEqual(second["acquisition"]["deterministic"]["rate_limited"], 0)
+        self.assertEqual(second["deterministic"], {})
+        self.assertEqual(second["quota_backoff"], first["quota_backoff"])
+        calls.clear()
+        pm.run(fetch_json=get, now=now+pm.timedelta(hours=1), previous=second)
+        self.assertCountEqual(calls, list(pm.ENSEMBLES)+list(pm.DETERMINISTIC))
+
+    def test_quota_deadline_policy(self):
+        now = datetime(2026, 11, 10, tzinfo=UTC)
+        self.assertEqual(pm.quota_deadline("Tue, 10 Nov 2026 01:00:00 GMT", now), now+pm.timedelta(hours=1))
+        self.assertEqual(pm.quota_deadline(None, now), now+pm.timedelta(seconds=900))
+        self.assertEqual(pm.quota_deadline("bad", now), now+pm.timedelta(seconds=900))
+        self.assertEqual(pm.quota_deadline("9999999999", now), now+pm.timedelta(days=1))
+        self.assertEqual(pm.quota_deadline("0", now), now)
+        self.assertEqual(pm.quota_from_previous({"quota_backoff":{"ensemble":"bad","deterministic":"2099-01-01T00:00:00Z"}},now),{})
+
     def test_aifs_shadow_never_changes_operational_result(self):
         def get(url):
             return fixture(model=parse_qs(urlsplit(url).query)['models'][0])
