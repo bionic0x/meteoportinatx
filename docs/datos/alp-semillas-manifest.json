@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "purpose": "Copia permanente de los artefactos ALP fijados por run-id en los workflows (caducan el 2027-01-16). Ver docs/SEGURIDAD-WORKFLOWS-259.md (H04).",
+  "release_tag": "archivo-alp-semillas-2026-12",
+  "artifacts": [
+    {
+      "run_id": 49998688636,
+      "artifact_id": 17089854213,
+      "name": "alp-aerialway-evidence",
+      "size_bytes": 8341,
+      "sha256": "3aa2aa26684b46b08ad132b72b1813028789e8cd3c444e7061a71624cf43a766",
+      "expires_at": "2027-01-16"
+    },
+    {
+      "run_id": 49999326529,
+      "artifact_id": 17089773516,
+      "name": "alp-terrain-evidence",
+      "size_bytes": 295708,
+      "sha256": "6ab06507fb5270d2ab3b9ec92c0eadb85a3dfd1944fcdf0106b878fb0ad1e447",
+      "expires_at": "2027-01-16"
+    },
+    {
+      "run_id": 50005247046,
+      "artifact_id": 17093606482,
+      "name": "alp-snowmaking-evidence",
+      "size_bytes": 2943,
+      "sha256": "7deea97ade975410d538a824f2dda513ce9fe7def0cd36f397bc2302770b350b",
+      "expires_at": "2027-01-16"
+    },
+    {
+      "run_id": 50006122468,
+      "artifact_id": 17093388402,
+      "name": "alp-opening-evidence",
+      "size_bytes": 29109,
+      "sha256": "2e9fcc94250b4cdf145577a47bcc95937e24abddf297c260a7ae96b28065b039",
+      "expires_at": "2027-01-16"
+    },
+    {
+      "run_id": 50006810280,
+      "artifact_id": 17092994947,
+      "name": "alp-wind-evidence",
+      "size_bytes": 26733,
+      "sha256": "71d36886c4eb42e3a974d20a91e9f49b9665c8fa850d7419dd04b3037a3e7db5",
+      "expires_at": "2027-01-16"
+    },
+    {
+      "run_id": 50007566164,
+      "artifact_id": 17094626226,
+      "name": "alp-dashboard-preview",
+      "size_bytes": 576899,
+      "sha256": "98b65a0288f6459ce5c6d756be792de23233d94263beaec606de139fde8678b9",
+      "expires_at": "2027-01-16"
+    },
+    {
+      "run_id": 50009022063,
+      "artifact_id": 17094343918,
+      "name": "alp-operator-evidence",
+      "size_bytes": 134491,
+      "sha256": "61a39d25b73a8ab38c8c67333ca933da2b836c0cca007667fa96e7a7c757408a",
+      "expires_at": "2027-01-16"
+    },
+    {
+      "run_id": 50009645464,
+      "artifact_id": 17095505118,
+      "name": "alp-operator-evidence",
+      "size_bytes": 134486,
+      "sha256": "fe95e5268a9850679e13099742db872dbce022a6fd4337539a44ba9ebd6609b4",
+      "expires_at": "2027-01-16"
+    },
+    {
+      "run_id": 50010310580,
+      "artifact_id": 17093889753,
+      "name": "alp-operator-evidence",
+      "size_bytes": 134690,
+      "sha256": "987049b12e9e6a84676d7af124410a781b6f87f9a76f7e833685206fd6b8d0ff",
+      "expires_at": "2027-01-16"
+    },
+    {
+      "run_id": 50014228144,
+      "artifact_id": 17097635876,
+      "name": "alp-fgc-probe",
+      "size_bytes": 650,
+      "sha256": "ca86abd72ed8cb56038fdb9c0b6561fe2e2214557a87539bd84879199e2a1d72",
+      "expires_at": "2027-01-16"
+    },
+    {
+      "run_id": 50026292393,
+      "artifact_id": 17103225327,
+      "name": "alp-exposure-extended",
+      "size_bytes": 2199934,
+      "sha256": "4d329649b3ef7de61d6acb3db54b8067b69a36937d4ce1f5bfb78bb5a56ebc24",
+      "expires_at": "2027-01-16"
+    },
+    {
+      "run_id": 50026292422,
+      "artifact_id": 17100624422,
+      "name": "alp-microclimate-evidence",
+      "size_bytes": 196695,
+      "sha256": "e44b9c77f553c51f888f54749624ec231a0a956e06e1ca843022777e436c8713",
+      "expires_at": "2027-01-16"
+    },
+    {
+      "run_id": 50028318691,
+      "artifact_id": 17104530240,
+      "name": "alp-dashboard-preview",
+      "size_bytes": 2393856,
+      "sha256": "24f262d0cb86bdca11ca25c1bad4f4d771e3b770f27b36f78923dd4fed3ed984",
+      "expires_at": "2027-01-16"
+    },
+    {
+      "run_id": 50028318691,
+      "artifact_id": 17103057150,
+      "name": "alp-portable-preview",
+      "size_bytes": 1160620,
+      "sha256": "cdc66f0f878ac2d65f398b89601149095d451a6ea908c943554ebb1b995088b2",
+      "expires_at": "2027-01-16"
+    },
+    {
+      "run_id": 50030853502,
+      "artifact_id": 17103323113,
+      "name": "alp-portable-preview",
+      "size_bytes": 1162497,
+      "sha256": "016e9ca822d2cc90b938433c0001e9fcde559c57891f3f12bbcbbd59d612f340",
+      "expires_at": "2027-01-16"
+    },
+    {
+      "run_id": 50030853502,
+      "artifact_id": 17103268276,
+      "name": "alp-dashboard-preview",
+      "size_bytes": 2500469,
+      "sha256": "ff5a8f2936ea3a067ec97ab425bd9dbd601cf92b959a02d71f85ca33565474a5",
+      "expires_at": "2027-01-16"
+    },
+    {
+      "run_id": 50038750223,
+      "artifact_id": 17108895355,
+      "name": "alp-portable-preview",
+      "size_bytes": 1164190,
+      "sha256": "f7bf8b86267cbfe9681e8151b0a04f45dd372e7464d85e1339c10e993368e3cd",
+      "expires_at": "2027-01-16"
+    },
+    {
+      "run_id": 50038750223,
+      "artifact_id": 17108136558,
+      "name": "alp-dashboard-preview",
+      "size_bytes": 2778633,
+      "sha256": "efc75ad33967417bac252770fbce485db6d47b2b3c8df3990699e775206c0f3f",
+      "expires_at": "2027-01-16"
+    }
+  ]
+}
