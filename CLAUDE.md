@@ -84,12 +84,12 @@ Ejecuta lo que corresponda a lo que cambiaste (es lo que corre el CI):
 ```bash
 ruff check src scripts tests
 python -m compileall -q src tests scripts
-python scripts/integrity.py --check      # tras tocar docs/, scripts/, src/, tests/ o .github/: python scripts/integrity.py --write
+python scripts/integrity.py --check      # lista SHA-256 determinista; ya no se commitea (#258)
 METEO_REQUIRE_BROWSER=1 python src/nowcast.py selftest   # suite de dominio e integración; los tests de navegador no deben saltarse
 node tests/test_route_engine.cjs         # y el resto de tests/*.cjs afectados (ver .github/workflows/ci.yml)
 ```
 
-`SHA256SUMS.txt` cubre `docs/`, `scripts/`, `src/`, `tests/`, `.github/workflows/` y archivos raíz: **cada archivo nuevo o cambiado en esas rutas exige regenerarlo**, o el CI falla. No saltes, desactives ni silencies un test para ponerlo en verde.
+`SHA256SUMS.txt` (lista SHA-256 de `docs/`, `scripts/`, `src/`, `tests/`, `.github/workflows/` y archivos raíz) **ya no se versiona** (#258): `deploy.yml` la genera con `python scripts/integrity.py --emit` y la publica con cada edición. No la añadas a los commits; está en `.gitignore`. No saltes, desactives ni silencies un test para ponerlo en verde.
 
 ## 8. Git y entrega
 

@@ -37,3 +37,6 @@ site.previous/
 node_modules/
 package-lock.json
 lab/terrain/data-full/
+
+# #258: generated at build time (scripts/integrity.py --emit), never committed
+/SHA256SUMS.txt

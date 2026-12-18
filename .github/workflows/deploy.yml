@@ -93,6 +93,8 @@ jobs:
         run: python scripts/pirineo_v2.py site/pirineo/api
       - name: Acquire shared regional modules and stage reports and downloads
         run: python scripts/build_zones.py
+      - name: Publish the SHA-256 list of the exact source of this build (#258)
+        run: python scripts/integrity.py --emit site/SHA256SUMS.txt --require-clean
       - name: Prohibit state/credentials and validate static output
         run: |
           test -f site/index.html
@@ -109,6 +111,8 @@ jobs:
           test -f site/pirineo/clasica/index.html
           test -f site/pirineo/ruta/route_engine.js
           test -f site/pirineo/pirineo_observatory.js
+          test -s site/SHA256SUMS.txt
+          test -s site/SHA256SUMS.source.json
           test -z "$(find site -type f \( -name 'config.env' -o -name 'state.json' -o -name '*.jsonl' -o -name '*.pem' -o -name '.env*' \) -print -quit)"
           python - <<'PY'
           import json
