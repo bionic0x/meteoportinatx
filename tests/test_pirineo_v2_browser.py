@@ -137,6 +137,19 @@ const files = {'/pirineo/pirineo_asi.js':'lab/v07/asi.js','/pirineo/': 'src/piri
   assert.deepEqual(own.rows[0].slice(1),["0.0","-3.0","0%","2","—","—"]);
   assert.deepEqual(own.rows[1].slice(1),["—","—","—","—","—","—"]);
   assert.match(own.stale,/UNKNOWN/);
+  const op = await page.evaluate(()=>{
+    const p=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+    const row={state:"DECLARED_DAILY",report_date:p.year+"-"+p.month+"-"+p.day,retrieved_at:new Date().toISOString(),pistes_open_declared:0,km_open_declared:12.5,lifts_running_declared:null};
+    D.core.ski_operator_daily={schema:"ski-operator-daily/1",semantic:"daily_operator_declaration_not_live",records:{masella:row}};
+    renderOperatorDaily();
+    const cells=()=>[...document.querySelectorAll("#operator-table tbody tr:first-child td")].map(x=>x.textContent);
+    const current=cells();
+    row.report_date="2000-01-01";renderOperatorDaily();
+    return {current,expired:cells()};
+  });
+  assert.deepEqual(op.current.slice(2,5),["0","12.5","—"]);
+  assert.deepEqual(op.expired.slice(2,5),["—","—","—"]);
+  assert.match(op.expired[5],/UNKNOWN/);
   assert.match(await page.locator('#t-ski tbody').textContent(), /UNKNOWN/);
   assert.match(await page.locator('#ski-st').textContent(), /UNKNOWN/);
   assert.match(await page.locator('#t-terr tbody').textContent(), /Masella/);         // el territorio sigue con el motor

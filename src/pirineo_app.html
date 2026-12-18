@@ -460,6 +460,11 @@ nav.tabs a{padding:6px 8px;letter-spacing:.04em}
         <div id="ski-links"></div>
         <p class="src">Cifras publicadas por cada estación y recogidas por el agente con su hora. «No publicado» = la fuente no lo da o no respondió (UNKNOWN), nunca cero ni cerrado.</p>
       </section>
+    <section class="card">
+      <div class="maphead"><h2>Declaraciones diarias de operadores</h2><span id="operator-status" aria-live="polite"></span></div>
+      <div class="tbl"><table id="operator-table"><thead><tr><th>Estación</th><th>Fecha del parte</th><th>Pistas declaradas</th><th>Km declarados</th><th>Remontes declarados</th><th>Estado de la fuente</th></tr></thead><tbody></tbody></table></div>
+      <p class="src">Parte fechado del operador, no comprobación en directo. Sin dato vigente no se asigna cero. Confirma la apertura en la web oficial.</p>
+    </section>
     <section class="grid2">
       <article class="card">
         <div class="maphead"><h2>Aludes · boletines oficiales</h2><span id="ava-st"></span></div>
@@ -790,6 +795,8 @@ nav.tabs a{padding:6px 8px;letter-spacing:.04em}
     "Nieve en el territorio · cota y desnivel esquiable":"Snow across the territory · snow level and skiable vertical", "Cimas, collados y travesías":"Peaks, passes and touring", "Ventanas de frío para producir nieve":"Cold windows for snowmaking",
     "Próximos 10 días · motor propio":"Next 10 days · own engine", "Fecha UTC":"UTC date", "Nieve modelo cm":"Model snowfall cm", "Familias nieve ≥10 cm":"Families snow ≥10 cm", "Fracción nieve ≥10 cm":"Member fraction snow ≥10 cm",
     "Días UTC completos; cotas de referencia aproximadas. El modelo individual y las fracciones de ensemble son independientes de los partes de apertura y no son probabilidades calibradas. No se estiman aludes ni espesor observado.":"Complete UTC days; approximate reference elevations. Individual model and ensemble fractions are independent of opening reports and are not calibrated probabilities. No avalanche or observed snow depth estimates.",
+    "Declaraciones diarias de operadores":"Daily operator declarations", "Fecha del parte":"Report date", "Pistas declaradas":"Declared pistes", "Km declarados":"Declared km", "Remontes declarados":"Declared lifts", "Estado de la fuente":"Source state",
+    "Parte fechado del operador, no comprobación en directo. Sin dato vigente no se asigna cero. Confirma la apertura en la web oficial.":"Dated operator report, not live verification. Missing or expired data is not zero. Confirm opening on the official website.",
     "Próximos 10 días · parte del agente":"Next 10 days · agent report", "Veredicto por perfil de esquiador":"Verdict by skier profile", "Fuentes del parte":"Report sources", "Accesos · puertos y carreteras":"Access · passes and roads",
     "Localidades, collados y cimas · puntos de control":"Towns, passes and peaks · control points", "no publicado":"not published", "Sin parte de esquí cargado.":"No ski report loaded."
   });
@@ -1672,10 +1679,35 @@ function renderSkiOwn(){
   note.textContent=(en?"Capture: ":"Captura: ")+fmtT(m.issued_utc)+" · "+(en?"— = unavailable; 0 is a valid model value.":"— = sin dato; 0 es un valor válido del modelo.");
 }
 for(const id of ["ski-own-station","ski-own-level","ski-own-model"]) $(id).addEventListener("change",renderSkiOwn);
+function renderOperatorDaily(){
+  const packet=D.core?.ski_operator_daily, en=window.meteoLocale?.()==="en-GB";
+  const parts=new Intl.DateTimeFormat("en-GB",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const byType=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+  const today=byType.year+"-"+byType.month+"-"+byType.day;
+  const good=packet?.schema==="ski-operator-daily/1"&&packet.semantic==="daily_operator_declaration_not_live";
+  const reasons={public_permission_not_configured:en?"Permission not configured":"Permiso público no configurado",
+    parser_not_available:en?"Parser unavailable":"Conector no disponible",
+    fetch_error:en?"Fetch error":"Error de consulta",not_parsed:en?"Not parsed":"No interpretado",
+    wrong_day:en?"Different report date":"Parte de otro día"};
+  const names=[["masella","Masella","https://www.masella.com/es/infoneu"],
+    ["la-molina","La Molina","https://pirineu365.cat/es/lamolina/en-directo/infonieve/"]];
+  let count=0;
+  $("operator-table").querySelector("tbody").innerHTML=names.map(([id,name,url])=>{
+    const row=good?packet.records?.[id]:null, age=ageH(row?.retrieved_at);
+    const valid=row?.state==="DECLARED_DAILY"&&row.report_date===today&&age!=null&&age>=0&&age<=6;
+    if(valid)count++;
+    const num=(v,max,integer)=>valid&&typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=max&&(!integer||Number.isInteger(v))?String(v):"—";
+    const state=valid?(en?"Daily declaration":"Declaración diaria"):row?.state==="DECLARED_DAILY"?(en?"UNKNOWN · expired":"UNKNOWN · caducado"):
+      "UNKNOWN"+(reasons[row?.reason]?" · "+reasons[row.reason]:"");
+    return `<tr><td><a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a></td><td>${valid?esc(row.report_date):"—"}</td><td>${num(row?.pistes_open_declared,65,true)}</td><td>${num(row?.km_open_declared,74,false)}</td><td>${num(row?.lifts_running_declared,17,true)}</td><td>${esc(state)}</td></tr>`;
+  }).join("");
+  $("operator-status").textContent=count+"/2 "+(en?"current declarations":"declaraciones vigentes");
+}
 function renderSki(){
   const c=D.core; if($("tab-esqui").hidden) return;
   renderStationWeather();
   renderSkiOwn();
+  renderOperatorDaily();
   const P=SKI.data; $("ski-st").innerHTML=skiStateHtml();
   $("ski-summary").innerHTML = P ? `<p><b>Mañana ${fmtDay(P.manana)}</b> · horizonte hasta ${fmtDay((P.proyeccion||[]).map(d=>d.fecha).sort().pop()||P.manana)}</p>${P.resumen?`<p data-source-text>${esc(P.resumen)}</p>`:""}${skiStale()?'<p class="banner">Este parte tiene más de '+SKI_MAX_AGE_H+' h: puede no reflejar el estado actual. Úsalo solo como contexto.</p>':""}`
     : '<div class="pov-unknown">Sin parte operativo. Consulta pistas, remontes y forfait en la web de cada estación.</div>';
