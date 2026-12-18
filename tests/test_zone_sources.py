@@ -86,7 +86,9 @@ class SourceRetry(unittest.TestCase):
         with patch('zone_engine.urllib.request.urlopen',side_effect=[URLError('temporary'),response]) as get, patch('zone_engine.time.sleep') as pause:
             self.assertEqual(z.fetch_json('https://api.open-meteo.com/v1/elevation'),{'elevation':[12]})
             self.assertEqual(get.call_count,2)
-            pause.assert_called_once_with(3)
+            # #256: first wait is capped exponential backoff with jitter, 1–2 s.
+            pause.assert_called_once()
+            self.assertTrue(1.0<=pause.call_args.args[0]<=2.0,pause.call_args)
 
     def test_nonretryable_and_long_retry_after_are_respected(self):
         for error in (HTTPError('https://example.org',403,'forbidden',{},None),

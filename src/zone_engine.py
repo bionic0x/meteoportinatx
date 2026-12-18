@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import random
 import re
 import tempfile
 import time
@@ -109,32 +110,62 @@ def request_url(module, point, profile=None):
     return 'https://' + spec['host'] + spec['path'] + '?' + urllib.parse.urlencode(query)
 
 
-def fetch_json(url):
+RETRYABLE = (408, 429, 500, 502, 503, 504)
+MAX_ATTEMPTS = 3
+MAX_WAIT_S = 60
+MIN_WAIT_S = 1.0
+
+
+class HostThrottled(urllib.error.HTTPError):
+    """Not requested: the same host answered 429 earlier in this capture."""
+
+
+def retry_delay(attempt, retry_after=None, *, rng=random.random):
+    """Seconds to wait before the next attempt.
+
+    Honours Retry-After (RFC 9110 §10.2.3; seconds or HTTP-date) and never waits
+    less than it asks. Without it, capped exponential backoff with equal jitter, so
+    concurrent captures do not retry in lockstep. Raises ValueError when the header
+    cannot be parsed.
+    """
+    base = min(20.0, 2.0 * 2 ** attempt)
+    delay = base / 2 + rng() * base / 2
+    if retry_after:
+        text = str(retry_after).strip()
+        if text.isdigit():                       # delay-seconds = 1*DIGIT
+            asked = float(text)
+        elif text[:1] in '+-' or text.replace('.', '', 1).isdigit():
+            raise ValueError('invalid Retry-After: ' + text)
+        else:
+            asked = (parsedate_to_datetime(text) - datetime.now(timezone.utc)).total_seconds()
+        # A zero or past value still gets a short pause against a spent quota.
+        delay = max(asked, MIN_WAIT_S)
+    return delay
+
+
+def fetch_json(url, *, sleep=None):
+    sleep = sleep or time.sleep
     req = urllib.request.Request(url, headers={'User-Agent': 'MeteoPortinatx-Zones/1.0'})
-    for attempt in range(3):
+    for attempt in range(MAX_ATTEMPTS):
         try:
             with urllib.request.urlopen(req, timeout=30) as response:
                 raw = response.read(25_000_001)
             break
         except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
-            delay=3*(attempt+1)
-            if isinstance(exc,urllib.error.HTTPError):
-                if exc.code not in (408,429,500,502,503,504):
+            retry_after = None
+            if isinstance(exc, urllib.error.HTTPError):
+                if exc.code not in RETRYABLE:
                     raise
-                retry_after=exc.headers.get('Retry-After') if exc.headers else None
-                if retry_after:
-                    try:
-                        delay=max(delay,float(retry_after))
-                    except ValueError:
-                        try:
-                            delay=max(delay,(parsedate_to_datetime(retry_after)-datetime.now(timezone.utc)).total_seconds())
-                        except (ValueError,TypeError,OverflowError):
-                            raise exc
-            # Do not retry earlier than requested by the service. Long delays
-            # leave this source unavailable for the current capture.
-            if attempt==2 or not math.isfinite(delay) or delay>60:
+                retry_after = exc.headers.get('Retry-After') if exc.headers else None
+            try:
+                delay = retry_delay(attempt, retry_after)
+            except (ValueError, TypeError, OverflowError):
+                raise exc
+            # Never retry earlier than the service asks. A long wait leaves this
+            # source unavailable for the current capture instead of blocking it.
+            if attempt == MAX_ATTEMPTS - 1 or not math.isfinite(delay) or delay > MAX_WAIT_S:
                 raise
-            time.sleep(delay)
+            sleep(delay)
     if len(raw) > 25_000_000:
         raise ValueError('provider response too large')
     if urllib.parse.urlsplit(url).hostname == 'feeds.meteoalarm.org':
@@ -236,7 +267,7 @@ def atmosphere_diagnostics(data):
                    'model':'best_match (Open-Meteo)'})
 
 
-def collect(profile, output, *, getter=fetch_json):
+def collect(profile, output, *, getter=fetch_json, throttled=None):
     """Write a new self-contained ZIP, preserving any previous pack on failure.
 
     Partial packs are explicit: provider availability is not predictive skill.
@@ -253,12 +284,22 @@ def collect(profile, output, *, getter=fetch_json):
                                 'terrain is point elevation, not a DEM download',
                                 'local alert thresholds are not transferred between regions']}
     cache = {}
+    # Circuit breaker: once a host answers 429 its quota is spent for this
+    # capture; further requests would only deepen the throttling (#256). The set
+    # may be shared by several packs built in the same run.
+    throttled = set() if throttled is None else throttled
     def cached_get(url):
         if url not in cache:
-            try:
-                cache[url] = (True,getter(url))
-            except (OSError,ValueError,TypeError) as exc:
-                cache[url] = (False,exc)
+            host = urllib.parse.urlsplit(url).hostname
+            if host in throttled:
+                cache[url] = (False, HostThrottled(url, 429, 'not requested: host throttled earlier in this capture', {}, None))
+            else:
+                try:
+                    cache[url] = (True,getter(url))
+                except (OSError,ValueError,TypeError) as exc:
+                    if isinstance(exc, urllib.error.HTTPError) and exc.code == 429:
+                        throttled.add(host)
+                    cache[url] = (False,exc)
         ok,result=cache[url]
         if not ok:
             raise result
@@ -300,7 +341,10 @@ def collect(profile, output, *, getter=fetch_json):
                             entry['diagnostic'] = {'path': diagnostic_path, 'sha256': hashlib.sha256(derived).hexdigest()}
                     except (OSError, ValueError, TypeError) as exc:
                         entry['error'] = type(exc).__name__
-                        if isinstance(exc, urllib.error.HTTPError):
+                        if isinstance(exc, HostThrottled):
+                            # Never sent: not a provider answer, so no http_status.
+                            entry['not_requested'] = 'host_throttled'
+                        elif isinstance(exc, urllib.error.HTTPError):
                             entry['http_status'] = exc.code
                         elif isinstance(exc,urllib.error.URLError):
                             entry['network_reason'] = type(exc.reason).__name__
