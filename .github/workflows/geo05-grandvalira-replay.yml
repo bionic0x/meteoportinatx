@@ -1,0 +1,78 @@
+name: GEO-05 Grandvalira physical replay
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/geo05-grandvalira-replay.yml'
+      - 'scripts/geo05_grandvalira_*.py'
+      - 'tests/test_geo05_grandvalira_*.py'
+      - 'docs/datos/innivacion/grandvalira-lifts-candidate.overpassql'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  physical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline regressions
+        run: python -m unittest discover -s tests -p 'test_geo05_grandvalira_*.py' -v
+      - name: Install geospatial dependencies
+        run: python -m pip install numpy==2.2.6 rasterio==1.4.3
+      - name: Fetch and hash-check single GLO-30 tile
+        run: |
+          tile=Copernicus_DSM_COG_10_N42_00_E001_00_DEM
+          curl --fail --location --retry 2 --max-time 180 "https://copernicus-dem-30m.s3.amazonaws.com/$tile/$tile.tif" --output "$RUNNER_TEMP/$tile.tif"
+          printf '%s  %s\n' dc92fae94fa1e78dedd5da1ec4864763baeeae67d6e11c7d5d3d26d1d2fe2bad "$RUNNER_TEMP/$tile.tif" | sha256sum --check
+      - name: Build physical graph and profiles
+        run: |
+          python scripts/geo05_grandvalira_physical.py --geojson docs/datos/innivacion/osm/grandvalira.geojson --dem "$RUNNER_TEMP/Copernicus_DSM_COG_10_N42_00_E001_00_DEM.tif" --out-dir "$RUNNER_TEMP/grandvalira-physical"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-grandvalira-physical
+          path: ${{ runner.temp }}/grandvalira-physical/
+          retention-days: 30
+  independent-osm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Capture separate raw OSM snapshot (no routing inference)
+        run: |
+          mkdir -p "$RUNNER_TEMP/grandvalira-osm"
+          cp docs/datos/innivacion/grandvalira-lifts-candidate.overpassql "$RUNNER_TEMP/grandvalira-osm/query.overpassql"
+          curl --fail --retry 1 --max-time 150 --data-urlencode "data@$RUNNER_TEMP/grandvalira-osm/query.overpassql" https://overpass-api.de/api/interpreter --output "$RUNNER_TEMP/grandvalira-osm/capture.json"
+          python - "$RUNNER_TEMP/grandvalira-osm" <<'PY'
+          import hashlib, json, sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from collections import Counter
+          p = Path(sys.argv[1])
+          raw = (p / "capture.json").read_bytes()
+          d = json.loads(raw)
+          if d.get("remark") or not d.get("elements") or not d.get("osm3s", {}).get("timestamp_osm_base"):
+              raise SystemExit("Incomplete or unverified OSM response")
+          lifts = [x for x in d["elements"] if x.get("type") == "way" and x.get("tags", {}).get("aerialway")]
+          if not lifts:
+              raise SystemExit("No lift candidates in response")
+          out = {"source": "https://overpass-api.de/api/interpreter", "retrieved_utc": datetime.now(timezone.utc).isoformat(),
+                 "osm_base_utc": d["osm3s"]["timestamp_osm_base"], "raw_sha256": hashlib.sha256(raw).hexdigest(),
+                 "query_sha256": hashlib.sha256((p / "query.overpassql").read_bytes()).hexdigest(),
+                 "lift_way_candidates": len(lifts), "candidate_types": dict(Counter(x["tags"]["aerialway"] for x in lifts)),
+                 "scope": "buffered bounding box, unclassified including neighbouring or inactive assets",
+                 "official_installation_count": None, "operational_routing": False,
+                 "attribution": "© OpenStreetMap contributors; ODbL"}
+          (p / "receipt.json").write_text(json.dumps(out, indent=2))
+          print(json.dumps(out))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-grandvalira-independent-osm
+          path: ${{ runner.temp }}/grandvalira-osm/
+          retention-days: 30
