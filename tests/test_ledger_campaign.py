@@ -40,7 +40,8 @@ class Base(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.tmp = Path(tmp.name)
+        # mountinfo compares canonical paths; macOS temp paths may start at the /var symlink.
+        self.tmp = Path(tmp.name).resolve()
         self.now = START
         self.ledger = fl.Ledger(self.tmp / "private", clock=lambda: self.now)
         self.pending = []
