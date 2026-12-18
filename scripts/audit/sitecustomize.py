@@ -9,10 +9,15 @@ if _LOG:
     import atexit
     import json
     import sys
-    from collections import Counter
+    from collections import Counter, defaultdict
+    from datetime import datetime, timezone
+    from threading import Lock
     from urllib.parse import urlsplit
 
     _COUNTS = Counter()
+    _HOURS = defaultdict(Counter)
+    _LOCK = Lock()
+    _ALLOWED = frozenset(h.strip().lower() for h in os.environ.get("METEO_REQUEST_HOSTS", "").split(",") if h.strip())
 
     def _hook(event, args):
         if event == "urllib.Request" and args:
@@ -20,7 +25,13 @@ if _LOG:
                 host = urlsplit(str(args[0])).hostname
             except ValueError:
                 host = None
-            _COUNTS[host or "?"] += 1
+            host = host or "?"
+            if _ALLOWED and host not in _ALLOWED:
+                return
+            hour = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H")
+            with _LOCK:
+                _COUNTS[host] += 1
+                _HOURS[hour][host] += 1
 
     def _flush():
         if not _COUNTS:
@@ -28,7 +39,7 @@ if _LOG:
         try:
             with open(_LOG, "a", encoding="utf-8") as f:
                 f.write(json.dumps({"process": os.path.basename(sys.argv[0] or "python"),
-                                    "hosts": dict(_COUNTS)}) + "\n")
+                                    "hosts": dict(_COUNTS), "hours_utc": {h: dict(c) for h, c in _HOURS.items()}}) + "\n")
         except OSError:
             pass
 
