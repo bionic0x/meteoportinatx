@@ -9,7 +9,7 @@ El informe externo «Review exhaustiva de Grandvalira (temporada 2026-2027)» se
 - Las tres nuevas balsas son partes de los totales, nunca reservas adicionales. No se asigna capacidad a redes SAETDE/ENSISA sin documentación de circuitos.
 - El 66% es cobertura de superficie agregada del grupo, no kilómetros lineales de Grandvalira. El 22% también es agregado.
 - El cociente nominal almacenamiento/caudal da 82,4 h y 46,3 h respectivamente bajo el supuesto de depósitos llenos y totalmente utilizables, sin recarga. No es autonomía real ni entrada automática al replay H10.
-- Los anuncios del 1 y 3 de diciembre y el balance publicado el 9 son evidencia distinta; no se adelanta la disponibilidad del balance a las fechas de apertura. Los 34 y 41 km anunciados no se convierten en hechos observados.
+- Los anuncios del 1 y 3 de diciembre y el balance publicado el 8 son evidencia distinta; no se adelanta la disponibilidad del balance a las fechas de apertura. Los 34 y 41 km anunciados no se convierten en hechos observados.
 - Los remontes proyectados para 2027-28 se excluyen del grafo actual.
 
 ### Puertas siguientes
@@ -27,3 +27,7 @@ The external review is a candidate source. The JSON registers independently cros
 Opening announcements, conditional targets and retrospective operator reports have separate event and publication dates. No future information is allowed in a historical forecast. Opening is an indirect operational outcome, not measured snowmaking volume. Reuse existing GEO-05 and H10 modules; no automatic ingestion, operational changes or skill claim. Next gates: licensed geospatial inventory, circuit constraints, archived NWP and QC observations, sector validation, independent review and dashboard integration.
 
 Data: [andorra-20261218.json](datos/innivacion/andorra-20261218.json). Sources are attached to each evidence record or the hydraulic declaration.
+
+## Inventario espacial / Spatial inventory (phase 2)
+
+[andorra-assets-20261218.json](datos/innivacion/andorra-assets-20261218.json) lists seven declared hydraulic assets and seven sector operators. Two pump/reservoir associations are documented; no physical pipe edges are established. Coordinates, individual pump flows, boundaries and circuit assignments remain UNKNOWN. Operator boundaries must not be used as circuit boundaries. Peretol attribution is a historical access-operation report, not a current concession or hydraulic map. SEMSA's project entry is indexed; exact location remains unverified. IDE Andorra OGC and LiDAR are candidate sources; the legal notice restricts commercial reuse. Check product-specific rights, dates and coordinate precision before acquiring or publishing geometry. No map tiles or private data copied. No operational routing or autonomous control.
