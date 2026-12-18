@@ -93,6 +93,8 @@ jobs:
       - name: Browser regressions
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+          # #259 H05: el nombre de rama llega como variable, nunca interpolado en el script.
+          HEAD_REF: ${{ github.head_ref }}
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.63.0
           python -m http.server 8765 --bind 127.0.0.1 --directory evidence/site &
@@ -100,7 +102,7 @@ jobs:
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           node tests/test_alp_dashboard.cjs
-          if [ "${{ github.head_ref }}" = "codex/alp-terrain-cache" ]; then
+          if [ "$HEAD_REF" = "codex/alp-terrain-cache" ]; then
             git fetch --no-tags --depth=1 origin abf9bed3380867dc663be9c4577e530c5200b039
             git show abf9bed3380867dc663be9c4577e530c5200b039:src/alp_3d.js > "$RUNNER_TEMP/alp-3d-baseline.js"
             BASELINE_JS="$RUNNER_TEMP/alp-3d-baseline.js" node tests/bench_alp_terrain.cjs

@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Experimental, read-only single-run regional vertical availability probe."""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from alp_microclimate import column, interpolate
+from nwp_capture import COMPONENTES_DET, META_DET_URL
+
+UTC = timezone.utc
+MODELS = ("icon_eu", "meteofrance_arome_france_hd")
+POINTS = {"masella": (42.35, 1.9), "la_molina": (42.3361, 1.9405)}
+LEVELS = (1000, 925, 850, 800, 750, 700, 650, 600, 500)
+FIELDS = ("temperature_2m", "dew_point_2m", "relative_humidity_2m", "surface_pressure") + tuple(
+    f"{var}_{level}hPa" for level in LEVELS
+    for var in ("temperature", "relative_humidity", "geopotential_height")
+)
+ENDPOINT = "https://single-runs-api.open-meteo.com/v1/forecast"
+
+
+def now():
+    return datetime.now(UTC)
+
+
+def get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "MeteoPortinatx-ALP-research/0.1"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        raw = resp.read(4_000_001)
+    if not raw or len(raw) > 4_000_000:
+        raise ValueError("bad response size")
+    return raw
+
+
+def cycle(raw, acquired):
+    value = json.loads(raw).get("last_run_initialisation_time")
+    if type(value) not in (int, float) or not math.isfinite(value):
+        raise ValueError("missing cycle")
+    t = datetime.fromtimestamp(value, UTC)
+    if t.minute or t.second or not timedelta(0) <= acquired - t <= timedelta(hours=36):
+        raise ValueError("stale or invalid cycle")
+    return t
+
+
+def coverage(raw, model, acquired):
+    row = json.loads(raw)
+    if not isinstance(row, dict) or row.get("error") or row.get("utc_offset_seconds") != 0:
+        raise ValueError("invalid response")
+    h = row["hourly"]
+    labels = h["time"]
+    times = []
+    for label in labels:
+        t = datetime.fromisoformat(label)
+        if t.tzinfo is not None and t.utcoffset() != timedelta(0):
+            raise ValueError("non-UTC time")
+        times.append(t.replace(tzinfo=UTC))
+    if not times or len(times) != len(set(times)) or times != sorted(times):
+        raise ValueError("invalid times")
+    indexes = [i for i, t in enumerate(times) if t > acquired]
+    counts = {}
+    for z in range(1600, 2551, 50):
+        counts[str(z)] = sum(interpolate(column(row, model, i), z) is not None for i in indexes)
+    return {"future_hours": len(indexes), "known_hours_by_altitude_m": counts,
+            "returned_lat": row.get("latitude"), "returned_lon": row.get("longitude"),
+            "model_surface_m": row.get("elevation"),
+            "response_sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def main():
+    out = {"schema": "alp-single-run-probe/1", "status": "EXPERIMENTAL", "models": {},
+           "notice": "Explicit requested run, not provider-attested. No skill or operational claim."}
+    output = Path("alp-probe-evidence")
+    output.mkdir(exist_ok=True)
+    for model in MODELS:
+        result = {"status": "UNKNOWN", "points": {}}
+        out["models"][model] = result
+        try:
+            components = COMPONENTES_DET[model]
+            if len(components) != 1:
+                raise ValueError("mixed model")
+            before = get(META_DET_URL.format(components[0]))
+            acquired = now()
+            (output / f"{model}-metadata-before.json").write_bytes(before)
+            run = cycle(before, acquired)
+            result.update(cycle_requested=run.isoformat(), metadata_sha256=hashlib.sha256(before).hexdigest())
+            for point, (lat, lon) in POINTS.items():
+                q = urllib.parse.urlencode({"latitude": lat, "longitude": lon, "elevation": "nan",
+                    "cell_selection": "nearest", "models": model, "run": run.strftime("%Y-%m-%dT%H:%M"),
+                    "hourly": ",".join(FIELDS), "timezone": "UTC", "forecast_days": 3})
+                try:
+                    raw = get(ENDPOINT + "?" + q)
+                    (output / f"{model}-{point}.json").write_bytes(raw)
+                    result["points"][point] = coverage(raw, model, now())
+                except (OSError, ValueError, KeyError, TypeError) as exc:
+                    result["points"][point] = {"status": "UNKNOWN", "error_type": type(exc).__name__}
+            after = get(META_DET_URL.format(components[0]))
+            (output / f"{model}-metadata-after.json").write_bytes(after)
+            result["cycle_after"] = cycle(after, now()).isoformat()
+            result["status"] = ("CYCLE_CHANGED_UNKNOWN" if result["cycle_after"] != run.isoformat()
+                                else "CAPTURED_UNATTESTED" if any(
+                                    p.get("future_hours", 0) > 0 for p in result["points"].values()
+                                ) else "UNKNOWN_NO_DATA")
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            result["error_type"] = type(exc).__name__
+    (output / "receipt.json").write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
+    print(json.dumps(out, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
