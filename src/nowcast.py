@@ -21,7 +21,7 @@ import portinatx_degen as coastal
 import pirineo as mountain
 import ledger_shadow
 
-VERSION = "0.6.0"
+from meteo_version import PRODUCT_VERSION as VERSION  # noqa: E402  (fuente única: src/meteo_version.py)
 DOMAINS = ("portinatx", "pirineo")
 PARTS = {
     "portinatx": frozenset(("core", "radar", "series", "atmos", "sat", "mar", "modx", "forense")),

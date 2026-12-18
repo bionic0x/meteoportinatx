@@ -104,3 +104,27 @@ class SourceRetry(unittest.TestCase):
         with patch('zone_engine.urllib.request.urlopen',side_effect=[error,response]), patch('zone_engine.time.sleep') as pause:
             z.fetch_json('https://api.open-meteo.com/v1/forecast')
             pause.assert_called_once_with(8)
+
+
+class RainViewerPaths(unittest.TestCase):
+    """Desde dic. 2026 RainViewer publica rutas con hash (/v2/radar/603b80b193bb), no numéricas."""
+    def _meta(self,path,now):
+        return {'host':'https://tilecache.rainviewer.com','radar':{'past':[{'path':path,'time':int(now.timestamp())}]}}
+
+    def test_hash_paths_are_accepted(self):
+        now=datetime.now(timezone.utc)
+        point={'latitude':39.1153,'longitude':1.5214}
+        out=s.radar(self._meta('/v2/radar/603b80b193bb',now),point,provider,now)
+        self.assertEqual(len(out['frames']),1)
+        self.assertIn('/v2/radar/603b80b193bb/256/7/',out['frames'][0]['url'])
+
+    def test_numeric_paths_still_accepted(self):
+        now=datetime.now(timezone.utc)
+        out=s.radar(self._meta('/v2/radar/1797547800',now),{'latitude':42.35,'longitude':1.9},provider,now)
+        self.assertEqual(len(out['frames']),1)
+
+    def test_unsafe_paths_are_rejected(self):
+        now=datetime.now(timezone.utc)
+        for bad in ('/v2/radar/../../x','/v2/radar/a/b','/v2/radar/','//evil.example/v2/radar/1','/v2/radar/'+'a'*65):
+            with self.assertRaisesRegex(ValueError,'no radar frames'):
+                s.radar(self._meta(bad,now),{'latitude':39.1,'longitude':1.5},provider,now)

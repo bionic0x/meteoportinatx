@@ -15,6 +15,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 sys.path.insert(0, str(SRC))
+import meteo_version
 import nowcast
 import portinatx_degen as coastal
 import pirineo as mountain
@@ -123,7 +124,7 @@ class Integration(unittest.TestCase):
         self.assertTrue((target / "decision_cards.js").is_file())
         self.assertTrue((target / "device_sensors.js").is_file())
         self.assertTrue((target / "dispositivo" / "index.html").is_file())
-        self.assertEqual(json.loads((target / "manifest.json").read_text())["release"], "0.6.0")
+        self.assertEqual(json.loads((target / "manifest.json").read_text())["release"], meteo_version.LAST_RELEASE)
         self.assertFalse((target / "portinatx" / "api" / "extended.json").exists())
         self.assertFalse((target / "pirineo" / "api" / "mar.json").exists())
         self.assertNotIn("SECRET", "".join(str(p) for p in target.rglob("*")))

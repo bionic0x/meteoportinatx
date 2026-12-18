@@ -6,7 +6,7 @@ research increment: four XEMA stations, including ZD la Tosa d'Alp
 https://www.meteo.cat/observacions/llistat-xema. DP, Z3, Z9 remain
 contrast stations, not interchangeable with ski pistes.
 
-Capture currently advertised single runs of IFS025 and GFS025 using
+Capture currently advertised single runs of IFS025, GFS025 and ICON-EU using
 explicit run request, unadjusted grid elevation and point coordinates.
 Source https://open-meteo.com/en/docs/single-runs-api. Keep exact bytes,
 metadata, SHA256, cycle, acquisition and derived values. Explicit request
@@ -14,6 +14,10 @@ is not provider-attested cycle. Noncommercial research, attribution
 Open-Meteo CC BY 4.0, ECMWF and NOAA/NCEP. Pilot Actions artifact only
 contains these public-source station responses, not private NWP archive,
 credentials or operator datasets. No scheduled private pipeline change.
+ICON-EU uses Open-Meteo model `icon_eu` with the advertised metadata
+component `dwd_icon_eu`; attribution also includes DWD. This adds an
+experimental candidate only: an explicit requested cycle is not a
+provider attestation, and successful capture is not observed skill.
 For scoring require independently verified receipt hash and publication
 timestamp before the first valid interval; do not reconstruct past runs.
 

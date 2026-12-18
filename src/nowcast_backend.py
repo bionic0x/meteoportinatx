@@ -31,7 +31,7 @@ from urllib.parse import urlsplit
 import nowcast
 from portus_policy import require_public_safe
 
-VERSION = "0.6.0"
+from meteo_version import PRODUCT_VERSION as VERSION  # noqa: E402  (fuente única: src/meteo_version.py)
 DOMAINS = nowcast.DOMAINS
 PARTS = nowcast.PARTS
 DEFAULT_INTERVALS = {"portinatx": 300, "pirineo": 10800}

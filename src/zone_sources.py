@@ -183,7 +183,7 @@ def radar(raw,point,getter,now):
         raise ValueError('invalid radar metadata')
     candidates=[f for f in radar_data['past'] if isinstance(f,dict) and number(f.get('time'))]
     for frame in sorted(candidates,key=lambda f:f['time'])[-3:]:
-        if not isinstance(frame,dict) or not re.fullmatch(r'/v2/radar/[0-9]+',str(frame.get('path'))):
+        if not isinstance(frame,dict) or not re.fullmatch(r'/v2/radar/[0-9A-Za-z_-]{1,64}',str(frame.get('path'))):
             continue
         when=time_utc(frame.get('time'))
         age=(now-when).total_seconds()/60
