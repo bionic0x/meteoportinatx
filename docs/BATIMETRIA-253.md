@@ -24,6 +24,15 @@
 - `src_bathy` rechaza una rejilla cuya proporción difiera más de un 15 % de la caja pedida, o con menos de 10 celdas por lado. Una resolución distinta de la pedida se acepta, porque las celdas se recalculan con el tamaño real. También rechaza una rejilla **sin ninguna celda marina válida**. Antes, ese caso daba «prof. máx 0 m» con estado ok.
 - La fuente sigue pasando por `cached_source` (TTL de 30 días). Si EMODnet falla y hay una copia buena reciente, se sirve etiquetada como «API falló (…); se usa caché de N min». Si la copia es demasiado vieja, se marca como error. La batimetría es casi estática, así que reutilizarla etiquetada es aceptable.
 
+## Causa real (verificada el 18-12 contra el servicio)
+
+- Con acceso a `ows.emodnet-bathymetry.eu`, la petición WCS 1.0.0 devuelve un XML de 506 bytes: `ows:ExceptionReport` con «Could not understand version:1.0.0». **EMODnet ya no admite WCS 1.0.0.** Esos primeros bytes (`<?xm…`), leídos como TIFF, producían el «unpack requires a buffer of 2 bytes» publicado.
+- `GetCapabilities` anuncia 2.0.1, 1.1.1 y 1.1.0. Con WCS 2.0.1 (`coverageId=emodnet__mean`, `subset=Lat(…)&subset=Long(…)`) devuelve un GeoTIFF float32 sin comprimir de 211×153 celdas, que el decodificador lee sin cambios.
+- El servicio **no admite reescalado** (`scaleSize` y `SCALEFACTOR` dan HTTP 502), así que se pide la resolución nativa y se muestrea la celda más próxima a la configurada (0,002°, 110×80). Se conservan los valores medidos (no se mezclan costa y mar) y el tamaño publicado no crece.
+- Resultado en vivo: `batimetria` → `ok`, «EMODnet DTM 110×80 a 0.002° · prof. máx 521 m».
+- El decodificador lee ahora también `ows:ExceptionText`, así que un fallo futuro del servicio publicará su motivo real.
+- **SUPUESTO:** el GeoTIFF de 2.0.1 se ajusta a la rejilla nativa de EMODnet. Su caja puede desplazarse menos de una celda nativa (~100 m) respecto a la pedida, y la georreferencia publicada mantiene la caja configurada.
+
 ## Pendiente (criterio 5)
 
 - **Sin verificar:** un `core.json` de Portinatx publicado con `batimetria` en `ok` o con un fallo explicado. Se comprueba en la siguiente publicación de Pages; no se declara corregido solo con tests sintéticos.

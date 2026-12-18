@@ -128,13 +128,28 @@ class Source(unittest.TestCase):
         self.assertIn("HTML en lugar de un GeoTIFF", res.detail)
         self.assertNotIn("script", res.detail)
 
-    def test_other_resolution_with_same_box_is_accepted(self):
+    def test_native_resolution_is_sampled_to_the_configured_grid(self):
+        # WCS 2.0.1 de EMODnet sirve la resolución nativa (~2× la configurada) sin reescalar.
         w, h = self._grid()
-        w2, h2 = w * 2, h * 2                      # p. ej. resolución nativa de EMODnet
-        with mock.patch.object(d, "http_get", return_value=tiff([-5.0] * (w2 * h2), w2, h2)):
+        w2, h2 = w * 2 - 9, h * 2 - 7                 # 211×153 real para 110×80
+        vals = [-(1.0 + (i % w2)) for i in range(w2 * h2)]   # profundidad = columna + 1
+        with mock.patch.object(d, "http_get", return_value=tiff(vals, w2, h2)) as get:
             res = d.src_bathy()
+        self.assertIn("version=2.0.1", get.call_args.args[0])
+        self.assertIn("coverageId=emodnet__mean", get.call_args.args[0])
         self.assertEqual(res.status, "ok")
-        self.assertAlmostEqual(res.payload["cell_x"] * w2, d.CFG["bathy_box"][3] - d.CFG["bathy_box"][2])
+        self.assertEqual((res.payload["ncols"], res.payload["nrows"]), (w, h))
+        row = res.payload["rows"][0]
+        self.assertEqual(row, sorted(row))                    # orden de columnas conservado
+        self.assertTrue(set(row) <= {float(c + 1) for c in range(w2)})   # valores medidos, sin promediar
+
+    def test_ows_exception_text_is_reported(self):
+        xml = (b'<?xml version="1.0"?><ows:ExceptionReport><ows:Exception exceptionCode="NoApplicableCode">'
+               b'<ows:ExceptionText>Could not understand version:1.0.0</ows:ExceptionText></ows:Exception></ows:ExceptionReport>')
+        with mock.patch.object(d, "http_get", return_value=xml):
+            res = d.run_source("batimetria", "obs", d.src_bathy)
+        self.assertEqual(res.status, "error")
+        self.assertIn("Could not understand version:1.0.0", res.detail)
 
     def test_valid_reference_grid_is_ok(self):
         w, h = self._grid()
