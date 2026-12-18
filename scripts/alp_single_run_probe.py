@@ -15,7 +15,9 @@ from alp_microclimate import column, interpolate
 from nwp_capture import COMPONENTES_DET, META_DET_URL
 
 UTC = timezone.utc
-MODELS = ("icon_eu", "meteofrance_arome_france_hd")
+MODELS = ("icon_eu", "meteofrance_arome_france_hd", "meteofrance_arome_france", "ecmwf_ifs025")
+# The public model selector differs from the metadata dataset identifier.
+PROBE_COMPONENTS = {**COMPONENTES_DET, "meteofrance_arome_france": ("meteofrance_arome_france0025",)}
 POINTS = {"masella": (42.35, 1.9), "la_molina": (42.3361, 1.9405)}
 LEVELS = (1000, 925, 850, 800, 750, 700, 650, 600, 500)
 FIELDS = ("temperature_2m", "dew_point_2m", "relative_humidity_2m", "surface_pressure") + tuple(
@@ -63,10 +65,12 @@ def coverage(raw, model, acquired):
     if not times or len(times) != len(set(times)) or times != sorted(times):
         raise ValueError("invalid times")
     indexes = [i for i, t in enumerate(times) if t > acquired]
+    columns = [column(row, model, i) for i in indexes]
+    levels = {str(p): sum(any(pt[4] == str(p) for pt in col) for col in columns) for p in LEVELS}
     counts = {}
     for z in range(1600, 2551, 50):
-        counts[str(z)] = sum(interpolate(column(row, model, i), z) is not None for i in indexes)
-    return {"future_hours": len(indexes), "known_hours_by_altitude_m": counts,
+        counts[str(z)] = sum(interpolate(col, z) is not None for col in columns)
+    return {"usable_hours_by_pressure_hpa": levels, "future_hours": len(indexes), "known_hours_by_altitude_m": counts,
             "returned_lat": row.get("latitude"), "returned_lon": row.get("longitude"),
             "model_surface_m": row.get("elevation"),
             "response_sha256": hashlib.sha256(raw).hexdigest()}
@@ -81,7 +85,7 @@ def main():
         result = {"status": "UNKNOWN", "points": {}}
         out["models"][model] = result
         try:
-            components = COMPONENTES_DET[model]
+            components = PROBE_COMPONENTS[model]
             if len(components) != 1:
                 raise ValueError("mixed model")
             before = get(META_DET_URL.format(components[0]))
@@ -104,8 +108,8 @@ def main():
             result["cycle_after"] = cycle(after, now()).isoformat()
             result["status"] = ("CYCLE_CHANGED_UNKNOWN" if result["cycle_after"] != run.isoformat()
                                 else "CAPTURED_UNATTESTED" if any(
-                                    p.get("future_hours", 0) > 0 for p in result["points"].values()
-                                ) else "UNKNOWN_NO_DATA")
+                                    any(p.get("usable_hours_by_pressure_hpa", {}).values()) and any(p.get("known_hours_by_altitude_m", {}).values()) for p in result["points"].values()
+                                ) else "UNKNOWN_NO_VERTICAL_COVERAGE")
         except (OSError, ValueError, KeyError, TypeError) as exc:
             result["error_type"] = type(exc).__name__
     (output / "receipt.json").write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
