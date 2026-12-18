@@ -85,7 +85,7 @@
         "Pas de la Casa"
       ],
       "km": null,
-      "url": "https://www.grandvalira.com/en/news/ski-season-partial-opening-friday-4-december"
+      "url": "https://www.grandvalira.com/es/noticias/inicia-temporada-esqui-viernes-4-diciembre-apertura-parcial"
     },
     {
       "event_date": "2026-12-05",
@@ -98,29 +98,32 @@
         "El Tarter"
       ],
       "km": null,
-      "url": "https://www.grandvalira.com/en/news/ski-season-partial-opening-friday-4-december"
+      "url": "https://www.grandvalira.com/es/noticias/inicia-temporada-esqui-viernes-4-diciembre-apertura-parcial"
     },
     {
-      "event_date": "2026-12-06",
+      "event_date": "2026-12-08",
       "publication_date": "2026-12-03",
       "kind": "conditional_target",
       "sectors": [],
       "km": 34,
-      "url": "https://www.grandvalira.com/en/news/expand-offer-purissima-34-km-conditions"
+      "url": "https://www.grandvalira.com/es/noticias/ampliacion-oferta-purissima-34-km-segun-condiciones",
+      "event_date_semantics": "end of holiday window, not specific forecast day"
     },
     {
       "event_date": "2026-12-04",
-      "publication_date": "2026-12-08",
+      "publication_date": "2026-12-09",
       "kind": "operator_reported",
       "sectors": [
         "Pas de la Casa"
       ],
       "km": null,
-      "url": "https://www.grandvalira.com/ca/noticies/grandvalira-estrena-la-temporada-desqui-amb-mes-de-19000-esquiadors"
+      "url": "https://www.grandvalira.com/es/noticias/grandvalira-estrena-la-temporada-de-esqui-con-mas-de-19000-esquiadores",
+      "publication_time_local": "08:16",
+      "publication_note": "Use displayed timestamp; article body refers to 9 Dec as tomorrow, so original availability is uncertain."
     },
     {
       "event_date": "2026-12-05",
-      "publication_date": "2026-12-08",
+      "publication_date": "2026-12-09",
       "kind": "operator_reported",
       "sectors": [
         "Grau Roig",
@@ -128,25 +131,31 @@
         "El Tarter"
       ],
       "km": null,
-      "url": "https://www.grandvalira.com/ca/noticies/grandvalira-estrena-la-temporada-desqui-amb-mes-de-19000-esquiadors"
+      "url": "https://www.grandvalira.com/es/noticias/grandvalira-estrena-la-temporada-de-esqui-con-mas-de-19000-esquiadores",
+      "publication_time_local": "08:16",
+      "publication_note": "Use displayed timestamp; article body refers to 9 Dec as tomorrow, so original availability is uncertain."
     },
     {
       "event_date": "2026-12-06",
-      "publication_date": "2026-12-08",
+      "publication_date": "2026-12-09",
       "kind": "operator_reported",
       "sectors": [
         "Encamp"
       ],
       "km": null,
-      "url": "https://www.grandvalira.com/ca/noticies/grandvalira-estrena-la-temporada-desqui-amb-mes-de-19000-esquiadors"
+      "url": "https://www.grandvalira.com/es/noticias/grandvalira-estrena-la-temporada-de-esqui-con-mas-de-19000-esquiadores",
+      "publication_time_local": "08:16",
+      "publication_note": "Use displayed timestamp; article body refers to 9 Dec as tomorrow, so original availability is uncertain."
     },
     {
       "event_date": "2026-12-08",
-      "publication_date": "2026-12-08",
+      "publication_date": "2026-12-09",
       "kind": "operator_reported_holiday_balance",
       "sectors": [],
       "km": 27,
-      "url": "https://www.grandvalira.com/ca/noticies/grandvalira-estrena-la-temporada-desqui-amb-mes-de-19000-esquiadors"
+      "url": "https://www.grandvalira.com/es/noticias/grandvalira-estrena-la-temporada-de-esqui-con-mas-de-19000-esquiadores",
+      "publication_time_local": "08:16",
+      "publication_note": "Use displayed timestamp; article body refers to 9 Dec as tomorrow, so original availability is uncertain."
     },
     {
       "event_date": "2026-12-10",
@@ -162,7 +171,8 @@
       "kind": "announced",
       "sectors": [],
       "km": 41,
-      "url": "https://www.grandvalira.com/es/noticias/pal-arinsal-ordino-arcalis-temporada-sabado-grandvalira-amplia-41-km"
+      "url": "https://www.grandvalira.com/es/noticias/pal-arinsal-ordino-arcalis-temporada-sabado-grandvalira-amplia-41-km",
+      "event_date_semantics": "weekend beginning 12 December, not guaranteed Saturday total"
     }
   ],
   "operational_use": false
