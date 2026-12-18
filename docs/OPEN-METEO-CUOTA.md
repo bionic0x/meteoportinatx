@@ -42,7 +42,10 @@ Solo a mano (`workflow_dispatch`): `a1-ensemble-probe`, `alp-rc4-stations`, `atm
 
 ## 3. Pendiente (criterio 3 de #256, que este cambio no cierra)
 
-- **UNKNOWN:** peticiones por hora reales. Hace falta medirlas en los logs de 7 días de estos workflows; no se ha hecho.
+- **Medición en marcha (18-12).** Los cinco workflows de la tabla cargan `scripts/audit/sitecustomize.py`, que solo se activa si existe `METEO_REQUEST_LOG`. Ese archivo cuenta cada `urlopen` por host mediante el evento de auditoría `urllib.Request`, con los reintentos incluidos. Nunca registra la URL ni sus parámetros, solo el host.
+- Al final de cada job, `python3 scripts/request_audit.py summarize` escribe la tabla en el resumen del workflow y una anotación `HTTP requests by host` que se puede leer por la API.
+- `python3 scripts/request_audit.py report --days 7` suma esas anotaciones y da el total, el máximo y el p95 de peticiones por hora a `api.open-meteo.com`. Hacen falta 7 días de ejecuciones desde la fusión.
+- **Es una cota inferior.** Solo ve `urllib` en procesos Python que cargan `PYTHONPATH`: no ve Node, el `requests` interno de pip, los hijos creados con fork ni `python -I`.
 - El criterio 3 pedía «sin reintento en 429». Se ha optado por reintentos acotados que respetan `Retry-After`, más el corte por proveedor, que evita insistir contra una cuota agotada. Si el titular prefiere no reintentar nunca un 429, basta con quitar 429 de `RETRYABLE`.
 - Los motores principales (`portinatx_degen.py`, `pirineo*.py`) tienen sus propios clientes y no se han tocado aquí.
 - Propuesta, a decidir: que un push a `main` no adquiera datos de nuevo si la última publicación tiene menos de N horas, o agrupar las fusiones (#258).

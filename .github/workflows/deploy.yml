@@ -32,6 +32,9 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     env:
+      # #256: contador de peticiones por host (solo host y número); inerte sin METEO_REQUEST_LOG
+      METEO_REQUEST_LOG: ${{ github.workspace }}/.request-log.jsonl
+      PYTHONPATH: ${{ github.workspace }}/scripts/audit
       PYTHONUNBUFFERED: '1'
       PORTINATX_HOME: './portinatx_state'
       PIRINEO_HOME: './portinatx_state/pirineo'
@@ -159,3 +162,6 @@ jobs:
           artifact_name: github-pages-${{ github.run_attempt }}
       - name: Verify published Pirineo files against staged content
         run: node scripts/verify_pirineo.cjs --public
+      - name: Count HTTP requests by host (#256)
+        if: always()
+        run: python3 scripts/request_audit.py summarize

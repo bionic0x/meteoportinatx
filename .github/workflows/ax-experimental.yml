@@ -24,6 +24,10 @@ jobs:
   ax:
     runs-on: ubuntu-latest
     timeout-minutes: 18
+    env:
+      # #256: contador de peticiones por host (solo host y número); inerte sin METEO_REQUEST_LOG
+      METEO_REQUEST_LOG: ${{ github.workspace }}/.request-log.jsonl
+      PYTHONPATH: ${{ github.workspace }}/scripts/audit
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -40,3 +44,6 @@ jobs:
           path: ${{ runner.temp }}/ax-public/index.html
           if-no-files-found: error
           retention-days: 7
+      - name: Count HTTP requests by host (#256)
+        if: always()
+        run: python3 scripts/request_audit.py summarize
