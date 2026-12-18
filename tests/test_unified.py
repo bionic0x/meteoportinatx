@@ -235,6 +235,45 @@ class Integration(unittest.TestCase):
         self.assertTrue(workers["pirineo"].wake.is_set())
         self.assertFalse(workers["portinatx"].wake.is_set())
 
+    def test_local_alp_preview_verified_and_isolated(self):
+        from test_alp_release import fixture, digest, restore
+        workers = {d: nowcast.Collector(d, 3600) for d in nowcast.DOMAINS}
+        from http.server import ThreadingHTTPServer
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), nowcast.server_handler(workers))
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        conn = http.client.HTTPConnection("localhost", srv.server_port, timeout=4)
+        self.addCleanup(conn.close)
+
+        def get(path):
+            conn.request("GET", path)
+            response = conn.getresponse()
+            return response.status, response.read()
+
+        code, raw = get("/pirineo/alp/")
+        self.assertEqual(code, 200)
+        self.assertIn(b"UNKNOWN", raw)
+        self.assertEqual(get("/pirineo/alp/alp-data.json")[0], 503)
+        self.assertEqual(get("/pirineo/alp/RECEIPT.json")[0], 404)
+        self.assertEqual(get("/pirineo/alp/../config.env")[0], 404)
+        raw = fixture()
+        archive = self.root / "preview.zip"
+        archive.write_bytes(raw)
+        dest = self.m_home / "alp-preview"
+        restore(archive, digest(raw), dest)
+        self.assertEqual(get("/pirineo/alp/"), (200, b"html"))
+        self.assertEqual(get("/pirineo/alp/alp_3d.js"), (200, b"js"))
+        code, data = get("/pirineo/alp/alp-data.json")
+        self.assertEqual(code, 200)
+        self.assertFalse(json.loads(data)["operational_graph_ready"])
+        self.assertEqual(get("/portinatx/alp/alp-data.json")[0], 404)
+        (dest / "alp-data.json").write_text("{}")
+        self.assertEqual(get("/pirineo/alp/alp-data.json")[0], 503)
+        (dest / "alp_3d.js").unlink()
+        (dest / "alp_3d.js").symlink_to(archive)
+        self.assertEqual(get("/pirineo/alp/alp_3d.js")[0], 503)
+
     def test_html_navigation_and_both_reports(self):
         for name in ("nowcast_hub.html", "portinatx_app.html", "pirineo_app.html"):
             self.assertGreater(len(nowcast.page_for("/" if name=="nowcast_hub.html" else "/"+name.split("_")[0]+"/")), 200)
