@@ -35,6 +35,12 @@ jobs:
           python scripts/geo05_grandvalira_physical.py --geojson docs/datos/innivacion/osm/grandvalira.geojson --dem "$RUNNER_TEMP/Copernicus_DSM_COG_10_N42_00_E001_00_DEM.tif" --out-dir "$RUNNER_TEMP/grandvalira-physical"
       - name: Distance-based profile sensitivity
         run: python scripts/geo05_grandvalira_smooth.py --profiles "$RUNNER_TEMP/grandvalira-physical/profiles.json" --out "$RUNNER_TEMP/grandvalira-physical/profile-sensitivity.json"
+      - name: Grandvalira thermal sample plan and synthetic coverage
+        run: |
+          p="$RUNNER_TEMP/grandvalira-physical"
+          python scripts/geo05_grandvalira_thermal.py --graph "$p/graph.json" --profiles "$p/profiles.json" --prepare --out "$p/thermal-plan.json"
+          python scripts/geo05_grandvalira_thermal.py --graph "$p/graph.json" --profiles "$p/profiles.json" --synthetic --out "$p/thermal-synthetic.json"
+          python -c 'import json,sys; d=json.load(open(sys.argv[1])); c=d["coverage"]["fixture"]; assert len(d["plan"]["samples"])==2115 and c["valid"]==c["total"]==101520 and d["operational"] is False' "$p/thermal-synthetic.json"
       - uses: actions/upload-artifact@v4
         with:
           name: geo05-grandvalira-physical
