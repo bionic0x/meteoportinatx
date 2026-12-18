@@ -482,6 +482,17 @@ nav.tabs a{padding:6px 8px;letter-spacing:.04em}
         <p class="src" id="terr-note">17 áreas del Pirineo oriental, también las que no cubre el parte. Parte del desnivel por encima de la cota de copo mínima de las próximas 24 h: dice dónde caería como nieve lo que precipite, no si hay nieve en pistas.</p>
       </section>
     <section class="card">
+      <div class="maphead"><h2>Próximos 10 días · motor propio</h2><span id="ski-own-status" aria-live="polite"></span></div>
+      <div class="ctrl" style="margin:8px 0">
+        <label>Estación <select id="ski-own-station" aria-label="Estación / Resort"><option value="masella">Masella</option><option value="la_molina">La Molina</option><option value="font_romeu">Font-Romeu</option><option value="les_angles">Les Angles</option><option value="formigueres">Formiguères</option><option value="porte">Porté-Puymorens</option></select></label>
+        <label>Cota <select id="ski-own-level" aria-label="Cota / Elevation"><option value="base">Base de pistas</option><option value="upper">Cota alta</option></select></label>
+        <label>Modelo <select id="ski-own-model" aria-label="Modelo / Model"><option value="ecmwf_ifs">ECMWF IFS</option><option value="ncep_gfs_seamless">GFS</option><option value="icon_eu">ICON-EU</option><option value="meteofrance_arome_france_hd">AROME HD</option><option value="ecmwf_aifs025_single">AIFS</option></select></label>
+      </div>
+      <div class="tbl"><table id="ski-own-table"><thead><tr><th>Fecha UTC</th><th>Nieve modelo cm</th><th>Tw mín °C</th><th>Fracción nieve ≥5 cm</th><th>Familias nieve ≥5 cm</th><th>Fracción nieve ≥10 cm</th><th>Familias nieve ≥10 cm</th></tr></thead><tbody></tbody></table></div>
+      <p class="src" id="ski-own-note"></p>
+      <p class="src">Días UTC completos; cotas de referencia aproximadas. El modelo individual y las fracciones de ensemble son independientes de los partes de apertura y no son probabilidades calibradas. No se estiman aludes ni espesor observado.</p>
+    </section>
+    <section class="card">
       <div class="maphead"><h2>Próximos 10 días · parte del agente</h2><span id="proj-st"></span></div>
       <div class="tbl"><table id="t-proj"><thead><tr><th>Día</th><th>Estación</th><th class="num">T mín/máx °C</th><th class="num">Nieve cm</th><th class="num">Cota nieve m</th><th class="num">Isocero m</th><th class="num">Viento/racha km/h</th><th>Aludes</th><th>Resumen</th></tr></thead><tbody></tbody></table></div>
       <p class="src">Proyección del agente con sus fuentes. El metaanálisis propio de 15 días (fracciones de miembros del ensemble) está en Ensemble: son dos fuentes distintas y no se promedian. Las aperturas futuras solo figuran si la estación las ha anunciado.</p>
@@ -777,6 +788,8 @@ nav.tabs a{padding:6px 8px;letter-spacing:.04em}
     "Estaciones meteorológicas · observación":"Weather stations · observations", "Esquí mañana · resumen":"Skiing tomorrow · summary", "Ver Nieve y esquí →":"See Snow and skiing →",
     "Parte de esquí · mañana y 10 días":"Ski report · tomorrow and 10 days", "Estaciones · dominio esquiable":"Resorts · skiable area", "Aludes · boletines oficiales":"Avalanches · official bulletins",
     "Nieve en el territorio · cota y desnivel esquiable":"Snow across the territory · snow level and skiable vertical", "Cimas, collados y travesías":"Peaks, passes and touring", "Ventanas de frío para producir nieve":"Cold windows for snowmaking",
+    "Próximos 10 días · motor propio":"Next 10 days · own engine", "Fecha UTC":"UTC date", "Nieve modelo cm":"Model snowfall cm", "Familias nieve ≥10 cm":"Families snow ≥10 cm", "Fracción nieve ≥10 cm":"Member fraction snow ≥10 cm",
+    "Días UTC completos; cotas de referencia aproximadas. El modelo individual y las fracciones de ensemble son independientes de los partes de apertura y no son probabilidades calibradas. No se estiman aludes ni espesor observado.":"Complete UTC days; approximate reference elevations. Individual model and ensemble fractions are independent of opening reports and are not calibrated probabilities. No avalanche or observed snow depth estimates.",
     "Próximos 10 días · parte del agente":"Next 10 days · agent report", "Veredicto por perfil de esquiador":"Verdict by skier profile", "Fuentes del parte":"Report sources", "Accesos · puertos y carreteras":"Access · passes and roads",
     "Localidades, collados y cimas · puntos de control":"Towns, passes and peaks · control points", "no publicado":"not published", "Sin parte de esquí cargado.":"No ski report loaded."
   });
@@ -1630,9 +1643,39 @@ function renderSkiMini(){
   const rows=skiRows().filter(r=>r.lvl===0 && skiSourceCurrent(r));
   el.innerHTML=`<p class="ev">${skiStateHtml()} · mañana ${fmtDay(SKI.data.manana)}</p><div class="tbl"><table><thead><tr><th>Estación</th><th class="num">Pistas</th><th class="num">Espesor cm</th></tr></thead><tbody>${rows.map(r=>`<tr><td><span data-source-text>${esc(r.nombre)}</span></td><td class="num">${pair(r.estado?.pistas_abiertas,r.estado?.pistas_total)}</td><td class="num">${pair(r.estado?.espesor_min_cm,r.estado?.espesor_max_cm)}</td></tr>`).join("")}</tbody></table></div>`+(SKI.data.resumen?`<p data-source-text>${esc(SKI.data.resumen.length>320?SKI.data.resumen.slice(0,320)+"…":SKI.data.resumen)}</p>`:"");
 }
+function renderSkiOwn(){
+  const m=D.extended, en=window.meteoLocale?.()==="en-GB";
+  const status=$("ski-own-status"), note=$("ski-own-note"), body=$("ski-own-table").querySelector("tbody");
+  const age=ageH(m?.issued_utc);
+  const valid=age!=null&&age>=0&&age<=6;
+  if(!valid){
+    status.textContent="UNKNOWN";
+    note.textContent=en?"Missing or stale 15-day capture (maximum 6 h).":"Captura de 15 días ausente o caducada (máximo 6 h).";
+    body.innerHTML='<tr><td colspan="7">UNKNOWN</td></tr>';
+    return;
+  }
+  const station=$("ski-own-station").value, level=$("ski-own-level").value, model=$("ski-own-model").value;
+  const det=m.deterministic?.[model]?.[station+":"+level]||{};
+  const ens=m.stations?.[station]?.[level]||{};
+  const num=v=>typeof v==="number"&&Number.isFinite(v)?n1(v):"—";
+  const frac=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=1?metaPct(v):"—";
+  const count=v=>Number.isInteger(v)&&v>=0?String(v):"—";
+  const days=Array.from({length:10},(_,i)=>new Date(Date.parse(new Date().toISOString().slice(0,10)+"T00:00:00Z")+(i+1)*86400000).toISOString().slice(0,10));
+  let available=0;
+  body.innerHTML=days.map(day=>{
+    const d=det[day]||{}, e=ens[day]||{}, support=e.metric_support||{};
+    const snow=num(d.snow_cm), tw=num(d.tw_min_c), f5=frac(e.snow_ge5_member_fraction), f10=frac(e.snow_ge10_member_fraction);
+    if([snow,tw,f5,f10].some(v=>v!=="—"))available++;
+    return `<tr><td class="mono">${esc(day)}</td><td class="num">${snow}</td><td class="num">${tw}</td><td class="num">${f5}</td><td class="num">${count(support.snow_ge5_member_fraction?.n_families)}</td><td class="num">${f10}</td><td class="num">${count(support.snow_ge10_member_fraction?.n_families)}</td></tr>`;
+  }).join("");
+  status.textContent=available?available+"/10 "+(en?"days with data":"días con datos"):"UNKNOWN";
+  note.textContent=(en?"Capture: ":"Captura: ")+fmtT(m.issued_utc)+" · "+(en?"— = unavailable; 0 is a valid model value.":"— = sin dato; 0 es un valor válido del modelo.");
+}
+for(const id of ["ski-own-station","ski-own-level","ski-own-model"]) $(id).addEventListener("change",renderSkiOwn);
 function renderSki(){
   const c=D.core; if($("tab-esqui").hidden) return;
   renderStationWeather();
+  renderSkiOwn();
   const P=SKI.data; $("ski-st").innerHTML=skiStateHtml();
   $("ski-summary").innerHTML = P ? `<p><b>Mañana ${fmtDay(P.manana)}</b> · horizonte hasta ${fmtDay((P.proyeccion||[]).map(d=>d.fecha).sort().pop()||P.manana)}</p>${P.resumen?`<p data-source-text>${esc(P.resumen)}</p>`:""}${skiStale()?'<p class="banner">Este parte tiene más de '+SKI_MAX_AGE_H+' h: puede no reflejar el estado actual. Úsalo solo como contexto.</p>':""}`
     : '<div class="pov-unknown">Sin parte operativo. Consulta pistas, remontes y forfait en la web de cada estación.</div>';
