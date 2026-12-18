@@ -5,7 +5,10 @@ on:
       - '.github/workflows/geo05-grandvalira-replay.yml'
       - 'scripts/geo05_grandvalira_*.py'
       - 'tests/test_geo05_grandvalira_*.py'
-      - 'docs/datos/innivacion/grandvalira-lifts-candidate.overpassql'
+      - 'scripts/geo05_ax_grafo.py'
+      - 'scripts/geo05_ax_perfiles.py'
+      - 'scripts/osm_estaciones.py'
+      - 'docs/datos/innivacion/osm/grandvalira.geojson'
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,50 +33,10 @@ jobs:
       - name: Build physical graph and profiles
         run: |
           python scripts/geo05_grandvalira_physical.py --geojson docs/datos/innivacion/osm/grandvalira.geojson --dem "$RUNNER_TEMP/Copernicus_DSM_COG_10_N42_00_E001_00_DEM.tif" --out-dir "$RUNNER_TEMP/grandvalira-physical"
+      - name: Distance-based profile sensitivity
+        run: python scripts/geo05_grandvalira_smooth.py --profiles "$RUNNER_TEMP/grandvalira-physical/profiles.json" --out "$RUNNER_TEMP/grandvalira-physical/profile-sensitivity.json"
       - uses: actions/upload-artifact@v4
         with:
           name: geo05-grandvalira-physical
           path: ${{ runner.temp }}/grandvalira-physical/
-          retention-days: 30
-  independent-osm:
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Capture separate raw OSM snapshot (no routing inference)
-        run: |
-          mkdir -p "$RUNNER_TEMP/grandvalira-osm"
-          cp docs/datos/innivacion/grandvalira-lifts-candidate.overpassql "$RUNNER_TEMP/grandvalira-osm/query.overpassql"
-          curl --fail-with-body --retry 1 --max-time 150 --user-agent "MeteoPortinatx-GEO05/0.1 (+research)" --header "Accept: application/json" --data-urlencode "data@$RUNNER_TEMP/grandvalira-osm/query.overpassql" https://overpass-api.de/api/interpreter --output "$RUNNER_TEMP/grandvalira-osm/capture.json"
-          python - "$RUNNER_TEMP/grandvalira-osm" <<'PY'
-          import hashlib, json, sys
-          from datetime import datetime, timezone
-          from pathlib import Path
-          from collections import Counter
-          p = Path(sys.argv[1])
-          raw = (p / "capture.json").read_bytes()
-          d = json.loads(raw)
-          if d.get("remark") or not d.get("elements") or not d.get("osm3s", {}).get("timestamp_osm_base"):
-              raise SystemExit("Incomplete or unverified OSM response")
-          lifts = [x for x in d["elements"] if x.get("type") == "way" and x.get("tags", {}).get("aerialway")]
-          if not lifts:
-              raise SystemExit("No lift candidates in response")
-          out = {"source": "https://overpass-api.de/api/interpreter", "retrieved_utc": datetime.now(timezone.utc).isoformat(),
-                 "osm_base_utc": d["osm3s"]["timestamp_osm_base"], "raw_sha256": hashlib.sha256(raw).hexdigest(),
-                 "query_sha256": hashlib.sha256((p / "query.overpassql").read_bytes()).hexdigest(),
-                 "lift_way_candidates": len(lifts), "candidate_types": dict(Counter(x["tags"]["aerialway"] for x in lifts)),
-                 "scope": "buffered bounding box, unclassified including neighbouring or inactive assets",
-                 "official_installation_count": None, "operational_routing": False,
-                 "attribution": "© OpenStreetMap contributors; ODbL"}
-          (p / "receipt.json").write_text(json.dumps(out, indent=2))
-          print(json.dumps(out))
-          PY
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: geo05-grandvalira-independent-osm
-          path: ${{ runner.temp }}/grandvalira-osm/
           retention-days: 30
