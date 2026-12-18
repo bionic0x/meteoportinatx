@@ -1,0 +1,42 @@
+name: GEO-05 Grandvalira physical replay
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/geo05-grandvalira-replay.yml'
+      - 'scripts/geo05_grandvalira_*.py'
+      - 'tests/test_geo05_grandvalira_*.py'
+      - 'scripts/geo05_ax_grafo.py'
+      - 'scripts/geo05_ax_perfiles.py'
+      - 'scripts/osm_estaciones.py'
+      - 'docs/datos/innivacion/osm/grandvalira.geojson'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  physical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline regressions
+        run: python -m unittest discover -s tests -p 'test_geo05_grandvalira_*.py' -v
+      - name: Install geospatial dependencies
+        run: python -m pip install numpy==2.2.6 rasterio==1.4.3
+      - name: Fetch and hash-check single GLO-30 tile
+        run: |
+          tile=Copernicus_DSM_COG_10_N42_00_E001_00_DEM
+          curl --fail --location --retry 2 --max-time 180 "https://copernicus-dem-30m.s3.amazonaws.com/$tile/$tile.tif" --output "$RUNNER_TEMP/$tile.tif"
+          printf '%s  %s\n' dc92fae94fa1e78dedd5da1ec4864763baeeae67d6e11c7d5d3d26d1d2fe2bad "$RUNNER_TEMP/$tile.tif" | sha256sum --check
+      - name: Build physical graph and profiles
+        run: |
+          python scripts/geo05_grandvalira_physical.py --geojson docs/datos/innivacion/osm/grandvalira.geojson --dem "$RUNNER_TEMP/Copernicus_DSM_COG_10_N42_00_E001_00_DEM.tif" --out-dir "$RUNNER_TEMP/grandvalira-physical"
+      - name: Distance-based profile sensitivity
+        run: python scripts/geo05_grandvalira_smooth.py --profiles "$RUNNER_TEMP/grandvalira-physical/profiles.json" --out "$RUNNER_TEMP/grandvalira-physical/profile-sensitivity.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-grandvalira-physical
+          path: ${{ runner.temp }}/grandvalira-physical/
+          retention-days: 30
