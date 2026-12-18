@@ -29,7 +29,12 @@ jobs:
       - name: Probe real format first (aborts if accumulation cannot be determined)
         run: python scripts/sidecar_era5land_pirineo.py --probe --cache-dir sidecar_cache/era5land
       - name: Generate
-        run: python -u scripts/sidecar_era5land_pirineo.py --out sidecar_out --period "${{ inputs.period }}" --cache-dir sidecar_cache/era5land
+        # #259 H06: la entrada libre llega como variable y se valida (YYYY-YYYY) antes de usarla.
+        env:
+          PERIOD: ${{ inputs.period }}
+        run: |
+          [[ "$PERIOD" =~ ^[0-9]{4}-[0-9]{4}$ ]] || { echo "::error::period debe ser YYYY-YYYY"; exit 1; }
+          python -u scripts/sidecar_era5land_pirineo.py --out sidecar_out --period "$PERIOD" --cache-dir sidecar_cache/era5land
       - uses: actions/upload-artifact@v4
         with:
           name: climatologia_era5land_pirineo
