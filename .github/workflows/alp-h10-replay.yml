@@ -1,0 +1,33 @@
+name: ALP H10-RC1 coupled replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_h10_replay.py'
+      - 'scripts/alp_h10_atmosphere.py'
+      - 'tests/test_alp_h10_atmosphere.py'
+      - 'scripts/alp_h10_observed_replay.py'
+      - 'scripts/alp_snowpack_observations.py'
+      - 'tests/test_alp_h10_observed_replay.py'
+      - 'scripts/alp_surface_energy.py'
+      - 'scripts/alp_resource_constraints.py'
+      - 'scripts/alp_snowmaking_control.py'
+      - 'tests/test_alp_h10_replay.py'
+      - '.github/workflows/alp-h10-replay.yml'
+      - 'SHA256SUMS.txt'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.10', '3.11']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python scripts/integrity.py --check
+      - run: python -m unittest discover -s tests -p 'test_alp_h10_*replay.py' -v
+      - run: python -m unittest discover -s tests -p test_alp_h10_atmosphere.py -v
