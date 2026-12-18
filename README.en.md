@@ -129,7 +129,7 @@ python3 src/nowcast.py zone report --pack captura.zip --output informe.html
 python3 src/nowcast.py export
 python3 scripts/build_site.py
 python3 scripts/build.py
-python3 scripts/integrity.py --check
+python3 scripts/integrity.py --check   # deterministic SHA-256 list; published with each build, not committed
 ```
 
 You can also create profile templates, install packages and inspect evidence with `zone template`, `zone install` and `evidence`. [Commands and contracts](docs/ZONAS-MODULARES.en.md).
