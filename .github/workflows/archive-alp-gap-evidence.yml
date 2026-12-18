@@ -1,0 +1,37 @@
+name: Archive ALP gap evidence (manual preservation)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Preserve immutable evidence and verify independent readback
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import os
+          from pathlib import Path
+          import alp_seed_preserve as s
+          doc = s.load(Path("docs/datos/alp-gap-evidence-manifest.json"))
+          root = Path(os.environ["RUNNER_TEMP"])
+          repo = os.environ["GITHUB_REPOSITORY"]
+          if not s.release_exists(doc["release_tag"], repo):
+              s.download(doc, root / "original", repo)
+              s.publish(doc, root / "original", repo, os.environ["GITHUB_SHA"])
+          s.restore(doc, root / "readback", repo)
+          print("Archive readback SHA-256 verified")
+          PY
