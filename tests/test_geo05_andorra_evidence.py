@@ -60,5 +60,34 @@ class AndorraEvidenceTests(unittest.TestCase):
             self.assertNotIn("snowmaking_area_percent", d)
 
 
+    def test_spatial_inventory_no_inferred_geometry(self):
+        inv = json.loads(DATA.with_name("andorra-assets-20261218.json").read_text(encoding="utf-8"))
+        self.assertFalse(inv["operational_use"])
+        self.assertEqual(len(inv["assets"]), 7)
+        self.assertEqual(len(inv["sectors"]), 7)
+        self.assertEqual(inv["hydraulic_edges_status"], "UNKNOWN")
+        self.assertEqual(inv["hydraulic_edges"], [])
+        assets = {a["id"]: a for a in inv["assets"]}
+        self.assertEqual(len(assets), 7)
+        for a in assets.values():
+            self.assertIsNone(a["coordinates"])
+            self.assertIsNone(a["nominal_water_flow_m3_h"])
+            if a["associated_asset"]:
+                other = assets[a["associated_asset"]]
+                self.assertEqual(other["domain"], a["domain"])
+                self.assertEqual(other["kind"], "reservoir")
+                self.assertEqual(a["kind"], "pump")
+        self.assertEqual(sum(a["nominal_storage_m3"] or 0 for a in assets.values()
+                             if a["domain"] == "grandvalira"), 145000)
+        for sector in inv["sectors"]:
+            self.assertIsNone(sector["boundary"])
+            self.assertIsNone(sector["circuit_id"])
+
+    def test_holiday_publication_date(self):
+        balance = next(r for r in self.data["opening_evidence"]
+                       if r["kind"] == "operator_reported_holiday_balance")
+        self.assertEqual(balance["publication_date"], "2026-12-08")
+
+
 if __name__ == "__main__":
     unittest.main()
