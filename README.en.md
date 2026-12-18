@@ -67,7 +67,7 @@ RC4 adds snow water-equivalent mass-balance scenarios and economic evaluation ti
 
 | Layer | Status and evidence |
 |---|---|
-| Code | Application and API 0.6.0; engines 0.6.1. The development branch contains subsequent changes without a new declared release. |
+| Code | Working version **0.7.0-dev** on `main` (single source `src/meteo_version.py`); last declared release 0.6.0. No new release: what Render or Pages serve is verified separately, with a date. |
 | GitHub Pages | Snapshot publication, not streaming. The six-hour schedule is not guaranteed: between 10 November and 7 December, roughly two publications per day and gaps of up to 39.5 hours were observed. Check the issue time in each view. |
 | Render Free | LIVE deployment confirmed on 17 December at 16:39 CET, commit [abf9bed](https://github.com/bionic0x/meteoportinatx/commit/abf9bed3380867dc663be9c4577e530c5200b039) (#237, A1 probabilistic diagnostics). Behind main; end-to-end HTTP not rechecked. |
 | Availability | Render may sleep, return errors during startup and uses ephemeral storage. Autodeploy is disabled; the service has no configured health check despite the blueprint specifying one. |

@@ -20,7 +20,7 @@ import statistics
 import urllib.parse
 import urllib.request
 
-VERSION = "0.6.1"
+from meteo_version import PRODUCT_VERSION as VERSION  # noqa: E402  (fuente única: src/meteo_version.py)
 # Fase: mismo umbral de bulbo húmedo que el motor 0–72 h (HIPÓTESIS, ver knowledge_base)
 SNOW_TW_C = kb.PRIORS["wet_bulb_snow_threshold_c"]["value"]
 PRECIP_HOUR_MM = 0.1   # hora con precipitación medible para evaluar su fase
