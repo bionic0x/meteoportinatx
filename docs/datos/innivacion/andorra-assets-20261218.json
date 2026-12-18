@@ -1,0 +1,187 @@
+{
+  "schema_version": "1.0",
+  "review_date": "2026-12-18",
+  "operational_use": false,
+  "assets": [
+    {
+      "id": "gv-vaquer",
+      "domain": "grandvalira",
+      "kind": "reservoir",
+      "name": "Llac del Vaquer",
+      "sector": "Grau Roig",
+      "nominal_storage_m3": 100000,
+      "nominal_water_flow_m3_h": null,
+      "coordinates": null,
+      "geometry_status": "UNKNOWN",
+      "operator_source": "https://www.grandvalira.com/es/noticias/grandvalira-resorts-invierten-cifra-record-428-millones",
+      "associated_asset": null,
+      "association_kind": null
+    },
+    {
+      "id": "gv-vaquer-pump",
+      "domain": "grandvalira",
+      "kind": "pump",
+      "name": "Sala de bombeo del Vaquer",
+      "sector": "Grau Roig",
+      "nominal_storage_m3": null,
+      "nominal_water_flow_m3_h": null,
+      "coordinates": null,
+      "geometry_status": "UNKNOWN",
+      "operator_source": "https://www.grandvalira.com/es/noticias/grandvalira-resorts-invierten-cifra-record-428-millones",
+      "associated_asset": "gv-vaquer",
+      "association_kind": "operator_declared_association_not_pipe_topology"
+    },
+    {
+      "id": "gv-forn",
+      "domain": "grandvalira",
+      "kind": "reservoir",
+      "name": "Solana del Forn",
+      "sector": "Soldeu",
+      "nominal_storage_m3": 45000,
+      "nominal_water_flow_m3_h": null,
+      "coordinates": null,
+      "geometry_status": "UNKNOWN",
+      "operator_source": "https://www.grandvalira.com/es/noticias/grandvalira-resorts-invierten-cifra-record-428-millones",
+      "associated_asset": null,
+      "association_kind": null
+    },
+    {
+      "id": "gv-pump-3",
+      "domain": "grandvalira",
+      "kind": "pump",
+      "name": "Sala de bombas 3",
+      "sector": null,
+      "nominal_storage_m3": null,
+      "nominal_water_flow_m3_h": null,
+      "coordinates": null,
+      "geometry_status": "UNKNOWN",
+      "operator_source": "https://www.grandvalira.com/es/noticias/grandvalira-resorts-invierten-cifra-record-428-millones",
+      "associated_asset": null,
+      "association_kind": null
+    },
+    {
+      "id": "oa-coma",
+      "domain": "ordino-arcalis",
+      "kind": "reservoir",
+      "name": "La Coma",
+      "sector": "La Coma",
+      "nominal_storage_m3": 36000,
+      "nominal_water_flow_m3_h": null,
+      "coordinates": null,
+      "geometry_status": "UNKNOWN",
+      "operator_source": "https://www.grandvalira.com/es/noticias/grandvalira-resorts-invierten-cifra-record-428-millones",
+      "associated_asset": null,
+      "association_kind": null
+    },
+    {
+      "id": "oa-coma-pump",
+      "domain": "ordino-arcalis",
+      "kind": "pump",
+      "name": "Sala de bombas de la Coma",
+      "sector": "La Coma",
+      "nominal_storage_m3": null,
+      "nominal_water_flow_m3_h": null,
+      "coordinates": null,
+      "geometry_status": "UNKNOWN",
+      "operator_source": "https://www.grandvalira.com/es/noticias/grandvalira-resorts-invierten-cifra-record-428-millones",
+      "associated_asset": "oa-coma",
+      "association_kind": "operator_declared_association_not_pipe_topology"
+    },
+    {
+      "id": "pa-pal-pump",
+      "domain": "pal-arinsal",
+      "kind": "pump",
+      "name": "Sala de bombas de Pal",
+      "sector": "Pal",
+      "nominal_storage_m3": null,
+      "nominal_water_flow_m3_h": null,
+      "coordinates": null,
+      "geometry_status": "UNKNOWN",
+      "operator_source": "https://www.grandvalira.com/es/noticias/grandvalira-resorts-invierten-cifra-record-428-millones",
+      "associated_asset": null,
+      "association_kind": null
+    }
+  ],
+  "sectors": [
+    {
+      "name": "Encamp",
+      "operator": "SAETDE",
+      "source": "https://rrhh.grandvalira.com/en/node/311",
+      "scope": "technical_operator_not_hydraulic_circuit",
+      "boundary": null,
+      "circuit_id": null
+    },
+    {
+      "name": "Canillo",
+      "operator": "ENSISA",
+      "source": "https://rrhh.grandvalira.com/en/node/311",
+      "scope": "technical_operator_not_hydraulic_circuit",
+      "boundary": null,
+      "circuit_id": null
+    },
+    {
+      "name": "El Tarter",
+      "operator": "ENSISA",
+      "source": "https://rrhh.grandvalira.com/en/node/311",
+      "scope": "technical_operator_not_hydraulic_circuit",
+      "boundary": null,
+      "circuit_id": null
+    },
+    {
+      "name": "Soldeu",
+      "operator": "ENSISA",
+      "source": "https://rrhh.grandvalira.com/en/node/311",
+      "scope": "technical_operator_not_hydraulic_circuit",
+      "boundary": null,
+      "circuit_id": null
+    },
+    {
+      "name": "Grau Roig",
+      "operator": "SAETDE",
+      "source": "https://rrhh.grandvalira.com/en/node/311",
+      "scope": "technical_operator_not_hydraulic_circuit",
+      "boundary": null,
+      "circuit_id": null
+    },
+    {
+      "name": "Pas de la Casa",
+      "operator": "SAETDE",
+      "source": "https://rrhh.grandvalira.com/en/node/311",
+      "scope": "technical_operator_not_hydraulic_circuit",
+      "boundary": null,
+      "circuit_id": null
+    },
+    {
+      "name": "Peretol",
+      "operator": "SAETDE",
+      "source": "https://www.altaveu.com/actualitat/grandvalira-estrena-dissabte-lacces-a-les-pistes-pel-peretol_10268_102.html",
+      "scope": "reported_access_operator_not_hydraulic_circuit",
+      "boundary": null,
+      "circuit_id": null
+    }
+  ],
+  "hydraulic_edges": [],
+  "hydraulic_edges_status": "UNKNOWN",
+  "source_candidates": [
+    {
+      "url": "https://semsa.ad/portfolio_page/bassa-solana-del-forn/",
+      "role": "engineering_project_reference",
+      "status": "indexed_not_geometry_verified"
+    },
+    {
+      "url": "https://www.cartografia.ad/serveis-ogc",
+      "role": "official_mapping_services",
+      "status": "rights_and_access_pending"
+    },
+    {
+      "url": "https://geolidar360.govern.ad/geoportal/",
+      "role": "lidar_and_orthophoto",
+      "status": "rights_and_access_pending"
+    },
+    {
+      "url": "https://www.cartografia.ad/avis-legal",
+      "role": "reuse_terms",
+      "status": "no_public_redistribution_until_product_rights_verified"
+    }
+  ]
+}
