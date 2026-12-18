@@ -47,7 +47,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/grandvalira-osm"
           cp docs/datos/innivacion/grandvalira-lifts-candidate.overpassql "$RUNNER_TEMP/grandvalira-osm/query.overpassql"
-          curl --fail --retry 1 --max-time 150 --data-urlencode "data@$RUNNER_TEMP/grandvalira-osm/query.overpassql" https://overpass-api.de/api/interpreter --output "$RUNNER_TEMP/grandvalira-osm/capture.json"
+          curl --fail-with-body --retry 1 --max-time 150 --user-agent "MeteoPortinatx-GEO05/0.1 (+research)" --header "Accept: application/json" --data-urlencode "data@$RUNNER_TEMP/grandvalira-osm/query.overpassql" https://overpass-api.de/api/interpreter --output "$RUNNER_TEMP/grandvalira-osm/capture.json"
           python - "$RUNNER_TEMP/grandvalira-osm" <<'PY'
           import hashlib, json, sys
           from datetime import datetime, timezone
@@ -72,6 +72,7 @@ jobs:
           print(json.dumps(out))
           PY
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: geo05-grandvalira-independent-osm
           path: ${{ runner.temp }}/grandvalira-osm/
