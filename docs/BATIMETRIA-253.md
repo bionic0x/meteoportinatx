@@ -33,6 +33,17 @@
 - El decodificador lee ahora también `ows:ExceptionText`, así que un fallo futuro del servicio publicará su motivo real.
 - **SUPUESTO:** el GeoTIFF de 2.0.1 se ajusta a la rejilla nativa de EMODnet. Su caja puede desplazarse menos de una celda nativa (~100 m) respecto a la pedida, y la georreferencia publicada mantiene la caja configurada.
 
+## Servicio intermitente y caché en el despliegue (18-12)
+
+- La primera publicación con WCS 2.0.1 (run 50295000127, `56d2baf`) salió con «HTTP Error 502: Bad Gateway» de EMODnet. Al repetir la petición desde el entorno de desarrollo: 1 fallo y 2 aciertos en 3 intentos. **El servicio es intermitente** (OBSERVADO).
+- `deploy.yml` solo conservaba entre ejecuciones la caché del relieve del Pirineo, así que la batimetría se descargaba siempre de cero y cualquier 502 la dejaba en error.
+- Ahora `deploy.yml` restaura y guarda también `portinatx_state/cache/batimetria.json`, con datos públicos de EMODnet y sin nada sensible, mediante una clave nueva por ejecución y `restore-keys` para recuperar la última copia buena.
+- `cached_source` ya hacía lo correcto con esa copia:
+  - dentro del TTL de 30 días la sirve como «caché N min», sin pedirla a EMODnet;
+  - después, si EMODnet falla, la sirve como «API falló (…); se usa caché de N min»;
+  - si tiene más de 180 días, publica error.
+- Sin ninguna copia, sigue publicando el error explicado, nunca un mar sin profundidad.
+
 ## Pendiente (criterio 5)
 
 - **Sin verificar:** un `core.json` de Portinatx publicado con `batimetria` en `ok` o con un fallo explicado. Se comprueba en la siguiente publicación de Pages; no se declara corregido solo con tests sintéticos.
