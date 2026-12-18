@@ -3553,34 +3553,96 @@ def parse_arcgrid(txt: str) -> dict:
             "cell": hdr["cellsize"], "lat_n": hdr["yllcorner"] + nr * hdr["cellsize"], "rows": rows}
 
 
+class TiffDecodeError(ValueError):
+    """Respuesta no decodificable como el GeoTIFF esperado (#253). El mensaje es
+    público: explica el tipo de fallo sin volcar bytes del proveedor."""
+
+
+TIFF_MAX_CELLS = 4_000_000
+
+
+def _wcs_exception_text(blob: bytes) -> str | None:
+    """Si el WCS devolvió XML/HTML (p. ej. ServiceException) en vez de TIFF, su motivo
+    breve y saneado; None si no lo parece."""
+    head = blob[:4096].lstrip()
+    if not head.startswith(b"<"):
+        return None
+    text = head.decode("utf-8", "replace")
+    m = re.search(r"<(?:\w+:)?ServiceException(?:\s[^>]*)?>(.*?)</", text, re.S)
+    if m:
+        msg = re.sub(r"\s+", " ", m.group(1)).strip()
+        return "excepción del servicio WCS: " + (re.sub(r"[^\w .,:;()/=-]", "", msg)[:120] or "sin motivo")
+    return "el servicio devolvió " + ("HTML" if re.search(r"<html", text, re.I) else "XML") + " en lugar de un GeoTIFF"
+
+
 def parse_tiff_f32(blob: bytes) -> tuple[int, int, list[float]]:
-    """TIFF sin comprimir, float32 de una banda, en teselas o tiras (lo que sirve EMODnet)."""
+    """TIFF sin comprimir, float32 de una banda, en teselas o tiras (lo que sirve EMODnet).
+
+    Valida antes de leer: cabecera, que cada desplazamiento y longitud caiga dentro del
+    archivo, tamaño de rejilla y número de muestras. Lanza TiffDecodeError con el tipo de
+    fallo (respuesta XML/HTML, truncada, formato no admitido o rejilla incoherente)."""
+    if not isinstance(blob, (bytes, bytearray)) or not blob:
+        raise TiffDecodeError("respuesta vacía del proveedor")
+    reason = _wcs_exception_text(blob)
+    if reason:
+        raise TiffDecodeError(reason)
+    if len(blob) < 8 or blob[:4] not in (b"II*\x00", b"MM\x00*"):
+        raise TiffDecodeError(f"la respuesta no es un TIFF ({len(blob)} bytes, cabecera no reconocida)")
     bo = "<" if blob[:2] == b"II" else ">"
-    off = struct.unpack(bo + "I", blob[4:8])[0]
-    n = struct.unpack(bo + "H", blob[off:off + 2])[0]
+    n_bytes = len(blob)
+
+    def take(fmt: str, at: int, what: str):
+        size = struct.calcsize(bo + fmt)
+        if at < 0 or at + size > n_bytes:
+            raise TiffDecodeError(f"TIFF truncado: {what} fuera del archivo ({n_bytes} bytes)")
+        return struct.unpack(bo + fmt, blob[at:at + size])
+
+    off = take("I", 4, "cabecera")[0]
+    n = take("H", off, "directorio de etiquetas")[0]
+    if n == 0 or off + 2 + 12 * n > n_bytes:
+        raise TiffDecodeError(f"TIFF truncado: directorio de {n} etiquetas fuera del archivo ({n_bytes} bytes)")
     tags = {}
     for i in range(n):
-        e = blob[off + 2 + 12 * i: off + 14 + 12 * i]
-        tag, typ, cnt = struct.unpack(bo + "HHI", e[:8])
+        at = off + 2 + 12 * i
+        tag, typ, cnt = take("HHI", at, "etiqueta")
+        if cnt > TIFF_MAX_CELLS:
+            raise TiffDecodeError("TIFF con una etiqueta de tamaño implausible")
         size = {3: 2, 4: 4}.get(typ, 1) * cnt
         if typ in (3, 4) and size <= 4:
-            vals = list(struct.unpack(bo + ("H" if typ == 3 else "I") * cnt, e[8:8 + size]))
+            vals = list(take(("H" if typ == 3 else "I") * cnt, at + 8, "valor de etiqueta"))
         elif typ in (3, 4):
-            p = struct.unpack(bo + "I", e[8:12])[0]
-            vals = list(struct.unpack(bo + ("H" if typ == 3 else "I") * cnt, blob[p:p + size]))
+            ptr = take("I", at + 8, "puntero de etiqueta")[0]
+            vals = list(take(("H" if typ == 3 else "I") * cnt, ptr, "valores de etiqueta"))
         else:
-            vals = [struct.unpack(bo + "I", e[8:12])[0]]
+            vals = [take("I", at + 8, "valor de etiqueta")[0]]
         tags[tag] = vals
+    if 256 not in tags or 257 not in tags:
+        raise TiffDecodeError("TIFF sin anchura o altura")
     w, h = tags[256][0], tags[257][0]
-    if tags.get(259, [1])[0] != 1 or tags.get(258, [32])[0] != 32:
-        raise ValueError("TIFF comprimido o no float32")
+    if not (0 < w and 0 < h and w * h <= TIFF_MAX_CELLS):
+        raise TiffDecodeError(f"rejilla TIFF incoherente ({w}×{h})")
+    if tags.get(259, [1])[0] != 1 or tags.get(258, [32])[0] != 32 or tags.get(339, [3])[0] != 3 or tags.get(277, [1])[0] != 1:
+        raise TiffDecodeError("TIFF comprimido, de varias bandas o no float32")
     out = [0.0] * (w * h)
+    filled = 0
+
+    def floats(o: int, c: int, what: str):
+        if c % 4:
+            raise TiffDecodeError(f"TIFF con {what} de longitud no múltiplo de 4")
+        return take("f" * (c // 4), o, what)
+
     if 322 in tags:                                      # teselas
         tw, th = tags[322][0], tags[323][0]
+        if tw <= 0 or th <= 0 or len(tags.get(324, [])) != len(tags.get(325, [])):
+            raise TiffDecodeError("TIFF con teselas incoherentes")
         across = (w + tw - 1) // tw
+        if len(tags[324]) != across * ((h + th - 1) // th):
+            raise TiffDecodeError("TIFF con un número de teselas que no cubre la rejilla")
         for k, (o, c) in enumerate(zip(tags[324], tags[325])):
             ty, tx = divmod(k, across)
-            data = struct.unpack(bo + "f" * (c // 4), blob[o:o + c])
+            data = floats(o, c, "tesela")
+            if len(data) < tw * th:
+                raise TiffDecodeError("TIFF truncado: tesela incompleta")
             for r in range(th):
                 y = ty * th + r
                 if y >= h:
@@ -3589,12 +3651,22 @@ def parse_tiff_f32(blob: bytes) -> tuple[int, int, list[float]]:
                     x = tx * tw + q
                     if x < w:
                         out[y * w + x] = data[r * tw + q]
+                        filled += 1
     else:                                                # tiras
-        pos = 0
-        for o, c in zip(tags[273], tags[279]):
-            data = struct.unpack(bo + "f" * (c // 4), blob[o:o + c])
-            out[pos:pos + len(data)] = data
-            pos += len(data)
+        if 273 not in tags or len(tags[273]) != len(tags.get(279, [])):
+            raise TiffDecodeError("TIFF sin tiras de datos coherentes")
+        strips = list(zip(tags[273], tags[279]))
+        for k, (o, c) in enumerate(strips):
+            data = floats(o, c, "tira")
+            room = w * h - filled
+            if len(data) > room:
+                if k != len(strips) - 1:
+                    raise TiffDecodeError("TIFF con más muestras que celdas")
+                data = data[:room]                       # relleno de la última tira
+            out[filled:filled + len(data)] = data
+            filled += len(data)
+    if filled != w * h:
+        raise TiffDecodeError(f"TIFF truncado: {filled} de {w * h} muestras")
     return w, h, out
 
 
@@ -3616,8 +3688,16 @@ def src_bathy() -> SourceResult:
     url = ("https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=1.0.0&request=GetCoverage&coverage=emodnet:mean"
            f"&crs=EPSG:4326&bbox={lo0},{la0},{lo1},{la1}&format=image/tiff&resx={r}&resy={r}")
     w, h, v = parse_tiff_f32(http_get(url, timeout=90))
+    # El WCS puede redondear o servir otra resolución; las celdas se recalculan con w y h
+    # reales. Se exige la proporción de la caja pedida y un tamaño mínimo útil.
+    ew, eh = round((lo1 - lo0) / r), round((la1 - la0) / r)
+    if w < 10 or h < 10 or abs((w / h) / (ew / eh) - 1) > 0.15:
+        raise TiffDecodeError(f"rejilla de batimetría {w}×{h} no corresponde a la caja pedida (~{ew}×{eh})")
     rows = [[None if (abs(x) > 1e5 or x != x or x >= 0) else round(-x, 1) for x in v[i * w:(i + 1) * w]] for i in range(h)]
-    deep = max((x for row in rows for x in row if x is not None), default=0)
+    if not any(x is not None for row in rows for x in row):
+        # Sin una sola celda marina válida no hay batimetría: nunca «mar sin profundidad».
+        raise TiffDecodeError("batimetría sin ninguna celda marina válida")
+    deep = max(x for row in rows for x in row if x is not None)
     return SourceResult(name="batimetria", status="ok", kind="obs", data_time=now_utc().isoformat(),
                         detail=f"EMODnet DTM {w}×{h} a {r}° · prof. máx {deep:.0f} m",
                         payload={"ncols": w, "nrows": h, "lon_w": lo0, "lat_n": la1, "cell_x": (lo1 - lo0) / w,
