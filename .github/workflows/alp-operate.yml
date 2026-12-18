@@ -55,6 +55,10 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || inputs.mode == 'run'
         run: python scripts/alp_operate.py --backend gdrive run --out exported
       # Preview and receipt already persisted and read back in private Drive.
+      - name: Persist private NEXUS request receipt (opt-in)
+        if: always() && vars.NEXUS_REQUEST_ARCHIVE == 'activo'
+        timeout-minutes: 3
+        run: python3 scripts/nexus_request_receipts.py --backend gdrive --log "$METEO_REQUEST_LOG" --agent alp-operate
       - name: Count HTTP requests by host (#256)
         if: always()
         run: python3 scripts/request_audit.py summarize
