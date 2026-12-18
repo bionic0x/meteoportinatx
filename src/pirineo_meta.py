@@ -17,6 +17,7 @@ from pathlib import Path
 import json
 import re
 import statistics
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -599,10 +600,34 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
                                         "model_run_init": "UNVERIFIED", "source": "Open-Meteo " + kind + " API"}
             except Exception as exc:
                 source_status[model] = {"state": "UNKNOWN", "kind": kind, "error": type(exc).__name__ + ": " + str(exc)[:180]}
+                if isinstance(exc, urllib.error.HTTPError):
+                    source_status[model]["http_status"] = exc.code
+                    if exc.code == 429:
+                        source_status[model]["reason"] = "RATE_LIMITED"
+                        retry = exc.headers.get("Retry-After") if exc.headers else None
+                        if retry and len(retry) <= 80:
+                            source_status[model]["retry_after"] = retry
     stations, weights = combine(models, verified_skill)
+    # Backward compatibility: status describes the ensemble, not all providers.
+    # This additional health contract describes acquisition, not valid-day coverage or skill.
+    def coverage(kind, requested):
+        rows = [source_status[m] for m in requested]
+        ok = sum(row["state"] == "OK" for row in rows)
+        limited = sum(row.get("reason") == "RATE_LIMITED" for row in rows)
+        state = ("DISABLED" if not rows else "OK" if ok == len(rows) else
+                 "PARTIAL" if ok else "UNKNOWN")
+        return {"state": state, "requested": len(rows), "available": ok,
+                "rate_limited": limited, "kind": kind}
+    acquisition = {"ensemble": coverage("ensemble", ENSEMBLES),
+                   "deterministic": coverage("deterministic", DETERMINISTIC if include_deterministic else ())}
+    enabled = [row for row in acquisition.values() if row["requested"]]
+    total = sum(row["requested"] for row in enabled)
+    available = sum(row["available"] for row in enabled)
+    acquisition["state"] = "OK" if available == total else "PARTIAL" if available else "UNKNOWN"
     result = {"version": VERSION, "issued_utc": issued, "horizon_days": HORIZON,
               "source": "Open-Meteo ensemble/forecast API", "model_families": weights, "sources": source_status,
               "stations": stations, "deterministic": det, "family_daily": _family_daily(models),
+              "acquisition": acquisition, "status_scope": "ensemble_family_availability",
               "teleconnections": classify_teleconnections(indices, now),
               "forecast_basis": "Ensemble member fractions, NOT locally calibrated probabilities; no observed snowpack or opening prediction",
               "status": "OK" if len(weights) >= 2 else ("PARTIAL" if weights else "UNKNOWN"),

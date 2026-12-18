@@ -1,6 +1,8 @@
 import json
 import sys
 import unittest
+from urllib.error import HTTPError
+from email.message import Message
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -195,6 +197,31 @@ class MetaTests(unittest.TestCase):
         r2=pm.run(fetch_json=none,now=datetime(2026,11,10,tzinfo=UTC),include_deterministic=False)
         self.assertEqual(r2['status'],'UNKNOWN')
         self.assertIsNone(r2['stations']['masella']['base'].get('2026-11-10'))
+
+    def test_deterministic_rate_limits_do_not_erase_ensemble_health(self):
+        calls = []
+        def get(url):
+            model = parse_qs(urlsplit(url).query)["models"][0]
+            calls.append(model)
+            if model in pm.DETERMINISTIC:
+                headers = Message()
+                headers["Retry-After"] = "600"
+                raise HTTPError(url, 429, "Too Many Requests", headers, None)
+            return fixture(model=model, n=12, days=2)
+        r = pm.run(fetch_json=get, now=datetime(2026, 11, 10, tzinfo=UTC))
+        self.assertEqual(r["status"], "OK")
+        self.assertEqual(r["status_scope"], "ensemble_family_availability")
+        self.assertEqual(r["acquisition"]["state"], "PARTIAL")
+        self.assertEqual(r["acquisition"]["ensemble"]["available"], 3)
+        self.assertEqual(r["acquisition"]["deterministic"]["state"], "UNKNOWN")
+        self.assertEqual(r["acquisition"]["deterministic"]["rate_limited"], 5)
+        self.assertEqual(r["deterministic"], {})
+        self.assertCountEqual(calls, list(pm.ENSEMBLES) + list(pm.DETERMINISTIC))
+        for model in pm.DETERMINISTIC:
+            self.assertEqual(r["sources"][model]["http_status"], 429)
+            self.assertEqual(r["sources"][model]["retry_after"], "600")
+        self.assertEqual(pm.run(fetch_json=get, now=datetime(2026, 11, 10, tzinfo=UTC),
+                                include_deterministic=False)["acquisition"]["deterministic"]["state"], "DISABLED")
 
     def test_aifs_shadow_never_changes_operational_result(self):
         def get(url):
