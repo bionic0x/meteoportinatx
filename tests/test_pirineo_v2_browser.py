@@ -122,6 +122,21 @@ const files = {'/pirineo/pirineo_asi.js':'lab/v07/asi.js','/pirineo/': 'src/piri
             skiNight("2026-12-16T19:00")===skiNight("2026-12-17T04:00"),skiNight("2026-12-17T12:00")];
   });
   assert.deepEqual(weather,[0,null,null,true,null]);
+  // Own forecast must not depend on an external ski report.
+  const own = await page.evaluate(()=>{
+    const day=new Date(Date.parse(new Date().toISOString().slice(0,10)+"T00:00:00Z")+86400000).toISOString().slice(0,10);
+    D.extended={issued_utc:new Date().toISOString(),deterministic:{ecmwf_ifs:{"masella:base":{[day]:{snow_cm:0,tw_min_c:-3}}}},
+      stations:{masella:{base:{[day]:{snow_ge5_member_fraction:0,snow_ge10_member_fraction:null,metric_support:{snow_ge5_member_fraction:{n_families:2}}}}}}};
+    renderSkiOwn();
+    const rows=[...document.querySelectorAll("#ski-own-table tbody tr")].map(r=>[...r.cells].map(c=>c.textContent));
+    D.extended.issued_utc=new Date(Date.now()-7*3600000).toISOString();
+    renderSkiOwn();
+    return {rows,stale:document.querySelector("#ski-own-table tbody").textContent};
+  });
+  assert.equal(own.rows.length,10);
+  assert.deepEqual(own.rows[0].slice(1),["0.0","-3.0","0%","2","—","—"]);
+  assert.deepEqual(own.rows[1].slice(1),["—","—","—","—","—","—"]);
+  assert.match(own.stale,/UNKNOWN/);
   assert.match(await page.locator('#t-ski tbody').textContent(), /UNKNOWN/);
   assert.match(await page.locator('#ski-st').textContent(), /UNKNOWN/);
   assert.match(await page.locator('#t-terr tbody').textContent(), /Masella/);         // el territorio sigue con el motor
