@@ -80,7 +80,9 @@ def column(row,model,i):
     return points
 
 
-def interpolate(points,z):
+def interpolate(points,z, *, max_gap=MAX_GAP):
+    if not finite(max_gap) or max_gap <= 0:
+        raise ValueError("invalid maximum vertical gap")
     if not finite(z) or not points:
         return None
     for h,t,td,p,level in points:
@@ -88,7 +90,7 @@ def interpolate(points,z):
             return {"t_c":t,"td_c":td,"p_hpa":p,"tw_c":wet_bulb_psychro(t,td,p),
                     "lapse_c_km":None,"bracket":[level,level]}
     for a,b in zip(points,points[1:]):
-        if not a[0]<z<b[0] or b[0]-a[0]>MAX_GAP:
+        if not a[0]<z<b[0] or b[0]-a[0]>max_gap:
             continue
         w=(z-a[0])/(b[0]-a[0])
         t=a[1]+w*(b[1]-a[1])
