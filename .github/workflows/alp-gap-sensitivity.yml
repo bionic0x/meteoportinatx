@@ -1,0 +1,63 @@
+name: ALP frozen gap sensitivity (read-only)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/alp-gap-sensitivity.yml'
+      - 'scripts/alp_gap_sensitivity.py'
+      - 'tests/test_alp_gap_sensitivity.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  frozen-replay:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Synthetic regression
+        run: PYTHONPATH=scripts python -m unittest discover -s tests -p test_alp_gap_sensitivity.py -v
+      - name: Restore pinned probe archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17237906598/zip" > "$RUNNER_TEMP/probe.zip"
+          printf '%s  %s\n' de0a34b6837a98ff7c4e7767a6a0cedc969defb0e5965c3e08a02448e03bf5e3 "$RUNNER_TEMP/probe.zip" | sha256sum --check
+          python - "$RUNNER_TEMP" <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          dest = root / "probe"
+          dest.mkdir()
+          with zipfile.ZipFile(root / "probe.zip") as z:
+              if z.testzip() is not None:
+                  raise ValueError("CRC mismatch")
+              seen = set()
+              for item in z.infolist():
+                  if item.is_dir():
+                      continue
+                  name = Path(item.filename).name
+                  if not name.endswith(".json") or name in seen or item.file_size > 4_000_000:
+                      raise ValueError("unexpected archive member")
+                  seen.add(name)
+                  (dest / name).write_bytes(z.read(item))
+          PY
+      - name: Reproduce frozen baseline and compare gaps
+        run: |
+          python scripts/alp_gap_sensitivity.py --root "$RUNNER_TEMP/probe" --out "$RUNNER_TEMP/gap-sensitivity.json"
+          python - "$RUNNER_TEMP/gap-sensitivity.json" <<'PY'
+          import json, sys
+          d = json.load(open(sys.argv[1]))
+          print(json.dumps({m: {p: {"status": v["status"], "scenarios": {k: {"known": s["known"], "expected": s["expected"]} for k, s in v.get("scenarios", {}).items()}} for p, v in x["points"].items()} for m, x in d["models"].items()}, sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-frozen-gap-sensitivity
+          path: ${{ runner.temp }}/gap-sensitivity.json
+          retention-days: 30
