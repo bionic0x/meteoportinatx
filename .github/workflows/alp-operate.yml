@@ -22,6 +22,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
+      METEO_REQUEST_LOG: ${{ github.workspace }}/.request-log.jsonl
+      PYTHONPATH: ${{ github.workspace }}/scripts/audit
+      # Private operation: report only approved public weather endpoint hosts.
+      METEO_REQUEST_HOSTS: api.open-meteo.com,ensemble-api.open-meteo.com,historical-forecast-api.open-meteo.com,previous-runs-api.open-meteo.com,single-runs-api.open-meteo.com
       GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
       GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
       GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
@@ -51,3 +55,6 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || inputs.mode == 'run'
         run: python scripts/alp_operate.py --backend gdrive run --out exported
       # Preview and receipt already persisted and read back in private Drive.
+      - name: Count HTTP requests by host (#256)
+        if: always()
+        run: python3 scripts/request_audit.py summarize

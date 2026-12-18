@@ -20,7 +20,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 TITLE = "HTTP requests by host"
-WORKFLOWS = ("deploy.yml", "nwp-capture.yml", "a1-ensemble-archive.yml", "nwp-station-archive.yml", "ax-experimental.yml")
+HOURLY_TITLE = "HTTP requests by actual UTC hour"
+WORKFLOWS = ("deploy.yml", "nwp-capture.yml", "a1-ensemble-archive.yml", "nwp-station-archive.yml", "ax-experimental.yml", "alp-operate.yml")
 
 
 def total(log: Path) -> Counter:
@@ -32,6 +33,20 @@ def total(log: Path) -> Counter:
             except (ValueError, KeyError, TypeError):
                 continue
     return counts
+
+
+def hourly(log: Path) -> dict:
+    out = defaultdict(Counter)
+    if log.is_file():
+        for line in log.read_text(encoding="utf-8").splitlines():
+            try:
+                rows = json.loads(line).get("hours_utc", {})
+                for hour, counts in rows.items():
+                    datetime.strptime(hour, "%Y-%m-%dT%H")
+                    out[hour].update({str(k): int(v) for k, v in counts.items() if type(v) is int and v >= 0})
+            except (ValueError, KeyError, TypeError, AttributeError):
+                continue
+    return dict(out)
 
 
 def notice(counts: Counter) -> str:
@@ -51,6 +66,8 @@ def parse_notice(message: str) -> Counter:
 def summarize(log: Path) -> int:
     counts = total(log)
     print(notice(counts), flush=True)
+    for hour, bucket in sorted(hourly(log).items()):
+        print(f"::notice title={HOURLY_TITLE}::{hour}Z " + notice(bucket).split("::", 2)[2], flush=True)
     path = os.environ.get("GITHUB_STEP_SUMMARY")
     if path:
         rows = "".join(f"| {h} | {n} |\n" for h, n in sorted(counts.items(), key=lambda kv: -kv[1]))
@@ -68,7 +85,7 @@ def _api(path: str):
 def report(repo: str, days: int, host: str, *, api=_api, now=None) -> dict:
     now = now or datetime.now(timezone.utc)
     since = now - timedelta(days=days)
-    per_hour, runs, measured = defaultdict(int), 0, 0
+    per_hour, exact_hours, runs, measured, exact_jobs = defaultdict(int), defaultdict(int), 0, 0, 0
     for wf in WORKFLOWS:
         page = 1
         while True:
@@ -78,7 +95,24 @@ def report(repo: str, days: int, host: str, *, api=_api, now=None) -> dict:
                 runs += 1
                 jobs = api(f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100").get("jobs", [])
                 for job in jobs:
-                    for ann in api(f"repos/{repo}/check-runs/{job['id']}/annotations?per_page=100"):
+                    annotations = api(f"repos/{repo}/check-runs/{job['id']}/annotations?per_page=100")
+                    buckets = {}
+                    for ann in annotations:
+                        if ann.get("title") != HOURLY_TITLE:
+                            continue
+                        stamp, sep, body = ann.get("message", "").partition(" ")
+                        try:
+                            dt = datetime.strptime(stamp, "%Y-%m-%dT%HZ").replace(tzinfo=timezone.utc)
+                        except ValueError:
+                            continue
+                        if sep and dt + timedelta(hours=1) > since and dt <= now:
+                            buckets[stamp[:-1]] = parse_notice(body).get(host, 0)
+                    if buckets:
+                        exact_jobs += 1
+                        for hour, n in buckets.items():
+                            exact_hours[hour] += n
+                    # Legacy report remains an estimate by job start, not actual hourly use.
+                    for ann in annotations:
                         if ann.get("title") == TITLE:
                             measured += 1
                             hour = (job.get("started_at") or run["created_at"])[:13]
@@ -91,7 +125,13 @@ def report(repo: str, days: int, host: str, *, api=_api, now=None) -> dict:
             "hours_with_requests": len(values), "total": sum(values),
             "max_per_hour": values[-1] if values else 0,
             "p95_per_hour": values[min(len(values) - 1, int(0.95 * len(values)))] if values else 0,
-            "busiest_hours": sorted(per_hour.items(), key=lambda kv: -kv[1])[:5]}
+            "busiest_hours": sorted(per_hour.items(), key=lambda kv: -kv[1])[:5],
+            "legacy_hour_semantics": "job_start_estimate",
+            "observed_utc_hour": {"jobs_with_hourly_annotations": exact_jobs,
+                                  "total": sum(exact_hours.values()),
+                                  "max_per_hour": max(exact_hours.values(), default=0),
+                                  "busiest_hours": sorted(exact_hours.items(), key=lambda kv: -kv[1])[:5],
+                                  "scope": "instrumented urllib attempts only; partial coverage"}}
 
 
 def main(argv=None) -> int:

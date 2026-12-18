@@ -23,6 +23,7 @@ class Counter(unittest.TestCase):
     def _run(self, env_log):
         env = dict(os.environ, PYTHONPATH=str(ROOT / "scripts/audit"))
         env.pop("METEO_REQUEST_LOG", None)
+        env.pop("METEO_REQUEST_HOSTS", None)
         if env_log:
             env["METEO_REQUEST_LOG"] = env_log
         subprocess.run([sys.executable, "-c", PROBE + "import subprocess,sys;subprocess.run([sys.executable,'-c',%r])" % PROBE],
@@ -36,6 +37,20 @@ class Counter(unittest.TestCase):
             self.assertNotIn("SECRETO", text)
             self.assertNotIn("forecast", text)
             self.assertEqual(ra.total(log), {"127.0.0.1": 4, "localhost": 2})
+            merged = ra.Counter()
+            for hour, bucket in ra.hourly(log).items():
+                datetime.strptime(hour, "%Y-%m-%dT%H")
+                merged.update(bucket)
+            self.assertEqual(merged, ra.total(log))
+
+    def test_private_host_allowlist(self):
+        with tempfile.TemporaryDirectory() as td:
+            log = Path(td) / "r.jsonl"
+            env = dict(os.environ, PYTHONPATH=str(ROOT / "scripts/audit"),
+                       METEO_REQUEST_LOG=str(log), METEO_REQUEST_HOSTS="localhost")
+            subprocess.run([sys.executable, "-c", PROBE], env=env, check=True, timeout=60)
+            self.assertEqual(ra.total(log), {"localhost": 1})
+            self.assertNotIn("127.0.0.1", log.read_text())
 
     def test_inert_without_the_variable(self):
         with tempfile.TemporaryDirectory() as td:
@@ -62,19 +77,24 @@ class Report(unittest.TestCase):
             if path.endswith("/runs/2/jobs?per_page=100"):
                 return {"jobs": [{"id": 22, "started_at": "2026-12-18T10:41:00Z"}]}
             if path.endswith("/11/annotations?per_page=100"):
-                return [{"title": ra.TITLE, "message": "api.open-meteo.com=30; x=1"}]
+                return [{"title": ra.TITLE, "message": "api.open-meteo.com=30; x=1"},
+                        {"title": ra.HOURLY_TITLE, "message": "2026-12-18T10Z api.open-meteo.com=10"},
+                        {"title": ra.HOURLY_TITLE, "message": "2026-12-18T11Z api.open-meteo.com=20"}]
             if path.endswith("/22/annotations?per_page=100"):
                 return [{"title": ra.TITLE, "message": "api.open-meteo.com=20"}, {"title": "otra", "message": "api.open-meteo.com=999"}]
             raise AssertionError(path)
         out = ra.report("o/r", 7, "api.open-meteo.com", api=api, now=datetime(2026, 12, 18, 12, tzinfo=timezone.utc))
         self.assertEqual((out["runs"], out["jobs_measured"], out["total"], out["max_per_hour"]), (2, 2, 50, 50))
         self.assertEqual(out["busiest_hours"], [("2026-12-18T10", 50)])
+        self.assertEqual(out["observed_utc_hour"]["jobs_with_hourly_annotations"], 1)
+        self.assertEqual(out["observed_utc_hour"]["total"], 30)
+        self.assertEqual(out["observed_utc_hour"]["max_per_hour"], 20)
 
 
 class Wiring(unittest.TestCase):
     def test_scheduled_acquisition_jobs_count_requests(self):
         targets = {"deploy": "export-and-deploy", "nwp-capture": "capture", "a1-ensemble-archive": "prepare",
-                   "nwp-station-archive": "capture", "ax-experimental": "ax"}
+                   "nwp-station-archive": "capture", "ax-experimental": "ax", "alp-operate": "operation"}
         self.assertEqual({f"{w}.yml" for w in targets}, set(ra.WORKFLOWS))
         for wf, job in targets.items():
             text = (ROOT / f".github/workflows/{wf}.yml").read_text(encoding="utf-8")
