@@ -7,7 +7,6 @@ from collections import Counter
 import datetime as dt
 import hashlib
 import json
-import math
 from pathlib import Path
 import regional_grid_phase as phase
 import regional_grid_slr as slr
