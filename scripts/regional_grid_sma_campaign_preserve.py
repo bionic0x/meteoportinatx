@@ -181,9 +181,7 @@ def main():
     store = GDriveStore()
     # Protect the current observation first. Backfill the pinned first integrated
     # capture idempotently; existing private bytes never depend on Actions retention.
-    for entry in (pin, INITIAL):
-        if entry == INITIAL and pin == INITIAL:
-            continue
+    for entry in ([pin] if pin == INITIAL else [pin, INITIAL]):
         print(json.dumps(preserve(store, entry), ensure_ascii=False), flush=True)
 
 if __name__ == "__main__":

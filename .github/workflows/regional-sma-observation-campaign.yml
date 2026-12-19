@@ -3,14 +3,14 @@ on:
   pull_request:
     paths:
       - scripts/regional_sma_observation_campaign.py
-      - scripts/regional_sma_campaign_preserve.py
+      - scripts/regional_grid_sma_campaign_preserve.py
       - scripts/regional_grid_sma_evaluator.py
       - .github/workflows/regional-sma-observation-campaign.yml
   push:
     branches: [main]
     paths:
       - scripts/regional_sma_observation_campaign.py
-      - scripts/regional_sma_campaign_preserve.py
+      - scripts/regional_grid_sma_campaign_preserve.py
       - .github/workflows/regional-sma-observation-campaign.yml
   schedule:
     - cron: '17 7,16 19-26 12 *'
@@ -33,7 +33,7 @@ jobs:
           python-version: '3.12'
       - run: python scripts/regional_sma_observation_campaign.py --selftest
       - run: python scripts/regional_grid_sma_evaluator.py --selftest
-      - run: python scripts/regional_sma_campaign_preserve.py --selftest
+      - run: python scripts/regional_grid_sma_campaign_preserve.py --selftest
   capture:
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -130,4 +130,4 @@ jobs:
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
           GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
-        run: python scripts/regional_sma_campaign_preserve.py
+        run: python scripts/regional_grid_sma_campaign_preserve.py
