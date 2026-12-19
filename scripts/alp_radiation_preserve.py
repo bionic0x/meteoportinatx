@@ -10,6 +10,8 @@ import json
 from archive_store import GDriveStore, check_quota
 
 ARTIFACTS = {
+    # H10 P5: 144 stable exchange trials and 36 matched neutral controls.
+    17321363144: (50517182011, 25955, "c37fad8b2683e2f1a318903cfada4a6a10f2159fec59ea0b11d1b02b3c195ba7"),
     # First combined natural and produced snow replay: 90 complete trials.
     17321092601: (50516737275, 12110, "a9f4796af0938b64d9bf1b11054baed258a2d62aab4af731f5beb06df3193978"),
     # First strict PASS receipt: 223 decoded fields, 36 forced trials and two controls.
