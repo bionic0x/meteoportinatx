@@ -14,7 +14,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: alp-radiation-drive-preserve-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'main' }}
+  # Offline PR checks must not evict queued trusted-main preservation.
+  group: alp-radiation-drive-preserve-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'main' }}
   cancel-in-progress: false
 jobs:
   test:
