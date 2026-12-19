@@ -24,3 +24,14 @@ class NativeIFS(unittest.TestCase):
     def test_reset(self):
         with self.assertRaises(ValueError):
             interval(self.row(9,1),self.row(12,0))
+
+    def test_workflow_private_archive_gate(self):
+        root=Path(__file__).resolve().parents[1]
+        text=(root/".github/workflows/alp-ifs-native-decode.yml").read_text()
+        contract,decode=text.split("\n  decode:",1)
+        self.assertNotIn("secrets.",contract)
+        self.assertNotIn("actions/artifacts/",text)
+        self.assertIn("github.ref == 'refs/heads/main'",decode)
+        self.assertIn("github.repository == 'bionic0x/meteoportinatx'",decode)
+        self.assertIn("vars.GDRIVE_ARCHIVE == 'activo'",decode)
+        self.assertIn("--restore 17306374615",decode)

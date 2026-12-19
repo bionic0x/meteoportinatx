@@ -6,13 +6,16 @@ on:
       - 'tests/test_alp_ifs_native_decode.py'
       - '.github/workflows/alp-ifs-native-decode.yml'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/alp_ifs_native_decode.py'
+      - '.github/workflows/alp-ifs-native-decode.yml'
 permissions:
   contents: read
-  actions: read
 jobs:
-  decode:
+  contract:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,15 +24,29 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m unittest discover -s tests -p test_alp_ifs_native_decode.py -v
+  decode:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - run: python -m pip install eccodes==2.50.1 eccodeslib==2.50.2.38
-      - name: Restore exact frozen artifact and decode
+      - name: Restore exact frozen archive from private Drive
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api repos/bionic0x/meteoportinatx/actions/artifacts/17306374615/zip > "$RUNNER_TEMP/ifs.zip"
-          python scripts/alp_ifs_native_decode.py --source "$RUNNER_TEMP/ifs.zip" --out "$RUNNER_TEMP/ifs-decoded/receipt.json"
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/alp_radiation_preserve.py --restore 17306374615 --out "$RUNNER_TEMP/ifs.zip"
+      - name: Decode verified archive
+        run: python scripts/alp_ifs_native_decode.py --source "$RUNNER_TEMP/ifs.zip" --out "$RUNNER_TEMP/ifs-decoded/receipt.json"
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: alp-ifs-native-decoded
           path: ${{ runner.temp }}/ifs-decoded/
