@@ -1,0 +1,28 @@
+name: Regional SLR sensitivity
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - scripts/regional_grid_slr.py
+      - .github/workflows/regional-grid-slr.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/regional_grid_slr.py --selftest
+      - run: python scripts/regional_grid_slr.py --out regional-slr-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regional-slr-evidence
+          path: regional-slr-evidence/
+          if-no-files-found: warn
+          retention-days: 14
