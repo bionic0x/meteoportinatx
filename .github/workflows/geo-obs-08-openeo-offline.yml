@@ -1,30 +1,34 @@
 name: GEO-OBS 0.8 stacked openEO offline gate
 on:
+  push:
+    branches: ['release/0.8.0-dev']
   pull_request:
-    branches: ['research/geo-obs-08-integration']
+    branches: ['research/geo-obs-08-integration', 'release/0.8.0-dev']
     types: [opened, synchronize, reopened]
 permissions:
   contents: read
+  actions: read
 jobs:
   audit:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-08-openeo'
+    if: github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'push' && github.ref == 'refs/heads/release/0.8.0-dev') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'research/geo-obs-08-openeo' || github.base_ref == 'release/0.8.0-dev')))
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Pinned offline test dependencies
         run: |
-          python -m pip install --only-binary=:all: numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3 boto3==1.40.45 jsonschema==4.23.0 xarray==2025.10.1 h5py==3.15.1
+          python -m pip install --only-binary=:all: numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3 boto3==1.40.45 jsonschema==4.23.0 xarray==2025.10.1 h5py==3.15.1 PyYAML==6.0.2
           python -m pip check
       - name: Original file identity and JSON schema
         run: |
           python - <<'PY'
-          import hashlib,json
+          import hashlib,json,subprocess,yaml
           from pathlib import Path
           from jsonschema import Draft202012Validator
           manifest=json.loads(Path('docs/datos/geo-obs/integration-audit-20261219.json').read_text())
@@ -41,7 +45,17 @@ jobs:
               p=Path(item['path'])
               raw=p.read_bytes()
               actual=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
-              assert actual==replacement.get(item['path'],item['git_blob']), str(p)
+              expected=replacement.get(item['path'],item['git_blob'])
+              if item['path']=='.github/workflows/geo-obs-e1a.yml':
+                  assert expected=='c69c23c32616a9e43f4cb16b874c682a359b5de3'
+                  historic=subprocess.check_output(['git','cat-file','blob',expected])
+                  assert hashlib.sha1(b'blob '+str(len(historic)).encode()+b'\0'+historic).hexdigest()==expected
+                  before=b'        run: python3 -m pip install --only-binary=:all: jsonschema==4.23.0 shapely==2.0.7 pyproj==3.7.1\n'
+                  after=b'        run: |\n          python3 -m pip install --only-binary=:all: jsonschema==4.23.0 shapely==2.0.7 pyproj==3.7.1\n'
+                  assert historic.count(before)==1 and raw==historic.replace(before,after), str(p)
+                  yaml.safe_load(raw)
+              else:
+                  assert actual==expected, str(p)
               if p.suffix=='.json':
                   json.loads(raw)
               if p.suffix=='.py':
@@ -67,10 +81,18 @@ jobs:
           python scripts/geo_obs_tcd_support.py
           python scripts/geo_obs_atmosphere_prospective.py --self-test --manifest docs/datos/geo-obs/observability-atmosphere-prospective-20261219.json
           python scripts/geo_obs_observability_holdout.py --self-test --fsc docs/datos/geo-obs/observability-holdout-20261219.json
+      - name: Independently audit four pinned existing Actions ZIPs (no provider calls)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_08_evidence_audit.py --self-test
+          python scripts/geo_obs_08_evidence_audit.py --out geo-obs-08-frozen-evidence-audit.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: geo-obs-08-integration-synthetic
-          path: geo-obs-integration-synthetic.json
+          path: |
+            geo-obs-integration-synthetic.json
+            geo-obs-08-frozen-evidence-audit.json
           if-no-files-found: warn
           retention-days: 30
