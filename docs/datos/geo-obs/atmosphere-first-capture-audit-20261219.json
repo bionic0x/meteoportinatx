@@ -1,0 +1,68 @@
+{
+  "schema": "geo-obs-frozen-cloud-archive-audit/0.1",
+  "ledger_eligible": false,
+  "validation_class": "FORECAST_ARCHIVE_INTEGRITY_ONLY",
+  "source_run": 50520983527,
+  "prospective": {
+    "artifact": 17322812780,
+    "bytes": 5894,
+    "zip_sha256": "01cfc5184a198de0437c6909d9e863de848b9e9fb4b92d6d4e03b44b480b4c3f",
+    "receipt_sha256": "22166537ee9b76529c0ce28a0bab5bbbf70188d152a07beecf1893f909f3a208",
+    "artifact_created_utc": "2026-12-19T18:09:19Z",
+    "cutoff_utc": "2026-12-20T00:00:00Z",
+    "capture_finished_utc": "2026-12-19T18:09:18.420200Z",
+    "target_day": "2026-12-20",
+    "requested_cycle": "2026-12-19T12:00:00Z",
+    "expected": 9,
+    "captured": 6,
+    "field_coverage": {
+      "ecmwf_ifs025": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "icon_eu": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "meteofrance_arome_france_hd": [
+        0,
+        3,
+        3,
+        3
+      ]
+    },
+    "http400": 3
+  },
+  "control": {
+    "artifact": 17323541279,
+    "bytes": 2501,
+    "zip_sha256": "8e58372a71a3236719a377e235e92ea54364b5380ed0fb01e0d87b4ffece5f15",
+    "receipt_sha256": "a5940051e0f6de1f752efd3f4ee5607337e76a6a342e2f78a0626223e05155ec",
+    "artifact_created_utc": "2026-12-19T18:09:38Z",
+    "expected": 3,
+    "captured": 2,
+    "field_coverage": {
+      "meteofrance_arome_france": [
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    "missing": "Masella 2026-12-10 URLError"
+  },
+  "field_order": [
+    "cloud_cover",
+    "cloud_cover_low",
+    "cloud_cover_mid",
+    "cloud_cover_high"
+  ],
+  "protocol_git_blob": "90daad546fc5f073d2e50500dc8a77aa05ff68ff",
+  "ensemble_git_blob": "3dfcbe91529a032208c2a00e653660f9e1f02b01",
+  "gate_git_blob": "ec80fcb131f242f92879eb92104fffc0a63d373c",
+  "audit": "Original archives downloaded, exact byte hashes and CRC verified; canonical receipt hashes and every raw response digest/length verified; hourly values and interpolation recomputed. GitHub artifact creation time read independently from API. No provider attestation of cycle, no skill or operational promotion. First date frozen even though capture incomplete; standard AROME is retrospective control only."
+}
