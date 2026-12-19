@@ -62,3 +62,8 @@ class PrivateAdapterTests(unittest.TestCase):
         raw["icon_eu-Z3.json"]=b"{}"
         with self.assertRaises(ValueError):
             adapt(m,s,raw,digest(m),digest(s))
+
+
+    def test_expanded_model_is_allowed(self):
+        from alp_rc4_private_profile_adapter import ALLOWED_MODELS
+        self.assertIn("ecmwf_ifs025",ALLOWED_MODELS)

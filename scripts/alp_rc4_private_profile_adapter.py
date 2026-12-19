@@ -6,10 +6,10 @@ import hashlib
 import json
 from datetime import timedelta
 
-from alp_rc4 import STATIONS, derive, utc
+from alp_rc4 import STATIONS, MODELS as RC4_MODELS, derive, utc
 from alp_xema_station_profile import MODELS, GFS, cycle, archive_eligible_counts
 
-ALLOWED_MODELS = set(MODELS) | {GFS}
+ALLOWED_MODELS = set(MODELS) | set(RC4_MODELS) | {GFS}
 
 
 def digest(raw):
@@ -32,6 +32,15 @@ def adapt(manifest_raw, seal_raw, raw_files, expected_manifest_sha, expected_sea
     completed = utc(manifest["completed_at_utc"])
     if frozen < completed or seal["future_candidates_after_readback"] != archive_eligible_counts(manifest,frozen):
         raise ValueError("readback chronology/count mismatch")
+    planned = None
+    if "request_plan" in manifest:
+        from alp_rc4_request_plan import plan
+        received=manifest["request_plan"]
+        if received != plan(received["scope"],budget=received["max_attempts"]):
+            raise ValueError("request plan identity mismatch")
+        planned={(r["model"],r["station_id"]):r for r in received["requests"] if r["kind"]=="profile"}
+        if set(manifest["models"]) != {r["model"] for r in received["requests"]}:
+            raise ValueError("capture model scope mismatch")
     rows, skipped = [], []
     for model, info in manifest["models"].items():
         if model not in ALLOWED_MODELS:
@@ -52,6 +61,9 @@ def adapt(manifest_raw, seal_raw, raw_files, expected_manifest_sha, expected_sea
                 continue
             if station["requested_location"] != STATIONS[sid] or station["requested_station"] != sid:
                 raise ValueError("station identity mismatch")
+            if planned is not None and ((model,sid) not in planned or
+                    station.get("evaluation_height_m") != planned[model,sid]["evaluation_height_m"]):
+                raise ValueError("station outside request plan or height mismatch")
             raw = raw_files[model+"-"+sid+".json"]
             if digest(raw) != station["source_sha256"]:
                 raise ValueError("station source mismatch")
