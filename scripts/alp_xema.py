@@ -75,9 +75,9 @@ def capture(out):
             "rows":rows,"counts":{k:{"rows":sum(r["station_id"]==k for r in rows),
             "validated":sum(r["station_id"]==k and r["validated"] for r in rows)} for k in STATIONS},
             "semantic":"observed source rows; original timestamp and variable code; no automatic pairing",
-            "matched_forecast_pairs":0}
+            "matching_state":"NOT_EXECUTED", "matched_forecast_pairs":0}
     (out/"observations.json").write_text(json.dumps(report,ensure_ascii=False,allow_nan=False)+"\n",encoding="utf-8")
-    print(json.dumps({"counts":report["counts"],"matched_forecast_pairs":0}))
+    print(json.dumps({"counts":report["counts"],"matching_state":report["matching_state"],"matched_forecast_pairs":0}))
     return bool(rows)
 
 

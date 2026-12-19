@@ -1,0 +1,41 @@
+name: GEO-05 Grandvalira archived solar and Sx replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo05_grandvalira_solar.py'
+      - 'tests/test_geo05_grandvalira_solar.py'
+      - '.github/workflows/geo05-grandvalira-solar.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline contracts
+        run: python -m unittest discover -s tests -p test_geo05_grandvalira_solar.py -v
+      - name: Download exact archived evidence and verify SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/grandvalira-radiative"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17302904226/zip" > "$RUNNER_TEMP/forcing.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17238009090/zip" > "$RUNNER_TEMP/thermal.zip"
+          printf '%s  %s\n' 819d119bef8394cd8c8a48b0e38a67df6edabe670045f56e8ca8284e2dbbe4c4 "$RUNNER_TEMP/forcing.zip" 62ddb360a1d8ee0058317be7e8b59de0cba2b1c44f90f324c700c6d12ce1a5aa "$RUNNER_TEMP/thermal.zip" | sha256sum --check
+      - name: Replay archived forcing (no provider requests)
+        run: |
+          python scripts/geo05_grandvalira_solar.py --forcing-zip "$RUNNER_TEMP/forcing.zip" --thermal-zip "$RUNNER_TEMP/thermal.zip" --terrain docs/datos/innivacion/osm/grandvalira-canones-relieve.csv --out "$RUNNER_TEMP/grandvalira-radiative/solar-sx.json"
+          python -c 'import json,sys; d=json.load(open(sys.argv[1])); m=d["models"]; assert d["operational"] is False; assert [m[k]["coverage"].get("tw_known",0) for k in ("ecmwf_ifs025","meteofrance_arome_france","icon_eu")]==[32674,7650,5880]; assert [m[k]["coverage"].get("sx_known",0) for k in ("ecmwf_ifs025","meteofrance_arome_france","icon_eu")]==[32564,7342,5814]' "$RUNNER_TEMP/grandvalira-radiative/solar-sx.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-grandvalira-solar-sx
+          path: ${{ runner.temp }}/grandvalira-radiative/
+          retention-days: 30
