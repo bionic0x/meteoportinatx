@@ -14,8 +14,8 @@ from archive_store import LocalStore
 
 class OriginalArchiveTests(unittest.TestCase):
     def test_inventory(self):
-        self.assertEqual(len(r.PINS), 18)
-        self.assertEqual(sum(v[1] for v in r.PINS.values()), 296470917)
+        self.assertEqual(len(r.PINS), 19)
+        self.assertEqual(sum(v[1] for v in r.PINS.values()), 296768020)
         self.assertEqual(sum(v[4] == "2027-01-02" for v in r.PINS.values()), 8)
         self.assertTrue(r.path_for(r.prospective.ARTIFACT).startswith("regional/prospective/"))
 
@@ -25,6 +25,7 @@ class OriginalArchiveTests(unittest.TestCase):
             17315576745: (50502947111, 8763, "b13bde0dc00687eb1c0b6fff3d767b587805458d26697aa7b0ee98ae164c182d", "regional-sma-campaign"),
             17315652998: (50503948525, 193698, "6fa01d4b5b1fd268367b333fc64e57318b91a2e8112a497cc399b2e4fdbbff41", "regional-gefs-vertical"),
             17316547720: (50504895851, 285812, "80b1aac8d437f557248d55e3554f22111c8cc621499aa7d6bb4a59821e1e2446", "regional-snowmaking-wind"),
+            17316159319: (50505763745, 297103, "91730846ef4cf1c83159be128aee0cda6315fdd5e99ea542ee2ea938f056518e", "regional-directional-sx"),
         }
         for aid, pin in expected.items():
             with self.subTest(artifact_id=aid):

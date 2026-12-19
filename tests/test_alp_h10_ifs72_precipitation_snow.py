@@ -28,6 +28,22 @@ class SnowCoupling(unittest.TestCase):
             self.assertAlmostEqual(v["totals"]["rain"]+v["omitted_non_snow_mm"],1.2)
             self.assertAlmostEqual(v["mass_residual_kg_m2"],0.)
             self.assertAlmostEqual(v["energy_residual_j_m2"],0.,places=4)
+    def test_snow_temperature_hypothesis_preserves_default_and_mass(self):
+        r,a=self.forcing()
+        args=(r,a,self.intervals(.25,.05))
+        kw=dict(mode="assume_liquid_at_0c",dt=300,cap=.05)
+        implicit=simulate(*args,**kw)
+        explicit=simulate(*args,**kw,snow_temperature_mode="AIR_CAPPED")
+        zero=simulate(*args,**kw,snow_temperature_mode="ZERO_C")
+        self.assertEqual(implicit,explicit)
+        self.assertTrue(zero["complete"])
+        self.assertAlmostEqual(zero["totals"]["natural_mass"],6.)
+        self.assertAlmostEqual(zero["totals"]["natural_enthalpy"],0.)
+        self.assertLess(explicit["totals"]["natural_enthalpy"],0.)
+        self.assertLess(abs(zero["mass_residual_kg_m2"]),1e-8)
+        self.assertLess(abs(zero["energy_residual_j_m2"]),1e-4)
+        with self.assertRaises(ValueError):
+            simulate(*args,**kw,snow_temperature_mode="UNKNOWN")
     def test_negative_rejected(self):
         r,a=self.forcing()
         with self.assertRaises(ValueError):

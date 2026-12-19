@@ -10,6 +10,12 @@ import json
 from archive_store import GDriveStore, check_quota
 
 ARTIFACTS = {
+    # First nine-witness partition receipt from trusted private restore.
+    17317375351: (50506220517, 4017, "c240dc5dee8c882195781875d3319d0b1abd63e92f29fa256253bdeba2020b50"),
+    # GEO-05 independent 38-trial conditional wet enthalpy replay.
+    17318967472: (50510839792, 27805, "d81eee2755e10270da8fb631fe2d31652fb7a65a6d9c05b0e3910dae406aa81a"),
+    # First full precipitation snow replay from five private originals (36 + 2 controls).
+    17319036687: (50511102022, 27140, "e2040bb9bf17d1b4bcbe74edc18f3824b10a1f49b094d98af298fc6c8dc90d00"),
     # First trusted-main precipitation partition receipt, 50 fresh GRIB2 decodes.
     17316129519: (50505760789, 1988, "67bc6a89182a758feafc1566145b34dd205daa0c524f5fc2b96e803515efab9a"),
     # Native IFS72 total precipitation and snowfall, 50 exact fields.

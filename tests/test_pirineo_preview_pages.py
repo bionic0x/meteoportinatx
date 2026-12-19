@@ -105,3 +105,43 @@ class PreviewTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "local collector"):
                 self.service.collect_once("portinatx")
             fetch.assert_not_called()
+
+    def test_cold_start_serves_pages_before_coastal_export_finishes(self):
+        import threading
+        ready = threading.Event()
+        packet = self.packet()
+        publish = self.service.store.publish
+        calls = []
+
+        def observe(domain, folder):
+            if domain == "pirineo":
+                result = publish(domain, folder)
+                ready.set()
+                return result
+            return {"issued": packet.issued}
+
+        def coastal(domain):
+            calls.append(domain)
+            if domain == "portinatx":
+                ready.wait(3)
+                calls.append(ready.is_set())
+            return Path("unused")
+
+        self.service.runner = coastal
+        with patch.object(shared, "pages", return_value=packet) as fetch, \
+                patch.object(self.service.store, "publish", side_effect=observe), \
+                patch.object(self.service.stop, "wait", side_effect=lambda delay: delay > 0):
+            self.service.serial_loop(clock=lambda: 0)
+        self.assertEqual(calls, ["portinatx", True])
+        fetch.assert_called_once()
+        self.assertEqual(self.service.status()["domains"]["pirineo"]["data_source"], "shared-pages")
+
+    def test_cold_start_failure_leaves_local_collectors_serial(self):
+        calls = []
+        self.service.runner = lambda domain: calls.append(domain)
+        with patch.object(shared, "pages", side_effect=ValueError("incomplete")), \
+                patch.object(self.service.store, "publish", return_value={"issued": self.now.isoformat()}), \
+                patch.object(self.service.stop, "wait", side_effect=lambda delay: delay > 0):
+            self.service.serial_loop(clock=lambda: 0)
+        self.assertEqual(calls, ["portinatx", "pirineo"])
+        self.assertEqual(self.service.state["pirineo"]["data_source"], "local")

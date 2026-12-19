@@ -25,3 +25,12 @@ All four expire 19 March 2027; combined 491358 bytes. New inventory:
 18 originals, 296470917 bytes. Additional readback and independent
 restore still required. Preserve exact original ZIPs, not regenerated
 outputs. No new acquisition or migration of consumers in this change.
+
+## Directional exposure · 19 December 2026
+
+Run 50510865336 confirmed private readback for all 18 preceding ZIPs.
+The workflow inventory at #319 commit 02c75e0b also references run
+50505763745. Its regional-directional-sx archive (17316159319, 297103
+bytes) passed independent SHA-256 and ZIP CRC checks. This brings the
+inventory to 19 originals and 296768020 bytes. The new remote copy must
+pass readback on main. Consumer migration remains separate.
