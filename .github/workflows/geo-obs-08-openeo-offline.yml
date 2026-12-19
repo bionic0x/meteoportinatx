@@ -182,6 +182,21 @@ jobs:
         run: |
           python scripts/geo_obs_radiation_catalogue_followup.py --frozen --restore geo-obs-current-capture --out geo-obs-radiation-catalogue-followup
           python scripts/geo_obs_mass_preview.py --replay geo-obs-h11-mass-exchange.json --capture geo-obs-current-capture --radiation geo-obs-radiation-catalogue-followup --out geo-obs-h11-research-preview-current.html
+      - name: H11 wet phase and conservative liquid routing
+        if: github.head_ref == 'research/geo-obs-08-h11-wet-sflux' || github.event_name == 'push'
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_h11_wet_bucket.py --out geo-obs-h11-wet-bucket.json
+      - name: Exact GFS spectral range acquisition (research PR only)
+        if: github.event_name == 'pull_request' && github.head_ref == 'research/geo-obs-08-h11-wet-sflux'
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m pip install --only-binary=:all: eccodes==2.50.1 eccodeslib==2.50.2.38
+          python scripts/geo_obs_gfs_sflux_ranges.py --out geo-obs-gfs-sflux-ranges
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -209,5 +224,7 @@ jobs:
             geo-obs-h11-research-preview-current.html
             geo-obs-current-capture/**
             geo-obs-radiation-catalogue-followup/**
+            geo-obs-h11-wet-bucket.json
+            geo-obs-gfs-sflux-ranges/**
           if-no-files-found: warn
           retention-days: 30
