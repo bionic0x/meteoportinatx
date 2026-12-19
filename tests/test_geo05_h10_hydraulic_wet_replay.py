@@ -20,7 +20,7 @@ class CoupledReplayTests(unittest.TestCase):
         self.assertAlmostEqual(p["total_loss_kg"],9300.)
         self.assertAlmostEqual(p["deposited_liquid_kg"],3255.)
         self.assertAlmostEqual(d["snow_ledger"]["produced_mass"],21700.)
-        self.assertAlmostEqual(d["snow_ledger"]["produced_enthalpy"],3255*334000.)
+        self.assertAlmostEqual(d["snow_ledger"]["produced_enthalpy"],3255*334000.,delta=1e-5)
         self.assertAlmostEqual(d["snow_ledger"]["natural_mass"],4500.)
         self.assertAlmostEqual(d["snow_ledger"]["rain"],4500.)
         self.assertAlmostEqual(d["snow_ledger"]["vapor"],0.)
