@@ -1,5 +1,6 @@
 """Frozen spatial pilot: separate vertical, wind and solar support; no production."""
 import argparse
+from collections import Counter, defaultdict
 import json
 from datetime import timedelta
 from pathlib import Path
@@ -58,6 +59,45 @@ def empty(reason):
             "slope_solar_hypothesis_w_m2":None,"joint_supported":False}
 
 
+def candidate_coverage(rows, selected, times):
+    """Keep unknown coverage separate from known non-eligibility per candidate."""
+    grouped=defaultdict(list)
+    for row in rows:
+        ident=row["osm_id"]
+        if ident not in selected:
+            raise ValueError("unexpected pilot identity")
+        grouped[ident].append(row)
+    axis={t.isoformat() for t in times}
+    if len(axis)!=len(times) or set(grouped)!=set(selected):
+        raise ValueError("incomplete or duplicate pilot support")
+    result={}
+    for ident, group in sorted(grouped.items()):
+        if len(group)!=len(axis) or {x["time_utc"] for x in group}!=axis:
+            raise ValueError("candidate temporal support differs")
+        n=len(group)
+        tw=sum(x["tw_profile_c"] is not None for x in group)
+        sx=sum(x["tw_sx_tpi_c"] is not None for x in group)
+        wind=sum(x["wind10_ms"] is not None and x["wind_direction_deg"] is not None for x in group)
+        ghi=sum(x["ghi_w_m2"] is not None for x in group)
+        solar=sum(x["slope_solar_hypothesis_w_m2"] is not None for x in group)
+        joint=sum(x["joint_supported"] is True for x in group)
+        counts=dict(Counter(x["vertical_qc"] for x in group))
+        if counts.get("OK",0)!=tw or joint>min(tw,sx,wind,solar):
+            raise ArithmeticError("candidate coverage inconsistent")
+        cold={}
+        for threshold in (-2,-4):
+            cold[str(threshold)]={
+                "profile_known_cold":sum(x["tw_profile_c"] is not None and x["tw_profile_c"]<=threshold for x in group) if tw else None,
+                "profile_unknown":n-tw,
+                "sx_known_cold":sum(x["tw_sx_tpi_c"] is not None and x["tw_sx_tpi_c"]<=threshold for x in group) if sx else None,
+                "sx_unknown":n-sx}
+        result[ident]={"expected_hours":n,"known_tw":tw,"known_sx_tpi":sx,
+                       "known_wind_vector":wind,"known_ghi":ghi,"known_slope_solar":solar,
+                       "joint_supported":joint,"vertical_qc_counts":counts,"cold_samples":cold,
+                       "complete_joint_support":joint==n,"pilot_roles":selected[ident]["pilot_roles"]}
+    return result
+
+
 def evaluate(forcing_zip, thermal_zip, terrain=SOURCE):
     for path,key in ((forcing_zip,"forcing"),(thermal_zip,"thermal")):
         if sha(path.read_bytes())!=PINS[key][1]:
@@ -114,7 +154,8 @@ def evaluate(forcing_zip, thermal_zip, terrain=SOURCE):
                            "known_tw":sum(x["tw_profile_c"] is not None for x in rows),
                            "known_sx_tpi":sum(x["tw_sx_tpi_c"] is not None for x in rows),
                            "known_slope_solar":sum(x["slope_solar_hypothesis_w_m2"] is not None for x in rows),
-                           "joint_supported":sum(x["joint_supported"] for x in rows),"rows":rows}
+                           "joint_supported":sum(x["joint_supported"] for x in rows),
+                           "by_candidate":candidate_coverage(rows,selected,times),"rows":rows}
     return {"schema":"geo05-grandvalira-strata-forcing/1","operational":False,
             "calibrated":False,"actual_production":None,"sector_assignment":None,
             "cycle_attestation":receipt.get("cycle_attestation"),
