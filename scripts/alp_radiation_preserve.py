@@ -13,6 +13,15 @@ ARTIFACTS = {
     # RC2 radiation coverage and actual packing metadata.
     17311866460: (50491140371, 11309945, "ece8b8c409242b36885d6e70a32a300311d5994c63017e4ba447a350d03bd40b"),
     17309749308: (50490168002, 4728, "d816160fd9d91123154a2d549f98acfabaf92f49369b3aa0368f2e4970655561"),
+    # GEO-05: exact decoded and mass-energy evidence.
+    17308880737: (50484955862, 1771, "eba806a7f606f0c48ca82ffd9128b223d573acffab6e62bc3fd646b280039175"),
+    17311396163: (50491293112, 9523, "a919ad35a0789c57bfa9636f35e64220c06757e18f436560d76b5d8ca5ef9c3b"),
+    17309782276: (50488304048, 16131, "84a9d2dced4e2ebee8013632250b138622a6d900fce1b172abcce4a1240d5a3b"),
+    17310362284: (50488835120, 3868, "7d21531678c9902f5e9e9b1ef3b4e41b2bcf72d0abdc24c16b4b5013a5bdacb3"),
+    17311240759: (50490786574, 2455, "cd5dbb07ecbb106556f49e24ffdab9e9d2e8d997d9a0a8350b173b83e46ef27a"),
+    # Frozen ALP regional and Grandvalira native profile pilots.
+    17232229862: (50309732112, 42586, "151cd8b214ea43cb047f315517594a8c527162187bd5a87b358f37663338d79f"),
+    17238805970: (50323395023, 63274, "6ac77bf833a03c27b0abec2804e33f0cfcc8c33dbd1dc30aa44b54f394a84777"),
     # Native GFS original and hourly reconstruction.
     17308970229: (50484637696, 2169, "3ce607682e1d7e05adff5472c9c4af8b091a40c5bfce0c7ec8704ccb3e33b96a"),
     17308820820: (50484893404, 4175, "e86540525c64ba6e802871cdbb75a254bae8d910fc5c6b2111b805c006992e5e"),
@@ -35,6 +44,8 @@ ARTIFACTS = {
 
 def archive_path(artifact_id, run, digest):
     namespace = {17306563302: "xema-pressure", 17309379996: "ifs-pressure"}.get(artifact_id, "radiation")
+    if artifact_id in (17232229862, 17238805970):
+        namespace = "regional-profiles"
     return f"alp/runs/{namespace}/{run}/{artifact_id}-{digest}.zip"
 
 
