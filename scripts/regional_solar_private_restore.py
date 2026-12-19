@@ -10,7 +10,7 @@ import re
 import zipfile
 
 from archive_store import GDriveStore
-from regional_grid_archive_originals import PINS, checked_existing, verify
+from regional_grid_archive_originals import checked_existing, verify
 
 ARTIFACT = 17311445270
 NODES = {"42.5,1.5": "42.5-1.5.json", "42.5,2.0": "42.5-2.0.json"}
