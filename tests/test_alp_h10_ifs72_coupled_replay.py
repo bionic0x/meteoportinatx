@@ -1,9 +1,12 @@
 import sys
+import tempfile
+import zipfile
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 from alp_h10_ifs72_coupled_replay import (
-    simulate, interpolate, endpoints, build, LEADS, CYCLE, CELL, ANCHOR, INDEX_ANCHOR, PARAMS)
+    simulate, interpolate, endpoints, build, LEADS, CYCLE, CELL, ANCHOR, INDEX_ANCHOR, PARAMS,
+    verify_atmosphere_zip, digest)
 
 class CoupledReplay(unittest.TestCase):
     def weather(self):
@@ -57,3 +60,21 @@ class CoupledReplay(unittest.TestCase):
         e["air_c"]=1.
         with self.assertRaises(ValueError):
             endpoints(r)
+
+    def test_archive_digest_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"raw.zip"
+            p.write_bytes(b"not an archive")
+            with self.assertRaises(ValueError):
+                verify_atmosphere_zip(p,"a"*64)
+    def test_duplicate_archive_member_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"raw.zip"
+            import warnings
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", UserWarning)
+                with zipfile.ZipFile(p,"w") as z:
+                    z.writestr("receipt.json","{}")
+                    z.writestr("receipt.json","{}")
+            with self.assertRaises(ValueError):
+                verify_atmosphere_zip(p,digest(p.read_bytes()))
