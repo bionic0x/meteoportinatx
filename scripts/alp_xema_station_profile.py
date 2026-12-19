@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Experimental prospective station-aligned profile capture, private archive only."""
+from datetime import datetime, timedelta, timezone
+from hashlib import sha256
+import argparse
+import json
+import math
+import time
+import urllib.parse
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+from alp_xema import STATIONS
+from alp_single_run_probe import FIELDS, cycle
+from alp_microclimate import column, interpolate, finite
+
+UTC = timezone.utc
+MODELS = {"icon_eu": "dwd_icon_eu",
+          "meteofrance_arome_france": "meteofrance_arome_france0025"}
+REGIONAL_POINTS = {"masella": (42.35, 1.9), "la_molina": (42.3361, 1.9405),
+                   "font_romeu": (42.5047, 2.0392), "arcalis": (42.6297, 1.4886)}
+RADIUS_KM = 3.0
+MATURITY_H = 48
+MAX_BYTES = 4_000_000
+PAUSE_S = 4
+ROOT = "https://single-runs-api.open-meteo.com/v1/forecast"
+META = "https://api.open-meteo.com/data/{}/static/meta.json"
+
+
+def now():
+    return datetime.now(UTC)
+
+
+def digest(raw):
+    return sha256(raw).hexdigest()
+
+
+def distance_km(a,b):
+    lat1,lon1,lat2,lon2 = map(math.radians, (*a,*b))
+    h = math.sin((lat2-lat1)/2)**2 + math.cos(lat1)*math.cos(lat2)*math.sin((lon2-lon1)/2)**2
+    return 6371.0088*2*math.asin(math.sqrt(max(0,min(1,h))))
+
+
+def preflight():
+    out = {}
+    for sid, st in STATIONS.items():
+        dist, point = min((distance_km((st["lat"],st["lon"]),xy), name)
+                          for name,xy in REGIONAL_POINTS.items())
+        out[sid] = {"nearest_regional_point": point, "distance_km": dist,
+                    "within_radius": dist <= RADIUS_KM}
+    return out
+
+
+def get(url):
+    req = urllib.request.Request(url,headers={"User-Agent":"MeteoPortinatx-ALP/0.1 station pilot",
+                                               "Accept":"application/json"})
+    with urllib.request.urlopen(req,timeout=30) as resp:
+        if resp.geturl() != url or resp.status != 200:
+            raise ValueError("unexpected response")
+        raw=resp.read(MAX_BYTES+1)
+    if not raw or len(raw)>MAX_BYTES:
+        raise ValueError("invalid response size")
+    return raw
+
+
+def url_for(model,sid,run):
+    st=STATIONS[sid]
+    q={"latitude":st["lat"],"longitude":st["lon"],"elevation":"nan",
+       "cell_selection":"nearest","models":model,"run":run.strftime("%Y-%m-%dT%H:%M"),
+       "hourly":",".join(FIELDS),"timezone":"UTC","forecast_days":3}
+    return ROOT+"?"+urllib.parse.urlencode(q)
+
+
+def summarize(raw, model, sid, run, cutoff):
+    row=json.loads(raw)
+    st=STATIONS[sid]
+    if not isinstance(row,dict) or row.get("error") or row.get("utc_offset_seconds")!=0:
+        raise ValueError("invalid forecast response")
+    pos=[row.get(k) for k in ("latitude","longitude","elevation")]
+    if not all(finite(v) for v in pos) or not (-90<=pos[0]<=90 and -180<=pos[1]<=180 and -500<=pos[2]<=9000):
+        raise ValueError("invalid returned grid")
+    dist=distance_km((st["lat"],st["lon"]),pos[:2])
+    if dist>30:
+        raise ValueError("implausible returned grid")
+    times=[]
+    for stamp in row["hourly"]["time"]:
+        t=datetime.fromisoformat(stamp)
+        if t.tzinfo is None:
+            t=t.replace(tzinfo=UTC)
+        if t.utcoffset()!=timedelta(0) or t.minute or t.second or t.microsecond:
+            raise ValueError("invalid forecast label")
+        times.append(t)
+    if not times or times!=sorted(set(times)):
+        raise ValueError("duplicate or unsorted labels")
+    samples=[]
+    for i,t in enumerate(times):
+        if t<=cutoff or t<run:
+            continue
+        result=interpolate(column(row,model,i),st["elevation_m"])
+        samples.append({"valid_at_utc":t.isoformat(),"matures_no_earlier_than_utc":(t+timedelta(hours=MATURITY_H)).isoformat(),
+                        "temperature_c":result["t_c"] if result and finite(result.get("t_c")) else None,
+                        "dewpoint_c":result["td_c"] if result and finite(result.get("td_c")) else None,
+                        "model_pressure_hpa":result["p_hpa"] if result and finite(result.get("p_hpa")) else None,
+                        "bracket":result["bracket"] if result else None})
+    return {"requested_station":sid,"requested_location":st,
+            "returned_grid":{"latitude":pos[0],"longitude":pos[1],"elevation_m":pos[2],"distance_km":dist},
+            "source_sha256":digest(raw),"samples":samples,
+            "known_temperature_samples":sum(v["temperature_c"] is not None for v in samples),
+            "observation_matching_state":"NOT_EXECUTED"}
+
+
+def capture(getter=get, clock=now, sleep=time.sleep):
+    """Two metadata calls and three profile calls per model; stop globally on 429."""
+    raw_files={}
+    result={"schema":"alp-xema-station-profile-pilot/1","models":{},"preflight":preflight(),
+            "max_requests":10,"attempts":0,"pressure_reference_verified":False,
+            "observation_interval_verified":False,"scientific_skill_verified":False,
+            "operational_release_ready":False}
+    stopped=False
+    def request(url,name):
+        nonlocal stopped
+        if result["attempts"]:
+            sleep(PAUSE_S)
+        result["attempts"]+=1
+        try:
+            raw=getter(url)
+            if not raw or len(raw)>MAX_BYTES:
+                raise ValueError("invalid raw size")
+            raw_files[name]=raw
+            return raw
+        except urllib.error.HTTPError as exc:
+            stopped=exc.code==429
+            raise
+    def error(exc):
+        return {"state":"UNKNOWN","error_type":type(exc).__name__,"http_status":getattr(exc,"code",None)}
+    for model, component in MODELS.items():
+        info={"state":"UNKNOWN","stations":{}}
+        result["models"][model]=info
+        if stopped:
+            info["state"]="NOT_REQUESTED_AFTER_RATE_LIMIT"
+            continue
+        try:
+            before=request(META.format(component),model+"-before.json")
+            run=cycle(before,clock())
+            info["cycle_requested_utc"]=run.isoformat()
+            for sid in STATIONS:
+                if stopped:
+                    info["stations"][sid]={"state":"NOT_REQUESTED_AFTER_RATE_LIMIT"}
+                    continue
+                try:
+                    raw=request(url_for(model,sid,run),model+"-"+sid+".json")
+                    acquired=clock()
+                    info["stations"][sid]={"state":"CAPTURED_UNATTESTED","acquired_utc":acquired.isoformat(),
+                                            **summarize(raw,model,sid,run,acquired)}
+                except (OSError,ValueError,TypeError,KeyError) as exc:
+                    info["stations"][sid]=error(exc)
+            if stopped:
+                info["state"]="RATE_LIMITED_UNATTESTED"
+                continue
+            after=request(META.format(component),model+"-after.json")
+            after_run=cycle(after,clock())
+            info["cycle_after_utc"]=after_run.isoformat()
+            info["state"]="CAPTURED_UNATTESTED" if after_run==run else "CYCLE_CHANGED_UNKNOWN"
+        except (OSError,ValueError,TypeError,KeyError) as exc:
+            info.update(error(exc))
+    result["completed_at_utc"]=clock().isoformat()
+    result["raw_sha256"]={k:digest(v) for k,v in sorted(raw_files.items())}
+    return result,raw_files
+
+
+def persist(store,result,raw_files):
+    from alp_operate import quota_gate,put
+    quota_gate(store)
+    if result["raw_sha256"]!={k:digest(v) for k,v in sorted(raw_files.items())}:
+        raise ValueError("raw capture digest mismatch")
+    for raw in raw_files.values():
+        put(store,raw)
+    raw=(json.dumps(result,sort_keys=True,allow_nan=False)+"\n").encode()
+    h=put(store,raw)
+    rel="alp/runs/xema-station-profile/"+h+".json"
+    store.put(rel,raw)
+    if store.get(rel)!=raw:
+        raise RuntimeError("private manifest readback differs")
+    return {"manifest_sha256":h,"path":rel,"raw_objects":len(raw_files),
+            "readback_verified":True,"attempts":result["attempts"],
+            "operational_release_ready":False}
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--preflight",action="store_true")
+    parser.add_argument("--capture-private",action="store_true")
+    args=parser.parse_args()
+    if args.preflight==args.capture_private:
+        parser.error("choose exactly one mode")
+    if args.preflight:
+        print(json.dumps(preflight(),sort_keys=True))
+    else:
+        from archive_store import GDriveStore
+        from alp_operate import quota_gate
+        store=GDriveStore()
+        quota_gate(store)  # fail before provider calls if private archive unavailable
+        result,raw_files=capture()
+        print(json.dumps(persist(store,result,raw_files),sort_keys=True))
+
+
+if __name__=="__main__":
+    main()

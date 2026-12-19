@@ -1,0 +1,48 @@
+from datetime import datetime,timezone
+import json
+from pathlib import Path
+import sys
+import unittest
+from urllib.error import HTTPError
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
+import alp_xema_station_profile as p
+
+
+class StationPilot(unittest.TestCase):
+    def test_existing_points_are_not_station_aligned(self):
+        r=p.preflight()
+        self.assertEqual(set(r),{"DP","Z3","Z9"})
+        self.assertFalse(any(x["within_radius"] for x in r.values()))
+        self.assertAlmostEqual(r["DP"]["distance_km"],4.8657,places=3)
+
+    def test_exact_requested_location(self):
+        run=datetime(2026,12,18,9,tzinfo=timezone.utc)
+        from urllib.parse import urlsplit,parse_qs
+        q=parse_qs(urlsplit(p.url_for("icon_eu","DP",run)).query)
+        self.assertEqual(q["latitude"],[str(p.STATIONS["DP"]["lat"])])
+        self.assertEqual(q["longitude"],[str(p.STATIONS["DP"]["lon"])])
+        self.assertEqual(q["elevation"],["nan"])
+
+    def test_429_stops_all_models(self):
+        calls=[]
+        def limited(url):
+            calls.append(url)
+            raise HTTPError(url,429,"rate limit",{},None)
+        r,raw=p.capture(getter=limited,clock=lambda:datetime(2026,12,19,12,tzinfo=timezone.utc),sleep=lambda _:None)
+        self.assertEqual(len(calls),1)
+        self.assertEqual(r["models"]["meteofrance_arome_france"]["state"],"NOT_REQUESTED_AFTER_RATE_LIMIT")
+        self.assertEqual(raw,{})
+        self.assertFalse(r["operational_release_ready"])
+
+    def test_no_past_or_filled_samples(self):
+        run=datetime(2026,12,18,9,tzinfo=timezone.utc)
+        cutoff=datetime(2026,12,18,14,tzinfo=timezone.utc)
+        st=p.STATIONS["DP"]
+        raw=json.dumps({"latitude":st["lat"],"longitude":st["lon"],"elevation":1200,
+                        "utc_offset_seconds":0,"hourly":{"time":["2026-12-18T14:00","2026-12-18T15:00"]}}).encode()
+        out=p.summarize(raw,"icon_eu","DP",run,cutoff)
+        self.assertEqual(len(out["samples"]),1)
+        self.assertEqual(out["samples"][0]["matures_no_earlier_than_utc"],"2026-12-20T15:00:00+00:00")
+        self.assertIsNone(out["samples"][0]["temperature_c"])
+        self.assertEqual(out["observation_matching_state"],"NOT_EXECUTED")
