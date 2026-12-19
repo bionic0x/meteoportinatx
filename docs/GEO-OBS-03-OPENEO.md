@@ -61,7 +61,7 @@ References: https://documentation.dataspace.copernicus.eu/APIs/openEO/Collection
 
 Run 50507274560, job 155843524477 SUCCESS, artifact 17317336869, 1017-byte ZIP, SHA-256 8173215e037616fcf9ad1c91c9dedca97931dec5b87807cf6cac3d0c74b1a308. Downloaded ZIP CRC and SHA-256 independently checked; internal receipt hash recomputed: 4bd354399c55744c92da0bfe59ef78c28e73bd5293e0ad6912ecdecf403ab6b2. The regression run 50507274622 passed Python 3.10, 3.11 and macOS. This is the original metadata-only run, not the later v0.2 tests.
 
-Both exact collections returned HTTP 200: S2 (12461 bytes, 899 ms, 24 bands) and S3 LST (5345 bytes, 554 ms, 8 bands). LST bands: LST, LST_uncertainty, exception, confidence_in, sunAzimuthAngles, sunZenithAngles, viewAzimuthAngles, viewZenithAngles. S2 catalogue licence 'other', LST 'proprietary'; verify actual collection terms before any result redistribution. Collection versions null; physical units, quality, entitlement, credits, and actual jobs not demonstrated. Response hashes in the receipt are hashes of raw metadata bytes, not source raster hashes. No authentication or jobs; no quota verified. Private Drive transfer was attempted and rejected by the connector; original ZIP available from GitHub artifact until expiry and downloaded locally, durable Drive archive NOT_VERIFIED.
+Both exact collections returned HTTP 200: S2 (12461 bytes, 899 ms, 24 bands) and S3 LST (5345 bytes, 554 ms, 8 bands). LST bands: LST, LST_uncertainty, exception, confidence_in, sunAzimuthAngles, sunZenithAngles, viewAzimuthAngles, viewZenithAngles. S2 catalogue licence 'other', LST 'proprietary'; verify actual collection terms before any result redistribution. Collection versions null; physical units, quality, entitlement, credits, and actual jobs not demonstrated. Response hashes in the receipt are hashes of raw metadata bytes, not source raster hashes. No authentication or jobs; no quota verified. Original transfer attempt failed; subsequently the original ZIP was archived in private Drive folder geo. Provider metadata returned 1017 bytes and SHA-256 8173215e037616fcf9ad1c91c9dedca97931dec5b87807cf6cac3d0c74b1a308, shared=false. One-off archive VERIFIED; recurrent persistence not established.
 
 ## v0.2.0 diagnostic contract / Contrato diagnóstico
 
@@ -69,4 +69,25 @@ Implemented as schemas/geo_obs_record_v0.2.schema.json, sibling version of the e
 
 Existing readers which accept only 0.1.1 continue to consume old records unchanged; they must opt in to 0.2.0 diagnostics explicitly. The current CLI semantic checks are not a replacement for full JSON Schema validation. Unit tests use in-memory fixtures only; dedicated CI installs jsonschema and runs both existing and new contract regressions. Real units, source support, QA, baseline and source lineage remain E2 questions, not established by passing synthetic tests.
 
-ES: el catálogo de ambas colecciones está verificado por un recibo real. El nuevo contrato es aditivo y exclusivamente diagnóstico; no altera el esquema nival ni permite asimilación o scoring. La persistencia en Drive no está verificada. Sin jobs openEO, sin coste medido ni licencia aprobada.
+ES: el catálogo de ambas colecciones está verificado por un recibo real. El nuevo contrato es aditivo y exclusivamente diagnóstico; no altera el esquema nival ni permite asimilación o scoring. La persistencia de este ZIP original en Drive está verificada; no la persistencia recurrente. Sin jobs openEO, sin coste medido ni licencia aprobada.
+
+
+## E1b readiness: bounded S2 pilot / Preparación E1b
+
+Dedicated v0.2 contract CI run 50511422390 succeeded. Unified regression 50511422314 was still queued at the status check. GEO-OBS-02 #432 is merged; this does not demonstrate marine E1b. #386 remains draft, not currently mergeable to main; do not promote the stack.
+
+The pilot is a geometry-only 200 x 200 m square (4 ha) fully contained in the existing SHA-pinned Grandvalira resort polygon, UTM 31N. Select representative point of the 180 m inward buffer, snap down to 20 m grid, verify containment. No selection based on spectral or snow values. Frozen pre-event interval 15-Dec 00Z to 16-Dec 00Z, matching the date previously selected in GEO-OBS-01; exact S2 source granules and acquisition not yet established. Request B03/B11/SCL via load_collection and save_result NetCDF, no temporal aggregation, no custom resampling, no NDSI/albedo yet. Nominal counts 400 cells at 10 m or 100 at 20 m, not proof of actual returned support. Fail closed if geometry unsuitable or provider validation rejects the graph. Use existing GEO-OBS provenance and SHA conventions.
+
+```sh
+python3 -m pip install shapely==2.0.7 pyproj==3.7.1
+python3 scripts/geo_obs_openeo_s2_pilot.py --self-test
+python3 scripts/geo_obs_openeo_s2_pilot.py --out geo-obs-s2-pilot-plan.json
+# Local authorized environment only; install official openEO client in a venv.
+python3 scripts/geo_obs_openeo_s2_pilot.py --validate --out geo-obs-s2-pilot-validation.json
+```
+
+CI only builds the plan offline; optional manual validation uses OIDC and graph validation, never creates/starts a job. No credits or account fields logged. The 10-credit planning budget is an internal proposal, not a measured cost or guarantee of backend enforcement. Confirm entitlement, current balance and enforceability before a separately authorized first processing job. Do not equate graph validation with E1b. Next: review exact returned metadata and native support, scale/offset, SCL class/nodata, time and output hash; then build a v0.2 diagnostic record with QA unaudited and ledger ineligible. No output published before license review.
+
+ES: piloto preevento de 4 ha dentro del perímetro auditado, sin seleccionar por señal. No calcula albedo ni NDSI, no mezcla resoluciones como si fueran observaciones independientes, no ejecuta trabajos ni demuestra E1b. Validación OIDC local opcional. Presupuesto propuesto 10 créditos, no límite garantizado. #432 fusionado, #386 pendiente de reconciliación.
+
+Sources: https://documentation.dataspace.copernicus.eu/APIs/openEO/Python_Client/Python.html ; https://documentation.dataspace.copernicus.eu/APIs/openEO/authentication.html ; https://documentation.dataspace.copernicus.eu/APIs/openEO/credit_usage.html ; https://api.openeo.org/1.2.0/ .
