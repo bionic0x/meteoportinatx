@@ -9,6 +9,7 @@ on:
       - 'schemas/geo_obs_record_v0.2.schema.json'
       - 'scripts/geo_obs_semantic_validator.py'
       - 'tests/test_geo_obs_remote_semantics.py'
+      - 'docs/GEO-OBS-03-OPENEO.md'
       - '.github/workflows/geo-obs-e1a.yml'
 permissions:
   contents: read
