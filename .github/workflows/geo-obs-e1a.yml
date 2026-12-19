@@ -82,7 +82,7 @@ jobs:
       - name: Freeze geometry-only S2 pilot graph (offline)
         run: |
           python3 scripts/geo_obs_openeo_s2_pilot.py --self-test
-          python3 scripts/geo_obs_openeo_s2_pilot.py --out geo-obs-s2-pilot-plan.json
+          python3 scripts/geo_obs_openeo_s2_pilot.py --out geo-obs-s2-pilot-plan.json --graph-out geo-obs-s2-process-graph.json
       - name: Exact openEO collection metadata (public, no jobs)
         run: python3 scripts/geo_obs_catalogue_probe.py --openeo-p2-metadata --output geo-obs-p2-metadata.json
       - name: Preserve diagnostic receipt
@@ -93,5 +93,6 @@ jobs:
           path: |
             geo-obs-p2-metadata.json
             geo-obs-s2-pilot-plan.json
+            geo-obs-s2-process-graph.json
           if-no-files-found: warn
           retention-days: 30
