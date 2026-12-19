@@ -2,7 +2,6 @@
 import argparse
 import hashlib
 import json
-import math
 from pathlib import Path
 from alp_surface_energy import Pack, step, CI, finite
 
