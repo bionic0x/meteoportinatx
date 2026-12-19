@@ -14,6 +14,7 @@ from alp_h10_ifs72_thermal_feedback import paired, DURATION
 from alp_surface_energy import finite, SIGMA
 from geo05_grandvalira_liquid_retention import state, advance, CI, LF
 from geo05_wet_produced_input import deposit, TOTALS
+from geo05_h10_dispatch_deposition import deposition_schedule, substep_input
 from geo05_grandvalira_turbulent_interval import turbulent
 from alp_h10_ifs72_wet_replay import simulate as baseline
 
@@ -30,7 +31,8 @@ def witnesses(rows):
 
 
 def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coefficient=.002,
-             snow_temperature_mode="AIR_CAPPED"):
+             snow_temperature_mode="AIR_CAPPED", produced_dispatch=None,
+             produced_area_m2=None, produced_liquid_fraction=None, produced_temperature_c=0.):
     if (snow_temperature_mode not in ("AIR_CAPPED", "ZERO_C") or type(dt) is not int
             or len(rad)!=24 or len(intervals)!=24 or mode not in MODES or dt not in (300,120)
             or not all(finite(v) for v in (swe,t0,albedo,cap,coefficient)) or swe<=0
@@ -40,6 +42,13 @@ def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coeff
         if (r["start_h"]!=3*i or r["end_h"]!=3*(i+1)
                 or any(not finite(r[k]) or r[k]<0 for k in ("snow_mm","non_snow_mm"))):
             raise ValueError("invalid precipitation interval")
+    schedule=None
+    if produced_dispatch is not None:
+        schedule=deposition_schedule(produced_dispatch,area_m2=produced_area_m2,
+                                     liquid_fraction=produced_liquid_fraction,
+                                     temperature_c=produced_temperature_c)
+    elif produced_area_m2 is not None or produced_liquid_fraction is not None or produced_temperature_c!=0.:
+        raise ValueError("deposition parameters require an explicit dispatch")
     m=swe
     e0=e=swe*CI*t0
     totals={k:0. for k in TOTALS}
@@ -58,9 +67,12 @@ def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coeff
             solid=row["snow_mm"]*dt/DURATION
             other=row["non_snow_mm"]*dt/DURATION
             rain=other if mode=="assume_liquid_at_0c" else 0.
+            production=(substep_input(schedule,start_seconds=elapsed,dt_seconds=dt)
+                        if schedule is not None else
+                        {"produced_mass":0.,"produced_temp":0.,"produced_liquid_fraction":0.})
             try:
                 mn,en,d=deposit(m,e,natural_mass=solid,natural_temp=(min(0.,forcing["air_c"]) if snow_temperature_mode == "AIR_CAPPED" else 0.),
-                                produced_mass=0.,produced_temp=0.,produced_liquid_fraction=0.)
+                                **production)
                 _,_,ts=state(mn,en)
                 h,_,mdot=turbulent(forcing["air_c"],forcing["dewpoint_c"],forcing["pressure_hpa"],
                                     forcing["wind_ms"],ts,coefficient)
@@ -80,8 +92,8 @@ def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coeff
         snapshots.append({"elapsed_seconds":elapsed,"swe":m,"ice":ice,"liquid":liq,"bulk_temp_c":t})
         if reason!="COMPLETE":
             break
-    mass=m-swe-totals["natural_mass"]-totals["vapor"]-totals["rain"]+totals["drain"]
-    energy=e-e0-totals["natural_enthalpy"]-totals["heat"]-totals["vapor_adv"]-totals["rain_enthalpy"]+LF*totals["drain"]
+    mass=m-swe-totals["natural_mass"]-totals["produced_mass"]-totals["vapor"]-totals["rain"]+totals["drain"]
+    energy=e-e0-totals["natural_enthalpy"]-totals["produced_enthalpy"]-totals["heat"]-totals["vapor_adv"]-totals["rain_enthalpy"]+LF*totals["drain"]
     if abs(mass)>1e-7 or abs(energy)>1e-4:
         raise ArithmeticError("precipitation replay closure failed")
     # Verify transfer separately from conservation of the bucket. For an
@@ -95,7 +107,30 @@ def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coeff
     transfer_other = totals["rain"]+omitted-expected_other
     if max(abs(transfer_snow),abs(transfer_other))>1e-8:
         raise ArithmeticError("precipitation transfer closure failed")
+    expected_produced=0.
+    expected_ice=expected_liquid=expected_enthalpy=0.
+    if schedule is not None:
+        fractions=[max(0.,min(1.,(elapsed-h*3600)/3600)) for h in range(72)]
+        expected_produced=fsum(x["produced_mass_kg_m2"]*f for x,f in zip(schedule["hours"],fractions))
+        expected_liquid=expected_produced*schedule["liquid_fraction"]
+        expected_ice=expected_produced-expected_liquid
+        expected_enthalpy=expected_ice*CI*schedule["temperature_c"]+LF*expected_liquid
+    produced_residual=totals["produced_mass"]-expected_produced
+    produced_enthalpy_residual=totals["produced_enthalpy"]-expected_enthalpy
+    if (max(abs(produced_residual),abs(totals["produced_ice_input"]-expected_ice),
+            abs(totals["produced_liquid_input"]-expected_liquid))>1e-8
+            or abs(produced_enthalpy_residual)>1e-4):
+        raise ArithmeticError("produced snow transfer closure failed")
     return {"complete":reason=="COMPLETE" and elapsed==24*DURATION,
+            "produced_transfer_residual_mm":produced_residual,
+            "produced_enthalpy_transfer_residual_j_m2":produced_enthalpy_residual,
+            "produced_deposition":None if schedule is None else {
+                "area_m2":schedule["area_m2"],"liquid_fraction":schedule["liquid_fraction"],
+                "temperature_c":schedule["temperature_c"],
+                "scheduled_mass_kg_m2":schedule["totals"]["produced_mass_kg_m2"],
+                "consumed_mass_kg_m2":expected_produced,
+                "weather_unknown_hours":schedule["weather_unknown_hours"],
+                "actual_production":None,"remaining_mass_by_origin":None},
             "snow_transfer_residual_mm":transfer_snow,
             "non_snow_transfer_residual_mm":transfer_other,
             "elapsed_seconds":elapsed,"termination":reason,"dt_seconds":dt,"mode":mode,
