@@ -6,6 +6,8 @@ on:
     paths:
       - 'src/**'
       - 'scripts/**'
+      # Regional shadow captures and replays are not publication inputs.
+      - '!scripts/regional_grid_*.py'
       # Independent ALP pressure research: never used by the static product.
       - '!scripts/alp_pressure_reference_probe.py'
       - 'lab/v07/asi.js'

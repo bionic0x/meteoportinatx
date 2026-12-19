@@ -39,23 +39,36 @@ def solar_hour(daily,hour):
     return daily*weights[hour-8]/sum(weights) if 8<=hour<=16 else 0.
 
 
-def advance(state,t,tw,pr,rad,art=0.):
-    """kg/m2 == mm SWE; depth via solid volume; liquid bucket with explicit runoff."""
+def advance(state,t,tw,pr,rad,art=0.,*,natural_swe_mm=None,fresh_density_kg_m3=None,radiation_transmission=None,snow_albedo=None):
+    """kg/m2 == mm SWE; depth via solid volume; liquid bucket with explicit runoff.
+
+    Optional native solid mass replaces only the Tw partition. Density affects volume, not mass.
+    Legacy callers retain the original Tw partition and fixed density.
+    """
     vals=(*state,t,tw,pr,rad,art)
     if not all(finite(v) for v in vals) or min(pr,rad,art,*state)<0 or tw>t+0.1:
         raise ValueError("invalid forcing/state")
     ice,liquid,volume=state
     before=ice+liquid
-    natural=pr*snow_fraction(tw)
+    natural=pr*snow_fraction(tw) if natural_swe_mm is None else natural_swe_mm
+    rho=PARAMS["fresh_density_kg_m3"] if fresh_density_kg_m3 is None else fresh_density_kg_m3
+    if not finite(natural) or not 0<=natural<=pr or not finite(rho) or not 0<rho<=917:
+        raise ValueError("invalid native solid mass or fresh snow density")
+    transmission=PARAMS["direct_transmission_multiplier"] if radiation_transmission is None else radiation_transmission
+    if not finite(transmission) or not 0<=transmission<=1:
+        raise ValueError("invalid radiation transmission")
+    albedo=PARAMS["albedo"] if snow_albedo is None else snow_albedo
+    if not finite(albedo) or not 0<=albedo<=1:
+        raise ValueError("invalid snow albedo")
     rain=pr-natural
     ice+=natural+art
-    volume+=natural/PARAMS["fresh_density_kg_m3"]+art/P["rho_prod"]
+    volume+=natural/rho+art/P["rho_prod"]
     liquid+=rain
     # Empirical degree-hour term plus conditional absorbed direct radiation.
     # Not a complete surface energy balance; additive melt is a sensitivity.
     energy=LF*PARAMS["ddf_mm_c_day"]*max(t,0)/24
     if t>=0:
-        energy+=rad*(1-PARAMS["albedo"])*PARAMS["direct_transmission_multiplier"]
+        energy+=rad*(1-albedo)*transmission
         energy+=rain*0.00418*t
     melt=min(ice,energy/LF)
     if ice:
