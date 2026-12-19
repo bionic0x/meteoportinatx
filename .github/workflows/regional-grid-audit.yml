@@ -25,6 +25,17 @@ jobs:
           python-version: '3.12'
       - name: Synthetic audit checks
         run: python scripts/regional_grid_audit.py --selftest
+      - name: Restore legacy schema 1 evidence
+        if: github.event_name == 'push'
+        uses: actions/download-artifact@v4
+        with:
+          name: regional-grid-5d-evidence
+          run-id: 50472376816
+          github-token: ${{ github.token }}
+          path: legacy
+      - name: Replay schema 1 without altering archive
+        if: github.event_name == 'push'
+        run: python scripts/regional_grid_audit.py --source legacy --out legacy-audit
       - name: Restore original capture
         if: github.event_name == 'workflow_dispatch'
         uses: actions/download-artifact@v4
