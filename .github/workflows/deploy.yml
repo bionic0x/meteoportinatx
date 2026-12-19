@@ -6,10 +6,15 @@ on:
     paths:
       - 'src/**'
       - 'scripts/**'
+      # Independent ALP pressure research: never used by the static product.
+      - '!scripts/alp_pressure_reference_probe.py'
       - 'lab/v07/asi.js'
-      - 'tests/**'
       - '.github/workflows/deploy.yml'
+      - 'docs/ZONAS-MODULARES.md'
+      - 'docs/FORECAST-LEDGER-P0.md'
       - 'README.md'
+      # Test-only pushes still run the unrestricted regression workflow.
+      # Scheduled and manual publication remain available for source parity.
   workflow_dispatch:
   schedule:
     # Static snapshot only; NOT continuous five-minute convective surveillance.
