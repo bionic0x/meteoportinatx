@@ -33,7 +33,7 @@ concurrency:
 
 jobs:
   capture:
-    if: ${{ github.event_name == 'workflow_dispatch' || (vars.NWP_CAPTURE == 'activo' && (vars.GDRIVE_ARCHIVE == 'activo' || vars.NWP_ARCHIVO == 'release')) }}
+    if: ${{ github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (vars.NWP_CAPTURE == 'activo' && (vars.GDRIVE_ARCHIVE == 'activo' || vars.NWP_ARCHIVO == 'release'))) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write   # solo para crear la release mensual y subir assets; el checkout no conserva el token
@@ -103,7 +103,7 @@ jobs:
 
   evo:
     needs: capture
-    if: ${{ needs.capture.result == 'success' && (github.event_name == 'schedule' || inputs.modo == 'real') && vars.NWP_ARCHIVO == 'release' }}
+    if: ${{ github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (needs.capture.result == 'success' && (github.event_name == 'schedule' || inputs.modo == 'real') && vars.NWP_ARCHIVO == 'release') }}
     runs-on: ubuntu-latest
     permissions:
       actions: write   # solo para lanzar nwp-evolucion.yml
@@ -116,7 +116,7 @@ jobs:
 
   relanzar:
     needs: capture
-    if: ${{ always() && (github.event_name == 'schedule' || inputs.modo == 'real') && vars.NWP_CAPTURE == 'activo' && (vars.GDRIVE_ARCHIVE == 'activo' || vars.NWP_ARCHIVO == 'release') }}
+    if: ${{ github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (always() && (github.event_name == 'schedule' || inputs.modo == 'real') && vars.NWP_CAPTURE == 'activo' && (vars.GDRIVE_ARCHIVE == 'activo' || vars.NWP_ARCHIVO == 'release')) }}
     runs-on: ubuntu-latest
     permissions:
       actions: write   # solo para lanzar la siguiente captura
