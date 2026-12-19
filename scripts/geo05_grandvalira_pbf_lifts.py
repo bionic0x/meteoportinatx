@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 NAME="andorra-261215.osm.pbf"
-BASE="https://download.geofabrik.de/europe/"
+BASE="https://download.geofabrik.de/europe/andorra/"
 BOUNDARY_BLOB="36b6df6bde2cdbf3bf6f1865622a4e7e62"
 BOUNDARY_ID="way/1575511238"
 BBOX=(42.497,1.591,42.600,1.756)
@@ -42,7 +42,7 @@ def boundary(path):
     raw=path.read_bytes()
     blob=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\x00"+raw,usedforsecurity=False).hexdigest()
     if blob!=BOUNDARY_BLOB:
-        raise ValueError("Frozen boundary blob changed")
+        raise ValueError(f"Frozen boundary blob changed: actual={blob}; expected={BOUNDARY_BLOB}")
     features=[f for f in json.loads(raw)["features"] if f["geometry"]["type"]=="Polygon"]
     if len(features)!=1:
         raise ValueError("Unexpected frozen polygon")
