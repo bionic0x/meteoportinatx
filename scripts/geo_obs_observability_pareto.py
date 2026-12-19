@@ -87,7 +87,7 @@ def aggregate(rows,radius):
     for k in GATES:
         a,j,s=(sum(r["gates"][k][f] for r in rs) for f in FIELDS)
         gates[k]={"area_m2":a,"qa03_area_m2":j,"qa01_area_m2":s,
-                  "coverage_pct":pct(a,total),"purity_pct":pct(s,a),"survival_pct":pct(s,j),
+                  "coverage_pct":pct(a,total),"purity_pct":pct(s,a),"qa03_availability_pct":pct(j,a),"survival_pct":pct(s,j),
                   "recall_pct":pct(s,positive),"excluded_qa01_area_m2":max(0.,positive-s)}
     return {"site_dates":len(rs),"domain_area_m2":total,"qa01_area_m2":positive,"gates":gates,"pareto":frontier(gates)}
 
@@ -104,15 +104,17 @@ def report(rows,cohort):
     for radius in RADII:
         sites={s:aggregate([r for r in rows if r["site"]==s],radius) for s in SITES}
         dates={d:aggregate([r for r in rows if r["date"]==d],radius) for d in DATES[cohort]}
-        # Equal-site sensitivity: macro-average ratios, never invent a missing site or null denominator.
-        macro={}
-        for k in GATES:
-            macro[k]={}
-            for f in ("coverage_pct","purity_pct","recall_pct"):
-                vals=[v["gates"][k][f] for v in sites.values() if v is not None and v["gates"][k][f] is not None]
-                macro[k][f]=sum(vals)/len(vals) if vals else None
-                macro[k][f+"_sites"]=len(vals)
-        out["radii"][radius]={"pooled":aggregate(rows,radius),"sites":sites,"dates":dates,"equal_available_site":macro,
+        # Macro-average observed group ratios; zero is meaningful, null is not.
+        def macro(groups):
+            result={}
+            for k in GATES:
+                result[k]={}
+                for f in ("coverage_pct","purity_pct","recall_pct","qa03_availability_pct","survival_pct"):
+                    vals=[v["gates"][k][f] for v in groups.values() if v is not None and v["gates"][k][f] is not None]
+                    result[k][f]=sum(vals)/len(vals) if vals else None
+                    result[k][f+"_groups"]=len(vals)
+            return result
+        out["radii"][radius]={"pooled":aggregate(rows,radius),"sites":sites,"dates":dates,"equal_available_site":macro(sites),"equal_available_date":macro(dates),
                               "site_dates":{r["site"]+"/"+r["date"]:aggregate([r],radius) for r in rows if r["status"]=="PASS"}}
     return out
 
@@ -120,6 +122,8 @@ def self_test():
     assert frontier({"a":{"purity_pct":60,"recall_pct":80},"b":{"purity_pct":50,"recall_pct":70},"c":{"purity_pct":70,"recall_pct":50},"d":{"purity_pct":None,"recall_pct":0}})==["a","c"]
     assert report([],"holdout")["status"]=="PARTIAL"
     assert report([],"holdout")["radii"]["10000"]["pooled"] is None
+    assert pct(0,100)==0 and pct(0,0) is None
+    assert report([],"holdout")["radii"]["10000"]["equal_available_date"]["all_domain"]["recall_pct_groups"]==0
     print("Pareto dominance and missing-support tests PASS")
 
 def main():
