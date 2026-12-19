@@ -11,6 +11,7 @@ import math
 from pathlib import Path
 import sys
 import regional_grid_5d as grid
+from alp_microclimate import column, interpolate, MAX_GAP
 
 sys.path.insert(0,str(grid.ROOT/"src"))
 from weather_core import wet_bulb_psychro
@@ -173,6 +174,54 @@ def station_proxies(groups,days):
         result["models"][model]=item
     return result
 
+def compare_alp(rows, day, z):
+    """Compare methods on unique returned coordinates, not requested grid duplicates."""
+    by_node = {}
+    conflicts = set()
+    for r in rows:
+        key = node(r)
+        if key is None:
+            continue
+        signature = digest(json.dumps(r, sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
+        if key in by_node and by_node[key][0] != signature:
+            conflicts.add(key)
+        else:
+            by_node[key] = (signature, r)
+    result = {"unique_returned_coordinates": len(by_node),
+              "conflicting_coordinates": len(conflicts),
+              "eligible_coordinates": len(by_node) - len(conflicts),
+              "expected_node_hours": (len(by_node) - len(conflicts)) * grid.expected_hours(day),
+              "common": 0, "alp_only": 0, "regional_only": 0, "neither": 0,
+              "tw_abs_difference_mean_c": None, "tw_abs_difference_max_c": None,
+              "threshold_disagreements": {"-2": 0, "-4": 0}}
+    diffs = []
+    for key, (_, r) in by_node.items():
+        if key in conflicts:
+            continue
+        ids = day_indices(r, day)
+        if not ids:
+            result["neither"] += grid.expected_hours(day)
+            continue
+        for i in ids:
+            a = (interpolate(column(r, "ecmwf_ifs025", i), z) or {}).get("tw_c")
+            v = tw_at(r, i, z)
+            if grid.finite(a) and grid.finite(v):
+                result["common"] += 1
+                diffs.append(abs(a - v))
+                for threshold in (-2, -4):
+                    result["threshold_disagreements"][str(threshold)] += int((a <= threshold) != (v <= threshold))
+            elif grid.finite(a):
+                result["alp_only"] += 1
+            elif grid.finite(v):
+                result["regional_only"] += 1
+            else:
+                result["neither"] += 1
+    if diffs:
+        result["tw_abs_difference_mean_c"] = sum(diffs) / len(diffs)
+        result["tw_abs_difference_max_c"] = max(diffs)
+    return result
+
+
 def audit(root,out):
     out.mkdir(parents=True,exist_ok=True)
     m=json.loads((root/"manifest.json").read_text())
@@ -253,6 +302,9 @@ def audit(root,out):
                 if any(grid.finite(v) for v in values): grid.map_svg(out,"ecmwf_ifs025",day,key,values)
                 entry[key]=values
             report["tw_surface_anchor"][str(z)][day]=entry
+    report["alp_comparison"] = {str(z): {day: compare_alp(rows, day, z) for day in m["dates_local"]}
+                                for z in (2000, 2500)}
+    report["alp_comparison_note"] = f"ALP kernel default {MAX_GAP} m versus regional isobaric-only baseline; unique coordinates, conflicts excluded, no skill claim."
     report["wind_proxies"]=station_proxies(groups,m["dates_local"])
     grid.write_json(out/"audit.json",report)
     compact={**report,"tw":{z:{d:e["complete_points"] for d,e in days.items()} for z,days in report["tw"].items()}}
@@ -286,6 +338,13 @@ def selftest():
     assert distance_km((42,2),(42,2))==0
     assert 110<distance_km((42,2),(43,2))<112
     assert peak(None,"2026-12-19") is None
+    missing = compare_alp([None] * 60, "2026-12-19", 2000)
+    assert missing["expected_node_hours"] == 0 and missing["tw_abs_difference_mean_c"] is None
+    a = {"latitude": 42.5, "longitude": 1.8, "hourly": {"time": []}}
+    same = compare_alp([a, a], "2026-12-19", 2000)
+    assert same["eligible_coordinates"] == 1 and same["neither"] == 24
+    conflicting = compare_alp([a, {**a, "elevation": 1000}], "2026-12-19", 2000)
+    assert conflicting["conflicting_coordinates"] == 1 and conflicting["expected_node_hours"] == 0
     print("audit selftest OK")
 
 if __name__=="__main__":
