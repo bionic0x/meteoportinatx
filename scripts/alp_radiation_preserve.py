@@ -23,6 +23,8 @@ ARTIFACTS = {
     17306023376: (50478625211, 42633, "5fb59cc681d8e1d4b09b845ef8407e5c298c66a249a5879b7fccaf12b76ab794"),
     17307520137: (50480979539, 16948, "a96473d6212a3c85738de48c2e053f052f74f4c5111739a06ac8a31243e7ca21"),
     17306374615: (50480979539, 3482284, "a4164710272131e531a1e8360e38313b8f7f779b280638b5a5b631fb436601be"),
+    # GEO-05: exact decoded native IFS input of the three-hour radiation replay.
+    17308880737: (50484955862, 1771, "eba806a7f606f0c48ca82ffd9128b223d573acffab6e62bc3fd646b280039175"),
     # IFS 0.1-degree frozen pressure-index comparison (raw indexes, no GRIB values).
     17309379996: (50488193443, 5813, "9155a20a81a303030e2ee48a0a070e778edcaa8e3ace2e29302953a4f12e8eb3"),
     # XEMA: immutable autumn pressure/temperature/humidity reference capture.
