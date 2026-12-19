@@ -257,6 +257,26 @@ class MetaTests(unittest.TestCase):
         self.assertEqual(pm.quota_deadline("0", now), now)
         self.assertEqual(pm.quota_from_previous({"quota_backoff":{"ensemble":"bad","deterministic":"2099-01-01T00:00:00Z"}},now),{})
 
+    def test_low_memory_workers_preserve_ensemble_result(self):
+        from unittest.mock import patch
+        now = datetime(2026, 11, 10, tzinfo=UTC)
+        def get(url):
+            return fixture(model=parse_qs(urlsplit(url).query)["models"][0], n=12, days=2)
+        with patch.dict("os.environ", {"PIRINEO_META_WORKERS": "8"}):
+            parallel = pm.run(fetch_json=get, now=now, include_deterministic=False)
+        with patch.dict("os.environ", {"PIRINEO_META_WORKERS": "1"}):
+            self.assertEqual(pm.acquisition_workers(), 1)
+            serial = pm.run(fetch_json=get, now=now, include_deterministic=False)
+        self.assertEqual(parallel, serial)
+        self.assertEqual(serial["acquisition"]["ensemble"]["available"], 3)
+        self.assertTrue(all(row["locations"] == 12 for row in serial["sources"].values()))
+
+    def test_worker_configuration_bounds(self):
+        from unittest.mock import patch
+        for bad in ("0", "9", "NaN", "-1"):
+            with patch.dict("os.environ", {"PIRINEO_META_WORKERS": bad}), self.assertRaises(ValueError):
+                pm.acquisition_workers()
+
     def test_aifs_shadow_never_changes_operational_result(self):
         def get(url):
             return fixture(model=parse_qs(urlsplit(url).query)['models'][0])

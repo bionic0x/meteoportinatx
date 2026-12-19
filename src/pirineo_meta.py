@@ -16,6 +16,7 @@ from weather_core import wet_bulb_psychro, pressure_hpa_at, complete_day as _com
 import knowledge_base as kb
 from pathlib import Path
 import json
+import os
 import re
 import statistics
 import urllib.error
@@ -588,6 +589,14 @@ def quota_from_previous(previous, now):
     return result
 
 
+def acquisition_workers():
+    """Limit simultaneous large forecast responses without dropping models."""
+    value = os.environ.get("PIRINEO_META_WORKERS", "8")
+    if value not in tuple(str(n) for n in range(1, 9)):
+        raise ValueError("PIRINEO_META_WORKERS must be between 1 and 8")
+    return int(value)
+
+
 def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=None, include_deterministic=True,
         shadow=None):
     """`shadow`: dict opcional que se rellena con la combinación en sombra (SHADOW_ENSEMBLES). El resultado
@@ -606,16 +615,19 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
     def fetch_one(model):
         raw = fetch_json(build_url(model, pts))
         parsed = parse_ensemble(raw, model, pts)
+        del raw  # parsed owns the needed member/time arrays
         if shadow is not None:          # metadatos solo para la sombra (nunca se publican)
             meta_info[model] = model_metadata(model, parsed, fetch_json, datetime.now(UTC).isoformat())
-        return parsed, family_summaries(parsed, model)
+        # Futures retain their results until the pool exits. Keep only the
+        # location count and daily summary, not all hourly member arrays.
+        return len(parsed), family_summaries(parsed, model)
     # Independent model calls run concurrently; source failure never turns into a dry vote.
     def fetch_deterministic(model):
         raw = fetch_json(build_deterministic_url(model, pts))
         return parse_deterministic(raw, model, pts)
     det = {}
     shadow_models, shadow_status = {}, {}
-    with ThreadPoolExecutor(max_workers=8) as pool:
+    with ThreadPoolExecutor(max_workers=acquisition_workers()) as pool:
         jobs = {}
         def submit_scope(kind, requested, fn):
             scope = "ensemble" if kind == "shadow" else kind
@@ -635,7 +647,7 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
         if include_deterministic:
             submit_scope("deterministic", DETERMINISTIC, fetch_deterministic)
         for fut in as_completed(jobs):
-            kind, model = jobs[fut]
+            kind, model = jobs.pop(fut)
             if kind == "shadow":            # aislado: su estado nunca entra en `sources` ni en `status`
                 try:
                     _, summary = fut.result()
@@ -646,12 +658,13 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
                 continue
             try:
                 if kind == "ensemble":
-                    parsed, summary = fut.result()
+                    locations, summary = fut.result()
                     models[model] = summary
                 else:
                     parsed = fut.result()
                     det[model] = parsed
-                source_status[model] = {"state": "OK", "locations": len(parsed),
+                    locations = len(parsed)
+                source_status[model] = {"state": "OK", "locations": locations,
                                         "kind": kind,
                                         "family": ENSEMBLES.get(model, DETERMINISTIC.get(model)),
                                         "model_run_init": "UNVERIFIED", "source": "Open-Meteo " + kind + " API"}
