@@ -8,9 +8,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
-  replay:
+  contract:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -22,15 +21,29 @@ jobs:
           python-version: '3.11'
       - name: Physical conservation and phase contracts
         run: python -m unittest discover -s tests -p test_geo05_grandvalira_liquid_retention.py -v
-      - name: Restore exact archived evidence
+  replay:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore exact private archive inputs (no Actions fallback)
         env:
-          GH_TOKEN: ${{ github.token }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
         run: |
           mkdir -p "$RUNNER_TEMP/liquid-input" "$RUNNER_TEMP/liquid-output"
-          cd "$RUNNER_TEMP/liquid-input"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17302904226/zip" > grandvalira-paired-forcing-50471532961.zip
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17238009090/zip" > grandvalira-thermal-replay-50322625501.zip
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17309782276/zip" > grandvalira-radiative-interval-50488304048.zip
+          python scripts/alp_radiation_preserve.py --restore 17302904226 --out "$RUNNER_TEMP/liquid-input/grandvalira-paired-forcing-50471532961.zip"
+          python scripts/alp_radiation_preserve.py --restore 17238009090 --out "$RUNNER_TEMP/liquid-input/grandvalira-thermal-replay-50322625501.zip"
+          python scripts/alp_radiation_preserve.py --restore 17309782276 --out "$RUNNER_TEMP/liquid-input/grandvalira-radiative-interval-50488304048.zip"
       - name: Replay wet and dry snow scenarios
         run: |
           python scripts/geo05_grandvalira_liquid_retention.py --root "$RUNNER_TEMP/liquid-input" --out "$RUNNER_TEMP/liquid-output/liquid-retention.json"

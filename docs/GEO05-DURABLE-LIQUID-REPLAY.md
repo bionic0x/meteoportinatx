@@ -1,0 +1,3 @@
+# GEO-05 · durable wet-snow replay
+
+All three original inputs of #373 have verified private Drive readback in run 50494362348 (radiative interval) and earlier receipts (forcing and thermal plan), independently restored by #371 run 50494526136. Reuse identical filenames and original numerical gates (527 assets, 24 scenarios, mass/energy closure, refreezing and time-step sensitivity). PR: offline contracts only; manual trusted-main opt-in replay: exact private ZIP restore, no Actions fallback. No new provider requests, secrets or schedules. No physical change. Actual main replay remains pending until explicitly dispatched.
