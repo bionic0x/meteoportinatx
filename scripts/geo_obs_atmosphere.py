@@ -60,7 +60,7 @@ def parse(raw,run,target,lat,lon):
     distance=111.2*math.hypot(a-lat,(b-lon)*math.cos(math.radians(lat)))
     if distance>30: raise ValueError("reported cell too distant")
     h=d["hourly"];units=d["hourly_units"];times=[utc(s) for s in h["time"]]
-    if times!=sorted(set(times)) or any(t.minute or t.second or t.microsecond for t in times): raise ValueError("bad time axis")
+    if not times or times!=sorted(set(times)) or any(t.minute or t.second or t.microsecond for t in times): raise ValueError("bad time axis")
     before=target.replace(minute=0,second=0,microsecond=0);after=before+timedelta(hours=1)
     if not run<before<=target<after or before not in times or after not in times: raise ValueError("missing bracketing valid hours")
     i,j=times.index(before),times.index(after)
@@ -134,6 +134,8 @@ def main():
     if a.self_test:self_test();return 0
     if not all((a.model,a.dev,a.holdout,a.out)):p.error("fixed manifests, model and out required")
     dev=a.dev.read_bytes();hold=a.holdout.read_bytes()
+    if hashlib.sha1(b"blob "+str(len(hold)).encode()+b"\x00"+hold).hexdigest()!="4279913a0873bc1bf3a6df4ee46b1752b855d32a":
+        raise ValueError("holdout manifest changed")
     a.out.mkdir(parents=True,exist_ok=False)
     report=acquire(a.model,json.loads(dev),json.loads(hold),a.out)
     report.update(development_manifest_sha256=sha(dev),holdout_manifest_sha256=sha(hold))
