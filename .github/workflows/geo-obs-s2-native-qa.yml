@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: geo-obs-s2-native-contrast-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'native-qa' }}
+  group: ${{ github.event_name == 'pull_request' && format('geo-obs-native-qa-pr-{0}', github.event.pull_request.number) || 'geo-obs-s2-native-contrast' }}
   cancel-in-progress: false
 jobs:
   public-contract:
