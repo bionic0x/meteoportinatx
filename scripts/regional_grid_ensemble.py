@@ -11,7 +11,7 @@ import time
 from urllib.parse import urlencode
 import regional_grid_5d as grid
 
-MODELS={"ecmwf_ifs025_ensemble":(51,6),"ncep_gefs_seamless":(31,6),"dwd_icon_eu_eps":(40,5)}
+MODELS={"ecmwf_ifs025_ensemble":(51,7),"ncep_gefs_seamless":(31,7),"dwd_icon_eu_eps":(40,5)}
 VAR="snowfall"
 UTC=dt.timezone.utc
 
@@ -65,7 +65,7 @@ def capture(out):
     periods.update(total72h=(start,start+dt.timedelta(days=3)),total120h=(start,start+dt.timedelta(days=5)))
     report={"experimental":True,"cycle_utc":None,"captured_start_utc":acquired.isoformat(),
             "attribution":"Open-Meteo; ECMWF, NOAA/NCEP, DWD",
-            "note":"Provider snowfall cm (fixed conversion), native surface; latest API, cycle unknown; full roster required; no pooled families or calibrated probability.",
+            "note":"Provider snowfall cm (fixed conversion), native surface; latest API, cycle unknown; full roster required; no pooled families or calibrated probability. Seven API calendar days requested for global families to include final end-hour of 120h window; ICON-EU may have only 72h complete.",
             "periods":{k:[a.isoformat(),b.isoformat()] for k,(a,b) in periods.items()},"points":grid.POINTS,"models":{},"receipts":[]}
     any_valid=False
     for model,(n,horizon) in MODELS.items():
