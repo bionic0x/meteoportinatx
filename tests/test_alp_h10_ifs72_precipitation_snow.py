@@ -1,0 +1,53 @@
+import importlib.util
+import sys
+import unittest
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
+from alp_h10_ifs72_precipitation_snow import witnesses, simulate
+from alp_h10_ifs72_wet_replay import simulate as baseline
+
+
+class SnowCoupling(unittest.TestCase):
+    def forcing(self):
+        return [(0.,250.)]*24,{h:(-3.,-4.,800.,3.,4.) for h in range(0,73,3)}
+    def intervals(self,snow=0.,other=0.):
+        return [{"start_h":3*i,"end_h":3*(i+1),"snow_mm":snow,"non_snow_mm":other} for i in range(24)]
+    def test_zero_matches_previous_wet_replay(self):
+        r,a=self.forcing()
+        x=simulate(r,a,self.intervals(),mode="omit_non_snow",dt=300)
+        b=baseline(r,a,swe=100.,t0=-5.,albedo=.8,cap=.02,coefficient=.002,dt=300)
+        self.assertTrue(x["complete"])
+        self.assertAlmostEqual(x["snapshots"][-1]["swe"],b["snapshots"][-1]["swe"],places=9)
+        self.assertAlmostEqual(x["snapshots"][-1]["bulk_temp_c"],b["snapshots"][-1]["bulk_temp_c"],places=9)
+    def test_mass_and_enthalpy(self):
+        r,a=self.forcing()
+        for mode in ("omit_non_snow","assume_liquid_at_0c"):
+            v=simulate(r,a,self.intervals(.25,.05),mode=mode,dt=120)
+            self.assertTrue(v["complete"])
+            self.assertAlmostEqual(v["totals"]["natural_mass"],6.)
+            self.assertAlmostEqual(v["totals"]["rain"]+v["omitted_non_snow_mm"],1.2)
+            self.assertAlmostEqual(v["mass_residual_kg_m2"],0.)
+            self.assertAlmostEqual(v["energy_residual_j_m2"],0.,places=4)
+    def test_negative_rejected(self):
+        r,a=self.forcing()
+        with self.assertRaises(ValueError):
+            simulate(r,a,self.intervals(-.1),mode="omit_non_snow",dt=300)
+    def test_missing_stops_without_partial_deposition(self):
+        r,a=self.forcing()
+        del a[3]
+        v=simulate(r,a,self.intervals(.25,.05),mode="omit_non_snow",dt=300)
+        self.assertEqual(v["elapsed_seconds"],0)
+        self.assertEqual(v["totals"]["natural_mass"],0.)
+    @unittest.skipUnless(importlib.util.find_spec("scipy"),"SciPy required in dedicated CI")
+    def test_nine_feasible_witnesses(self):
+        rows=[{"tp":[0,0],"sf":[0,0]},{"tp":[.1,.1],"sf":[.15,.01]},
+              {"tp":[1,.1],"sf":[.5,.01]}]
+        out=witnesses(rows)
+        self.assertEqual(len(out),9)
+        for v in out.values():
+            self.assertLessEqual(v["max_cumulative_violation_mm"],1e-8)
+            self.assertEqual(len(v["intervals"]),2)
+    @unittest.skipUnless(importlib.util.find_spec("scipy"),"SciPy required in dedicated CI")
+    def test_infeasible_rejected(self):
+        with self.assertRaises(ValueError):
+            witnesses([{"tp":[0,0],"sf":[0,0]},{"tp":[0,0],"sf":[1,0]}])
