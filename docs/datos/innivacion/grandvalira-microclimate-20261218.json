@@ -1,0 +1,144 @@
+{
+  "kind": "ARCHIVED_CONDITIONAL_SENSITIVITY",
+  "operational": false,
+  "source": {
+    "run": 50323395023,
+    "native_sha256": "6ac77bf833a03c27b0abec2804e33f0cfcc8c33dbd1dc30aa44b54f394a84777",
+    "thermal_sha256": "62ddb360a1d8ee0058317be7e8b59de0cba2b1c44f90f324c700c6d12ce1a5aa",
+    "plan_sha256": "5d335abab1b7924519c28562c905e08659ebb14d604ae98f6b558bc9c390ded0"
+  },
+  "start_utc": "2026-12-18T16:00:00+00:00",
+  "hours": 72,
+  "cannons": 573,
+  "expected_per_model": 41256,
+  "terrain": {
+    "negative_tpi": 255,
+    "tpi_min_m": -133.5,
+    "tpi_max_m": 174.3,
+    "potential_radiation_dec21_mj_m2": {
+      "min": 0,
+      "median": 2.9,
+      "max": 9.52
+    },
+    "sx_speed_factor_range_all_four_directions": [
+      0.5,
+      1.5
+    ]
+  },
+  "scenarios": {
+    "neutral": [
+      0,
+      0
+    ],
+    "calm_moderate": [
+      1,
+      0
+    ],
+    "calm_strong": [
+      2,
+      0
+    ],
+    "breeze_moderate": [
+      1,
+      4
+    ],
+    "windy_moderate": [
+      1,
+      8
+    ]
+  },
+  "scenario_units": [
+    "K per 100m negative TPI",
+    "hypothetical asset wind m/s"
+  ],
+  "models": {
+    "ecmwf_ifs025": {
+      "known": 32674,
+      "neutral_cold_hours_minus4": 22028,
+      "added_cold_hours_minus4": [
+        0,
+        279,
+        643,
+        126,
+        0
+      ],
+      "added_cold_hours_minus2": [
+        0,
+        438,
+        646,
+        233,
+        0
+      ],
+      "confirmed_8h_cannons_minus4": [
+        527,
+        527,
+        527,
+        527,
+        527
+      ],
+      "max_tw_cooling_strong_c": 2.397
+    },
+    "icon_eu": {
+      "known": 6000,
+      "neutral_cold_hours_minus4": 1952,
+      "added_cold_hours_minus4": [
+        0,
+        28,
+        43,
+        13,
+        0
+      ],
+      "added_cold_hours_minus2": [
+        0,
+        64,
+        140,
+        12,
+        0
+      ],
+      "confirmed_8h_cannons_minus4": [
+        233,
+        233,
+        240,
+        233,
+        233
+      ],
+      "max_tw_cooling_strong_c": 2.097
+    },
+    "meteofrance_arome_france": {
+      "known": 7650,
+      "neutral_cold_hours_minus4": 3950,
+      "added_cold_hours_minus4": [
+        0,
+        35,
+        111,
+        10,
+        0
+      ],
+      "added_cold_hours_minus2": [
+        0,
+        27,
+        106,
+        17,
+        0
+      ],
+      "confirmed_8h_cannons_minus4": [
+        164,
+        170,
+        170,
+        167,
+        164
+      ],
+      "max_tw_cooling_strong_c": 1.998
+    },
+    "meteofrance_arome_france_hd": {
+      "known": 0,
+      "scenarios": null
+    }
+  },
+  "notes": [
+    "All scenario arrays in declared scenario order",
+    "Independent local NumPy reproduction, repository implementation and tests pending CI",
+    "Archived atmospheric T/Td/P; hypothetical wind, not weather observed or forecast",
+    "No calibrated cooling, no actual radiation or production"
+  ]
+}
