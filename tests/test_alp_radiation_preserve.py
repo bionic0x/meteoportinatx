@@ -9,6 +9,13 @@ import alp_radiation_preserve as p
 from archive_store import LocalStore
 
 class PreserveTests(unittest.TestCase):
+    def test_h10_p4_retention_receipt_pin(self):
+        aid, run, size = 17319069104, 50512686519, 14982
+        digest = "d1e55101e6d02e619b55c65b60a88146ab5f6c0b6532b1ce0aba257d5d5d5549"
+        self.assertEqual(p.ARTIFACTS[aid], (run, size, digest))
+        self.assertEqual(p.archive_path(aid, run, digest),
+                         f"alp/runs/radiation/{run}/{aid}-{digest}.zip")
+
     def test_geo_obs_e1b_receipt_pin_and_restore(self):
         import io
         import zipfile
