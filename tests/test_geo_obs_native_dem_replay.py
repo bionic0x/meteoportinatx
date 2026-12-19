@@ -3,13 +3,17 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from geo_obs_native_dem_replay import self_test as native_test  # noqa: E402
+from geo_obs_native_dem_replay import self_test as native_test, NODES, node_key  # noqa: E402
 from geo_obs_research_preview import build  # noqa: E402
 from geo_obs_spatial_operator import canonical,sha  # noqa: E402
 
 class NativeDemTests(unittest.TestCase):
     def test_native(self):
         native_test()
+
+    def test_native_node_identity(self):
+        self.assertEqual(len(set(map(node_key,NODES))),3)
+        self.assertNotIn((42.5,2.),NODES)
 
     def test_preview_rejects_tamper(self):
         d={"schema":"geo-obs-native-dem-conditional-replay/0.1","operational":False,

@@ -15,6 +15,11 @@ from geo05_grandvalira_turbulent_interval import turbulent
 from alp_h10_ifs72_coupled_replay import endpoints, interpolate, verify_atmosphere_zip
 from alp_h10_ifs72_private_replay import fresh_decode, ATMOSPHERE_SHA
 from alp_ifs72_frozen_recovery import run as reconstruct
+from alp_ifs_native_decode import KEYS, validate as validate_radiation
+from alp_ifs_radiation_72h import native_interval
+from alp_ifs72_atmospheric_endpoints import validate as validate_atmosphere, PARAMS as ATM_PARAMS
+from alp_ifs72_native_precipitation import validate as validate_precipitation
+from contextlib import ExitStack
 from alp_h10_ifs72_thermal_feedback import paired
 from alp_ifs72_precipitation_partition import load as load_precip, bounds
 from alp_h10_ifs72_precipitation_snow import simulate as precipitation_replay
@@ -26,7 +31,12 @@ from geo_obs_spatial_operator import canonical, sha
 
 ARCHIVES={"coverage":17311866460,"original":17306374615,"selective":17312282626,
           "atmosphere":17313614425,"precipitation":17316176022}
-CELL=(42.5,2.)
+CELL=(42.5,2.)  # historic reference; outside the three archived boundaries
+NODES=((42.25,2.),(42.5,1.5),(42.5,1.75))
+
+
+def node_key(node):
+    return f'{node[0]:.2f}:{node[1]:.2f}'
 CYCLE="2026-12-18T06:00:00Z"
 START=dt.datetime(2026,12,18,9,tzinfo=dt.timezone.utc)
 LEAD=3
@@ -81,6 +91,95 @@ def verify_grid(path):
         ec.codes_release(gid)
 
 
+def native_samples(raw,param,lead,kind):
+    """Decode exact target native nodes from the same immutable GRIB message."""
+    import eccodes as ec
+    gid=ec.codes_new_from_message(raw)
+    try:
+        extra=("level",) if kind=="atmosphere" else ()
+        meta={k:ec.codes_get(gid,k) for k in (*KEYS,*extra)}
+        validator={"radiation":validate_radiation,"atmosphere":validate_atmosphere,
+                   "precipitation":validate_precipitation}[kind]
+        validator(meta,param,lead)
+        if ec.codes_get(gid,"gridType")!="regular_ll" or any(
+            abs(ec.codes_get(gid,k)-.25)>1e-8 for k in ("iDirectionIncrementInDegrees","jDirectionIncrementInDegrees")):
+            raise ValueError("unexpected native lattice")
+        packing=None
+        if kind=="precipitation":
+            if meta["startStep"]!=0 or meta["units"]!={"tp":"m","sf":"m of water equivalent"}[param] or ec.codes_get(gid,"packingType")!="grid_ccsds":
+                raise ValueError("precipitation support/packing differs")
+            packing=float(ec.codes_get(gid,"packingError"))
+            if not math.isfinite(packing) or packing<0:raise ValueError("invalid packing error")
+        digest=sha(raw)
+        out={}
+        for node in NODES:
+            p=ec.codes_grib_find_nearest(gid,*node)[0]
+            v=float(p["value"])
+            loc=(float(p["lat"]),float(p["lon"]))
+            if loc!=node or not math.isfinite(v) or not math.isfinite(p["distance"]) or p["distance"]>1e-4:
+                raise ValueError("exact target native node not present")
+            if kind=="atmosphere":
+                lo,hi=ATM_PARAMS[param][-2:]
+            else:
+                lo,hi=(0,5000) if kind=="precipitation" else (0,1600*72*3600)
+            if not lo<=v<=hi:raise ValueError("native value outside declared domain")
+            out[node]={"metadata":meta,"value":v,"sha256":digest,"native_lat":node[0],"native_lon":node[1],
+                       **({"packing_error":packing} if packing is not None else {})}
+        return out
+    finally:
+        ec.codes_release(gid)
+
+
+def decode_nodes(paths):
+    """Three native nodes, 223 original field messages; no weather re-query."""
+    result={n:{"radiation":{},"atmosphere":{},"precipitation":{}} for n in NODES}
+    messages=0
+    with ExitStack() as stack:
+        z={k:stack.enter_context(zipfile.ZipFile(p)) for k,p in paths.items()}
+        for kind,leads,params,archives in (
+            ("radiation",range(3,73,3),("strd","ssrd"),("coverage","original","selective")),
+            ("atmosphere",range(0,73,3),tuple(ATM_PARAMS),("atmosphere",)),
+            ("precipitation",range(0,73,3),("tp","sf"),("precipitation",))):
+            for h in leads:
+                for p in params:
+                    name=f"step{h}-{p}.grib2"
+                    copies=[z[k].read(name) for k in archives if name in z[k].namelist()]
+                    if not copies or any(x!=copies[0] for x in copies[1:]):
+                        raise ValueError("missing or inconsistent original field message")
+                    sampled=native_samples(copies[0],p,h,kind)
+                    messages+=1
+                    for n,d in sampled.items():result[n][kind][h,p]=d
+    if messages!=223:
+        raise ArithmeticError("native node inventory")
+    by_node={}; receipts={}
+    for n,raw in result.items():
+        radiation=raw["radiation"]; atmosphere=raw["atmosphere"]; precipitation=raw["precipitation"]
+        intervals=[native_interval(radiation.get((h-3,p)),radiation[h,p],h) for h in range(3,73,3) for p in ("ssrd","strd")]
+        rad=[(intervals[i]["mean_w_m2"],intervals[i+1]["mean_w_m2"]) for i in range(0,48,2)]
+        atm={}
+        for h in range(0,73,3):
+            t,td,pressure,u,v=(atmosphere[h,p]["value"] for p in ("2t","2d","sp","10u","10v"))
+            if td>t or math.hypot(u,v)>100:raise ValueError("invalid native endpoint")
+            atm[h]=(t-273.15,td-273.15,pressure/100,u,v)
+        cumulative=[{p:[1000*precipitation[h,p]["value"],1000*precipitation[h,p]["packing_error"]] for p in ("tp","sf")} for h in range(0,73,3)]
+        pb=bounds(cumulative)
+        choice=next(w for w in pb["joint_witnesses"] if w["name"]=="min_snow")
+        trial=precipitation_replay(rad,atm,choice["intervals"],mode="omit_non_snow",dt=300,swe=100.,t0=-5.)
+        reference={k:trial[k] for k in ("complete","termination","elapsed_seconds","mass_residual_kg_m2","energy_residual_j_m2","totals","omitted_non_snow_mm")}
+        reference["final_snapshot"]=trial["snapshots"][-1] if trial["snapshots"] else None
+        reference["witness"]=choice["name"]
+        by_node[n]=(rad,atm)
+        receipts[node_key(n)]={"node_latlon":n,"radiation_intervals":intervals,
+             "atmospheric_endpoints":{str(h):v for h,v in atm.items()},
+             "precipitation_cumulative_mm_and_error":cumulative,
+             "selected_precipitation_interval":pb["intervals"][LEAD//3],
+             "source_fields":[{"kind":kind,"lead_h":h,"param":p,"value":d["value"],"sha256":d["sha256"],
+                               **({"packing_error":d["packing_error"]} if "packing_error" in d else {})}
+                              for kind,items in raw.items() for (h,p),d in items.items()],
+             "separate_h10_72h_reference":reference}
+    return by_node,receipts,messages
+
+
 def restore_forcing(root,source=None):
     paths={};receipts=[]
     for key,aid in ARCHIVES.items():
@@ -103,11 +202,14 @@ def restore_forcing(root,source=None):
                                    "energy_residual_j_m2","totals","omitted_non_snow_mm")}
     reference["final_snapshot"]=trial["snapshots"][-1] if trial["snapshots"] else None
     reference["witness"]=choice["name"]
-    return rad,atm,{"original_archives":receipts,"fresh_atmospheric_fields":125,
+    nodes,node_receipts,count_messages=decode_nodes(paths)
+    return nodes,{"original_archives":receipts,"fresh_atmospheric_fields":125,
                    "verified_radiation_field_intervals":48,"fresh_precipitation_fields":50,
                    "native_grid_metadata":grid,"radiation_receipt_sha256":sha(rad_raw),
                    "atmosphere_receipt_sha256":sha(a_raw),"precipitation_selected_interval":p["intervals"][LEAD//3],
-                   "separate_h10_72h_reference":reference}
+                   "historical_reference_h10_72h":reference,"correct_target_node_count":len(nodes),
+                   "native_grib_messages_resampled":count_messages,"native_node_field_samples":count_messages*len(nodes),
+                   "target_nodes":node_receipts}
 
 
 def screen_factor(label):
@@ -179,29 +281,37 @@ def make_geometry(terrain,site):
     to_utm=Transformer.from_crs(4326,32631,always_xy=True).transform
     to_ll=Transformer.from_crs(32631,4326,always_xy=True).transform
     # Nominal nearest-node rectangular footprint, not an observed area average.
-    nominal=transform(to_utm,segmentize(box(1.875,42.375,2.125,42.625),.001))
+    def footprint(node):
+        lat,lon=node
+        return transform(to_utm,segmentize(box(lon-.125,lat-.125,lon+.125,lat+.125),.001))
+    nominal={n:footprint(n) for n in NODES}
+    legacy=footprint(CELL)
     records=[]
     for c in sp["cells"]:
         ix,iy=map(int,c["cell_id"].split(":"))
         poly=g.intersection(box(ix*RES,iy*RES,(ix+1)*RES,(iy+1)*RES))
         if not math.isclose(poly.area,c["area_m2"],rel_tol=1e-10,abs_tol=1e-5):
             raise ArithmeticError("geometry changed")
-        shared=poly.intersection(nominal)
+        overlaps={n:float(poly.intersection(q).area) for n,q in nominal.items()}
+        full=[n for n,v in overlaps.items() if math.isclose(v,poly.area,rel_tol=1e-10,abs_tol=1e-5)]
+        if len(full)>1 or math.fsum(overlaps.values())>poly.area+1e-4:
+            raise ArithmeticError("native support partition overlap")
         p=poly.representative_point()
         lon,lat=to_ll(p.x,p.y)
-        records.append(dict(c,lon=lon,lat=lat,native_overlap_area_m2=float(shared.area),
-                            native_full_support=math.isclose(shared.area,poly.area,rel_tol=1e-10,abs_tol=1e-5)))
+        records.append(dict(c,lon=lon,lat=lat,native_overlap_area_m2=math.fsum(overlaps.values()),
+                            native_node=list(full[0]) if full else None,native_full_support=bool(full),
+                            native_overlap_by_node_m2={node_key(n):v for n,v in overlaps.items()},
+                            historical_reference_overlap_m2=float(poly.intersection(legacy).area)))
     lon=np.array([r["lon"] for r in records]);lat=np.array([r["lat"] for r in records])
     z,gx,gy=terrain.slopes(lon,lat)
     return sp,source,area,records,lon,lat,z,gx,gy
 
 
-def site_run(terrain,site,rad,atm,duration=SECONDS):
+def site_run(terrain,site,nodes,duration=SECONDS):
     if duration not in (SECONDS,SHORT_SECONDS):
         raise ValueError("fixed experiment duration")
     sp,source,area,records,lon,lat,z,gx,gy=make_geometry(terrain,site)
-    sw,lw=rad[LEAD//3]
-    forcing=[interpolate(atm[LEAD],atm[LEAD+3],(o+STEP/2)/SECONDS) for o in range(0,duration,STEP)]
+    by_node={n:(rad[LEAD//3], [interpolate(atm[LEAD],atm[LEAD+3],(o+STEP/2)/SECONDS) for o in range(0,duration,STEP)]) for n,(rad,atm) in nodes.items()}
     flags=[[] for _ in records]
     # Keep one common native forcing cell; terrain affects only a conditional direct screen.
     for o in range(0,duration,STEP):
@@ -224,9 +334,12 @@ def site_run(terrain,site,rad,atm,duration=SECONDS):
             elif not finite_dem:
                 result={"status":"UNKNOWN_DEM","elapsed_seconds":0,"final":None}
             else:
+                node=tuple(r["native_node"])
+                (sw,lw),forcing=by_node[node]
                 fac=tuple([1.]*len(forcing) if mode==MODES[0] else [screen_factor(k) for k in flags[i]])
-                if fac not in cache:cache[fac]=shared_experiment(sw,lw,forcing,fac)
-                result=cache[fac]
+                key=(node,fac)
+                if key not in cache:cache[key]=shared_experiment(sw,lw,forcing,fac)
+                result=cache[key]
             by_mode[mode].append({"cell_id":r["cell_id"],"area_m2":r["area_m2"],**result})
     summaries={}
     for mode,rows in by_mode.items():
@@ -250,36 +363,37 @@ def site_run(terrain,site,rad,atm,duration=SECONDS):
             "native_full_cells":sum(x["native_full_support"] for x in records),
             "native_footprint_overlap_m2":math.fsum(x["native_overlap_area_m2"] for x in records),
             "native_full_area_m2":math.fsum(x["area_m2"] for x in records if x["native_full_support"]),
-            "native_radiation_mean_w_m2":{"ssrd":sw,"strd":lw},"records":records,
+            "native_radiation_mean_w_m2":{node_key(n):{"ssrd":v[0][0],"strd":v[0][1]} for n,v in by_node.items()},
+            "historical_reference_overlap_m2":math.fsum(x["historical_reference_overlap_m2"] for x in records),"records":records,
             "modes":summaries,"common_contrast":contrast,"fields":by_mode,
             "distinct_factor_trajectories":len(cache)}
 
 
 def run(dem,source=None):
     with tempfile.TemporaryDirectory() as d:
-        rad,atm,provenance=restore_forcing(Path(d),source)
+        nodes,provenance=restore_forcing(Path(d),source)
     terrain=Terrain(dem)
-    rows=[site_run(terrain,site,rad,atm) for site in SOURCES]
-    short=[site_run(terrain,site,rad,atm,duration=SHORT_SECONDS) for site in SOURCES]
+    rows=[site_run(terrain,site,nodes) for site in SOURCES]
+    short=[site_run(terrain,site,nodes,duration=SHORT_SECONDS) for site in SOURCES]
     full=any(x["modes"][MODES[0]]["complete_cells"] for x in rows)
     shorter=any(x["modes"][MODES[0]]["complete_cells"] for x in short)
     status="FULL_3H_SOME_SUPPORT" if full else "SHORT_WINDOW_ONLY" if shorter else "NO_COMPLETE_COMMON_SUPPORT"
     return {"schema":"geo-obs-native-dem-conditional-replay/0.1","is_synthetic_initial_state":True,
             "operational":False,"physical_validation":False,"ledger_eligible":False,
-            "cycle_utc":CYCLE,"native_cell_latlon":CELL,"native_spacing_deg":.25,
+            "cycle_utc":CYCLE,"historical_reference_node_latlon":CELL,"target_native_nodes_latlon":NODES,"native_spacing_deg":.25,
             "window_start_utc":START.isoformat(),"window_seconds":SECONDS,"dt_seconds":STEP,
             "initial_swe_kg_m2":SWE,"initial_temperature_c":T0,"prescribed_surface_proxy_c":T0,
             "direct_fraction_hypothesis":DIRECT_FRACTION,"dem_sha256":DEM_PINS,
             "provenance":provenance,"rows":rows,"short_window_rows":short,"short_window_seconds":SHORT_SECONDS,
-            "execution_status":status,"original_3h_failure_run":50537884899,
-            "limitations":["IFS native node, not observed atmospheric fields or verified 250 m weather; other native nodes not decoded.",
+            "execution_status":status,"original_3h_failure_run":50537884899,"zero_overlap_reference_run":50538197166,
+            "limitations":["Three exact IFS native nodes extracted from the same original full GRIB messages; not observed atmospheric fields or verified 250 m weather.",
                            "Nominal nearest-node footprint approximated in UTM with 0.001 degree edge segments; partial cells not filled.",
                            "DSM nominal 30 m sampled at representative points; not full-cell DEM mean, no lapse rate, slope-plane or sky-view correction.",
                            "Direct 50% of native horizontal shortwave is a hypothesis; terrain screen only, not actual direct/diffuse partition.",
                            "Fixed reference surface proxy, common net boundary, neutral sensible exchange; latent, precipitation, ground flux omitted in common fixed-mass experiment.",
-                           "Separate native H10 precipitation reference is not spatial and not comparable to H11 fixed-mass field.",
+                           "Separate native H10 precipitation trajectories run per native node, not subgrid or comparable to H11 fixed-mass fields.",
                            "Historical replay, synthetic snow initialization, no radiometric skin measurement or independent skill.",
-                           "Original 3h failure remains visible; 1h sensitivity uses the same native 3h mean and endpoint interpolation, never an hourly observation."]}
+                           "Original single-node 3h failure and zero-overlap audit remain visible; 1h sensitivity uses the same native 3h mean and endpoint interpolation, never an hourly observation."]}
 
 
 def self_test():
