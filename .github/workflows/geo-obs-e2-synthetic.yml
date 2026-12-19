@@ -10,6 +10,9 @@ on:
       - 'scripts/geo_obs_observability_pareto.py'
       - 'scripts/geo_obs_atmosphere_evaluate.py'
       - 'scripts/geo_obs_atmosphere_retry.py'
+      - 'scripts/geo_obs_atmosphere_ensemble.py'
+      - 'scripts/geo_obs_atmosphere_prospective.py'
+      - 'scripts/geo_obs_arome_cloud_control.py'
       - 'scripts/geo_obs_semantic_validator.py'
       - 'tests/test_geo_obs_spatial_extractor.py'
       - '.github/workflows/geo-obs-e2-synthetic.yml'
@@ -75,6 +78,9 @@ jobs:
           python scripts/geo_obs_atmosphere.py --self-test
           python scripts/geo_obs_atmosphere_evaluate.py --self-test
           python scripts/geo_obs_atmosphere_retry.py --self-test
+          python scripts/geo_obs_atmosphere_ensemble.py --self-test
+          python scripts/geo_obs_atmosphere_prospective.py --self-test --manifest docs/datos/geo-obs/observability-atmosphere-prospective-20261219.json
+          python scripts/geo_obs_arome_cloud_control.py --self-test
       - name: TCD bounded public catalogue
         timeout-minutes: 3
         run: |
@@ -88,15 +94,27 @@ jobs:
           path: tcd-evidence/
           if-no-files-found: warn
           retention-days: 30
-      - name: Retry only three pinned transport failures
-        if: github.event.before == '0bf3a16fab354e0a53ad1cd5ae7265aa00dad5fc'
-        timeout-minutes: 2
-        run: python scripts/geo_obs_atmosphere_retry.py --out atmosphere-retry
-      - name: Preserve retry evidence
-        if: always() && github.event.before == '0bf3a16fab354e0a53ad1cd5ae7265aa00dad5fc'
+      - name: First prospective cloud capture before target UTC day
+        if: github.event.before == '7521b6414373b8cccdfc5875682eba893a7ce023'
+        timeout-minutes: 4
+        run: python scripts/geo_obs_atmosphere_prospective.py --manifest docs/datos/geo-obs/observability-atmosphere-prospective-20261219.json --day 2026-12-20 --out prospective-cloud-evidence
+      - name: Preserve prospective evidence
+        if: always() && github.event.before == '7521b6414373b8cccdfc5875682eba893a7ce023'
         uses: actions/upload-artifact@v4
         with:
-          name: geo-obs-atmosphere-retry
-          path: atmosphere-retry/
+          name: geo-obs-atmosphere-prospective-20261220
+          path: prospective-cloud-evidence/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Separate AROME standard three-case control
+        if: always() && github.event.before == '7521b6414373b8cccdfc5875682eba893a7ce023'
+        timeout-minutes: 2
+        run: python scripts/geo_obs_arome_cloud_control.py --out arome-cloud-control
+      - name: Preserve AROME control evidence
+        if: always() && github.event.before == '7521b6414373b8cccdfc5875682eba893a7ce023'
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-arome-cloud-control
+          path: arome-cloud-control/
           if-no-files-found: warn
           retention-days: 7
