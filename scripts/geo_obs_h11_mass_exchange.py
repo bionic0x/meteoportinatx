@@ -148,7 +148,14 @@ def self_test():
     y=simulate(100.,60.,0.,lw,a,a,1.,.1,MODES[1])
     assert y["status"]=="COMPLETE" and math.isclose(y["final_swe_horizontal"],121.1,abs_tol=1e-8)
     assert max(abs(y["mass_residual_kg"]),abs(y["energy_residual_j"]))<.1
-    print("H11 slope mass and precipitation enthalpy closure PASS")
+    l=[{"mass_kg_m2":30.,"depth_m":.1,"conductivity_w_m_k":.2,"enthalpy_j_m2":-30*CI*8}]
+    met={"air_c":-8.,"dewpoint_c":-20.,"pressure_hpa":800.,"wind_ms":2.}
+    sub=exchange(l,met,0.,lw,0.,0.,60)
+    dep=exchange(l,{**met,"air_c":-5.,"dewpoint_c":-5.},0.,lw,0.,0.,60)
+    assert sub["status"]==dep["status"]=="COMPLETE" and sub["vapor"]<0<dep["vapor"]
+    wet=[{**l[0],"enthalpy_j_m2":LF*.5}]
+    assert exchange(wet,met,0.,lw,0.,0.,60)["status"]=="WET_VAPOR_PHASE_UNRESOLVED"
+    print("H11 slope mass, signed vapor, wet-phase rejection and precipitation enthalpy closure PASS")
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--self-test",action="store_true")
