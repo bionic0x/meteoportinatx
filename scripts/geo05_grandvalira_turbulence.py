@@ -60,7 +60,34 @@ def flux(t, td, p_hpa, u10, ts, z0):
             "thermal_bulk_ri_proxy": ri}
 
 
-def evaluate(forcing_zip, thermal_zip):
+def stability_factor(ri):
+    """Illustrative bulk-Ri sensitivity, not a Monin-Obukhov solver."""
+    if type(ri) not in (int, float) or not math.isfinite(ri) or not -.2 <= ri <= .2:
+        return None
+    return (1+5*ri)**-2 if ri >= 0 else math.sqrt(1-16*ri)
+
+
+def stability_update(stats, q):
+    factor = stability_factor(q["thermal_bulk_ri_proxy"])
+    if factor is None:
+        stats["excluded"] += 1
+        return
+    stats["paired"] += 1
+    stats["factor_sum"] += factor
+    for name in ("sensible_w_m2", "latent_w_m2", "vapor_mass_kg_m2_s"):
+        stats["neutral_"+name] += q[name]
+        stats["candidate_"+name] += factor*q[name]
+
+
+def stability_summary(stats, n):
+    if stats["paired"]+stats["excluded"] != n:
+        raise ValueError("Stability coverage accounting mismatch")
+    count = stats["paired"]
+    return {k: (v/count if count else None) if k not in ("paired", "excluded") else v
+            for k,v in stats.items()}
+
+
+def evaluate(forcing_zip, thermal_zip, *, stability=False):
     if sha(forcing_zip.read_bytes()) != FORCING_SHA or sha(thermal_zip.read_bytes()) != THERMAL_SHA:
         raise ValueError("Archive SHA-256 mismatch")
     with zipfile.ZipFile(forcing_zip) as nz, zipfile.ZipFile(thermal_zip) as tz:
@@ -86,6 +113,10 @@ def evaluate(forcing_zip, thermal_zip):
         for model,m in rec["models"].items():
             stats = {f"{ts:g}/{z0:g}":{"known":0,"sum_h":0.,"sum_le":0.,"sum_mass":0.,
                 "ri_ge_025":0,"ri_negative":0,"ri_unknown":0} for ts in TEMPS for z0 in ROUGHNESS}
+            paired = {key: {"paired":0,"excluded":0,"factor_sum":0.,
+                **{prefix+name:0. for prefix in ("neutral_","candidate_")
+                   for name in ("sensible_w_m2","latent_w_m2","vapor_mass_kg_m2_s")}}
+                for key in stats} if stability else {}
             missing = Counter()
             expected = 573*len(TIMES)
             for cell,ss in assets.items():
@@ -134,10 +165,14 @@ def evaluate(forcing_zip, thermal_zip):
                             v["ri_unknown"]+=int(ri is None)
                             v["ri_ge_025"]+=int(ri is not None and ri>=.25)
                             v["ri_negative"]+=int(ri is not None and ri<0)
-            for v in stats.values():
+                            if stability:
+                                stability_update(paired[key], q)
+            for key, v in stats.items():
                 n=v["known"]
                 if n+sum(missing.values())!=expected:
                     raise ValueError("Coverage accounting mismatch")
+                if stability:
+                    v["stability_paired_means"] = stability_summary(paired[key], n)
                 for key,dest in (("sum_h","mean_sensible_w_m2"),("sum_le","mean_latent_w_m2"),
                                  ("sum_mass","mean_vapor_mass_kg_m2_s")):
                     val=v.pop(key)
@@ -145,6 +180,10 @@ def evaluate(forcing_zip, thermal_zip):
             out["models"][model]={"requested_cycle":m.get("requested_cycle"),
                 "source_status":m.get("status"),"expected_cannon_hours":expected,
                 "missing":dict(missing),"scenarios":stats}
+        if stability:
+            out["stability_sensitivity"] = {"domain_ri":[-.2,.2],
+                "stable_factor":"(1+5Ri)^-2","unstable_factor":"sqrt(1-16Ri)",
+                "scope":"Illustrative bulk-Ri proxy multipliers on paired support; not calibrated or a Monin-Obukhov solution"}
         return out
 
 
@@ -152,8 +191,9 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for name in ("forcing-zip","thermal-zip","out"):
         p.add_argument("--"+name,type=Path,required=True)
+    p.add_argument("--stability",action="store_true")
     a=p.parse_args()
-    d=evaluate(a.forcing_zip,a.thermal_zip)
+    d=evaluate(a.forcing_zip,a.thermal_zip,stability=a.stability)
     a.out.parent.mkdir(parents=True,exist_ok=True)
     a.out.write_text(json.dumps(d,indent=2,allow_nan=False)+"\n",encoding="utf-8")
     print(json.dumps(d["models"]))
