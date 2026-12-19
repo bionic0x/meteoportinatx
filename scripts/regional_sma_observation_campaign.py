@@ -67,12 +67,12 @@ def extract(raw,captured):
     if len(issues)!=1:raise ValueError("unverified bulletin issue")
     issue=dt.datetime.strptime(issues[0],"%d/%m/%Y %H:%M")
     # Bulletin issue zone not asserted. Capture is independently timestamped UTC.
-    tables=[]
+    candidates=[]
     for table in tables(raw):
         if table and len(table[0])>1 and table[0][0]=="" and all(re.fullmatch(r"\d{2}/\d{2}/\d{4}",x) for x in table[0][1:]):
-            tables.append(table)
-    if len(tables)!=1:raise ValueError("ambiguous snowfall table")
-    table=tables[0]
+            candidates.append(table)
+    if len(candidates)!=1:raise ValueError("ambiguous snowfall table")
+    table=candidates[0]
     dates=[dt.datetime.strptime(d,"%d/%m/%Y").date() for d in table[0][1:]]
     if dates!=sorted(set(dates)) or any(d>issue.date() for d in dates):raise ValueError("invalid bulletin dates")
     seen=set();rows=[];missing=0
