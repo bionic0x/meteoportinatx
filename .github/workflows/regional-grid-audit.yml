@@ -1,0 +1,38 @@
+name: Regional grid evidence audit
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - scripts/regional_grid_audit.py
+      - .github/workflows/regional-grid-audit.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Synthetic audit checks
+        run: python scripts/regional_grid_audit.py --selftest
+      - name: Restore original capture
+        uses: actions/download-artifact@v4
+        with:
+          name: regional-grid-5d-evidence
+          run-id: 50469903414
+          github-token: ${{ github.token }}
+          path: regional-grid-evidence
+      - name: Audit original evidence and generate Tw maps
+        run: python scripts/regional_grid_audit.py --source regional-grid-evidence --out regional-grid-audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regional-grid-audit
+          path: regional-grid-audit/
+          if-no-files-found: warn
+          retention-days: 14
