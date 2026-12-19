@@ -17,6 +17,9 @@ if _LOG:
     _COUNTS = Counter()
     _HOURS = defaultdict(Counter)
     _LOCK = Lock()
+    _PHASES = frozenset(("build-validation", "coastal", "mountain", "stage-site", "pirineo-v2", "regional-zones", "operator-declarations"))
+    _phase = os.environ.get("METEO_REQUEST_PHASE", "")
+    _PHASE = _phase if _phase in _PHASES else "unattributed"
     _ALLOWED = frozenset(h.strip().lower() for h in os.environ.get("METEO_REQUEST_HOSTS", "").split(",") if h.strip())
 
     def _hook(event, args):
@@ -39,6 +42,7 @@ if _LOG:
             if not _COUNTS:
                 return
             raw = (json.dumps({"process": os.path.basename(sys.argv[0] or "python"),
+                               "phase": _PHASE,
                                "hosts": dict(_COUNTS),
                                "hours_utc": {h: dict(c) for h, c in _HOURS.items()}}) + "\n").encode("utf-8")
             fd = None
