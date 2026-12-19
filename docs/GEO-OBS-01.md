@@ -246,3 +246,24 @@ Pooled QA survival conditional on joint QA03: self shadow 0.099%, cast shadow 0.
 ### Observability development experiment
 
 Optional extra_diagnostic hook in the paired FSC/TCD extraction preserves existing default behavior and identical native pixel support. geo_obs_observability.py joins calculated terrain classes with TCD mean/range, independently of FSC outcomes/QAFLAGS as predictor inputs. Candidate masks: all domain, illuminated, illuminated or marginal, illuminated and TCD<10, illuminated and TCD<10 and range<40pp. Report full candidate area, QA03 area, QA01 area, strict QA fraction of candidate, conditional QA survival, QA01 recall and excluded QA01 area; mutually exclusive exhaustive terrain×TCD×heterogeneity strata. Report actual area changing class between 5/10km. Test that changing outcomes/flags does not alter candidate support; missing data not zero. These candidate gates were selected AFTER inspecting both December dates and must be treated as retrospective development, NOT prospective validation or calibrated probabilities. No cloud forecast; no prediction of snow or independent accuracy. Protected workflow 50515855951 queued at ba9c7959262854955ed53e67e5f6ff37bf0cb045; results and new CI pending. Next choose held-out dates with differing solar elevations independently of QA outcomes, freeze candidates before observing results, assess precision/recall and coverage on holdout, add forecast cloud uncertainty separately. No A1/H10/main/deployment changes.
+
+
+### Observability development audit (partial) — 50515855951
+
+As checked on 2026-12-19, Masella job SUCCESS, La Molina and Grandvalira queued; do not aggregate absent sites. Masella artifact 17320708812, 17406 bytes, SHA-256 a730c12b33f1ad33099377d0e9734f31a50519a6a70deec425e38c1640635516. Independently verified ZIP CRC, both file hashes, canonical receipt hashes, equal prior joint diagnostics and TCD mosaic receipts, all repeated window hashes, and per-radius strata area conservation. Private Drive provider-reported hash and size agree. Both dates show zero area changing terrain class between 5/10 km. Total CDSE payload 6031380 bytes, 89 counted requests.
+
+Pooled Masella only (two dates, area×date, 10km). Candidate purity = QA01 area / full candidate area, survival = QA01 / QA03 within candidate, recall = candidate QA01 / all-domain QA01. These denominators are not interchangeable.
+
+Gate | domain area % | purity % | conditional survival % | recall %
+---|---:|---:|---:|---:
+O0 all | 100 | 23.512 | 23.580 | 100
+O1 illuminated | 57.193 | 38.628 | 38.764 | 93.966
+O2 illuminated or marginal | 80.034 | 29.344 | 29.451 | 99.889
+O3 illuminated/open | 37.743 | 56.400 | 56.693 | 90.539
+O4 O3/low range | 34.835 | 59.055 | 59.376 | 87.495
+
+No winner selected or operational adoption. O3 and O4 trade retained QA01 area against purity; these are already inspected dates, not validation. No extrapolation to other sites.
+
+### Retrospective held-out dates, protocol frozen before raster retrieval
+
+All remaining common online dates from the original E1a inventory selected: 5, 10, 12 December 2026, six distinct primary-tile products, nine site-date experiments. No exclusion using cloud metadata or QA outcome. Dates 7 and 15 remain development only. Manifest observability-holdout-20261219.json Git blob 4279913a0873bc1bf3a6df4ee46b1752b855d32a; unchanged gate source Git blob ec80fcb131f242f92879eb92104fffc0a63d373c. Wrapper verifies both blob IDs and disjoint dates before authenticated extraction; shared kernel change only permits the three frozen holdout dates under exact holdout schema. Same pinned TCD/DSM inputs, geometry, five candidate masks and 2deg sensitivity. Primary horizon 10km, 5km sensitivity, all gates reported (no refitting, no post-hoc threshold selection). Report full candidate area, purity, conditional QA survival, QA01 recall, excluded QA01 area, all-domain denominator; per site/date and pooled area×date, equal-site sensitivity. Report null for empty denominators, preserve failure/unknown and cloudy cases. Do not equate QA with physical snow accuracy. Retrospective date holdout on the same geography and near-identical winter solar geometry; not independent spatial validation or prospective validation. The 5/10/12 dates were in the metadata inventory before gate development; raster outcomes not used in gate construction. Future prospective protocol must freeze candidate masks and a defined acquisition/time window before outcomes are available, extend seasons and sites and distinguish cloud forecast input from observed CLD. Run 50516374940 pending behind development concurrency group; no results yet. No main, A1 or H10 changes.
