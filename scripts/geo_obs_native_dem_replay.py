@@ -154,25 +154,46 @@ def decode_nodes(paths):
     by_node={}; receipts={}
     for n,raw in result.items():
         radiation=raw["radiation"]; atmosphere=raw["atmosphere"]; precipitation=raw["precipitation"]
-        intervals=[native_interval(radiation.get((h-3,p)),radiation[h,p],h) for h in range(3,73,3) for p in ("ssrd","strd")]
-        rad=[(intervals[i]["mean_w_m2"],intervals[i+1]["mean_w_m2"]) for i in range(0,48,2)]
-        atm={}
+        intervals=[];rad=[];radiation_rejections=[]
+        for h in range(3,73,3):
+            values=[]
+            for p in ("ssrd","strd"):
+                try:
+                    row=native_interval(radiation.get((h-3,p)),radiation[h,p],h)
+                    intervals.append(row);values.append(row["mean_w_m2"])
+                except ValueError as exc:
+                    radiation_rejections.append({"lead_h":h,"param":p,"reason":str(exc)})
+                    values.append(None)
+            rad.append(tuple(values) if all(v is not None for v in values) else None)
+        atm={};atmospheric_rejections=[]
         for h in range(0,73,3):
             t,td,pressure,u,v=(atmosphere[h,p]["value"] for p in ("2t","2d","sp","10u","10v"))
-            if td>t or math.hypot(u,v)>100:raise ValueError("invalid native endpoint")
+            if td>t or math.hypot(u,v)>100:
+                atmospheric_rejections.append({"lead_h":h,"reason":"TD_ABOVE_T" if td>t else "WIND_OUTSIDE_DOMAIN",
+                    "air_k":t,"dewpoint_k":td,"u10_ms":u,"v10_ms":v})
+                continue
             atm[h]=(t-273.15,td-273.15,pressure/100,u,v)
         cumulative=[{p:[1000*precipitation[h,p]["value"],1000*precipitation[h,p]["packing_error"]] for p in ("tp","sf")} for h in range(0,73,3)]
-        pb=bounds(cumulative)
-        choice=next(w for w in pb["joint_witnesses"] if w["name"]=="min_snow")
-        trial=precipitation_replay(rad,atm,choice["intervals"],mode="omit_non_snow",dt=300,swe=100.,t0=-5.)
-        reference={k:trial[k] for k in ("complete","termination","elapsed_seconds","mass_residual_kg_m2","energy_residual_j_m2","totals","omitted_non_snow_mm")}
-        reference["final_snapshot"]=trial["snapshots"][-1] if trial["snapshots"] else None
-        reference["witness"]=choice["name"]
+        pb=None;reference=None;precipitation_error=None
+        try:
+            pb=bounds(cumulative)
+        except ValueError as exc:
+            precipitation_error=str(exc)
+        if pb is not None and all(x is not None for x in rad):
+            choice=next(w for w in pb["joint_witnesses"] if w["name"]=="min_snow")
+            trial=precipitation_replay(rad,atm,choice["intervals"],mode="omit_non_snow",dt=300,swe=100.,t0=-5.)
+            reference={k:trial[k] for k in ("complete","termination","elapsed_seconds","mass_residual_kg_m2","energy_residual_j_m2","totals","omitted_non_snow_mm")}
+            reference["final_snapshot"]=trial["snapshots"][-1] if trial["snapshots"] else None
+            reference["witness"]=choice["name"]
+        else:
+            reference={"complete":False,"elapsed_seconds":0,"termination":"MISSING_NATIVE_RADIATION_OR_FEASIBLE_PRECIPITATION"}
         by_node[n]=(rad,atm)
         receipts[node_key(n)]={"node_latlon":n,"radiation_intervals":intervals,
-             "atmospheric_endpoints":{str(h):v for h,v in atm.items()},
+             "atmospheric_endpoints":{str(h):atm.get(h) for h in range(0,73,3)},
+             "atmospheric_rejections":atmospheric_rejections,"radiation_rejections":radiation_rejections,
              "precipitation_cumulative_mm_and_error":cumulative,
-             "selected_precipitation_interval":pb["intervals"][LEAD//3],
+             "selected_precipitation_interval":pb["intervals"][LEAD//3] if pb is not None else None,
+             "precipitation_feasibility_error":precipitation_error,
              "source_fields":[{"kind":kind,"lead_h":h,"param":p,"value":d["value"],"sha256":d["sha256"],
                                **({"packing_error":d["packing_error"]} if "packing_error" in d else {})}
                               for kind,items in raw.items() for (h,p),d in items.items()],
@@ -311,7 +332,7 @@ def site_run(terrain,site,nodes,duration=SECONDS):
     if duration not in (SECONDS,SHORT_SECONDS):
         raise ValueError("fixed experiment duration")
     sp,source,area,records,lon,lat,z,gx,gy=make_geometry(terrain,site)
-    by_node={n:(rad[LEAD//3], [interpolate(atm[LEAD],atm[LEAD+3],(o+STEP/2)/SECONDS) for o in range(0,duration,STEP)]) for n,(rad,atm) in nodes.items()}
+    by_node={n:None if rad[LEAD//3] is None or LEAD not in atm or LEAD+3 not in atm else (rad[LEAD//3], [interpolate(atm[LEAD],atm[LEAD+3],(o+STEP/2)/SECONDS) for o in range(0,duration,STEP)]) for n,(rad,atm) in nodes.items()}
     flags=[[] for _ in records]
     # Keep one common native forcing cell; terrain affects only a conditional direct screen.
     for o in range(0,duration,STEP):
@@ -333,6 +354,8 @@ def site_run(terrain,site,nodes,duration=SECONDS):
                 result={"status":"OUTSIDE_OR_PARTIAL_NATIVE_SUPPORT","elapsed_seconds":0,"final":None}
             elif not finite_dem:
                 result={"status":"UNKNOWN_DEM","elapsed_seconds":0,"final":None}
+            elif by_node[tuple(r["native_node"])] is None:
+                result={"status":"UNKNOWN_NATIVE_FORCING","elapsed_seconds":0,"final":None}
             else:
                 node=tuple(r["native_node"])
                 (sw,lw),forcing=by_node[node]
@@ -363,7 +386,7 @@ def site_run(terrain,site,nodes,duration=SECONDS):
             "native_full_cells":sum(x["native_full_support"] for x in records),
             "native_footprint_overlap_m2":math.fsum(x["native_overlap_area_m2"] for x in records),
             "native_full_area_m2":math.fsum(x["area_m2"] for x in records if x["native_full_support"]),
-            "native_radiation_mean_w_m2":{node_key(n):{"ssrd":v[0][0],"strd":v[0][1]} for n,v in by_node.items()},
+            "native_radiation_mean_w_m2":{node_key(n):{"ssrd":v[0][0],"strd":v[0][1]} if v is not None else None for n,v in by_node.items()},
             "historical_reference_overlap_m2":math.fsum(x["historical_reference_overlap_m2"] for x in records),"records":records,
             "modes":summaries,"common_contrast":contrast,"fields":by_mode,
             "distinct_factor_trajectories":len(cache)}
