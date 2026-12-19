@@ -1,7 +1,6 @@
 """Conditional IFS72 precipitation witnesses coupled to shared wet enthalpy physics."""
 import argparse
 import json
-import math
 import tempfile
 from pathlib import Path
 from math import fsum
