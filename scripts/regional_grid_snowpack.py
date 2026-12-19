@@ -16,7 +16,7 @@ from weather_core import wet_bulb_psychro
 SCENARIOS={"bare":(0,300),"initial30":(30,300),"initial90":(90,450)}
 DENSITIES=("fixed120","kuchera")
 
-def run_member(ts,data,mid,loc,start,end):
+def run_member(ts,data,mid,loc,start,end,*,radiation=False):
     ix={t:i for i,t in enumerate(ts)}
     n=int((end-start).total_seconds()/3600)
     expected=[(start+dt.timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(1,n+1)]
@@ -41,9 +41,15 @@ def run_member(ts,data,mid,loc,start,end):
         if not grid.finite(tw):return None,"WET_BULB_INVALID"
         ratio=slr.ratio(data,mid,i,loc[2]) if swe>0 else 10
         if not grid.finite(ratio) or not 4<=ratio<=25:return None,"SLR_INVALID"
+        rad=0.
+        if radiation:
+            v=data["shortwave_radiation"][mid][i]
+            if not grid.finite(v) or not 0<=v<=1500:return None,"SHORTWAVE_INVALID"
+            rad=v*.0036  # previous-hour mean W/m2 to MJ/m2
+            fluxes["shortwave_mj_m2"]+=rad
         for (s,d),state in list(scenarios.items()):
             rho=PARAMS["fresh_density_kg_m3"] if d=="fixed120" else 1000/ratio
-            nxt,f=advance(state,t,tw,effective_pr,0.,natural_swe_mm=swe,fresh_density_kg_m3=rho)
+            nxt,f=advance(state,t,tw,effective_pr,rad,natural_swe_mm=swe,fresh_density_kg_m3=rho,radiation_transmission=1. if radiation else None)
             scenarios[(s,d)]=nxt
             ice,liquid,vol=nxt
             series[(s,d)].append({"swe_mm":ice+liquid,"depth_cm":100*vol,
@@ -51,10 +57,10 @@ def run_member(ts,data,mid,loc,start,end):
                 "mass_residual_mm":f["mass_residual_mm"]})
     return {"series":series,"fluxes":dict(fluxes)},None
 
-def summarize(ts,data,loc,start,end):
+def summarize(ts,data,loc,start,end,*,radiation=False):
     members=[];reject=Counter()
     for mid in sorted(data["snowfall"],key=str):
-        result,reason=run_member(ts,data,mid,loc,start,end)
+        result,reason=run_member(ts,data,mid,loc,start,end,radiation=radiation)
         if result is None:reject[reason]+=1
         else:members.append((str(mid),result))
     result={"complete_members":len(members),"rejections":dict(reject),"scenarios":{}}
@@ -82,6 +88,8 @@ def summarize(ts,data,loc,start,end):
     result["native_precip_mm"]=slr.residual.stats([m["fluxes"]["native_precip_mm"] for _,m in members])
     result["native_swe_mm"]=slr.residual.stats([m["fluxes"]["native_swe_mm"] for _,m in members])
     result["rounding_adjustment_mm"]=slr.residual.stats([m["fluxes"]["rounding_adjustment_mm"] for _,m in members])
+    if radiation:
+        result["shortwave_mj_m2"]=slr.residual.stats([m["fluxes"].get("shortwave_mj_m2",0.) for _,m in members])
     return result
 
 def replay(src,out):
