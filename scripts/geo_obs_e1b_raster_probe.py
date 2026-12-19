@@ -43,6 +43,19 @@ def canonical(obj):
     return json.dumps(obj,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
+def safe_error(exc):
+    """Report only diagnostic categories; never exception messages, URLs or signed headers."""
+    result={"error_type":type(exc).__name__}
+    response=getattr(exc,"response",None)
+    if isinstance(response,dict):
+        status=response.get("ResponseMetadata",{}).get("HTTPStatusCode")
+        code=response.get("Error",{}).get("Code")
+        if type(status) is int and 100<=status<=599:
+            result["http_status"]=status
+        if code in ("AccessDenied","InvalidAccessKeyId","SignatureDoesNotMatch","ExpiredToken","NoSuchKey","NoSuchBucket","PreconditionFailed","InvalidRange","RequestTimeTooSkewed","SlowDown","403","404","412","416","429","503"):
+            result["service_code"]=code
+    return result
+
 def now():
     return dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00","Z")
 def product_url(pid):
@@ -291,6 +304,7 @@ def self_test():
     assert suffix("x_WSM-QA.tif",ROLES["SWS"]["wet_snow_quality"])
     assert suffix("x_SSC.tif",ROLES["WDS"]["wet_dry_snow"])
     assert not suffix("x_SSC-QA.tif",ROLES["WDS"]["wet_dry_snow"])
+    assert safe_error(ValueError("secret not to be echoed"))=={"error_type":"ValueError"}
     print("E1b synthetic assertions passed")
 
 def main():
@@ -314,7 +328,11 @@ def main():
     http=HTTP()
     token=None
     client=None
-    report={"probe":"GEO-OBS-E1b/0.1","executed_utc":now(),"input_sha256":sha(raw),
+    report={"probe":"GEO-OBS-E1b/0.2","executed_utc":now(),"input_sha256":sha(raw),
+            "github_commit":os.getenv("GITHUB_SHA"),"github_run_id":os.getenv("GITHUB_RUN_ID"),
+            "observation_class":"satellite_diagnostic_sample","ledger_eligible":False,
+            "source_attribution":"Generated using European Union\u0027s Copernicus Land Monitoring Service information; CDSE (https://dataspace.copernicus.eu/), adapted diagnostic window statistics; no EU endorsement.",
+            "source_data_policy":"https://land.copernicus.eu/en/data-policy",
             "auth":"NOT_REQUESTED","products":{},"e2":"NOT_TESTED"}
     if args.authenticated:
         try:
@@ -341,12 +359,12 @@ def main():
                         try:
                             row["roles"][role]["raster"]=audit_raster(http,pid,candidates[0],token,client,s3path)
                         except Exception as e:
-                            row["roles"][role]["raster"]={"status":"ERROR","error_type":type(e).__name__}
+                            row["roles"][role]["raster"]={"status":"ERROR",**safe_error(e)}
             if (token or client is not None) and p in ("SWS","WDS"):
                 row["lineage"]=lineage(http,pid,nodes,token,client,s3path)
             row["status"]="NODES_LISTED"
         except Exception as e:
-            row["status"]="ERROR"; row["error_type"]=type(e).__name__
+            row["status"]="ERROR"; row.update(safe_error(e))
     report["http_bytes_received"]=http.transferred
     report["http_requests"]=http.requests
     report["nodes_gate"]="PASS" if all(r["status"]=="NODES_LISTED" for r in report["products"].values()) else "PARTIAL"
