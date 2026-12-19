@@ -1,0 +1,61 @@
+{
+  "schema": "geo-obs-openeo-reconciliation/0.1",
+  "source_pr": 441,
+  "source_commit": "7b10d18ff9221fa04aa1290a0c4a101ea41a4c7d",
+  "ancestor": "9450b8d08f84c95fc75e46ffe33681d186c37e87",
+  "integration_parent": "18469a32853161dbf300cb3b824cf65c3af52125",
+  "ledger_eligible": false,
+  "files": [
+    {
+      "path": ".github/workflows/geo-obs-e1a.yml",
+      "git_blob": "c69c23c32616a9e43f4cb16b874c682a359b5de3",
+      "previous_git_blob": "b4453cafef9f379f5541e535d033e0d7ff7dd8d0"
+    },
+    {
+      "path": ".github/workflows/geo-obs-e1b-nodes.yml",
+      "git_blob": "b7936cddafea49837a9c36be2382fd2ae96fbedc",
+      "previous_git_blob": "3a93a2ed8a9057bcf2f1d962cf10b146f7096f9e"
+    },
+    {
+      "path": "docs/GEO-OBS-03-OPENEO.md",
+      "git_blob": "a24cb1431ec0d412d1038d0d3b087e79d2f0892c",
+      "previous_git_blob": null
+    },
+    {
+      "path": "docs/datos/geo-obs/openeo-s2-grandvalira-frozen-plan-20261219.json",
+      "git_blob": "56c2e9d93e2e384cf7232f4963e63957ab7875c4",
+      "previous_git_blob": null
+    },
+    {
+      "path": "docs/datos/geo-obs/openeo-s2-grandvalira-output-audit-20261219.json",
+      "git_blob": "27a02fea251b7e0509f851e51d74cd7d38ce5c78",
+      "previous_git_blob": null
+    },
+    {
+      "path": "schemas/geo_obs_record_v0.2.schema.json",
+      "git_blob": "aa97b73e8be1b405962c4a14612c1e5ba326fa74",
+      "previous_git_blob": null
+    },
+    {
+      "path": "scripts/geo_obs_catalogue_probe.py",
+      "git_blob": "62084b531df1b7d9d4de915b7126570125bd5abc",
+      "previous_git_blob": "bf6a12267056ae6febb5f754ad079a50713b4916"
+    },
+    {
+      "path": "scripts/geo_obs_openeo_s2_pilot.py",
+      "git_blob": "007f400b4e0646de187e0d174dd4683ba54980fb",
+      "previous_git_blob": null
+    },
+    {
+      "path": "scripts/geo_obs_semantic_validator.py",
+      "git_blob": "20879391ae07d48b8c6a974092d2d382b9b110e6",
+      "previous_git_blob": "fd6503ca9c052e13be2a28755b2fae534905460f"
+    },
+    {
+      "path": "tests/test_geo_obs_remote_semantics.py",
+      "git_blob": "899fa4ced84a5fc89a66581125aa445ef4705b98",
+      "previous_git_blob": null
+    }
+  ],
+  "note": "All 10 paths match their ancestor on integration parent. Six additions; four reviewed fast-forward replacements. Protected workflows unchanged. Original blobs and receipts remain in both parent histories."
+}
