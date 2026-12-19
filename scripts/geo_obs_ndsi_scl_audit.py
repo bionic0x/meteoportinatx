@@ -5,12 +5,19 @@ import hashlib
 import json
 import math
 from pathlib import Path
-from geo_obs_ndsi_pilot import audit, canonical, sha
 
 SOURCE = Path("docs/datos/geo-obs/openeo-s2-grandvalira-output-audit-20261219.json")
 SOURCE_BLOB = "27a02fea251b7e0509f851e51d74cd7d38ce5c78"
 THRESHOLDS = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6)
 CONTRAST_ZIP = "7a0315af7081908a45c84c65c3c8741631398ac332b9c17d6323b30ebfdf22a0"
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def canonical(doc):
+    return json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode()
 
 
 def aggregate(raw):
@@ -44,6 +51,7 @@ def aggregate(raw):
 
 def replay(raw, nc, contrast):
     result = aggregate(raw)
+    from geo_obs_ndsi_pilot import audit
     rr = audit(nc, contrast, thresholds=THRESHOLDS)
     d = rr["diagnostic"]
     current = next(x for x in d["scl_agreement_sensitivity"] if x["threshold"] == .4)

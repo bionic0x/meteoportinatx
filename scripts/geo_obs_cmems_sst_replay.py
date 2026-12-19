@@ -26,10 +26,9 @@ def canonical(x):
 
 
 def expected_axis(axis):
-    import numpy as np
     lo,hi,b0,b1,n=GRID[axis]
-    a=lo+np.arange(round((hi-lo)/STEP)+1)*STEP
-    a=a[(a>=b0)&(a<=b1)]
+    a=[lo+i*STEP for i in range(round((hi-lo)/STEP)+1)]
+    a=[v for v in a if b0<=v<=b1]
     if len(a)!=n:
         raise ValueError("frozen grid mismatch")
     return a
