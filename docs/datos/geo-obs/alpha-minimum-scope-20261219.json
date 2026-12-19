@@ -1,0 +1,64 @@
+{
+  "schema": "geo-obs-alpha-minimum-scope/0.1",
+  "status": "PROPOSED_INTERNAL_RESEARCH_PREVIEW_NOT_APPROVED_ALPHA",
+  "operational": false,
+  "ledger_eligible": false,
+  "owner_approval": false,
+  "public_release": false,
+  "include": [
+    {
+      "id": "CATALOGUE_IDENTITY",
+      "claim": "24 frozen CLMS products exact OData/beta STAC identity; legacy 0/24",
+      "evidence": "50526431081",
+      "type": "metadata_only"
+    },
+    {
+      "id": "ARCHIVE_INTEGRITY",
+      "claim": "Read-only original receipt verification and explicit missingness",
+      "type": "technical_diagnostic"
+    },
+    {
+      "id": "MASK_AGGREGATE",
+      "claim": "Six historical QA coverage receipts and marginal intersection bounds; no pixel or skill claim",
+      "type": "retrospective_aggregate"
+    },
+    {
+      "id": "GEOMETRY_SCENARIOS",
+      "claim": "Pinned OSM resort boundary geometry and conditional physical simulations; no forecast or measured snow",
+      "type": "synthetic_physics"
+    },
+    {
+      "id": "SOO_CONTRACT",
+      "claim": "Shadow-only support and conservation regression",
+      "type": "synthetic_contract"
+    }
+  ],
+  "exclude": [
+    "Live or validated FSC/SWS/WDS/SSC",
+    "Real NDSI replay",
+    "CMEMS SST/anomaly values",
+    "Albedo and LST",
+    "Validated H10/H11 distributed forecasts",
+    "Any skill, automatic assimilation, operational alerts, decision or weight updates"
+  ],
+  "licences": {
+    "CLMS": {
+      "url": "https://land.copernicus.eu/en/data-policy",
+      "attribution": "European Union's Copernicus Land Monitoring Service information, accessed through Copernicus Data Space Ecosystem https://dataspace.copernicus.eu/ (19/12/2026)",
+      "status": "GENERAL_TERMS_REVIEWED_PRODUCT_AND_OUTPUT_SCOPE_PENDING"
+    },
+    "OSM": {
+      "url": "https://www.openstreetmap.org/copyright",
+      "attribution": "© OpenStreetMap contributors — ODbL",
+      "status": "GENERAL_TERMS_REVIEWED_DERIVED_DATABASE_REVIEW_PENDING"
+    }
+  },
+  "requirements_before_public_alpha": [
+    "Exact merged HEAD green scientific and unified regression evidence",
+    "Private readback of originals and recurring restoration evidence",
+    "Product/output-specific licence review and attribution",
+    "Owner review of explicit advertised scope and approval",
+    "No proprietary source bytes distributed"
+  ],
+  "decision": "NO_GO_PUBLIC_ALPHA"
+}
