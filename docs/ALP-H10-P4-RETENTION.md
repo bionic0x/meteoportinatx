@@ -1,0 +1,7 @@
+# H10-P4 — Controlled retention sensitivity / sensibilidad controlada de retención
+
+The #437 and #440 completed frozen-cycle tests used different retention fractions (.02 vs .05); the latter also tested snowfall temperature. This experiment isolates retention using the shared #437 simulator and #435 LP witness API, without a new physics kernel.
+
+Five cap values (.01/.02/.03/.05/.08) × nine feasible witnesses × two non-snow hypotheses × two time steps (120/300 s): 180 forced trials plus 10 cap/timestep matched no-precipitation controls. Hold SWE=100 mm, bulk temperature=-5 C, albedo=.8, neutral coefficient=.002 and snowfall temperature min(air,0). Compare each result with the same cap/timestep control and same witness/phase/timestep at cap=.02. Record SWE, ice, liquid, temperature, sampled peak liquid, melt/refreeze/drain/vapor, deposited snow/rain and omitted mass, conservation residuals. Fail incomplete or inconsistent trials. Restore five pinned originals, fresh decode 223 fields, no new provider acquisition. Manual trusted-main workflow only, no cron. These are sensitivity hypotheses, not a calibrated distribution or actual runoff; one cell, cycle and initialization. Next stages: independently vary initial SWE, cold content and albedo, then selected interactions and observed initialization.
+
+ES: los 190 ensayos constituyen una matriz controlada, no resultados ya obtenidos. La fase no nival no acredita lluvia; el máximo líquido muestreado no es el máximo continuo. No promoción operativa.
