@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Experimental prospective station-aligned profile capture, private archive only."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import argparse
@@ -14,8 +14,8 @@ import urllib.request
 
 from alp_xema import STATIONS
 from alp_rc4 import STATIONS as RC4_STATIONS
-from alp_single_run_probe import FIELDS, cycle
-from alp_microclimate import column, interpolate, finite, field
+from alp_single_run_probe import FIELDS, cycle, vertical_status
+from alp_microclimate import column, interpolate, finite, field, field_state
 
 UTC = timezone.utc
 MODELS = {"icon_eu": "dwd_icon_eu",
@@ -198,12 +198,23 @@ def summarize(raw, model, sid, run, cutoff, *, evaluation_height_m=None):
     for i,t in enumerate(times):
         if t<=cutoff or t<run:
             continue
-        result=interpolate(column(row,model,i),z)
+        points=column(row,model,i)
+        result=interpolate(points,z)
+        surface_t=field(row,model,"temperature_2m",i,len(times),("°C","C"))
+        if surface_t is not None and not -100<surface_t<60:
+            surface_t=None
+        # A diagnostic surface baseline is not a pressure-profile interpolation.
+        # Both heights refer to the measurement level (normally ground + 2 m).
+        fixed_t=surface_t-0.0065*(z-(pos[2]+2)) if finite(surface_t) else None
+        vertical_qc=vertical_status(points,z,pos[2]+2,result)
         samples.append({"valid_at_utc":t.isoformat(),"matures_no_earlier_than_utc":(t+timedelta(hours=MATURITY_H)).isoformat(),
                         "temperature_c":result["t_c"] if result and finite(result.get("t_c")) else None,
                         "dewpoint_c":result["td_c"] if result and finite(result.get("td_c")) else None,
                         "model_pressure_hpa":result["p_hpa"] if result and finite(result.get("p_hpa")) else None,
                         "bracket":result["bracket"] if result else None,
+                        "vertical_qc":vertical_qc,
+                        "surface_temperature_qc":field_state(row,model,"temperature_2m",i,("°C","C")) if finite(surface_t) or field_state(row,model,"temperature_2m",i,("°C","C"))!="OK" else "OUT_OF_RANGE",
+                        "baseline_temperature_c":{"raw":surface_t,"fixed":fixed_t},
                         "native_wind":native_wind(row,model,i)})
     return {"requested_station":sid,"requested_location":st,"evaluation_height_m":z,
             "returned_grid":{"latitude":pos[0],"longitude":pos[1],"elevation_m":pos[2],"distance_km":dist},
@@ -215,6 +226,14 @@ def summarize(raw, model, sid, run, cutoff, *, evaluation_height_m=None):
                 for v in samples),
             "wind_source_sha256":digest(raw),
             "experimental_hourly_mean_candidates":hourly_mean_candidates(samples),
+            "experimental_baseline_hourly_mean_candidates": {
+                method: hourly_mean_candidates([
+                    {"valid_at_utc":s["valid_at_utc"],"temperature_c":s["baseline_temperature_c"][method]}
+                    for s in samples]) for method in ("raw","fixed")},
+            "baseline_policy":{"fixed_lapse_c_per_km":6.5,"surface_reference_m":pos[2]+2,
+                               "temperature_only":True,"calibrated":False,"not_vertical_interpolation":True},
+            "vertical_qc_counts":dict(Counter(s["vertical_qc"] for s in samples)),
+            "surface_temperature_qc_counts":dict(Counter(s["surface_temperature_qc"] for s in samples)),
             "observation_matching_state":"NOT_EXECUTED"}
 
 
@@ -326,6 +345,30 @@ def archive_eligible_counts(result, checked_at):
     return counts
 
 
+
+def archive_baseline_counts(result, checked_at):
+    """Separate raw/fixed comparison support; never upgrade vertical or attestation."""
+    archive_eligible_counts(result,checked_at)  # enforce identical temporal preconditions
+    counts={}
+    for model,info in result["models"].items():
+        counts[model]={}
+        for sid,row in info.get("stations",{}).items():
+            stable=(info["state"]=="CAPTURED_UNATTESTED"
+                    and info.get("cycle_requested_utc") is not None
+                    and info["cycle_requested_utc"]==info.get("cycle_after_utc")
+                    and row["state"]=="CAPTURED_UNATTESTED")
+            variants=row.get("experimental_baseline_hourly_mean_candidates",{})
+            keys={}
+            for method in ("raw","fixed"):
+                keys[method]={(x["valid_from_utc"],x["valid_to_utc"])
+                              for x in variants.get(method,[])
+                              if stable and finite(x["temperature_mean_estimate_c"])
+                              and datetime.fromisoformat(x["valid_from_utc"])>checked_at}
+            counts[model][sid]={"raw":len(keys["raw"]),"fixed":len(keys["fixed"]),
+                               "common_raw_fixed":len(keys["raw"] & keys["fixed"])}
+    return counts
+
+
 def persist(store,result,raw_files,clock=now):
     from alp_operate import quota_gate,put
     quota_gate(store)
@@ -347,6 +390,7 @@ def persist(store,result,raw_files,clock=now):
              "workflow_run_attempt":os.environ.get("GITHUB_RUN_ATTEMPT"),
              "code_commit":os.environ.get("GITHUB_SHA"),
              "future_candidates_after_readback":archive_eligible_counts(result,checked_at),
+             "baseline_future_candidates_after_readback":archive_baseline_counts(result,checked_at),
              "clock_basis":"runner local UTC; not an independent time attestation",
              "independent_prospective_time_verified":False,
              "observation_interval_verified":False,
@@ -361,6 +405,7 @@ def persist(store,result,raw_files,clock=now):
             "readback_receipt_sha256":seal_hash,"readback_receipt_path":seal_path,
             "manifest_readback_at_utc":checked_at.isoformat(),
             "future_candidates_after_readback":receipt["future_candidates_after_readback"],
+            "baseline_future_candidates_after_readback":receipt["baseline_future_candidates_after_readback"],
             "readback_verified":True,"attempts":result["attempts"],
             "independent_prospective_time_verified":False,"operational_release_ready":False}
 
