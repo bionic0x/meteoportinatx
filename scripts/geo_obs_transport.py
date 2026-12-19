@@ -1,8 +1,6 @@
 """GEO-OBS: deterministic bounded asset transport, no implicit full fallback."""
 import hashlib
 import io
-import re
-from pathlib import PurePosixPath
 
 SMALL_LIMIT=1048576
 BLOCK=65536
