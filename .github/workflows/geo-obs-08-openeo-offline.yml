@@ -161,6 +161,21 @@ jobs:
           python scripts/geo_obs_slope_coupling.py --out geo-obs-slope-coupling.json
           python scripts/geo_obs_radiation_components.py --out geo-obs-radiation-components.json
           python scripts/geo_obs_profile_init.py --out geo-obs-profile-initialization-audit.json
+      - name: H11 conservative open-mass historical replay
+        if: github.head_ref == 'research/geo-obs-08-h11-mass-exchange' || github.event_name == 'push'
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_h11_mass_exchange.py --out geo-obs-h11-mass-exchange.json
+          python scripts/geo_obs_mass_preview.py --replay geo-obs-h11-mass-exchange.json --out geo-obs-h11-research-preview.html
+      - name: Bounded current public data capture (research PR only)
+        if: github.event_name == 'pull_request' && github.head_ref == 'research/geo-obs-08-h11-mass-exchange'
+        timeout-minutes: 6
+        run: |
+          python -m pip install --only-binary=:all: eccodes==2.50.1 eccodeslib==2.50.2.38
+          python scripts/geo_obs_current_capture.py --out geo-obs-current-capture
+          python scripts/geo_obs_mass_preview.py --replay geo-obs-h11-mass-exchange.json --capture geo-obs-current-capture --out geo-obs-h11-research-preview-current.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -182,5 +197,9 @@ jobs:
             geo-obs-slope-coupling.json
             geo-obs-radiation-components.json
             geo-obs-profile-initialization-audit.json
+            geo-obs-h11-mass-exchange.json
+            geo-obs-h11-research-preview.html
+            geo-obs-h11-research-preview-current.html
+            geo-obs-current-capture/**
           if-no-files-found: warn
           retention-days: 30
