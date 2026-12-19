@@ -168,7 +168,7 @@ def cross_stats(arr,weights,tcd,total):
             "joint_qa01_area_m2":area(strict),"strata":rows,
             "raw_cld_code_area_m2":hist(arr["cloud"],weights),"ledger_eligible":False}
 
-def run(fmanifest,tmanifest,site,date):
+def run(fmanifest,tmanifest,site,date,extra_diagnostic=None):
     import numpy as np
     import rasterio
     from shapely import bounds,union_all
@@ -239,6 +239,8 @@ def run(fmanifest,tmanifest,site,date):
             parts.append(aggregate_batch(polys,d,q,occ,t))
         result={key:np.concatenate([p[key] for p in parts]) for key in parts[0]}
         report["diagnostic"]=cross_stats(arr,ww,result,float(g.area))
+        if extra_diagnostic is not None:
+            report["extra_diagnostic"]=extra_diagnostic(sample,tw,rr,cc,arr,ww,result)
         report["gate"]="COMPLETE_DIAGNOSTIC"
         report["http_bytes_received"]=http.transferred;report["http_requests"]=http.requests
     return report
