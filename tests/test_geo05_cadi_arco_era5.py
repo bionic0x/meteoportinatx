@@ -1,7 +1,8 @@
 import sys
+import importlib.util
+import struct
 import unittest
 from pathlib import Path
-import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 from geo05_cadi_arco_era5 import Array, coverage, decode_time, nearest, TIMES
 
@@ -10,7 +11,7 @@ class FakeReader:
     def read(self,key):
         if key!="field/0.0.0":
             raise ValueError("Unexpected chunk")
-        return np.array([[[0.,1.],[2.,3.]]],dtype="<f4").tobytes()
+        return struct.pack("<4f",0.,1.,2.,3.)
 
 
 class ArcoTests(unittest.TestCase):
@@ -24,6 +25,7 @@ class ArcoTests(unittest.TestCase):
             coverage(a)
         self.assertEqual(decode_time(1,{"units":"hours since 2026-11-09 00:00:00"}),TIMES[0])
 
+    @unittest.skipUnless(importlib.util.find_spec("numpy") is not None, "NumPy decoder exercised in dedicated ERA5 workflow")
     def test_chunk_and_missing(self):
         m={"field/.zarray":{"shape":[1,2,2],"chunks":[1,2,2],"dtype":"<f4","order":"C",
                              "zarr_format":2,"compressor":None,"filters":None,"fill_value":None},
