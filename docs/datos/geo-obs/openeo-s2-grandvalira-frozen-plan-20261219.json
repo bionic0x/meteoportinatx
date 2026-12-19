@@ -1,0 +1,74 @@
+{
+  "schema": "geo-obs-openeo-s2-frozen-plan/0.1",
+  "status": "LOCAL_GEOMETRY_VERIFIED_NOT_EXECUTED",
+  "date": "2026-12-19",
+  "source_git_ref": "da293cdf1d578e8ef7ec1521c49f948610e4fae3",
+  "geometry": {
+    "source_path": "docs/datos/innivacion/osm/grandvalira.geojson",
+    "source_git_blob_sha1": "36b6df6bde2cdbf3bf6f1865224ef3622a4e7e62",
+    "source_sha256": "60c5dc50b6d8cb6b5c23c077186db5c3c57fafe968b53325eff1b8f3fc79c02a",
+    "source_bytes": 646828,
+    "osm_id": "way/1575511238",
+    "geometry_level": "resort_boundary",
+    "selection": "inward_buffer_180m_representative_point_floor20",
+    "extent": {
+      "crs": "EPSG:32631",
+      "east": 391040,
+      "north": 4711660,
+      "south": 4711460,
+      "west": 390840
+    },
+    "planar_area_m2": 40000,
+    "boundary_planar_area_m2": 22308381.503247693,
+    "minimum_boundary_distance_m": 548.2047830894052
+  },
+  "local_environment": {
+    "shapely": "2.1.2",
+    "pyproj": "3.7.2",
+    "note": "Reproduced from extracted exact feature; original text bytes independently hashed against Git blob; CI uses pinned versions, equivalence pending."
+  },
+  "backend_endpoint": "https://openeo.dataspace.copernicus.eu/openeo/1.2",
+  "process_graph": {
+    "load": {
+      "arguments": {
+        "bands": [
+          "B03",
+          "B11",
+          "SCL"
+        ],
+        "id": "SENTINEL2_L2A",
+        "spatial_extent": {
+          "crs": "EPSG:32631",
+          "east": 391040,
+          "north": 4711660,
+          "south": 4711460,
+          "west": 390840
+        },
+        "temporal_extent": [
+          "2026-12-15T00:00:00Z",
+          "2026-12-16T00:00:00Z"
+        ]
+      },
+      "process_id": "load_collection"
+    },
+    "save": {
+      "arguments": {
+        "data": {
+          "from_node": "load"
+        },
+        "format": "NetCDF",
+        "options": {}
+      },
+      "process_id": "save_result",
+      "result": true
+    }
+  },
+  "process_graph_sha256": "a0ad3fcda6e649f6009b45b3356041079ad175972a29c896f0359da7313b26e3",
+  "hash_canonicalization": "sorted keys, compact UTF-8 JSON, no final newline",
+  "budget_credits_proposed": 10,
+  "budget_enforcement_verified": false,
+  "processing_jobs": 0,
+  "credits_consumed": null,
+  "provider_validation": "NOT_REQUESTED",
+  "ledger_eligible": false
+}

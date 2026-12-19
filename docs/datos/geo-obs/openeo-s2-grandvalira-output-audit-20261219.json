@@ -1,0 +1,231 @@
+{
+  "schema": "geo-obs-openeo-s2-output-audit/0.1",
+  "audit_date": "2026-12-19",
+  "status": "NATIVE_XML_VERIFIED_PIXEL_CONTRAST_PENDING",
+  "ledger_eligible": false,
+  "qa_audited": false,
+  "job": {
+    "id": "j-2612191702004dcbafa2ba75cfb5b10e",
+    "title": "GEO-OBS-S2-Grandvalira-20261215",
+    "created_utc": "2026-12-19T17:02:00Z",
+    "queued_utc": "2026-12-19T17:02:50Z",
+    "status_finished_reported_by_operator": true,
+    "provider_final_metadata_received": true,
+    "budget_limit_credits": 10,
+    "actual_credits": 5,
+    "final_metadata_basis": "operator supplied transcription of authenticated web editor job details; not direct backend API fetch",
+    "status": "finished",
+    "progress_pct": 100,
+    "last_updated_utc": "2026-12-19T17:03:37Z",
+    "max_executors": 2,
+    "soft_errors": 0,
+    "credit_plans": [],
+    "usage": {
+      "cpu_seconds": 1800,
+      "cpu_utilization_ratio": 0.138,
+      "wall_seconds": 46,
+      "input_megapixels": 0.047,
+      "memory_mb_seconds": 5529600,
+      "network_received_bytes": 266,
+      "peak_execution_memory_bytes": 265680,
+      "stage_failures": 0,
+      "task_failures": 0
+    },
+    "usage_note": "Provider-reported metrics copied as shown, not recomputed; no extrapolated cost."
+  },
+  "source": {
+    "collection": "SENTINEL2_L2A",
+    "source_granule_ids": [
+      "S2C_MSIL2A_20261215T105451_N0513_R051_T31TCH_20261215T123544"
+    ],
+    "source_acquisition_utc": null,
+    "source_raster_sha256": null,
+    "license_review": "pending",
+    "requested_process_graph_sha256": "a0ad3fcda6e649f6009b45b3356041079ad175972a29c896f0359da7313b26e3",
+    "graph_hash_scope": "local imported JSON process_graph canonical bytes; not independently retrieved from backend job",
+    "source_id_basis": "derived_from product identifier from operator-supplied result metadata; no original SAFE or XML fetched",
+    "datatake_start_sensing_utc": "2026-12-15T10:54:51Z",
+    "platform": "Sentinel-2C",
+    "instrument": "MSI",
+    "processing_baseline": "05.13",
+    "relative_orbit": 51,
+    "tile": "T31TCH",
+    "product_discriminator": "20261215T123544",
+    "result_license": "proprietary",
+    "processor": "VITO",
+    "native_parent_catalogue": {
+      "status": "CATALOGUE_VERIFIED",
+      "id": "7926a715-ebf4-4190-8e21-b691461f638b",
+      "name": "S2C_MSIL2A_20261215T105451_N0513_R051_T31TCH_20261215T123544.SAFE",
+      "s3_path": "/eodata/Sentinel-2/MSI/L2A/2026/12/15/S2C_MSIL2A_20261215T105451_N0513_R051_T31TCH_20261215T123544.SAFE",
+      "content_date": {
+        "start": "2026-12-15T10:54:51.024000Z",
+        "end": "2026-12-15T10:54:51.024000Z"
+      },
+      "catalogue_response_sha256": "685ee374da1104e0d904f16c5a33a369665971b2fc23d6807d1b861e569c4c0f",
+      "catalogue_response_bytes": 477,
+      "run": 50518637529,
+      "artifact": 17322076582,
+      "zip_bytes": 780,
+      "zip_sha256": "b8d4a50a54a5fba5549ad17f94ae94380ca1062448bc1f11184fd5085162e735",
+      "receipt_sha256": "8cbad46b9b7b344afe95c984546722ff86825c00614e96a8e013f831a5443bb1",
+      "archive_size_sha256_private_verified": true,
+      "receipt_commit": "69d59cc97efdd3ff05a28b229bd8a0d240be053d",
+      "receipt_time": "2026-12-19T17:41:44.016602Z",
+      "interpretation": "Exact public product catalogue identity confirmed; content date is product metadata, not necessarily AOI pixel sensing time; native assets not fetched."
+    },
+    "tile_sensing_time_utc": "2026-12-15T10:59:12.636184Z",
+    "tile_sensing_time_basis": "Authenticated SAFE MTD_TL.xml; tile-level timestamp, not exact AOI per-pixel time."
+  },
+  "output": {
+    "file": "openEO.nc",
+    "size_bytes": 27554,
+    "sha256": "f1fd37c96c8ebae9c8afb3e6eba4e8735369f39e6d45139a8c9492a401dd624a",
+    "archive": "private Drive",
+    "archive_size_and_sha256_verified": true,
+    "conventions": "CF-1.9",
+    "backend_institution": "Copernicus Data Space Ecosystem openEO API - 0.75.0a1.dev20261206+492",
+    "time_coordinate_date": "2026-12-15",
+    "time_precision": "day; product datatake start identified, exact AOI sensing time unresolved",
+    "crs": "EPSG:32631",
+    "extent": {
+      "west": 390840,
+      "east": 391040,
+      "south": 4711460,
+      "north": 4711660
+    },
+    "shape": [
+      1,
+      20,
+      20
+    ],
+    "output_resolution_m": 10,
+    "total_area_m2": 40000,
+    "band_dtype": "int16",
+    "fill_value": -32768,
+    "joint_valid_cells_10m": 400,
+    "scale_factor_attribute": null,
+    "add_offset_attribute": null,
+    "units_attribute": "",
+    "native_support_note": "All 100 aligned 2x2 B11 and SCL blocks constant; consistent with native 20m replicated to 10m, not independent samples. B03 averaged in 2x2 blocks for exploratory ratio.",
+    "provider_reported_temporal_extent": [
+      "2026-12-15T00:00:00Z",
+      "2026-12-16T00:00:00Z"
+    ],
+    "provider_metadata_crosscheck": {
+      "extent_match": true,
+      "crs_match": true,
+      "dimensions_match": true,
+      "dtype_match": true,
+      "fill_match": true,
+      "B03_min_max_mean_match": true,
+      "B11_min_max_mean_match": true,
+      "valid_percent_all_bands": 100,
+      "basis": "operator supplied metadata compared with prior file audit"
+    }
+  },
+  "diagnostic_summary": {
+    "SCL_20m_cells": 100,
+    "SCL_counts": {
+      "4": 44,
+      "5": 22,
+      "11": 34
+    },
+    "raw_B03": {
+      "min": 174,
+      "max": 4053,
+      "mean": 754.85
+    },
+    "raw_B11": {
+      "min": 428,
+      "max": 2559,
+      "mean": 1454.43
+    },
+    "raw_normalized_difference_20m": {
+      "status": "CONDITIONAL_RAW_DN_RATIO_NOT_VALIDATED_NDSI",
+      "mean": -0.34993354607295424,
+      "median": -0.5540540901943025,
+      "min": -0.7468383803225432,
+      "max": 0.5200711005776922,
+      "ge_0_4_cells": 3,
+      "mean_by_scl": {
+        "4": -0.6215288274034297,
+        "5": -0.4661701224026389,
+        "11": 0.07675460268569245
+      },
+      "scl11_ge_0_4_cells": 3
+    }
+  },
+  "limitations": [
+    "NetCDF output hash is not source asset hash.",
+    "Date coordinate is not exact acquisition timestamp.",
+    "No scale/offset metadata; official openEO example uses 0.0001 for reflectance, but exact harmonization for returned B03/B11 and granules remains to verify.",
+    "SCL is a classification not independent snow truth; 0.4 is exploratory threshold, not calibrated snow fraction.",
+    "Four hectares are not representative of the resort. No quantitative comparison with 17-Dec SWS or inference of melt.",
+    "Final status, cost and derived_from identity corroborated by operator supplied metadata. Original STAC JSON, source XML, exact AOI sensing timestamp, backend graph readback and logs not independently retrieved. Result license proprietary; no raw data redistribution or license approval.",
+    "Native SAFE offset must not be blindly applied to potentially harmonized openEO output. Confirm backend-specific transformation using source metadata and exact pixels before physical NDSI.",
+    "Public catalogue now independently confirms exact derived_from identity. Protected job 50518795377 failed before executable steps; no logs or pending approvals exposed. Do not treat catalogue identity as native asset/radiometric validation.",
+    "Authenticated native XML metadata and hashes verified, but no B03/B11/SCL native window decoded in the range experiment. Native SAFE offsets do not establish openEO output harmonization. Explicit pinned full-read experiment is a separate plan, not an automatic fallback."
+  ],
+  "references": [
+    "https://documentation.dataspace.copernicus.eu/APIs/openEO/Python_Client/Python.html",
+    "https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/S2L2A.html",
+    "https://sentiwiki.copernicus.eu/web/s2-products",
+    "https://sentiwiki.copernicus.eu/web/s2-processing"
+  ],
+  "native_radiometry_attempt": {
+    "run": 50519621394,
+    "job": 155881835935,
+    "github_commit": "9450b8d08f84c95fc75e46ffe33681d186c37e87",
+    "status": "PARTIAL",
+    "artifact": 17322905332,
+    "zip_bytes": 1641,
+    "zip_sha256": "5b2f653d6ecee000ea50e3e6c3cfba51ba7804ba73f102b6f0a0ffc40d6fd069",
+    "receipt_sha256": "7a46afdd7a2659d5e2947ae9ffba2765769f48dc41ef01999b189efba33b70b5",
+    "archive_size_sha256_private_verified": true,
+    "source_xml_read": true,
+    "native_pixels_read": false,
+    "reported_http_bytes_received": 11952836,
+    "reported_request_counter": 182,
+    "request_counter_note": "Includes attempts rejected by budget; not necessarily 182 network requests.",
+    "logs": "JP2 decoder exceeded per-asset range budget, then run request budget; no implicit full raster fallback",
+    "additional_openeo_jobs": 0,
+    "product_xml": {
+      "bytes": 53722,
+      "sha256": "d52a6a467248554707f820a697c51666bb737b72aa4ac727c5004c3e33398312"
+    },
+    "tile_xml": {
+      "bytes": 626445,
+      "sha256": "2e5f7c828f4bcabab39c60df945f7a7725b04d634713f04eecaf1dbed35a2cd6",
+      "tile_id": "S2C_OPER_MSI_L2A_TL_2CPS_20261215T123544_A011890_T31TCH_N05.13",
+      "tile_sensing_time": "2026-12-15T10:59:12.636184Z"
+    },
+    "native_radiometry": {
+      "processing_baseline": "05.13",
+      "boa_quantification_value": 10000,
+      "boa_add_offset": {
+        "B03": -1000,
+        "B11": -1000
+      },
+      "band_ids": {
+        "B03": "2",
+        "B11": "11"
+      }
+    },
+    "native_jp2_declared_sizes": {
+      "B03": 131282335,
+      "B11": 33752636,
+      "SCL": 3657289
+    }
+  },
+  "native_full_read_plan": {
+    "run": 50520100322,
+    "commit": "4c387cf88fb3474339cb0a21d3c7f659a536e71a",
+    "status": "QUEUED_AT_SUBMISSION",
+    "scope": "explicit single pinned product, 3 JP2 and 2 XML assets, temporary runner files only",
+    "total_native_asset_bytes": 169372427,
+    "total_byte_cap": 170000000,
+    "generic_range_caps_unchanged": true,
+    "openEO_processing_jobs": 0
+  }
+}

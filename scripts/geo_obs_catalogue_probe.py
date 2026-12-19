@@ -132,6 +132,79 @@ def openeo_probe(authenticate):
         return {"status": "FAILED", "error_type": type(error).__name__,
                 "processing_quota": "UNKNOWN"}
 
+
+# P2 public metadata only. No account data, jobs, raster reads or credit claim.
+P2_COLLECTIONS = ("SENTINEL2_L2A", "SENTINEL3_SLSTR_L2_LST")
+P2_API = OPENEO + "/openeo/1.2"
+P2_MAX_BYTES = 2 * 1024 * 1024
+
+def p2_collection_summary(metadata, expected):
+    if not isinstance(metadata, dict) or metadata.get("id") != expected:
+        raise ValueError("Unexpected collection identity")
+    dimensions = metadata.get("cube:dimensions", {})
+    bands = dimensions.get("bands", {}).get("values", [])
+    if not isinstance(bands, list) or not all(isinstance(b, str) for b in bands):
+        raise ValueError("Unexpected band metadata")
+    if len(set(bands)) != len(bands):
+        raise ValueError("Duplicate band identifiers")
+    return {"id": expected, "bands": bands,
+            "dimensions": sorted(dimensions),
+            "temporal_extent": dimensions.get("t", {}).get("extent"),
+            "license": metadata.get("license"),
+            "version": metadata.get("version"),
+            "required_s2_bands_present": (
+                {"B03", "B11", "SCL"} <= set(bands)
+                if expected == "SENTINEL2_L2A" else None),
+            "lst_units_and_qa_verified": False}
+
+def p2_metadata_probe():
+    opener = urllib.request.build_opener(NoRedirect())
+    rows = []
+    for ident in P2_COLLECTIONS:
+        row = {"id": ident, "status": "UNVERIFIED", "http_status": None,
+               "bytes": 0, "sha256_metadata_response": None,
+               "retry_after": None}
+        started = time.monotonic()
+        try:
+            request = urllib.request.Request(P2_API + "/collections/" + ident,
+                       headers={"Accept": "application/json",
+                                "User-Agent": "MeteoPortinatx-GEO-OBS-P2/0.1"})
+            with opener.open(request, timeout=20) as response:
+                row["http_status"] = response.status
+                if response.status != 200:
+                    raise ValueError("Unexpected status")
+                payload = response.read(P2_MAX_BYTES + 1)
+                row["bytes"] = len(payload)
+                if len(payload) > P2_MAX_BYTES:
+                    raise ValueError("Metadata response too large")
+                row["sha256_metadata_response"] = hashlib.sha256(payload).hexdigest()
+                row["metadata"] = p2_collection_summary(json.loads(payload), ident)
+                row["status"] = "IDENTITY_VERIFIED"
+        except urllib.error.HTTPError as error:
+            row["http_status"] = error.code
+            row["retry_after"] = error.headers.get("Retry-After")
+            row["error_type"] = type(error).__name__
+        except (OSError, ValueError, TypeError, AttributeError) as error:
+            row["error_type"] = type(error).__name__
+        finally:
+            row["elapsed_ms"] = round((time.monotonic() - started) * 1000)
+            rows.append(row)
+        if row["http_status"] == 429:
+            break
+    report = {"schema": "geo-obs-openeo-p2-metadata/0.1",
+              "generated_utc": iso(dt.datetime.now(dt.timezone.utc)),
+              "endpoint": P2_API, "collections": rows,
+              "status": ("METADATA_IDENTITIES_VERIFIED" if len(rows) == len(P2_COLLECTIONS)
+                         and all(r["status"] == "IDENTITY_VERIFIED" for r in rows)
+                         else "PARTIAL_OR_UNVERIFIED"),
+              "authenticated": False, "processing_jobs": 0,
+              "processing_quota": "UNKNOWN", "raster_access": "NOT_TESTED",
+              "ledger_eligible": False}
+    canonical = json.dumps(report, sort_keys=True, separators=(",", ":"),
+                           ensure_ascii=False, allow_nan=False).encode("utf-8")
+    report["sha256_receipt"] = hashlib.sha256(canonical).hexdigest()
+    return report
+
 def run(start, end, authenticate=False):
     probe = Probe()
     report = {"schema": "geo-obs-catalogue-probe/0.1", "generated_utc": iso(dt.datetime.now(dt.timezone.utc)),
@@ -171,12 +244,26 @@ def self_test():
     known = item_summary({"properties": {"sat:orbit_state": "ascending", "eo:cloud_cover": 0}})
     assert known["orbit_direction"] == "ASC" and known["catalogue_cloud_pct"] == 0
     assert known["source_raster_sha256"] is None
+    s2 = {"id": P2_COLLECTIONS[0], "cube:dimensions":
+          {"bands": {"values": ["B03", "B11", "SCL"]}}}
+    assert p2_collection_summary(s2, P2_COLLECTIONS[0])["required_s2_bands_present"]
+    assert not p2_collection_summary(s2, P2_COLLECTIONS[0])["lst_units_and_qa_verified"]
+    for invalid in ({"id": "wrong"}, {"id": P2_COLLECTIONS[0],
+                    "cube:dimensions": {"bands": {"values": ["B03", "B03"]}}}):
+        try:
+            p2_collection_summary(invalid, P2_COLLECTIONS[0])
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid collection metadata accepted")
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--end", type=dt.date.fromisoformat, help="Exclusive UTC date boundary; default current instant")
     parser.add_argument("--output", type=pathlib.Path)
     parser.add_argument("--authenticate-openeo", action="store_true", help="Manual OIDC login; no processing jobs")
+    parser.add_argument("--openeo-p2-metadata", action="store_true",
+                        help="Public exact S2/LST metadata only; no jobs or authentication")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
@@ -185,6 +272,14 @@ def main():
         return 0
     if not args.output:
         parser.error("--output is required")
+    if args.openeo_p2_metadata:
+        if args.authenticate_openeo or args.end:
+            parser.error("--openeo-p2-metadata is independent of snow inventory and authentication")
+        report = p2_metadata_probe()
+        with args.output.open("x", encoding="utf-8") as file:
+            json.dump(report, file, indent=2, allow_nan=False)
+            file.write("\n")
+        return 0 if report["status"] == "METADATA_IDENTITIES_VERIFIED" else 2
     end = dt.datetime.combine(args.end, dt.time.min, dt.timezone.utc) if args.end else dt.datetime.now(dt.timezone.utc)
     report = run(end - dt.timedelta(days=14), end, args.authenticate_openeo)
     # Exclusive create protects original report from accidental overwrite.
