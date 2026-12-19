@@ -214,12 +214,17 @@ class MetaTests(unittest.TestCase):
         self.assertEqual(r["acquisition"]["state"], "PARTIAL")
         self.assertEqual(r["acquisition"]["ensemble"]["available"], 3)
         self.assertEqual(r["acquisition"]["deterministic"]["state"], "UNKNOWN")
-        self.assertEqual(r["acquisition"]["deterministic"]["rate_limited"], 5)
+        self.assertEqual(r["acquisition"]["deterministic"]["rate_limited"], 1)
+        self.assertEqual(r["acquisition"]["deterministic"]["deferred"], 4)
         self.assertEqual(r["deterministic"], {})
-        self.assertCountEqual(calls, list(pm.ENSEMBLES) + list(pm.DETERMINISTIC))
+        first_det = next(iter(pm.DETERMINISTIC))
+        self.assertCountEqual(calls, list(pm.ENSEMBLES) + [first_det])
+        self.assertEqual(r["sources"][first_det]["http_status"], 429)
+        self.assertEqual(r["sources"][first_det]["retry_after"], "600")
         for model in pm.DETERMINISTIC:
-            self.assertEqual(r["sources"][model]["http_status"], 429)
-            self.assertEqual(r["sources"][model]["retry_after"], "600")
+            if model != first_det:
+                self.assertEqual(r["sources"][model]["reason"], "QUOTA_BACKOFF")
+                self.assertNotIn("http_status", r["sources"][model])
         self.assertEqual(pm.run(fetch_json=get, now=datetime(2026, 11, 10, tzinfo=UTC),
                                 include_deterministic=False)["acquisition"]["deterministic"]["state"], "DISABLED")
 
@@ -246,7 +251,24 @@ class MetaTests(unittest.TestCase):
         self.assertEqual(second["quota_backoff"], first["quota_backoff"])
         calls.clear()
         pm.run(fetch_json=get, now=now+pm.timedelta(hours=1), previous=second)
-        self.assertCountEqual(calls, list(pm.ENSEMBLES)+list(pm.DETERMINISTIC))
+        self.assertCountEqual(calls, list(pm.ENSEMBLES)+[next(iter(pm.DETERMINISTIC))])
+
+    def test_ensemble_limit_defers_shadow_without_erasing_other_scope(self):
+        calls = []
+        def get(url):
+            model = parse_qs(urlsplit(url).query)["models"][0]
+            calls.append(model)
+            if model in pm.ENSEMBLES:
+                raise HTTPError(url, 429, "Too Many Requests", Message(), None)
+            # Deterministic parser failure is independent of the ensemble quota.
+            return {}
+        shadow = {}
+        result = pm.run(fetch_json=get, now=datetime(2026, 11, 10, tzinfo=UTC), shadow=shadow)
+        self.assertCountEqual(calls, [next(iter(pm.ENSEMBLES))] + list(pm.DETERMINISTIC))
+        self.assertEqual(result["acquisition"]["ensemble"]["rate_limited"], 1)
+        self.assertEqual(result["acquisition"]["ensemble"]["deferred"], len(pm.ENSEMBLES)-1)
+        self.assertTrue(all(v["reason"] == "QUOTA_BACKOFF" for v in shadow["modelos"].values()))
+        self.assertNotIn("deterministic", result["quota_backoff"])
 
     def test_quota_deadline_policy(self):
         now = datetime(2026, 11, 10, tzinfo=UTC)
@@ -256,6 +278,26 @@ class MetaTests(unittest.TestCase):
         self.assertEqual(pm.quota_deadline("9999999999", now), now+pm.timedelta(days=1))
         self.assertEqual(pm.quota_deadline("0", now), now)
         self.assertEqual(pm.quota_from_previous({"quota_backoff":{"ensemble":"bad","deterministic":"2099-01-01T00:00:00Z"}},now),{})
+
+    def test_low_memory_workers_preserve_ensemble_result(self):
+        from unittest.mock import patch
+        now = datetime(2026, 11, 10, tzinfo=UTC)
+        def get(url):
+            return fixture(model=parse_qs(urlsplit(url).query)["models"][0], n=12, days=2)
+        with patch.dict("os.environ", {"PIRINEO_META_WORKERS": "8"}):
+            parallel = pm.run(fetch_json=get, now=now, include_deterministic=False)
+        with patch.dict("os.environ", {"PIRINEO_META_WORKERS": "1"}):
+            self.assertEqual(pm.acquisition_workers(), 1)
+            serial = pm.run(fetch_json=get, now=now, include_deterministic=False)
+        self.assertEqual(parallel, serial)
+        self.assertEqual(serial["acquisition"]["ensemble"]["available"], 3)
+        self.assertTrue(all(row["locations"] == 12 for row in serial["sources"].values()))
+
+    def test_worker_configuration_bounds(self):
+        from unittest.mock import patch
+        for bad in ("0", "9", "NaN", "-1"):
+            with patch.dict("os.environ", {"PIRINEO_META_WORKERS": bad}), self.assertRaises(ValueError):
+                pm.acquisition_workers()
 
     def test_aifs_shadow_never_changes_operational_result(self):
         def get(url):

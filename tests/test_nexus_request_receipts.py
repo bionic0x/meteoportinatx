@@ -67,6 +67,39 @@ class TestRequestReceipts(unittest.TestCase):
             n.persist(self.store, self.log, *self.args)
         self.assertFalse((self.root / "nexus").exists())
 
+    def test_multiagent_consolidation_deduplicates_and_marks_unknown(self):
+        self.write(3)
+        n.persist(self.store, self.log, *self.args)
+        self.write(4)
+        other = ("nwp-capture", "101", "1")
+        n.persist(self.store, self.log, *other, self.commit)
+        result = n.consolidate(self.store, [self.args[:3], self.args[:3], other, ("nwp-capture", "102", "1")])
+        self.assertEqual(result["observed_attempts"], 7)
+        self.assertEqual(result["requested_receipts"], 3)
+        self.assertEqual(result["agents"]["nwp-capture"]["missing_or_invalid"], 1)
+        self.assertFalse(result["global_budget_verified"])
+
+    def test_nwp_projection_retains_weather_counts_without_other_hosts(self):
+        row = {"hosts": {self.host: 2, "oauth2.googleapis.com": 3},
+               "hours_utc": {self.hour: {self.host: 2, "oauth2.googleapis.com": 3}}}
+        self.log.write_text(json.dumps(row) + "\n")
+        r = n.receipt(self.log, "nwp-capture", "101", "1", self.commit)
+        self.assertEqual(r["hours_utc"], {self.hour: {self.host: 2}})
+        self.assertEqual(r["state"], "MEASURED")
+        self.assertNotIn("oauth2", json.dumps(r))
+
+    def test_consolidation_absence_and_bad_schema(self):
+        self.assertIsNone(n.consolidate(self.store, [self.args[:3]])["observed_attempts"])
+        self.write()
+        n.persist(self.store, self.log, *self.args)
+        path = self.root / n.identity(*self.args[:3])
+        obj = json.loads(path.read_bytes())
+        obj["hours_utc"]["2026-12-18T13"] = {"private.example": 20}
+        path.write_text(json.dumps(obj))
+        result = n.consolidate(self.store, [self.args[:3]])
+        self.assertIsNone(result["observed_attempts"])
+        self.assertEqual(result["agents"]["alp-operate"]["missing_or_invalid"], 1)
+
     def test_readback_failure(self):
         self.write()
         self.store.get = lambda _: b"bad"

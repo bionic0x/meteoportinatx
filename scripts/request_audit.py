@@ -21,6 +21,9 @@ from pathlib import Path
 
 TITLE = "HTTP requests by host"
 HOURLY_TITLE = "HTTP requests by actual UTC hour"
+PHASE_TITLE = "NWP requests by UTC hour and phase"
+PHASES = frozenset(("build-validation", "coastal", "mountain", "stage-site", "pirineo-v2", "regional-zones", "operator-declarations"))
+NWP_HOSTS = frozenset(("api.open-meteo.com", "ensemble-api.open-meteo.com", "historical-forecast-api.open-meteo.com", "previous-runs-api.open-meteo.com", "single-runs-api.open-meteo.com"))
 WORKFLOWS = ("deploy.yml", "nwp-capture.yml", "a1-ensemble-archive.yml", "nwp-station-archive.yml", "ax-experimental.yml", "alp-operate.yml")
 
 
@@ -49,6 +52,29 @@ def hourly(log: Path) -> dict:
     return dict(out)
 
 
+def phase_hourly(log: Path) -> dict:
+    """Observed counts per hour and reviewed phase; legacy rows unattributed."""
+    result = defaultdict(lambda: defaultdict(Counter))
+    if log.is_file():
+        for line in log.read_text(encoding="utf-8").splitlines():
+            try:
+                row = json.loads(line)
+                phase = row.get("phase")
+                if not isinstance(phase, str) or phase not in PHASES:
+                    phase = "unattributed"
+                for hour, counts in row.get("hours_utc", {}).items():
+                    datetime.strptime(hour, "%Y-%m-%dT%H")
+                    if not isinstance(counts, dict):
+                        continue
+                    filtered = {h: n for h, n in counts.items()
+                                if h in NWP_HOSTS and type(n) is int and n >= 0}
+                    if filtered:
+                        result[hour][phase].update(filtered)
+            except (ValueError, KeyError, TypeError, AttributeError):
+                continue
+    return {hour: dict(phases) for hour, phases in result.items()}
+
+
 def notice(counts: Counter) -> str:
     body = "; ".join(f"{h}={n}" for h, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
     return f"::notice title={TITLE}::{body or 'none'}"
@@ -68,6 +94,9 @@ def summarize(log: Path) -> int:
     print(notice(counts), flush=True)
     for hour, bucket in sorted(hourly(log).items()):
         print(f"::notice title={HOURLY_TITLE}::{hour}Z " + notice(bucket).split("::", 2)[2], flush=True)
+    for hour, phases in sorted(phase_hourly(log).items()):
+        for phase, bucket in sorted(phases.items()):
+            print(f"::notice title={PHASE_TITLE}::{hour}Z {phase} " + notice(bucket).split("::", 2)[2], flush=True)
     path = os.environ.get("GITHUB_STEP_SUMMARY")
     if path:
         rows = "".join(f"| {h} | {n} |\n" for h, n in sorted(counts.items(), key=lambda kv: -kv[1]))
@@ -156,7 +185,8 @@ def main(argv=None) -> int:
         counts = total(a.log)
         print(json.dumps({"state": "MEASURED" if buckets else "UNKNOWN",
                           "scope": "instrumented urllib attempts only",
-                          "hosts": dict(counts), "hours_utc": buckets}, indent=2))
+                          "hosts": dict(counts), "hours_utc": buckets,
+                          "nwp_by_phase_utc": phase_hourly(a.log)}, indent=2))
         return 0
     print(json.dumps(report(a.repo, a.days, a.host), indent=2))
     return 0

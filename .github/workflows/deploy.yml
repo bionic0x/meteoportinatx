@@ -6,10 +6,15 @@ on:
     paths:
       - 'src/**'
       - 'scripts/**'
+      # Independent ALP pressure research: never used by the static product.
+      - '!scripts/alp_pressure_reference_probe.py'
       - 'lab/v07/asi.js'
-      - 'tests/**'
       - '.github/workflows/deploy.yml'
+      - 'docs/ZONAS-MODULARES.md'
+      - 'docs/FORECAST-LEDGER-P0.md'
       - 'README.md'
+      # Test-only pushes still run the unrestricted regression workflow.
+      # Scheduled and manual publication remain available for source parity.
   workflow_dispatch:
   schedule:
     # Static snapshot only; NOT continuous five-minute convective surveillance.
@@ -54,6 +59,8 @@ jobs:
         with:
           python-version: '3.11'
       - name: Validate meteorological safety and integration
+        env:
+          METEO_REQUEST_PHASE: build-validation
         run: python scripts/build.py
       - name: Restore only the non-sensitive terrain DEM cache
         uses: actions/cache@v4
@@ -86,29 +93,40 @@ jobs:
           fi
       # Fail closed on any domain export error or timeout; record only elapsed time.
       - name: Acquire coastal observations and forecasts (bounded)
+        env:
+          METEO_REQUEST_PHASE: coastal
         timeout-minutes: 12
         run: |
           started=$SECONDS
           python -u src/nowcast.py export --domain portinatx
           echo "portinatx_export_elapsed_seconds=$((SECONDS-started))" >> "$GITHUB_STEP_SUMMARY"
       - name: Acquire mountain observations and forecasts (bounded)
+        env:
+          METEO_REQUEST_PHASE: mountain
         timeout-minutes: 16
         run: |
           started=$SECONDS
           python -u src/nowcast.py export --domain pirineo
           echo "pirineo_export_elapsed_seconds=$((SECONDS-started))" >> "$GITHUB_STEP_SUMMARY"
       - name: Fail closed on missing or stale data and stage static website
+        env:
+          METEO_REQUEST_PHASE: stage-site
         run: python scripts/build_site.py --max-age-hours 4
       - name: Add optional Pirineo model comparisons and atmospheric fields
+        env:
+          METEO_REQUEST_PHASE: pirineo-v2
         timeout-minutes: 5
         continue-on-error: true
         run: python scripts/pirineo_v2.py site/pirineo/api
       - name: Acquire shared regional modules and stage reports and downloads
+        env:
+          METEO_REQUEST_PHASE: regional-zones
         run: python scripts/build_zones.py
       - name: Stage dated operator declarations (explicit public permission)
         timeout-minutes: 2
         env:
           ALP_OPERATOR_PUBLIC: ${{ vars.ALP_OPERATOR_PUBLIC }}
+          METEO_REQUEST_PHASE: operator-declarations
         run: python scripts/pirineo_operator_public.py --api site/pirineo/api
       - name: Seal final public Pirineo snapshot (after optional enrichment)
         run: PYTHONPATH=src python -c "from pathlib import Path; from nowcast_shared import emit_manifest; print(emit_manifest(Path('site/pirineo/api')))"

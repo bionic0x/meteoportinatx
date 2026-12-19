@@ -8,7 +8,7 @@ para aumentar artificialmente el pronóstico local. Sin dependencias externas.
 from __future__ import annotations
 
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from email.utils import parsedate_to_datetime
@@ -16,6 +16,7 @@ from weather_core import wet_bulb_psychro, pressure_hpa_at, complete_day as _com
 import knowledge_base as kb
 from pathlib import Path
 import json
+import os
 import re
 import statistics
 import urllib.error
@@ -588,12 +589,22 @@ def quota_from_previous(previous, now):
     return result
 
 
+def acquisition_workers():
+    """Limit simultaneous large forecast responses without dropping models."""
+    value = os.environ.get("PIRINEO_META_WORKERS", "8")
+    if value not in tuple(str(n) for n in range(1, 9)):
+        raise ValueError("PIRINEO_META_WORKERS must be between 1 and 8")
+    return int(value)
+
+
 def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=None, include_deterministic=True,
         shadow=None):
     """`shadow`: dict opcional que se rellena con la combinación en sombra (SHADOW_ENSEMBLES). El resultado
     operacional devuelto es idéntico con o sin sombra (prueba en tests/test_pirineo_meta.py)."""
     fetch_json = fetch_json or _get_json
-    now = now or datetime.now(UTC)
+    # An injected cycle time is also the deterministic quota clock in tests.
+    clock = (lambda: now) if now is not None else (lambda: datetime.now(UTC))
+    now = clock()
     if now.tzinfo is None:
         raise ValueError("naive now is not supported")
     issued = now.astimezone(UTC).isoformat()
@@ -606,67 +617,73 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
     def fetch_one(model):
         raw = fetch_json(build_url(model, pts))
         parsed = parse_ensemble(raw, model, pts)
+        del raw  # parsed owns the needed member/time arrays
         if shadow is not None:          # metadatos solo para la sombra (nunca se publican)
             meta_info[model] = model_metadata(model, parsed, fetch_json, datetime.now(UTC).isoformat())
-        return parsed, family_summaries(parsed, model)
+        # Futures retain their results until the pool exits. Keep only the
+        # location count and daily summary, not all hourly member arrays.
+        return len(parsed), family_summaries(parsed, model)
     # Independent model calls run concurrently; source failure never turns into a dry vote.
     def fetch_deterministic(model):
         raw = fetch_json(build_deterministic_url(model, pts))
         return parse_deterministic(raw, model, pts)
-    det = {}
-    shadow_models, shadow_status = {}, {}
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        jobs = {}
-        def submit_scope(kind, requested, fn):
-            scope = "ensemble" if kind == "shadow" else kind
-            for model in requested:
-                if scope in blocked:
-                    row = {"state": "UNKNOWN", "reason": "QUOTA_BACKOFF",
-                           "retry_not_before": blocked[scope].isoformat()}
-                    if kind == "shadow":
-                        shadow_status[model] = row
-                    else:
-                        source_status[model] = dict(row, kind=kind)
-                else:
-                    jobs[pool.submit(fn, model)] = (kind, model)
-        submit_scope("ensemble", ENSEMBLES, fetch_one)
-        if shadow is not None:
-            submit_scope("shadow", SHADOW_ENSEMBLES, fetch_one)
-        if include_deterministic:
-            submit_scope("deterministic", DETERMINISTIC, fetch_deterministic)
-        for fut in as_completed(jobs):
-            kind, model = jobs[fut]
-            if kind == "shadow":            # aislado: su estado nunca entra en `sources` ni en `status`
-                try:
-                    _, summary = fut.result()
-                    shadow_models[model] = summary
-                    shadow_status[model] = {"state": "OK", "family": SHADOW_ENSEMBLES[model]}
-                except Exception as exc:
-                    shadow_status[model] = {"state": "UNKNOWN", "error": type(exc).__name__ + ": " + str(exc)[:180]}
+    def acquire_scope(kind, requested, fn, deadline=None):
+        """One request at a time per scope; another scope may proceed independently."""
+        rows, results = {}, {}
+        families = ENSEMBLES if kind == "ensemble" else DETERMINISTIC if kind == "deterministic" else SHADOW_ENSEMBLES
+        for model in requested:
+            if deadline is not None and deadline > clock():
+                rows[model] = {"state": "UNKNOWN", "kind": kind, "reason": "QUOTA_BACKOFF",
+                               "retry_not_before": deadline.isoformat()}
                 continue
             try:
-                if kind == "ensemble":
-                    parsed, summary = fut.result()
-                    models[model] = summary
+                value = fn(model)
+                if kind in ("ensemble", "shadow"):
+                    locations, summary = value
+                    results[model] = summary
                 else:
-                    parsed = fut.result()
-                    det[model] = parsed
-                source_status[model] = {"state": "OK", "locations": len(parsed),
-                                        "kind": kind,
-                                        "family": ENSEMBLES.get(model, DETERMINISTIC.get(model)),
-                                        "model_run_init": "UNVERIFIED", "source": "Open-Meteo " + kind + " API"}
+                    locations = len(value)
+                    results[model] = value
+                rows[model] = {"state": "OK", "locations": locations, "kind": kind,
+                               "family": families[model], "model_run_init": "UNVERIFIED",
+                               "source": "Open-Meteo " + ("ensemble" if kind == "shadow" else kind) + " API"}
             except Exception as exc:
-                source_status[model] = {"state": "UNKNOWN", "kind": kind, "error": type(exc).__name__ + ": " + str(exc)[:180]}
+                row = {"state": "UNKNOWN", "kind": kind, "error": type(exc).__name__ + ": " + str(exc)[:180]}
                 if isinstance(exc, urllib.error.HTTPError):
-                    source_status[model]["http_status"] = exc.code
+                    row["http_status"] = exc.code
                     if exc.code == 429:
-                        source_status[model]["reason"] = "RATE_LIMITED"
+                        row["reason"] = "RATE_LIMITED"
                         retry = exc.headers.get("Retry-After") if exc.headers else None
                         if retry and len(retry) <= 80:
-                            source_status[model]["retry_after"] = retry
-                        deadline = quota_deadline(retry if retry and len(retry) <= 80 else None, now)
-                        source_status[model]["retry_not_before"] = deadline.isoformat()
-                        backoff[kind] = max(backoff.get(kind, now), deadline)
+                            row["retry_after"] = retry
+                        observed = clock()
+                        proposed = quota_deadline(retry if retry and len(retry) <= 80 else None, observed)
+                        deadline = max(deadline or observed, proposed)
+                        row["retry_not_before"] = deadline.isoformat()
+                rows[model] = row
+        return rows, results, deadline
+
+    det = {}
+    shadow_models, shadow_status = {}, {}
+    # Do not submit a whole burst to an endpoint before its first response.
+    # Up to two operational scopes can progress concurrently. Shadow follows
+    # operational acquisition, and can never extend the operational backoff.
+    with ThreadPoolExecutor(max_workers=min(2, acquisition_workers())) as pool:
+        e = pool.submit(acquire_scope, "ensemble", ENSEMBLES, fetch_one, blocked.get("ensemble"))
+        q = (pool.submit(acquire_scope, "deterministic", DETERMINISTIC, fetch_deterministic,
+                         blocked.get("deterministic")) if include_deterministic else None)
+        rows, models, deadline = e.result()
+        source_status.update(rows)
+        if deadline is not None:
+            backoff["ensemble"] = deadline
+        if q is not None:
+            rows, det, deadline = q.result()
+            source_status.update(rows)
+            if deadline is not None:
+                backoff["deterministic"] = deadline
+    if shadow is not None:
+        shadow_status, shadow_models, _ = acquire_scope("shadow", SHADOW_ENSEMBLES, fetch_one,
+                                                        backoff.get("ensemble"))
     stations, weights = combine(models, verified_skill)
     # Backward compatibility: status describes the ensemble, not all providers.
     # This additional health contract describes acquisition, not valid-day coverage or skill.
@@ -689,7 +706,7 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
               "source": "Open-Meteo ensemble/forecast API", "model_families": weights, "sources": source_status,
               "stations": stations, "deterministic": det, "family_daily": _family_daily(models),
               "acquisition": acquisition, "status_scope": "ensemble_family_availability",
-              "quota_backoff": {scope: dt.isoformat() for scope, dt in sorted(backoff.items()) if dt > now},
+              "quota_backoff": {scope: dt.isoformat() for scope, dt in sorted(backoff.items()) if dt > clock()},
               "teleconnections": classify_teleconnections(indices, now),
               "forecast_basis": "Ensemble member fractions, NOT locally calibrated probabilities; no observed snowpack or opening prediction",
               "status": "OK" if len(weights) >= 2 else ("PARTIAL" if weights else "UNKNOWN"),

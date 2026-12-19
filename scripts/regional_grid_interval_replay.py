@@ -4,7 +4,6 @@ import argparse
 import datetime as dt
 import json
 from pathlib import Path
-import math
 import regional_grid_5d as grid
 import regional_grid_audit as audit
 import regional_grid_ensemble as ens

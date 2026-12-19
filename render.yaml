@@ -35,6 +35,9 @@ services:
         value: '1'
       - key: PIRINEO_EXTENDED
         value: '1'
+      # Free profile: one ensemble/forecast payload at a time.
+      - key: PIRINEO_META_WORKERS
+        value: '1'
       - key: PORTINATX_INTERVAL
         value: '300'
       - key: PIRINEO_INTERVAL
