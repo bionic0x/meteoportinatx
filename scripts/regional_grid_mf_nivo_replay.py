@@ -41,7 +41,7 @@ def inventory():
     raw=(ROOT/"docs/datos/sepi-ops/estaciones_nieve.csv").read_bytes()
     rows={}
     for r in csv.DictReader(raw.decode("utf-8-sig").splitlines()):
-        if r["fuente"]=="Météo-France" and r["id"] in capture.STATIONS:
+        if r["fuente"]=="Météo-France" and r["id"].isdigit():
             loc=[float(r[k]) for k in ("lat","lon","alt_m")]
             if r["id"] in rows and loc!=rows[r["id"]]["location"]:raise ValueError("ambiguous inventory")
             rows[r["id"]]={"name":r["nombre"],"location":loc}
@@ -91,6 +91,7 @@ def replay(src,out):
         locs={tuple(r["location"]) for r in rows}
         loc=list(next(iter(locs))) if len(locs)==1 else None
         suffix=wid.split("-")[-1]
+        suffix=suffix.zfill(8) if suffix.isdigit() and len(suffix)<=8 else suffix
         cand=inv.get(suffix)
         match=bool(cand and loc and dist(loc,cand["location"])<=1. and abs(loc[2]-cand["location"][2])<=100.)
         counts=Counter(r["observed_at"] for r in rows)
