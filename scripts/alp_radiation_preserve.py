@@ -1,4 +1,5 @@
 """Preserve an exact radiation probe artifact with independent readback."""
+import argparse
 import hashlib
 from pathlib import Path
 import subprocess
@@ -17,7 +18,16 @@ ARTIFACTS = {
     17304133904: (50474709033, 387554, "40a13ef5f34ce339b87aeeeec1409c4a1aaf175753ab6937db1231cdae6f51d7"),
     17305798060: (50477975713, 1659, "ba3cac687815bdd6505f5e12152613212b654f5680c89f82ac4a0d8cca6d0a86"),
     17306023376: (50478625211, 42633, "5fb59cc681d8e1d4b09b845ef8407e5c298c66a249a5879b7fccaf12b76ab794"),
+    17307520137: (50480979539, 16948, "a96473d6212a3c85738de48c2e053f052f74f4c5111739a06ac8a31243e7ca21"),
+    17306374615: (50480979539, 3482284, "a4164710272131e531a1e8360e38313b8f7f779b280638b5a5b631fb436601be"),
+    # XEMA: immutable autumn pressure/temperature/humidity reference capture.
+    17306563302: (50480704379, 202170, "8583b442e771b9cc8861f8b8cdb42564fd785538159d605c8ebe8034868c87af"),
 }
+
+
+def archive_path(artifact_id, run, digest):
+    namespace = "xema-pressure" if artifact_id == 17306563302 else "radiation"
+    return f"alp/runs/{namespace}/{run}/{artifact_id}-{digest}.zip"
 
 
 def preserve(store, artifact_id, data):
@@ -25,7 +35,7 @@ def preserve(store, artifact_id, data):
     digest = hashlib.sha256(data).hexdigest()
     if len(data) != size or digest != expected:
         raise ValueError("artifact size or SHA-256 mismatch")
-    rel = f"alp/runs/radiation/{run}/{artifact_id}-{digest}.zip"
+    rel = archive_path(artifact_id, run, digest)
     status = store.put(rel, data)
     meta = store.stat(rel)
     if not meta or meta["sha256"] != digest or meta["size"] != size:
@@ -40,7 +50,7 @@ def preserve(store, artifact_id, data):
 def archive_one(store, artifact_id, download=None):
     """Existing immutable copies remain usable after Actions expiry."""
     run, size, expected = ARTIFACTS[artifact_id]
-    rel = f"alp/runs/radiation/{run}/{artifact_id}-{expected}.zip"
+    rel = archive_path(artifact_id, run, expected)
     meta = store.stat(rel)
     if meta is not None:
         if meta["sha256"] != expected or meta["size"] != size:
@@ -67,8 +77,38 @@ def download_original(artifact_id):
         return target.read_bytes()
 
 
+def restore_zip(store, artifact_id, target):
+    """Read only from the verified private archive; never download from Actions."""
+    run, size, expected = ARTIFACTS[artifact_id]
+    rel = archive_path(artifact_id, run, expected)
+    meta = store.stat(rel)
+    if not meta or meta["sha256"] != expected or meta["size"] != size:
+        raise RuntimeError("archive missing or metadata differs")
+    data = store.get(rel)
+    if len(data) != size or hashlib.sha256(data).hexdigest() != expected:
+        raise RuntimeError("archive readback digest mismatch")
+    # Verify the original container without extracting its members.
+    import io
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        if z.testzip() is not None:
+            raise ValueError("ZIP CRC mismatch")
+    with target.open("xb") as f:
+        f.write(data)
+    return {"artifact_id": artifact_id, "sha256": expected, "bytes": size,
+            "readback_verified": True, "source": "private_drive_archive"}
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--restore", type=int, choices=ARTIFACTS)
+    parser.add_argument("--out", type=Path)
+    args = parser.parse_args()
+    if (args.restore is None) != (args.out is None):
+        parser.error("--restore and --out are required together")
     store = GDriveStore()
+    if args.restore is not None:
+        print(json.dumps(restore_zip(store, args.restore, args.out)))
+        return
     for artifact_id in ARTIFACTS:
         print(json.dumps(archive_one(store, artifact_id)))
 

@@ -39,3 +39,53 @@ class PreserveTests(unittest.TestCase):
             s.get = lambda _: b"tampered"
             with self.assertRaises(RuntimeError):
                 p.archive_one(s, 1, download=forbidden)
+
+    def test_restore_exact_zip_without_source_or_overwrite(self):
+        import io
+        import zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("receipt.json", "{}")
+        data = buf.getvalue()
+        with tempfile.TemporaryDirectory() as d, patch.dict(p.ARTIFACTS, {1: (2, len(data), hashlib.sha256(data).hexdigest())}):
+            s = LocalStore(Path(d) / "archive")
+            p.archive_one(s, 1, download=lambda _: data)
+            target = Path(d) / "restored.zip"
+            receipt = p.restore_zip(s, 1, target)
+            self.assertTrue(receipt["readback_verified"])
+            self.assertEqual(target.read_bytes(), data)
+            with self.assertRaises(FileExistsError):
+                p.restore_zip(s, 1, target)
+            s.get = lambda _: b"bad"
+            bad = Path(d) / "bad.zip"
+            with self.assertRaises(RuntimeError):
+                p.restore_zip(s, 1, bad)
+            self.assertFalse(bad.exists())
+
+    def test_xema_archive_namespace_and_exact_pin(self):
+        run, size, digest = p.ARTIFACTS[17306563302]
+        self.assertEqual((run, size, digest), (50480704379, 202170, "8583b442e771b9cc8861f8b8cdb42564fd785538159d605c8ebe8034868c87af"))
+        self.assertEqual(p.archive_path(17306563302, run, digest), f"alp/runs/xema-pressure/{run}/17306563302-{digest}.zip")
+        self.assertEqual(p.archive_path(17214173306, 50271222528, "d"), "alp/runs/radiation/50271222528/17214173306-d.zip")
+        data = b"fixture"
+        with tempfile.TemporaryDirectory() as d, patch.dict(p.ARTIFACTS, {17306563302: (run, len(data), hashlib.sha256(data).hexdigest())}):
+            store = LocalStore(d)
+            first = p.archive_one(store, 17306563302, download=lambda _: data)
+            self.assertTrue(first["readback_verified"])
+            self.assertIn("/xema-pressure/", first["path"])
+            second = p.archive_one(store, 17306563302, download=lambda _: self.fail("unexpected download"))
+            self.assertEqual(second["status"], "verified_existing")
+
+    def test_xema_restore_uses_same_namespace(self):
+        import io
+        import zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("receipt.json", "{}")
+        data = buf.getvalue()
+        with tempfile.TemporaryDirectory() as d, patch.dict(p.ARTIFACTS, {17306563302: (50480704379, len(data), hashlib.sha256(data).hexdigest())}):
+            store = LocalStore(Path(d) / "archive")
+            p.archive_one(store, 17306563302, download=lambda _: data)
+            target = Path(d) / "restored.zip"
+            self.assertTrue(p.restore_zip(store, 17306563302, target)["readback_verified"])
+            self.assertEqual(target.read_bytes(), data)
