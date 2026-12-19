@@ -24,6 +24,24 @@ def axis(values, allowed):
     return sorted(values)
 
 
+def matched_contrast(forced, control):
+    keys=("final_swe_mm","drain_mm","vapor_mm","melt_mm","refreeze_mm")
+    result={"delta_"+k+"_vs_control":None for k in keys}
+    result["delta_swe_vs_control_mm"]=None
+    result["matched_mass_residual_mm"]=None
+    if not (forced["complete"] and control["complete"]):
+        return result
+    for k in keys:
+        result["delta_"+k+"_vs_control"]=forced[k]-control[k]
+    result["delta_swe_vs_control_mm"]=result["delta_final_swe_mm_vs_control"]
+    residual=(result["delta_swe_vs_control_mm"]-forced["natural_mass_mm"]-forced["rain_mm"]
+              -result["delta_vapor_mm_vs_control"]+result["delta_drain_mm_vs_control"])
+    if abs(residual)>2e-7:
+        raise ArithmeticError("matched mass contrast closure failed")
+    result["matched_mass_residual_mm"]=residual
+    return result
+
+
 def summarize_cells(trials, masses, caps, modes, per_cell):
     cells=[]
     for swe in masses:
@@ -35,9 +53,14 @@ def summarize_cells(trials, masses, caps, modes, per_cell):
                 valid=[x for x in rows if x["complete"]]
                 full=len(valid)==per_cell
                 drains=[x["drain_mm"] for x in valid]
+                matched=[x["delta_drain_mm_vs_control"] for x in rows
+                         if x.get("delta_drain_mm_vs_control") is not None]
                 cells.append({"initial_swe_mm":swe,"cap":cap,"mode":mode,
                               "complete":len(valid),"expected":per_cell,
                               "drain_range_mm":[min(drains),max(drains)] if full else None,
+                              "matched_complete":len(matched),
+                              "delta_drain_vs_control_range_mm":[min(matched),max(matched)]
+                                  if len(matched)==per_cell else None,
                               "draining_trials":sum(x>DRAIN_TOL_MM for x in drains) if full else None,
                               "all_no_drain":max(drains)<=DRAIN_TOL_MM if full else None})
     thresholds=[]
@@ -74,8 +97,7 @@ def build(rad,atm,choices,*,masses=MASSES,caps=CAPS,dts=DTS):
                         intervals=w["intervals"]
                         a=outcome(simulate(rad,atm,intervals,mode=mode,**params),intervals,mode)
                         trials.append({**key,"trajectory":name,"mode":mode,**a,
-                                       "delta_swe_vs_control_mm":a["final_swe_mm"]-b["final_swe_mm"]
-                                       if a["complete"] and b["complete"] else None})
+                                       **matched_contrast(a,b)})
     expected=len(masses)*len(caps)*len(dts)*len(choices)*len(MODES)
     keys={(x["initial_swe_mm"],x["cap"],x["dt_seconds"],x["trajectory"],x["mode"]) for x in trials}
     if len(keys)!=expected or len(trials)!=expected or len(controls)!=len(masses)*len(caps)*len(dts):
@@ -91,6 +113,7 @@ def build(rad,atm,choices,*,masses=MASSES,caps=CAPS,dts=DTS):
             "limitations":["One frozen native cell and cycle, homogeneous dry initial state, neutral exchange.",
                            "No-drain means <= numerical tolerance on every completed matched trial; incomplete cells unknown.",
                            "Lowest tested cap is a discrete result, not a continuous threshold or calibration.",
+                           "Forced-minus-control drainage is a response contrast, not provenance of drained water.",
                            "No produced snow, observed phase, local SWE or operational change."]}
 
 
