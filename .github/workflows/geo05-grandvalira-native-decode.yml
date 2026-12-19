@@ -1,0 +1,50 @@
+name: GEO-05 Grandvalira native IFS decoding
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo05_grandvalira_native_decode.py'
+      - 'tests/test_geo05_grandvalira_native_decode.py'
+      - '.github/workflows/geo05-grandvalira-native-decode.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline interval contracts
+        run: python -m unittest discover -s tests -p test_geo05_grandvalira_native_decode.py -v
+      - name: Install decoder
+        run: python -m pip install eccodes==2.43.0 eccodeslib==2.43.0 numpy==2.2.6
+      - name: Restore frozen archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17306374615/zip" > "$RUNNER_TEMP/ifs.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17307520137/zip" > "$RUNNER_TEMP/partition.zip"
+          printf '%s  %s\n' a4164710272131e531a1e8360e38313b8f7f779b280638b5a5b631fb436601be "$RUNNER_TEMP/ifs.zip" a96473d6212a3c85738de48c2e053f052f74f4c5111739a06ac8a31243e7ca21 "$RUNNER_TEMP/partition.zip" | sha256sum --check
+      - name: Decode and cross-check independent GDAL results
+        run: |
+          python scripts/geo05_grandvalira_native_decode.py --archive "$RUNNER_TEMP/ifs.zip" --partition "$RUNNER_TEMP/partition.zip" --out "$RUNNER_TEMP/grandvalira-native-decoded/decoded.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          d=json.loads((Path(os.environ["RUNNER_TEMP"])/"grandvalira-native-decoded/decoded.json").read_text())
+          assert d["operational"] is False and len(d["metadata"])==12
+          for cell,lw,sw in (("1064-40",287.7976851851852,12.136296296296296),("1064-41",263.5250925925926,18.204444444444444)):
+              p=d["points"][cell]["interval_mean_w_m2"]
+              assert abs(p["strd"]-lw)<0.01 and abs(p["ssrd"]-sw)<0.01
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-grandvalira-native-decoded
+          path: ${{ runner.temp }}/grandvalira-native-decoded/
+          retention-days: 30
