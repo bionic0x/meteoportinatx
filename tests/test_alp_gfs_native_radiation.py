@@ -47,3 +47,26 @@ class NativeTests(unittest.TestCase):
     def test_nested_origin(self):
         with self.assertRaises(ValueError):
             hourly_difference(self.flux(15,240),self.flux(16,250,interval_start_utc="2026-12-18T13:00:00+00:00"))
+
+    def test_packing_compatible_negative_not_scalar(self):
+        p={"type":"grid_simple","packingError":0.01}
+        a=self.flux(17,159.08,packing=p)
+        b=self.flux(18,132.56,packing=p)
+        r=hourly_difference(a,b)
+        self.assertIsNone(r["mean_w_m2"])
+        self.assertFalse(r["usable_as_scalar"])
+        self.assertAlmostEqual(r["raw_residual_w_m2"],-0.04)
+        self.assertEqual(r["packing_bounds_w_m2"][0],0)
+        self.assertAlmostEqual(r["packing_bounds_w_m2"][1],0.07)
+    def test_packing_impossible_negative(self):
+        p={"type":"grid_simple","packingError":0.01}
+        with self.assertRaises(ValueError):
+            hourly_difference(self.flux(17,160,packing=p),self.flux(18,100,packing=p))
+    def test_unknown_packing_does_not_rescue_negative(self):
+        with self.assertRaises(ValueError):
+            hourly_difference(self.flux(17,159.08,packing={"type":"grid_complex","packingError":1}),
+                              self.flux(18,132.56,packing={"type":"grid_complex","packingError":1}))
+    def test_72h_url(self):
+        self.assertIn("f072",url(72))
+        with self.assertRaises(ValueError):
+            url(73)
