@@ -5,7 +5,6 @@ import csv
 import hashlib
 import json
 import math
-import statistics
 import zipfile
 from collections import Counter
 from datetime import timedelta
