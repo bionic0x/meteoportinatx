@@ -11,7 +11,7 @@ import zipfile
 from geo_obs_e1b_raster_probe import HTTP, canonical, now, safe_error, sha, s3_client
 from geo_obs_s2_native_contrast import BOUNDS, RES, array_sha, xml_root, one_text
 from geo_obs_s2_native_toa import catalogue, inventory, radiometry, preserve, TILE, PREFIX
-from geo_obs_s2_quality_masks import TILE_TIME, TILE_SHA, QA_PREFIX, verify_tile
+from geo_obs_s2_quality_masks import TILE_TIME, TILE_SHA, PREFIX as QA_PREFIX, verify_tile
 from geo_obs_transport import S3Asset, MAX_ASSET_BYTES
 
 PINS = {
