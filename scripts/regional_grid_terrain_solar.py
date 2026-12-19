@@ -98,19 +98,38 @@ def project(ghi,direct,diffuse,geo,site):
     if not 0<=b<=a+1e-8:return None
     return a,b
 
-def summarize(ts,data,site,start,end):
+def project_native(ghi,beam,diff,native_h,geo,site):
+    if not all(grid.finite(v) and 0<=v<=1500 for v in (ghi,beam,diff)):
+        return None,"INVALID_COMPONENT"
+    if abs(ghi-beam-diff)>max(3.,.03*ghi):
+        return None,"COMPONENT_CLOSURE"
+    if beam>0 and native_h<=0:return None,"BEAM_AT_NATIVE_NIGHT"
+    dni=beam/native_h if beam>0 else 0.
+    # This is an effective daylight beam under the constant-DNI hourly assumption,
+    # not a measured DNI. Do not repair a beam exceeding the physical ceiling.
+    if dni>1415:return None,"BEAM_CEILING"
+    _,tilt,shaded=geo
+    sky=(1+math.cos(math.radians(site["slope_deg"])))/2
+    # Diffuse twilight may exist when the geometric sun is below the horizon.
+    a=dni*tilt+diff*sky
+    b=dni*shaded+diff*sky*site["sky_view_horizontal"]
+    if not 0<=b<=a+1e-8:return None,"OTHER_GEOMETRY"
+    return (a,b),None
+
+def summarize(ts,data,site,start,end,loc):
     ix={t:i for i,t in enumerate(ts)}
     dates=[start+dt.timedelta(hours=i) for i in range(1,int((end-start).total_seconds()/3600)+1)]
     if any(t.strftime("%Y-%m-%dT%H:%M") not in ix for t in dates):return {"state":"UNKNOWN","reason":"missing interval"}
     geos=[shaded_geometry(site["lat"],site["lon"],t,site["slope_deg"],site["aspect_deg"],site["horizon_deg"]) for t in dates]
+    native=[solar_geometry(loc[0],loc[1],t,0.,0.)[0] for t in dates]
     rows=[];rejected=Counter()
     for mid in sorted(data["snowfall"],key=str):
         sums=[0.,0.,0.]
-        for t,g in zip(dates,geos):
+        for t,g,h in zip(dates,geos,native):
             i=ix[t.strftime("%Y-%m-%dT%H:%M")]
             ghi,dif,dir=(data[k][mid][i] for k in ("shortwave_radiation","diffuse_radiation","direct_radiation"))
-            p=project(ghi,dir,dif,g,site)
-            if p is None:rejected["invalid components or geometry"]+=1;break
+            p,reason=project_native(ghi,dir,dif,h,g,site)
+            if p is None:rejected[reason]+=1;break
             for j,v in enumerate((ghi,*p)):sums[j]+=v*.0036
         else:rows.append(sums)
     return {"state":"COMPLETE" if len(rows)==phase.N else "UNKNOWN","complete_members":len(rows),"rejected":dict(rejected),
@@ -144,7 +163,7 @@ def main(out):
             ts,data=slr.parse(payload,FIELDS)
             for sid in sites:
                 point=doc["puntos"][sid];site=terrain(dem,point["lat"],point["lon"])
-                r["sites"][sid]={"state":"UNKNOWN","reason":"missing terrain"} if site is None else {"terrain":site,**summarize(ts,data,site,start,end)}
+                r["sites"][sid]={"state":"UNKNOWN","reason":"missing terrain"} if site is None else {"terrain":site,**summarize(ts,data,site,start,end,loc)}
             r["state"]="COMPLETE" if all(v["state"]=="COMPLETE" for v in r["sites"].values()) else "PARTIAL_OR_UNKNOWN"
         except Exception as e:r["error"]=str(e)
         r["retrieved_utc"]=dt.datetime.now(UTC).isoformat();time.sleep(2)
