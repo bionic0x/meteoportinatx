@@ -1,0 +1,32 @@
+name: GEO-OBS E1b public Nodes
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'scripts/geo_obs_e1b_raster_probe.py'
+      - 'docs/datos/geo-obs/e1b-samples-20261219.json'
+      - '.github/workflows/geo-obs-e1b-nodes.yml'
+permissions:
+  contents: read
+jobs:
+  nodes:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'geo-obs-01-contract-probe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Synthetic checks
+        run: python3 scripts/geo_obs_e1b_raster_probe.py --self-test
+      - name: Public Nodes inventory
+        timeout-minutes: 5
+        run: python3 scripts/geo_obs_e1b_raster_probe.py --manifest docs/datos/geo-obs/e1b-samples-20261219.json --out nodes-e1b.json
+      - name: Preserve Nodes receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-e1b-nodes
+          path: nodes-e1b.json
+          if-no-files-found: warn
+          retention-days: 30
