@@ -15,10 +15,9 @@ CYCLE = datetime(2026, 12, 19, 6, tzinfo=timezone.utc)
 LEADS = (12, 15, 18)
 LIMIT = 1_000_000
 URL = "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl"
-STATIONS = {"DP": (42.38603, 1.86639, 1098),
-            "Z3": (42.46605, 1.7785, 2231),
-            "Z9": (42.29265, 1.71498, 0)}
-# Evaluation height of Z9 is deliberately not used in this native-cell availability pilot.
+STATIONS = {"DP": (42.38603, 1.86639),
+            "Z3": (42.46605, 1.7785),
+            "Z9": (42.29265, 1.71498)}
 GRID = {(lat/4, lon/4) for lat in range(168,173) for lon in range(4,11)}
 FIELDS = {
     (0,0,0,"heightAboveGround",2): ("temperature_k","K"),
@@ -106,7 +105,7 @@ def decode(raw, lead):
     if set(values)!={v[0] for v in FIELDS.values()}:
         raise ValueError("required surface field absent")
     samples = {}
-    for sid, (lat,lon,_) in STATIONS.items():
+    for sid, (lat,lon) in STATIONS.items():
         cell = min(GRID,key=lambda p:((p[0]-lat)**2+((p[1]-lon)*math.cos(math.radians(lat)))**2,p))
         row = {n:field[cell] for n,field in values.items()}
         t,rh,p,z,u,v = (row[n] for n in ("temperature_k","relative_humidity_pct",
