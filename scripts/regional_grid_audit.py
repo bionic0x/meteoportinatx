@@ -117,6 +117,60 @@ def day_indices(r,day):
     ids=[i for i,t in enumerate(ts) if t in expected]
     return ids if len(ids)==len(expected) and {ts[i] for i in ids}==expected else []
 
+def distance_km(a,b):
+    lat1,lon1,lat2,lon2=map(math.radians,(*a,*b))
+    x=math.sin((lat2-lat1)/2)**2+math.cos(lat1)*math.cos(lat2)*math.sin((lon2-lon1)/2)**2
+    return 6371*2*math.asin(min(1,math.sqrt(x)))
+
+def node(r):
+    if r and grid.finite(r.get("latitude")) and grid.finite(r.get("longitude")):
+        return (r["latitude"],r["longitude"])
+    return None
+
+def peak(r,day):
+    v=grid.daily(r,day,"wind_gusts_10m")
+    if v is None: return None
+    ids=day_indices(r,day)
+    h=r["hourly"]
+    ts=[h["time"][i] for i in ids if h["wind_gusts_10m"][i]==v]
+    return {"gust_kmh":round(v,1),"valid_end_local":[dt.datetime.fromisoformat(t).replace(tzinfo=dt.timezone.utc).astimezone(grid.ZONE).isoformat() for t in ts]}
+
+def station_proxies(groups,days):
+    doc=json.loads((grid.ROOT/"src/pirineo_orografia.json").read_text())
+    stations=("est_masella","est_la_molina","est_gv_pas","est_gv_soldeu","est_arcalis",
+              "est_pal_arinsal","est_font_romeu","est_pyrenees2000","est_les_angles",
+              "est_formigueres","est_porte")
+    result={"method":"nearest returned coordinate only; native model elevation, not lift or summit gust; no altitude adjustment",
+            "models":{}}
+    for model in grid.MODELS:
+        rows=groups.get((model,"surface"),[])
+        nodes=[(i,r,node(r)) for i,r in enumerate(rows) if node(r)]
+        item={"stations":{},"domain_maxima":{}}
+        for name in stations:
+            s=doc["puntos"][name]; loc=(s["lat"],s["lon"])
+            if not nodes:
+                item["stations"][name]=None
+                continue
+            i,r,n=min(nodes,key=lambda x:distance_km(loc,x[2]))
+            d=distance_km(loc,n)
+            entry={"station_coordinates":loc,"model_coordinates":n,"distance_km":round(d,2),
+                   "model_elevation_m":r.get("elevation"),"daily":{}}
+            # 15 km is a display cutoff, not a local wind skill threshold.
+            for day in days:
+                entry["daily"][day]=peak(r,day) if d<=15 else None
+            item["stations"][name]=entry
+        for day in days:
+            candidates=[(peak(r,day),n,r) for i,r,n in nodes]
+            valid=[(p,n,r) for p,n,r in candidates if p is not None]
+            if not valid:
+                item["domain_maxima"][day]=None
+                continue
+            p,n,r=max(valid,key=lambda x:x[0]["gust_kmh"])
+            item["domain_maxima"][day]={**p,"coordinates":n,"model_elevation_m":r.get("elevation"),
+                "nearest_station":min(stations,key=lambda k:distance_km(n,(doc["puntos"][k]["lat"],doc["puntos"][k]["lon"])))}
+        result["models"][model]=item
+    return result
+
 def audit(root,out):
     out.mkdir(parents=True,exist_ok=True)
     m=json.loads((root/"manifest.json").read_text())
@@ -196,6 +250,7 @@ def audit(root,out):
                 if any(grid.finite(v) for v in values): grid.map_svg(out,"ecmwf_ifs025",day,key,values)
                 entry[key]=values
             report["tw_surface_anchor"][str(z)][day]=entry
+    report["wind_proxies"]=station_proxies(groups,m["dates_local"])
     grid.write_json(out/"audit.json",report)
     compact={**report,"tw":{z:{d:e["complete_points"] for d,e in days.items()} for z,days in report["tw"].items()}}
     compact["tw_surface_anchor"]={z:{d:{k:v for k,v in e.items() if not k.startswith("tw")} for d,e in days.items()} for z,days in report["tw_surface_anchor"].items()}
@@ -222,6 +277,9 @@ def selftest():
     h["temperature_700hPa"]=[None]
     assert tw_at(r,0,2000,True) is None
     assert duplicate_audit([None]*60)["responses"]==0
+    assert distance_km((42,2),(42,2))==0
+    assert 110<distance_km((42,2),(43,2))<112
+    assert peak(None,"2026-12-19") is None
     print("audit selftest OK")
 
 if __name__=="__main__":
