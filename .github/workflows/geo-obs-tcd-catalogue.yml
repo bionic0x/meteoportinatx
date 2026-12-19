@@ -1,7 +1,7 @@
 name: GEO-OBS TCD public catalogue and synthetic support
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
+  push:
+    branches: [geo-obs-01-contract-probe]
     paths:
       - 'scripts/geo_obs_tcd_catalogue.py'
       - 'scripts/geo_obs_tcd_support.py'
@@ -10,12 +10,13 @@ permissions:
   contents: read
 jobs:
   tcd:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'geo-obs-01-contract-probe'
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
