@@ -1,10 +1,5 @@
 name: Regional terrain solar pilot
 on:
-  push:
-    branches: [meteo/regional-grid-5d-evidence]
-    paths:
-      - scripts/regional_grid_terrain_solar.py
-      - .github/workflows/regional-grid-terrain-solar.yml
   workflow_dispatch:
 permissions:
   contents: read
