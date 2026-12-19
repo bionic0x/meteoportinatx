@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Cloud-conditioned SNW diagnostic, never a physical snow or ledger admission."""
 import argparse
+from datetime import date, timedelta
 import io
 import json
 from pathlib import Path
@@ -40,7 +41,8 @@ def catalogue(http,rows):
         p=row["parent"];parts=p["name"].split("_")
         prefix="_".join(parts[:3])+"_"
         suffix="_"+parts[4]+"_"+parts[5]+"_"
-        filt=f"Collection/Name eq 'SENTINEL-2' and startswith(Name,'{prefix}') and contains(Name,'{suffix}')"
+        stamp=parts[2][:8];day=date.fromisoformat(f'{stamp[:4]}-{stamp[4:6]}-{stamp[6:8]}');end=day+timedelta(days=1)
+        filt=f"Collection/Name eq 'SENTINEL-2' and ContentDate/Start ge {day}T00:00:00.000Z and ContentDate/Start lt {end}T00:00:00.000Z and startswith(Name,'{prefix}') and contains(Name,'{suffix}')"
         raw,_=http.get(CATALOGUE+"/odata/v1/Products?"+urlencode({"$filter":filt,"$select":"Id,Name,Online,ContentDate,S3Path","$top":100}))
         d=json.loads(raw)
         if d.get("@odata.nextLink") or d.get("@OData.nextLink") or len(d["value"])>=100:
