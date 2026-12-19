@@ -10,6 +10,8 @@ import json
 from archive_store import GDriveStore, check_quota
 
 ARTIFACTS = {
+    # H10 P6 conditional phase-volume diagnostic, 4560 unique rows.
+    17322437268: (50519132937, 285952, "78086ce1b5defd3f14154c80c2c1039e2a8217b1aa59374ae20395bda562bc27"),
     # First 28-candidate stratified Grandvalira forcing receipt.
     17322475671: (50518615071, 114307, "ca74f9a1602874c46d0d4c6b46d38906ed453e930319db7b268b39107595466e"),
     # H10-P5 144 stability trials and 36 matched neutral controls.
