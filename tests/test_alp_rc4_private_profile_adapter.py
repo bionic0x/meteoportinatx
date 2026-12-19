@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 from alp_rc4_private_profile_adapter import adapt,digest
-from alp_xema_station_profile import archive_eligible_counts, summarize
+from alp_xema_station_profile import archive_eligible_counts, archive_baseline_counts, summarize
 from alp_rc4 import STATIONS
 
 
@@ -54,6 +54,45 @@ class PrivateAdapterTests(unittest.TestCase):
         self.assertFalse(out["skill_verified"])
         self.assertFalse(out["independent_prospective_time_verified"])
         self.assertFalse(out["pressure_reference_verified"])
+
+    def test_sealed_baselines_without_vertical_and_reject_tamper(self):
+        m,s,raw=fixture()
+        manifest,seal=json.loads(m),json.loads(s)
+        model="icon_eu"
+        info=manifest["models"][model]
+        station=info["stations"]["Z3"]
+        source=json.loads(raw[model+"-Z3.json"])
+        source["elevation"]=2600
+        raw[model+"-Z3.json"]=encode(source)
+        manifest["raw_sha256"]={k:digest(v) for k,v in raw.items()}
+        acquired=datetime.fromisoformat(station["acquired_utc"])
+        run=datetime.fromisoformat(info["cycle_requested_utc"])
+        frozen=datetime.fromisoformat(seal["manifest_readback_at_utc"])
+        info["stations"]["Z3"]={"state":"CAPTURED_UNATTESTED","acquired_utc":acquired.isoformat(),
+                                **summarize(raw[model+"-Z3.json"],model,"Z3",run,acquired,
+                                            evaluation_height_m=STATIONS["Z3"]["elevation_m"]+2)}
+        def reseal():
+            mr=encode(manifest)
+            seal.update(manifest_sha256=digest(mr),
+                        manifest_path="alp/runs/xema-station-profile/"+digest(mr)+".json",
+                        future_candidates_after_readback=archive_eligible_counts(manifest,frozen),
+                        baseline_future_candidates_after_readback=archive_baseline_counts(manifest,frozen))
+            sr=encode(seal)
+            return mr,sr
+        m,s=reseal()
+        out=adapt(m,s,raw,digest(m),digest(s))
+        self.assertEqual(len(out["temperature_candidates"]),1)
+        self.assertEqual(set(out["temperature_candidates"][0]["variants"]),{"raw","fixed"})
+        self.assertEqual(out["baseline_future_candidates_after_readback"][model]["Z3"]["common_raw_fixed"],1)
+        self.assertFalse(out["skill_verified"])
+        seal["baseline_future_candidates_after_readback"][model]["Z3"]["raw"]=99
+        s=encode(seal)
+        with self.assertRaisesRegex(ValueError,"baseline readback count mismatch"):
+            adapt(m,s,raw,digest(m),digest(s))
+        info["stations"]["Z3"]["samples"][0]["baseline_temperature_c"]["raw"]=99.
+        m,s=reseal()
+        with self.assertRaisesRegex(ValueError,"baseline source replay mismatch"):
+            adapt(m,s,raw,digest(m),digest(s))
 
     def test_refuses_raw_tamper_and_wrong_seal(self):
         m,s,raw=fixture()
