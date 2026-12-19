@@ -46,3 +46,45 @@ class StationPilot(unittest.TestCase):
         self.assertEqual(out["samples"][0]["matures_no_earlier_than_utc"],"2026-12-20T15:00:00+00:00")
         self.assertIsNone(out["samples"][0]["temperature_c"])
         self.assertEqual(out["observation_matching_state"],"NOT_EXECUTED")
+
+
+    def test_hourly_means_keep_missing_and_refuse_gaps(self):
+        def sample(h,v):
+            return {"valid_at_utc":f"2026-12-18T{h:02d}:00:00+00:00","temperature_c":v}
+        x=p.hourly_mean_candidates([sample(14,-2),sample(15,2),sample(16,None),sample(18,1)])
+        self.assertEqual(len(x),2)
+        self.assertEqual(x[0]["temperature_mean_estimate_c"],0)
+        self.assertIsNone(x[1]["temperature_mean_estimate_c"])
+        self.assertFalse(x[0]["native_mean"])
+        self.assertEqual(x[0]["matures_no_earlier_than_utc"],"2026-12-20T15:00:00+00:00")
+
+    def test_archive_gate_is_strict_and_rejects_unstable_cycle(self):
+        def sample(h):
+            return {"valid_at_utc":f"2026-12-18T{h:02d}:00:00+00:00","temperature_c":-2}
+        windows=p.hourly_mean_candidates([sample(h) for h in (14,15,16,17)])
+        station={"state":"CAPTURED_UNATTESTED","experimental_hourly_mean_candidates":windows}
+        info={"state":"CAPTURED_UNATTESTED","cycle_requested_utc":"2026-12-18T09:00:00+00:00",
+              "cycle_after_utc":"2026-12-18T09:00:00+00:00","stations":{"DP":station}}
+        result={"completed_at_utc":"2026-12-18T14:00:00+00:00","models":{"icon_eu":info}}
+        cutoff=datetime(2026,12,18,15,tzinfo=timezone.utc)
+        self.assertEqual(p.archive_eligible_counts(result,cutoff)["icon_eu"]["DP"]["known_future_after_readback"],1)
+        info["state"]="CYCLE_CHANGED_UNKNOWN"
+        self.assertEqual(p.archive_eligible_counts(result,cutoff)["icon_eu"]["DP"]["known_future_after_readback"],0)
+        with self.assertRaises(ValueError):
+            p.archive_eligible_counts(result,datetime(2026,12,18,13,tzinfo=timezone.utc))
+
+    def test_private_readback_seal_and_hash(self):
+        from unittest.mock import patch
+        from tempfile import TemporaryDirectory
+        from archive_store import LocalStore
+        result={"completed_at_utc":"2026-12-18T14:00:00+00:00","models":{},"attempts":0,
+                "raw_sha256":{"source.json":p.digest(b"{}")}}
+        with TemporaryDirectory() as td, patch("alp_operate.quota_gate"):
+            store=LocalStore(td)
+            out=p.persist(store,result,{"source.json":b"{}"},clock=lambda:datetime(2026,12,18,15,tzinfo=timezone.utc))
+            seal=store.get(out["readback_receipt_path"])
+            self.assertEqual(p.digest(seal),out["readback_receipt_sha256"])
+            data=json.loads(seal)
+            self.assertEqual(data["manifest_sha256"],out["manifest_sha256"])
+            self.assertFalse(data["independent_prospective_time_verified"])
+            self.assertEqual(p.digest(store.get(out["path"])),out["manifest_sha256"])

@@ -5,6 +5,7 @@ from hashlib import sha256
 import argparse
 import json
 import math
+import os
 import time
 import urllib.parse
 import urllib.error
@@ -72,6 +73,25 @@ def url_for(model,sid,run):
     return ROOT+"?"+urllib.parse.urlencode(q)
 
 
+def hourly_mean_candidates(samples):
+    """Trapezoid under a linear temperature assumption; not native hourly means."""
+    times = [datetime.fromisoformat(x["valid_at_utc"]) for x in samples]
+    if times != sorted(set(times)) or any(
+            t.utcoffset() != timedelta(0) or t.minute or t.second or t.microsecond for t in times):
+        raise ValueError("invalid instant axis")
+    candidates = []
+    for a, b, start, end in zip(samples, samples[1:], times, times[1:]):
+        if end - start != timedelta(hours=1):
+            continue
+        ta, tb = a["temperature_c"], b["temperature_c"]
+        known = finite(ta) and finite(tb)
+        candidates.append({"valid_from_utc": start.isoformat(), "valid_to_utc": end.isoformat(),
+                           "matures_no_earlier_than_utc": (end+timedelta(hours=MATURITY_H)).isoformat(),
+                           "temperature_mean_estimate_c": (ta+tb)/2 if known else None,
+                           "method": "linear_endpoint_trapezoid", "native_mean": False})
+    return candidates
+
+
 def summarize(raw, model, sid, run, cutoff):
     row=json.loads(raw)
     st=STATIONS[sid]
@@ -107,6 +127,7 @@ def summarize(raw, model, sid, run, cutoff):
             "returned_grid":{"latitude":pos[0],"longitude":pos[1],"elevation_m":pos[2],"distance_km":dist},
             "source_sha256":digest(raw),"samples":samples,
             "known_temperature_samples":sum(v["temperature_c"] is not None for v in samples),
+            "experimental_hourly_mean_candidates":hourly_mean_candidates(samples),
             "observation_matching_state":"NOT_EXECUTED"}
 
 
@@ -116,6 +137,7 @@ def capture(getter=get, clock=now, sleep=time.sleep):
     result={"schema":"alp-xema-station-profile-pilot/1","models":{},"preflight":preflight(),
             "max_requests":10,"attempts":0,"pressure_reference_verified":False,
             "observation_interval_verified":False,"scientific_skill_verified":False,
+            "hourly_mean_method":"linear_endpoint_trapezoid; no native mean or observation match",
             "operational_release_ready":False}
     stopped=False
     def request(url,name):
@@ -169,7 +191,30 @@ def capture(getter=get, clock=now, sleep=time.sleep):
     return result,raw_files
 
 
-def persist(store,result,raw_files):
+def archive_eligible_counts(result, checked_at):
+    """Local readback clock is a necessary gate, not independent time attestation."""
+    if checked_at.utcoffset() != timedelta(0):
+        raise ValueError("readback clock must be UTC")
+    if checked_at < datetime.fromisoformat(result["completed_at_utc"]):
+        raise ValueError("readback precedes completed capture")
+    counts = {}
+    for model, info in result["models"].items():
+        by_station = {}
+        counts[model] = by_station
+        for sid, row in info.get("stations",{}).items():
+            stable = (info["state"] == "CAPTURED_UNATTESTED"
+                      and info.get("cycle_requested_utc") == info.get("cycle_after_utc")
+                      and row["state"] == "CAPTURED_UNATTESTED")
+            candidates = row.get("experimental_hourly_mean_candidates", [])
+            by_station[sid] = {"candidate_hours": len(candidates),
+                "known_future_after_readback": sum(
+                    stable and finite(x["temperature_mean_estimate_c"])
+                    and datetime.fromisoformat(x["valid_from_utc"]) > checked_at
+                    for x in candidates)}
+    return counts
+
+
+def persist(store,result,raw_files,clock=now):
     from alp_operate import quota_gate,put
     quota_gate(store)
     if result["raw_sha256"]!={k:digest(v) for k,v in sorted(raw_files.items())}:
@@ -182,9 +227,30 @@ def persist(store,result,raw_files):
     store.put(rel,raw)
     if store.get(rel)!=raw:
         raise RuntimeError("private manifest readback differs")
+    checked_at=clock()
+    receipt={"schema":"alp-xema-station-profile-readback/1",
+             "manifest_sha256":h,"manifest_path":rel,
+             "manifest_readback_at_utc":checked_at.isoformat(),
+             "workflow_run_id":os.environ.get("GITHUB_RUN_ID"),
+             "workflow_run_attempt":os.environ.get("GITHUB_RUN_ATTEMPT"),
+             "code_commit":os.environ.get("GITHUB_SHA"),
+             "future_candidates_after_readback":archive_eligible_counts(result,checked_at),
+             "clock_basis":"runner local UTC; not an independent time attestation",
+             "independent_prospective_time_verified":False,
+             "observation_interval_verified":False,
+             "readback_verified":True,"operational_release_ready":False}
+    seal=(json.dumps(receipt,sort_keys=True,allow_nan=False)+"\n").encode()
+    seal_hash=put(store,seal)
+    seal_path="alp/runs/xema-station-profile/readback/"+seal_hash+".json"
+    store.put(seal_path,seal)
+    if store.get(seal_path)!=seal:
+        raise RuntimeError("private readback receipt differs")
     return {"manifest_sha256":h,"path":rel,"raw_objects":len(raw_files),
+            "readback_receipt_sha256":seal_hash,"readback_receipt_path":seal_path,
+            "manifest_readback_at_utc":checked_at.isoformat(),
+            "future_candidates_after_readback":receipt["future_candidates_after_readback"],
             "readback_verified":True,"attempts":result["attempts"],
-            "operational_release_ready":False}
+            "independent_prospective_time_verified":False,"operational_release_ready":False}
 
 
 def main():

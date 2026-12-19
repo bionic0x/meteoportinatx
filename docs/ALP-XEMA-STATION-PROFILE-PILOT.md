@@ -50,3 +50,39 @@ Workflow PR runs offline tests only. A successful PR job does not
 mean any forecast was captured. After merge, launch manually from
 main with existing GDRIVE_ARCHIVE opt-in. Confirm private receipt
 before using the new data. No skill or operational certification.
+
+
+## Contrato temporal y congelación antes de la validez
+
+Fuentes verificadas el 19/12/2026:
+- Meteocat, generación de datos SH como promedio de 30 valores minutales:
+  https://www.meteo.cat/wpweb/divulgacio/equipaments-meteorologics/estacions-meteorologiques-automatiques/xarxa-destacions-meteorologiques-automatiques-xema/informacio-sobre-les-dades-meteorologiques-de-les-ema-que-es-mostren-al-web/
+- Meteocat, registro en Temps Universal:
+  https://www.meteo.cat/wpweb/serveis/sollicitud-de-serveis/peticio-de-dades-meteorologiques/
+- Open-Meteo, temperatura horaria instantánea:
+  https://open-meteo.com/en/docs
+
+La media de dos temperaturas instantáneas de horas consecutivas
+es una aproximación trapezoidal al promedio horario (evolución
+lineal supuesta). Se archiva aparte como temperature_mean_estimate_c,
+native_mean=false, intervalo [inicio, fin) y maduración 48h después
+del fin. Huecos, ausencia de valores y horas duplicadas no se rellenan.
+No es un promedio nativo ni una observación emparejada. El registro
+original XEMA debe acreditar si la etiqueta marca inicio o fin del
+intervalo antes de construir una media horaria con dos semihoras V
+contiguas, unidades verificadas y sin duplicados. El catálogo primario
+de columnas no se pudo inspeccionar; mantener observation_interval_verified=false.
+No promediar Tw como si fuese función lineal de T/HR/P.
+
+Después del readback del manifiesto se registra un segundo recibo
+inmutable con hash, reloj UTC del runner, identidad de ejecución y
+commit. Solo cuenta candidatos cuya hora inicial sea estrictamente
+posterior al readback, con metadatos de ciclo estables, temperatura
+válida y estación capturada. Los demás no se eliminan del original.
+Este es un filtro necesario, no certificación del tiempo externo:
+para el contraste prospectivo se exige adicionalmente verificar la
+finalización exitosa del workflow y su recibo antes del inicio de
+la validez, y comprobar identidad y metadatos de estación.
+El reloj del runner y sus variables no son una firma temporal.
+No se inicia la campaña formal ni se declara skill, presión
+observacional certificada o producción de nieve.
