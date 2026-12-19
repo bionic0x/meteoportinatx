@@ -10,6 +10,9 @@ import json
 from archive_store import GDriveStore
 
 ARTIFACTS = {
+    # Native GFS original and hourly reconstruction.
+    17308970229: (50484637696, 2169, "3ce607682e1d7e05adff5472c9c4af8b091a40c5bfce0c7ec8704ccb3e33b96a"),
+    17308820820: (50484893404, 4175, "e86540525c64ba6e802871cdbb75a254bae8d910fc5c6b2111b805c006992e5e"),
     17214173306: (50271222528, 22133, "9949d85397a3a2fc21c307e063c4e4b40ac187ae1f04a69a5ac7adc2ae379fd7"),
     17216442581: (50274762434, 23072, "7fb5a0806e3369ff8922bed61cd95fdbd148644eda963303107537c3f8041780"),
     # GEO-05: original forcing, frozen geometry, horizon and derived replays.
