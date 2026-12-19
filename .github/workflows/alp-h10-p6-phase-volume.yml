@@ -1,0 +1,51 @@
+name: H10 P6 conditional phase volume
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_h10_p6_phase_volume.py'
+      - 'tests/test_alp_h10_p6_phase_volume.py'
+      - '.github/workflows/alp-h10-p6-phase-volume.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/alp_h10_p6_phase_volume.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_alp_h10_p6_phase_volume.py -v
+      - run: python -m unittest discover -s tests -p test_geo05_snow_density_volume.py -v
+  replay:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore strict private replay and evaluate phase geometry
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/alp_h10_p6_phase_volume.py --out "$RUNNER_TEMP/h10-p6"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-h10-p6-phase-volume
+          path: ${{ runner.temp }}/h10-p6/
+          if-no-files-found: error
+          retention-days: 30
