@@ -504,8 +504,37 @@ class Service:
             except FileNotFoundError:
                 pass
             else:
-                if nowcast_shared.issue_time(current["issued"]) >= issued:
+                current_issued = nowcast_shared.issue_time(current["issued"])
+                if current_issued > issued:
                     return None
+                if current_issued == issued:
+                    # Compare the canonical public projection, not the upstream
+                    # serialization. Reuse an identical fresh complete generation
+                    # without refreshing its issuance or writing the local ledger.
+                    projected = {
+                        part: json.dumps(_public_view("pirineo", part, nowcast_shared.read_json(packet.parts[part])),
+                                         ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                                         allow_nan=False).encode("utf-8")
+                        for part in PARTS["pirineo"]
+                    }
+                    manifest = {"schema": 1, "parts": {p: _sha(raw) for p, raw in sorted(projected.items())}}
+                    manifest_raw = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
+                    package_hash = _sha(manifest_raw)
+                    version = issued.strftime("%Y%m%dT%H%M%SZ") + "-" + package_hash
+                    if (current.get("hash_scope") != "public-package-v1"
+                            or current.get("sha256") != package_hash or current.get("version") != version
+                            or current.get("issued") != packet.issued):
+                        return None
+                    for part, expected_raw in projected.items():
+                        raw, freshness, pointer = self.store.read_public("pirineo", part)
+                        if freshness != "fresh" or pointer != current or raw != expected_raw:
+                            return None
+                    stored_manifest = self.store.public / "pirineo" / version / "manifest.json"
+                    if stored_manifest.read_bytes() != manifest_raw:
+                        return None
+                    return {"domain": "pirineo", "issued": current["issued"],
+                            "sha256": package_hash, "source_count": len(nowcast_shared.read_json(packet.parts["core"])["puntos"]),
+                            "reused": True}
             # Keep the native collector's cache, quota state and ledger untouched.
             with tempfile.TemporaryDirectory() as folder:
                 for part in PARTS["pirineo"]:
@@ -533,6 +562,8 @@ class Service:
                 published = self.store.publish(domain, app)
             with self.lock:
                 self.state[domain]["last_success"] = published["issued"]
+                if published.get("reused") and self.state[domain].get("data_source"):
+                    origin = self.state[domain]["data_source"]
                 self.state[domain]["data_source"] = origin
                 self.state[domain]["last_error"] = None
             return published
