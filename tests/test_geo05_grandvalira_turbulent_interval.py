@@ -30,3 +30,17 @@ class TurbulentTests(unittest.TestCase):
 
     def test_radiative_equilibrium(self):
         self.assertAlmostEqual(radiative({"shortwave_mean":0,"sky":1,"longwave_grid_mean":SIGMA*263.15**4},-10),0)
+
+
+class DurableIntervalReplayGuard(unittest.TestCase):
+    def test_exact_private_restore_only_on_main(self):
+        path = Path(__file__).resolve().parents[1] / ".github/workflows/geo05-grandvalira-turbulent-interval.yml"
+        text = path.read_text()
+        contract, replay = text.split("\n  replay:", 1)
+        self.assertNotIn("secrets.", contract)
+        self.assertNotIn("actions/artifacts/", text)
+        self.assertIn("github.repository == 'bionic0x/meteoportinatx'", replay)
+        self.assertIn("github.ref == 'refs/heads/main'", replay)
+        self.assertIn("vars.GDRIVE_ARCHIVE == 'activo'", replay)
+        for artifact_id in (17302904226, 17238009090, 17309782276):
+            self.assertIn(f"--restore {artifact_id} --out", replay)

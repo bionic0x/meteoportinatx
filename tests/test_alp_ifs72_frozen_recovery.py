@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from alp_ifs72_frozen_recovery import combine
+from alp_ifs72_frozen_recovery import combine, add_verified_fields
 
 class Recovery(unittest.TestCase):
     def row(self, lead, value, field="strd"):
@@ -24,3 +24,10 @@ class Recovery(unittest.TestCase):
     def test_no_overlap(self):
         with self.assertRaises(ValueError):
             combine({}, {(9,"strd"):self.row(9,1)})
+
+    def test_selective_disjoint(self):
+        a={(9,"strd"):self.row(9,1)}
+        b={(12,"strd"):self.row(12,2)}
+        self.assertEqual(len(add_verified_fields(a,b)),2)
+        with self.assertRaises(ValueError):
+            add_verified_fields(a,a)

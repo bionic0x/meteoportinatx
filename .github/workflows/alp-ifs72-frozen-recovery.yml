@@ -41,7 +41,8 @@ jobs:
         run: |
           python scripts/alp_radiation_preserve.py --restore 17311866460 --out "$RUNNER_TEMP/coverage.zip"
           python scripts/alp_radiation_preserve.py --restore 17306374615 --out "$RUNNER_TEMP/old.zip"
-      - run: python scripts/alp_ifs72_frozen_recovery.py --coverage "$RUNNER_TEMP/coverage.zip" --original "$RUNNER_TEMP/old.zip" --out "$RUNNER_TEMP/recovery/receipt.json"
+          python scripts/alp_radiation_preserve.py --restore 17312282626 --out "$RUNNER_TEMP/selective.zip"
+      - run: python scripts/alp_ifs72_frozen_recovery.py --coverage "$RUNNER_TEMP/coverage.zip" --original "$RUNNER_TEMP/old.zip" --selective "$RUNNER_TEMP/selective.zip" --out "$RUNNER_TEMP/recovery/receipt.json"
       - uses: actions/upload-artifact@v4
         with:
           name: alp-ifs72-frozen-recovery
