@@ -167,17 +167,26 @@ def list_nodes(http,pid):
     visit([])
     return out
 
-def s3_client():
+S3_PROFILES={
+    "official_default":"https://eodata.dataspace.copernicus.eu",
+    "official_ams":"https://eodata.ams.dataspace.copernicus.eu",
+}
+
+def s3_client(profile=None):
     access=os.getenv("CDSE_S3_ACCESS_KEY")
     secret=os.getenv("CDSE_S3_SECRET_KEY")
     if not (access and secret):
         return None
+    profile=profile or os.getenv("CDSE_S3_PROFILE","official_default")
+    if profile not in S3_PROFILES:
+        raise ValueError("unapproved CDSE S3 profile")
     import boto3
     from botocore.config import Config
-    return boto3.client("s3",endpoint_url="https://eodata.dataspace.copernicus.eu",
+    # Match the provider's documented boto3 region and automatic signing/addressing.
+    # No custom endpoint, plaintext URL, or user-supplied signing parameters.
+    return boto3.session.Session().client("s3",endpoint_url=S3_PROFILES[profile],
                         aws_access_key_id=access,aws_secret_access_key=secret,
-                        region_name="default",config=Config(signature_version="s3v4",
-                        s3={"addressing_style":"path"},connect_timeout=15,read_timeout=15,
+                        region_name="default",config=Config(connect_timeout=15,read_timeout=15,
                         retries={"total_max_attempts":1}))
 
 def product_s3path(http,pid,expected_name):
@@ -343,6 +352,8 @@ def main():
             token,mode=authenticate(http); report["auth"]=mode
         except Exception as e:
             report["auth"]="S3_ONLY" if client is not None else "FAILED_"+type(e).__name__
+        if client is not None:
+            report["s3_profile"]=os.getenv("CDSE_S3_PROFILE","official_default")
     for p,info in targets.items():
         row={"sample":info,"nodes":[],"roles":{},"status":"UNKNOWN"}
         report["products"][p]=row
