@@ -11,7 +11,6 @@ import time
 import urllib.parse
 import urllib.error
 import urllib.request
-from pathlib import Path
 
 from alp_xema import STATIONS
 from alp_single_run_probe import FIELDS, cycle
