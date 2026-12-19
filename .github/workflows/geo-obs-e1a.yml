@@ -54,3 +54,24 @@ jobs:
           printf 'synthetic=%s STAC=%s OData=%s\n' "$SYNTHETIC" "$STAC" "$ODATA"
           test "$SYNTHETIC" = success
           test "$STAC" = success || test "$ODATA" = success
+
+  openeo_p2_metadata:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'geo-obs-03-openeo-forensic' && github.base_ref == 'geo-obs-01-contract-probe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Synthetic checks
+        run: python3 scripts/geo_obs_catalogue_probe.py --self-test
+      - name: Exact openEO collection metadata (public, no jobs)
+        run: python3 scripts/geo_obs_catalogue_probe.py --openeo-p2-metadata --output geo-obs-p2-metadata.json
+      - name: Preserve diagnostic receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-p2-metadata
+          path: geo-obs-p2-metadata.json
+          if-no-files-found: warn
+          retention-days: 30
