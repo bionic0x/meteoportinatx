@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: alp-radiation-drive-preserve
+  group: alp-radiation-drive-preserve-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'main' }}
   cancel-in-progress: false
 jobs:
   test:
