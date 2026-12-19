@@ -130,7 +130,7 @@ jobs:
         run: |
           python scripts/geo_obs_10_alpha_audit.py --evidence docs/datos/geo-obs/alpha-evidence-toa-restore-20261219.json --out geo-obs-alpha-toa-audit.json
       - name: Native replay dependencies and pinned public DSM
-        if: github.head_ref == 'research/geo-obs-08-native-dem-replay' || github.head_ref == 'research/geo-obs-08-radiative-packing-restore' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-native-dem-replay' || github.head_ref == 'research/geo-obs-08-radiative-packing-restore' || github.head_ref == 'research/geo-obs-08-sflux-hydraulic-skin' || github.event_name == 'push'
         timeout-minutes: 6
         run: |
           python -m pip install --only-binary=:all: eccodes==2.50.1 eccodeslib==2.50.2.38
@@ -198,6 +198,18 @@ jobs:
         run: |
           python -m pip install --only-binary=:all: eccodes==2.50.1 eccodeslib==2.50.2.38
           python scripts/geo_obs_gfs_sflux_ranges.py --replay --out geo-obs-gfs-sflux-decode.json
+      - name: Gaussian spectral slope SW and conservative finite hydraulic skin replay
+        if: github.head_ref == 'research/geo-obs-08-sflux-hydraulic-skin' || github.event_name == 'push'
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_gfs_gaussian_slope.py --dem "$RUNNER_TEMP/geo-obs-native-dem" --out geo-obs-gfs-gaussian-slope.json
+          python scripts/geo_obs_h11_hydraulic_skin.py --out geo-obs-h11-hydraulic-skin.json
+      - name: Bounded independent CAAML capture (research PR only)
+        if: github.event_name == 'pull_request' && github.head_ref == 'research/geo-obs-08-sflux-hydraulic-skin'
+        timeout-minutes: 4
+        run: python scripts/geo_obs_caaml_inventory.py --out geo-obs-caaml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -228,5 +240,8 @@ jobs:
             geo-obs-h11-wet-bucket.json
             geo-obs-gfs-sflux-decode.json
             geo-obs-h11-wet-stress.json
+            geo-obs-gfs-gaussian-slope.json
+            geo-obs-h11-hydraulic-skin.json
+            geo-obs-caaml/**
           if-no-files-found: warn
           retention-days: 30
