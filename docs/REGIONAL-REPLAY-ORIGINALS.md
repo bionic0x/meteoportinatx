@@ -10,7 +10,18 @@ No meteorological requests, no recurring schedule, no new permissions
 or storage subscription. Keep 1 GB existing archive safety reserve.
 Only trusted main push on registry/workflow change or manual dispatch
 with existing opt-in can write; PR tests use local synthetic ZIPs.
-Do not consider the regional system reproducible until all 14 remote
+Do not consider the regional system reproducible until all registered remote
 readbacks and an independent restore pass, then migrate consumers away
 from fixed Actions run-ID downloads. This is preservation only, not
 scientific scoring, forecast publication or a release.
+
+## Expanded dependency inventory (19 December 2026)
+
+The original 14 are readback-verified in trusted main run 50503993111.
+Reaudit of #319 head 93d6d98d identified four new fixed dependencies:
+SMA verification plan (17314292965), SMA campaign (17315576745),
+GEFS vertical evidence (17315652998), snowmaking wind (17316547720).
+All four expire 19 March 2027; combined 491358 bytes. New inventory:
+18 originals, 296470917 bytes. Additional readback and independent
+restore still required. Preserve exact original ZIPs, not regenerated
+outputs. No new acquisition or migration of consumers in this change.
