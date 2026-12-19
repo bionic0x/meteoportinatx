@@ -43,26 +43,32 @@ def expected_hours(day):
     return int((end-start).total_seconds()/3600)
 
 def daily(row, day, key):
-    h = (row or {}).get("hourly", {})
-    ts, vs = h.get("time", []), h.get(key, [])
-    # Use UTC timestamps so repeated local DST hours remain distinguishable.
-    try:
-        indices = [i for i,t in enumerate(ts) if dt.datetime.fromisoformat(t).replace(
-            tzinfo=dt.timezone.utc).astimezone(ZONE).date().isoformat()==day]
-    except (TypeError, ValueError):
+    """Previous-hour accumulations and gust maxima: (local midnight,next midnight].
+    Instantaneous freezing level: [local midnight,next midnight).
+    Input axis is UTC, including during local daylight-saving transitions.
+    """
+    if key not in SURFACE or not row:
+        return None
+    h=row.get("hourly", {})
+    ts,vs=h.get("time", []),h.get(key, [])
+    if row.get("utc_offset_seconds")!=0 or not isinstance(ts,list) or not isinstance(vs,list) or len(ts)!=len(vs):
+        return None
+    if not all(isinstance(t,str) for t in ts) or len(set(ts))!=len(ts):
+        return None
+    if row.get("hourly_units",{}).get(key)!=SPECS[key][1]:
         return None
     start=dt.datetime.fromisoformat(day).replace(tzinfo=ZONE).astimezone(dt.timezone.utc)
-    expected={(start+dt.timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(expected_hours(day))}
-    if len(indices)!=len(expected) or {ts[i] for i in indices}!=expected:
+    shift=0 if key=="freezing_level_height" else 1
+    expected=[(start+dt.timedelta(hours=i+shift)).strftime("%Y-%m-%dT%H:%M") for i in range(expected_hours(day))]
+    index={t:i for i,t in enumerate(ts)}
+    if any(t not in index for t in expected):
         return None
-    if (row or {}).get("hourly_units",{}).get(key)!=SPECS[key][1]:
+    values=[vs[index[t]] for t in expected]
+    if any(not finite(v) or v<0 for v in values):
         return None
-    if any(i>=len(vs) or not finite(vs[i]) or vs[i]<0 for i in indices):
-        return None
-    a=[vs[i] for i in indices]
-    if key=="wind_gusts_10m": return max(a)
-    if key=="freezing_level_height": return sum(a)/len(a)
-    return sum(a)
+    if key=="wind_gusts_10m":return max(values)
+    if key=="freezing_level_height":return sum(values)/len(values)
+    return sum(values)
 
 def read_with_retry(url, rec):
     # Transport-only recovery; record every attempt, no replacement of archived runs.
@@ -159,7 +165,8 @@ def main(out):
     out.mkdir(parents=True,exist_ok=True)
     today=dt.datetime.now(ZONE).date()
     dates=[(today+dt.timedelta(days=i)).isoformat() for i in range(5)]
-    manifest={"schema":1,"dates_local":dates,"timezone":"Europe/Paris","points":POINTS,
+    manifest={"schema":2,"dates_local":dates,"timezone":"Europe/Paris","points":POINTS,
+              "daily_interval_semantics":{"snowfall":"(start,end]","precipitation":"(start,end]","wind_gusts_10m":"(start,end]","freezing_level_height":"[start,end)"},
               "requested_spacing_deg":.1,"models":{},"experimental":True,"receipts":[]}
     for model,horizon in MODELS.items():
         rows,receipts=capture(out,model,horizon,SURFACE,"surface")
@@ -182,18 +189,27 @@ def main(out):
     return manifest["state"]!="UNKNOWN"
 
 def selftest():
-    day="2026-12-19"
-    ts=["2026-12-18T23:00"]+[f"{day}T{h:02}:00" for h in range(23)]
-    r={"hourly_units":{"snowfall":"cm","wind_gusts_10m":"km/h"},"hourly":{"time":ts,"snowfall":[1]*24,"wind_gusts_10m":list(range(24))}}
-    assert daily(r,day,"snowfall")==24
-    assert daily(r,day,"wind_gusts_10m")==23
-    r["hourly"]["snowfall"][2]=None
-    assert daily(r,day,"snowfall") is None
-    assert daily(None,day,"snowfall") is None
-    assert expected_hours("2026-10-25")==25 and expected_hours("2026-03-29")==23
+    for day,n in (("2026-12-19",24),("2026-10-25",25),("2026-03-29",23)):
+        start=dt.datetime.fromisoformat(day).replace(tzinfo=ZONE).astimezone(dt.timezone.utc)
+        ts=[(start+dt.timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(n+1)]
+        r={"utc_offset_seconds":0,
+           "hourly_units":{"snowfall":"cm","precipitation":"mm","wind_gusts_10m":"km/h","freezing_level_height":"m"},
+           "hourly":{"time":ts,"snowfall":[100]+[1]*n,"precipitation":[100]+[2]*n,
+                     "wind_gusts_10m":[999]+[1]*(n-1)+[50],"freezing_level_height":[1000]*n+[9999]}}
+        assert expected_hours(day)==n
+        assert daily(r,day,"snowfall")==n
+        assert daily(r,day,"precipitation")==2*n
+        assert daily(r,day,"wind_gusts_10m")==50
+        assert daily(r,day,"freezing_level_height")==1000
+        r["hourly"]["snowfall"][-1]=None
+        assert daily(r,day,"snowfall") is None
+        r["hourly"]["time"][-1]=r["hourly"]["time"][-2]
+        assert daily(r,day,"precipitation") is None
+        assert daily({**r,"utc_offset_seconds":3600},day,"precipitation") is None
+    assert daily(None,"2026-12-19","snowfall") is None
     assert len(POINTS)==60
     assert merc(42.2,1.3)[1]>merc(42.8,1.3)[1]
-    print("selftest OK")
+    print("selftest OK: preceding-hour intervals, instantaneous level, winter and DST")
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
