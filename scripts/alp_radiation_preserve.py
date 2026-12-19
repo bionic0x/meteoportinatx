@@ -12,6 +12,8 @@ from archive_store import GDriveStore, check_quota
 ARTIFACTS = {
     # Native IFS72 total precipitation and snowfall, 50 exact fields.
     17316176022: (50503205570, 18903670, "35d3ecb83a403bf0e31bf0ace549b56412e38c06e4b8a04c71bc0ef0c83d1162"),
+    # First trusted private IFS72 dry/wet replay: complete 24 wet trajectories.
+    17316076137: (50503396052, 24832, "051dd3cbaed6ef617f0cdcf6f6b580e97da0fcfe9add5ca81a88eaa4f407de02"),
     # Native IFS72 atmosphere: exact original 125 fields / 25 endpoints.
     17313614425: (50496607198, 66104329, "a44d6fcf2d1cc75d014d0d7ffe79b78ae4cdc4f8fb3f2c8e21934a4f0cf686f3"),
     # RC4 station pilot: exact frozen forecast and observation sources.
