@@ -1,6 +1,6 @@
 {
   "schema": "geo-obs-alpha-evidence/0.1",
-  "snapshot_id": "20261219-grandvalira-native-replay-dsm-cut",
+  "snapshot_id": "20261219-grandvalira-native-qa-real-replay-cut",
   "operational": false,
   "ledger_eligible": false,
   "owner_approval": false,
@@ -55,7 +55,7 @@
         "real_acquisition": "PASS",
         "independent_raw_replay": "PASS"
       },
-      "note": "Exact original 27554-byte openEO.nc replay, three band hashes match native receipt; 100 20m cells in 4 ha only. Public DSM join: 100/100 illuminated at 5/10 km; no causal shadow or independent snow truth. SNW/CLD and product/output licence, uncertainty and independent observations still pending."
+      "note": "Exact original openEO.nc replay and native B03/B11/SCL contrast. Native SNW/CLD/XML retrieved in protected 50538656864, private Drive original readback and independent local exact byte/window/mask/CRS replay; 100/100 common cells in 4 ha, all modeled illuminated, 19 SNW>=80 (3 NDSI>=0.4,16 below), 15 SCL11 with SNW=0, 0 CLD>=20. Full inherited quality flags, representativeness, uncertainty, product/output licence and independent snow truth remain pending; keep masks_coverage PARTIAL beyond pilot."
     },
     "NDSI": {
       "advertised": true,
@@ -72,7 +72,7 @@
         "real_acquisition": "PASS",
         "independent_raw_replay": "PASS"
       },
-      "note": "Exact original 27554-byte openEO.nc replay, three band hashes match native receipt; 100 20m cells in 4 ha only. Public DSM join: 100/100 illuminated at 5/10 km; no causal shadow or independent snow truth. SNW/CLD and product/output licence, uncertainty and independent observations still pending."
+      "note": "Exact original openEO.nc replay and native B03/B11/SCL contrast. Native SNW/CLD/XML retrieved in protected 50538656864, private Drive original readback and independent local exact byte/window/mask/CRS replay; 100/100 common cells in 4 ha, all modeled illuminated, 19 SNW>=80 (3 NDSI>=0.4,16 below), 15 SCL11 with SNW=0, 0 CLD>=20. Full inherited quality flags, representativeness, uncertainty, product/output licence and independent snow truth remain pending; keep masks_coverage PARTIAL beyond pilot."
     },
     "SAR_SWS_WDS": {
       "advertised": true,
@@ -188,6 +188,23 @@
       "observations": 36,
       "temporal_candidates": 9,
       "admissible_pairs": 0
+    },
+    "native_qa": {
+      "run": 50538656864,
+      "artifact": 17329379364,
+      "zip_sha256": "57bf1f7a962b268619865a3788d0c2a1b67eaaeb0f3efcd8659f579f3dab5c30",
+      "receipt_sha256": "3ac8579ab223daf9c599514c1a4bbc3a93e6643432185242220e486f366479f7",
+      "receipt_bytes_sha256": "96ed74e58bd7f3e0edbf0490837114cc97ddee6a917d43c55fe6e88bff6234bc",
+      "private_join_receipt_sha256": "865dbaac7a79a6309eacc83a8755a61c969dc43ddb6b4965d146c4e55ba1baad",
+      "private_join_file_sha256": "b40cf9665b6e3b2beef5e9449679bf5c8adc204bf1be0ce49c26e6b94f5be4b6",
+      "native_originals_private_readback": true,
+      "independent_local_raw_replay": true,
+      "joint_cells": 100,
+      "scl11": 34,
+      "snw_ge_80": 19,
+      "ndsi_ge_0_4": 3,
+      "cld_ge_20": 0,
+      "physical_validation": false
     }
   }
 }
