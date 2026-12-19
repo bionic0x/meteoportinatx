@@ -1,7 +1,7 @@
 name: GEO-05 Cadí anonymous ERA5 radiation capture
 on:
   pull_request:
-    types: [opened]
+    types: [opened, synchronize]
     paths:
       - 'scripts/geo05_cadi_arco_era5.py'
       - 'tests/test_geo05_cadi_arco_era5.py'
@@ -31,4 +31,5 @@ jobs:
         with:
           name: geo05-cadi-arco-era5-radiation
           path: ${{ runner.temp }}/arco/
+          include-hidden-files: true
           retention-days: 30
