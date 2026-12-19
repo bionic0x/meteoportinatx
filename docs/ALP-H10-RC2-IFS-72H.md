@@ -1,0 +1,5 @@
+# H10-RC2 native IFS radiation coverage / cobertura nativa IFS
+
+Explicit frozen cycle 2026-12-18 06Z, 24 three-hour intervals, two downward radiation fields, fixed denominator 48. Reuse existing ECMWF Open Data index, byte-range and ecCodes validation. Preserve native GRIB2, indices and receipt. Interval means from native three-hour accumulations or consecutive same-origin cumulative energies. No hourly interpolation, no GFS splice. Fixed 32 MiB GRIB payload budget, sequential bounded acquisition, no retries, stop on forbidden/rate-limited response. One live pilot at opening of this exact internal PR, subsequent PR updates offline only; optional manual dispatch. No credentials. No operational readiness or scientific skill claim.
+
+ES: una única captura retrospectiva de 72 h, no pronóstico actual. Las horas y campos ausentes permanecen UNKNOWN, no se rellenan. Pendiente resultado empírico, persistencia privada y acoplamiento H10. Fuente: https://confluence.ecmwf.int/spaces/DAC/pages/738041083/ECMWF+open+data+getting+the+data
