@@ -30,7 +30,7 @@ def deterministic(src,out):
     if m["points"]!=[list(p) for p in grid.POINTS]: raise ValueError("grid mismatch")
     groups,n=audit.restore(src,m)
     report={"original_manifest_sha256":audit.digest((src/"manifest.json").read_bytes()),
-            "verified_receipts":n,"semantics":"snowfall/precipitation/previous-hour gust use (local midnight,next midnight]; instantaneous isocero uses [start,end)","models":{}}
+            "verified_receipts":n,"production_daily_comparisons":0,"production_daily_mismatches":0,"semantics":"snowfall/precipitation/previous-hour gust use (local midnight,next midnight]; instantaneous isocero uses [start,end)","models":{}}
     for model,meta in m["models"].items():
         rows=groups.get((model,"surface"),[None]*len(grid.POINTS))
         days={}
@@ -38,6 +38,10 @@ def deterministic(src,out):
             days[day]={}
             for key,entry in fields.items():
                 values=[corrected(r,day,key) for r in rows]
+                live=[grid.daily(r,day,key) for r in rows]
+                report["production_daily_comparisons"]+=len(rows)
+                report["production_daily_mismatches"]+=sum(a!=b for a,b in zip(values,live))
+                if live!=values: raise ValueError(f"capture/replay interval mismatch: {model} {day} {key}")
                 old=entry["values"]
                 valid=[v for v in values if grid.finite(v)]
                 delta=[v-o for v,o in zip(values,old) if grid.finite(v) and grid.finite(o)]
@@ -99,12 +103,14 @@ def ensemble(src):
 def selftest():
     day="2026-12-19"
     ts=["2026-12-18T23:00"]+[f"{day}T{h:02}:00" for h in range(24)]
-    r={"hourly_units":{"snowfall":"cm","wind_gusts_10m":"km/h","freezing_level_height":"m"},
+    r={"utc_offset_seconds":0,"hourly_units":{"snowfall":"cm","wind_gusts_10m":"km/h","freezing_level_height":"m"},
        "hourly":{"time":ts,"snowfall":[100]+[1]*24,"wind_gusts_10m":[100]+[1]*23+[50],"freezing_level_height":[1000]*25}}
     assert corrected(r,day,"snowfall")==24
     assert corrected(r,day,"wind_gusts_10m")==50
     assert corrected(r,day,"freezing_level_height")==1000
     assert corrected(r,"2026-12-20","snowfall") is None
+    for key in ("snowfall","wind_gusts_10m","freezing_level_height"):
+        assert corrected(r,day,key)==grid.daily(r,day,key)
     print("interval selftest OK")
 
 if __name__=="__main__":
