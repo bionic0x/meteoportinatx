@@ -5,6 +5,7 @@ from collections import Counter
 import datetime as dt
 import hashlib
 import json
+import math
 from pathlib import Path
 import regional_grid_5d as grid
 import regional_grid_phase as phase
@@ -16,13 +17,30 @@ from weather_core import wet_bulb_psychro
 SCENARIOS={"bare":(0,300),"initial30":(30,300),"initial90":(90,450)}
 DENSITIES=("fixed120","kuchera")
 
-def run_member(ts,data,mid,loc,start,end,*,radiation=False):
+# Uncalibrated scenario parameters; not retrieved or measured snow properties.
+ALBEDO_SCENARIO={"fresh":.85,"aged":.55,"initial":.70,"tau_cold_h":120.,
+                 "tau_warm_h":48.,"refresh_swe_mm":5.}
+
+def refresh_albedo(previous,t,swe,ice,config):
+    if not all(grid.finite(v) for v in (previous,t,swe,ice)) or min(swe,ice)<0:
+        raise ValueError("invalid albedo forcing")
+    fresh,aged=config["fresh"],config["aged"]
+    tau=config["tau_cold_h"] if t<0 else config["tau_warm_h"]
+    if not 0<=aged<=previous<=fresh<=1 or tau<=0 or config["refresh_swe_mm"]<=0:
+        raise ValueError("invalid albedo scenario")
+    aged_hour=aged+(previous-aged)*math.exp(-1/tau)
+    if ice==0 and swe>0:
+        return fresh
+    return fresh-(fresh-aged_hour)*math.exp(-swe/config["refresh_swe_mm"])
+
+def run_member(ts,data,mid,loc,start,end,*,radiation=False,albedo_config=None):
     ix={t:i for i,t in enumerate(ts)}
     n=int((end-start).total_seconds()/3600)
     expected=[(start+dt.timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(1,n+1)]
     if any(t not in ix for t in expected): return None,"MISSING_INTERVAL"
     scenarios={(s,d):(float(m),0.,m/rho) for s,(m,rho) in SCENARIOS.items() for d in DENSITIES}
     series={k:[] for k in scenarios}; fluxes=Counter()
+    albedos={k:albedo_config['initial'] for k in scenarios} if albedo_config is not None else {}
     for stamp in expected:
         i=ix[stamp]
         t,rh,p,pr,swe,snow=(data[k][mid][i] for k in ("temperature_2m","relative_humidity_2m","surface_pressure","precipitation",slr.SWE,"snowfall"))
@@ -49,12 +67,16 @@ def run_member(ts,data,mid,loc,start,end,*,radiation=False):
             fluxes["shortwave_mj_m2"]+=rad
         for (s,d),state in list(scenarios.items()):
             rho=PARAMS["fresh_density_kg_m3"] if d=="fixed120" else 1000/ratio
-            nxt,f=advance(state,t,tw,effective_pr,rad,natural_swe_mm=swe,fresh_density_kg_m3=rho,radiation_transmission=1. if radiation else None)
+            alpha=None
+            if albedo_config is not None:
+                alpha=refresh_albedo(albedos[(s,d)],t,swe,state[0],albedo_config)
+                albedos[(s,d)]=alpha
+            nxt,f=advance(state,t,tw,effective_pr,rad,natural_swe_mm=swe,fresh_density_kg_m3=rho,radiation_transmission=1. if radiation else None,snow_albedo=alpha)
             scenarios[(s,d)]=nxt
             ice,liquid,vol=nxt
             series[(s,d)].append({"swe_mm":ice+liquid,"depth_cm":100*vol,
                 "runoff_mm":f["runoff_mm"],"melt_mm":f["melt_mm"],"refreeze_mm":f["refreeze_mm"],
-                "mass_residual_mm":f["mass_residual_mm"]})
+                "mass_residual_mm":f["mass_residual_mm"],"snow_albedo":alpha if ice>0 else None})
     return {"series":series,"fluxes":dict(fluxes)},None
 
 def summarize(ts,data,loc,start,end,*,radiation=False):
