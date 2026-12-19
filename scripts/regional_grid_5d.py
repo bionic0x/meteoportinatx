@@ -13,6 +13,7 @@ from pathlib import Path
 import time
 from urllib.parse import urlencode
 from urllib.request import urlopen, Request
+from urllib.error import URLError, HTTPError
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,6 +64,25 @@ def daily(row, day, key):
     if key=="freezing_level_height": return sum(a)/len(a)
     return sum(a)
 
+def read_with_retry(url, rec):
+    # Transport-only recovery; record every attempt, no replacement of archived runs.
+    rec["attempts"]=[]
+    for i in range(3):
+        a={"start_utc":dt.datetime.now(dt.timezone.utc).isoformat()}
+        rec["attempts"].append(a)
+        try:
+            with urlopen(Request(url,headers={"User-Agent":"MeteoPortinatx-research/0.1"}),timeout=30) as resp:
+                data=resp.read(20_000_001)
+            a["status"]="OK"
+            return data
+        except (URLError, TimeoutError, OSError) as exc:
+            a.update(status="ERROR",error=str(exc))
+            retryable=not isinstance(exc,HTTPError) or exc.code in (408,429,500,502,503,504)
+            if i==2 or not retryable: raise
+            time.sleep(2**(i+1))
+        finally:
+            a["end_utc"]=dt.datetime.now(dt.timezone.utc).isoformat()
+
 def capture(out, model, hours, fields, tag):
     rows = [None]*len(POINTS)
     receipts=[]
@@ -77,8 +97,7 @@ def capture(out, model, hours, fields, tag):
         rec={"requested_utc":dt.datetime.now(dt.timezone.utc).isoformat(),
              "model":model,"tag":tag,"start":start,"url":url,"cycle_utc":None}
         try:
-            with urlopen(Request(url,headers={"User-Agent":"MeteoPortinatx-research/0.1"}),timeout=30) as resp:
-                data=resp.read(20_000_001)
+            data=read_with_retry(url,rec)
             if len(data)>20_000_000: raise ValueError("response too large")
             file=f"{model}-{tag}-{start:02}.json"
             (out/file).write_bytes(data)
