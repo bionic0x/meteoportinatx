@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """Forensic comparison of conflicting native ICON-EU series; never replace frozen data."""
 import argparse
-from collections import Counter, defaultdict
+from collections import defaultdict
 import datetime as dt
 import json
 from pathlib import Path
-import math
 import regional_grid_masella_per_asset as per
-import regional_grid_masella_native as base
 import regional_grid_directional_sx as pilot
 
 def compare(a,b,start,end):
