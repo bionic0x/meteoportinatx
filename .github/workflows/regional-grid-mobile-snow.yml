@@ -1,0 +1,36 @@
+name: Regional mobile snow tracer replay
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - scripts/regional_grid_mobile_snow.py
+      - .github/workflows/regional-grid-mobile-snow.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_alp_snowpack.py
+      - run: python scripts/regional_grid_mobile_snow.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-wind-evidence
+          run-id: 50492746959
+          github-token: ${{ github.token }}
+          path: wind
+      - run: python scripts/regional_grid_mobile_snow.py --source wind --out regional-mobile-snow
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regional-mobile-snow
+          path: regional-mobile-snow/
+          if-no-files-found: warn
+          retention-days: 14
