@@ -1,0 +1,35 @@
+name: ALP frozen XEMA inversion replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_xema_inversion_replay.py'
+      - 'tests/test_alp_xema_inversion_replay.py'
+      - '.github/workflows/alp-xema-inversion-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Synthetic exact-pair and gap checks
+        run: python -m unittest discover -s tests -p test_alp_xema_inversion_replay.py -v
+      - name: Read original pinned public-source artifact only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/bionic0x/meteoportinatx/actions/artifacts/17306563302/zip > xema-original.zip
+      - name: Replay without provider calls
+        run: python scripts/alp_xema_inversion_replay.py --source xema-original.zip --out xema-inversion-evidence/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-xema-inversion-replay
+          path: xema-inversion-evidence/
+          retention-days: 30
