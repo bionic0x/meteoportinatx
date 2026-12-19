@@ -1,0 +1,102 @@
+{
+  "schema": "geo-obs-openeo-s2-output-audit/0.1",
+  "audit_date": "2026-12-19",
+  "status": "E1B_REMOTE_OUTPUT_READ_VERIFIED_PROVENANCE_PENDING",
+  "ledger_eligible": false,
+  "qa_audited": false,
+  "job": {
+    "id": "j-2612191702004dcbafa2ba75cfb5b10e",
+    "title": "GEO-OBS-S2-Grandvalira-20261215",
+    "created_utc": "2026-12-19T17:02:00Z",
+    "queued_utc": "2026-12-19T17:02:50Z",
+    "status_finished_reported_by_operator": true,
+    "provider_final_metadata_received": false,
+    "budget_limit_credits": 10,
+    "actual_credits": null
+  },
+  "source": {
+    "collection": "SENTINEL2_L2A",
+    "source_granule_ids": null,
+    "source_acquisition_utc": null,
+    "source_raster_sha256": null,
+    "license_review": "pending",
+    "requested_process_graph_sha256": "a0ad3fcda6e649f6009b45b3356041079ad175972a29c896f0359da7313b26e3",
+    "graph_hash_scope": "local imported JSON process_graph canonical bytes; not independently retrieved from backend job"
+  },
+  "output": {
+    "file": "openEO.nc",
+    "size_bytes": 27554,
+    "sha256": "f1fd37c96c8ebae9c8afb3e6eba4e8735369f39e6d45139a8c9492a401dd624a",
+    "archive": "private Drive",
+    "archive_size_and_sha256_verified": true,
+    "conventions": "CF-1.9",
+    "backend_institution": "Copernicus Data Space Ecosystem openEO API - 0.75.0a1.dev20261206+492",
+    "time_coordinate_date": "2026-12-15",
+    "time_precision": "day; exact sensing time unresolved",
+    "crs": "EPSG:32631",
+    "extent": {
+      "west": 390840,
+      "east": 391040,
+      "south": 4711460,
+      "north": 4711660
+    },
+    "shape": [
+      1,
+      20,
+      20
+    ],
+    "output_resolution_m": 10,
+    "total_area_m2": 40000,
+    "band_dtype": "int16",
+    "fill_value": -32768,
+    "joint_valid_cells_10m": 400,
+    "scale_factor_attribute": null,
+    "add_offset_attribute": null,
+    "units_attribute": "",
+    "native_support_note": "All 100 aligned 2x2 B11 and SCL blocks constant; consistent with native 20m replicated to 10m, not independent samples. B03 averaged in 2x2 blocks for exploratory ratio."
+  },
+  "diagnostic_summary": {
+    "SCL_20m_cells": 100,
+    "SCL_counts": {
+      "4": 44,
+      "5": 22,
+      "11": 34
+    },
+    "raw_B03": {
+      "min": 174,
+      "max": 4053,
+      "mean": 754.85
+    },
+    "raw_B11": {
+      "min": 428,
+      "max": 2559,
+      "mean": 1454.43
+    },
+    "raw_normalized_difference_20m": {
+      "status": "CONDITIONAL_RAW_DN_RATIO_NOT_VALIDATED_NDSI",
+      "mean": -0.34993354607295424,
+      "median": -0.5540540901943025,
+      "min": -0.7468383803225432,
+      "max": 0.5200711005776922,
+      "ge_0_4_cells": 3,
+      "mean_by_scl": {
+        "4": -0.6215288274034297,
+        "5": -0.4661701224026389,
+        "11": 0.07675460268569245
+      },
+      "scl11_ge_0_4_cells": 3
+    }
+  },
+  "limitations": [
+    "NetCDF output hash is not source asset hash.",
+    "Date coordinate is not exact acquisition timestamp.",
+    "No scale/offset metadata; official openEO example uses 0.0001 for reflectance, but exact harmonization for returned B03/B11 and granules remains to verify.",
+    "SCL is a classification not independent snow truth; 0.4 is exploratory threshold, not calibrated snow fraction.",
+    "Four hectares are not representative of the resort. No quantitative comparison with 17-Dec SWS or inference of melt.",
+    "Provider final job metadata, STAC derived_from links, logs, actual credits and licence review pending. No raw array published."
+  ],
+  "references": [
+    "https://documentation.dataspace.copernicus.eu/APIs/openEO/Python_Client/Python.html",
+    "https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/S2L2A.html"
+  ]
+}
