@@ -14,12 +14,13 @@ import urllib.request
 
 from alp_xema import STATIONS
 from alp_single_run_probe import FIELDS, cycle
-from alp_microclimate import column, interpolate, finite
+from alp_microclimate import column, interpolate, finite, field
 
 UTC = timezone.utc
 MODELS = {"icon_eu": "dwd_icon_eu",
           "meteofrance_arome_france": "meteofrance_arome_france0025"}
 GFS = "ncep_gfs025"
+WIND_FIELDS = ("wind_speed_10m", "wind_direction_10m")
 XEMA_LABEL_SOURCE = "https://analisi.transparenciacatalunya.cat/Medi-Ambient/Dades-meteorol-giques-de-la-XEMA/nzvn-apee/data_preview"
 REGIONAL_POINTS = {"masella": (42.35, 1.9), "la_molina": (42.3361, 1.9405),
                    "font_romeu": (42.5047, 2.0392), "arcalis": (42.6297, 1.4886)}
@@ -71,7 +72,8 @@ def url_for(model,sid,run):
     st=STATIONS[sid]
     q={"latitude":st["lat"],"longitude":st["lon"],"elevation":"nan",
        "cell_selection":"nearest","models":model,"run":run.strftime("%Y-%m-%dT%H:%M"),
-       "hourly":",".join(FIELDS),"timezone":"UTC","forecast_days":3}
+       "hourly":",".join((*FIELDS,*WIND_FIELDS)),"timezone":"UTC","forecast_days":3,
+       "wind_speed_unit":"ms"}
     return ROOT+"?"+urllib.parse.urlencode(q)
 
 
@@ -146,6 +148,21 @@ def observed_hourly_temperature(rows, metadata, station, start, end, asof):
     return result
 
 
+def native_wind(row, model, i):
+    """Same-payload 10m grid wind; never local station wind or an Sx estimate."""
+    n=len(row["hourly"]["time"])
+    speed=field(row,model,WIND_FIELDS[0],i,n,("m/s",))
+    if speed is None:
+        kmh=field(row,model,WIND_FIELDS[0],i,n,("km/h",))
+        speed=kmh/3.6 if kmh is not None else None
+    direction=field(row,model,WIND_FIELDS[1],i,n,("°",))
+    speed=speed if finite(speed) and 0<=speed<=120 else None
+    direction=direction if finite(direction) and 0<=direction<=360 else None
+    return {"grid_wind_ms":speed,"wind_from_deg":direction,
+            "state":"GRID_WIND_KNOWN" if speed is not None and direction is not None else "UNKNOWN",
+            "local_wind_ms":None,"terrain_adjusted":False}
+
+
 def summarize(raw, model, sid, run, cutoff):
     row=json.loads(raw)
     st=STATIONS[sid]
@@ -176,11 +193,17 @@ def summarize(raw, model, sid, run, cutoff):
                         "temperature_c":result["t_c"] if result and finite(result.get("t_c")) else None,
                         "dewpoint_c":result["td_c"] if result and finite(result.get("td_c")) else None,
                         "model_pressure_hpa":result["p_hpa"] if result and finite(result.get("p_hpa")) else None,
-                        "bracket":result["bracket"] if result else None})
+                        "bracket":result["bracket"] if result else None,
+                        "native_wind":native_wind(row,model,i)})
     return {"requested_station":sid,"requested_location":st,
             "returned_grid":{"latitude":pos[0],"longitude":pos[1],"elevation_m":pos[2],"distance_km":dist},
             "source_sha256":digest(raw),"samples":samples,
             "known_temperature_samples":sum(v["temperature_c"] is not None for v in samples),
+            "known_native_wind_samples":sum(v["native_wind"]["state"]=="GRID_WIND_KNOWN" for v in samples),
+            "known_temperature_and_native_wind_samples":sum(
+                v["temperature_c"] is not None and v["native_wind"]["state"]=="GRID_WIND_KNOWN"
+                for v in samples),
+            "wind_source_sha256":digest(raw),
             "experimental_hourly_mean_candidates":hourly_mean_candidates(samples),
             "observation_matching_state":"NOT_EXECUTED"}
 
@@ -194,6 +217,8 @@ def capture(getter=get, clock=now, sleep=time.sleep, include_gfs=False):
     result={"schema":"alp-xema-station-profile-pilot/1","models":{},"preflight":preflight(),
             "max_requests":len(models)*(2+len(STATIONS)),"attempts":0,
             "gfs_requested":include_gfs,
+            "wind_request":{"fields":list(WIND_FIELDS),"speed_unit":"ms","same_payload":True,
+                            "local_wind_verified":False,"terrain_adjusted":False},
             "xema_label_semantics":{"verified_in_catalog":True,"basis":"UTC interval start","source":XEMA_LABEL_SOURCE},
             "pressure_reference_verified":False,
             "observation_interval_verified":False,"scientific_skill_verified":False,

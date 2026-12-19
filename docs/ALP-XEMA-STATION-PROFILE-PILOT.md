@@ -111,3 +111,26 @@ la validez, y comprobar identidad y metadatos de estación.
 El reloj del runner y sus variables no son una firma temporal.
 No se inicia la campaña formal ni se declara skill, presión
 observacional certificada o producción de nieve.
+
+
+## Same-payload wind preparation / viento en el mismo payload
+
+Part of #399 and #376. Add wind_speed_10m and wind_direction_10m to
+the existing station profile request with wind_speed_unit=ms.
+No additional HTTP attempts or new workflow, default cap remains 10
+(15 with explicit GFS opt-in). The provider may account for extra
+variables in its weighted quota; call-count equivalence is not a
+claim of unchanged provider billing or service quota. Live compatibility
+has not been verified. No retry or secondary request for missing wind.
+
+Record only finite native grid wind in m/s (explicit km/h conversion
+if returned), origin direction in degrees, with bounds and missing
+values UNKNOWN. Zero speed is valid; missing data are not zero.
+Record the number of available future wind endpoints and the intersection
+with valid vertical temperature endpoints, sharing the exact same
+raw source hash. The archive eligibility receipt format and existing
+historical capture contract remain unchanged. No direction averaging,
+no local wind or Sx correction, no inferred gusts, and no M2 result.
+Existing archived profiles must not acquire retrospective wind.
+Require reviewed station terrain and same original payload before
+using the existing RC4-M2 wind preparation. Synthetic tests only.
