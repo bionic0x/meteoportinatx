@@ -5,10 +5,11 @@ import datetime as dt
 import hashlib
 import json
 from pathlib import Path
+import re
 import time
 from urllib.parse import urlencode
 
-from regional_grid_sma import fetch, inspect, URL
+from regional_grid_sma import fetch, tables, URL
 from regional_grid_sma_stations import parse
 
 STATION="99130027"
@@ -27,6 +28,42 @@ def stamp():
 def url(start,end):
     return URL+"?"+urlencode([("estacio",STATION),("dia_desde",start.day),("mes_desde",start.month),("any_desde",start.year),
         ("mesura",0),("dades","neu"),("dades","prec_total"),("dia_hasta",end.day),("mes_hasta",end.month),("any_hasta",end.year)])
+
+
+def inspect(raw,start,end):
+    """Retain the provider's unknown numeric suffix; do not treat as a QC flag."""
+    found=[]
+    for table in tables(raw):
+        rows=[];headers=[]
+        for row in table:
+            if not row:
+                continue
+            m=re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})(?:\s+(\d+))?",row[0])
+            if not m:
+                headers.append(row)
+                continue
+            try:
+                d=dt.date(int(m[3]),int(m[1]),int(m[2]))
+            except ValueError:
+                return {"state":"INVALID_DATE"}
+            if not start<=d<=end or len(row)!=7:
+                return {"state":"UNEXPECTED_DATE_OR_SCHEMA"}
+            rows.append({"date":d.isoformat(),"date_label":row[0],"date_suffix":m[4],"cells":row})
+        if rows:
+            found.append({"headers":headers,"rows":rows})
+    if len(found)!=1:
+        return {"state":"AMBIGUOUS_OR_NO_DAILY_TABLE","tables_found":len(found)}
+    table=found[0];rows=table["rows"];dates=[r["date"] for r in rows]
+    if len(set(dates))!=len(dates):
+        return {"state":"DUPLICATE_DATES","table":table}
+    return {"state":"RAW_DAILY_ROWS","count":len(rows),"table":table,"latest_date":max(dates),
+        "latest_row":max(rows,key=lambda x:x["date"]),"snow_unit_state":"UNRESOLVED",
+        "qc_state":"SOURCE_DATABASE_UNDER_VALIDATION","date_suffix_state":"UNKNOWN_PROVIDER_ANNOTATION",
+        "date_format_state":"ENGLISH_MDY_CONFLICTS_WITH_DISPLAY_HEADER",
+        "observation_interval_state":"UNRESOLVED","initialization_state":"UNKNOWN",
+        "snow_nonblank_rows":sum(bool(r["cells"][4]) for r in rows),
+        "hour_nonblank_rows":sum(bool(r["cells"][2]) for r in rows),
+        "suffix_rows":sum(r["date_suffix"] is not None for r in rows)}
 
 
 def capture(out):
@@ -68,8 +105,8 @@ def selftest():
     start=dt.date(2026,12,1);end=dt.date(2026,12,18)
     q=parse_qs(urlsplit(url(start,end)).query)
     assert q["estacio"]==[STATION] and q["dades"]==["neu","prec_total"]
-    r=inspect(b"<table><tr><th>Date</th><th>New snow depth (cm)</th></tr><tr><td>12/15/2026</td><td>0.23</td></tr></table>",start,end)
-    assert r["count"]==1 and r["snow_unit_state"]=="UNRESOLVED" and r["table"]["rows"][0]["cells"][1]=="0.23"
+    r=inspect(b"<table><tr><th>Date</th><th>New snow depth (cm)</th></tr><tr><td>12/15/2026 1</td><td></td><td></td><td></td><td>0.23</td><td></td><td>0.0</td></tr></table>",start,end)
+    assert r["count"]==1 and r["snow_unit_state"]=="UNRESOLVED" and r["table"]["rows"][0]["cells"][4]=="0.23" and r["suffix_rows"]==1 and r["snow_nonblank_rows"]==1 and r["hour_nonblank_rows"]==0
     print("SMA raw date/label and station request contract PASS")
 
 
