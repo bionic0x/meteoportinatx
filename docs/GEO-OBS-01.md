@@ -47,3 +47,15 @@ E1 remains unproven until a real execution and artifact are reviewed. No source-
 - https://land.copernicus.eu/en/faq/products/snow/what-are-the-differences-between-high-resolution-wet-dry-snow-wds-and-sar-wet-snow-sws-products
 - https://land.copernicus.eu/en/technical-library/product-user-manual-high-resolution-snow-products-europe
 - https://toolbox-docs.marine.copernicus.eu/en/stable/
+
+## E1a OData inventory / Inventario OData
+
+The second catalogue route uses the four exact official datasetIdentifier values (FSC v2, GFSC v1, SWS v2, WDS v2) from the CDSE HR-WSI notebook, not product-name guessing. It follows bounded pagination, deduplicates IDs, checks returned dataset identity, stops on HTTP 429, and stores a canonical receipt SHA-256 (exclude the sha256_receipt field to recompute). Catalogue content times are not asserted to be sensing times. Orbit UNKNOWN is not a failure of catalogue access and cannot qualify for orbit-specific scoring. A complete inventory with empty datasets remains COMPLETE_WITH_GAPS, not no snow or E1b. Latency is telemetry, not a scientific pass criterion.
+
+```sh
+python3 scripts/geo_obs_e1_probe.py --self-test
+python3 scripts/geo_obs_e1_probe.py --end 2026-12-19 --days 14 --out geo-obs-odata.json
+# Optional --aoi path/to/audited.geojson (discovery envelope only, source file SHA-256 recorded).
+```
+
+La prueba OData no requiere autenticación. La prueba de ráster E1b sí requiere acceso real y evidencia de máscaras y AT. No se presupone que openEO exponga todas las colecciones. El workflow experimental del PR ejecuta pruebas sintéticas e inventario acotado, sin credenciales, cron ni despliegue. Los resultados son artefactos de diagnóstico, no datos operativos.
