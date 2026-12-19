@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: ${{ github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/a1-durable-climatology-3h-drive' && github.actor == github.repository_owner && github.event.pull_request.user.login == github.repository_owner)) }}
+    if: ${{ github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

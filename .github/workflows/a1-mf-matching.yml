@@ -55,6 +55,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
   publish:
+    if: ${{ github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
     needs: capture
     runs-on: ubuntu-latest
     timeout-minutes: 10
