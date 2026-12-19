@@ -152,6 +152,15 @@ jobs:
           python scripts/geo_obs_recurring_restore.py --self-test
           python scripts/geo_obs_atmospheric_packing_audit.py --out geo-obs-packing-audit.json
           python scripts/geo_obs_orographic_radiative_budget.py --dem "$RUNNER_TEMP/geo-obs-native-dem" --out geo-obs-radiative-budget.json
+      - name: Frozen slope energy coupling, native component inventory and point-profile contract
+        if: github.head_ref == 'research/geo-obs-08-slope-coupling-observation' || github.event_name == 'push'
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_slope_coupling.py --out geo-obs-slope-coupling.json
+          python scripts/geo_obs_radiation_components.py --out geo-obs-radiation-components.json
+          python scripts/geo_obs_profile_init.py --out geo-obs-profile-initialization-audit.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -170,5 +179,8 @@ jobs:
             geo-obs-research-preview.html
             geo-obs-packing-audit.json
             geo-obs-radiative-budget.json
+            geo-obs-slope-coupling.json
+            geo-obs-radiation-components.json
+            geo-obs-profile-initialization-audit.json
           if-no-files-found: warn
           retention-days: 30
