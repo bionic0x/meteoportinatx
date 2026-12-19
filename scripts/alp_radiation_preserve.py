@@ -10,6 +10,15 @@ import json
 from archive_store import GDriveStore
 
 ARTIFACTS = {
+    # GEO-05: exact decoded and mass-energy evidence.
+    17308880737: (50484955862, 1771, "eba806a7f606f0c48ca82ffd9128b223d573acffab6e62bc3fd646b280039175"),
+    17311396163: (50491293112, 9523, "a919ad35a0789c57bfa9636f35e64220c06757e18f436560d76b5d8ca5ef9c3b"),
+    17309782276: (50488304048, 16131, "84a9d2dced4e2ebee8013632250b138622a6d900fce1b172abcce4a1240d5a3b"),
+    17310362284: (50488835120, 3868, "7d21531678c9902f5e9e9b1ef3b4e41b2bcf72d0abdc24c16b4b5013a5bdacb3"),
+    17311240759: (50490786574, 2455, "cd5dbb07ecbb106556f49e24ffdab9e9d2e8d997d9a0a8350b173b83e46ef27a"),
+    # Frozen ALP regional and Grandvalira native profile pilots.
+    17232229862: (50309732112, 42586, "151cd8b214ea43cb047f315517594a8c527162187bd5a87b358f37663338d79f"),
+    17238805970: (50323395023, 63274, "6ac77bf833a03c27b0abec2804e33f0cfcc8c33dbd1dc30aa44b54f394a84777"),
     # Native GFS original and hourly reconstruction.
     17308970229: (50484637696, 2169, "3ce607682e1d7e05adff5472c9c4af8b091a40c5bfce0c7ec8704ccb3e33b96a"),
     17308820820: (50484893404, 4175, "e86540525c64ba6e802871cdbb75a254bae8d910fc5c6b2111b805c006992e5e"),
@@ -23,8 +32,6 @@ ARTIFACTS = {
     17306023376: (50478625211, 42633, "5fb59cc681d8e1d4b09b845ef8407e5c298c66a249a5879b7fccaf12b76ab794"),
     17307520137: (50480979539, 16948, "a96473d6212a3c85738de48c2e053f052f74f4c5111739a06ac8a31243e7ca21"),
     17306374615: (50480979539, 3482284, "a4164710272131e531a1e8360e38313b8f7f779b280638b5a5b631fb436601be"),
-    # GEO-05: exact decoded native IFS input of the three-hour radiation replay.
-    17308880737: (50484955862, 1771, "eba806a7f606f0c48ca82ffd9128b223d573acffab6e62bc3fd646b280039175"),
     # IFS 0.1-degree frozen pressure-index comparison (raw indexes, no GRIB values).
     17309379996: (50488193443, 5813, "9155a20a81a303030e2ee48a0a070e778edcaa8e3ace2e29302953a4f12e8eb3"),
     # XEMA: immutable autumn pressure/temperature/humidity reference capture.
@@ -34,6 +41,8 @@ ARTIFACTS = {
 
 def archive_path(artifact_id, run, digest):
     namespace = {17306563302: "xema-pressure", 17309379996: "ifs-pressure"}.get(artifact_id, "radiation")
+    if artifact_id in (17232229862, 17238805970):
+        namespace = "regional-profiles"
     return f"alp/runs/{namespace}/{run}/{artifact_id}-{digest}.zip"
 
 
