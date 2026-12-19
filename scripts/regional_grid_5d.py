@@ -164,7 +164,7 @@ def main(out):
 
 def selftest():
     day="2026-12-19"
-    ts=[f"2026-12-18T23:00"]+[f"{day}T{h:02}:00" for h in range(23)]
+    ts=["2026-12-18T23:00"]+[f"{day}T{h:02}:00" for h in range(23)]
     r={"hourly_units":{"snowfall":"cm","wind_gusts_10m":"km/h"},"hourly":{"time":ts,"snowfall":[1]*24,"wind_gusts_10m":list(range(24))}}
     assert daily(r,day,"snowfall")==24
     assert daily(r,day,"wind_gusts_10m")==23
