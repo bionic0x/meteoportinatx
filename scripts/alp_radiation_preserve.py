@@ -10,6 +10,9 @@ import json
 from archive_store import GDriveStore
 
 ARTIFACTS = {
+    # Frozen ALP regional and Grandvalira native profile pilots.
+    17232229862: (50309732112, 42586, "151cd8b214ea43cb047f315517594a8c527162187bd5a87b358f37663338d79f"),
+    17238805970: (50323395023, 63274, "6ac77bf833a03c27b0abec2804e33f0cfcc8c33dbd1dc30aa44b54f394a84777"),
     # Native GFS original and hourly reconstruction.
     17308970229: (50484637696, 2169, "3ce607682e1d7e05adff5472c9c4af8b091a40c5bfce0c7ec8704ccb3e33b96a"),
     17308820820: (50484893404, 4175, "e86540525c64ba6e802871cdbb75a254bae8d910fc5c6b2111b805c006992e5e"),
@@ -32,6 +35,8 @@ ARTIFACTS = {
 
 def archive_path(artifact_id, run, digest):
     namespace = {17306563302: "xema-pressure", 17309379996: "ifs-pressure"}.get(artifact_id, "radiation")
+    if artifact_id in (17232229862, 17238805970):
+        namespace = "regional-profiles"
     return f"alp/runs/{namespace}/{run}/{artifact_id}-{digest}.zip"
 
 
