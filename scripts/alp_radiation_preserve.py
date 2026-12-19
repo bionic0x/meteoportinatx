@@ -10,6 +10,9 @@ import json
 from archive_store import GDriveStore
 
 ARTIFACTS = {
+    # RC2 radiation coverage and actual packing metadata.
+    17311866460: (50491140371, 11309945, "ece8b8c409242b36885d6e70a32a300311d5994c63017e4ba447a350d03bd40b"),
+    17309749308: (50490168002, 4728, "d816160fd9d91123154a2d549f98acfabaf92f49369b3aa0368f2e4970655561"),
     # Native GFS original and hourly reconstruction.
     17308970229: (50484637696, 2169, "3ce607682e1d7e05adff5472c9c4af8b091a40c5bfce0c7ec8704ccb3e33b96a"),
     17308820820: (50484893404, 4175, "e86540525c64ba6e802871cdbb75a254bae8d910fc5c6b2111b805c006992e5e"),
