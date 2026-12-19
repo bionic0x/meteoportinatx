@@ -10,6 +10,9 @@ import json
 from archive_store import GDriveStore, check_quota
 
 ARTIFACTS = {
+    # Exact diagnostic receipts, not satellite assets or observed snow.
+    17315521949: (50501719736, 8657, "e6bdb5604488288b3a759d3eedc8235a4de85f4f78e09145ed8b66ebec7ec195"),
+    17316076137: (50503396052, 24832, "051dd3cbaed6ef617f0cdcf6f6b580e97da0fcfe9add5ca81a88eaa4f407de02"),
     # Native IFS72 atmosphere: exact original 125 fields / 25 endpoints.
     17313614425: (50496607198, 66104329, "a44d6fcf2d1cc75d014d0d7ffe79b78ae4cdc4f8fb3f2c8e21934a4f0cf686f3"),
     # RC4 station pilot: exact frozen forecast and observation sources.
@@ -59,6 +62,10 @@ ARTIFACTS = {
 
 
 def archive_path(artifact_id, run, digest):
+    if artifact_id == 17315521949:
+        return f"geo/runs/geo-obs-e1b/{run}/{artifact_id}-{digest}.zip"
+    if artifact_id == 17316076137:
+        return f"alp/runs/h10-coupled-replay/{run}/{artifact_id}-{digest}.zip"
     namespace = {17306563302: "xema-pressure", 17309379996: "ifs-pressure"}.get(artifact_id, "radiation")
     if artifact_id in (17232229862, 17238805970):
         namespace = "regional-profiles"
