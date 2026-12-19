@@ -4,7 +4,6 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 from alp_h10_ifs72_precipitation_snow import simulate
 from alp_h10_p5_stability_replay import build
-from alp_surface_energy import SIGMA
 
 POLICY=dict(ri_cap=.2,wind_floor=0.,z0=.001)
 
