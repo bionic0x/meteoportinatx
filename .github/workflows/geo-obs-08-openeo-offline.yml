@@ -208,7 +208,9 @@ jobs:
           python scripts/geo_obs_h11_hydraulic_skin.py --out geo-obs-h11-hydraulic-skin.json
       - name: Bounded independent CAAML capture (research PR only)
         if: github.event_name == 'pull_request' && github.head_ref == 'research/geo-obs-08-sflux-hydraulic-skin'
-        timeout-minutes: 4
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python scripts/geo_obs_caaml_inventory.py --out geo-obs-caaml
       - uses: actions/upload-artifact@v4
         if: always()
