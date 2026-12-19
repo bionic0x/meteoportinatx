@@ -81,7 +81,7 @@ The pilot is a geometry-only 200 x 200 m square (4 ha) fully contained in the ex
 ```sh
 python3 -m pip install shapely==2.0.7 pyproj==3.7.1
 python3 scripts/geo_obs_openeo_s2_pilot.py --self-test
-python3 scripts/geo_obs_openeo_s2_pilot.py --out geo-obs-s2-pilot-plan.json
+python3 scripts/geo_obs_openeo_s2_pilot.py --out geo-obs-s2-pilot-plan.json --graph-out geo-obs-s2-process-graph.json
 # Local authorized environment only; install official openEO client in a venv.
 python3 scripts/geo_obs_openeo_s2_pilot.py --validate --out geo-obs-s2-pilot-validation.json
 ```
@@ -91,3 +91,12 @@ CI only builds the plan offline; optional manual validation uses OIDC and graph 
 ES: piloto preevento de 4 ha dentro del perímetro auditado, sin seleccionar por señal. No calcula albedo ni NDSI, no mezcla resoluciones como si fueran observaciones independientes, no ejecuta trabajos ni demuestra E1b. Validación OIDC local opcional. Presupuesto propuesto 10 créditos, no límite garantizado. #432 fusionado, #386 pendiente de reconciliación.
 
 Sources: https://documentation.dataspace.copernicus.eu/APIs/openEO/Python_Client/Python.html ; https://documentation.dataspace.copernicus.eu/APIs/openEO/authentication.html ; https://documentation.dataspace.copernicus.eu/APIs/openEO/credit_usage.html ; https://api.openeo.org/1.2.0/ .
+
+
+### Pilot CI correction and manual handoff (2026-12-19)
+
+Run 50511941221 failed while installing spatial dependencies: no compatible binary selected by the runner default Python, attempted pyproj source build without PROJ. Pin experimental job to Python 3.11 via setup-python and require binary wheels. Unified run 50511941235 reported Ruff F401 for two unused test imports; removed imports without disabling lint. No pilot graph or real observation from the failed run. Corrected CI pending.
+
+The offline plan now optionally emits the exact canonical flat process graph as a separate JSON file, with byte SHA-256 equal to process_graph_sha256 in the plan. CI uploads both. Review with the official openEO Web Editor (https://editor.openeo.org/) using the CDSE backend; validate first, do not start a batch job until the account entitlement, available credits, estimated cost and product terms are checked. Batch budget is a request, not guaranteed enforcement on all backends (https://open-eo.github.io/openeo-python-client/api.html). Unknown estimate is not zero cost. The API can omit cost estimates or return an expiry (https://api.openeo.org/1.2.0/). Do not automatically retry, launch a job or publish returned data. No credentials in Git, chat or CI.
+
+ES: grafo canónico separado, listo para revisión manual una vez generado por CI; las ejecuciones anteriores fallaron antes del procesamiento por dependencias y lint. No son pruebas físicas ni E1b.
