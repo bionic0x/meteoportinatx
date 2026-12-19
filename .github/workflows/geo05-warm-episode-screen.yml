@@ -1,0 +1,32 @@
+name: GEO-05 XEMA warm episode candidate screen
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - 'scripts/geo05_warm_episode_screen.py'
+      - 'tests/test_geo05_warm_episode_screen.py'
+      - '.github/workflows/geo05-warm-episode-screen.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline observation QC contracts
+        run: python -m unittest discover -s tests -p test_geo05_warm_episode_screen.py -v
+      - name: Bounded public observation capture and screen
+        run: python scripts/geo05_warm_episode_screen.py --out-dir "$RUNNER_TEMP/warm-screen"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo05-xema-warm-screen
+          path: ${{ runner.temp }}/warm-screen/
+          retention-days: 30
