@@ -116,7 +116,7 @@ The laboratory extends H9 mass balances into an enthalpy kernel that conserves m
 | [P5 stability, 50517182011](https://github.com/bionic0x/meteoportinatx/actions/runs/50517182011) | 144 trials + 36 neutral controls, numerical acceptance PASS, 223 fresh fields. |
 | [P4.4 SWE × retention, 50517952067](https://github.com/bionic0x/meteoportinatx/actions/runs/50517952067) | 900 trials + 50 controls, 223 fresh fields: at initial SWE 25 mm no tested capacity prevents drainage; at 50 mm the lowest tested no-drain capacity is 8%, at 100 mm 2–3% depending on phase, at 200/400 mm 1%. Conditional on cycle and initialization, not a universal parameter. |
 
-Preservation of P5/P4.4 is tracked in [#474](https://github.com/bionic0x/meteoportinatx/pull/474); execution is not readback of the derived result. The 120/300 s comparisons quantify timestep sensitivity; numerical closure does not measure forecast error. Observed initialization, calibration of albedo, density, exchange and retention, and validation of SWE, depth, temperature and drainage remain pending. H10 does not control machinery.
+The P5/P4.4 preservation registry is merged ([#474](https://github.com/bionic0x/meteoportinatx/pull/474)); [write and readback 50518769294](https://github.com/bionic0x/meteoportinatx/actions/runs/50518769294) remain pending at the cutoff. The 120/300 s comparisons quantify timestep sensitivity; numerical closure does not measure forecast error. Observed initialization, calibration of albedo, density, exchange and retention, and validation of SWE, depth, temperature and drainage remain pending. H10 does not control machinery.
 
 ### METEOREGIONAL and GEO-05: from grids to pistes
 
@@ -126,7 +126,7 @@ Verification networks incorporate XEMA instrument documentation, French nivo-met
 
 [#449](https://github.com/bionic0x/meteoportinatx/pull/449) and [#458](https://github.com/bionic0x/meteoportinatx/pull/458) verify solar restoration of two nodes and eight DEM tiles. The original contains 7,344 member-hours with radiation closure, but initial geometric processing completed only 6/51 members at Font-Romeu, Les Angles and Formiguères and 34/51 at Pal Arinsal. Native geometry correction has been developed; raw coverage is not slope-projected coverage.
 
-GEO-05 extends Grandvalira with an offline PBF importer ([#420](https://github.com/bionic0x/meteoportinatx/pull/420)), 573 frozen candidates, 17 elevation/aspect strata and 11 with controlled geometric association ([#456](https://github.com/bionic0x/meteoportinatx/pull/456)). [#469](https://github.com/bionic0x/meteoportinatx/pull/469) prepares candidate forcing with explicit support; it does not certify actual snowgun inventory, power, flow or production.
+GEO-05 extends Grandvalira with an offline PBF importer ([#420](https://github.com/bionic0x/meteoportinatx/pull/420)), 573 frozen candidates, 17 elevation/aspect strata and 11 with controlled geometric association ([#456](https://github.com/bionic0x/meteoportinatx/pull/456)). [#469](https://github.com/bionic0x/meteoportinatx/pull/469) is merged; [replay 50518615071](https://github.com/bionic0x/meteoportinatx/actions/runs/50518615071) restores two private originals and evaluates 28 candidates × 72 h per model (2,016 candidate-hours). Joint support: IFS 1,421/2,016, ICON-EU 283/2,016, AROME France 356/2,016; AROME HD and GFS025 0/2,016. This does not certify actual snowgun inventory, power, flow or production.
 
 ### GEO-OBS / 0.8.0: spatial and marine observations
 
@@ -150,7 +150,7 @@ GEO-05 extends Grandvalira with an offline PBF importer ([#420](https://github.c
 | PORTUS / lightning | PORTUS suspended as a precaution; affected channels UNKNOWN. MTG-LI and other sources depend on credentials, permissions and freshness. No guaranteed public lightning coverage. |
 | Quality and integrity | Dedicated and unified CI for #467/#468 passed; #471 new CI pending after ecCodes unit fix. SHA-256 generated at publication (#286); not a substitute for penetration testing, scientific validation or HTTP parity. |
 
-Reviewed code baseline: [7bb3c0b](https://github.com/bionic0x/meteoportinatx/commit/7bb3c0b072b227f25fa498bac4f82c90467e40d0), #319 integration. Measurements are specific to their runs, not certification of the entire deployed branch. [Actions](https://github.com/bionic0x/meteoportinatx/actions) · [Issues](https://github.com/bionic0x/meteoportinatx/issues).
+Reviewed code baseline: [c2f514e](https://github.com/bionic0x/meteoportinatx/commit/c2f514e9e238288e667293a07b03e9b2e6a4e1fd), includes #319, #469 and #474. Measurements are specific to their runs, not certification of the entire deployed branch. [Actions](https://github.com/bionic0x/meteoportinatx/actions) · [Issues](https://github.com/bionic0x/meteoportinatx/issues).
 
 ## Priorities and acceptance gates
 
