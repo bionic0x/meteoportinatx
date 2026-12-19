@@ -4,8 +4,8 @@ try:
     import numpy as np
     from affine import Affine
     from shapely.geometry import box, Polygon
-    import pyproj
-    import rasterio
+    import pyproj  # noqa: F401
+    import rasterio  # noqa: F401
     HAS_GEO=True
 except ImportError:
     HAS_GEO=False
