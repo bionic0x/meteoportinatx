@@ -10,6 +10,8 @@ import json
 from archive_store import GDriveStore
 
 ARTIFACTS = {
+    # RC4 station pilot: exact frozen forecast and observation sources.
+    17313290708: (50495946658, 92127, "622fef0e79c65fb56b1129e7e2c320c8e3400b77a3825440ec9218283dad5032"),
     # RC4 station terrain original reports.
     17311462414: (50491955641, 1042, "20c3b155267dfa2753b822d5366a6bc87ea0d534059ff5212e422b23ec89da22"),
     17311813920: (50493991785, 1554, "e2b8a1ee2697569c35b5e62c0ee2e43d458e937da6fd5a77a38b29ca1f43141b"),
@@ -48,6 +50,8 @@ def archive_path(artifact_id, run, digest):
         namespace = "regional-profiles"
     if artifact_id in (17311462414, 17311813920):
         namespace = "station-terrain"
+    if artifact_id == 17313290708:
+        namespace = "station-profiles"
     return f"alp/runs/{namespace}/{run}/{artifact_id}-{digest}.zip"
 
 
