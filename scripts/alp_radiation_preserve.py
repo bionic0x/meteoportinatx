@@ -17,7 +17,14 @@ ARTIFACTS = {
     17304133904: (50474709033, 387554, "40a13ef5f34ce339b87aeeeec1409c4a1aaf175753ab6937db1231cdae6f51d7"),
     17305798060: (50477975713, 1659, "ba3cac687815bdd6505f5e12152613212b654f5680c89f82ac4a0d8cca6d0a86"),
     17306023376: (50478625211, 42633, "5fb59cc681d8e1d4b09b845ef8407e5c298c66a249a5879b7fccaf12b76ab794"),
+    # XEMA: immutable autumn pressure/temperature/humidity reference capture.
+    17306563302: (50480704379, 202170, "8583b442e771b9cc8861f8b8cdb42564fd785538159d605c8ebe8034868c87af"),
 }
+
+
+def archive_path(artifact_id, run, digest):
+    namespace = "xema-pressure" if artifact_id == 17306563302 else "radiation"
+    return f"alp/runs/{namespace}/{run}/{artifact_id}-{digest}.zip"
 
 
 def preserve(store, artifact_id, data):
@@ -25,7 +32,7 @@ def preserve(store, artifact_id, data):
     digest = hashlib.sha256(data).hexdigest()
     if len(data) != size or digest != expected:
         raise ValueError("artifact size or SHA-256 mismatch")
-    rel = f"alp/runs/radiation/{run}/{artifact_id}-{digest}.zip"
+    rel = archive_path(artifact_id, run, digest)
     status = store.put(rel, data)
     meta = store.stat(rel)
     if not meta or meta["sha256"] != digest or meta["size"] != size:
@@ -40,7 +47,7 @@ def preserve(store, artifact_id, data):
 def archive_one(store, artifact_id, download=None):
     """Existing immutable copies remain usable after Actions expiry."""
     run, size, expected = ARTIFACTS[artifact_id]
-    rel = f"alp/runs/radiation/{run}/{artifact_id}-{expected}.zip"
+    rel = archive_path(artifact_id, run, expected)
     meta = store.stat(rel)
     if meta is not None:
         if meta["sha256"] != expected or meta["size"] != size:

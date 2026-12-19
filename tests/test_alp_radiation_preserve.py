@@ -39,3 +39,17 @@ class PreserveTests(unittest.TestCase):
             s.get = lambda _: b"tampered"
             with self.assertRaises(RuntimeError):
                 p.archive_one(s, 1, download=forbidden)
+
+    def test_xema_archive_namespace_and_exact_pin(self):
+        run, size, digest = p.ARTIFACTS[17306563302]
+        self.assertEqual((run, size, digest), (50480704379, 202170, "8583b442e771b9cc8861f8b8cdb42564fd785538159d605c8ebe8034868c87af"))
+        self.assertEqual(p.archive_path(17306563302, run, digest), f"alp/runs/xema-pressure/{run}/17306563302-{digest}.zip")
+        self.assertEqual(p.archive_path(17214173306, 50271222528, "d"), "alp/runs/radiation/50271222528/17214173306-d.zip")
+        data = b"fixture"
+        with tempfile.TemporaryDirectory() as d, patch.dict(p.ARTIFACTS, {17306563302: (run, len(data), hashlib.sha256(data).hexdigest())}):
+            store = LocalStore(d)
+            first = p.archive_one(store, 17306563302, download=lambda _: data)
+            self.assertTrue(first["readback_verified"])
+            self.assertIn("/xema-pressure/", first["path"])
+            second = p.archive_one(store, 17306563302, download=lambda _: self.fail("unexpected download"))
+            self.assertEqual(second["status"], "verified_existing")
