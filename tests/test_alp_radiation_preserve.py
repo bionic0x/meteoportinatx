@@ -153,3 +153,24 @@ class PreserveTests(unittest.TestCase):
             self.assertEqual(target.read_bytes(), data)
             self.assertEqual(p.archive_one(store, 17311813920,
                 download=lambda _: self.fail("unexpected download"))["status"], "verified_existing")
+
+    def test_station_exact_grid_archive_pin_and_restore(self):
+        import io
+        import zipfile
+        run, size, digest = p.ARTIFACTS[17313240022]
+        self.assertEqual((run, size, digest), (50494942183, 1443, "2cf22abb9a116e8df7ac8344510c6859e2083cc75c87c178c5aa4eedcf8b248e"))
+        self.assertEqual(p.archive_path(17313240022, run, digest),
+                         f"alp/runs/station-terrain/{run}/17313240022-{digest}.zip")
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("report.json", "{}")
+        data = buf.getvalue()
+        with tempfile.TemporaryDirectory() as d, patch.dict(p.ARTIFACTS, {
+                17313240022: (run, len(data), hashlib.sha256(data).hexdigest())}):
+            store = LocalStore(Path(d) / "archive")
+            self.assertTrue(p.archive_one(store, 17313240022, download=lambda _: data)["readback_verified"])
+            target = Path(d) / "restored.zip"
+            self.assertTrue(p.restore_zip(store, 17313240022, target)["readback_verified"])
+            self.assertEqual(target.read_bytes(), data)
+            self.assertEqual(p.archive_one(store, 17313240022,
+                download=lambda _: self.fail("unexpected download"))["status"], "verified_existing")
