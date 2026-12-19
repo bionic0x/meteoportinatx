@@ -33,7 +33,7 @@ class DynamicTests(unittest.TestCase):
             simulate([(0.,100.,0.,0.,300.,0.)]*24,10.,0.,.8,.002,.05,100)
 
     def test_flux_and_conservation(self):
-        self.assertEqual(flux(0,100,3,800,.002),(0.,0.))
+        self.assertEqual(flux(0,100,3,0,800,.002),(0.,0.))
         rows=[(4.,80.,2.,50.,310.,0.)]*24
         d=simulate(rows,20.,-5.,.8,.002,.05,120)
         self.assertEqual(d["status"],"COMPLETE")
