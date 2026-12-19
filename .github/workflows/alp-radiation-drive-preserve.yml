@@ -1,0 +1,52 @@
+name: Preserve radiation evidence in private Drive
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/alp-radiation-drive-preserve.yml'
+      - 'scripts/alp_radiation_preserve.py'
+  pull_request:
+    paths:
+      - '.github/workflows/alp-radiation-drive-preserve.yml'
+      - 'scripts/alp_radiation_preserve.py'
+      - 'tests/test_alp_radiation_preserve.py'
+permissions:
+  contents: read
+concurrency:
+  group: alp-radiation-drive-preserve
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_alp_radiation_preserve.py -v
+  preserve:
+    needs: test
+    if: github.ref == 'refs/heads/main' && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download exact ZIPs and verify private Drive readback
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/alp_radiation_preserve.py
