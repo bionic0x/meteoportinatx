@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import Request, urlopen
 import zipfile
 
@@ -33,21 +33,44 @@ def product(feature):
 def lookup(collection,day,end,tile,out,label):
     url=BASE+"/search?"+urlencode({"collections":collection,"bbox":",".join(map(str,AOIS[tile])),
       "datetime":day+"T00:00:00Z/"+end+"T00:00:00Z","limit":100})
-    with urlopen(Request(url,headers={"User-Agent":"MeteoPortinatx research"}),timeout=25) as r:
-        if urlsplit(r.geturl()).hostname!="earth-search.aws.element84.com" or r.status!=200:raise ValueError("unexpected source")
-        raw=r.read(MAX_BYTES+1)
-    if len(raw)>MAX_BYTES:raise ValueError("metadata cap")
-    (out/(label+".json")).write_bytes(raw)
-    d=json.loads(raw)
-    features=d["features"]
-    if d.get("type")!="FeatureCollection" or len(features)>=100 or any(x.get("rel")=="next" for x in d["links"]):raise ValueError("incomplete catalogue")
-    rows=[]
-    for f in features:
-        if f["collection"]!=collection:raise ValueError("collection mismatch")
-        n=product(f)
-        rows.append({"id":f["id"],"product":n,"datetime":f["properties"].get("datetime"),
-                     "assets":sorted(k for k in f.get("assets",{}) if k in ("cloud","snow","scl","granule_metadata","product_metadata"))})
-    return {"collection":collection,"url":url,"sha256":sha(raw),"bytes":len(raw),"rows":rows}
+    initial=url
+    expected=parse_qs(urlsplit(url).query)
+    rows=[];pages=[];seen=set();visited=set()
+    for page in range(3):
+        q=urlsplit(url)
+        filters=parse_qs(q.query)
+        if q.scheme!="https" or q.netloc!="earth-search.aws.element84.com" or q.path!="/v1/search" or {k:v for k,v in filters.items() if k!="next"}!=expected or url in visited:
+            raise ValueError("unexpected or repeated pagination link")
+        visited.add(url)
+        with urlopen(Request(url,headers={"User-Agent":"MeteoPortinatx research"}),timeout=25) as r:
+            if urlsplit(r.geturl()).hostname!="earth-search.aws.element84.com" or r.status!=200:raise ValueError("unexpected source")
+            raw=r.read(MAX_BYTES+1)
+        if len(raw)>MAX_BYTES:raise ValueError("metadata cap")
+        filename=label+f"-p{page+1}.json"
+        (out/filename).write_bytes(raw)
+        d=json.loads(raw)
+        features=d["features"]
+        if d.get("type")!="FeatureCollection" or len(features)>100:raise ValueError("invalid catalogue page")
+        ctx=d.get("context",{})
+        if "returned" in ctx and ctx["returned"]!=len(features):raise ValueError("page count mismatch")
+        pages.append({"file":filename,"url":url,"sha256":sha(raw),"bytes":len(raw),"returned":len(features),"context":ctx})
+        for f in features:
+            if f["collection"]!=collection or f["id"] in seen:raise ValueError("collection or duplicate item mismatch")
+            seen.add(f["id"])
+            n=product(f)
+            rows.append({"id":f["id"],"product":n,"datetime":f["properties"].get("datetime"),
+                         "granule":f["properties"].get("s2:granule_id"),
+                         "baseline":f["properties"].get("s2:processing_baseline"),
+                         "assets":sorted(k for k in f.get("assets",{}) if k in ("cloud","snow","scl","granule_metadata","product_metadata"))})
+        links=[x for x in d["links"] if x.get("rel")=="next"]
+        if not links:
+            matched=pages[0]["context"].get("matched")
+            if matched is not None and matched!=len(rows):raise ValueError("matched count mismatch")
+            return {"collection":collection,"url":initial,"pages":pages,"rows":rows}
+        if len(links)!=1 or links[0].get("method","GET")!="GET" or not features:raise ValueError("ambiguous pagination")
+        url=links[0]["href"]
+    raise ValueError("pagination budget exceeded")
+
 def query(out):
     result={"scope":"public metadata only","exact":[],"seasonal":[],"physical_validation":False,"ledger_eligible":False}
     failed=False
@@ -70,7 +93,7 @@ def query(out):
             day=f"2025-{month:02d}-01";end=f"2025-{month:02d}-08"
             try:
                 r=lookup("sentinel-2-c1-l2a",day,end,tile,out,f"season-{tile}-{month:02d}")
-                candidates=sorted({x["product"] for x in r["rows"] if x["product"] and key(x["product"])[3]==tile})
+                candidates=sorted({x["product"] for x in r["rows"] if x["product"] and key(x["product"])[3]==tile and key(x["product"]) not in {key(p) for p in PARENTS}},key=lambda n:(n.split("_")[2],n))
                 r.update(tile=tile,window=[day,end],selection=candidates[0] if candidates else None,
                          unresolved_product_identity=sum(x["product"] is None for x in r["rows"]))
                 result["seasonal"].append(r)
