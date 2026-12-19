@@ -71,10 +71,10 @@ def assemble(rows):
         ends=[]
         for h in LEADS:
             v={k:data[k,h][ij]["value"] for k in FIELDS if k not in ("lw","prate")}
-            if not (20000<=v["pressure"]<=110000 and 173<=v["air"]<=333 and 0<v["humidity"]<.1 and 0<=v["frozen"]<=100):raise ValueError("thermodynamic domain")
+            if not (20000<=v["pressure"]<=110000 and 173<=v["air"]<=333 and 0<v["humidity"]<.1):raise ValueError("thermodynamic domain")
             e=v["humidity"]*v["pressure"]/(.622+.378*v["humidity"])
             q=math.log(e/611.2);td=243.5*q/(17.67-q)
-            ends.append({"lead_h":h,"air_c":v["air"]-273.15,"dewpoint_c":td,"pressure_hpa":v["pressure"]/100,"u_ms":v["u"],"v_ms":v["v"],"frozen_percent_instant":v["frozen"]})
+            ends.append({"lead_h":h,"air_c":v["air"]-273.15,"dewpoint_c":td,"pressure_hpa":v["pressure"]/100,"u_ms":v["u"],"v_ms":v["v"],"frozen_percent_raw":v["frozen"],"frozen_percent_instant":v["frozen"] if 0<=v["frozen"]<=100 else None,"frozen_percent_status":"PERCENT_AVAILABLE" if 0<=v["frozen"]<=100 else "NEGATIVE_OR_INVALID_CODE"})
         lw=2*data["lw",18][ij]["value"]-data["lw",15][ij]["value"]
         pr=10800*(2*data["prate",18][ij]["value"]-data["prate",15][ij]["value"])
         # CPOFP instantaneous is NOT an interval precipitation-mass fraction.
