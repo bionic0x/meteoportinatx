@@ -12,6 +12,8 @@ class Violation:
     message: str
 
 def validate_record_semantics(r):
+    if not isinstance(r,dict):
+        return [Violation("INVALID_RECORD","expected object")]
     v=[]
     def fail(code,detail=""):
         v.append(Violation(code,detail or code))
@@ -30,7 +32,10 @@ def validate_record_semantics(r):
         try:
             if not isinstance(x,str) or not x.endswith("Z"):
                 raise ValueError()
-            return dt.datetime.fromisoformat(x[:-1]+"+00:00")
+            parsed=dt.datetime.fromisoformat(x[:-1]+"+00:00")
+            if parsed.tzinfo is None or parsed.utcoffset()!=dt.timedelta(0):
+                raise ValueError()
+            return parsed
         except (ValueError,TypeError):
             fail("INVALID_UTC",key)
             return None
@@ -77,6 +82,7 @@ def validate_record_semantics(r):
         if wet>valid+1e-6: fail("WET_AREA_OVERFLOW")
         if dry is not None and wet+dry>valid+1e-6: fail("SNOW_AREA_OVERFLOW")
         if valid>0: match(wet_sector,100*wet/valid,"WET_SECTOR_MISMATCH")
+    if dry is not None and valid is not None and dry>valid+1e-6: fail("DRY_AREA_OVERFLOW")
     if wet_sector is not None and (wet is None or not valid): fail("WET_SECTOR_NO_DENOMINATOR")
     alias=number("wet_area_fraction_pct")
     if (alias is None)!=(wet_sector is None): fail("WET_ALIAS_MISSING")
@@ -111,6 +117,8 @@ def validate_record_semantics(r):
                 fail("GFSC_SPREAD_EXCEEDS_INTERVAL")
         if spread is not None and spread>24 and r.get("surface_regime") in ("active","unknown") and passed:
             fail("GFSC_PASS_TEMPORALLY_HETEROGENEOUS")
+    if passed and p in ("FSC","GFSC") and any(r.get(k) is None for k in ("value_mean","value_median")): fail("PASS_WITHOUT_FSC_METRIC")
+    if p=="FSC" and r.get("measurement") not in ("FSC_OG","FSC_TOC"): fail("FSC_LAYER_AMBIGUOUS")
     if passed and (r.get("license_review")!="approved" or not r.get("sha256_source") or not r.get("source_assets")):
         fail("PASS_WITHOUT_PROVENANCE")
     return v
@@ -121,7 +129,10 @@ def validate_ledger_pair(record, forecast_issued_utc, forecast_frozen_utc):
     def parse(s):
         if not isinstance(s,str) or not s.endswith("Z"):
             raise ValueError()
-        return dt.datetime.fromisoformat(s[:-1]+"+00:00")
+        parsed=dt.datetime.fromisoformat(s[:-1]+"+00:00")
+        if parsed.tzinfo is None or parsed.utcoffset()!=dt.timedelta(0):
+            raise ValueError()
+        return parsed
     try:
         issued,frozen,start,target=map(parse,(forecast_issued_utc,forecast_frozen_utc,record.get("effective_observation_start_utc"),record.get("verification_target_utc")))
         if not issued<=frozen<min(start,target):
