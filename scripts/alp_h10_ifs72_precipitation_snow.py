@@ -82,10 +82,39 @@ def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coeff
     energy=e-e0-totals["natural_enthalpy"]-totals["heat"]-totals["vapor_adv"]-totals["rain_enthalpy"]+LF*totals["drain"]
     if abs(mass)>1e-7 or abs(energy)>1e-4:
         raise ArithmeticError("precipitation replay closure failed")
+    # Verify transfer separately from conservation of the bucket. For an
+    # interrupted replay count only the consumed fraction of each interval.
+    from math import fsum
+    consumed = [max(0., min(1., (elapsed-i*DURATION)/DURATION))
+                for i in range(len(intervals))]
+    expected_snow = fsum(v["snow_mm"]*f for v,f in zip(intervals,consumed))
+    expected_other = fsum(v["non_snow_mm"]*f for v,f in zip(intervals,consumed))
+    transfer_snow = totals["natural_mass"]-expected_snow
+    transfer_other = totals["rain"]+omitted-expected_other
+    if max(abs(transfer_snow),abs(transfer_other))>1e-8:
+        raise ArithmeticError("precipitation transfer closure failed")
     return {"complete":reason=="COMPLETE" and elapsed==24*DURATION,
+            "snow_transfer_residual_mm":transfer_snow,
+            "non_snow_transfer_residual_mm":transfer_other,
             "elapsed_seconds":elapsed,"termination":reason,"dt_seconds":dt,"mode":mode,
             "omitted_non_snow_mm":omitted,"totals":totals,"snapshots":snapshots,
             "mass_residual_kg_m2":mass,"energy_residual_j_m2":energy}
+
+
+def acceptance(runs,controls,choices):
+    """Complete scientific execution gate, not an observational skill score."""
+    expected={(name,mode,dt) for name in choices for mode in MODES for dt in (300,120)}
+    keys=[(r["trajectory"],r["mode"],r["dt_seconds"]) for r in runs]
+    control_steps=[r["dt_seconds"] for r in controls]
+    if len(choices)!=9 or len(keys)!=36 or set(keys)!=expected or sorted(control_steps)!=[120,300]:
+        raise ArithmeticError("incomplete or duplicated replay matrix")
+    def complete(r):
+        return r["complete"] is True and r["elapsed_seconds"]==24*DURATION and r["termination"]=="COMPLETE"
+    complete_trials=sum(complete(r) for r in runs)
+    complete_controls=sum(complete(r) for r in controls)
+    return {"complete_trials":complete_trials,"trials":len(runs),
+            "complete_controls":complete_controls,"controls":len(controls),
+            "status":"PASS" if complete_trials==36 and complete_controls==2 else "INCOMPLETE"}
 
 
 def build(rad_raw,atm_raw,rows):
@@ -117,6 +146,7 @@ def build(rad_raw,atm_raw,rows):
             "precipitation_archive_sha256":PIN[2],"source_rows":rows,"trajectories":choices,
             "initial_swe":100.,"initial_temp_c":-5.,"albedo":.8,"cap":.02,"coefficient":.002,
             "runs":runs,"zero_precipitation_controls":controls,"baseline_equivalence":checks,
+            "execution_acceptance":acceptance(runs,controls,choices),
             "limitations":["LP witnesses conditional on packingError; nonunique optima, no probability or certified error bounds.",
                            "Uniform deposition within native three-hour intervals, solid temperature min(air,0) by hypothesis.",
                            "Non-snow omitted or assumed entirely liquid at 0 C, not verified rain or exhaustive phase scenarios.",
@@ -135,6 +165,8 @@ def run(store,out):
             print(json.dumps(r))
         atm=verify_atmosphere_zip(paths["atmosphere"],ATMOSPHERE_SHA)
         count=fresh_decode(paths["atmosphere"],atm)
+        if count!=125:
+            raise ValueError("incomplete fresh atmosphere decode")
         rad=root/"radiation.json"
         reconstruct(paths["coverage"],paths["original"],rad,paths["selective"])
         result=build(rad.read_bytes(),atm,load(paths["precipitation"]))
@@ -147,6 +179,8 @@ def run(store,out):
                       "complete_trials":sum(r["complete"] for r in runs),"trials":len(runs),
                       "max_mass_residual":max(abs(r["mass_residual_kg_m2"]) for r in runs),
                       "max_energy_residual":max(abs(r["energy_residual_j_m2"]) for r in runs)}))
+    if result["execution_acceptance"]["status"]!="PASS":
+        raise ArithmeticError("incomplete scientific replay; see local receipt")
     return result
 
 
