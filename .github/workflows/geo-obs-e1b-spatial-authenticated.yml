@@ -31,6 +31,7 @@ jobs:
       - name: Offline tests
         run: |
           python scripts/geo_obs_e1b_spatial.py --self-test
+          python scripts/geo_obs_sar_parent_candidates.py --self-test
           python -m unittest discover -s tests -p 'test_geo_obs_transport_semantics.py' -v
       - name: Bounded S3 spatial diagnostic
         timeout-minutes: 7
@@ -43,13 +44,20 @@ jobs:
         run: |
           set -eu
           mkdir -p spatial-evidence
-          python scripts/geo_obs_e1b_spatial.py --manifest docs/datos/geo-obs/e1b-spatial-samples-20261219.json --out spatial-evidence/receipt.json
+          python scripts/geo_obs_e1b_spatial.py --manifest docs/datos/geo-obs/e1b-spatial-complement-20261219.json --out spatial-evidence/receipt.json
+      - name: Public SAR parent catalogue candidates (no environment secrets passed)
+        if: always()
+        timeout-minutes: 3
+        continue-on-error: true
+        run: |
+          mkdir -p spatial-evidence
+          python scripts/geo_obs_sar_parent_candidates.py --manifests docs/datos/geo-obs/e1b-spatial-samples-20261219.json docs/datos/geo-obs/e1b-spatial-complement-20261219.json --out spatial-evidence/sar-candidates.json
       - name: Receipt checksum
         if: always()
         run: |
-          if [ -f spatial-evidence/receipt.json ]; then
+          if [ -d spatial-evidence ]; then
             cd spatial-evidence
-            sha256sum receipt.json > SHA256SUMS.txt
+            if compgen -G '*.json' > /dev/null; then sha256sum *.json > SHA256SUMS.txt; fi
           fi
       - name: Preserve diagnostic aggregates only
         if: always()
