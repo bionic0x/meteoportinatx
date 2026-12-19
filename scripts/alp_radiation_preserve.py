@@ -10,6 +10,7 @@ import json
 from archive_store import GDriveStore
 
 ARTIFACTS = {
+    17311396163: (50491293112, 9523, "a919ad35a0789c57bfa9636f35e64220c06757e18f436560d76b5d8ca5ef9c3b"),
     # GEO-05: frozen radiative and turbulent interval/replay results.
     17309782276: (50488304048, 16131, "84a9d2dced4e2ebee8013632250b138622a6d900fce1b172abcce4a1240d5a3b"),
     17310362284: (50488835120, 3868, "7d21531678c9902f5e9e9b1ef3b4e41b2bcf72d0abdc24c16b4b5013a5bdacb3"),
