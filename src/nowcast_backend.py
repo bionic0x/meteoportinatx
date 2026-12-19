@@ -481,11 +481,15 @@ class Service:
             raise RuntimeError(f"collector_exit_{result.returncode}")
         return Path(os.environ["PORTINATX_HOME"] if domain=="portinatx" else os.environ["PIRINEO_HOME"]) / "app"
 
+    @staticmethod
+    def _preview_enabled():
+        return (os.environ.get("PIRINEO_PREVIEW_PAGES") == "1"
+                and os.environ.get("NOWCAST_REQUIRE_DISK") == "0"
+                and not os.environ.get("METEO_LEDGER"))
+
     def _pages_preview(self):
         """Use one verified public generation, never individual replacement models."""
-        if (os.environ.get("PIRINEO_PREVIEW_PAGES") != "1"
-                or os.environ.get("NOWCAST_REQUIRE_DISK") != "0"
-                or os.environ.get("METEO_LEDGER")):
+        if not self._preview_enabled():
             return None
         try:
             packet = nowcast_shared.pages()
@@ -546,7 +550,7 @@ class Service:
         print("pirineo shared-pages verified", result["issued"], file=sys.stderr, flush=True)
         return result
 
-    def collect_once(self, domain):
+    def collect_once(self, domain, *, preview_only=False):
         if domain not in DOMAINS:
             raise ValueError("unknown domain")
         with self.lock:
@@ -558,6 +562,8 @@ class Service:
             published = self._pages_preview() if domain == "pirineo" else None
             origin = "shared-pages" if published is not None else "local"
             if published is None:
+                if preview_only:
+                    return None
                 app = self.runner(domain)
                 published = self.store.publish(domain, app)
             with self.lock:
@@ -595,8 +601,26 @@ class Service:
         A long cycle can delay the other domain; missed periods are not replayed.
         """
         due = {d: clock() for d in DOMAINS}
+        # On cold starts only a public snapshot may overlap the coastal process.
+        # Neither the local mountain export nor a second writer may race it.
+        warm = None
+        if self._preview_enabled() and not (self.store.public / "pirineo" / "CURRENT.json").exists():
+            def warm_preview():
+                try:
+                    self.collect_once("pirineo", preview_only=True)
+                except Exception as exc:
+                    print("preview startup:", type(exc).__name__, file=sys.stderr, flush=True)
+
+            warm = threading.Thread(target=warm_preview, daemon=True, name="pages-startup")
+            warm.start()
         while not self.stop.is_set():
             domain = min(DOMAINS, key=due.__getitem__)
+            if domain == "pirineo" and warm is not None:
+                warm.join()
+                warm = None
+                if self.state[domain]["last_success"] is not None:
+                    due[domain] += self.intervals[domain]
+                    continue
             delay = max(0, due[domain] - clock())
             if self.stop.wait(delay):
                 break
@@ -650,6 +674,8 @@ def handler(service: Service, allowed_origins=CORS_ORIGINS):
             self.send_header("Content-Type",mime)
             self.send_header("Content-Length",str(len(data)))
             self.send_header("Cache-Control","no-store")
+            if code == 503:
+                self.send_header("Retry-After", "10")
             self.send_header("X-Content-Type-Options","nosniff")
             self.send_header("X-Frame-Options","DENY")
             self.send_header("Referrer-Policy","no-referrer")
