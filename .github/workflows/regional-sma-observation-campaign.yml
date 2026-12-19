@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - scripts/regional_sma_observation_campaign.py
+      - scripts/regional_grid_sma_evaluator.py
       - .github/workflows/regional-sma-observation-campaign.yml
   push:
     branches: [main]
@@ -29,11 +30,14 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/regional_sma_observation_campaign.py --selftest
+      - run: python scripts/regional_grid_sma_evaluator.py --selftest
   capture:
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      captured: ${{ steps.capture_state.outputs.captured }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,10 +46,53 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/regional_sma_observation_campaign.py --out regional-sma-campaign
+      - id: capture_state
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path('regional-sma-campaign/manifest.json')
+          ok = p.is_file() and json.loads(p.read_text()).get('state') == 'RAW_OBSERVATION_CANDIDATES'
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+              f.write(f'captured={str(ok).lower()}\n')
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: regional-sma-campaign
           path: regional-sma-campaign/
           if-no-files-found: warn
+          retention-days: 90
+
+  readiness:
+    needs: capture
+    if: needs.capture.outputs.captured == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-sma-verification-plan
+          run-id: 50499983347
+          github-token: ${{ github.token }}
+          path: plan
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-sma-campaign
+          path: campaign
+      - run: python scripts/regional_grid_sma_evaluator.py --plan plan --source campaign --out regional-sma-evaluation
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regional-sma-evaluation
+          path: regional-sma-evaluation/
+          if-no-files-found: error
           retention-days: 90
