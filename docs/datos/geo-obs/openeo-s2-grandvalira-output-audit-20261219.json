@@ -1,7 +1,7 @@
 {
   "schema": "geo-obs-openeo-s2-output-audit/0.1",
   "audit_date": "2026-12-19",
-  "status": "E1B_REMOTE_OUTPUT_AND_PARENT_CATALOGUE_VERIFIED_RADIOMETRY_PENDING",
+  "status": "NATIVE_XML_VERIFIED_PIXEL_CONTRAST_PENDING",
   "ledger_eligible": false,
   "qa_audited": false,
   "job": {
@@ -73,7 +73,9 @@
       "receipt_commit": "69d59cc97efdd3ff05a28b229bd8a0d240be053d",
       "receipt_time": "2026-12-19T17:41:44.016602Z",
       "interpretation": "Exact public product catalogue identity confirmed; content date is product metadata, not necessarily AOI pixel sensing time; native assets not fetched."
-    }
+    },
+    "tile_sensing_time_utc": "2026-12-15T10:59:12.636184Z",
+    "tile_sensing_time_basis": "Authenticated SAFE MTD_TL.xml; tile-level timestamp, not exact AOI per-pixel time."
   },
   "output": {
     "file": "openEO.nc",
@@ -162,7 +164,8 @@
     "Four hectares are not representative of the resort. No quantitative comparison with 17-Dec SWS or inference of melt.",
     "Final status, cost and derived_from identity corroborated by operator supplied metadata. Original STAC JSON, source XML, exact AOI sensing timestamp, backend graph readback and logs not independently retrieved. Result license proprietary; no raw data redistribution or license approval.",
     "Native SAFE offset must not be blindly applied to potentially harmonized openEO output. Confirm backend-specific transformation using source metadata and exact pixels before physical NDSI.",
-    "Public catalogue now independently confirms exact derived_from identity. Protected job 50518795377 failed before executable steps; no logs or pending approvals exposed. Do not treat catalogue identity as native asset/radiometric validation."
+    "Public catalogue now independently confirms exact derived_from identity. Protected job 50518795377 failed before executable steps; no logs or pending approvals exposed. Do not treat catalogue identity as native asset/radiometric validation.",
+    "Authenticated native XML metadata and hashes verified, but no B03/B11/SCL native window decoded in the range experiment. Native SAFE offsets do not establish openEO output harmonization. Explicit pinned full-read experiment is a separate plan, not an automatic fallback."
   ],
   "references": [
     "https://documentation.dataspace.copernicus.eu/APIs/openEO/Python_Client/Python.html",
@@ -171,14 +174,58 @@
     "https://sentiwiki.copernicus.eu/web/s2-processing"
   ],
   "native_radiometry_attempt": {
-    "run": 50518795377,
-    "job": 155879241813,
-    "status": "FAILED_BEFORE_STEPS",
-    "logs": "unavailable",
-    "pending_deployments": 0,
-    "root_cause": "UNVERIFIED",
-    "source_xml_read": false,
+    "run": 50519621394,
+    "job": 155881835935,
+    "github_commit": "9450b8d08f84c95fc75e46ffe33681d186c37e87",
+    "status": "PARTIAL",
+    "artifact": 17322905332,
+    "zip_bytes": 1641,
+    "zip_sha256": "5b2f653d6ecee000ea50e3e6c3cfba51ba7804ba73f102b6f0a0ffc40d6fd069",
+    "receipt_sha256": "7a46afdd7a2659d5e2947ae9ffba2765769f48dc41ef01999b189efba33b70b5",
+    "archive_size_sha256_private_verified": true,
+    "source_xml_read": true,
     "native_pixels_read": false,
-    "additional_openeo_jobs": 0
+    "reported_http_bytes_received": 11952836,
+    "reported_request_counter": 182,
+    "request_counter_note": "Includes attempts rejected by budget; not necessarily 182 network requests.",
+    "logs": "JP2 decoder exceeded per-asset range budget, then run request budget; no implicit full raster fallback",
+    "additional_openeo_jobs": 0,
+    "product_xml": {
+      "bytes": 53722,
+      "sha256": "d52a6a467248554707f820a697c51666bb737b72aa4ac727c5004c3e33398312"
+    },
+    "tile_xml": {
+      "bytes": 626445,
+      "sha256": "2e5f7c828f4bcabab39c60df945f7a7725b04d634713f04eecaf1dbed35a2cd6",
+      "tile_id": "S2C_OPER_MSI_L2A_TL_2CPS_20261215T123544_A011890_T31TCH_N05.13",
+      "tile_sensing_time": "2026-12-15T10:59:12.636184Z"
+    },
+    "native_radiometry": {
+      "processing_baseline": "05.13",
+      "boa_quantification_value": 10000,
+      "boa_add_offset": {
+        "B03": -1000,
+        "B11": -1000
+      },
+      "band_ids": {
+        "B03": "2",
+        "B11": "11"
+      }
+    },
+    "native_jp2_declared_sizes": {
+      "B03": 131282335,
+      "B11": 33752636,
+      "SCL": 3657289
+    }
+  },
+  "native_full_read_plan": {
+    "run": 50520100322,
+    "commit": "4c387cf88fb3474339cb0a21d3c7f659a536e71a",
+    "status": "QUEUED_AT_SUBMISSION",
+    "scope": "explicit single pinned product, 3 JP2 and 2 XML assets, temporary runner files only",
+    "total_native_asset_bytes": 169372427,
+    "total_byte_cap": 170000000,
+    "generic_range_caps_unchanged": true,
+    "openEO_processing_jobs": 0
   }
 }
