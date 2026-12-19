@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import math
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlencode
@@ -18,7 +19,7 @@ PARAMS = {(0, 5, 3): "DLWRF", (0, 5, 192): "DLWRF",
 
 
 def url(lead):
-    if lead not in LEADS:
+    if type(lead) is not int or not 1 <= lead <= 72:
         raise ValueError("outside bounded pilot")
     day, hour = CYCLE.strftime("%Y%m%d"), CYCLE.strftime("%H")
     return ENDPOINT+"?"+urlencode({"dir": f"/gfs.{day}/{hour}/atmos",
@@ -63,7 +64,11 @@ def decode(path, lead):
                 value = float(point["value"])
                 if not math.isfinite(value) or not 0 <= value <= 1600 or point["distance"] > 25:
                     raise ValueError("invalid or distant native grid sample")
-                rows.append({"field": name, "mean_w_m2": value,
+                packing = {"type": ec.codes_get(gid, "packingType")}
+                if packing["type"] == "grid_simple":
+                    for key in ("binaryScaleFactor", "decimalScaleFactor", "bitsPerValue", "packingError"):
+                        packing[key] = ec.codes_get(gid, key) if ec.codes_is_defined(gid, key) else None
+                rows.append({"packing": packing, "field": name, "mean_w_m2": value,
                     "cycle_utc": CYCLE.isoformat(),
                     "interval_start_utc": (CYCLE+timedelta(hours=start)).isoformat(),
                     "interval_end_utc": (CYCLE+timedelta(hours=lead)).isoformat(),
@@ -75,6 +80,26 @@ def decode(path, lead):
     if len(rows) != 2 or {r["field"] for r in rows} != {"DLWRF", "DSWRF"}:
         raise ValueError("missing or ambiguous messages")
     return rows
+
+
+def packing_error(row):
+    """Decoder-provided simple-packing error; not forecast uncertainty."""
+    packing = row.get("packing", {})
+    e = packing.get("packingError")
+    if packing.get("type") == "grid_simple" and type(e) in (float,int) and math.isfinite(e) and e >= 0:
+        return e
+    return None
+
+
+def residual_bounds(value, n, m, a, b):
+    ea, eb = packing_error(a), packing_error(b)
+    if ea is None or eb is None:
+        return None
+    error = n*ea + m*eb
+    low, high = max(0., value-error), min(1600., value+error)
+    if low > high:
+        raise ValueError("residual outside packing uncertainty")
+    return [low, high]
 
 
 def hourly_difference(a, b):
@@ -98,22 +123,30 @@ def hourly_difference(a, b):
     if not all(math.isfinite(v) and 0 <= v <= 1600 for v in (x,y)):
         raise ValueError("invalid input flux")
     value = m*y-n*x
-    if not 0 <= value <= 1600:
+    bounds = residual_bounds(value, n, m, a, b)
+    scalar_valid = 0 <= value <= 1600
+    if not scalar_valid and bounds is None:
         raise ValueError("nonphysical residual flux")
-    return {"field": b["field"], "cycle_utc": b["cycle_utc"],
+    return {"raw_residual_w_m2": value, "packing_bounds_w_m2": bounds,
+            "usable_as_scalar": scalar_valid, "field": b["field"], "cycle_utc": b["cycle_utc"],
             "interval_start_utc": a["interval_end_utc"],
             "interval_end_utc": b["interval_end_utc"],
             "native_lat": b["native_lat"], "native_lon": b["native_lon"],
-            "mean_w_m2": value, "method": "nested_native_average_difference",
+            "mean_w_m2": value if scalar_valid else None, "method": "nested_native_average_difference",
             "source_intervals": [a["metadata"], b["metadata"]]}
 
 
-def run(out):
+def run(out, leads=LEADS):
+    leads = tuple(leads)
+    if not leads or leads != tuple(sorted(set(leads))) or any(type(i) is not int or not 1 <= i <= 72 for i in leads):
+        raise ValueError("invalid bounded lead plan")
     out.mkdir(parents=True, exist_ok=True)
     receipt = {"schema": "alp-native-gfs-radiation/1", "model": "GFS025",
                "requested_cycle": CYCLE.isoformat(), "retrospective": True,
-               "operational": False, "point": [LAT, LON], "leads": {}}
-    for lead in LEADS:
+               "operational": False, "point": [LAT, LON], "requested_leads": list(leads), "leads": {}}
+    for i, lead in enumerate(leads):
+        if i:
+            time.sleep(10)  # NOAA NOMADS responsible-use guidance
         source = url(lead)
         record = {"request": source, "status": "UNKNOWN"}
         receipt["leads"][str(lead)] = record
@@ -133,7 +166,8 @@ def run(out):
                 break
     hourly = []
     rejected = []
-    for lead in LEADS:
+    uncertain = []
+    for lead in leads:
         prev = receipt["leads"].get(str(lead-1), {})
         curr = receipt["leads"].get(str(lead), {})
         for b in curr.get("rows", []):
@@ -145,11 +179,15 @@ def run(out):
                 continue
             try:
                 row = hourly_difference(a, b)
-                hourly.append({**row, "source_sha256": [prev["sha256"], curr["sha256"]]})
+                target = hourly if row["usable_as_scalar"] else uncertain
+                target.append({**row, "source_sha256": [prev["sha256"], curr["sha256"]]})
             except ValueError as exc:
                 rejected.append({"lead": lead, "field": b["field"], "reason": str(exc)})
     receipt["hourly_rows"] = hourly
     receipt["hourly_rejections"] = rejected
+    receipt["hourly_interval_only"] = uncertain
+    receipt["hourly_scalar_count"] = len(hourly)
+    receipt["expected_field_hours"] = 2*len(leads)
     (out/"receipt.json").write_text(json.dumps(receipt, indent=2, allow_nan=False)+"\n")
     print(json.dumps(receipt, allow_nan=False))
 
@@ -157,4 +195,6 @@ def run(out):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", type=Path, required=True)
-    run(p.parse_args().out)
+    p.add_argument("--full-72h", action="store_true")
+    a = p.parse_args()
+    run(a.out, range(1,73) if a.full_72h else LEADS)
