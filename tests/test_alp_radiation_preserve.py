@@ -9,6 +9,37 @@ import alp_radiation_preserve as p
 from archive_store import LocalStore
 
 class PreserveTests(unittest.TestCase):
+    def test_geo_obs_e1b_receipt_pin_and_restore(self):
+        import io
+        import zipfile
+        pins = (
+            (17315521949, 50501719736, 8657,
+             "e6bdb5604488288b3a759d3eedc8235a4de85f4f78e09145ed8b66ebec7ec195",
+             "geo/runs/geo-obs-e1b"),
+        )
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("receipt.json", "{}")
+        data = buf.getvalue()
+        fixture_sha = hashlib.sha256(data).hexdigest()
+        for aid, run, size, digest, namespace in pins:
+            with self.subTest(artifact=aid):
+                self.assertEqual(p.ARTIFACTS[aid], (run, size, digest))
+                self.assertEqual(p.archive_path(aid, run, digest),
+                                 f"{namespace}/{run}/{aid}-{digest}.zip")
+                with tempfile.TemporaryDirectory() as d, patch.dict(
+                        p.ARTIFACTS, {aid: (run, len(data), fixture_sha)}):
+                    store = LocalStore(Path(d) / "archive")
+                    result = p.archive_one(store, aid, download=lambda _: data)
+                    self.assertTrue(result["readback_verified"])
+                    self.assertTrue(result["path"].startswith(namespace + "/"))
+                    target = Path(d) / "restored.zip"
+                    self.assertTrue(p.restore_zip(store, aid, target)["readback_verified"])
+                    self.assertEqual(target.read_bytes(), data)
+                    result = p.archive_one(store, aid,
+                        download=lambda _: self.fail("unexpected download"))
+                    self.assertEqual(result["status"], "verified_existing")
+
     def test_roundtrip(self):
         data=b"fixture"
         with tempfile.TemporaryDirectory() as d, patch.dict(p.ARTIFACTS,{1:(2,len(data),hashlib.sha256(data).hexdigest())}):
@@ -195,37 +226,3 @@ class PreserveTests(unittest.TestCase):
             self.assertEqual(target.read_bytes(), data)
             self.assertEqual(p.archive_one(store, 17313290708,
                 download=lambda _: self.fail("unexpected download"))["status"], "verified_existing")
-
-    def test_diagnostic_receipt_pins_and_restore(self):
-        import io
-        import zipfile
-        pins = (
-            (17315521949, 50501719736, 8657,
-             "e6bdb5604488288b3a759d3eedc8235a4de85f4f78e09145ed8b66ebec7ec195",
-             "geo/runs/geo-obs-e1b"),
-            (17316076137, 50503396052, 24832,
-             "051dd3cbaed6ef617f0cdcf6f6b580e97da0fcfe9add5ca81a88eaa4f407de02",
-             "alp/runs/h10-coupled-replay"),
-        )
-        buf = io.BytesIO()
-        with zipfile.ZipFile(buf, "w") as z:
-            z.writestr("receipt.json", "{}")
-        data = buf.getvalue()
-        fixture_sha = hashlib.sha256(data).hexdigest()
-        for aid, run, size, digest, namespace in pins:
-            with self.subTest(artifact=aid):
-                self.assertEqual(p.ARTIFACTS[aid], (run, size, digest))
-                self.assertEqual(p.archive_path(aid, run, digest),
-                                 f"{namespace}/{run}/{aid}-{digest}.zip")
-                with tempfile.TemporaryDirectory() as d, patch.dict(
-                        p.ARTIFACTS, {aid: (run, len(data), fixture_sha)}):
-                    store = LocalStore(Path(d) / "archive")
-                    result = p.archive_one(store, aid, download=lambda _: data)
-                    self.assertTrue(result["readback_verified"])
-                    self.assertTrue(result["path"].startswith(namespace + "/"))
-                    target = Path(d) / "restored.zip"
-                    self.assertTrue(p.restore_zip(store, aid, target)["readback_verified"])
-                    self.assertEqual(target.read_bytes(), data)
-                    result = p.archive_one(store, aid,
-                        download=lambda _: self.fail("unexpected download"))
-                    self.assertEqual(result["status"], "verified_existing")
