@@ -3,6 +3,7 @@ import argparse
 from dataclasses import dataclass
 import datetime as dt
 import json
+import hashlib
 import math
 from pathlib import Path
 
@@ -11,9 +12,118 @@ class Violation:
     code: str
     message: str
 
+def validate_remote_diagnostic(r):
+    """v0.2.0 optical/thermal records: diagnostic only; pair gate always rejects."""
+    violations=[]
+    def fail(code,detail=""):
+        violations.append(Violation(code,detail or code))
+    def numeric(key,required=False):
+        x=r.get(key)
+        if x is None and not required:
+            return None
+        if type(x) not in (int,float) or not math.isfinite(x):
+            fail("INVALID_NUMBER",key)
+            return None
+        return x
+    def utc(key,required=False):
+        x=r.get(key)
+        if x is None and not required:
+            return None
+        try:
+            if not isinstance(x,str) or not x.endswith("Z") or "T" not in x:
+                raise ValueError()
+            return dt.datetime.fromisoformat(x[:-1]+"+00:00")
+        except (ValueError,TypeError):
+            fail("INVALID_UTC",key)
+            return None
+    def is_sha(x):
+        return isinstance(x,str) and len(x)==64 and all(y in "0123456789abcdef" for y in x)
+    if (r.get("schema_version")!="0.2.0" or r.get("observation_class")!="satellite_derived"
+        or r.get("is_synthetic") is not False or r.get("ledger_eligible") is not False
+        or r.get("qa_audited") is not False or r.get("qc_flag") not in ("UNKNOWN","LOW_COVERAGE","REJECT")):
+        fail("REMOTE_DIAGNOSTIC_ONLY")
+    if r.get("source_id")!="cdse_openeo" or r.get("backend_endpoint")!="https://openeo.dataspace.copernicus.eu/openeo/1.2":
+        fail("REMOTE_BACKEND_IDENTITY")
+    m=r.get("measurement")
+    expected={"NDSI":("S2_L2A","SENTINEL2_L2A","1",-1,1),
+              "ALBEDO_BROADBAND_ESTIMATED":("S2_L2A","SENTINEL2_L2A","1",0,1),
+              "LST":("S3_SLSTR_L2_LST","SENTINEL3_SLSTR_L2_LST","K",0,None)}
+    e=expected.get(m) if isinstance(m,str) else None
+    if not e or (r.get("product_type"),r.get("source_collection_id"),r.get("units"))!=e[:3]:
+        fail("REMOTE_PRODUCT_UNIT_MISMATCH")
+    total=numeric("total_area_m2",True); valid=numeric("valid_area_m2",True)
+    coverage=numeric("valid_coverage_pct",True)
+    if total is None or total<=0 or valid is None or valid<0 or valid>total:
+        fail("REMOTE_AREA_INVALID")
+    elif coverage is None or not 0<=coverage<=100 or not math.isclose(coverage,100*valid/total,abs_tol=.01,rel_tol=0):
+        fail("COVERAGE_MISMATCH")
+    if r.get("qc_flag")=="LOW_COVERAGE" and coverage is not None and coverage>=50:
+        fail("REMOTE_LOW_COVERAGE_FLAG_MISMATCH")
+    for key in ("value_mean","value_median","value_uncertainty"):
+        x=numeric(key)
+        if x is not None and (valid is None or valid<=0):
+            fail("METRIC_ON_EMPTY_AREA",key)
+        if x is None:
+            continue
+        if key=="value_uncertainty":
+            if x<0 or not r.get("uncertainty_method"): fail("REMOTE_UNCERTAINTY_INVALID")
+        elif e and (x<e[3] or (e[4] is not None and x>e[4]) or (m=="LST" and x==0)):
+            fail("REMOTE_VALUE_RANGE",key)
+    if valid and valid>0 and any(r.get(k) is None for k in ("value_mean","value_median")):
+        fail("REMOTE_MISSING_METRIC")
+    if r.get("value_uncertainty") is None and r.get("uncertainty_method") is not None:
+        fail("REMOTE_UNCERTAINTY_WITHOUT_VALUE")
+    native=numeric("native_resolution_m",True); working=numeric("working_resolution_m",True)
+    if native is None or working is None or native<=0 or working<=0:
+        fail("REMOTE_RESOLUTION_INVALID")
+    elif m=="LST" and working<native:
+        fail("REMOTE_LST_FALSE_RESOLUTION")
+    start=utc("effective_observation_start_utc",bool(valid and valid>0))
+    end=utc("effective_observation_end_utc",bool(valid and valid>0))
+    available=utc("available_utc")
+    ingested=utc("ingested_utc",True)
+    utc("verification_target_utc",True)
+    if (start is None)!=(end is None): fail("REMOTE_INCOMPLETE_INTERVAL")
+    if start and end and start>end: fail("TIME_REVERSED_INTERVAL")
+    for x in (start,end,available):
+        if x and ingested and x>ingested: fail("OBS_AFTER_INGEST")
+    if end and available and end>available: fail("OBS_AFTER_AVAILABILITY")
+    for key in ("geometry_sha256","process_graph_sha256","output_sha256"):
+        if not is_sha(r.get(key)): fail("REMOTE_HASH_INVALID",key)
+    for key in ("geometry_id","native_support_description","qa_method","remote_job_id","processing_method","license_id"):
+        if not isinstance(r.get(key),str) or not r[key].strip(): fail("REMOTE_PROVENANCE_MISSING",key)
+    credits=numeric("reported_credits")
+    if credits is not None and credits<0: fail("REMOTE_CREDITS_INVALID")
+    assets=r.get("source_assets")
+    source_hash=r.get("sha256_source")
+    if not isinstance(assets,list):
+        fail("REMOTE_SOURCE_ASSETS_INVALID")
+    else:
+        ids=set(); complete=True
+        for a in assets:
+            if not isinstance(a,dict) or not isinstance(a.get("asset_id"),str) or not a["asset_id"]:
+                fail("REMOTE_SOURCE_ASSET_INVALID"); complete=False; continue
+            if a["asset_id"] in ids: fail("REMOTE_SOURCE_ASSET_DUPLICATE"); complete=False
+            ids.add(a["asset_id"])
+            h=a.get("sha256")
+            if h is None: complete=False
+            elif not is_sha(h): fail("REMOTE_SOURCE_ASSET_HASH_INVALID"); complete=False
+        if source_hash is not None:
+            if not is_sha(source_hash) or not assets or not complete:
+                fail("REMOTE_SOURCE_HASH_UNSUPPORTED")
+            else:
+                manifest=sorted(assets,key=lambda a:a["asset_id"])
+                expected_hash=(manifest[0]["sha256"] if len(manifest)==1 else
+                    hashlib.sha256(json.dumps(manifest,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode("utf-8")).hexdigest())
+                if expected_hash!=source_hash: fail("REMOTE_SOURCE_HASH_MISMATCH")
+    return violations
+
+
 def validate_record_semantics(r):
     if not isinstance(r,dict):
         return [Violation("INVALID_RECORD","expected object")]
+    if r.get("schema_version")=="0.2.0":
+        return validate_remote_diagnostic(r)
     v=[]
     def fail(code,detail=""):
         v.append(Violation(code,detail or code))
@@ -128,6 +238,8 @@ def validate_ledger_pair(record, forecast_issued_utc, forecast_frozen_utc):
     v=validate_record_semantics(record)
     if not isinstance(record,dict):
         return v
+    if record.get("schema_version")=="0.2.0":
+        v.append(Violation("PAIR_REMOTE_DIAGNOSTIC_REJECTED","v0.2.0 diagnostics cannot enter ledger"))
     if record.get("observation_class")!="satellite_derived" or record.get("is_synthetic",False) is not False:
         v.append(Violation("PAIR_OBSERVATION_CLASS_REJECTED","only real satellite-derived observations are eligible; synthetic, missing or unknown class forbidden"))
     def parse(s):
