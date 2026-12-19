@@ -178,6 +178,25 @@ def restore_zip(store, artifact_id, target):
             "readback_verified": True, "source": "private_drive_archive"}
 
 
+def archive_all(store, artifact_ids=None):
+    """Retry the cumulative registry without letting one bad artifact starve later ones.
+
+    Every successful receipt retains the original byte-readback gate. Report only
+    the artifact ID and exception type on failures; the run still fails closed.
+    """
+    failures = []
+    for artifact_id in ARTIFACTS if artifact_ids is None else artifact_ids:
+        try:
+            print(json.dumps(archive_one(store, artifact_id)), flush=True)
+        except Exception as exc:
+            failures.append(artifact_id)
+            print(json.dumps({"artifact_id": artifact_id, "status": "FAILED",
+                              "error_type": type(exc).__name__,
+                              "readback_verified": False}), flush=True)
+    if failures:
+        raise RuntimeError(f"archive reconciliation failed for {len(failures)} artifact(s): {failures}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--restore", type=int, choices=ARTIFACTS)
@@ -189,8 +208,7 @@ def main():
     if args.restore is not None:
         print(json.dumps(restore_zip(store, args.restore, args.out)))
         return
-    for artifact_id in ARTIFACTS:
-        print(json.dumps(archive_one(store, artifact_id)))
+    archive_all(store)
 
 
 if __name__ == "__main__":

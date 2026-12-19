@@ -240,3 +240,21 @@ class PreserveTests(unittest.TestCase):
             self.assertEqual(target.read_bytes(), data)
             self.assertEqual(p.archive_one(store, 17313290708,
                 download=lambda _: self.fail("unexpected download"))["status"], "verified_existing")
+
+    def test_reconciliation_continues_after_failure_and_fails_closed(self):
+        import contextlib
+        import io
+        import json
+        with tempfile.TemporaryDirectory() as d:
+            store = LocalStore(d)
+            with patch.object(p, "archive_one", side_effect=[
+                    RuntimeError("private diagnostic"),
+                    {"artifact_id": 2, "readback_verified": True}]) as archive:
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf), self.assertRaisesRegex(RuntimeError, "1 artifact"):
+                    p.archive_all(store, [1, 2])
+                self.assertEqual([x.args[1] for x in archive.call_args_list], [1, 2])
+                rows = [json.loads(line) for line in buf.getvalue().splitlines()]
+                self.assertFalse(rows[0]["readback_verified"])
+                self.assertTrue(rows[1]["readback_verified"])
+                self.assertNotIn("private diagnostic", buf.getvalue())

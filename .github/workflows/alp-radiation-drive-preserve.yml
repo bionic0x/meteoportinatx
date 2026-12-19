@@ -1,6 +1,9 @@
 name: Preserve radiation evidence in private Drive
 on:
   workflow_dispatch:
+  schedule:
+    # Cumulative idempotent reconciliation; a cancelled pending push is not a lost receipt.
+    - cron: '17 3 * * *'
   push:
     branches: [main]
     paths:
@@ -18,6 +21,8 @@ permissions:
   contents: read
 concurrency:
   # Offline PR checks must not evict queued trusted-main preservation.
+  # GitHub may replace a pending main run; every later trusted run reconciles
+  # the cumulative registry. Daily schedule is a fallback, not an SLA.
   group: alp-radiation-drive-preserve-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'main' }}
   cancel-in-progress: false
 jobs:
@@ -33,9 +38,9 @@ jobs:
       - run: python -m unittest discover -s tests -p test_alp_radiation_preserve.py -v
   preserve:
     needs: test
-    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && vars.GDRIVE_ARCHIVE == 'activo'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: read
       actions: read
