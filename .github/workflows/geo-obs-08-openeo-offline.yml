@@ -1,13 +1,16 @@
 name: GEO-OBS 0.8 stacked openEO offline gate
 on:
+  push:
+    branches: ['release/0.8.0-dev']
   pull_request:
-    branches: ['research/geo-obs-08-integration']
+    branches: ['research/geo-obs-08-integration', 'release/0.8.0-dev']
     types: [opened, synchronize, reopened]
 permissions:
   contents: read
+  actions: read
 jobs:
   audit:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-08-openeo'
+    if: github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'push' && github.ref == 'refs/heads/release/0.8.0-dev') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'research/geo-obs-08-openeo' || github.base_ref == 'release/0.8.0-dev')))
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -67,10 +70,18 @@ jobs:
           python scripts/geo_obs_tcd_support.py
           python scripts/geo_obs_atmosphere_prospective.py --self-test --manifest docs/datos/geo-obs/observability-atmosphere-prospective-20261219.json
           python scripts/geo_obs_observability_holdout.py --self-test --fsc docs/datos/geo-obs/observability-holdout-20261219.json
+      - name: Independently audit four pinned existing Actions ZIPs (no provider calls)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_08_evidence_audit.py --self-test
+          python scripts/geo_obs_08_evidence_audit.py --out geo-obs-08-frozen-evidence-audit.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: geo-obs-08-integration-synthetic
-          path: geo-obs-integration-synthetic.json
+          path: |
+            geo-obs-integration-synthetic.json
+            geo-obs-08-frozen-evidence-audit.json
           if-no-files-found: warn
           retention-days: 30

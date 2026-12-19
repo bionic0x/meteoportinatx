@@ -1,0 +1,31 @@
+# 0.8.0-alpha — Acceptance / Aceptación
+
+Status / Estado: research-only, NO GO for public release or operational promotion. Tracking #501; 0.7.0 #500 remains independent.
+
+## Technical gate / Puerta técnica
+
+- Isolated branch release/0.8.0-dev; #505 and #506 consolidated in ec5fdecf. Preserve original #386 and #441 histories, original 51 blobs and explicitly reviewed 10-path stack; four replacements must match the pinned reconciliation record.
+- Require green full regression on PR and the dedicated scientific gate on the exact isolated branch HEAD after merge. Investigate legacy E1a run 50530978141: failure with zero executable jobs; root cause unverified. Do not waive a failed required check.
+- Verify frozen STAC, crosswalk, SAR and radiometry ZIP sizes, byte SHA-256, CRC and canonical internal receipts without re-querying providers. Artifacts expire; archive verified originals privately before expiry, no synthetic replacement. Preserve separate masks and native support. The targeted STAC catalogue being complete does not imply nonempty product coverage.
+
+## Evidence at cut / Evidencia al corte
+
+| Requirement | Evidence | Gate |
+|---|---|---|
+| OData/STAC beta identity | 24/24 each; legacy 0/24, 50526431081 | metadata cohort only |
+| SAR lineage | 16 exact CLMS products, 10 unique candidate acquisitions, 0 explicit parents, 50526431151 | blocked, never promote candidate to lineage |
+| S2 native radiometry | EXACT_CONTRAST 50520100322; original SAFE read; ZIP 17323050605 | exact pilot only, independent byte audit pending |
+| NDSI 20 m | code and synthetic checks; original private NetCDF + exact contrast receipt required | pending actual replay |
+| TCD/CLD/SCL | offline tests and prior partial diagnostics | native QA / coverage audit pending |
+| CMEMS SST/anomaly | metadata 50498846210; existing bounded authenticated local probe | no actual subset witnessed |
+| Archive | existing private originals / metadata receipts | exact new ZIP archive and recurring restore pending |
+
+## Promotion criteria / Criterios de promoción
+
+**Alpha:** exact source identity, timestamp, geometry, native vs working resolution, units, masks, coverage/uncertainty, hashes and licence/attribution for each included diagnostic. Successful isolated exact-HEAD CI and reproducible real acquisition for each advertised stream, plus readback of original data or permitted private evidence. Exclude unsupported streams explicitly; never turn missing into zero. Exact SAR lineage may remain UNKNOWN only if the dependent claims and products are explicitly excluded. No operational scoring or forecast weights. An alpha label still requires owner approval.
+
+**Beta:** preregister independent sites/dates and observation operators, match spatial/temporal support, quantify QC and missingness, evaluate calibration and error against independent reference; no extrapolation from one 4 ha pilot. Albedo and LST require separate radiometry and physical validation.
+
+**RC1:** shadow-only integration with H10/H11 and marine context, reproducible releases, uncertainty and failure handling, prospective freeze and independent availability witness; do not convert FSC/SWS directly to SWE, or use L4 SST as cove in-situ truth.
+
+ES: el catálogo beta y el contraste de un piloto no validan por sí mismos la nieve real. La falta de filiación SAR, cobertura instrumental, máscaras completas, SST real y licencias impide la promoción general. No se toca main, despliegues, permisos ni pesos. Ninguna etiqueta, adquisición autenticada adicional o gasto se ejecuta por este documento.
