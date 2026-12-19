@@ -1,0 +1,33 @@
+name: GEO-OBS Envalira historical open-data probe
+on:
+  pull_request:
+    branches: [release/0.8.0-dev]
+    paths:
+      - 'scripts/geo_obs_envalira_history.py'
+      - '.github/workflows/geo-obs-envalira-history.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: geo-obs-envalira-history-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: false
+jobs:
+  public-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/geo_obs_envalira_history.py --selftest
+      - run: python scripts/geo_obs_envalira_history.py --out envalira-history
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: envalira-history-open-data
+          path: envalira-history/
+          if-no-files-found: warn
+          retention-days: 30
