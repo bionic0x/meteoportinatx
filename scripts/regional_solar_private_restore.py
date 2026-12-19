@@ -67,6 +67,11 @@ def materialize(store, root, target):
     return receipt
 
 
+def terrain_root():
+    # Manifest tile names are relative to the terrain producer's data root.
+    return Path(__file__).resolve().parents[1] / "lab/terrain/data"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
@@ -75,7 +80,7 @@ def main():
             or os.environ.get("GITHUB_REF") != "refs/heads/main"
             or os.environ.get("GITHUB_EVENT_NAME") not in ("push", "workflow_dispatch")):
         raise PermissionError("trusted main only")
-    receipt = materialize(GDriveStore(), Path(__file__).resolve().parents[1], args.out)
+    receipt = materialize(GDriveStore(), terrain_root(), args.out)
     print(json.dumps(receipt, sort_keys=True, allow_nan=False))
 
 

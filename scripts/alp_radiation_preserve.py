@@ -16,6 +16,8 @@ ARTIFACTS = {
     17318967472: (50510839792, 27805, "d81eee2755e10270da8fb631fe2d31652fb7a65a6d9c05b0e3910dae406aa81a"),
     # First full precipitation snow replay from five private originals (36 + 2 controls).
     17319036687: (50511102022, 27140, "e2040bb9bf17d1b4bcbe74edc18f3824b10a1f49b094d98af298fc6c8dc90d00"),
+    # First controlled H10-P4 retention experiment, 180 + 10 complete trials.
+    17319069104: (50512686519, 14982, "d1e55101e6d02e619b55c65b60a88146ab5f6c0b6532b1ce0aba257d5d5d5549"),
     # First trusted-main precipitation partition receipt, 50 fresh GRIB2 decodes.
     17316129519: (50505760789, 1988, "67bc6a89182a758feafc1566145b34dd205daa0c524f5fc2b96e803515efab9a"),
     # Native IFS72 total precipitation and snowfall, 50 exact fields.
