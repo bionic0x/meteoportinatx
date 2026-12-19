@@ -25,6 +25,8 @@ ARTIFACTS = {
     17306374615: (50480979539, 3482284, "a4164710272131e531a1e8360e38313b8f7f779b280638b5a5b631fb436601be"),
     # XEMA: immutable autumn pressure/temperature/humidity reference capture.
     17306563302: (50480704379, 202170, "8583b442e771b9cc8861f8b8cdb42564fd785538159d605c8ebe8034868c87af"),
+    # Native IFS 0.1-degree pressure index evidence (metadata, not values).
+    17309379996: (50488193443, 5813, "9155a20a81a303030e2ee48a0a070e778edcaa8e3ace2e29302953a4f12e8eb3"),
 }
 
 
