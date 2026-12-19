@@ -11,7 +11,7 @@ import json
 import math
 from pathlib import Path
 import sys
-import regional_grid_sma_bulletin as campaign
+import regional_sma_observation_campaign as campaign
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"src"))
@@ -102,7 +102,32 @@ def selftest():
     try:metric_row([0.]*39,0.)
     except ValueError:pass
     else:raise AssertionError("partial roster accepted")
-    print("SMA evaluator metric selftest OK")
+    # Synthetic readiness fixture: no observation, zero observation, and immaturity
+    # are distinct states. A zero value is not a missing value or automatic admission.
+    start=dt.datetime(2026,12,20,6,tzinfo=UTC)
+    candidates=[]
+    for sid,label in (("99130022","Coll Ordino"),("99130012","Bony de les Neres")):
+        for i in range(3):
+            a=start+dt.timedelta(days=i);b=a+dt.timedelta(days=1)
+            row={"station_id":sid,"station_label":label,"valid_from":a.isoformat(),"valid_to":b.isoformat(),
+                 "members":{str(j):0. for j in range(40)}}
+            row["candidate_sha256"]=identity(row);candidates.append(row)
+    plan={"schema":"regional-sma-verification-plan/1","registered_at":(start-dt.timedelta(hours=1)).isoformat(),"candidates":candidates}
+    before=readiness(plan,[],start,start)
+    assert all(x["state"]=="NOT_MATURE" and x["scores"] is None for x in before)
+    captured=start+dt.timedelta(days=1,hours=1)
+    first=candidates[0]
+    o={"station_label":first["station_label"],"valid_from":first["valid_from"],"valid_to":first["valid_to"],
+       "captured_at":captured.isoformat(),"value":0.}
+    after=readiness(plan,[o],captured,captured)
+    assert after[0]["state"]=="OBSERVATION_PRESENT_ADMISSION_BLOCKED" and after[0]["observed_cm"]==0.
+    assert sum(x["state"]=="MATURE_NO_OBSERVATION" for x in after)==1
+    assert sum(x["state"]=="NOT_MATURE" for x in after)==4
+    assert all(x["scores"] is None for x in after)
+    try:readiness(plan,[o,o],captured,captured)
+    except ValueError:pass
+    else:raise AssertionError("duplicate observation window accepted")
+    print("SMA evaluator metric and readiness selftest OK")
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--plan",type=Path,default=Path("plan"))
