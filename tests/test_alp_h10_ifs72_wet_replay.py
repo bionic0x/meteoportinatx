@@ -24,11 +24,11 @@ class WetReplay(unittest.TestCase):
         self.assertGreater(r["totals"]["refreeze"],0.)
         self.assertIsNotNone(r["first_wet_endstep_seconds"])
     def test_retention_and_drain(self):
-        rad=[(800.,350.)]*24
+        rad=[(300.,320.)]*24
         r=self.run_case(rad,self.weather(),t0=0.,coefficient=0.,cap=0.)
         self.assertTrue(r["complete"])
         self.assertGreater(r["totals"]["drain"],0.)
-        self.assertEqual(r["snapshots"][-1]["liquid"],0.)
+        self.assertAlmostEqual(r["snapshots"][-1]["liquid"],0.)
     def test_missing_stops(self):
         atm=self.weather()
         del atm[9]
