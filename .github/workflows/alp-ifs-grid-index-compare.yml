@@ -8,9 +8,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
-  index-pilot:
+  contract:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -22,10 +21,25 @@ jobs:
           python-version: '3.11'
       - name: Offline contracts
         run: python -m unittest discover -s tests -p test_alp_ifs_grid_index_compare.py -v
-      - name: Recover original 0.25-degree archive
+  index-pilot:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore exact verified private archive without Actions fallback
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17306374615/zip" > "$RUNNER_TEMP/ifs.zip"
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/alp_radiation_preserve.py --restore 17306374615 --out "$RUNNER_TEMP/ifs.zip"
       - name: Compare two bounded pressure indexes
         run: python scripts/alp_ifs_grid_index_compare.py --baseline "$RUNNER_TEMP/ifs.zip" --out "$RUNNER_TEMP/ifs-index-comparison"
       - uses: actions/upload-artifact@v4
