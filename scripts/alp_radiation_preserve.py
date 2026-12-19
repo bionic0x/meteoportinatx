@@ -10,6 +10,9 @@ import json
 from archive_store import GDriveStore
 
 ARTIFACTS = {
+    # RC4 station terrain original reports.
+    17311462414: (50491955641, 1042, "20c3b155267dfa2753b822d5366a6bc87ea0d534059ff5212e422b23ec89da22"),
+    17311813920: (50493991785, 1554, "e2b8a1ee2697569c35b5e62c0ee2e43d458e937da6fd5a77a38b29ca1f43141b"),
     # GEO-05: exact decoded and mass-energy evidence.
     17308880737: (50484955862, 1771, "eba806a7f606f0c48ca82ffd9128b223d573acffab6e62bc3fd646b280039175"),
     17311396163: (50491293112, 9523, "a919ad35a0789c57bfa9636f35e64220c06757e18f436560d76b5d8ca5ef9c3b"),
@@ -43,6 +46,8 @@ def archive_path(artifact_id, run, digest):
     namespace = {17306563302: "xema-pressure", 17309379996: "ifs-pressure"}.get(artifact_id, "radiation")
     if artifact_id in (17232229862, 17238805970):
         namespace = "regional-profiles"
+    if artifact_id in (17311462414, 17311813920):
+        namespace = "station-terrain"
     return f"alp/runs/{namespace}/{run}/{artifact_id}-{digest}.zip"
 
 
