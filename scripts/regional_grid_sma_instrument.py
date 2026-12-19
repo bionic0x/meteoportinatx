@@ -5,7 +5,6 @@ import datetime as dt
 import hashlib
 import json
 from pathlib import Path
-import re
 import regional_grid_sma as sma
 
 STATIONS={"99130022":("Coll Ordino",1901),"99130012":("Bony de les Neres",2080)}
