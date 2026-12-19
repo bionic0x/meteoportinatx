@@ -14,7 +14,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: alp-radiation-drive-preserve
+  # PR contracts must not evict queued trusted-main archive runs.
+  group: ${{ github.event_name == 'pull_request' && format('alp-radiation-drive-preserve-pr-{0}', github.run_id) || 'alp-radiation-drive-preserve-main' }}
   cancel-in-progress: false
 jobs:
   test:
@@ -29,7 +30,7 @@ jobs:
       - run: python -m unittest discover -s tests -p test_alp_radiation_preserve.py -v
   preserve:
     needs: test
-    if: github.ref == 'refs/heads/main' && vars.GDRIVE_ARCHIVE == 'activo'
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
