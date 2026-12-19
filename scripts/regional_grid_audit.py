@@ -130,15 +130,46 @@ def node(r):
         return (r["latitude"],r["longitude"])
     return None
 
-def peak(r,day):
-    v=grid.daily(r,day,"wind_gusts_10m")
+def legacy_daily(row, day, key):
+    h = (row or {}).get("hourly", {})
+    ts, vs = h.get("time", []), h.get(key, [])
+    # Use UTC timestamps so repeated local DST hours remain distinguishable.
+    try:
+        indices = [i for i,t in enumerate(ts) if dt.datetime.fromisoformat(t).replace(
+            tzinfo=dt.timezone.utc).astimezone(grid.ZONE).date().isoformat()==day]
+    except (TypeError, ValueError):
+        return None
+    start=dt.datetime.fromisoformat(day).replace(tzinfo=grid.ZONE).astimezone(dt.timezone.utc)
+    expected={(start+dt.timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(grid.expected_hours(day))}
+    if len(indices)!=len(expected) or {ts[i] for i in indices}!=expected:
+        return None
+    if (row or {}).get("hourly_units",{}).get(key)!=grid.SPECS[key][1]:
+        return None
+    if any(i>=len(vs) or not grid.finite(vs[i]) or vs[i]<0 for i in indices):
+        return None
+    a=[vs[i] for i in indices]
+    if key=="wind_gusts_10m": return max(a)
+    if key=="freezing_level_height": return sum(a)/len(a)
+    return sum(a)
+
+def archived_daily(r,day,key,schema):
+    if schema==1:return legacy_daily(r,day,key)
+    if schema==2:return grid.daily(r,day,key)
+    raise ValueError("unsupported daily aggregation schema")
+
+def peak(r,day,schema=1):
+    v=archived_daily(r,day,"wind_gusts_10m",schema)
     if v is None: return None
     ids=day_indices(r,day)
+    if schema==2:
+        start=dt.datetime.fromisoformat(day).replace(tzinfo=grid.ZONE).astimezone(dt.timezone.utc)
+        wanted={(start+dt.timedelta(hours=i+1)).strftime("%Y-%m-%dT%H:%M") for i in range(grid.expected_hours(day))}
+        ids=[i for i,t in enumerate(r["hourly"]["time"]) if t in wanted]
     h=r["hourly"]
     ts=[h["time"][i] for i in ids if h["wind_gusts_10m"][i]==v]
     return {"gust_kmh":round(v,1),"valid_end_local":[dt.datetime.fromisoformat(t).replace(tzinfo=dt.timezone.utc).astimezone(grid.ZONE).isoformat() for t in ts]}
 
-def station_proxies(groups,days):
+def station_proxies(groups,days,schema=1):
     doc=json.loads((grid.ROOT/"src/pirineo_orografia.json").read_text())
     stations=("est_masella","est_la_molina","est_gv_pas","est_gv_soldeu","est_arcalis",
               "est_pal_arinsal","est_font_romeu","est_pyrenees2000","est_les_angles",
@@ -160,10 +191,10 @@ def station_proxies(groups,days):
                    "model_elevation_m":r.get("elevation"),"daily":{}}
             # 15 km is a display cutoff, not a local wind skill threshold.
             for day in days:
-                entry["daily"][day]=peak(r,day) if d<=15 else None
+                entry["daily"][day]=peak(r,day,schema) if d<=15 else None
             item["stations"][name]=entry
         for day in days:
-            candidates=[(peak(r,day),n,r) for i,r,n in nodes]
+            candidates=[(peak(r,day,schema),n,r) for i,r,n in nodes]
             valid=[(p,n,r) for p,n,r in candidates if p is not None]
             if not valid:
                 item["domain_maxima"][day]=None
@@ -227,8 +258,11 @@ def audit(root,out):
     out.mkdir(parents=True,exist_ok=True)
     m=json.loads((root/"manifest.json").read_text())
     if m["points"]!=[list(p) for p in grid.POINTS]: raise ValueError("grid mismatch")
+    schema=m.get("schema")
+    if type(schema) is not int or schema not in (1,2):raise ValueError("unsupported capture schema")
     groups,n=restore(root,m)
     report={"source_manifest_sha256":digest((root/"manifest.json").read_bytes()),
+            "capture_schema":schema,"daily_aggregation":"LEGACY_END_LABEL" if schema==1 else "PRECEDING_HOUR_CORRECTED",
             "verified_receipts":n,"receipt_states":dict(Counter(r["status"] for r in m["receipts"])),
             "dates":m["dates_local"],"models":{},"tw":{},"cycle_utc":None}
     for model,rec in m["models"].items():
@@ -238,7 +272,7 @@ def audit(root,out):
         for day,fields in rec["daily"].items():
             summary["daily"][day]={}
             for key,entry in fields.items():
-                values=[grid.daily(r,day,key) for r in rows]
+                values=[archived_daily(r,day,key,schema) for r in rows]
                 if values!=entry["values"]: raise ValueError("daily replay mismatch")
                 valid=[v for v in values if grid.finite(v)]
                 summary["daily"][day][key]={"n":len(valid),"min":min(valid) if valid else None,
@@ -306,7 +340,7 @@ def audit(root,out):
     report["alp_comparison"] = {str(z): {day: compare_alp(rows, day, z) for day in m["dates_local"]}
                                 for z in (2000, 2500)}
     report["alp_comparison_note"] = f"ALP kernel default {MAX_GAP} m versus regional isobaric-only baseline; unique coordinates, conflicts excluded, no skill claim."
-    report["wind_proxies"]=station_proxies(groups,m["dates_local"])
+    report["wind_proxies"]=station_proxies(groups,m["dates_local"],schema)
     grid.write_json(out/"audit.json",report)
     compact={**report,"tw":{z:{d:e["complete_points"] for d,e in days.items()} for z,days in report["tw"].items()}}
     compact["tw_surface_anchor"]={z:{d:{k:v for k,v in e.items() if not k.startswith("tw")} for d,e in days.items()} for z,days in report["tw_surface_anchor"].items()}
@@ -346,6 +380,15 @@ def selftest():
     assert same["eligible_coordinates"] == 1 and same["neither"] == 24
     conflicting = compare_alp([a, {**a, "elevation": 1000}], "2026-12-19", 2000)
     assert conflicting["conflicting_coordinates"] == 1 and conflicting["expected_node_hours"] == 0
+    # Same raw samples, two distinct archived interval conventions.
+    start=dt.datetime(2026,12,18,23,tzinfo=dt.timezone.utc)
+    ts=[(start+dt.timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(25)]
+    r={"utc_offset_seconds":0,"hourly":{"time":ts,"snowfall":[10.]+[0.]*23+[20.],"wind_gusts_10m":[100.]+[0.]*23+[200.]},"hourly_units":{"snowfall":"cm","wind_gusts_10m":"km/h"}}
+    assert archived_daily(r,"2026-12-19","snowfall",1)==10.
+    assert archived_daily(r,"2026-12-19","snowfall",2)==20.
+    assert peak(r,"2026-12-19",1)["gust_kmh"]==100.
+    assert peak(r,"2026-12-19",2)["gust_kmh"]==200.
+    assert peak(r,"2026-12-19",2)["valid_end_local"]==["2026-12-20T00:00:00+01:00"]
     print("audit selftest OK")
 
 if __name__=="__main__":
