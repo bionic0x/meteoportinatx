@@ -50,3 +50,26 @@ class DispatchDeposition(unittest.TestCase):
         for t,dt in ((-120,120),(3590,120),(0,600),(72*3600,120)):
             with self.assertRaises(ValueError):
                 substep_input(d,start_seconds=t,dt_seconds=dt)
+
+    def test_exact_hourly_transfer_and_policy_block(self):
+        d=deposition_schedule(self.fixture(),area_m2=2000.,liquid_fraction=.15)
+        for dt in (120,300):
+            for h,row in enumerate(d["hours"]):
+                steps=[substep_input(d,start_seconds=t,dt_seconds=dt)
+                       for t in range(h*3600,(h+1)*3600,dt)]
+                self.assertAlmostEqual(fsum(s["produced_mass"] for s in steps),
+                                       row["deposited_kg"]/2000.)
+                self.assertAlmostEqual(fsum(LF*s["produced_mass"]*s["produced_liquid_fraction"]
+                                           for s in steps),
+                                       LF*row["deposited_kg"]*.15/2000.)
+                if row["gate_status"]=="UNKNOWN":
+                    self.assertTrue(all(s["produced_mass"]==0 for s in steps))
+        self.assertAlmostEqual(d["totals"]["produced_mass_kg_m2"],10.5)
+
+    def test_reject_consistent_gate_bypass_even_with_closed_mass(self):
+        for status,eligible in (("UNKNOWN",None),("WARM",False),("WIND",False),
+                                ("WARM_AND_WIND",False)):
+            x=self.fixture()
+            x["hours"][0].update(status=status,sampled_eligible=eligible)
+            with self.assertRaisesRegex(ArithmeticError,"bypasses weather gate"):
+                deposition_schedule(x,area_m2=1000.,liquid_fraction=0.)
