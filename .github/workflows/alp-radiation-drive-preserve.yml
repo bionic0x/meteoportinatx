@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/alp-radiation-drive-preserve.yml'
       - 'scripts/alp_radiation_preserve.py'
+      - 'scripts/alp_h10_ifs72_private_replay.py'
   pull_request:
     paths:
       - '.github/workflows/alp-radiation-drive-preserve.yml'
