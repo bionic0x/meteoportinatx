@@ -12,7 +12,7 @@ jobs:
   audit:
     if: github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'push' && github.ref == 'refs/heads/release/0.8.0-dev') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'research/geo-obs-08-openeo' || github.base_ref == 'release/0.8.0-dev')))
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 24
     steps:
       - uses: actions/checkout@v4
         with:
@@ -121,7 +121,7 @@ jobs:
           python scripts/geo_obs_mask_intersections.py --self-test
           python scripts/geo_obs_mask_intersections.py --out geo-obs-mask-intersection-bounds.json
       - name: Native replay dependencies and pinned public DSM
-        if: github.head_ref == 'research/geo-obs-08-native-dem-replay' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-native-dem-replay' || github.head_ref == 'research/geo-obs-08-radiative-packing-restore' || github.event_name == 'push'
         timeout-minutes: 6
         run: |
           python -m pip install --only-binary=:all: eccodes==2.50.1 eccodeslib==2.50.2.38
@@ -139,6 +139,15 @@ jobs:
           python scripts/geo_obs_native_dem_replay.py --self-test
           python scripts/geo_obs_native_dem_replay.py --dem "$RUNNER_TEMP/geo-obs-native-dem" --out geo-obs-native-dem-replay.json
           python scripts/geo_obs_research_preview.py --receipt geo-obs-native-dem-replay.json --sha256 "$(sha256sum geo-obs-native-dem-replay.json | cut -d' ' -f1)" --out geo-obs-research-preview.html
+      - name: Frozen packing QC, full radiative scenario and restore drill contracts
+        if: github.head_ref == 'research/geo-obs-08-radiative-packing-restore' || github.event_name == 'push'
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_recurring_restore.py --self-test
+          python scripts/geo_obs_atmospheric_packing_audit.py --out geo-obs-packing-audit.json
+          python scripts/geo_obs_orographic_radiative_budget.py --dem "$RUNNER_TEMP/geo-obs-native-dem" --out geo-obs-radiative-budget.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -154,5 +163,7 @@ jobs:
             geo-obs-mask-intersection-bounds.json
             geo-obs-native-dem-replay.json
             geo-obs-research-preview.html
+            geo-obs-packing-audit.json
+            geo-obs-radiative-budget.json
           if-no-files-found: warn
           retention-days: 30
