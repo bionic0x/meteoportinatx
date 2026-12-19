@@ -1,10 +1,10 @@
 name: Regional prospective archive preservation
 on:
-  push:
-    branches: [meteo/regional-grid-5d-evidence]
+  pull_request:
     paths:
       - .github/workflows/regional-grid-prospective-preserve.yml
       - scripts/regional_grid_prospective_preserve.py
+      - tests/test_regional_grid_prospective_preserve.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +23,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_regional_grid_prospective_preserve.py -v
       - run: python scripts/regional_grid_prospective_preserve.py --mode verify
         env:
           GH_TOKEN: ${{ github.token }}
