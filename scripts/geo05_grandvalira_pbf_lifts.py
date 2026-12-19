@@ -12,7 +12,7 @@ from pathlib import Path
 
 NAME="andorra-261215.osm.pbf"
 BASE="https://download.geofabrik.de/europe/andorra/"
-BOUNDARY_BLOB="36b6df6bde2cdbf3bf6f1865622a4e7e62"
+BOUNDARY_BLOB="36b6df6bde2cdbf3bf6f1865224ef3622a4e7e62"
 BOUNDARY_ID="way/1575511238"
 BBOX=(42.497,1.591,42.600,1.756)
 LIFT_TYPES={"cable_car","gondola","chair_lift","mixed_lift","drag_lift","t-bar","j-bar","platter","rope_tow","magic_carpet"}
