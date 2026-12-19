@@ -1,6 +1,4 @@
 """Offline v0.2 remote diagnostic regressions; fixtures never leave memory."""
-import copy
-import hashlib
 import json
 from pathlib import Path
 import unittest
