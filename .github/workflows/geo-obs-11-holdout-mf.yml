@@ -26,7 +26,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install --only-binary=:all: numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3
       - env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/geo_obs_11_holdout_gate.py --evidence docs/datos/geo-obs/alpha-evidence-morphology-holdout-20261219.json --out geo-obs-11-alpha.json
