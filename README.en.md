@@ -12,6 +12,21 @@ Weather behaves differently on opposite sides of a mountain and inside and outsi
 
 > Decision support, not an official warning service. Official warnings take precedence. Unknown conditions do not mean absence of danger.
 
+## Project status · 19 December 2026
+
+**0.7.0-dev — platform consolidation, not a new release.** The last declared release remains 0.6.0. The operational core and research laboratories share contracts, sources, integrity and restoration; not all their results are published or calibrated.
+
+| Verified milestone | Evidence |
+|---|---|
+| ALP RC4: retrospective M0/M1 reconstruction | 92 common AROME hours (46 per station), 8 original objects verified and new private receipt with readback |
+| H10: IFS72 thermodynamic replay | 5 original ZIPs restored, 223 fields decoded, 38 complete 72-hour simulations |
+| H10: physical sensitivity | 190 retention trials, 342 initial-state trials, 90 natural/produced-snow trials, 180 stability trials and 950 SWE × retention trials, including controls |
+| METEOREGIONAL | Experimental 5D engine merged; 27 regional originals verified in Drive; solar restoration of 2 nodes and 8 DEM tiles |
+| GEO-OBS | Authenticated CDSE raster sample; CMEMS catalogue and diagnostic contract; openEO research |
+| Continuity | 18 ALP seeds migrated to archive Release, SHA-256 at publication and Render Free parity verified for its deployed revision |
+
+[Scientific results and limits](#scientific-laboratory--reproducible-evidence) · [Operational status](#operational-status--19-december-2026) · [Acceptance gates](#priorities-and-acceptance-gates)
+
 ## The observatory
 
 | Domain | What it helps investigate |
@@ -20,7 +35,7 @@ Weather behaves differently on opposite sides of a mountain and inside and outsi
 | **Eastern Pyrenees** | Cerdanya, Capcir, Andorra and Haute-Ariège: atmospheric profiles, terrain, inversions, precipitation phase, snow, high-altitude wind and ensembles. SEPI's scientific reference domain. |
 | **Central Pyrenees** | Val d'Aran and Alta Ribagorza (Benasque), active comparison domains in the code. Tena and Jacetania remain prepared but inactive. |
 
-Both domains share modular acquisition, data contracts, traceability and an atmospheric core with terrain and unit checks. Territory-specific diagnostics retain their physical requirements. Full algorithm parity is not assumed: it is documented and tested. [Architecture](docs/ARQUITECTURA-UNIFICADA.en.md) · [Parity](docs/PARIDAD-ALGORITMOS.en.md) · [Zones](docs/ZONAS-MODULARES.en.md).
+The domains share modular acquisition, data contracts, traceability and an atmospheric core with terrain and unit checks. Territory-specific diagnostics retain their physical requirements. Full algorithm parity is not assumed: it is documented and tested. [Architecture](docs/ARQUITECTURA-UNIFICADA.en.md) · [Parity](docs/PARIDAD-ALGORITMOS.en.md) · [Zones](docs/ZONAS-MODULARES.en.md).
 
 ## From observation to decisions
 
@@ -69,28 +84,84 @@ RC4 adds snow water-equivalent mass-balance scenarios and economic evaluation ti
 
 **A1 archive and resilience.** [#273](https://github.com/bionic0x/meteoportinatx/pull/273) integrates incremental A1 package copying to Drive, with a three-hour cron, immutable objects, capture receipts and restoration on a separate runner. Recurrence and restoration of the official campaign have not been established here. [#274](https://github.com/bionic0x/meteoportinatx/pull/274) prevents a regional HTTP 429 from blocking all of Pages: the affected zone publishes UNKNOWN without reusing an old report as current. [#277](https://github.com/bionic0x/meteoportinatx/pull/277) accepts hashed RainViewer radar paths; [#276](https://github.com/bionic0x/meteoportinatx/pull/276) validates GeoTIFF before bathymetry decoding. The fixes require verification against the next published snapshot.
 
-**Security and continuity.** [#280](https://github.com/bionic0x/meteoportinatx/pull/280) fixes two unsafe workflow interpolations; the review of PR-triggered write permissions remains open in [#259](https://github.com/bionic0x/meteoportinatx/issues/259). [#282](https://github.com/bionic0x/meteoportinatx/pull/282) adds SHA-256-verified preservation of 18 ALP seeds expiring on 16 January 2027; [#283](https://github.com/bionic0x/meteoportinatx/pull/283) documents restoration from the archive Release and proposes migrating the 15 consuming workflows. Migration is not included in this review's code baseline.
+**Security and continuity.** [#280](https://github.com/bionic0x/meteoportinatx/pull/280) fixes two unsafe workflow interpolations; the review of PR-triggered write permissions remains open in [#259](https://github.com/bionic0x/meteoportinatx/issues/259). [#282](https://github.com/bionic0x/meteoportinatx/pull/282) adds SHA-256-verified preservation of 18 ALP seeds expiring on 16 January 2027; [#283](https://github.com/bionic0x/meteoportinatx/pull/283) implements restoration from the archive Release. Migration of all 15 workflows (27 artifact downloads and two REST downloads) is merged, and all 18 seeds have been restored from the Release with SHA-256 verification. [#286](https://github.com/bionic0x/meteoportinatx/pull/286) generates integrity manifests at publication from tracked files and records the exact commit; no redundant manifest is maintained in Git.
 
-## Operational status · 18 December 2026 · morning review
+## Scientific laboratory · reproducible evidence
+
+The results below belong to frozen research campaigns. **Synthetic CI, numerical conservation, reproduction from original inputs and observed predictive skill are four distinct levels of evidence.** UNKNOWN states, common denominators and source references are retained; simulations are not observations and ensemble fractions are not calibrated probabilities.
+
+### ALP RC4: station-aligned meteorology
+
+The XEMA profile pilot preserves original responses, native coordinates, requested and rechecked cycles, UTC windows, pressure and variable-specific QC. [19 December capture](https://github.com/bionic0x/meteoportinatx/actions/runs/50512711271): 11 of 15 requests, 8 objects (6 unique hashes), archive and readback verified. All 252 candidate vertical-interpolation intervals were null: AROME DP/Z3 and GFS DP were below model terrain; GFS Z3 lacked a valid lower level. GFS025 returned missing surface temperature, humidity, pressure and wind; ICON-EU did not complete cycle identification and Z9 failed during transport. No HTTP 429 attribution without evidence.
+
+- **M0/M1 and vertical profiles:** [#462](https://github.com/bionic0x/meteoportinatx/pull/462) separates native temperature and fixed 6.5 K/km lapse rate from physical interpolation. No extrapolation below terrain or relaxation of the 1,500 m maximum gap. [#468](https://github.com/bionic0x/meteoportinatx/pull/468) verifies new sealed baselines.
+- **Private replay:** [#467](https://github.com/bionic0x/meteoportinatx/pull/467), [run 50518051245](https://github.com/bionic0x/meteoportinatx/actions/runs/50518051245), 92 common raw/fixed hours (46 DP and 46 Z3), 8 objects verified and new SHA-256 result with readback. This is retrospective reconstruction; the original seal does not independently attest prospective time. No matched observations or valid scores.
+- **Terrain and observations:** M2/M3 add candidate TPI, directional Sx and microclimate corrections. Denominators must not be mixed; observed Tw is blocked until pressure reference is certified ([#397](https://github.com/bionic0x/meteoportinatx/pull/397)). The replay windows first mature between 21 and 23 December; explicit V QC, common-support comparison and out-of-sample validation remain pending.
+- **Native NOAA GFS:** [#471](https://github.com/bionic0x/meteoportinatx/pull/471) proposes a 0.25° GRIB2 pilot, 19 Dec 06 UTC cycle, three bounded requests (+12/+15/+18 h), six surface fields, ecCodes and private archive. CI and real download pending; neither an operational provider nor hourly means.
+
+### H10: snow, energy and snowmaking
+
+The laboratory extends H9 mass balances into an enthalpy kernel that conserves mass and energy, with shortwave and longwave radiation, turbulent fluxes, melting/refreezing, liquid storage, drainage and natural/produced-snow deposition. Density and volume, reservoir, hydraulic dispatch and mass/enthalpy transfer modules explicitly separate their balances. Atmospheric stability and weak-wind policies are optional experiments, not calibrated default changes.
+
+**IFS72 reconstruction:** 18 Dec 2026 06 UTC cycle, five private originals, 125 atmospheric + 48 radiative + 50 precipitation fields. Total/snow accumulation differences contain packing residuals; joint optimization imposes nonnegative increments and endpoint error bounds at every time. Nine feasible trajectories are not nine equiprobable realizations. Non-snow precipitation is not automatically rain. [#431](https://github.com/bionic0x/meteoportinatx/pull/431) · [#435](https://github.com/bionic0x/meteoportinatx/pull/435) · [#437](https://github.com/bionic0x/meteoportinatx/pull/437).
+
+| Actual frozen-input experiment | Result and scope |
+|---|---|
+| [Private H10 replay, 50511102022](https://github.com/bionic0x/meteoportinatx/actions/runs/50511102022) | 223/223 fields, 36 trials + 2 controls, 72 h; maximum mass residual 1.70e-12 kg/m², energy residual 1.47e-8 J/m². Hypothetical initial SWE 100 mm; final SWE 107.472–107.474 mm snow only and 107.728–107.961 mm with assumed liquid at 0 °C. Control 100.559 mm. |
+| [Strict H10 acceptance](https://github.com/bionic0x/meteoportinatx/actions/runs/50513826949) | PASS for 223 fields and 38 trials; neither physical nor operational certification. |
+| [Wet-bulb and wind #445](https://github.com/bionic0x/meteoportinatx/pull/445) | Native IFS cell: 34/72 eligible hours at Tw ≤ −2 °C and 8/72 at Tw ≤ −4 °C. Hypothetical dispatch: 234/80 m³ and 163.8/56 t deposited by threshold. Not measured output or certified windows for individual guns. |
+| [P4 retention, 50512686519](https://github.com/bionic0x/meteoportinatx/actions/runs/50512686519) | 180 trials + 10 controls, 1–8% retention and two timesteps. At initial SWE 100 mm, no drainage under tested assumptions from 3% upwards. Not a universal value. |
+| [P4.2 initial state, 50515728690](https://github.com/bionic0x/meteoportinatx/actions/runs/50515728690) | 324 trials + 18 controls, initial SWE and cold-content sensitivity; private archive verified. |
+| [Natural and produced snow, 50516737275](https://github.com/bionic0x/meteoportinatx/actions/runs/50516737275) | 90 complete trials, five production cases and two timesteps, restored originals and control receipt; dry deposition or assumed 15% liquid. Private archive verified. |
+| [P5 stability, 50517182011](https://github.com/bionic0x/meteoportinatx/actions/runs/50517182011) | 144 trials + 36 neutral controls, numerical acceptance PASS, 223 fresh fields. |
+| [P4.4 SWE × retention, 50517952067](https://github.com/bionic0x/meteoportinatx/actions/runs/50517952067) | 900 trials + 50 controls, 223 fresh fields: at initial SWE 25 mm no tested capacity prevents drainage; at 50 mm the lowest tested no-drain capacity is 8%, at 100 mm 2–3% depending on phase, at 200/400 mm 1%. Conditional on cycle and initialization, not a universal parameter. |
+
+The P5/P4.4 preservation registry is merged ([#474](https://github.com/bionic0x/meteoportinatx/pull/474)); [write and readback 50518769294](https://github.com/bionic0x/meteoportinatx/actions/runs/50518769294) remain pending at the cutoff. The 120/300 s comparisons quantify timestep sensitivity; numerical closure does not measure forecast error. Observed initialization, calibration of albedo, density, exchange and retention, and validation of SWE, depth, temperature and drainage remain pending. H10 does not control machinery.
+
+### METEOREGIONAL and GEO-05: from grids to pistes
+
+[#319](https://github.com/bionic0x/meteoportinatx/pull/319) merges the experimental 5D engine: 60 requested locations, IFS, ICON-EU and AROME, local-day aggregation with DST, point maps on GLO-30, vertical diagnostics, ensembles and common support. It includes SLR/Kuchera, phase, direct/diffuse radiation and horizon, albedo, conservative mobile-snow transport, native wind and directional Sx, terrain barriers and Masella asset/unique-node replays. Experimental acquisitions are bounded and manual; a point map is not validated spatial interpolation.
+
+Verification networks incorporate XEMA instrument documentation, French nivo-meteorological observations and SMA/FEDA evidence; station identity, snow semantics, QC, 06 UTC windows and member coverage are checked before scoring. Measured depth does not become SWE without density evidence. Pre-event plans are distinct from mature pairs. The **27 regional originals** have complete private readback ([50517894774](https://github.com/bionic0x/meteoportinatx/actions/runs/50517894774)); migration of all consumers remains open.
+
+[#449](https://github.com/bionic0x/meteoportinatx/pull/449) and [#458](https://github.com/bionic0x/meteoportinatx/pull/458) verify solar restoration of two nodes and eight DEM tiles. The original contains 7,344 member-hours with radiation closure, but initial geometric processing completed only 6/51 members at Font-Romeu, Les Angles and Formiguères and 34/51 at Pal Arinsal. Native geometry correction has been developed; raw coverage is not slope-projected coverage.
+
+GEO-05 extends Grandvalira with an offline PBF importer ([#420](https://github.com/bionic0x/meteoportinatx/pull/420)), 573 frozen candidates, 17 elevation/aspect strata and 11 with controlled geometric association ([#456](https://github.com/bionic0x/meteoportinatx/pull/456)). [#469](https://github.com/bionic0x/meteoportinatx/pull/469) is merged; [replay 50518615071](https://github.com/bionic0x/meteoportinatx/actions/runs/50518615071) restores two private originals and evaluates 28 candidates × 72 h per model (2,016 candidate-hours). Joint support: IFS 1,421/2,016, ICON-EU 283/2,016, AROME France 356/2,016; AROME HD and GFS025 0/2,016. This does not certify actual snowgun inventory, power, flow or production.
+
+### GEO-OBS / 0.8.0: spatial and marine observations
+
+| Research line | Evidence and gate |
+|---|---|
+| GEO-OBS-01 CDSE | [E1b 50501719736](https://github.com/bionic0x/meteoportinatx/actions/runs/50501719736): four products, 15 roles and 30 32×32 raster windows, authenticated reads verified; receipt preserved in Drive by [#426](https://github.com/bionic0x/meteoportinatx/pull/426). E1b review and AOI coverage pending; E2 not tested, candidate lineage, not ledger-eligible. Full rasters were not archived. |
+| GEO-OBS-02 CMEMS | [#413](https://github.com/bionic0x/meteoportinatx/pull/413) and [#432](https://github.com/bionic0x/meteoportinatx/pull/432): eight catalogue identifiers and SST/anomaly diagnostic contract with sea mask and units. No authenticated subset download or PORTUS reactivation. |
+| GEO-OBS-03 openEO | [#441](https://github.com/bionic0x/meteoportinatx/pull/441): P2 metadata research and Grandvalira forensic protocol; no validated spatial coverage or promotion to production. |
+
+## Operational status · 19 December 2026
 
 | Layer | Status and evidence |
 |---|---|
-| Code | Working version **0.7.0-dev** on `main` (single source `src/meteo_version.py`); last declared release 0.6.0. No new release: what Render or Pages serve is verified separately, with a date. |
-| GitHub Pages | Snapshot publication, not streaming. The six-hour schedule is not guaranteed: between 10 November and 7 December, roughly two publications per day and gaps of up to 39.5 hours were observed. Check the issue time in each view. |
-| Render Free | LIVE deployment confirmed on 17 December at 16:39 CET, commit [abf9bed](https://github.com/bionic0x/meteoportinatx/commit/abf9bed3380867dc663be9c4577e530c5200b039) (#237, A1 probabilistic diagnostics). Behind main; end-to-end HTTP not rechecked. |
-| Availability | Render may sleep, return errors during startup and uses ephemeral storage. Autodeploy is disabled; the service has no configured health check despite the blueprint specifying one. |
-| NWP-05 / EVO | Real captures began on 15 December, with a public archive in monthly Releases. Target cadence of two hours, with chained dispatch and cron fallback; continuity is unproven. Only OK cycles feed run-to-run comparison. |
-| Scientific verification | Ledger, CRPS, episode-level metrics and persistence comparison are implemented; A1 extends acquisition, matching and experimental scoring. The official campaign and out-of-sample calibration remain unproven. |
-| Private persistence | Drive is the selected destination; ALP RC3 and A1 workflows include archive and restoration checks. ALP has verified bootstrap and actual Drive restoration; sustained scheduling and independent A1 ledger restoration remain unproven. |
-| ALP RC3 | Private bootstrap and refresh verified; explicit vertical QC: zero ECMWF coverage in the cited replay. Schedule continuity and operational release remain unproven. |
-| ALP RC4 | Instrumental pilot with ICON-EU added; zero mature pairs in the first capture. Scientific validation pending. |
-| ALP H10 | H10-RC1 and H10.4–H10.8 modules merged as an experimental laboratory; no observational validation or autonomous operation. |
-| PORTUS | Public acquisition and redistribution suspended pending verifiable permission. Affected channels remain UNKNOWN; private research uses an isolated, permission-gated adapter. [Policy (Spanish)](docs/PORTUS-P0-2026-12-16.md) |
-| Quality | Unified regression [50275734496](https://github.com/bionic0x/meteoportinatx/actions/runs/50275734496) passed on `f4cfa40`; Pages publication [50275734623](https://github.com/bionic0x/meteoportinatx/actions/runs/50275734623) pending at review time. Synthetic CI is not scientific validation or HTTP verification. [Actions](https://github.com/bionic0x/meteoportinatx/actions). |
+| Code | **0.7.0-dev** on main; last release 0.6.0, unchanged tag. Code and published service have separate baselines. |
+| GitHub Pages | Snapshot publication; [50515809596](https://github.com/bionic0x/meteoportinatx/actions/runs/50515809596) completed on 19 Dec. #319 publication [50518228573](https://github.com/bionic0x/meteoportinatx/actions/runs/50518228573) pending at this cutoff. Six-hour cadence and continuous surveillance are not guaranteed. |
+| Render Free | LIVE at [3aa1717](https://github.com/bionic0x/meteoportinatx/commit/3aa1717cefc47eb6ffd7865dd72b3d6542001ef8), #450; [parity 50512846552](https://github.com/bionic0x/meteoportinatx/actions/runs/50512846552) PASS for that commit. Main has since advanced. |
+| Resilience | #318 limits cache and #317 retention; metadata workers reduced to one. #436/#442 reuse intact fresh Pages generations without redundant acquisition; #444/#450 improve startup and permit explicit partial coverage without replacing a valid generation with an incomplete one. Free plan, ephemeral storage, autodeploy disabled; no SLA. |
+| NWP-05/EVO and A1 | Actual captures, OK-cycle comparisons, ledger and experimental metrics. Private A1 archive cron defined; sustained series, independent ledger restoration and official calibration not yet established. |
+| Private archive | RC3 bootstrap/refresh, H10 original restoration, 27 regional ZIPs and RC4 92-record replay with readback. 18 ALP seeds restored from archive Release, distinct from private storage. No guarantee of recurrent archiving across all domains. |
+| RC4/H10 | Scientific contracts and replays merged; zero certified prospective score in 19 Dec RC4 capture. H10 demonstrates balances and sensitivity, not observational validation. |
+| PORTUS / lightning | PORTUS suspended as a precaution; affected channels UNKNOWN. MTG-LI and other sources depend on credentials, permissions and freshness. No guaranteed public lightning coverage. |
+| Quality and integrity | Dedicated and unified CI for #467/#468 passed; #471 new CI pending after ecCodes unit fix. SHA-256 generated at publication (#286); not a substitute for penetration testing, scientific validation or HTTP parity. |
 
-Reviewed code baseline: [`f4cfa40`](https://github.com/bionic0x/meteoportinatx/commit/f4cfa404fd0fbf571c5dbe3775b546a730d4ca49). Open priorities: verify Pages and Render parity; resolve ECMWF/GFS coverage and XEMA QC; independently restore prospective archives; migrate ALP seeds before expiration; and obtain mature pairs before calibration. [Issues](https://github.com/bionic0x/meteoportinatx/issues).
+Reviewed code baseline: [c2f514e](https://github.com/bionic0x/meteoportinatx/commit/c2f514e9e238288e667293a07b03e9b2e6a4e1fd), includes #319, #469 and #474. Measurements are specific to their runs, not certification of the entire deployed branch. [Actions](https://github.com/bionic0x/meteoportinatx/actions) · [Issues](https://github.com/bionic0x/meteoportinatx/issues).
 
-The public NWP archive preserves responses and derived data without overwriting; it is not a private data store. The optional read bridge via `METEO_BACKEND_URL` must fall back to a coherent snapshot set if the backend fails. Continuous monitoring and alert delivery are not guaranteed.
+## Priorities and acceptance gates
+
+1. **P0 RC4 coverage:** run NOAA pilot after CI, check ICON-EU/Z9, cycle identity, pressure and vertical coverage; retain unknowns and 1,500 m limit.
+2. **P0 prospective validation:** recover mature observations with QC, exact temporal alignment and independent provenance; compare M0/M1/M2/M3 on common cases. Do not promote retrospective evidence to prospective evidence.
+3. **P0 continuity:** verify Pages and Render against the current baseline, preserve new H10 receipts, migrate regional consumers and demonstrate A1 archive recurrence.
+4. **P1 snowpack physics:** validate initial state, temperature, depth, SWE, drainage, retention, density, produced snow, radiation and wind; compare simple baselines and quantify uncertainty.
+5. **P1 GEO-OBS / GEO-05:** resolve lineage and AOI coverage, product-specific permissions, actual asset geometry and independent validation; keep research separate from public service.
+6. **Release 0.7.0:** do not declare before applicable operational/scientific acceptance criteria, bilingual documentation and explicit owner decision.
+
+The public NWP archive preserves responses and derivatives without overwriting; it is not private storage. The optional `METEO_BACKEND_URL` bridge requires coherent snapshot fallback. Continuous monitoring and alert delivery are not guaranteed.
 
 ## Sources, permissions and confidence
 
@@ -148,7 +219,7 @@ You can also create profile templates, install packages and inspect evidence wit
 | `scripts/build_site.py`, `scripts/build.py` and `scripts/integrity.py` | Website, portable application and SHA-256 integrity. |
 | `scripts/nwp_capture.py` and `scripts/nwp_archivo_release.py` | Prospective forecast capture (NWP-05) with per-model cycle verification and a Releases archive that never overwrites. |
 | `scripts/nwp_evolucion.py` | Run-to-run forecast evolution: drift, flip-flop and convergence by level, variable and point, with vector wind (experimental; [NWP-EVO](docs/NWP-EVOLUCION.md), Spanish). Analysis following valid captures via `nwp-evolucion.yml`. |
-| `src/alp_intelligence.py`, `scripts/alp_*.py` | Ski operations laboratory, digital twin, snowpack scenarios and RC3 archive. |
+| `src/alp_intelligence.py`, `scripts/alp_*.py` | Ski operations laboratory, digital twin, H10 snowpack scenarios, RC3/RC4 archive and private replays. |
 | `src/ledger_a1_scoring.py`, `scripts/nwp_station_*.py` | Experimental station-aligned verification and forecast variants. |
 | `tests/` | Synthetic engine, interface and contract regressions. |
 

@@ -1,0 +1,28 @@
+name: H11 layer enthalpy contract
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_h11_layer_enthalpy.py'
+      - 'tests/test_alp_h11_layer_enthalpy.py'
+      - '.github/workflows/alp-h11-layer-enthalpy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p 'test_alp_h11_*.py' -v
+      - run: python scripts/alp_h11_layer_enthalpy.py --out "$RUNNER_TEMP/h11/layer-enthalpy.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-h11-layer-enthalpy-benchmark
+          path: ${{ runner.temp }}/h11/
+          if-no-files-found: error
+          retention-days: 30

@@ -91,3 +91,59 @@ class SnowCoupling(unittest.TestCase):
             self.assertAlmostEqual(v["totals"]["rain"]+v["omitted_non_snow_mm"],.05)
             self.assertAlmostEqual(v["snow_transfer_residual_mm"],0.)
             self.assertAlmostEqual(v["non_snow_transfer_residual_mm"],0.)
+
+
+    def test_phase_trace_opt_in_equivalent_and_complete(self):
+        r,a=self.forcing()
+        args=(r,a,self.intervals(.25,.05))
+        kw=dict(mode="assume_liquid_at_0c",dt=300,cap=.05)
+        reference=simulate(*args,**kw)
+        trace=simulate(*args,**kw,record_phase_steps=True)
+        self.assertTrue(trace["complete"])
+        self.assertEqual(trace.pop("phase_steps_schema"),"h10-phase-steps/1")
+        rows=trace.pop("phase_steps")
+        self.assertEqual(reference,trace)
+        self.assertEqual(len(rows),864)
+        self.assertAlmostEqual(sum(x["natural_ice"] for x in rows),6.)
+        self.assertAlmostEqual(sum(x["rain"] for x in rows),1.2)
+        self.assertAlmostEqual(sum(x["vapor_ice"]+x["vapor_liquid"] for x in rows),
+                               reference["totals"]["vapor"])
+        self.assertAlmostEqual(sum(x["refreeze"]+x["mix_refreeze"] for x in rows),
+                               reference["totals"]["refreeze"])
+        for i,x in enumerate(rows):
+            self.assertEqual((x["start_seconds"],x["end_seconds"]),(i*300,(i+1)*300))
+            self.assertLessEqual(abs(x["ice_residual"]),1e-8)
+            self.assertLessEqual(abs(x["liquid_residual"]),1e-8)
+            if i:
+                self.assertEqual(x["ice_before"],rows[i-1]["ice_after"])
+                self.assertEqual(x["liquid_before"],rows[i-1]["liquid_after"])
+        self.assertEqual(rows[-1]["ice_after"],reference["snapshots"][-1]["ice"])
+        self.assertEqual(rows[-1]["liquid_after"],reference["snapshots"][-1]["liquid"])
+
+    def test_phase_trace_partial_and_disabled(self):
+        r,a=self.forcing()
+        del a[6]
+        args=(r,a,self.intervals(.25,.05))
+        kw=dict(mode="omit_non_snow",dt=120)
+        out=simulate(*args,**kw,record_phase_steps=True)
+        self.assertFalse(out["complete"])
+        self.assertEqual(out["elapsed_seconds"],10800)
+        self.assertEqual(len(out["phase_steps"]),90)
+        self.assertEqual(out["phase_steps"][-1]["end_seconds"],10800)
+        self.assertNotIn("phase_steps",simulate(*args,**kw))
+        with self.assertRaises(ValueError):
+            simulate(*args,**kw,record_phase_steps=1)
+
+    def test_phase_trace_wet_and_dry_vapor_partitions(self):
+        # Warm, humid atmosphere and liquid input at 0 C; only one complete
+        # 3 h interval is supported, so no extrapolation of forcing.
+        r=[(0.,315.)]*24
+        a={0:(1.,.5,800.,3.,4.),3:(1.,.5,800.,3.,4.)}
+        out=simulate(r,a,self.intervals(0.,.5),mode="assume_liquid_at_0c",
+                     dt=120,t0=0.,cap=.05,record_phase_steps=True)
+        rows=out["phase_steps"]
+        self.assertEqual(len(rows),90)
+        self.assertTrue(any(x["liquid_after"]>0 for x in rows))
+        self.assertTrue(any(x["vapor_liquid"]>0 for x in rows))
+        self.assertTrue(any(x["vapor_ice"]>0 for x in rows))
+        self.assertLessEqual(max(abs(x["liquid_residual"]) for x in rows),1e-8)
