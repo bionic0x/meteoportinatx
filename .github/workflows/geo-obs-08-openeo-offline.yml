@@ -101,6 +101,16 @@ jobs:
         run: |
           python scripts/geo_obs_atmosphere_archive_audit.py --self-test
           python scripts/geo_obs_atmosphere_archive_audit.py --out geo-obs-first-capture-replay.json
+      - name: Required H10/H11 adapter and frozen mask/alpha audit
+        if: github.head_ref == 'research/geo-obs-08-h10-h11-adapters' || github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_h10_h11_adapter.py --self-test
+          python scripts/geo_obs_mask_archive_audit.py --self-test
+          python scripts/geo_obs_mask_archive_audit.py --out geo-obs-mask-aggregate-audit.json
+          python scripts/geo_obs_alpha_gate.py --self-test
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-cut-20261219.json --out geo-obs-alpha-decision.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -109,6 +119,8 @@ jobs:
             geo-obs-integration-synthetic.json
             geo-obs-08-frozen-evidence-audit.json
             geo-obs-first-capture-replay.json
+            geo-obs-mask-aggregate-audit.json
+            geo-obs-alpha-decision.json
             geo-obs-ndsi-scl-aggregate.json
           if-no-files-found: warn
           retention-days: 30
