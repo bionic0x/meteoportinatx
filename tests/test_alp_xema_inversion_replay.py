@@ -54,3 +54,27 @@ class DurableReplayGuard(unittest.TestCase):
         self.assertIn("github.repository == 'bionic0x/meteoportinatx'", replay)
         self.assertIn("vars.GDRIVE_ARCHIVE == 'activo'", replay)
         self.assertIn("--restore 17306563302", replay)
+
+class CharacterizationTests(unittest.TestCase):
+    def test_denominators_censoring_and_hourly_support(self):
+        a = dt.datetime(2026, 11, 8)
+        pairs = [(a, 2.0), (a+r.STEP, 3.0),
+                 (a+3*r.STEP, 2.0), (a+4*r.STEP, -1.0)]
+        result = r.characterize(pairs, a, a+6*r.STEP)
+        self.assertEqual(result["expected_pairs"], 6)
+        self.assertEqual(result["missing_pairs"], 2)
+        self.assertEqual(result["hourly"][0]["thresholds"]["0"]["fraction"], 1.0)
+        self.assertEqual(result["hourly"][1]["coverage_pct"], 50.0)
+        self.assertIsNone(result["hourly"][3]["thresholds"]["0"]["fraction"])
+        e = result["thresholds"]["0"]["episodes"]
+        self.assertEqual([x["observed_span_minutes"] for x in e], [30, 0])
+        self.assertTrue(e[0]["right_censored"])
+        self.assertFalse(e[1]["right_censored"])
+        self.assertEqual(result["thresholds"]["2"]["positive_pairs"], 1)
+
+    def test_no_data_is_not_zero_frequency(self):
+        a = dt.datetime(2026, 11, 8)
+        result = r.characterize([], a, a+r.STEP)
+        self.assertEqual(result["coverage_pct"], 0)
+        self.assertIsNone(result["hourly"][0]["thresholds"]["0"]["fraction"])
+        self.assertIsNone(result["thresholds"]["0"]["max_observed_span_minutes"])
