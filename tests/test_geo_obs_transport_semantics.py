@@ -88,7 +88,7 @@ class TransportTests(unittest.TestCase):
             with self.assertRaises(ValueError): s3_location("/eodata/CLMS/product",parts)
 
 def record(p="FSC"):
-    r={"schema_version":"0.1.1","product_type":p,"qc_flag":"PASS",
+    r={"schema_version":"0.1.1","observation_class":"satellite_derived","product_type":p,"qc_flag":"PASS",
        "verification_target_utc":"2026-12-19T00:00:00Z","ingested_utc":"2026-12-19T03:00:00Z",
        "available_utc":"2026-12-19T02:00:00Z","acquisition_utc":"2026-12-18T18:00:00Z",
        "effective_observation_start_utc":"2026-12-18T18:00:00Z","effective_observation_end_utc":"2026-12-18T18:00:00Z",
@@ -147,6 +147,12 @@ class SemanticTests(unittest.TestCase):
         r=record()
         self.assertEqual(validate_ledger_pair(r,"2026-12-18T12:00:00Z","2026-12-18T13:00:00Z"),[])
         self.assertIn("FORECAST_NOT_FROZEN_BEFORE_OBSERVATION",{x.code for x in validate_ledger_pair(r,"2026-12-18T12:00:00Z","2026-12-18T19:00:00Z")})
+    def test_ledger_rejects_synthetic_and_missing_class(self):
+        for changes in ({"observation_class":"synthetic_test"},{"is_synthetic":True},{"observation_class":None},{"observation_class":"reanalysis"}):
+            r=record();r.update(changes)
+            self.assertIn("PAIR_OBSERVATION_CLASS_REJECTED",{x.code for x in validate_ledger_pair(r,"2026-12-18T12:00:00Z","2026-12-18T13:00:00Z")})
+        r=record();del r["observation_class"]
+        self.assertIn("PAIR_OBSERVATION_CLASS_REJECTED",{x.code for x in validate_ledger_pair(r,"2026-12-18T12:00:00Z","2026-12-18T13:00:00Z")})
     def test_invalid_time(self):
         r=record();r["ingested_utc"]="2026-12-19Z"
         self.assertIn("INVALID_UTC",codes(r))
