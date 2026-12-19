@@ -76,3 +76,17 @@ class SolarRestoreTests(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 r.materialize(None, Path(d), target)
             self.assertFalse(target.exists())
+
+    def test_cli_uses_actual_repository_terrain_root(self):
+        root = r.terrain_root()
+        self.assertEqual(root, Path(__file__).resolve().parents[1] / "lab/terrain/data")
+        self.assertTrue((root / "dem/10/517/378.png").is_file())
+        with tempfile.TemporaryDirectory() as d:
+            target = Path(d) / "solar"
+            with patch.dict(r.os.environ, {"GITHUB_REPOSITORY":"bionic0x/meteoportinatx",
+                            "GITHUB_REF":"refs/heads/main", "GITHUB_EVENT_NAME":"push"}), \
+                 patch.object(sys, "argv", ["restore", "--out", str(target)]), \
+                 patch.object(r, "GDriveStore") as store, \
+                 patch.object(r, "materialize", return_value={}) as materialize:
+                r.main()
+                materialize.assert_called_once_with(store.return_value, root, target)
