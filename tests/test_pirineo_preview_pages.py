@@ -145,3 +145,25 @@ class PreviewTests(unittest.TestCase):
             self.service.serial_loop(clock=lambda: 0)
         self.assertEqual(calls, ["portinatx", "pirineo"])
         self.assertEqual(self.service.state["pirineo"]["data_source"], "local")
+
+    def test_quota_only_bootstrap_never_replaces_current_or_skips_refresh(self):
+        self.sources["icon_eu"] = {"state": "UNKNOWN", "reason": "RATE_LIMITED"}
+        packet = self.packet()
+        with patch.object(shared, "pages", return_value=packet):
+            self.assertIsNone(self.service._pages_preview())
+            result = self.service.collect_once("pirineo", preview_only=True)
+            self.assertTrue(result["provisional"])
+            self.runner.assert_not_called()
+            self.assertIsNone(self.service._pages_preview(bootstrap=True))
+            self.assertEqual(self.service.status()["domains"]["pirineo"]["data_source"], "shared-pages-partial")
+            with self.assertRaisesRegex(RuntimeError, "local collector"):
+                self.service.collect_once("pirineo")
+            raw, _, ptr = self.service.store.read_public("pirineo", "extended")
+            self.assertEqual(json.loads(raw)["sources"]["icon_eu"]["state"], "UNKNOWN")
+            self.assertEqual(ptr["issued"], packet.issued)
+
+    def test_bootstrap_rejects_missing_ensemble_and_other_errors(self):
+        for model, reason in (("icon_eu", "INVALID_SCHEMA"), ("dwd_icon_eu_eps", "RATE_LIMITED")):
+            with patch.dict(self.sources, {model: {"state": "UNKNOWN", "reason": reason}}):
+                with patch.object(shared, "pages", return_value=self.packet()):
+                    self.assertIsNone(self.service._pages_preview(bootstrap=True))
