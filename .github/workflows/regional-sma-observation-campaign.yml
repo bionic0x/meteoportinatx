@@ -3,12 +3,14 @@ on:
   pull_request:
     paths:
       - scripts/regional_sma_observation_campaign.py
+      - scripts/regional_sma_campaign_preserve.py
       - scripts/regional_grid_sma_evaluator.py
       - .github/workflows/regional-sma-observation-campaign.yml
   push:
     branches: [main]
     paths:
       - scripts/regional_sma_observation_campaign.py
+      - scripts/regional_sma_campaign_preserve.py
       - .github/workflows/regional-sma-observation-campaign.yml
   schedule:
     - cron: '17 7,16 19-26 12 *'
@@ -31,6 +33,7 @@ jobs:
           python-version: '3.12'
       - run: python scripts/regional_sma_observation_campaign.py --selftest
       - run: python scripts/regional_grid_sma_evaluator.py --selftest
+      - run: python scripts/regional_sma_campaign_preserve.py --selftest
   capture:
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -38,6 +41,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       captured: ${{ steps.capture_state.outputs.captured }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      artifact_digest: ${{ steps.upload.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,7 +61,8 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
               f.write(f'captured={str(ok).lower()}\n')
           PY
-      - uses: actions/upload-artifact@v4
+      - id: upload
+        uses: actions/upload-artifact@v4
         if: always()
         with:
           name: regional-sma-campaign
@@ -96,3 +102,32 @@ jobs:
           path: regional-sma-evaluation/
           if-no-files-found: error
           retention-days: 90
+
+  preserve:
+    needs: capture
+    if: needs.capture.outputs.captured == 'true' && github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    concurrency:
+      group: regional-replay-originals-private
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preserve exact same-run observation ZIP and initial capture
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SMA_ARTIFACT_ID: ${{ needs.capture.outputs.artifact_id }}
+          SMA_ARTIFACT_DIGEST: ${{ needs.capture.outputs.artifact_digest }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/regional_sma_campaign_preserve.py
