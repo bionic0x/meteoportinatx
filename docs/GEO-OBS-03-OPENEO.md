@@ -24,7 +24,7 @@ python3 scripts/geo_obs_catalogue_probe.py --openeo-p2-metadata --output geo-obs
 
 The existing probe gains a separate exact-ID public mode: at most two GETs, 2 MiB per response, 20 s timeout, no redirects, stop on HTTP 429, response SHA-256 and canonical receipt SHA-256 (exclude the receipt hash field; sorted keys, compact UTF-8 JSON). Exclusive output, no secrets. A metadata identity is not evidence of usable bands, retrieval, credit balance or science. / Modo público acotado con recibo, sin secretos ni trabajos. Una identidad de catálogo no demuestra acceso a datos ni calidad.
 
-## Contract extension / Extensión del contrato (design, not implemented)
+## Contract extension / Extensión del contrato (design; implementation status below)
 
 Common provenance: source collection and processing baseline, original asset identity/hash when actually read, geometry and hash, effective acquisition interval, availability/ingest, native versus working resolution, validity and masks, licence, processing backend/version, canonical process_graph_sha256, remote job ID, output hash and actual usage if exposed. Remote output hash must never stand in for original native source hash. Keep separate diagnostic receipts until E2. Tests must preserve v0.1.1 behavior and reject mixed units, impossible values, unknown time, insufficient coverage and synthetic ledger entry.
 
@@ -55,3 +55,18 @@ Topography: prefer accessible audited bare-earth DTM (French IGN RGE ALTI; ICGC 
 No automatic expenditure. Verify authenticated entitlement and available credits, propose per-job cap before submission; do not promise a hard provider limit unless supported. First job single AOI/short interval; no multiyear runs before cost and data quality measured. Persist sanitized receipts in existing private evidence archive; no raw redistribution without terms review.
 
 References: https://documentation.dataspace.copernicus.eu/APIs/openEO/Collections.html ; https://documentation.dataspace.copernicus.eu/APIs/openEO/federation/backends/collections.html ; https://documentation.dataspace.copernicus.eu/notebook-samples/openeo/openEO%20Introduction/Introduction%20to%20openEO.html ; https://documentation.dataspace.copernicus.eu/APIs/openEO/credit_usage.html ; https://essd.copernicus.org/articles/11/493/2019/ .
+
+
+## Verified public receipt / Recibo público verificado — 2026-12-19
+
+Run 50507274560, job 155843524477 SUCCESS, artifact 17317336869, 1017-byte ZIP, SHA-256 8173215e037616fcf9ad1c91c9dedca97931dec5b87807cf6cac3d0c74b1a308. Downloaded ZIP CRC and SHA-256 independently checked; internal receipt hash recomputed: 4bd354399c55744c92da0bfe59ef78c28e73bd5293e0ad6912ecdecf403ab6b2. The regression run 50507274622 passed Python 3.10, 3.11 and macOS. This is the original metadata-only run, not the later v0.2 tests.
+
+Both exact collections returned HTTP 200: S2 (12461 bytes, 899 ms, 24 bands) and S3 LST (5345 bytes, 554 ms, 8 bands). LST bands: LST, LST_uncertainty, exception, confidence_in, sunAzimuthAngles, sunZenithAngles, viewAzimuthAngles, viewZenithAngles. S2 catalogue licence 'other', LST 'proprietary'; verify actual collection terms before any result redistribution. Collection versions null; physical units, quality, entitlement, credits, and actual jobs not demonstrated. Response hashes in the receipt are hashes of raw metadata bytes, not source raster hashes. No authentication or jobs; no quota verified. Private Drive transfer was attempted and rejected by the connector; original ZIP available from GitHub artifact until expiry and downloaded locally, durable Drive archive NOT_VERIFIED.
+
+## v0.2.0 diagnostic contract / Contrato diagnóstico
+
+Implemented as schemas/geo_obs_record_v0.2.schema.json, sibling version of the existing snow schema; v0.1.1 remains byte-identical. The common semantic validator dispatches by schema_version; no second ingestion/transport stack. v0.2 is limited to NDSI, estimated broadband albedo and LST, all diagnostic-only. It requires geometry hash, actual sensing interval for nonempty support, native/working support and QA method, explicit units, result/process graph SHA-256, remote job ID and nullable credits; original source hashes remain null unless independently supported. LST working resolution cannot be finer than native support. Nonzero valid area requires numeric mean and median; zero valid area requires null metrics. No QA promotion, no PASS, no ledger admission. Structural validation is mandatory in addition to shared semantic checks; no processing implementation in this change.
+
+Existing readers which accept only 0.1.1 continue to consume old records unchanged; they must opt in to 0.2.0 diagnostics explicitly. The current CLI semantic checks are not a replacement for full JSON Schema validation. Unit tests use in-memory fixtures only; dedicated CI installs jsonschema and runs both existing and new contract regressions. Real units, source support, QA, baseline and source lineage remain E2 questions, not established by passing synthetic tests.
+
+ES: el catálogo de ambas colecciones está verificado por un recibo real. El nuevo contrato es aditivo y exclusivamente diagnóstico; no altera el esquema nival ni permite asimilación o scoring. La persistencia en Drive no está verificada. Sin jobs openEO, sin coste medido ni licencia aprobada.
