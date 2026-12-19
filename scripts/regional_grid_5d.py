@@ -50,7 +50,11 @@ def daily(row, day, key):
             tzinfo=dt.timezone.utc).astimezone(ZONE).date().isoformat()==day]
     except (TypeError, ValueError):
         return None
-    if len(indices)!=expected_hours(day) or len({ts[i] for i in indices})!=len(indices):
+    start=dt.datetime.fromisoformat(day).replace(tzinfo=ZONE).astimezone(dt.timezone.utc)
+    expected={(start+dt.timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(expected_hours(day))}
+    if len(indices)!=len(expected) or {ts[i] for i in indices}!=expected:
+        return None
+    if (row or {}).get("hourly_units",{}).get(key)!=SPECS[key][1]:
         return None
     if any(i>=len(vs) or not finite(vs[i]) or vs[i]<0 for i in indices):
         return None
@@ -68,7 +72,7 @@ def capture(out, model, hours, fields, tag):
                      "longitude":",".join(str(p[1]) for p in batch),
                      "elevation":",".join("nan" for _ in batch),
                      "hourly":",".join(fields),"forecast_days":hours,
-                     "timezone":"GMT","wind_speed_unit":"kmh","models":model})
+                     "timezone":"GMT","past_days":1,"wind_speed_unit":"kmh","models":model})
         url="https://api.open-meteo.com/v1/forecast?"+q
         rec={"requested_utc":dt.datetime.now(dt.timezone.utc).isoformat(),
              "model":model,"tag":tag,"start":start,"url":url,"cycle_utc":None}
@@ -153,14 +157,15 @@ def main(out):
     manifest["receipts"]+=receipts
     manifest["profile_coverage"]={k:sum(sum(finite(v) for v in (r or {}).get("hourly",{}).get(k,[])) for r in profiles) for k in PROFILE}
     manifest["profile_note"]="Raw profile evidence only; no below-ground extrapolation or Tw map yet."
-    manifest["state"]="AVAILABLE" if any(m["responses"] for m in manifest["models"].values()) else "UNKNOWN"
+    manifest["cycle_note"]="API latest plus one past UTC day for local-day boundaries; cycles unknown, not a single frozen model run."
+    manifest["state"]="AVAILABLE" if any(k["valid"] for m in manifest["models"].values() for d in m["daily"].values() for k in d.values()) else "UNKNOWN"
     write_json(out/"manifest.json",manifest)
     return manifest["state"]!="UNKNOWN"
 
 def selftest():
     day="2026-12-19"
     ts=[f"2026-12-18T23:00"]+[f"{day}T{h:02}:00" for h in range(23)]
-    r={"hourly":{"time":ts,"snowfall":[1]*24,"wind_gusts_10m":list(range(24))}}
+    r={"hourly_units":{"snowfall":"cm","wind_gusts_10m":"km/h"},"hourly":{"time":ts,"snowfall":[1]*24,"wind_gusts_10m":list(range(24))}}
     assert daily(r,day,"snowfall")==24
     assert daily(r,day,"wind_gusts_10m")==23
     r["hourly"]["snowfall"][2]=None
