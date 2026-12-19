@@ -1,0 +1,60 @@
+name: GEO-05 Grandvalira three-hour radiative interval
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo05_grandvalira_radiative_interval.py'
+      - 'tests/test_geo05_grandvalira_radiative_interval.py'
+      - '.github/workflows/geo05-grandvalira-radiative-interval.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline physical contracts
+        run: python -m unittest discover -s tests -p test_geo05_grandvalira_radiative_interval.py -v
+      - name: Restore exact archived evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/radiative-input" "$RUNNER_TEMP/radiative-output"
+          cd "$RUNNER_TEMP/radiative-input"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17302904226/zip" > grandvalira-paired-forcing-50471532961.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17238009090/zip" > grandvalira-thermal-replay-50322625501.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17304133904/zip" > grandvalira-horizons-50474709033.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17306023376/zip" > grandvalira-tilted-sky-50478625211.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17307520137/zip" > grandvalira-radiation-partition-50480979539.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17308880737/zip" > grandvalira-native-decoded-50484955862.zip
+      - name: Reproduce independent three-hour radiative scenario
+        run: |
+          python scripts/geo05_grandvalira_radiative_interval.py --root "$RUNNER_TEMP/radiative-input" --out "$RUNNER_TEMP/radiative-output/radiative-interval.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          d=json.loads((Path(os.environ["RUNNER_TEMP"])/"radiative-output/radiative-interval.json").read_text())
+          assert d["operational"] is False and d["actual_melt"] is None
+          assert d["known_cannons"]==573 and not d["missing_cannons"]
+          assert len(d["scenarios_w_m2"])==18
+          assert d["grid_diagnostics"]["1.5"]["asset_count"]==22
+          assert d["grid_diagnostics"]["1.75"]["asset_count"]==551
+          assert abs(d["grid_diagnostics"]["1.5"]["net_horizontal_scenario_w_m2"]-(-12.330965221999147))<1e-8
+          assert abs(d["grid_diagnostics"]["1.75"]["net_horizontal_scenario_w_m2"]-(-26.169885740239106))<1e-8
+          s=d["scenarios_w_m2"]["alpha=0.8;snow=-5;terrain=-10"]
+          assert abs(s["median"]-(-25.935691556208667))<1e-8
+          assert s["positive"]==0
+          assert all(s["positive"]==0 for k,s in d["scenarios_w_m2"].items() if ";snow=0;" in k)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-grandvalira-radiative-interval
+          path: ${{ runner.temp }}/radiative-output/
+          retention-days: 30
