@@ -10,6 +10,8 @@ import json
 from archive_store import GDriveStore, check_quota
 
 ARTIFACTS = {
+    # First combined natural and produced snow replay: 90 complete trials.
+    17321092601: (50516737275, 12110, "a9f4796af0938b64d9bf1b11054baed258a2d62aab4af731f5beb06df3193978"),
     # First strict PASS receipt: 223 decoded fields, 36 forced trials and two controls.
     17319698668: (50513826949, 27635, "ca0cf6e5b20068d88d850829a525354b6f760e4c8d09517c7b225d80241faca6"),
     # First nine-witness partition receipt from trusted private restore.
