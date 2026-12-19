@@ -29,10 +29,12 @@ MAX_TOTAL_BYTES=64*1024*1024
 MAX_NODES=200
 # Exact suffix candidates, pending product-version audit; never fallback to arbitrary TIFF.
 ROLES={"FSC":{"snow_ground":("FSCOG",),"snow_canopy":("FSCTOC",),
-              "quality_flags":("QCFLAGS","QAFLAGS")},
-       "GFSC":{"snow":("GF",),"acquisition_time":("AT",),"quality_flags":("QAFLAGS","QCFLAGS")},
-       "SWS":{"wet_snow":("SWS",),"quality_flags":("QCFLAGS","QAFLAGS","QCSWS")},
-       "WDS":{"wet_dry_snow":("WDS",),"quality_flags":("QCFLAGS","QAFLAGS","QCWDS")}}
+              "ground_quality":("FSCOG-QA",),"canopy_quality":("FSCTOC-QA",),
+              "quality_flags":("QAFLAGS",),"cloud":("CLD",),"ndsi":("NDSI",)},
+       "GFSC":{"snow":("GF",),"acquisition_time":("AT",),"snow_quality":("GF-QA",),
+               "quality_flags":("QAFLAGS",)},
+       "SWS":{"wet_snow":("WSM",),"wet_snow_quality":("WSM-QA",)},
+       "WDS":{"wet_dry_snow":("SSC",),"wet_dry_snow_quality":("SSC-QA",)}}
 
 def canonical(obj):
     return json.dumps(obj,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
@@ -307,6 +309,9 @@ def self_test():
             return data[interval[0]:interval[1]+1],len(data)
     f=RangeReader(Fake(),"unused","dummy"); f.seek(3); assert f.read(4)==b"4567"
     assert f.bytes_read==10 and f.range_requests==1
+    assert suffix("x_WSM-QA.tif",ROLES["SWS"]["wet_snow_quality"])
+    assert suffix("x_SSC.tif",ROLES["WDS"]["wet_dry_snow"])
+    assert not suffix("x_SSC-QA.tif",ROLES["WDS"]["wet_dry_snow"])
     print("E1b synthetic assertions passed")
 
 def main():
@@ -361,13 +366,14 @@ def main():
     report["http_requests"]=http.requests
     report["nodes_gate"]="PASS" if all(r["status"]=="NODES_LISTED" for r in report["products"].values()) else "PARTIAL"
     role_results=[x.get("raster",{}).get("status") for r in report["products"].values() for x in r["roles"].values()]
-    report["raster_gate"]="SAMPLE_READ_PARTIAL" if token and role_results and all(x=="READ_PARTIAL" for x in role_results) and report["nodes_gate"]=="PASS" else "NOT_PROVEN"
+    report["roles_gate"]="PASS" if set(report["products"])==set(PRODUCTS) and all(set(r["roles"])==set(ROLES[p]) and all(x["status"]=="IDENTIFIED" for x in r["roles"].values()) for p,r in report["products"].items()) else "PARTIAL"
+    report["raster_gate"]="SAMPLE_READ_PARTIAL" if token and report["roles_gate"]=="PASS" and len(role_results)==sum(map(len,ROLES.values())) and all(x=="READ_PARTIAL" for x in role_results) and report["nodes_gate"]=="PASS" else "NOT_PROVEN"
     report["e1b"]="PENDING_REVIEW" if report["raster_gate"]=="SAMPLE_READ_PARTIAL" else "NOT_PROVEN"
     report["sha256_receipt"]=sha(canonical(report))
     with args.out.open("x",encoding="utf-8") as f:
         json.dump(report,f,indent=2,allow_nan=False);f.write("\n")
     print("nodes="+report["nodes_gate"]+" raster="+report["raster_gate"])
-    return 0 if (report["raster_gate"]=="SAMPLE_READ_PARTIAL" if args.authenticated else report["nodes_gate"]=="PASS") else 2
+    return 0 if (report["raster_gate"]=="SAMPLE_READ_PARTIAL" if args.authenticated else report["nodes_gate"]=="PASS" and report["roles_gate"]=="PASS") else 2
 
 if __name__=="__main__":
     raise SystemExit(main())
