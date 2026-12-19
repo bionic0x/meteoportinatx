@@ -1,0 +1,42 @@
+name: Regional SMA prospective spatial audit
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - .github/workflows/regional-grid-sma-spatial.yml
+      - scripts/regional_grid_sma_spatial.py
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/regional_grid_sma_spatial.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-sma-stations
+          run-id: 50497903654
+          github-token: ${{ github.token }}
+          path: stations
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-prospective-evidence
+          run-id: 50495417684
+          github-token: ${{ github.token }}
+          path: frozen
+      - run: python scripts/regional_grid_sma_spatial.py --stations stations --source frozen --out regional-sma-spatial
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regional-sma-spatial
+          path: regional-sma-spatial/
+          if-no-files-found: error
+          retention-days: 90
