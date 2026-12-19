@@ -41,6 +41,47 @@ def finite(x):
     return type(x) in (float, int) and math.isfinite(x)
 
 
+def coverage_shape(mask):
+    """Report support, without interpreting a null as zero or a horizon boundary."""
+    indices = [i for i, ok in enumerate(mask) if ok]
+    if not indices:
+        return {"known": 0, "all_missing": True, "leading_missing": None,
+                "trailing_missing": None, "interior_missing": None,
+                "first_known_index": None, "last_known_index": None}
+    first, last = indices[0], indices[-1]
+    return {"known": len(indices), "all_missing": False, "leading_missing": first,
+            "trailing_missing": len(mask)-1-last,
+            "interior_missing": last-first+1-len(indices),
+            "first_known_index": first, "last_known_index": last}
+
+
+def compare_aliases(left, right, run):
+    """Exact numerical parity on a shared axis and location; no attestation."""
+    astate, _ = classify_forecast(200, left, run)
+    bstate, _ = classify_forecast(200, right, run)
+    if astate != "REQUEST_ACCEPTED_INTERMEDIATED" or bstate != astate:
+        return {"state": "NOT_COMPARABLE", "left_state": astate, "right_state": bstate}
+    a, b = json.loads(left), json.loads(right)
+    same_location = all(a[k] == b[k] for k in ("latitude", "longitude", "elevation"))
+    same_axis = a["hourly"]["time"] == b["hourly"]["time"]
+    result = {"same_location": same_location, "same_axis": same_axis,
+              "native_grib_attested": False}
+    if not same_location or not same_axis:
+        return {**result, "state": "SUPPORT_MISMATCH"}
+    fields = {}
+    for key in FIELDS:
+        av, bv = a["hourly"][key], b["hourly"][key]
+        pairs = [(x,y) for x,y in zip(av,bv) if finite(x) and finite(y)]
+        fields[key] = {"paired": len(pairs),
+                       "same_missing_mask": all(finite(x) == finite(y) for x,y in zip(av,bv)),
+                       "equal_pairs": sum(x == y for x,y in pairs),
+                       "max_abs_difference": max((abs(x-y) for x,y in pairs), default=None)}
+    exact = all(v["paired"] and v["same_missing_mask"] and v["paired"] == v["equal_pairs"]
+                for v in fields.values())
+    return {**result, "state": "EXACT_INTERMEDIATED_PARITY" if exact else "VALUES_OR_MASK_DIFFER",
+            "fields": fields}
+
+
 def classify_forecast(status, raw, run):
     try:
         d = json.loads(raw)
@@ -80,11 +121,18 @@ def classify_forecast(status, raw, run):
         if units.get(field) != expected[field] or not isinstance(vals, list) or len(vals) != len(axis):
             return "INVALID_RESPONSE", None
         counts[field] = sum(finite(v) for v in vals)
-    complete = sum(all(finite(hourly[f][i]) for f in FIELDS) for i in range(len(axis)))
+    mask = [all(finite(hourly[f][i]) for f in FIELDS) for i in range(len(axis))]
+    common = coverage_shape(mask)
+    complete = common["known"]
     return ("REQUEST_ACCEPTED_INTERMEDIATED" if complete else "NO_COMMON_FIELDS",
             {"returned_location": loc, "known": counts, "common_hours": complete,
-             "expected_hours": len(axis), "first_valid_utc": times[0].isoformat(),
-             "last_valid_utc": times[-1].isoformat()})
+             "expected_hours": len(axis), "axis_start_utc": times[0].isoformat(),
+             "axis_end_utc": times[-1].isoformat(),
+             "first_valid_utc": times[common["first_known_index"]].isoformat() if complete else None,
+             "last_valid_utc": times[common["last_known_index"]].isoformat() if complete else None,
+             "common_coverage": common,
+             "field_coverage": {f: coverage_shape([finite(v) for v in hourly[f]]) for f in FIELDS},
+             "horizon_boundary_attested": False})
 
 
 def capture(out, getter=get, now=clock):
@@ -113,6 +161,8 @@ def capture(out, getter=get, now=clock):
             item.update(state="TRANSPORT_OR_BUDGET_ERROR", error_type=type(exc).__name__)
             return item, None
     run = None
+    availability = None
+    forecasts = {}
     for domain in DOMAINS:
         item, raw = request(domain+"-meta", META.format(domain))
         if raw is None:
@@ -126,14 +176,22 @@ def capture(out, getter=get, now=clock):
             advertised = d.get("last_run_initialisation_time")
             if finite(advertised):
                 item["advertised_cycle_utc"] = datetime.fromtimestamp(advertised, timezone.utc).isoformat()
-            candidate, _ = run_from_metadata(raw, acquired)
+            candidate, available = run_from_metadata(raw, acquired)
+            item["metadata_age_s"] = (acquired-candidate).total_seconds()
+            if available is not None:
+                item["advertised_availability_utc"] = available.isoformat()
+                item["seconds_since_advertised_availability"] = (acquired-available).total_seconds()
             item["state"] = "FRESH_METADATA"
             if domain == DOMAINS[1] and candidate >= CUTOVER:
                 run = candidate
+                availability = available
         except (ValueError, TypeError, AttributeError, OverflowError, OSError):
             item["state"] = "METADATA_NOT_USABLE"
     if run is not None:
         receipt["requested_cycle_utc"] = run.isoformat()
+        receipt["forecast_controls"] = {"elevation": "nan", "cell_selection": "nearest",
+                                        "forecast_days": 1, "timezone": "UTC",
+                                        "fields": list(FIELDS)}
         for alias in ALIASES:
             url = ENDPOINT+"?"+urlencode({"latitude": POINT[0], "longitude": POINT[1],
                   "elevation": "nan", "cell_selection": "nearest", "models": alias,
@@ -142,6 +200,15 @@ def capture(out, getter=get, now=clock):
             item, raw = request(alias+"-forecast", url)
             if raw is not None:
                 item["state"], item["summary"] = classify_forecast(item["http_status"], raw, run)
+                received = datetime.fromisoformat(item["received_utc"])
+                item["seconds_since_initialisation"] = (received-run).total_seconds()
+                if availability is not None:
+                    item["seconds_since_advertised_availability"] = (received-availability).total_seconds()
+                if item["state"] == "REQUEST_ACCEPTED_INTERMEDIATED":
+                    forecasts[alias] = raw
+        receipt["alias_comparison"] = (compare_aliases(*(forecasts[a] for a in ALIASES), run)
+                                       if all(a in forecasts for a in ALIASES)
+                                       else {"state": "NOT_COMPARABLE"})
     receipt["request_budget"] = 4
     (out/"receipt.json").write_text(json.dumps(receipt, sort_keys=True, indent=2, allow_nan=False))
     return receipt
