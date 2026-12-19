@@ -166,7 +166,9 @@ def self_test():
         s=select(h,col,row,w,ht);_,o,n,_,_=s
         d,v=decode(derive(h,data[o:o+n],s,data[-2:]),s)
         assert np.array_equal(d,full[row:row+ht,col:col+w]) and v.all()
-    print("Exact indexed tile decode vs full synthetic original PASS")
+    values=special_values(xml_root(b'<r><Special_Values><SPECIAL_VALUE_TEXT>NODATA</SPECIAL_VALUE_TEXT><SPECIAL_VALUE_INDEX>0</SPECIAL_VALUE_INDEX></Special_Values><Special_Values><SPECIAL_VALUE_TEXT>SATURATED</SPECIAL_VALUE_TEXT><SPECIAL_VALUE_INDEX>32767</SPECIAL_VALUE_INDEX></Special_Values></r>'))
+    assert valid_dn(np.array([0,1,32766,32767,65535]),np.ones(5,dtype=bool),values).tolist()==[False,True,True,False,False]
+    print("Exact indexed tile decode vs full synthetic original and L1C special values PASS")
 
 
 def restore_xml(store, role):
@@ -176,7 +178,23 @@ def restore_xml(store, role):
     return xml_root(raw)
 
 
-def read_band(store,client,http,item,role):
+def special_values(root):
+    values={}
+    for n in root.iter("Special_Values"):
+        label=one_text(n,"SPECIAL_VALUE_TEXT")
+        if label in values:
+            raise ValueError("duplicate special value")
+        values[label]=int(one_text(n,"SPECIAL_VALUE_INDEX"))
+    if values.get("NODATA")!=0 or values.get("SATURATED")!=32767:
+        raise ValueError("unexpected pinned L1C special values")
+    return values
+
+
+def valid_dn(dn,mask,values):
+    return mask & (dn>values["NODATA"]) & (dn<values["SATURATED"])
+
+
+def read_band(store,client,http,item,role,values):
     import numpy as np
     size,offset,length,header_sha=PINS[role]
     if item["size"]!=size or 65536+length+2>MAX_ASSET_BYTES:
@@ -194,14 +212,14 @@ def read_band(store,client,http,item,role):
     part,_=a.get("",interval=(offset,offset+length-1));eoc,_=a.get("",interval=(size-2,size-1))
     derived=derive(h,part,selection,eoc)
     dn,valid=decode(derived,selection)
-    valid=valid&(dn!=0)&(dn!=65535)
+    valid=valid_dn(dn,valid,values)
     data=np.asarray(dn,dtype="<i4",order="C").tobytes();mask=valid.astype("uint8").tobytes()
     meta={"asset":item,"selection":selection,"header_sha256":sha(header),"tilepart_sha256":sha(part),
           "eoc_sha256":sha(eoc),"derived_codestream_sha256":sha(derived),
           "native_window_sha256_i32le":array_sha(dn),"valid_sha256":sha(mask),
           "valid_cells":int(valid.sum()),"bytes_received":len(header)+len(part)+len(eoc),
           "full_asset_sha256":None,"status":"INDEXED_WINDOW_READ","native_resolution_m":res,
-          "source_range_not_full_asset":True}
+          "source_range_not_full_asset":True,"special_values":values}
     f=io.BytesIO()
     with zipfile.ZipFile(f,"w",compression=zipfile.ZIP_DEFLATED) as z:
         z.writestr("source-header.bin",header);z.writestr("source-tilepart.bin",part);z.writestr("source-eoc.bin",eoc)
@@ -234,6 +252,7 @@ def run(private):
                 if tuple(int(one_text(g,k)) for k in ("ULX","ULY","XDIM","YDIM"))!=(300000,4800000,res,-res):
                     raise ValueError("native geocoding mismatch")
             r["radiometry"]=radiometry(prod);r["source_tile_verified"]=True
+            values=special_values(prod);r["special_values"]=values
             c=s3_client("official_default")
             if c is None:
                 raise PermissionError("missing CDSE credentials")
@@ -244,7 +263,7 @@ def run(private):
                 hits=[(n.text or "").strip() for n in prod.iter("IMAGE_FILE") if (n.text or "").strip().removesuffix(".jp2").endswith("GRANULE/"+suffix)]
                 if len(set(hits))!=1:
                     raise ValueError("L1C XML band pointer")
-                r["assets"][role]=read_band(store,c,http,items[role],role)
+                r["assets"][role]=read_band(store,c,http,items[role],role,values)
             r["status"]="NATIVE_TOA_INDEXED_WINDOWS_VERIFIED"
     except Exception as exc:
         r.update(status="PARTIAL_OR_BLOCKED",**safe_error(exc))
