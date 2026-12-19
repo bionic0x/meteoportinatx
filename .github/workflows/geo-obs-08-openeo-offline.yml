@@ -212,6 +212,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/geo_obs_caaml_structural.py --out geo-obs-caaml-structural.json
+      - name: Capillary matrix sensitivity and validation gate
+        if: github.head_ref == 'research/geo-obs-08-gfs-ros-validation' || github.event_name == 'push'
+        run: python scripts/geo_obs_h11_capillary.py --out geo-obs-h11-capillary.json
+      - name: Historical EnviDat original time-series capture
+        if: github.event_name == 'pull_request' && github.head_ref == 'research/geo-obs-08-gfs-ros-validation'
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_envidat_ros.py --out geo-obs-envidat-ros
+      - name: Same-cycle exact GFS companion range capture
+        if: github.event_name == 'pull_request' && github.head_ref == 'research/geo-obs-08-gfs-ros-validation'
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m pip install --only-binary=:all: eccodes==2.50.1 eccodeslib==2.50.2.38
+          python scripts/geo_obs_gfs_companion.py --out geo-obs-gfs-companion
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -246,5 +263,8 @@ jobs:
             geo-obs-h11-hydraulic-skin.json
             geo-obs-caaml/**
             geo-obs-caaml-structural.json
+            geo-obs-h11-capillary.json
+            geo-obs-envidat-ros/**
+            geo-obs-gfs-companion/**
           if-no-files-found: warn
           retention-days: 30
