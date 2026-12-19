@@ -6,11 +6,27 @@ on:
       - 'tests/test_geo05_grandvalira_turbulent_interval.py'
       - '.github/workflows/geo05-grandvalira-turbulent-interval.yml'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/geo05-grandvalira-turbulent-interval.yml'
 permissions:
   contents: read
-  actions: read
 jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline physical contracts
+        run: python -m unittest discover -s tests -p test_geo05_grandvalira_turbulent_interval.py -v
   replay:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -22,15 +38,17 @@ jobs:
           python-version: '3.11'
       - name: Offline physical contracts
         run: python -m unittest discover -s tests -p test_geo05_grandvalira_turbulent_interval.py -v
-      - name: Restore exact archived evidence
+      - name: Restore exact archived evidence exclusively from private Drive
         env:
-          GH_TOKEN: ${{ github.token }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
         run: |
           mkdir -p "$RUNNER_TEMP/turbulent-input" "$RUNNER_TEMP/turbulent-output"
-          cd "$RUNNER_TEMP/turbulent-input"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17302904226/zip" > grandvalira-paired-forcing-50471532961.zip
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17238009090/zip" > grandvalira-thermal-replay-50322625501.zip
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17309782276/zip" > grandvalira-radiative-interval-50488304048.zip
+          python scripts/alp_radiation_preserve.py --restore 17302904226 --out "$RUNNER_TEMP/turbulent-input/grandvalira-paired-forcing-50471532961.zip"
+          python scripts/alp_radiation_preserve.py --restore 17238009090 --out "$RUNNER_TEMP/turbulent-input/grandvalira-thermal-replay-50322625501.zip"
+          python scripts/alp_radiation_preserve.py --restore 17309782276 --out "$RUNNER_TEMP/turbulent-input/grandvalira-radiative-interval-50488304048.zip"
       - name: Reproduce independent three-hour turbulent sensitivity
         run: |
           python scripts/geo05_grandvalira_turbulent_interval.py --root "$RUNNER_TEMP/turbulent-input" --out "$RUNNER_TEMP/turbulent-output/turbulent-interval.json"
