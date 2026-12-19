@@ -59,9 +59,7 @@ def load(archive, *, decoder=decode):
     return rows
 
 
-def bounds(rows):
-    # Optional scientific dependency; contract workflow installs pinned SciPy.
-    from scipy.optimize import linprog
+def constraints(rows):
     n = len(rows)-1
     if n < 1:
         raise ValueError("at least one interval required")
@@ -77,6 +75,12 @@ def bounds(rows):
             c = [float(i < j) for i in range(n)] + [float(p=="tp" and i<j) for i in range(n)]
             matrix.extend([c,[-x for x in c]])
             rhs.extend([v+e,-max(0.,v-e)])
+    return n,matrix,rhs
+
+
+def bounds(rows):
+    from scipy.optimize import linprog
+    n,matrix,rhs=constraints(rows)
     def optimize(c):
         r = linprog(c,A_ub=matrix,b_ub=rhs,bounds=(0,None),method="highs")
         if not r.success:
