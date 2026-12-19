@@ -14,10 +14,24 @@ from archive_store import LocalStore
 
 class OriginalArchiveTests(unittest.TestCase):
     def test_inventory(self):
-        self.assertEqual(len(r.PINS), 14)
-        self.assertEqual(sum(v[1] for v in r.PINS.values()), 295979559)
+        self.assertEqual(len(r.PINS), 18)
+        self.assertEqual(sum(v[1] for v in r.PINS.values()), 296470917)
         self.assertEqual(sum(v[4] == "2027-01-02" for v in r.PINS.values()), 8)
         self.assertTrue(r.path_for(r.prospective.ARTIFACT).startswith("regional/prospective/"))
+
+    def test_added_fixed_replay_dependencies(self):
+        expected = {
+            17314292965: (50499983347, 3085, "5942f1f3d07ab054f4824b65bccd927e1f968716585f0732a3d1984b8ecf6575", "regional-sma-verification-plan"),
+            17315576745: (50502947111, 8763, "b13bde0dc00687eb1c0b6fff3d767b587805458d26697aa7b0ee98ae164c182d", "regional-sma-campaign"),
+            17315652998: (50503948525, 193698, "6fa01d4b5b1fd268367b333fc64e57318b91a2e8112a497cc399b2e4fdbbff41", "regional-gefs-vertical"),
+            17316547720: (50504895851, 285812, "80b1aac8d437f557248d55e3554f22111c8cc621499aa7d6bb4a59821e1e2446", "regional-snowmaking-wind"),
+        }
+        for aid, pin in expected.items():
+            with self.subTest(artifact_id=aid):
+                self.assertEqual(r.PINS[aid], (*pin, "2027-03-19"))
+                self.assertEqual(r.path_for(aid), f"regional/replay-originals/{pin[0]}/{aid}-{pin[2]}.zip")
+        self.assertEqual(len({(v[0], v[3]) for v in r.PINS.values()}), len(r.PINS))
+        self.assertEqual(list(r.PINS.values()), sorted(r.PINS.values(), key=lambda v: (v[4], v[1])))
 
     def test_roundtrip_and_idempotence(self):
         b = io.BytesIO()
