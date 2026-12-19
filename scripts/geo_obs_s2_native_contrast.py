@@ -3,11 +3,13 @@
 No openEO jobs, no raw raster publication, no automatic ledger admission.
 """
 import argparse
+import hashlib
 import json
 import math
 import os
 from pathlib import Path
 import re
+import tempfile
 import urllib.parse
 import uuid
 import xml.etree.ElementTree as ET
@@ -25,6 +27,66 @@ OUTPUT_BAND_SHA = {
     "SCL": "e5a20cf84fcb898916c105cffc326f84b7d3a447977a5b3c1bce003421b88cd5",
 }
 MAX_XML = 2 * 1024 * 1024
+# One explicit repeat of the exact 50519621394 inventory, not a general fallback.
+PINNED_FULL_CAP = 170_000_000
+PINNED_PARENT_ID = "7926a715-ebf4-4190-8e21-b691461f638b"
+PINNED_SIZES = {"product_xml": 53722, "tile_xml": 626445,
+                "B03": 131282335, "B11": 33752636, "SCL": 3657289}
+PINNED_GRANULE = "L2A_T31TCH_A011890_20261215T105525"
+
+def validate_pinned_inventory(parent, roles):
+    if parent["id"] != PINNED_PARENT_ID or set(roles) != set(PINNED_SIZES):
+        raise ValueError("pinned full-read parent/roles mismatch")
+    prefix = parent["s3_path"].removeprefix("/eodata/") + "/"
+    paths = {"product_xml": "MTD_MSIL2A.xml",
+             "tile_xml": f"GRANULE/{PINNED_GRANULE}/MTD_TL.xml"}
+    for role, res in RES.items():
+        paths[role] = f"GRANULE/{PINNED_GRANULE}/IMG_DATA/R{res}m/T31TCH_20261215T105451_{role}_{res}m.jp2"
+    for role, item in roles.items():
+        if item["size"] != PINNED_SIZES[role] or item["key"] != prefix + paths[role]:
+            raise ValueError("pinned full-read object mismatch")
+
+def stream_full_object(client, http, item, path):
+    """Explicit, preflight-pinned full read to a private temporary file."""
+    size = item["size"]
+    if type(size) is not int or size <= 0 or http.transferred + size > PINNED_FULL_CAP:
+        raise ValueError("pinned experiment byte budget")
+    if http.requests + 2 > 180:
+        raise ValueError("pinned experiment request budget")
+    http.requests += 1
+    head = client.head_object(Bucket="eodata", Key=item["key"])
+    etag = head.get("ETag")
+    if head.get("ResponseMetadata", {}).get("HTTPStatusCode") != 200 or head.get("ContentLength") != size or not etag:
+        raise ValueError("pinned full object identity mismatch")
+    http.requests += 1
+    response = client.get_object(Bucket="eodata", Key=item["key"], IfMatch=etag)
+    body = response["Body"]
+    digest = hashlib.sha256()
+    remaining = size
+    try:
+        if (response.get("ResponseMetadata", {}).get("HTTPStatusCode") != 200
+            or response.get("ETag") != etag or response.get("ContentLength") != size
+            or response.get("ContentEncoding", "identity") != "identity"):
+            raise ValueError("pinned full response identity mismatch")
+        with path.open("xb") as out:
+            while remaining:
+                n = min(1024 * 1024, remaining)
+                chunk = body.read(n)
+                http.transferred += len(chunk)
+                if not chunk or len(chunk) > n or http.transferred > PINNED_FULL_CAP:
+                    raise ValueError("pinned full response truncated or oversized")
+                out.write(chunk)
+                digest.update(chunk)
+                remaining -= len(chunk)
+        if path.stat().st_size != size:
+            raise ValueError("pinned local size mismatch")
+    finally:
+        body.close()
+    return {"transport_mode": "EXPLICIT_PINNED_FULL_ASSET",
+            "endpoint_kind": "cdse_s3", "declared_size_bytes": size,
+            "bytes_transferred": size, "http_statuses": [200],
+            "sha256_full_asset": digest.hexdigest(), "partial_transfer": False}
+
 
 def lookup(http):
     filt = f"Collection/Name eq 'SENTINEL-2' and (Name eq '{PRODUCT}' or Name eq '{PRODUCT}.SAFE')"
@@ -130,35 +192,50 @@ def radiometry(root):
     return {"boa_quantification_value": q, "band_ids": mapping, "boa_add_offset": offsets,
             "processing_baseline": one_text(root, "PROCESSING_BASELINE")}
 
-def native_array(client, http, role, item):
+def read_native_window(ds, role):
     import numpy as np
-    import rasterio
     from rasterio.windows import from_bounds
+    res = RES[role]
+    if ds.crs is None or ds.crs.to_epsg() != 32631 or ds.count != 1 or tuple(ds.res) != (res, res):
+        raise ValueError("native CRS/resolution mismatch")
+    if ds.transform.b != 0 or ds.transform.d != 0 or ds.transform.a != res or ds.transform.e != -res:
+        raise ValueError("unexpected pixel orientation")
+    w = from_bounds(*BOUNDS, ds.transform)
+    vals = (w.col_off, w.row_off, w.width, w.height)
+    if any(abs(v-round(v)) > 1e-6 for v in vals):
+        raise ValueError("pilot not aligned to native grid")
+    w = w.round_offsets().round_lengths()
+    if w.col_off < 0 or w.row_off < 0 or w.col_off+w.width > ds.width or w.row_off+w.height > ds.height:
+        raise ValueError("window outside native raster")
+    arr = ds.read(1, window=w)
+    if arr.shape != (200//res, 200//res) or not np.issubdtype(arr.dtype, np.integer):
+        raise ValueError("unexpected native array")
+    return arr, {"native_resolution_m": res, "native_window_shape": list(arr.shape),
+                 "window": list(vals), "dtype": str(arr.dtype), "driver": ds.driver}
+
+def native_array(client, http, role, item, pinned_full=False):
+    import rasterio
+    if pinned_full:
+        if item["size"] != PINNED_SIZES[role]:
+            raise ValueError("pinned JP2 size mismatch")
+        with tempfile.TemporaryDirectory(prefix="geo-obs-s2-") as tmp:
+            local = Path(tmp) / "native.jp2"
+            evidence = stream_full_object(client, http, item, local)
+            with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_PAM_ENABLED="NO", GDAL_NUM_THREADS="1"):
+                with rasterio.open(local) as ds:
+                    arr, info = read_native_window(ds, role)
+            evidence["sha256_window_array_by_domain"] = {"pilot_native_int32_le": array_sha(arr)}
+            info["transfer_evidence"] = evidence
+            return arr, info
     a = asset_for(client, http, item)
     def opener(path, mode="rb"):
         if str(path).split("/")[-1] != "native.jp2" or "w" in mode:
             raise FileNotFoundError("no sidecar access")
         a.reader.seek(0)
         return a.reader
-    res = RES[role]
     with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_PAM_ENABLED="NO"):
         with rasterio.open("native.jp2", opener=opener) as ds:
-            if ds.crs is None or ds.crs.to_epsg() != 32631 or ds.count != 1 or tuple(ds.res) != (res, res):
-                raise ValueError("native CRS/resolution mismatch")
-            if ds.transform.b != 0 or ds.transform.d != 0 or ds.transform.a != res or ds.transform.e != -res:
-                raise ValueError("unexpected pixel orientation")
-            w = from_bounds(*BOUNDS, ds.transform)
-            vals = (w.col_off, w.row_off, w.width, w.height)
-            if any(abs(v-round(v)) > 1e-6 for v in vals):
-                raise ValueError("pilot not aligned to native grid")
-            w = w.round_offsets().round_lengths()
-            if w.col_off < 0 or w.row_off < 0 or w.col_off+w.width > ds.width or w.row_off+w.height > ds.height:
-                raise ValueError("window outside native raster")
-            arr = ds.read(1, window=w)
-            if arr.shape != (200//res, 200//res) or not np.issubdtype(arr.dtype, np.integer):
-                raise ValueError("unexpected native array")
-            info = {"native_resolution_m": res, "native_window_shape": list(arr.shape),
-                    "window": list(vals), "dtype": str(arr.dtype), "driver": ds.driver}
+            arr, info = read_native_window(ds, role)
     info["transfer_evidence"] = a.transfer_evidence({"pilot_native_int32_le": array_sha(arr)})
     return arr, info
 
@@ -189,12 +266,14 @@ def compare(role, arr, meta, expected):
             "exact_matches": matches, "status": "EXACT_MATCH" if matches else "NO_EXACT_MATCH",
             "native_nodata_zero_count": int(np.count_nonzero(arr == 0))}
 
-def run(authenticated):
+def run(authenticated, pinned_full=False):
     http = HTTP()
     report = {"schema": "geo-obs-s2-native-contrast/0.1", "executed_utc": now(),
               "github_commit": os.getenv("GITHUB_SHA"), "github_run_id": os.getenv("GITHUB_RUN_ID"),
               "product": PRODUCT, "output_sha256": OUTPUT_SHA256, "ledger_eligible": False,
-              "qa_audited": False, "openEO_processing_jobs": 0, "assets": {}, "status": "UNKNOWN"}
+              "qa_audited": False, "openEO_processing_jobs": 0, "assets": {}, "status": "UNKNOWN",
+              "execution_mode": "EXPLICIT_PINNED_FULL" if pinned_full else "BOUNDED_RANGE",
+              "total_byte_cap": PINNED_FULL_CAP if pinned_full else 64 * 1024 * 1024}
     try:
         parent = lookup(http)
         report["parent"] = parent
@@ -205,6 +284,8 @@ def run(authenticated):
                 raise ValueError("missing approved S3 credentials")
             roles = inventory(client, http, parent)
             report["inventory"] = roles
+            if pinned_full:
+                validate_pinned_inventory(parent, roles)
             meta = None
             for role in ("product_xml", "tile_xml", "B03", "B11", "SCL"):
                 row = {"status": "UNKNOWN"}
@@ -214,9 +295,10 @@ def run(authenticated):
                         root, info = read_xml(client, http, roles[role])
                         row.update(info)
                         if role == "product_xml":
-                            meta = radiometry(root)
-                            if meta["processing_baseline"] != "05.13":
+                            decoded = radiometry(root)
+                            if decoded["processing_baseline"] != "05.13":
                                 raise ValueError("native baseline mismatch")
+                            meta = decoded
                             row["radiometry"] = meta
                         else:
                             row["tile_id"] = one_text(root, "TILE_ID")
@@ -225,7 +307,7 @@ def run(authenticated):
                             row["tile_sensing_time"] = one_text(root, "SENSING_TIME")
                         row["status"] = "XML_READ"
                     else:
-                        arr, info = native_array(client, http, role, roles[role])
+                        arr, info = native_array(client, http, role, roles[role], pinned_full)
                         row.update(info)
                         row["comparison"] = compare(role, arr, meta, OUTPUT_BAND_SHA[role])
                         row["status"] = "WINDOW_READ"
@@ -251,20 +333,43 @@ def self_test():
     a[0,0] = 0
     assert compare("B11",a,meta,expected)["status"] == "NO_EXACT_MATCH"
     assert compare("SCL",np.full((10,10),11),None,array_sha(np.full((20,20),11)))["exact_matches"] == ["native_dn"]
+    # Full reader uses a fake object only; real execution still requires the exact pinned inventory.
+    import io
+    class Fake:
+        def head_object(self, **kw):
+            return {"ResponseMetadata": {"HTTPStatusCode": 200}, "ContentLength": 3, "ETag": "test"}
+        def get_object(self, **kw):
+            assert kw["IfMatch"] == "test"
+            return {"ResponseMetadata": {"HTTPStatusCode": 200}, "ContentLength": 3, "ETag": "test", "Body": io.BytesIO(b"abc")}
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / "fixture"
+        counter = HTTP()
+        receipt = stream_full_object(Fake(), counter, {"key": "fixture", "size": 3}, target)
+        assert target.read_bytes() == b"abc" and receipt["sha256_full_asset"] == sha(b"abc")
+        assert counter.transferred == 3 and counter.requests == 2
+        try:
+            stream_full_object(Fake(), counter, {"key": "fixture", "size": PINNED_FULL_CAP}, target)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("full read cap not enforced")
     print("S2 native contrast synthetic checks passed")
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--authenticated", action="store_true")
+    parser.add_argument("--pinned-full", action="store_true", help="Explicit exact SAFE inventory experiment; never fallback automatically")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
+    if args.pinned_full and (not args.authenticated or args.self_test):
+        parser.error("--pinned-full requires authenticated non-test execution")
     if args.self_test:
         self_test()
         return 0
     if args.out is None or args.out.exists():
         parser.error("--out must be a new file")
-    report = run(args.authenticated)
+    report = run(args.authenticated, args.pinned_full)
     with args.out.open("x", encoding="utf-8") as f:
         json.dump(report, f, indent=2, allow_nan=False)
         f.write("\n")

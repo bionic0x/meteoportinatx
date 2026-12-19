@@ -32,8 +32,8 @@ jobs:
           python -m pip check
       - name: Offline contrast regression
         run: python scripts/geo_obs_s2_native_contrast.py --self-test
-      - name: Approved bounded native XML and JP2 reads
-        timeout-minutes: 9
+      - name: Approved exact pinned SAFE read (170 MB cap)
+        timeout-minutes: 10
         env:
           CDSE_S3_ACCESS_KEY: ${{ secrets.CDSE_S3_ACCESS_KEY }}
           CDSE_S3_SECRET_KEY: ${{ secrets.CDSE_S3_SECRET_KEY }}
@@ -42,7 +42,7 @@ jobs:
           PYTHONUNBUFFERED: '1'
         run: |
           mkdir -p s2-native-evidence
-          python scripts/geo_obs_s2_native_contrast.py --authenticated --out s2-native-evidence/contrast.json
+          python scripts/geo_obs_s2_native_contrast.py --authenticated --pinned-full --out s2-native-evidence/contrast.json
       - name: Checksum receipts
         if: always()
         run: |
