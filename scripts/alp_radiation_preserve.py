@@ -10,6 +10,16 @@ import json
 from archive_store import GDriveStore, check_quota
 
 ARTIFACTS = {
+    # H10 P6 conditional phase-volume diagnostic, 4560 unique rows.
+    17322437268: (50519132937, 285952, "78086ce1b5defd3f14154c80c2c1039e2a8217b1aa59374ae20395bda562bc27"),
+    # First 28-candidate stratified Grandvalira forcing receipt.
+    17322475671: (50518615071, 114307, "ca74f9a1602874c46d0d4c6b46d38906ed453e930319db7b268b39107595466e"),
+    # Matched pilot directional shadow replay, 10080 candidate-hour records.
+    17322497730: (50520392324, 147167, "7b298e5f2be7746562f505ba9ca2e5e056f0225499255200f289d0c43d92d0fb"),
+    # H10-P5 144 stability trials and 36 matched neutral controls.
+    17321363144: (50517182011, 25955, "c37fad8b2683e2f1a318903cfada4a6a10f2159fec59ea0b11d1b02b3c195ba7"),
+    # H10-P4.4 900 SWE-retention trials and 50 matched controls.
+    17321746868: (50517952067, 133946, "e1cde24d765963b9cbc04011301a52f6f656afe4c014e5ff797ecb4964ed6d15"),
     # First combined natural and produced snow replay: 90 complete trials.
     17321092601: (50516737275, 12110, "a9f4796af0938b64d9bf1b11054baed258a2d62aab4af731f5beb06df3193978"),
     # First strict PASS receipt: 223 decoded fields, 36 forced trials and two controls.

@@ -22,6 +22,13 @@ class PublicBackendContract(unittest.TestCase):
         self.assertFalse(out["domains_present"])
         self.assertFalse(out["both_fresh"])
 
+    def test_malformed_domain_cannot_pass_as_explicit_unknown(self):
+        for row in (None, {}, {"data_state": "ok"}, {"data_state": ["FRESH"]}):
+            domains = {"portinatx": row, "pirineo": {"data_state": "UNKNOWN"}}
+            self.assertFalse(status_summary({"domains": domains}, "v")["states_valid"])
+        domains = {key: {"data_state": "UNKNOWN"} for key in ("pirineo", "portinatx")}
+        self.assertTrue(status_summary({"domains": domains}, "v")["states_valid"])
+
     def test_contract_success_does_not_assert_freshness(self):
         def fake(path):
             if path == "/healthz":
