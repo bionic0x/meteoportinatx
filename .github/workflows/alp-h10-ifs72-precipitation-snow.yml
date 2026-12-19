@@ -68,8 +68,17 @@ jobs:
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
           GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
         run: python scripts/alp_h10_ifs72_precipitation_snow.py --out "$RUNNER_TEMP/ifs72-precip-snow"
+      - name: Check whether replay receipt exists
+        id: receipt
+        if: always() && steps.preflight.outputs.ready == 'true'
+        run: |
+          if [ -f "$RUNNER_TEMP/ifs72-precip-snow/precipitation-snow-replay.json" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/upload-artifact@v4
-        if: steps.preflight.outputs.ready == 'true'
+        if: always() && steps.receipt.outputs.exists == 'true'
         with:
           name: alp-h10-ifs72-precipitation-snow-replay
           path: ${{ runner.temp }}/ifs72-precip-snow/
