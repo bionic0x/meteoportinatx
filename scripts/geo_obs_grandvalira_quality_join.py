@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Private exact 20 m SNW/CLD/SCL/NDSI/DSM join; diagnostics, never truth labels."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import zipfile
