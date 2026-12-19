@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'scripts/alp_snowpack_validation.py'
+      - 'scripts/alp_h10_paired_swe_producer.py'
+      - 'tests/test_alp_h10_paired_swe_producer.py'
       - 'tests/test_alp_snowpack_validation.py'
       - '.github/workflows/alp-snowpack-validation.yml'
       - 'SHA256SUMS.txt'
@@ -22,3 +24,4 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python scripts/integrity.py --check
       - run: python -m unittest discover -s tests -p test_alp_snowpack_validation.py -v
+      - run: python -m unittest discover -s tests -p test_alp_h10_paired_swe_producer.py -v
