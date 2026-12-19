@@ -55,6 +55,8 @@ ARTIFACTS = {
     17306374615: (50480979539, 3482284, "a4164710272131e531a1e8360e38313b8f7f779b280638b5a5b631fb436601be"),
     # IFS 0.1-degree frozen pressure-index comparison (raw indexes, no GRIB values).
     17309379996: (50488193443, 5813, "9155a20a81a303030e2ee48a0a070e778edcaa8e3ace2e29302953a4f12e8eb3"),
+    # GEO-OBS diagnostic receipt only, not satellite assets or observed snow.
+    17315521949: (50501719736, 8657, "e6bdb5604488288b3a759d3eedc8235a4de85f4f78e09145ed8b66ebec7ec195"),
     # XEMA: immutable autumn pressure/temperature/humidity reference capture.
     17306563302: (50480704379, 202170, "8583b442e771b9cc8861f8b8cdb42564fd785538159d605c8ebe8034868c87af"),
 }
@@ -70,6 +72,8 @@ def archive_path(artifact_id, run, digest):
         namespace = "station-profiles"
     if artifact_id == 17313614425:
         namespace = "ifs-atmosphere"
+    if artifact_id == 17315521949:
+        return f"geo/runs/geo-obs-e1b/{run}/{artifact_id}-{digest}.zip"
     return f"alp/runs/{namespace}/{run}/{artifact_id}-{digest}.zip"
 
 
