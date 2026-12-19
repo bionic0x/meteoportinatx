@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'src/nowcast_shared.py'
+      - 'scripts/check_backend_public_contract.py'
+      - 'tests/test_backend_public_contract.py'
       - '.github/workflows/shared-origin-smoke.yml'
 permissions:
   contents: read
@@ -14,16 +16,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Offline public contract tests
+        run: python3 -m unittest discover -s tests -p test_backend_public_contract.py
+      - name: Verify live backend API version, commit, status and CORS
+        run: python3 scripts/check_backend_public_contract.py | tee backend-public-probe.json
+        shell: bash
       - name: Independently verify published Pages and Render packets
+        if: always()
         run: python3 src/nowcast_shared.py | tee origin-probe.json
         shell: bash
       - name: Preserve diagnostic evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: shared-origin-probe
-          path: origin-probe.json
+          path: |
+            origin-probe.json
+            backend-public-probe.json
           retention-days: 7
