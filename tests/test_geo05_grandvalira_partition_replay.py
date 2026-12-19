@@ -21,3 +21,15 @@ class PartitionReplayTests(unittest.TestCase):
     def test_low_sun_guard(self):
         self.assertIsNone(flux(100,60,40,120,(.01,.5,{}),self.sky))
         self.assertIsNone(flux(100,60,40,120,(0,.5,{}),self.sky))
+
+    def test_partition_archive_guard(self):
+        path = Path(__file__).resolve().parents[1] / ".github/workflows/geo05-grandvalira-partition-replay.yml"
+        text = path.read_text()
+        contract, replay = text.split("\n  replay:", 1)
+        self.assertNotIn("secrets.", contract)
+        self.assertNotIn("actions/artifacts/", text)
+        self.assertIn("github.repository == 'bionic0x/meteoportinatx'", replay)
+        self.assertIn("github.ref == 'refs/heads/main'", replay)
+        self.assertIn("vars.GDRIVE_ARCHIVE == 'activo'", replay)
+        for artifact_id in (17302904226, 17238009090, 17304133904, 17306023376, 17307520137):
+            self.assertIn(f"--restore {artifact_id} --out", replay)

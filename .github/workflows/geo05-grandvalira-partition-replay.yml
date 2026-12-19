@@ -6,11 +6,28 @@ on:
       - 'tests/test_geo05_grandvalira_partition_replay.py'
       - '.github/workflows/geo05-grandvalira-partition-replay.yml'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/geo05_grandvalira_partition_replay.py'
+      - '.github/workflows/geo05-grandvalira-partition-replay.yml'
 permissions:
   contents: read
-  actions: read
 jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline contracts
+        run: python -m unittest discover -s tests -p test_geo05_grandvalira_partition_replay.py -v
   replay:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -22,17 +39,19 @@ jobs:
           python-version: '3.11'
       - name: Offline contracts
         run: python -m unittest discover -s tests -p test_geo05_grandvalira_partition_replay.py -v
-      - name: Restore exact archived evidence
+      - name: Restore exact archived evidence exclusively from private Drive
         env:
-          GH_TOKEN: ${{ github.token }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
         run: |
           mkdir -p "$RUNNER_TEMP/partition-replay-input" "$RUNNER_TEMP/partition-replay-output"
-          cd "$RUNNER_TEMP/partition-replay-input"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17302904226/zip" > grandvalira-paired-forcing-50471532961.zip
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17238009090/zip" > grandvalira-thermal-replay-50322625501.zip
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17304133904/zip" > grandvalira-horizons-50474709033.zip
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17306023376/zip" > grandvalira-tilted-sky-50478625211.zip
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17307520137/zip" > grandvalira-radiation-partition-50480979539.zip
+          python scripts/alp_radiation_preserve.py --restore 17302904226 --out "$RUNNER_TEMP/partition-replay-input/grandvalira-paired-forcing-50471532961.zip"
+          python scripts/alp_radiation_preserve.py --restore 17238009090 --out "$RUNNER_TEMP/partition-replay-input/grandvalira-thermal-replay-50322625501.zip"
+          python scripts/alp_radiation_preserve.py --restore 17304133904 --out "$RUNNER_TEMP/partition-replay-input/grandvalira-horizons-50474709033.zip"
+          python scripts/alp_radiation_preserve.py --restore 17306023376 --out "$RUNNER_TEMP/partition-replay-input/grandvalira-tilted-sky-50478625211.zip"
+          python scripts/alp_radiation_preserve.py --restore 17307520137 --out "$RUNNER_TEMP/partition-replay-input/grandvalira-radiation-partition-50480979539.zip"
       - name: Replay and cross-check independent local calculation
         run: |
           python scripts/geo05_grandvalira_partition_replay.py --root "$RUNNER_TEMP/partition-replay-input" --out "$RUNNER_TEMP/partition-replay-output/partition-replay.json"
