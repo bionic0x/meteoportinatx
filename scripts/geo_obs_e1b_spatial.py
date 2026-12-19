@@ -50,6 +50,8 @@ def pct(mask,weights,total):
 
 def quantile(values,weights,q):
     import numpy as np
+    positive=weights>0
+    values=values[positive]; weights=weights[positive]
     if len(values)==0 or weights.sum()<=0:
         return None
     order=np.argsort(values)
@@ -211,6 +213,15 @@ def self_test():
         "quality_flags":np.array([[128,0],[0,255]],dtype=np.uint8),"acquisition_time":np.array([[360000,3600],[0,0]])},w,14400,400000)
     assert d["valid_coverage_pct"]==25 and d["stale_pct"]==25 and d["unknown_or_future_at_pct"]==25
     assert d["fresh_radar_pct"]==25 and d["fresh_optical_pct"]==0
+    from affine import Affine
+    from rasterio.io import MemoryFile
+    from shapely.geometry import box
+    with MemoryFile() as mem:
+        with mem.open(driver="GTiff",height=2,width=2,count=1,dtype="uint8",crs="EPSG:32631",transform=Affine(60,0,500000,0,-60,4700000)) as ds:
+            _,weights=area_weights(box(500030,4699940,500120,4700000),ds)
+            assert weights.shape==(1,2) and np.allclose(weights,[[1800,3600]])
+            assert area_weights(box(0,0,1,1),ds)==(None,None)
+    assert quantile(np.array([-1,1,2]),np.array([0,2,0]),.1)==1
     print("spatial diagnostic self-test PASS")
 
 def main():
