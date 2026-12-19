@@ -24,11 +24,14 @@ import tempfile
 import threading
 import time
 from datetime import datetime, timezone
+from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import nowcast
+import nowcast_shared
+import pirineo_meta
 from portus_policy import require_public_safe
 
 from meteo_version import PRODUCT_VERSION as VERSION  # noqa: E402  (fuente única: src/meteo_version.py)
@@ -478,6 +481,42 @@ class Service:
             raise RuntimeError(f"collector_exit_{result.returncode}")
         return Path(os.environ["PORTINATX_HOME"] if domain=="portinatx" else os.environ["PIRINEO_HOME"]) / "app"
 
+    def _pages_preview(self):
+        """Use one verified public generation, never individual replacement models."""
+        if (os.environ.get("PIRINEO_PREVIEW_PAGES") != "1"
+                or os.environ.get("NOWCAST_REQUIRE_DISK") != "0"
+                or os.environ.get("METEO_LEDGER")):
+            return None
+        try:
+            packet = nowcast_shared.pages()
+            issued = _utc_issue(packet.issued)
+            extended = nowcast_shared.read_json(packet.parts["extended"])
+            _utc_issue(extended.get("issued_utc"))
+            sources = extended.get("sources")
+            expected = set(pirineo_meta.ENSEMBLES) | set(pirineo_meta.DETERMINISTIC)
+            if (extended.get("version") != VERSION or not isinstance(sources, dict)
+                    or not extended.get("stations") or not extended.get("deterministic")
+                    or not all(isinstance(sources.get(k), dict) and sources[k].get("state") == "OK"
+                               for k in expected)):
+                return None
+            try:
+                _, _, current = self.store.read_public("pirineo", "core")
+            except FileNotFoundError:
+                pass
+            else:
+                if nowcast_shared.issue_time(current["issued"]) >= issued:
+                    return None
+            # Keep the native collector's cache, quota state and ledger untouched.
+            with tempfile.TemporaryDirectory() as folder:
+                for part in PARTS["pirineo"]:
+                    (Path(folder) / (part + ".json")).write_bytes(packet.parts[part])
+                result = self.store.publish("pirineo", Path(folder))
+        except (HTTPException, OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError) as exc:
+            print("pirineo Pages unavailable:", type(exc).__name__, file=sys.stderr, flush=True)
+            return None
+        print("pirineo shared-pages verified", result["issued"], file=sys.stderr, flush=True)
+        return result
+
     def collect_once(self, domain):
         if domain not in DOMAINS:
             raise ValueError("unknown domain")
@@ -487,10 +526,14 @@ class Service:
             self.state[domain]["running"] = True
             self.state[domain]["last_attempt"] = iso_utc()
         try:
-            app = self.runner(domain)
-            published = self.store.publish(domain, app)
+            published = self._pages_preview() if domain == "pirineo" else None
+            origin = "shared-pages" if published is not None else "local"
+            if published is None:
+                app = self.runner(domain)
+                published = self.store.publish(domain, app)
             with self.lock:
                 self.state[domain]["last_success"] = published["issued"]
+                self.state[domain]["data_source"] = origin
                 self.state[domain]["last_error"] = None
             return published
         except Exception as exc:
