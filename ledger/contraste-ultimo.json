@@ -2,12 +2,12 @@
  "tabla": {
   "aciertos": 3,
   "fallos": 0,
-  "falsas_alarmas": 6,
+  "falsas_alarmas": 10,
   "negativos_correctos": 0,
-  "sin_prevision": 35
+  "sin_prevision": 42
  },
  "pod": 1.0,
- "far": 0.67,
- "csi": 0.33,
+ "far": 0.77,
+ "csi": 0.23,
  "nota": "incidencias oficiales ≠ observación completa; contraste, no calibración"
 }
