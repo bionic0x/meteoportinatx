@@ -28,7 +28,7 @@ concurrency:
 jobs:
   archive:
     # Schedule runs only once the owner has activated the archive; manual runs always allowed.
-    if: ${{ github.event_name == 'workflow_dispatch' || vars.GDRIVE_ARCHIVE == 'activo' }}
+    if: ${{ github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.GDRIVE_ARCHIVE == 'activo') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

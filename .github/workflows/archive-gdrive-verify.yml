@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   verify:
-    if: ${{ vars.GDRIVE_ARCHIVE == 'activo' }}
+    if: ${{ github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (vars.GDRIVE_ARCHIVE == 'activo') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
