@@ -1,0 +1,58 @@
+{
+  "schema": "geo-obs-atmosphere-prospective/0.1",
+  "status": "PREREGISTERED_NOT_YET_VALIDATED",
+  "first_target_utc_day": "2026-12-20",
+  "planned_end_exclusive_utc_day": "2027-01-11",
+  "acquisition_window_utc": [
+    "09:00",
+    "13:00"
+  ],
+  "capture_cutoff": "00:00 UTC on target day; original bytes and independently timed GitHub artifact must predate both cutoff and sensing time",
+  "cycle": "Previous UTC day 12Z only; no substitute",
+  "sites": {
+    "masella": {
+      "lat": 42.336574,
+      "lon": 1.90332,
+      "tile": "T31TDG"
+    },
+    "la-molina": {
+      "lat": 42.324946,
+      "lon": 1.942922,
+      "tile": "T31TDG"
+    },
+    "grandvalira": {
+      "lat": 42.548617,
+      "lon": 1.669969,
+      "tile": "T31TCH"
+    }
+  },
+  "models": [
+    "ecmwf_ifs025",
+    "icon_eu",
+    "meteofrance_arome_france_hd"
+  ],
+  "fields": [
+    "cloud_cover",
+    "cloud_cover_low",
+    "cloud_cover_mid",
+    "cloud_cover_high"
+  ],
+  "groups": {
+    "total": [
+      "ecmwf_ifs025",
+      "icon_eu"
+    ],
+    "high": [
+      "ecmwf_ifs025",
+      "icon_eu",
+      "meteofrance_arome_france_hd"
+    ]
+  },
+  "predictor": "100 minus cloud percent; equal-weight mean only on complete fixed membership; retain individual members, min/max/spread; no fallback or calibration",
+  "gate": "O3 frozen FSC geometry, TCD<10% and illuminated, 10 km horizon",
+  "gate_source_git_blob": "ec80fcb131f242f92879eb92104fffc0a63d373c",
+  "ensemble_source_git_blob": "3dfcbe91529a032208c2a00e653660f9e1f02b01",
+  "evaluation": "All online FSC V200 products of primary tiles with nominal sensing time in fixed interval and date window, no screen by cloud or QA. Preserve all target dates, including no acquisitions, missing captures, failed transport and null fields. Exact product UUID, native window hash and receipt chronology. Match frozen bracketing hourly forecasts to nominal time; geometry recomputed by previously frozen deterministic rule; not a claim of a fully precomputed geometry mask. Compare single models, fixed mean and always-available reference on identical supports, by site and acquisition day; report MAE, RMSE, bias, case coverage, equal-date sensitivity, and model spread separately. No fitting or winner selection until independent evidence. Source archive retrieval timestamp is measured, not independent attestation of model initialization.",
+  "minimum_evidence": "At least 10 distinct completed acquisition dates and both primary tiles before any generalization discussion; extend date window by new preregistration if needed. No automatic H10 integration.",
+  "schedule": "First capture only; later dates need explicit recurring deployment, not active on research branch."
+}

@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "capture_date": "2026-12-19",
+  "evidence_class": "catalogue_and_nodes_only",
+  "artifacts": [
+    {
+      "run_id": 50495025532,
+      "artifact_id": 17312024733,
+      "name": "geo-obs-e1a-inventory",
+      "size_bytes": 14996,
+      "sha256": "d5526b9b76b3e1a28f569b31e43e7702eb5300a0ccb14c42f1775805d9c35e52",
+      "captured_utc": "2026-12-19T13:50:23Z",
+      "expires_at": "2027-01-18T13:50:23Z"
+    },
+    {
+      "run_id": 50496023763,
+      "artifact_id": 17313101203,
+      "name": "geo-obs-e1b-nodes",
+      "size_bytes": 1747,
+      "sha256": "116337283272646edd575f2573105bcff9bdba9b08005ef43c9cf9e6cda16b0f",
+      "captured_utc": "2026-12-19T14:00:59Z",
+      "expires_at": "2027-01-18T14:00:58Z"
+    }
+  ],
+  "archive_status": "DRIVE_METADATA_SHA256_VERIFIED",
+  "verified_date": "2026-12-19",
+  "verification_method": "original ZIP hashes computed locally and matched provider-reported SHA-256 and size on private Drive metadata",
+  "private_manifest_sha256": "9f8cfc33fca66a07f292475f9c1163c56c87f0afc987c161f5f7ac3e894d4221",
+  "note": "No private Drive IDs or data access URLs in public repository. No release tag created; no authenticated raster evidence."
+}

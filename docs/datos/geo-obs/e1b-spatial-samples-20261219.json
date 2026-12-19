@@ -1,0 +1,63 @@
+{
+  "schema": "geo-obs-spatial-pilot-manifest/0.1",
+  "source_inventory_run": 50495025532,
+  "source_inventory_sha256": "d5526b9b76b3e1a28f569b31e43e7702eb5300a0ccb14c42f1775805d9c35e52",
+  "source_receipt_sha256": "997fb8aa6a2b96d632058a5b498006b68d07ee369d6a984c7f534220ba305d88",
+  "prior_success_run": 50501719736,
+  "prior_success_artifact": 17315521949,
+  "prior_success_zip_sha256": "e6bdb5604488288b3a759d3eedc8235a4de85f4f78e09145ed8b66ebec7ec195",
+  "gfsc_target_utc": "2026-12-19T00:00:00Z",
+  "selection": "Two most recent online samples per SAR type and tile T31TCH/T31TDH in E1a inventory; latest GFSC per tile; no selection on measured snow or validity; no mosaics",
+  "samples": [
+    {
+      "product": "GFSC",
+      "id": "a5939913-b449-455b-b126-69ff02f814bf",
+      "name": "CLMS_WSI_GFSC_060m_T31TCH_20261218P7D_COMB_V102"
+    },
+    {
+      "product": "GFSC",
+      "id": "9f2646ce-e2e2-4971-9e41-61619ec753bf",
+      "name": "CLMS_WSI_GFSC_060m_T31TDH_20261218P7D_COMB_V102"
+    },
+    {
+      "product": "SWS",
+      "id": "aa4b32a1-7781-44f0-bc0c-83a79731a9f6",
+      "name": "CLMS_WSI_SWS_060m_T31TDH_20261218T173757_S1C_V200"
+    },
+    {
+      "product": "SWS",
+      "id": "d7c2e923-096e-4245-8f65-35e6e1a703b2",
+      "name": "CLMS_WSI_SWS_060m_T31TDH_20261217T174625_S1D_V200"
+    },
+    {
+      "product": "SWS",
+      "id": "90bcdb72-81f6-4a2a-a59f-1a2a03b84d44",
+      "name": "CLMS_WSI_SWS_060m_T31TCH_20261217T174625_S1D_V200"
+    },
+    {
+      "product": "SWS",
+      "id": "24a8f766-3447-4a0a-b547-2aba32e2ac6b",
+      "name": "CLMS_WSI_SWS_060m_T31TCH_20261217T055201_S1C_V200"
+    },
+    {
+      "product": "WDS",
+      "id": "968b7b0b-09b7-4c22-93b4-e594ef3955fe",
+      "name": "CLMS_WSI_WDS_060m_T31TCH_20261215T060803_S1C_V200"
+    },
+    {
+      "product": "WDS",
+      "id": "e895acb5-e5c1-471e-8788-466d2e8fb3b5",
+      "name": "CLMS_WSI_WDS_060m_T31TCH_20261210T175432_S1D_V200"
+    },
+    {
+      "product": "WDS",
+      "id": "8541e5b1-21e7-47e1-a58e-d3fadc4c8fef",
+      "name": "CLMS_WSI_WDS_060m_T31TDH_20261212T173811_S1D_V200"
+    },
+    {
+      "product": "WDS",
+      "id": "9db0f70e-ec83-46bb-b48e-8bc7c2ae79a5",
+      "name": "CLMS_WSI_WDS_060m_T31TDH_20261205T174625_S1D_V200"
+    }
+  ]
+}

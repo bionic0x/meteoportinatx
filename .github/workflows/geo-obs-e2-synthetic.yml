@@ -1,0 +1,120 @@
+name: GEO-OBS E2 synthetic only
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'scripts/geo_obs_spatial_extractor.py'
+      - 'scripts/geo_obs_geo05_synthetic.py'
+      - 'scripts/geo_obs_tcd_catalogue.py'
+      - 'scripts/geo_obs_tcd_support.py'
+      - 'scripts/geo_obs_observability_pareto.py'
+      - 'scripts/geo_obs_atmosphere_evaluate.py'
+      - 'scripts/geo_obs_atmosphere_retry.py'
+      - 'scripts/geo_obs_atmosphere_ensemble.py'
+      - 'scripts/geo_obs_atmosphere_prospective.py'
+      - 'scripts/geo_obs_arome_cloud_control.py'
+      - 'scripts/geo_obs_semantic_validator.py'
+      - 'tests/test_geo_obs_spatial_extractor.py'
+      - '.github/workflows/geo-obs-e2-synthetic.yml'
+permissions:
+  contents: read
+jobs:
+  spatial:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'geo-obs-01-contract-probe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install synthetic spatial dependencies
+        run: |
+          python -m pip install numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2 'rasterio>=1.4,<2'
+          python -c "import numpy, affine, shapely, pyproj, rasterio"
+      - name: Synthetic only (no CDSE, no A1 writes)
+        run: python -m unittest discover -s tests -p 'test_geo_obs_spatial_extractor.py' -v
+      - name: Generate explicitly synthetic diagnostic receipt
+        run: |
+          python - <<'PY'
+          import json, numpy as np
+          from affine import Affine
+          from shapely.geometry import box
+          from scripts.geo_obs_spatial_extractor import extract_synthetic
+          r=extract_synthetic(np.array([[110,115],[120,200]],dtype=np.uint8),Affine(60,0,500000,0,-60,4700000),"EPSG:32631",box(500000,4699880,500120,4700000),"EPSG:32631",layer="SSC",qc_valid=np.ones((2,2),dtype=bool),fixture_id="synthetic:ci-ssc")
+          assert r["observation_class"]=="synthetic_test" and r["is_synthetic"] is True and not r["ledger_eligible"]
+          with open("geo-obs-e2-synthetic-only.json","x") as f: json.dump(r,f,indent=2,allow_nan=False)
+          PY
+      - name: Real GEO-05 boundaries with synthetic raster
+        run: python scripts/geo_obs_geo05_synthetic.py --out geo-obs-geo05-synthetic.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-e2-synthetic-only
+          path: |
+            geo-obs-e2-synthetic-only.json
+            geo-obs-geo05-synthetic.json
+          if-no-files-found: error
+          retention-days: 30
+  tcd:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'geo-obs-01-contract-probe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install spatial dependencies
+        run: python -m pip install numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2
+      - name: TCD synthetic support tests (no observations)
+        run: |
+          python scripts/geo_obs_tcd_catalogue.py --self-test
+          python scripts/geo_obs_tcd_support.py
+          python scripts/geo_obs_observability_pareto.py --self-test
+          python scripts/geo_obs_atmosphere.py --self-test
+          python scripts/geo_obs_atmosphere_evaluate.py --self-test
+          python scripts/geo_obs_atmosphere_retry.py --self-test
+          python scripts/geo_obs_atmosphere_ensemble.py --self-test
+          python scripts/geo_obs_atmosphere_prospective.py --self-test --manifest docs/datos/geo-obs/observability-atmosphere-prospective-20261219.json
+          python scripts/geo_obs_arome_cloud_control.py --self-test
+      - name: TCD bounded public catalogue
+        timeout-minutes: 3
+        run: |
+          mkdir -p tcd-evidence
+          python scripts/geo_obs_tcd_catalogue.py --out tcd-evidence/receipt.json
+      - name: Archive public catalogue responses
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-tcd-catalogue
+          path: tcd-evidence/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: First prospective cloud capture before target UTC day
+        if: github.event.before == '7521b6414373b8cccdfc5875682eba893a7ce023'
+        timeout-minutes: 4
+        run: python scripts/geo_obs_atmosphere_prospective.py --manifest docs/datos/geo-obs/observability-atmosphere-prospective-20261219.json --day 2026-12-20 --out prospective-cloud-evidence
+      - name: Preserve prospective evidence
+        if: always() && github.event.before == '7521b6414373b8cccdfc5875682eba893a7ce023'
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-atmosphere-prospective-20261220
+          path: prospective-cloud-evidence/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Separate AROME standard three-case control
+        if: always() && github.event.before == '7521b6414373b8cccdfc5875682eba893a7ce023'
+        timeout-minutes: 2
+        run: python scripts/geo_obs_arome_cloud_control.py --out arome-cloud-control
+      - name: Preserve AROME control evidence
+        if: always() && github.event.before == '7521b6414373b8cccdfc5875682eba893a7ce023'
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-arome-cloud-control
+          path: arome-cloud-control/
+          if-no-files-found: warn
+          retention-days: 7
