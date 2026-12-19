@@ -17,13 +17,13 @@ SAR_CLASSES={"SWS":(110,125),"WDS":(110,115,120)}
 MAX_WINDOW_PIXELS=250000
 MAX_ASSETS=40
 
-def area_weights(geometry, ds):
+def area_weights(geometry, ds, resolution=60):
     import numpy as np
     import shapely
     from shapely.geometry import box
     from rasterio.windows import Window, from_bounds
     t=ds.transform
-    if ds.crs is None or ds.crs.to_epsg()!=32631 or t.b!=0 or t.d!=0 or t.a!=60 or t.e!=-60:
+    if ds.crs is None or ds.crs.to_epsg()!=32631 or t.b!=0 or t.d!=0 or resolution not in (20,60) or t.a!=resolution or t.e!=-resolution:
         raise ValueError("unexpected native grid")
     clipped=geometry.intersection(box(*ds.bounds))
     if clipped.is_empty or clipped.area<=0:
