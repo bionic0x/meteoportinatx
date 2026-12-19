@@ -116,7 +116,7 @@ El laboratorio evoluciona del balance H9 a un núcleo de entalpía que conserva 
 | [P5 estabilidad, 50517182011](https://github.com/bionic0x/meteoportinatx/actions/runs/50517182011) | 144 ensayos + 36 controles neutros, aceptación numérica PASS, 223 campos frescos. |
 | [P4.4 SWE × retención, 50517952067](https://github.com/bionic0x/meteoportinatx/actions/runs/50517952067) | 900 ensayos + 50 controles, 223 campos frescos: con SWE inicial 25 mm ninguna capacidad ensayada evita drenaje; con 50 mm el mínimo ensayado sin drenaje es 8 %, con 100 mm 2–3 % según fase, con 200/400 mm 1 %. Condicionado al ciclo y al estado inicial, no parámetro universal. |
 
-La preservación de P5/P4.4 se tramita en [#474](https://github.com/bionic0x/meteoportinatx/pull/474); no confundir su ejecución con el readback del resultado derivado. Las pruebas 120/300 s cuantifican sensibilidad de paso; el cierre numérico no mide el error de pronóstico. Falta inicialización observada, calibración de albedo, densidad, intercambio y retención, y validación de SWE, espesor, temperatura y drenaje. H10 no gobierna maquinaria.
+El registro de preservación P5/P4.4 está integrado ([#474](https://github.com/bionic0x/meteoportinatx/pull/474)); la [escritura y readback 50518769294](https://github.com/bionic0x/meteoportinatx/actions/runs/50518769294) siguen pendientes al corte. Las pruebas 120/300 s cuantifican sensibilidad de paso; el cierre numérico no mide el error de pronóstico. Falta inicialización observada, calibración de albedo, densidad, intercambio y retención, y validación de SWE, espesor, temperatura y drenaje. H10 no gobierna maquinaria.
 
 ### METEOREGIONAL y GEO-05: del grid a la pista
 
@@ -126,7 +126,7 @@ La red de verificación incorpora documentación instrumental XEMA, observacione
 
 [#449](https://github.com/bionic0x/meteoportinatx/pull/449) y [#458](https://github.com/bionic0x/meteoportinatx/pull/458) verifican la restauración solar de dos nodos y ocho teselas DEM. El original contiene 7.344 horas-miembro con cierre radiativo, pero el cálculo geométrico inicial solo completaba 6/51 miembros en Font-Romeu, Les Angles y Formiguères y 34/51 en Pal Arinsal. Se ha desarrollado la corrección de geometría nativa; no se equipara cobertura bruta a cobertura en ladera.
 
-GEO-05 amplía Grandvalira con importador PBF offline ([#420](https://github.com/bionic0x/meteoportinatx/pull/420)), 573 candidatos congelados, 17 estratos de cota/aspecto y 11 con asociación geométrica controlada ([#456](https://github.com/bionic0x/meteoportinatx/pull/456)). [#469](https://github.com/bionic0x/meteoportinatx/pull/469) prepara forzamiento por candidato con soporte explícito; no certifica el inventario real de cañones, su potencia, caudal ni producción.
+GEO-05 amplía Grandvalira con importador PBF offline ([#420](https://github.com/bionic0x/meteoportinatx/pull/420)), 573 candidatos congelados, 17 estratos de cota/aspecto y 11 con asociación geométrica controlada ([#456](https://github.com/bionic0x/meteoportinatx/pull/456)). [#469](https://github.com/bionic0x/meteoportinatx/pull/469) ya está integrado; el [replay 50518615071](https://github.com/bionic0x/meteoportinatx/actions/runs/50518615071) restaura dos originales privados y evalúa 28 candidatos × 72 h por modelo (2.016 horas-candidato). Soporte conjunto: IFS 1.421/2.016, ICON-EU 283/2.016, AROME France 356/2.016; AROME HD y GFS025 0/2.016. No certifica el inventario real de cañones, potencia, caudal ni producción.
 
 ### GEO-OBS / 0.8.0: observación espacial y mar
 
@@ -150,7 +150,7 @@ GEO-05 amplía Grandvalira con importador PBF offline ([#420](https://github.com
 | PORTUS / rayos | PORTUS suspendido cautelarmente; canales afectados UNKNOWN. La disponibilidad de MTG-LI y otras fuentes depende de credenciales, permisos y frescura. No se garantiza cobertura pública de rayos. |
 | Calidad e integridad | CI específica y unificada de #467/#468 superadas; #471 tiene CI nueva pendiente después de corregir unidades ecCodes. SHA-256 generado en publicación (#286); no sustituye pentest, validación científica ni paridad HTTP. |
 
-Corte revisado de código: [7bb3c0b](https://github.com/bionic0x/meteoportinatx/commit/7bb3c0b072b227f25fa498bac4f82c90467e40d0), integración de #319. Mediciones separadas por ejecución, no certificación de toda la rama desplegada. [Actions](https://github.com/bionic0x/meteoportinatx/actions) · [Issues](https://github.com/bionic0x/meteoportinatx/issues).
+Corte revisado de código: [c2f514e](https://github.com/bionic0x/meteoportinatx/commit/c2f514e9e238288e667293a07b03e9b2e6a4e1fd), incluye #319, #469 y #474. Mediciones separadas por ejecución, no certificación de toda la rama desplegada. [Actions](https://github.com/bionic0x/meteoportinatx/actions) · [Issues](https://github.com/bionic0x/meteoportinatx/issues).
 
 ## Prioridades y puertas de aceptación
 
