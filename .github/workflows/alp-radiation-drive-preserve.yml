@@ -24,7 +24,8 @@ concurrency:
   # GitHub may replace a pending main run; every later trusted run reconciles
   # the cumulative registry. Daily schedule is a fallback, not an SLA.
   group: alp-radiation-drive-preserve-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'main' }}
-  cancel-in-progress: false
+  # Only superseded offline checks on the same PR are cancellable.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   test:
     runs-on: ubuntu-latest
