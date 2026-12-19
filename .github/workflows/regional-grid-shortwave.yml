@@ -1,0 +1,29 @@
+name: Regional ensemble shortwave sensitivity
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - scripts/regional_grid_shortwave.py
+      - .github/workflows/regional-grid-shortwave.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_alp_snowpack.py
+      - run: python scripts/regional_grid_shortwave.py --selftest
+      - run: python scripts/regional_grid_shortwave.py --out regional-shortwave-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regional-shortwave-evidence
+          path: regional-shortwave-evidence/
+          if-no-files-found: warn
+          retention-days: 14
