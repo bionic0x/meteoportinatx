@@ -178,7 +178,11 @@
       "zip_sha256": "2c7ab058f7dabbbd1be1fb01e10adc8875f33e729eb3ae3fd248a44fa23aa965",
       "candidate_uuid": "c5af6f08-6da0-4f80-bd62-1c3a4bb63265",
       "explicit_parent": false,
-      "toa_read": false
+      "toa_read": false,
+      "explicit_l2a_source_tile": true,
+      "l1c_tile_id": "S2C_OPER_MSI_L1C_TL_2CPS_20261215T112313_A011890_T31TCH_N05.13",
+      "l1c_safe_xml_read": false,
+      "private_lineage_receipt_sha256": "3012e82331a80827506bda98866d8031e28dec854a70ad3007e3b5193ec3fb32"
     },
     "independent_sma": {
       "run": 50532094590,
