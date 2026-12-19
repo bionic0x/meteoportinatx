@@ -56,7 +56,7 @@ def bounds(rows):
             "complete_members":sum(all(v is not None for v in row) for row in rows),
             "missing_samples":sum(v is None for row in rows for v in row)}
 
-def analyze(row,model,start,end,assets,dem):
+def analyze(row,model,start,end,assets,dem,flag_fn=flags):
     ts,data,units,levels,n=thermal.parse(row,model)
     if model==phase.MODEL:
         ts2,wd=slr.parse(row,{"snowfall":"cm",**WIND})
@@ -94,7 +94,7 @@ def analyze(row,model,start,end,assets,dem):
                 if v is None:
                     vals=(None,None,None);reasons[why]+=1
                 else:
-                    *vals,why=flags(v["tw_c"],*(wd[k][mid][i] for k in WIND),a["sx"])
+                    *vals,why=flag_fn(v["tw_c"],*(wd[k][mid][i] for k in WIND),a["sx"])
                     if why:reasons[why]+=1
                 for j,x in enumerate(vals):flags_by_case[j].append(x)
             for k,values in zip(samples,flags_by_case):samples[k].append(values)
