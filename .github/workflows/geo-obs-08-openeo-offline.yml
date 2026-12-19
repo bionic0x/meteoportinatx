@@ -124,6 +124,11 @@ jobs:
         run: |
           python scripts/geo_obs_grandvalira_quality_join.py --self-test
           python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-pilot-replay-20261219.json --out geo-obs-alpha-pilot-decision.json
+      - name: Actual TOA transport receipt and scoped alpha evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_10_alpha_audit.py --evidence docs/datos/geo-obs/alpha-evidence-toa-restore-20261219.json --out geo-obs-alpha-toa-audit.json
       - name: Native replay dependencies and pinned public DSM
         if: github.head_ref == 'research/geo-obs-08-native-dem-replay' || github.head_ref == 'research/geo-obs-08-radiative-packing-restore' || github.event_name == 'push'
         timeout-minutes: 6
@@ -172,6 +177,7 @@ jobs:
             geo-obs-mask-aggregate-audit.json
             geo-obs-alpha-decision.json
             geo-obs-alpha-pilot-decision.json
+            geo-obs-alpha-toa-audit.json
             geo-obs-ndsi-scl-aggregate.json
             geo-obs-distributed-fields.json
             geo-obs-mask-intersection-bounds.json
