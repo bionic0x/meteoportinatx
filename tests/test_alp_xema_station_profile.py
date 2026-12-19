@@ -88,3 +88,46 @@ class StationPilot(unittest.TestCase):
             self.assertEqual(data["manifest_sha256"],out["manifest_sha256"])
             self.assertFalse(data["independent_prospective_time_verified"])
             self.assertEqual(p.digest(store.get(out["path"])),out["manifest_sha256"])
+
+
+    def test_xema_utc_start_labels_qc_and_maturity(self):
+        from datetime import timedelta
+        a=datetime(2026,12,11,14,tzinfo=timezone.utc)
+        meta=[{"codi_variable":"32","nom_variable":"Temperatura","unitat":"°C"}]
+        def row(minutes,v,state="V"):
+            return {"codi_estacio":"DP","codi_variable":"32","codi_base":"SH",
+                    "data_lectura":(a+timedelta(minutes=minutes)).replace(tzinfo=None).isoformat(),
+                    "valor_lectura":str(v),"codi_estat":state}
+        rows=[row(0,-2),row(30,2),row(60,4),row(90,6,"T"),row(120,1),row(150,3),row(150,3),
+              row(180,-3),row(210,-1)]
+        b=a+timedelta(hours=4)
+        x=p.observed_hourly_temperature(rows,meta,"DP",a,b,a+timedelta(hours=51))
+        self.assertEqual([v["state"] for v in x],["VALID","UNKNOWN","UNKNOWN","NOT_MATURE"])
+        self.assertEqual([v["temperature_mean_c"] for v in x],[0,None,None,None])
+        self.assertEqual(x[0]["valid_to_utc"],"2026-12-11T15:00:00+00:00")
+        with self.assertRaises(ValueError):
+            p.observed_hourly_temperature(rows,[dict(meta[0],unitat="K")],"DP",a,b,b)
+        with self.assertRaises(ValueError):
+            p.observed_hourly_temperature(rows,meta,"unapproved",a,b,b)
+
+    def test_gfs_is_opt_in_and_total_attempts_bounded(self):
+        from urllib.parse import urlsplit, parse_qs
+        run=datetime(2026,12,18,9,tzinfo=timezone.utc)
+        cutoff=datetime(2026,12,18,14,tzinfo=timezone.utc)
+        for enabled, maximum in ((False,10),(True,15)):
+            calls=[]
+            def getter(url):
+                calls.append(url)
+                if "/static/meta.json" in url:
+                    return json.dumps({"last_run_initialisation_time":run.timestamp()}).encode()
+                q=parse_qs(urlsplit(url).query)
+                return json.dumps({"latitude":float(q["latitude"][0]),"longitude":float(q["longitude"][0]),
+                    "elevation":1200,"utc_offset_seconds":0,"hourly":{"time":["2026-12-18T15:00"]}}).encode()
+            r,raw=p.capture(getter=getter,clock=lambda:cutoff,sleep=lambda _:None,include_gfs=enabled)
+            self.assertEqual(len(calls),maximum)
+            self.assertEqual(r["attempts"],r["max_requests"])
+            self.assertEqual(len(raw),maximum)
+            self.assertEqual(p.GFS in r["models"],enabled)
+            self.assertEqual(any("models=ncep_gfs025" in u for u in calls),enabled)
+            self.assertTrue(r["xema_label_semantics"]["verified_in_catalog"])
+            self.assertFalse(r["observation_interval_verified"])

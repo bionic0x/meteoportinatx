@@ -24,8 +24,9 @@ a research minimum, not a guarantee of V/QC or provider validation.
 New separate opt-in manual main-only pilot targets the exact three
 configured XEMA locations with ICON-EU and AROME standard, same
 known public selectors and metadata identifiers as the regional pilot.
-At most 10 HTTP attempts (two metadata and three point requests per
-model), four seconds between attempts, no retries, global stop on 429.
+At most 10 HTTP attempts by default (two metadata and three point
+requests per model); opt-in GFS025 adds five attempts, maximum 15.
+Four seconds between attempts, no retries, global stop on 429.
 Private archive quota checked before acquisition, raw objects and
 manifest content-addressed, readback required; no public raw upload.
 No schedule, new secrets, payment or operational change.
@@ -43,8 +44,11 @@ instantaneous-versus-averaged temperature/time semantics must be
 confirmed independently before matching. Verify station metadata
 history and actual observation QC V; reject ambiguous pairs.
 No expansion of radius or substitution of an observation by another
-station. GFS seamless comparison stays separate; adding an explicit
-single-component GFS reference requires its own selector verification.
+station. GFS seamless comparison stays separate. The Open-Meteo source
+maps ncep_gfs025 to the individual GfsDomain.gfs025 reader:
+https://github.com/open-meteo/open-meteo/blob/main/Sources/App/Controllers/ForecastapiController.swift
+Verified 19/12/2026; actual single-runs endpoint, availability and
+vertical coverage remain untested. Optional include_gfs=false by default.
 
 Workflow PR runs offline tests only. A successful PR job does not
 mean any forecast was captured. After merge, launch manually from
@@ -67,11 +71,32 @@ es una aproximación trapezoidal al promedio horario (evolución
 lineal supuesta). Se archiva aparte como temperature_mean_estimate_c,
 native_mean=false, intervalo [inicio, fin) y maduración 48h después
 del fin. Huecos, ausencia de valores y horas duplicadas no se rellenan.
-No es un promedio nativo ni una observación emparejada. El registro
-original XEMA debe acreditar si la etiqueta marca inicio o fin del
-intervalo antes de construir una media horaria con dos semihoras V
-contiguas, unidades verificadas y sin duplicados. El catálogo primario
-de columnas no se pudo inspeccionar; mantener observation_interval_verified=false.
+No es un promedio nativo ni una observación emparejada.
+
+**Actualización documental 19/12/2026:** el catálogo oficial primario
+https://analisi.transparenciacatalunya.cat/Medi-Ambient/Dades-meteorol-giques-de-la-XEMA/nzvn-apee/data_preview
+define DATA_LECTURA como fecha/hora inicial de lectura en TU,
+CODI_BASE=SH como semihoraria y CODI_ESTAT=V como válida.
+Se verifica así la semántica general de la etiqueta, no la calidad
+de una observación concreta. El nuevo reductor combina exactamente
+las etiquetas h:00 y h:30 del mismo instrumento, variable 32,
+metadato Temperatura/°C, base SH, estado V, valores finitos en rango
+y sin duplicados. Se requieren 48h desde el final del intervalo.
+No se desplazan etiquetas ni se imputan muestras. La salida sigue
+siendo un candidato observacional, no un par validado. Se mantiene
+observation_interval_verified=false en el recibo de captura hasta
+verificar los intervalos reales y los metadatos de cada instrumento.
+
+Contraste local del reductor equivalente sobre el ZIP privado
+XEMA 17306563302, SHA-256
+8583b442e771b9cc8861f8b8cdb42564fd785538159d605c8ebe8034868c87af:
+CRC y hashes de variables y dos ficheros DP verificados.
+Corte de auditoría fijado 19/12/2026 13 UTC:
+- Das 1–8 enero: 168/168 horas con dos semihoras V.
+- Das 11–18 diciembre: 24/168 válidas, 133 desconocidas, 11 sin madurar.
+No son previsiones emparejadas ni muestra climatológica. No se
+publican datos originales; no se necesita otra consulta XEMA.
+Los tests PR usan datos sintéticos, no el archivo privado.
 No promediar Tw como si fuese función lineal de T/HR/P.
 
 Después del readback del manifiesto se registra un segundo recibo

@@ -6,6 +6,11 @@ on:
       - 'tests/test_alp_xema_station_profile.py'
       - '.github/workflows/alp-xema-station-profile.yml'
   workflow_dispatch:
+    inputs:
+      include_gfs:
+        description: 'Optional GFS025 single-component pilot (+5 attempts)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -42,4 +47,10 @@ jobs:
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
           GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
-        run: python scripts/alp_xema_station_profile.py --capture-private
+          INCLUDE_GFS: ${{ inputs.include_gfs }}
+        run: |
+          if [ "$INCLUDE_GFS" = true ]; then
+            python scripts/alp_xema_station_profile.py --capture-private --include-gfs
+          else
+            python scripts/alp_xema_station_profile.py --capture-private
+          fi
