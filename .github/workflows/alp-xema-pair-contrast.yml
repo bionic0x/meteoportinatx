@@ -53,6 +53,13 @@ jobs:
           assert x["all_station_valid_triples"] == 6624
           assert x["total"]["paired_half_hours"] == 2928
           assert x["total"]["upper_warmer_count"] == 280
+          h = x["total"]["local_pressure_hypothesis_closure"]
+          f = x["total"]["fixed_lapse_spatial_error"]
+          assert h["n"] == 2928
+          assert abs(h["median_implied_separation_m"] - 1208.6733911848828) < 0.01
+          assert abs(h["mae_residual_hpa"] - 0.8584229438871724) < 0.001
+          assert abs(f["all"]["mae_c"] - 3.5826789617486337) < 0.001
+          assert abs(f["upper_warmer"]["mae_c"] - 9.50007142857143) < 0.001
           assert not x["pressure_reference_verified"]
           assert not x["operational_release_ready"]
           PY

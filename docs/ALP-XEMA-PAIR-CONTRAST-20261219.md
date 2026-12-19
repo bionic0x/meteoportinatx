@@ -50,3 +50,36 @@ Siguiente: contrastar predicciones prospectivas congeladas en ambos
 emplazamientos (malla, ciclo, plazo, T, HR, presión con referencia),
 estratificar por signo del contraste, y después evaluar AROME estándar
 y el baseline de gradiente fijo. Mantener operational_release_ready=false.
+
+
+## Ampliación: consistencia hidrostática y baseline fijo
+
+Cálculo independiente offline sobre las mismas 2928 parejas. Bajo la
+hipótesis no certificada de presión local, estimar e con Magnus sobre
+agua y Tv = (T+273.15)/(1-(1-0.622)e/p). Usar el promedio de Tv de los
+dos emplazamientos, Rd=287.05 y g=9.80665. Separación hipsométrica
+Rd*Tv/g*ln(p_YN/p_VS): mediana 1208.67 m (desnivel geográfico 1216 m),
+rango 1184.60–1241.51 m. Estimación p_VS = p_YN*exp(-g*1216/(Rd*Tv)):
+residuo mediano -0.70 hPa, MAE 0.858 hPa. 2928/2928 cierres evaluables.
+Consistencia física favorable a presión de estación, no verificación
+metrológica de referencia: aproximación por extremos, emplazamientos
+distintos, gradientes horizontales, sin altura histórica del sensor.
+La documentación de reducción Meteocat se refiere a datos mostrados
+en web; no certifica el campo bruto 34. Mantener pressure_reference_verified=false.
+
+Baseline fijo: estimar T_VS simultánea a partir de T_YN observada
+con -6.5 C/km. Error = estimación menos observación; misma muestra
+seleccionada por QC de triples T/HR/P. No hay plazos de pronóstico.
+
+| Estrato retrospectivo | N | Sesgo °C | MAE °C | RMSE °C |
+|---|---:|---:|---:|---:|
+| Total | 2928 | -2.26 | 3.58 | 4.55 |
+| VS más cálida | 280 | -9.50 | 9.50 | 9.59 |
+| VS no más cálida | 2648 | -1.50 | 2.96 | 3.63 |
+
+El estrato depende del signo observado y no puede usarse como predictor
+sin definir un clasificador prospectivo. Estas métricas son de
+transferencia espacial simultánea, no habilidad de un modelo ni
+calibración de temperatura o Tw para pistas. No se toca producción,
+MAX_GAP, H9/H10 ni se calcula Tw con presión no certificada.
+Se añaden contratos y comparación numérica del replay en main.

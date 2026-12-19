@@ -47,11 +47,64 @@ def triples(rows, station, start, end):
     return result
 
 
+RD, G, EPSILON = 287.05, 9.80665, 0.622
+FIXED_LAPSE_C_KM = -6.5
+
+
+def virtual_temperature(observation):
+    """Diagnostic under the unverified hypothesis that raw pressure is local."""
+    t, rh, p = observation
+    # Magnus water saturation approximation; not an instrument calibration.
+    e = rh / 100 * 6.112 * math.exp(17.67 * t / (t + 243.5))
+    if not 0 <= e < p:
+        return None
+    return (t + 273.15) / (1 - (1 - EPSILON) * e / p)
+
+
+def pressure_closure(low, high, dz_m):
+    """Endpoint-mean Tv approximation across distinct sites, not a sounding."""
+    a, b = virtual_temperature(low), virtual_temperature(high)
+    if a is None or b is None:
+        return None, None
+    tv = (a + b) / 2
+    implied_dz = RD * tv / G * math.log(low[2] / high[2])
+    estimated_high = low[2] * math.exp(-G * dz_m / (RD * tv))
+    return implied_dz, estimated_high - high[2]
+
+
 def compare(low, high):
     common = sorted(low.keys() & high.keys())
-    dz_km = (STATIONS["VS"] - STATIONS["YN"]) / 1000
-    return [(t, (high[t][0] - low[t][0]) / dz_km, high[t][0] - low[t][0],
-             low[t][2] - high[t][2]) for t in common]
+    dz_m = STATIONS["VS"] - STATIONS["YN"]
+    dz_km = dz_m / 1000
+    rows = []
+    for t in common:
+        a, b = low[t], high[t]
+        delta = b[0] - a[0]
+        implied, pressure_error = pressure_closure(a, b, dz_m)
+        temp_error = a[0] + FIXED_LAPSE_C_KM * dz_km - b[0]
+        rows.append((t, delta / dz_km, delta, a[2] - b[2],
+                     implied, pressure_error, temp_error))
+    return rows
+
+
+def fixed_lapse_error(rows):
+    errors = [r[6] for r in rows]
+    return {"n": len(errors),
+            "bias_c": statistics.mean(errors) if errors else None,
+            "mae_c": statistics.mean(abs(v) for v in errors) if errors else None,
+            "rmse_c": math.sqrt(statistics.mean(v*v for v in errors)) if errors else None}
+
+
+def pressure_summary(rows):
+    valid = [r for r in rows if r[4] is not None and r[5] is not None]
+    heights = [r[4] for r in valid]
+    errors = [r[5] for r in valid]
+    return {"n": len(valid), "unavailable": len(rows) - len(valid),
+            "median_implied_separation_m": statistics.median(heights) if heights else None,
+            "min_implied_separation_m": min(heights) if heights else None,
+            "max_implied_separation_m": max(heights) if heights else None,
+            "median_residual_hpa": statistics.median(errors) if errors else None,
+            "mae_residual_hpa": statistics.mean(abs(v) for v in errors) if errors else None}
 
 
 def summary(rows, expected):
@@ -64,7 +117,12 @@ def summary(rows, expected):
             "median_pair_gradient_c_km": statistics.median(r[1] for r in rows) if n else None,
             "min_pair_gradient_c_km": min(r[1] for r in rows) if n else None,
             "max_pair_gradient_c_km": max(r[1] for r in rows) if n else None,
-            "median_raw_pressure_difference_hpa": statistics.median(r[3] for r in rows) if n else None}
+            "median_raw_pressure_difference_hpa": statistics.median(r[3] for r in rows) if n else None,
+            "fixed_lapse_c_km": FIXED_LAPSE_C_KM,
+            "fixed_lapse_spatial_error": {"all": fixed_lapse_error(rows),
+                "upper_warmer": fixed_lapse_error([r for r in rows if r[2] > 0]),
+                "upper_not_warmer": fixed_lapse_error([r for r in rows if r[2] <= 0])},
+            "local_pressure_hypothesis_closure": pressure_summary(rows)}
 
 
 def audit(path):
@@ -116,6 +174,8 @@ def audit(path):
             "periods": results, "total": summary(all_rows, expected),
             "pressure_reference_verified": False, "time_basis": "exact common source labels as recorded; no time shift",
             "scope": "descriptive contrast across two different sites; not a vertical sounding or independent forecast verification",
+            "pressure_diagnostic_scope": "assume local raw pressure; approximate mean virtual temperature by endpoint average; no verified reference",
+            "lapse_diagnostic_scope": "simultaneous upper-station estimate from observed lower-station temperature, not forecast skill; stratification uses observed sign retrospectively",
             "operational_release_ready": False}
 
 

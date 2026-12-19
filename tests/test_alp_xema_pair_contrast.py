@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from alp_xema_pair_contrast import triples, compare, summary
+from alp_xema_pair_contrast import triples, compare, summary, pressure_closure, RD, G
 
 START = datetime(2026, 1, 1)
 END = START + timedelta(hours=1)
@@ -35,3 +35,23 @@ class XemaPair(unittest.TestCase):
     def test_reject_outside_window(self):
         with self.assertRaises(ValueError):
             triples(raw(END), "YN", START, END)
+
+
+    def test_fixed_lapse_error_is_signed_and_stratified(self):
+        low = triples(raw(START), "YN", START, END)
+        high = triples(raw(START, "VS", "1"), "VS", START, END)
+        result = summary(compare(low, high), 2)["fixed_lapse_spatial_error"]
+        self.assertAlmostEqual(result["all"]["bias_c"], -10.904)
+        self.assertAlmostEqual(result["upper_warmer"]["mae_c"], 10.904)
+        self.assertIsNone(result["upper_not_warmer"]["mae_c"])
+
+    def test_isothermal_dry_closure_and_impossible_vapour_pressure(self):
+        import math
+        a = (0, 0, 900)
+        b = (0, 0, 900 * math.exp(-G * 1216 / (RD * 273.15)))
+        dz, error = pressure_closure(a, b, 1216)
+        self.assertAlmostEqual(dz, 1216)
+        self.assertAlmostEqual(error, 0)
+        self.assertEqual(pressure_closure((59, 100, 201), (0, 50, 770), 1216)[0] is None,
+                         False)  # high humidity alone is not a failure
+        self.assertEqual(pressure_closure((59, 100, 100), (0, 50, 770), 1216), (None, None))
