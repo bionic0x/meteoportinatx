@@ -10,6 +10,7 @@ permissions:
 concurrency:
   group: geo-obs-e1b-authenticated
   cancel-in-progress: false
+  queue: max
 jobs:
   contrast:
     if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-03-openeo-forensic' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
