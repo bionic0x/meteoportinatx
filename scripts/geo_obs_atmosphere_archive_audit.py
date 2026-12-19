@@ -9,7 +9,7 @@ from pathlib import Path
 import subprocess
 import zipfile
 
-from geo_obs_atmosphere import MODELS, FIELDS, MAX_BYTES, utc, parse, query
+from geo_obs_atmosphere import MODELS, FIELDS, MAX_BYTES, utc as source_utc, parse, query
 from geo_obs_atmosphere_prospective import extract_window, validate
 from geo_obs_arome_cloud_control import CASES, STANDARD, HD, control_url
 
@@ -17,6 +17,12 @@ ROOT=Path(__file__).resolve().parents[1]
 MANIFEST=ROOT/"docs/datos/geo-obs/atmosphere-first-capture-audit-20261219.json"
 PROTOCOL=ROOT/"docs/datos/geo-obs/observability-atmosphere-prospective-20261219.json"
 REPO="bionic0x/meteoportinatx"
+
+
+def utc(label):
+    # Python 3.10 does not accept a terminal Z in fromisoformat.
+    # Normalize at this new consumer boundary; preserve frozen source bytes.
+    return source_utc(label[:-1]+"+00:00" if label.endswith("Z") else label)
 
 
 def sha(raw):
