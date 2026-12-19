@@ -9,7 +9,12 @@ on:
     branches: [main]
     paths:
       - 'RELEASE_STATUS.json'
-      - 'src/nowcast_backend.py'
+      - 'src/**/*.py'
+      - 'src/**/*.json'
+      - 'permisos/**/*.json'
+      - 'render.yaml'
+      - '.github/workflows/backend-parity.yml'
+      - 'scripts/check_backend_public_contract.py'
       - 'scripts/check_backend_parity.py'
   schedule:
     - cron: '41 7 * * *'
@@ -26,9 +31,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           fetch-depth: 0   # historial completo para git log -- rutas y merge-base --is-ancestor
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - name: Compare /healthz version and commit with the repository
         run: python scripts/check_backend_parity.py
+      - name: Check public status and Pages CORS independently of freshness
+        shell: bash
+        run: python scripts/check_backend_public_contract.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Check Actions AEMET configuration without reading key material
+        if: always() && github.ref == 'refs/heads/main'
+        env:
+          AEMET_CONFIGURED: ${{ secrets.AEMET_API_KEY != '' }}
+        run: |
+          echo "AEMET_API_KEY configured in Actions = $AEMET_CONFIGURED" >> "$GITHUB_STEP_SUMMARY"
+          test "$AEMET_CONFIGURED" = true
