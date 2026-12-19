@@ -39,17 +39,24 @@ def solar_hour(daily,hour):
     return daily*weights[hour-8]/sum(weights) if 8<=hour<=16 else 0.
 
 
-def advance(state,t,tw,pr,rad,art=0.):
-    """kg/m2 == mm SWE; depth via solid volume; liquid bucket with explicit runoff."""
+def advance(state,t,tw,pr,rad,art=0.,*,natural_swe_mm=None,fresh_density_kg_m3=None):
+    """kg/m2 == mm SWE; depth via solid volume; liquid bucket with explicit runoff.
+
+    Optional native solid mass replaces only the Tw partition. Density affects volume, not mass.
+    Legacy callers retain the original Tw partition and fixed density.
+    """
     vals=(*state,t,tw,pr,rad,art)
     if not all(finite(v) for v in vals) or min(pr,rad,art,*state)<0 or tw>t+0.1:
         raise ValueError("invalid forcing/state")
     ice,liquid,volume=state
     before=ice+liquid
-    natural=pr*snow_fraction(tw)
+    natural=pr*snow_fraction(tw) if natural_swe_mm is None else natural_swe_mm
+    rho=PARAMS["fresh_density_kg_m3"] if fresh_density_kg_m3 is None else fresh_density_kg_m3
+    if not finite(natural) or not 0<=natural<=pr or not finite(rho) or not 0<rho<=917:
+        raise ValueError("invalid native solid mass or fresh snow density")
     rain=pr-natural
     ice+=natural+art
-    volume+=natural/PARAMS["fresh_density_kg_m3"]+art/P["rho_prod"]
+    volume+=natural/rho+art/P["rho_prod"]
     liquid+=rain
     # Empirical degree-hour term plus conditional absorbed direct radiation.
     # Not a complete surface energy balance; additive melt is a sensitivity.
