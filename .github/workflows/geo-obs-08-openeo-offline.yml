@@ -111,6 +111,15 @@ jobs:
           python scripts/geo_obs_mask_archive_audit.py --out geo-obs-mask-aggregate-audit.json
           python scripts/geo_obs_alpha_gate.py --self-test
           python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-cut-20261219.json --out geo-obs-alpha-decision.json
+      - name: Required distributed scenario geometry and mask intersection bounds
+        if: github.head_ref == 'research/geo-obs-08-distributed-fields' || github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_distributed_fields.py --self-test
+          python scripts/geo_obs_distributed_fields.py --out geo-obs-distributed-fields.json
+          python scripts/geo_obs_mask_intersections.py --self-test
+          python scripts/geo_obs_mask_intersections.py --out geo-obs-mask-intersection-bounds.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -122,5 +131,7 @@ jobs:
             geo-obs-mask-aggregate-audit.json
             geo-obs-alpha-decision.json
             geo-obs-ndsi-scl-aggregate.json
+            geo-obs-distributed-fields.json
+            geo-obs-mask-intersection-bounds.json
           if-no-files-found: warn
           retention-days: 30
