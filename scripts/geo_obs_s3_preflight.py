@@ -17,22 +17,33 @@ def diagnose(manifest):
     if not all(x["present"] and not x["surrounding_whitespace"] for x in report["credential_checks"].values()):
         report["verdict"]="CHECK_SECRET_FORMAT"
         return report
-    client=s3_client()
-    if client is None:
-        report["verdict"]="NO_CLIENT"
-        return report
     http=HTTP()
+    report["profile_checks"]={}
+    client=None
+    for profile in ("official_default","official_ams"):
+        try:
+            candidate=s3_client(profile)
+            if candidate is None:
+                raise ValueError("no client")
+            # ListObjects v1 matches the provider's documented Bucket.objects.filter.
+            r=candidate.list_objects(Bucket="eodata",Prefix="Sentinel-2/",MaxKeys=1)
+            if r.get("ResponseMetadata",{}).get("HTTPStatusCode")!=200:
+                raise ValueError("unexpected list status")
+            report["profile_checks"][profile]={"status":"OK","object_count":len(r.get("Contents",[]))}
+            report["selected_profile"]=profile
+            client=candidate
+            break
+        except Exception as e:
+            report["profile_checks"][profile]={"status":"ERROR",**safe_error(e)}
+    if client is None:
+        checks=report["profile_checks"].values()
+        report["verdict"]="SIGNATURE_REJECTED" if all(x.get("service_code")=="SignatureDoesNotMatch" for x in checks) else "CONTROL_ACCESS_NOT_PROVEN"
+        return report
     def listing(bucket,prefix,cap):
-        response=client.list_objects_v2(Bucket=bucket,Prefix=prefix,MaxKeys=cap)
-        status=response.get("ResponseMetadata",{}).get("HTTPStatusCode")
-        if status!=200:
+        response=client.list_objects(Bucket=bucket,Prefix=prefix,MaxKeys=cap)
+        if response.get("ResponseMetadata",{}).get("HTTPStatusCode")!=200:
             raise ValueError("unexpected list status")
         return response
-    try:
-        r=listing("eodata","Sentinel-2/",1)
-        report["control_listing"]={"status":"OK","object_count":len(r.get("Contents",[]))}
-    except Exception as e:
-        report["control_listing"]={"status":"ERROR",**safe_error(e)}
     for p,info in manifest["samples"].items():
         row={"status":"UNKNOWN"}; report["products"][p]=row
         try:
