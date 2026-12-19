@@ -87,6 +87,13 @@ jobs:
         run: |
           python scripts/geo_obs_08_evidence_audit.py --self-test
           python scripts/geo_obs_08_evidence_audit.py --out geo-obs-08-frozen-evidence-audit.json
+      - name: Replay first prospective cloud archive from pinned original Actions ZIPs
+        if: github.head_ref == 'research/geo-obs-08-prospective-audit' || github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_atmosphere_archive_audit.py --self-test
+          python scripts/geo_obs_atmosphere_archive_audit.py --out geo-obs-first-capture-replay.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -94,5 +101,6 @@ jobs:
           path: |
             geo-obs-integration-synthetic.json
             geo-obs-08-frozen-evidence-audit.json
+            geo-obs-first-capture-replay.json
           if-no-files-found: warn
           retention-days: 30
