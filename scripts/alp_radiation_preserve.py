@@ -110,8 +110,8 @@ def archive_one(store, artifact_id, download=None):
         return {"artifact_id": artifact_id, "run_id": run, "sha256": expected,
                 "bytes": size, "path": rel, "status": "verified_existing", "readback_verified": True}
     # Require known available quota before first upload of the large atmospheric ZIP.
-    if artifact_id == 17313614425 and check_quota(store.quota(), size) is not True:
-        raise RuntimeError("insufficient or unknown quota for atmospheric evidence")
+    if artifact_id in (17313614425, 17316176022) and check_quota(store.quota(), size) is not True:
+        raise RuntimeError("insufficient or unknown quota for native IFS evidence")
     if download is None:
         download = download_original
     return preserve(store, artifact_id, download(artifact_id))
