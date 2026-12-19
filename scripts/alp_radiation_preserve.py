@@ -10,8 +10,15 @@ import json
 from archive_store import GDriveStore
 
 ARTIFACTS = {
-    # RC4 station terrain reconstruction, exact original report ZIP.
+    # RC4 station terrain original reports.
     17311462414: (50491955641, 1042, "20c3b155267dfa2753b822d5366a6bc87ea0d534059ff5212e422b23ec89da22"),
+    17311813920: (50493991785, 1554, "e2b8a1ee2697569c35b5e62c0ee2e43d458e937da6fd5a77a38b29ca1f43141b"),
+    # GEO-05: exact decoded and mass-energy evidence.
+    17308880737: (50484955862, 1771, "eba806a7f606f0c48ca82ffd9128b223d573acffab6e62bc3fd646b280039175"),
+    17311396163: (50491293112, 9523, "a919ad35a0789c57bfa9636f35e64220c06757e18f436560d76b5d8ca5ef9c3b"),
+    17309782276: (50488304048, 16131, "84a9d2dced4e2ebee8013632250b138622a6d900fce1b172abcce4a1240d5a3b"),
+    17310362284: (50488835120, 3868, "7d21531678c9902f5e9e9b1ef3b4e41b2bcf72d0abdc24c16b4b5013a5bdacb3"),
+    17311240759: (50490786574, 2455, "cd5dbb07ecbb106556f49e24ffdab9e9d2e8d997d9a0a8350b173b83e46ef27a"),
     # Frozen ALP regional and Grandvalira native profile pilots.
     17232229862: (50309732112, 42586, "151cd8b214ea43cb047f315517594a8c527162187bd5a87b358f37663338d79f"),
     17238805970: (50323395023, 63274, "6ac77bf833a03c27b0abec2804e33f0cfcc8c33dbd1dc30aa44b54f394a84777"),
@@ -39,7 +46,7 @@ def archive_path(artifact_id, run, digest):
     namespace = {17306563302: "xema-pressure", 17309379996: "ifs-pressure"}.get(artifact_id, "radiation")
     if artifact_id in (17232229862, 17238805970):
         namespace = "regional-profiles"
-    if artifact_id == 17311462414:
+    if artifact_id in (17311462414, 17311813920):
         namespace = "station-terrain"
     return f"alp/runs/{namespace}/{run}/{artifact_id}-{digest}.zip"
 
