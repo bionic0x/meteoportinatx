@@ -15,6 +15,9 @@ FIRST_ARTIFACT=17336305844
 FIRST_ZIP_SHA="da406d2fc8073b7f060a1e951a7d93b6452ee27370331da7bad76b4bf3871617"
 FIRST_RECEIPT_SHA="52df591b6f7507a2a6460d8604fa561ffa53cbabffffa816f65b4c60d9593a0d"
 DOIS={"rain_on_snow":"10.16904/envidat.186","pst_profile":"10.16904/envidat.679"}
+SECOND_ARTIFACT=17336036716
+SECOND_ZIP_SHA="c3fbd612aaea25a07b595a7f2d0391a51a59cbb527ed944cfdd1d0233c9cc89f"
+SECOND_RECEIPT_SHA="5fc3d2bef192494cfc058b3381fe4112312ea499775b24b04f4c67e029b6feb2"
 
 def local(tag):return tag.rsplit("}",1)[-1]
 def inspect(raw):
@@ -48,7 +51,7 @@ def first_receipt():
 def allowed(url):
     p=urlsplit(url);host=p.hostname or ""
     return p.scheme=="https" and not p.username and not p.password and p.port in (None,443) and (
-        host=="envidat.ch" or host.endswith(".envidat.ch") or host=="wsl.ch" or host.endswith(".wsl.ch"))
+        host=="envidat.ch" or host.endswith(".envidat.ch") or host=="wsl.ch" or host.endswith(".wsl.ch") or host=="zhw-b.s3.cloud.switch.ch")
 
 class OfficialRedirect(HTTPRedirectHandler):
     def redirect_request(self,req,fp,code,msg,headers,newurl):
@@ -73,12 +76,35 @@ def metadata(doi,out,key):
         return {"status":"VERIFIED","doi":doi,"rights":rights,"metadata_sha256":sha(raw),"metadata_file":file,"permissive_raw_archive":permissive}
     except Exception as exc:return {"status":"UNKNOWN","doi":doi,"error_type":type(exc).__name__,"http_status":getattr(exc,"code",None),"permissive_raw_archive":False}
 
+def second_receipt(out):
+    raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{SECOND_ARTIFACT}/zip"],capture_output=True,check=True,timeout=60).stdout
+    if len(raw)!=424904 or sha(raw)!=SECOND_ZIP_SHA:raise ValueError("second ZIP identity")
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        if len(set(z.namelist()))!=len(z.namelist()) or z.testzip() is not None:raise ValueError("second CRC")
+        b=z.read("geo-obs-caaml/receipt.json");d=json.loads(b);h=d.pop("sha256_receipt")
+        if h!=SECOND_RECEIPT_SHA or sha(canonical(d))!=h:raise ValueError("second receipt")
+        (out/"second-rejected-receipt.json").write_bytes(b)
+        meta={}
+        for x in d["sources"]:
+            key=x["source"];m=x["metadata"]
+            rawmeta=z.read("geo-obs-caaml/"+m["metadata_file"])
+            if sha(rawmeta)!=m["metadata_sha256"] or json.loads(rawmeta)["data"]["id"].lower()!=DOIS[key]:raise ValueError("metadata identity")
+            (out/m["metadata_file"]).write_bytes(rawmeta)
+            rights={v.get("rightsIdentifier","").lower() for v in m["rights"]}
+            expected={"odbl-1.0"} if key=="rain_on_snow" else {"cc-by-4.0"}
+            if rights!=expected:raise ValueError("license differs")
+            meta[key]={**m,"permissive_raw_archive":True,"archive_license":next(iter(expected)),
+                       "rights_scope":"Original dataset archive with intact notices; ODbL separate inventory under ODbL, no relicensing of individual contents."}
+    return meta
+
 def run(out):
     out.mkdir(exist_ok=False);sources=[]
     (out/"first-rejected-receipt.json").write_bytes(first_receipt())
     opener=build_opener(OfficialRedirect())
+    frozen_meta=second_receipt(out)
+    (out/"LICENSE-ATTRIBUTION.txt").write_text("Capelli, A., Koch, F., Marty, C., Henkel, P., Schweizer, J. (2020). Snow water equivalent measurements with low-cost GNSS receivers along a steep elevation gradient in the Eastern Swiss Alps. EnviDat. DOI 10.16904/envidat.186. Original database and derived inventory under ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/ . Preserve all original notices and separate rights in individual contents.\\nBergfeld, B., van Herwijnen, A. (2025). Sub-Rayleigh to supershear fracture transition in long Propagation Saw Tests. EnviDat. DOI 10.16904/envidat.679. CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ . Original files unmodified; measurements inventory derived.\\n",encoding="utf-8")
     for key,url in URLS.items():
-        row={"source":key,"url":url,"status":"UNKNOWN","profiles":[],"metadata":metadata(DOIS[key],out,key)}
+        row={"source":key,"url":url,"status":"UNKNOWN","profiles":[],"metadata":frozen_meta[key]}
         try:
             if not row["metadata"]["permissive_raw_archive"]:raise ValueError("licence not verified for raw archive")
             with opener.open(Request(url,headers={"User-Agent":"MeteoPortinatx research"}),timeout=45) as r:
@@ -99,16 +125,16 @@ def run(out):
             row["status"]="INVENTORIED"
         except Exception as exc:row.update(error_type=type(exc).__name__,http_status=getattr(exc,"code",None),reason=str(exc)[:160])
         sources.append(row)
-    d={"schema":"geo-obs-caaml-real-source-inventory/0.2","first_rejected_receipt_sha256":FIRST_RECEIPT_SHA,"sources":sources,"operational":False,"physical_validation":False,"ledger_eligible":False,
+    d={"schema":"geo-obs-caaml-real-source-inventory/0.3","first_rejected_receipt_sha256":FIRST_RECEIPT_SHA,"second_rejected_receipt_sha256":SECOND_RECEIPT_SHA,"sources":sources,"operational":False,"physical_validation":False,"ledger_eligible":False,
         "limitations":["Historical Swiss field profiles, not Pyrenees current initialization; no calibration or validation claim from schema inspection.",
-        "Source licence review required before distributing raw bytes. Do not execute pickle, scripts or embedded XML references."]}
+        "Original source notices and dataset attribution retained; ODbL and CC BY inventories separated by source. Individual content rights and adapted database terms must be reviewed before further redistribution. Do not execute pickle, scripts or embedded XML references."]}
     d["sha256_receipt"]=sha(canonical(d));(out/"receipt.json").write_text(json.dumps(d,indent=2,allow_nan=False)+"\n")
     print("CAAML",[{k:v for k,v in x.items() if k!="profiles"}|{"profiles":len(x["profiles"]),"parsed":sum("sha256" in y for y in x["profiles"])} for x in sources])
 
 def self_test():
     b=b'<SnowProfile xmlns="http://caaml.org/Schemas/V5.0"><density uom="kgm-3">300</density></SnowProfile>'
     assert inspect(b)["measurements"]["density"][0]["value"]==300
-    assert allowed("https://envicloud.wsl.ch/public") and not allowed("https://wsl.ch.evil.test/public")
+    assert allowed("https://envicloud.wsl.ch/public") and allowed("https://zhw-b.s3.cloud.switch.ch/public") and not allowed("https://wsl.ch.evil.test/public")
     try:inspect(b'<!DOCTYPE test><test/>')
     except ValueError:pass
     else:raise AssertionError("DTD admitted")
