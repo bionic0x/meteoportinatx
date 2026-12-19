@@ -34,7 +34,9 @@ def witnesses(rows):
 def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coefficient=.002,
              snow_temperature_mode="AIR_CAPPED", produced_dispatch=None,
              produced_area_m2=None, produced_liquid_fraction=None, produced_temperature_c=0.,
-             stability=None):
+             stability=None, record_phase_steps=False):
+    if type(record_phase_steps) is not bool:
+        raise ValueError("record_phase_steps must be bool")
     if (snow_temperature_mode not in ("AIR_CAPPED", "ZERO_C") or type(dt) is not int
             or len(rad)!=24 or len(intervals)!=24 or mode not in MODES or dt not in (300,120)
             or not all(finite(v) for v in (swe,t0,albedo,cap,coefficient)) or swe<=0
@@ -68,6 +70,7 @@ def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coeff
     omitted=0.
     elapsed=0
     snapshots=[]
+    phase_steps=[] if record_phase_steps else None
     reason="COMPLETE"
     for i,(sw,lw) in enumerate(rad):
         a,b=atm.get(3*i),atm.get(3*(i+1))
@@ -86,7 +89,7 @@ def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coeff
             try:
                 mn,en,d=deposit(m,e,natural_mass=solid,natural_temp=(min(0.,forcing["air_c"]) if snow_temperature_mode == "AIR_CAPPED" else 0.),
                                 **production)
-                _,_,ts=state(mn,en)
+                _,mixed_liquid,ts=state(mn,en)
                 diag=None
                 if stability is None:
                     h,_,mdot=turbulent(forcing["air_c"],forcing["dewpoint_c"],forcing["pressure_hpa"],
@@ -105,6 +108,28 @@ def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coeff
             except ValueError:
                 reason="BUCKET_DOMAIN_REJECTED"
                 break
+            if record_phase_steps:
+                before_ice,before_liquid,_=state(m,e)
+                after_ice,after_liquid,_=state(mn,en)
+                # Same wet-first vapor partition as the existing advance().
+                dm=ledger["vapor"]
+                dl=(max(dm,-mixed_liquid) if dm<0 else dm) if mixed_liquid>0 else 0.
+                di=dm-dl
+                expected_ice=(before_ice+d["natural_mass"]+d["produced_ice_input"]
+                              +d["mix_refreeze"]+di-ledger["melt"]+ledger["refreeze"])
+                expected_liquid=(before_liquid+d["produced_liquid_input"]-d["mix_refreeze"]
+                                 +dl+ledger["rain"]+ledger["melt"]-ledger["refreeze"]-ledger["drain"])
+                ri,rl=after_ice-expected_ice,after_liquid-expected_liquid
+                if max(abs(ri),abs(rl))>1e-8:
+                    raise ArithmeticError("substep phase ledger failed")
+                phase_steps.append({"start_seconds":elapsed,"end_seconds":elapsed+dt,
+                    "ice_before":before_ice,"liquid_before":before_liquid,
+                    "natural_ice":d["natural_mass"],"produced_ice":d["produced_ice_input"],
+                    "produced_liquid":d["produced_liquid_input"],"mix_refreeze":d["mix_refreeze"],
+                    "vapor_ice":di,"vapor_liquid":dl,"rain":ledger["rain"],
+                    "melt":ledger["melt"],"refreeze":ledger["refreeze"],"drain":ledger["drain"],
+                    "ice_after":after_ice,"liquid_after":after_liquid,
+                    "ice_residual":ri,"liquid_residual":rl})
             ledger.update(d)
             ledger["refreeze"]+=d["mix_refreeze"]
             m,e=mn,en
@@ -159,7 +184,10 @@ def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coeff
         if sum(stability_diagnostic["regime_seconds"].values())!=elapsed:
             raise ArithmeticError("stability support accounting mismatch")
         stability_diagnostic["mean_factor"]=stability_diagnostic["factor_seconds"]/elapsed if elapsed else None
+    if record_phase_steps and len(phase_steps)*dt!=elapsed:
+        raise ArithmeticError("phase step coverage mismatch")
     return {"complete":reason=="COMPLETE" and elapsed==24*DURATION,
+            **({"phase_steps":phase_steps,"phase_steps_schema":"h10-phase-steps/1"} if record_phase_steps else {}),
             **({"stability":stability_diagnostic} if stability_diagnostic is not None else {}),
             "produced_transfer_residual_mm":produced_residual,
             "produced_enthalpy_transfer_residual_j_m2":produced_enthalpy_residual,
