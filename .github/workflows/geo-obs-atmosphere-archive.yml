@@ -1,0 +1,51 @@
+name: GEO-OBS atmospheric single-run archive pilot
+on:
+  push:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - '.github/workflows/geo-obs-atmosphere-archive.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        model: [ecmwf_ifs025, icon_eu, meteofrance_arome_france_hd]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned geometry dependencies
+        run: python -m pip install --only-binary=:all: shapely==2.1.2 pyproj==3.7.2
+      - name: Offline time and provenance checks
+        run: python scripts/geo_obs_atmosphere.py --self-test
+      - name: Bounded public prior-day 12Z archive pilot
+        timeout-minutes: 5
+        env:
+          MODEL: ${{ matrix.model }}
+        run: |
+          python scripts/geo_obs_atmosphere.py --model "$MODEL" --dev docs/datos/geo-obs/e1b-fsc-paired-20261219.json --holdout docs/datos/geo-obs/observability-holdout-20261219.json --out atmosphere-evidence
+      - name: Checksums
+        if: always()
+        run: |
+          if [ -d atmosphere-evidence ]; then
+            cd atmosphere-evidence
+            if compgen -G '*.json' > /dev/null; then sha256sum *.json > SHA256SUMS.txt; fi
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo-obs-atmosphere-${{ matrix.model }}
+          path: atmosphere-evidence/
+          if-no-files-found: warn
+          retention-days: 7
