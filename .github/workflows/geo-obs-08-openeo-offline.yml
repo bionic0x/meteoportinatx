@@ -166,6 +166,22 @@ jobs:
           python scripts/geo_obs_slope_coupling.py --out geo-obs-slope-coupling.json
           python scripts/geo_obs_radiation_components.py --out geo-obs-radiation-components.json
           python scripts/geo_obs_profile_init.py --out geo-obs-profile-initialization-audit.json
+      - name: H11 conservative open-mass historical replay
+        if: github.head_ref == 'research/geo-obs-08-h11-mass-exchange' || github.event_name == 'push'
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_h11_mass_exchange.py --out geo-obs-h11-mass-exchange.json
+          python scripts/geo_obs_mass_preview.py --replay geo-obs-h11-mass-exchange.json --out geo-obs-h11-research-preview.html
+      - name: Restore immutable current observations and radiation catalogue receipts
+        if: github.head_ref == 'research/geo-obs-08-h11-mass-exchange' || github.event_name == 'push'
+        timeout-minutes: 6
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_radiation_catalogue_followup.py --frozen --restore geo-obs-current-capture --out geo-obs-radiation-catalogue-followup
+          python scripts/geo_obs_mass_preview.py --replay geo-obs-h11-mass-exchange.json --capture geo-obs-current-capture --radiation geo-obs-radiation-catalogue-followup --out geo-obs-h11-research-preview-current.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -188,5 +204,10 @@ jobs:
             geo-obs-slope-coupling.json
             geo-obs-radiation-components.json
             geo-obs-profile-initialization-audit.json
+            geo-obs-h11-mass-exchange.json
+            geo-obs-h11-research-preview.html
+            geo-obs-h11-research-preview-current.html
+            geo-obs-current-capture/**
+            geo-obs-radiation-catalogue-followup/**
           if-no-files-found: warn
           retention-days: 30
