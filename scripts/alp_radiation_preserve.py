@@ -22,6 +22,8 @@ ARTIFACTS = {
     17319069104: (50512686519, 14982, "d1e55101e6d02e619b55c65b60a88146ab5f6c0b6532b1ce0aba257d5d5d5549"),
     # H10-P4.2 matched initial state experiment, 324 + 18 complete trials.
     17320528334: (50515728690, 39163, "01d3e81e5bf5189fbeaee346bc4a905de0f1903a7a2f3c167e0ebf2f126b7e1a"),
+    # H10 combined natural/produced frozen replay, independently audited.
+    17321092601: (50516737275, 12110, "a9f4796af0938b64d9bf1b11054baed258a2d62aab4af731f5beb06df3193978"),
     # First trusted-main precipitation partition receipt, 50 fresh GRIB2 decodes.
     17316129519: (50505760789, 1988, "67bc6a89182a758feafc1566145b34dd205daa0c524f5fc2b96e803515efab9a"),
     # Native IFS72 total precipitation and snowfall, 50 exact fields.
