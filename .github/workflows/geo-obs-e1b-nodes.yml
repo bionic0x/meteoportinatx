@@ -4,6 +4,9 @@ on:
     types: [opened, synchronize, reopened]
     paths:
       - 'scripts/geo_obs_e1b_raster_probe.py'
+      - 'scripts/geo_obs_transport.py'
+      - 'scripts/geo_obs_semantic_validator.py'
+      - 'tests/test_geo_obs_transport_semantics.py'
       - 'docs/datos/geo-obs/e1b-samples-20261219.json'
       - '.github/workflows/geo-obs-e1b-nodes.yml'
 permissions:
@@ -18,7 +21,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Synthetic checks
-        run: python3 scripts/geo_obs_e1b_raster_probe.py --self-test
+        run: |
+          python3 scripts/geo_obs_e1b_raster_probe.py --self-test
+          python3 -m unittest discover -s tests -p 'test_geo_obs_transport_semantics.py' -v
       - name: Public Nodes inventory
         timeout-minutes: 5
         run: python3 scripts/geo_obs_e1b_raster_probe.py --manifest docs/datos/geo-obs/e1b-samples-20261219.json --out nodes-e1b.json
