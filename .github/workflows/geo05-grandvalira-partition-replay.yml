@@ -1,0 +1,58 @@
+name: GEO-05 Grandvalira matched radiation partition replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo05_grandvalira_partition_replay.py'
+      - 'tests/test_geo05_grandvalira_partition_replay.py'
+      - '.github/workflows/geo05-grandvalira-partition-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline contracts
+        run: python -m unittest discover -s tests -p test_geo05_grandvalira_partition_replay.py -v
+      - name: Restore exact archived evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/partition-replay-input" "$RUNNER_TEMP/partition-replay-output"
+          cd "$RUNNER_TEMP/partition-replay-input"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17302904226/zip" > grandvalira-paired-forcing-50471532961.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17238009090/zip" > grandvalira-thermal-replay-50322625501.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17304133904/zip" > grandvalira-horizons-50474709033.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17306023376/zip" > grandvalira-tilted-sky-50478625211.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17307520137/zip" > grandvalira-radiation-partition-50480979539.zip
+      - name: Replay and cross-check independent local calculation
+        run: |
+          python scripts/geo05_grandvalira_partition_replay.py --root "$RUNNER_TEMP/partition-replay-input" --out "$RUNNER_TEMP/partition-replay-output/partition-replay.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          d=json.loads((Path(os.environ["RUNNER_TEMP"])/"partition-replay-output/partition-replay.json").read_text())
+          assert d["operational"] is False and d["actual_melt"] is None
+          expected={"ecmwf_ifs025":(372,35526,34953,0.053645330908802746),
+                    "meteofrance_arome_france":(225,22275,21074,0.052074960082761135),
+                    "icon_eu":(120,11880,10890,0.057929737482171006)}
+          for model,(cells,matched,known,loss) in expected.items():
+              s=d["models"][model]
+              assert s["counts"]["matched_cell_hours"]==cells
+              assert s["counts"]["matched_cannon_hours"]==matched
+              assert s["counts"]["known"]==known
+              assert abs(s["relative_reductions"]["direct_diffuse_5km"]-loss)<1e-8
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-grandvalira-partition-replay
+          path: ${{ runner.temp }}/partition-replay-output/
+          retention-days: 30
