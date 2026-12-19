@@ -75,7 +75,8 @@ def self_test():
     pixel=box(500000,4699980,500020,4700000)
     a=np.array([[0,80],[0,80]],dtype=np.uint8)
     b=np.full((2,2),40,dtype=np.uint8)
-    f=lambda values,geom=pixel: aggregate_tcd(geom,values,t,"EPSG:32631","EPSG:32631")
+    def f(values,geom=pixel):
+        return aggregate_tcd(geom,values,t,"EPSG:32631","EPSG:32631")
     r=f(a);s=f(b)
     assert r["tcd_mean_pct"]==s["tcd_mean_pct"]==40
     assert r["tcd_std_pct"]==40 and r["tcd_range_pp"]==80 and s["tcd_std_pct"]==0
@@ -93,7 +94,7 @@ def self_test():
     src=tr(Transformer.from_crs(32631,3035,always_xy=True).transform,pixel)
     from shapely import segmentize
     # Cross-CRS round trip, native values homogeneous.
-    x=aggregate_tcd(segmentize(src,2),b,t,"EPSG:32631","EPSG:3035")
+    x=aggregate_tcd(segmentize(src,2),np.full((4,4),40,dtype=np.uint8),Affine(10,0,499990,0,-10,4700010),"EPSG:32631","EPSG:3035")
     assert x["tcd_mean_pct"]==40 or (x["tcd_mean_pct"] is not None and abs(x["tcd_mean_pct"]-40)<1e-8)
     print("TCD synthetic overlap, heterogeneity, nodata and CRS tests PASS")
 if __name__=="__main__":
