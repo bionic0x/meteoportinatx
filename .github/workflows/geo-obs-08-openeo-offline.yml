@@ -124,6 +124,11 @@ jobs:
         run: |
           python scripts/geo_obs_grandvalira_quality_join.py --self-test
           python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-pilot-replay-20261219.json --out geo-obs-alpha-pilot-decision.json
+      - name: Actual TOA transport receipt and scoped alpha evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_10_alpha_audit.py --evidence docs/datos/geo-obs/alpha-evidence-toa-restore-20261219.json --out geo-obs-alpha-toa-audit.json
       - name: Native replay dependencies and pinned public DSM
         if: github.head_ref == 'research/geo-obs-08-native-dem-replay' || github.head_ref == 'research/geo-obs-08-radiative-packing-restore' || github.event_name == 'push'
         timeout-minutes: 6
@@ -169,15 +174,14 @@ jobs:
         run: |
           python scripts/geo_obs_h11_mass_exchange.py --out geo-obs-h11-mass-exchange.json
           python scripts/geo_obs_mass_preview.py --replay geo-obs-h11-mass-exchange.json --out geo-obs-h11-research-preview.html
-      - name: Restore first captured evidence and bounded radiation catalogue followup (research PR only)
-        if: github.event_name == 'pull_request' && github.head_ref == 'research/geo-obs-08-h11-mass-exchange'
+      - name: Restore immutable current observations and radiation catalogue receipts
+        if: github.head_ref == 'research/geo-obs-08-h11-mass-exchange' || github.event_name == 'push'
         timeout-minutes: 6
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python -m pip install --only-binary=:all: eccodes==2.50.1 eccodeslib==2.50.2.38
-          python scripts/geo_obs_radiation_catalogue_followup.py --restore geo-obs-current-capture --out geo-obs-radiation-catalogue-followup
-          python scripts/geo_obs_mass_preview.py --replay geo-obs-h11-mass-exchange.json --capture geo-obs-current-capture --out geo-obs-h11-research-preview-current.html
+          python scripts/geo_obs_radiation_catalogue_followup.py --frozen --restore geo-obs-current-capture --out geo-obs-radiation-catalogue-followup
+          python scripts/geo_obs_mass_preview.py --replay geo-obs-h11-mass-exchange.json --capture geo-obs-current-capture --radiation geo-obs-radiation-catalogue-followup --out geo-obs-h11-research-preview-current.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -189,6 +193,7 @@ jobs:
             geo-obs-mask-aggregate-audit.json
             geo-obs-alpha-decision.json
             geo-obs-alpha-pilot-decision.json
+            geo-obs-alpha-toa-audit.json
             geo-obs-ndsi-scl-aggregate.json
             geo-obs-distributed-fields.json
             geo-obs-mask-intersection-bounds.json

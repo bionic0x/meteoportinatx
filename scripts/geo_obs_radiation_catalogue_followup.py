@@ -83,7 +83,7 @@ def followup(out):
         catalogues.append(c)
         for h in LEADS:
             name=f"icon-eu_europe_regular-lat-lon_single-level_{CYCLE}_{h:03d}_{f.upper()}.grib2.bz2"
-            row={"field":f,"lead_h":h,"url":url+name,"status":"NOT_IN_CAPTURED_CATALOGUE"}
+            row={"field":f,"lead_h":h,"url":url+name,"status":"NOT_IN_CAPTURED_CATALOGUE" if c["status"]=="CATALOGUE_CAPTURED" else "CATALOGUE_UNAVAILABLE"}
             if name in links:
                 try:
                     raw=fetch(url+name,5_000_000);(out/name).write_bytes(raw)
@@ -110,9 +110,31 @@ def followup(out):
         gfs.append(row)
     return {"icon_cycle":CYCLE,"icon_catalogues":catalogues,"icon_rows":rows,"icon_intervals":intervals,"gfs_sflux_index":gfs,"arome":"DOCUMENTED_GLOBAL_ONLY_PAIR_UNVERIFIED","no_cross_cycle_substitution":True}
 
+def restore_followup(out):
+    raw=subprocess.run(["gh","api","repos/bionic0x/meteoportinatx/actions/artifacts/17332489883/zip"],capture_output=True,check=True,timeout=60).stdout
+    if len(raw)!=386651 or sha(raw)!="d4d23060f33fa50c048836e9864a009371628453dc44afe2aa53652a6959bc5b":
+        raise ValueError("followup ZIP identity")
+    out.mkdir(exist_ok=False)
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        if len(set(z.namelist()))!=len(z.namelist()) or z.testzip() is not None:raise ValueError("followup ZIP integrity")
+        for name in ("receipt.json","gfs-sflux-015.idx","gfs-sflux-018.idx"):
+            (out/name).write_bytes(z.read("geo-obs-radiation-catalogue-followup/"+name))
+    d=json.loads((out/"receipt.json").read_bytes());h=d.pop("sha256_receipt")
+    if h!="ed7c3c4ee2c7273e6f0509a12d1803adbdd26e13f0e03152a5c3b57d331464ff" or sha(canonical(d))!=h:
+        raise ValueError("followup canonical receipt")
+    if d["prior_capture"]["canonical_capture_sha256"]!=CAPTURE_SHA or any(d[k] is not False for k in ("physical_validation","operational","ledger_eligible")):
+        raise ValueError("followup identity/scope")
+    for x in d["gfs_sflux_index"]:
+        if x["status"]!="INDEX_CAPTURED" or sha((out/x["file"]).read_bytes())!=x["sha256"]:raise ValueError("GFS index digest")
+    print("Frozen first/followup captures verified; no provider call",h)
+
+
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--restore",type=Path,required=True);p.add_argument("--out",type=Path,required=True);a=p.parse_args()
-    prior=restore(a.restore);a.out.mkdir(exist_ok=False)
+    p=argparse.ArgumentParser();p.add_argument("--restore",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--frozen",action="store_true");a=p.parse_args()
+    prior=restore(a.restore)
+    if a.frozen:
+        restore_followup(a.out);return
+    a.out.mkdir(exist_ok=False)
     d={"schema":"geo-obs-radiation-catalogue-followup/0.1","started_utc":datetime.now(timezone.utc).isoformat(),"prior_capture":prior,**followup(a.out),"finished_utc":datetime.now(timezone.utc).isoformat(),"operational":False,"physical_validation":False,"ledger_eligible":False}
     d["sha256_receipt"]=sha(canonical(d));(a.out/"receipt.json").write_text(json.dumps(d,indent=2,allow_nan=False)+"\n")
     print("ICON catalogue followup",d["icon_catalogues"],[(x["field"],x["lead_h"],x["status"]) for x in d["icon_rows"]],d["icon_intervals"],"GFS",d["gfs_sflux_index"])
