@@ -112,6 +112,8 @@ jobs:
         env:
           METEO_REQUEST_PHASE: stage-site
         run: python scripts/build_site.py --max-age-hours 4
+      - name: Report metaanalysis acquisition outcomes (#256)
+        run: python scripts/report_meta_acquisition.py site/pirineo/api
       - name: Add optional Pirineo model comparisons and atmospheric fields
         env:
           METEO_REQUEST_PHASE: pirineo-v2

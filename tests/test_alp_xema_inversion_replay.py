@@ -41,3 +41,16 @@ class TestReplay(unittest.TestCase):
         a = r.stamp("2026-11-08T00:00:00")
         with self.assertRaises(ValueError):
             r.index_rows([row("2026-11-08T01:00:00")], "YN", a, a+r.STEP)
+
+
+class DurableReplayGuard(unittest.TestCase):
+    def test_archive_restore_is_main_only(self):
+        root = Path(__file__).resolve().parents[1]
+        text = (root / ".github/workflows/alp-xema-inversion-replay.yml").read_text()
+        contract, replay = text.split("\n  replay:", 1)
+        self.assertNotIn("secrets.", contract)
+        self.assertNotIn("actions/artifacts/", text)
+        self.assertIn("github.ref == 'refs/heads/main'", replay)
+        self.assertIn("github.repository == 'bionic0x/meteoportinatx'", replay)
+        self.assertIn("vars.GDRIVE_ARCHIVE == 'activo'", replay)
+        self.assertIn("--restore 17306563302", replay)
