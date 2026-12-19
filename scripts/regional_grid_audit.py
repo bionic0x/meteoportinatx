@@ -84,7 +84,9 @@ def tw_at(r,i,z,surface_anchor=False):
             levels.append(None)
         else:
             levels.append((h,t,vapor(t,rh),p))
-    pairs=list(zip(levels,levels[1:]))
+    # Match ALP's isobaric gap limit. The optional surface anchor is separate.
+    pairs=[(a,b) for a,b in zip(levels,levels[1:])
+           if a is not None and b is not None and 0 < b[0]-a[0] <= 1500]
     if surface_anchor:
         # Experimental variant: 2 m model surface to FIRST above-ground isobaric level.
         # Do not jump over a missing above-ground level or extrapolate below ground.
@@ -196,6 +198,7 @@ def audit(root,out):
     report["profiles"]=duplicate_audit(rows)
     report["failed_receipts"]=[{k:r.get(k) for k in ("model","tag","start","status","error")} for r in m["receipts"] if r["status"]!="OK"]
     report["returned_units"]={f"{model}/{tag}":{key:sorted({str(r.get("hourly_units",{}).get(key)) for r in rr if r}) for key in (grid.SURFACE if tag=="surface" else grid.PROFILE)} for (model,tag),rr in groups.items()}
+    report["max_isobaric_gap_m"]=1500
     report["tw_surface_anchor"]={}
     report["tw_surface_anchor_note"]="Experimental surface-to-first-isobar interpolation, maximum gap 1800 m; no extrapolation; baseline retained; no skill claim."
     for z in (2000,2500):
@@ -263,6 +266,9 @@ def selftest():
     u={k:("hPa" if k=="surface_pressure" else "m" if k.startswith("geopotential") else "°C" if k.startswith("temperature") else "%") for k in h}
     r={"elevation":1500,"hourly":h,"hourly_units":u}
     assert -5<tw_at(r,0,2000)<-2
+    h["geopotential_height_700hPa"]=[3001]
+    assert tw_at(r,0,2000) is None and tw_at(r,0,2000,True) is None
+    h["geopotential_height_700hPa"]=[3000]
     assert tw_at(r,0,1400) is None and tw_at(r,0,3500) is None
     h["surface_pressure"]=[800]
     assert tw_at(r,0,2000) is None
