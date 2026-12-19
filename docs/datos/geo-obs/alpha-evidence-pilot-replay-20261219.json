@@ -1,0 +1,193 @@
+{
+  "schema": "geo-obs-alpha-evidence/0.1",
+  "snapshot_id": "20261219-grandvalira-native-replay-dsm-cut",
+  "operational": false,
+  "ledger_eligible": false,
+  "owner_approval": false,
+  "exact_head_ci_note": "904a7b98 scientific gate 50538259806 PASS; reconciled PR head 11bf89dd unified 50537711386 PASS. Exact merged SHA unified run is not separately witnessed. Current snapshot candidate still awaits CI.",
+  "streams": {
+    "STAC_METADATA": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "NOT_APPLICABLE",
+        "units": "NOT_APPLICABLE",
+        "masks_coverage": "NOT_APPLICABLE",
+        "uncertainty": "NOT_APPLICABLE",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "PASS"
+      },
+      "note": "24-item beta/OData metadata identity only; catalogue not raster coverage."
+    },
+    "FSC_TCD_CLD_QA": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PASS",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "Six original aggregate ZIPs; raw per-pixel windows not present, strict QA coverage <50% in all cases."
+    },
+    "SCL_NATIVE": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PASS",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "PASS"
+      },
+      "note": "Exact original 27554-byte openEO.nc replay, three band hashes match native receipt; 100 20m cells in 4 ha only. Public DSM join: 100/100 illuminated at 5/10 km; no causal shadow or independent snow truth. SNW/CLD and product/output licence, uncertainty and independent observations still pending."
+    },
+    "NDSI": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PASS",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "PASS"
+      },
+      "note": "Exact original 27554-byte openEO.nc replay, three band hashes match native receipt; 100 20m cells in 4 ha only. Public DSM join: 100/100 illuminated at 5/10 km; no causal shadow or independent snow truth. SNW/CLD and product/output licence, uncertainty and independent observations still pending."
+    },
+    "SAR_SWS_WDS": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PARTIAL",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PARTIAL",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "0/16 explicit lineage, candidate only."
+    },
+    "CMEMS_SST": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PARTIAL",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PARTIAL",
+        "units": "PARTIAL",
+        "masks_coverage": "BLOCKED",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "BLOCKED",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "Catalogue and synthetic replay, no original subset."
+    },
+    "H10_H11_SOO": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PARTIAL",
+        "source_identity": "PARTIAL",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PARTIAL",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "BLOCKED",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "Conservative adapters and distributed synthetic scenarios verified; real independent SMA archive 36 new snowfall observations, nine temporal intervals contain the pilot time, zero common-support or target-equivalent observations. No scoring or real distributed forecast."
+    },
+    "ALBEDO": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "BLOCKED",
+        "source_identity": "BLOCKED",
+        "timestamp_geometry": "BLOCKED",
+        "native_support": "BLOCKED",
+        "units": "PARTIAL",
+        "masks_coverage": "BLOCKED",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "BLOCKED",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "No independent physical radiometry/forward validation."
+    },
+    "LST": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "BLOCKED",
+        "source_identity": "BLOCKED",
+        "timestamp_geometry": "BLOCKED",
+        "native_support": "BLOCKED",
+        "units": "PARTIAL",
+        "masks_coverage": "BLOCKED",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "BLOCKED",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "No independent radiometric skin reference."
+    }
+  },
+  "evidence_refs": {
+    "raw_ndsi": {
+      "file_sha256": "d2b3259434196132773fb09626a3b6f5f972d4379ced7ee70b29125e0bca9ce5",
+      "receipt_sha256": "7afc93116fcbbadfe2b605d8683377a3bea4489854ac7c0e73579a1282cb40f6",
+      "private_original_sha256": "f1fd37c96c8ebae9c8afb3e6eba4e8735369f39e6d45139a8c9492a401dd624a",
+      "raw_bytes_in_ci": false
+    },
+    "illumination": {
+      "run": 50537104733,
+      "artifact": 17329705800,
+      "zip_sha256": "f2de78b0b2fa0f6bb72fb3981be4edf5c78ae352d70108e0b92644c1a69d154b",
+      "private_join_receipt_sha256": "8673376346fce998d9fa8245d159abbc400598442cedb5b11adec8e1cf1f43c9"
+    },
+    "l1c_catalogue": {
+      "artifact": 17329707129,
+      "zip_sha256": "2c7ab058f7dabbbd1be1fb01e10adc8875f33e729eb3ae3fd248a44fa23aa965",
+      "candidate_uuid": "c5af6f08-6da0-4f80-bd62-1c3a4bb63265",
+      "explicit_parent": false,
+      "toa_read": false
+    },
+    "independent_sma": {
+      "run": 50532094590,
+      "artifact": 17327600865,
+      "zip_sha256": "2cada106c0f985c445d9a9122a82f6a0fbaaf193bf943b2cc7728b86d04722ac",
+      "receipt_sha256": "1d96751dbc48c14625c805243f482525b673d082e772b374fb9cd18581958096",
+      "observations": 36,
+      "temporal_candidates": 9,
+      "admissible_pairs": 0
+    }
+  }
+}
