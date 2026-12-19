@@ -6,7 +6,6 @@ import datetime as dt
 import hashlib
 import json
 from pathlib import Path
-import shutil
 import regional_grid_ensemble as ens
 import regional_grid_interval_replay as replay
 import regional_grid_5d as grid
