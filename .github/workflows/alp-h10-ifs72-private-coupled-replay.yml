@@ -1,0 +1,75 @@
+name: ALP H10 IFS72 private coupled replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_h10_ifs72_private_replay.py'
+      - 'tests/test_alp_h10_ifs72_private_replay.py'
+      - '.github/workflows/alp-h10-ifs72-private-coupled-replay.yml'
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Preserve radiation evidence in private Drive']
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_alp_h10_ifs72_private_replay.py -v
+  replay:
+    if: >-
+      github.repository == 'bionic0x/meteoportinatx' &&
+      vars.GDRIVE_ARCHIVE == 'activo' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: alp-h10-ifs72-private-coupled-replay
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - id: preflight
+        name: Require this trusted revision to contain the replay and pin
+        run: |
+          if [ -f scripts/alp_h10_ifs72_private_replay.py ] && grep -q '^    17313614425:' scripts/alp_radiation_preserve.py; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.preflight.outputs.ready == 'true'
+        with:
+          python-version: '3.11'
+      - if: steps.preflight.outputs.ready == 'true'
+        run: python -m pip install eccodes==2.50.1 eccodeslib==2.50.2.38
+      - name: Restore immutable private originals and decode all 173 fields
+        if: steps.preflight.outputs.ready == 'true'
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/alp_h10_ifs72_private_replay.py --out "$RUNNER_TEMP/ifs72-coupled"
+      - uses: actions/upload-artifact@v4
+        if: steps.preflight.outputs.ready == 'true'
+        with:
+          name: alp-h10-ifs72-private-coupled-replay
+          path: ${{ runner.temp }}/ifs72-coupled/
+          if-no-files-found: error
+          retention-days: 30
