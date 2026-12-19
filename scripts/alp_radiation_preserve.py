@@ -10,6 +10,8 @@ import json
 from archive_store import GDriveStore
 
 ARTIFACTS = {
+    # Original decoded native IFS input required by the radiative interval replay.
+    17308880737: (50484955862, 1771, "eba806a7f606f0c48ca82ffd9128b223d573acffab6e62bc3fd646b280039175"),
     17311396163: (50491293112, 9523, "a919ad35a0789c57bfa9636f35e64220c06757e18f436560d76b5d8ca5ef9c3b"),
     # GEO-05: frozen radiative and turbulent interval/replay results.
     17309782276: (50488304048, 16131, "84a9d2dced4e2ebee8013632250b138622a6d900fce1b172abcce4a1240d5a3b"),

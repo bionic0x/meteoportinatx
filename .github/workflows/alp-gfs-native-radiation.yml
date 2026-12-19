@@ -6,12 +6,17 @@ on:
       - 'tests/test_alp_gfs_native_radiation.py'
       - '.github/workflows/alp-gfs-native-radiation.yml'
   workflow_dispatch:
+    inputs:
+      full_72h:
+        description: 'Acquire 72 hourly forecast leads of frozen 18 Dec 06Z cycle'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   pilot:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,7 +26,15 @@ jobs:
           python-version: '3.11'
       - run: python -m unittest discover -s tests -p test_alp_gfs_native_radiation.py -v
       - run: python -m pip install eccodes==2.50.1 eccodeslib==2.50.2.38
-      - run: python scripts/alp_gfs_native_radiation.py --out "$RUNNER_TEMP/gfs-native"
+      - name: Bounded capture (72h only by explicit dispatch)
+        env:
+          FULL: ${{ github.event_name == 'workflow_dispatch' && inputs.full_72h }}
+        run: |
+          if [ "$FULL" = "true" ]; then
+            python scripts/alp_gfs_native_radiation.py --full-72h --out "$RUNNER_TEMP/gfs-native"
+          else
+            python scripts/alp_gfs_native_radiation.py --out "$RUNNER_TEMP/gfs-native"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -4,6 +4,7 @@ on:
     paths:
       - 'scripts/geo05_grandvalira_turbulence.py'
       - 'tests/test_geo05_grandvalira_turbulence.py'
+      - 'tests/test_geo05_grandvalira_stability.py'
       - '.github/workflows/geo05-grandvalira-turbulence.yml'
   workflow_dispatch:
   push:
@@ -23,7 +24,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m unittest discover -s tests -p test_geo05_grandvalira_turbulence.py -v
+      - run: |
+          python -m unittest discover -s tests -p test_geo05_grandvalira_turbulence.py -v
+          python -m unittest discover -s tests -p test_geo05_grandvalira_stability.py -v
   replay:
     needs: contract
     if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
@@ -47,6 +50,8 @@ jobs:
           python scripts/alp_radiation_preserve.py --restore 17238009090 --out "$RUNNER_TEMP/thermal.zip"
       - name: Conditional neutral turbulence replay
         run: python scripts/geo05_grandvalira_turbulence.py --forcing-zip "$RUNNER_TEMP/forcing.zip" --thermal-zip "$RUNNER_TEMP/thermal.zip" --out "$RUNNER_TEMP/turbulence/report.json"
+      - name: Paired stability sensitivity (same archives, no provider calls)
+        run: python scripts/geo05_grandvalira_turbulence.py --forcing-zip "$RUNNER_TEMP/forcing.zip" --thermal-zip "$RUNNER_TEMP/thermal.zip" --out "$RUNNER_TEMP/turbulence/stability.json" --stability
       - uses: actions/upload-artifact@v4
         with:
           name: geo05-grandvalira-turbulence

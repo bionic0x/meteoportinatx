@@ -13,6 +13,7 @@ from archive_store import LocalStore
 
 class EnergyArchiveTests(unittest.TestCase):
     def test_exact_pins(self):
+        self.assertEqual(p.ARTIFACTS[17308880737], (50484955862, 1771, "eba806a7f606f0c48ca82ffd9128b223d573acffab6e62bc3fd646b280039175"))
         self.assertEqual(p.ARTIFACTS[17311396163], (50491293112, 9523, "a919ad35a0789c57bfa9636f35e64220c06757e18f436560d76b5d8ca5ef9c3b"))
         self.assertEqual(p.ARTIFACTS[17309782276], (50488304048, 16131, "84a9d2dced4e2ebee8013632250b138622a6d900fce1b172abcce4a1240d5a3b"))
         self.assertEqual(p.ARTIFACTS[17310362284], (50488835120, 3868, "7d21531678c9902f5e9e9b1ef3b4e41b2bcf72d0abdc24c16b4b5013a5bdacb3"))
@@ -25,7 +26,7 @@ class EnergyArchiveTests(unittest.TestCase):
         data=buf.getvalue()
         with tempfile.TemporaryDirectory() as d:
             store=LocalStore(Path(d)/"archive")
-            for aid in (17309782276,17310362284,17311240759,17311396163):
+            for aid in (17308880737,17309782276,17310362284,17311240759,17311396163):
                 run,_,_=p.ARTIFACTS[aid]
                 with patch.dict(p.ARTIFACTS,{aid:(run,len(data),hashlib.sha256(data).hexdigest())}):
                     p.archive_one(store,aid,download=lambda _:data)

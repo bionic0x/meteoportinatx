@@ -58,7 +58,7 @@ def stats(v):
             "positive":sum(x>0 for x in v)} if v else None
 
 
-def run(root):
+def load_common(root):
     z={}
     try:
         for k,(n,s) in FILES.items():
@@ -122,29 +122,34 @@ def run(root):
                 vals.append((v["t_c"],v["td_c"],v["p_hpa"],w,w*fac))
             if len(vals)==4:
                 common.append((s,a,vals))
-        scenarios={}
-        for ts in (-10,-5,0):
-            for c in (.001,.002,.004):
-                for wind,wi in (("raw",3),("sx",4)):
-                    h=[];le=[];mass=[];total=[];rad=[]
-                    for _,a,vals in common:
-                        fl=[turbulent(v[0],v[1],v[2],v[wi],ts,c) for v in vals]
-                        x,y,m=[average([v[i] for v in fl]) for i in range(3)]
-                        rr=radiative(a,ts)
-                        h.append(x);le.append(y);mass.append(m*10800);total.append(rr+x+y);rad.append(rr)
-                    scenarios[f"ts={ts};c={c};wind={wind}"]={"H_w_m2":stats(h),"LE_w_m2":stats(le),
-                       "vapor_exchange_kg_m2":stats(mass),"rad_w_m2":stats(rad),"partial_w_m2":stats(total)}
-        return {"schema":"geo05-turbulent-interval/1","operational":False,"interval_utc":INTERVAL,
-                "source_sha256":{k:v[1] for k,v in FILES.items()},"expected_cannons":573,"common_assets":len(common),
-                "counts":dict(counts),"missing_endpoint_reasons":dict(misses),"rain_grid_hourly_mm":rain,
-                "scenarios":scenarios,"actual_melt":None,"actual_sublimation":None,
-                "limitations":["Effective neutral bulk coefficients; mixed-height wind/temperature; no stability correction",
-                   "Ice-saturated snow and sublimation heat even at 0 C, not a wet-snow model",
-                   "Four endpoints trapezoid-integrated; no TPI correction, common raw/Sx support",
-                   "Fixed albedo 0.8, terrain brightness -10 C, no ground or rain heat, no cold content"]}
+        return common,counts,misses,rain
     finally:
         for v in z.values():
             v.close()
+
+
+def run(root):
+    common,counts,misses,rain=load_common(root)
+    scenarios={}
+    for ts in (-10,-5,0):
+        for c in (.001,.002,.004):
+            for wind,wi in (("raw",3),("sx",4)):
+                h=[];le=[];mass=[];total=[];rad=[]
+                for _,a,vals in common:
+                    fl=[turbulent(v[0],v[1],v[2],v[wi],ts,c) for v in vals]
+                    x,y,m=[average([v[i] for v in fl]) for i in range(3)]
+                    rr=radiative(a,ts)
+                    h.append(x);le.append(y);mass.append(m*10800);total.append(rr+x+y);rad.append(rr)
+                scenarios[f"ts={ts};c={c};wind={wind}"]={"H_w_m2":stats(h),"LE_w_m2":stats(le),
+                   "vapor_exchange_kg_m2":stats(mass),"rad_w_m2":stats(rad),"partial_w_m2":stats(total)}
+    return {"schema":"geo05-turbulent-interval/1","operational":False,"interval_utc":INTERVAL,
+            "source_sha256":{k:v[1] for k,v in FILES.items()},"expected_cannons":573,"common_assets":len(common),
+            "counts":dict(counts),"missing_endpoint_reasons":dict(misses),"rain_grid_hourly_mm":rain,
+            "scenarios":scenarios,"actual_melt":None,"actual_sublimation":None,
+            "limitations":["Effective neutral bulk coefficients; mixed-height wind/temperature; no stability correction",
+               "Ice-saturated snow and sublimation heat even at 0 C, not a wet-snow model",
+               "Four endpoints trapezoid-integrated; no TPI correction, common raw/Sx support",
+               "Fixed albedo 0.8, terrain brightness -10 C, no ground or rain heat, no cold content"]}
 
 
 if __name__=="__main__":
