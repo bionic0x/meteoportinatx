@@ -173,7 +173,8 @@ def run(fmanifest,tmanifest,site,date,extra_diagnostic=None):
     import rasterio
     from shapely import bounds,union_all
     from rasterio.windows import transform as win_transform
-    if site not in ROUTE or date not in ("2026-12-07","2026-12-15"):
+    allowed_dates=("2026-12-05","2026-12-10","2026-12-12") if fmanifest.get("schema")=="geo-obs-observability-holdout/0.1" else ("2026-12-07","2026-12-15")
+    if site not in ROUTE or date not in allowed_dates:
         raise ValueError("invalid fixed site/date")
     samples=[x for x in fmanifest["samples"] if x["tile"]==ROUTE[site] and x["date"]==date]
     if len(samples)!=1 or tmanifest["reference_year"]!=2024 or tmanifest["version"]!="V01_R00":
