@@ -1,0 +1,163 @@
+{
+  "schema": "geo-obs-alpha-evidence/0.1",
+  "snapshot_id": "20261219-phase5-pre-merge",
+  "operational": false,
+  "ledger_eligible": false,
+  "owner_approval": false,
+  "exact_head_ci_note": "Prior merged SOO exact HEAD 0a5d57c7 scientific PASS; this candidate not yet exact merged HEAD.",
+  "streams": {
+    "STAC_METADATA": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "NOT_APPLICABLE",
+        "units": "NOT_APPLICABLE",
+        "masks_coverage": "NOT_APPLICABLE",
+        "uncertainty": "NOT_APPLICABLE",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "PASS"
+      },
+      "note": "24-item beta/OData metadata identity only; catalogue not raster coverage."
+    },
+    "FSC_TCD_CLD_QA": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PASS",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "Six original aggregate ZIPs; raw per-pixel windows not present, strict QA coverage <50% in all cases."
+    },
+    "SCL_NATIVE": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PASS",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "Exact native contrast for one AOI, no full SCL/SNW/CLD QA or raw openEO replay."
+    },
+    "NDSI": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PASS",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "Native radiometry established for pilot; original openEO.nc unavailable."
+    },
+    "SAR_SWS_WDS": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PARTIAL",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PARTIAL",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "0/16 explicit lineage, candidate only."
+    },
+    "CMEMS_SST": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PARTIAL",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PARTIAL",
+        "units": "PARTIAL",
+        "masks_coverage": "BLOCKED",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "BLOCKED",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "Catalogue and synthetic replay, no original subset."
+    },
+    "H10_H11_SOO": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PARTIAL",
+        "source_identity": "PARTIAL",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PARTIAL",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "BLOCKED",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "Synthetic state adapters and SOO only; no real spatial forward field."
+    },
+    "ALBEDO": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "BLOCKED",
+        "source_identity": "BLOCKED",
+        "timestamp_geometry": "BLOCKED",
+        "native_support": "BLOCKED",
+        "units": "PARTIAL",
+        "masks_coverage": "BLOCKED",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "BLOCKED",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "No independent physical radiometry/forward validation."
+    },
+    "LST": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "BLOCKED",
+        "source_identity": "BLOCKED",
+        "timestamp_geometry": "BLOCKED",
+        "native_support": "BLOCKED",
+        "units": "PARTIAL",
+        "masks_coverage": "BLOCKED",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "BLOCKED",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "No independent radiometric skin reference."
+    }
+  }
+}
