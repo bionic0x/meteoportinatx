@@ -1,9 +1,8 @@
-import math
 import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from alp_h10_p61_wet_volume import advance, ICE_DENSITY
+from alp_h10_p61_wet_volume import advance
 from geo05_snow_density_volume import dry_volume_step
 
 
