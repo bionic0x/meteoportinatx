@@ -49,7 +49,7 @@ def calculate(terrain,case):
 
 def gate(e):
     m=e["evidence_refs"]["morphology_residual"]
-    if m["common_cells"]!=7500 or sum(m["fp_classes"].values())!=32 or sum(m["fn_snow_max_bins"].values())!=48 or m["physical_validation"] or m["independent_terrain_join"]:
+    if m["common_cells"]!=7500 or sum(m["fp_classes"].values())!=32 or sum(m["fn_snow_max_bins"].values())!=48 or m["physical_validation"] or m["independent_terrain_join"] is not True:
         raise ValueError("residual scope")
     if any(sum(m[k].values())!=7500 for k in ("square5","square7")):raise ValueError("matrix closure")
     d=evaluate(e)

@@ -4,9 +4,12 @@ on:
     branches: ['release/0.8.0-dev']
     paths:
       - 'scripts/geo_obs_13_holdout_dem.py'
+      - 'scripts/geo_obs_13_evidence_replay.py'
+      - 'docs/datos/geo-obs/alpha-evidence-residual-20261220.json'
       - '.github/workflows/geo-obs-13-holdout-dem.yml'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: geo-obs-13-holdout-dem-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -27,6 +30,10 @@ jobs:
           python -m pip install --only-binary=:all: boto3==1.40.45 rasterio==1.4.3 numpy==2.3.5 shapely==2.1.2 pyproj==3.7.2 affine==2.4.0
           python -m pip check
           python scripts/geo_obs_13_holdout_dem.py --self-test --evidence docs/datos/geo-obs/alpha-evidence-residual-20261220.json
+      - name: Verify frozen historical and public DSM originals
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_13_evidence_replay.py --evidence docs/datos/geo-obs/alpha-evidence-residual-20261220.json --out geo-obs-13-receipt-audit.json
       - name: Read two previously pinned public DSM tiles only
         timeout-minutes: 6
         run: |
@@ -43,6 +50,8 @@ jobs:
         if: always()
         with:
           name: holdout-public-dsm
-          path: holdout-public-dsm.json
+          path: |
+            holdout-public-dsm.json
+            geo-obs-13-receipt-audit.json
           if-no-files-found: warn
           retention-days: 30

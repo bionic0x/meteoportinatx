@@ -1,10 +1,10 @@
 {
   "schema": "geo-obs-alpha-evidence/0.1",
-  "snapshot_id": "20261220-residual-sensitivity",
+  "snapshot_id": "20261220-historical-and-independent-dsm-residual",
   "operational": false,
   "ledger_eligible": false,
   "owner_approval": false,
-  "exact_head_ci_note": "Prior isolated release 3efd8802 scientific postmerge 50551147179 PASS. New snapshot requires exact CI; no blanket promotion.",
+  "exact_head_ci_note": "Reconciled with isolated base 65758f15 (#530), no path overlap. New snapshot requires exact CI; no blanket promotion.",
   "streams": {
     "STAC_METADATA": {
       "advertised": true,
@@ -55,7 +55,7 @@
         "real_acquisition": "PASS",
         "independent_raw_replay": "PASS"
       },
-      "note": "Exact original openEO.nc replay and native B03/B11/SCL contrast. Native SNW/CLD/XML retrieved in protected 50538656864, private Drive original readback and independent local exact byte/window/mask/CRS replay; 100/100 common cells in 4 ha, all modeled illuminated, 19 SNW>=80 (3 NDSI>=0.4,16 below), 15 SCL11 with SNW=0, 0 CLD>=20. Full inherited quality flags, representativeness, uncertainty, product/output licence and independent snow truth remain pending; keep masks_coverage PARTIAL beyond pilot. Native exact L1C XML and selected TOA codestream replay 100/100 common 20m cells; square 3x3 SNW dilation predicts SCL11 exactly only in 4ha pilot; no independent holdout yet. No promotion of uncertainty, masks or licence. Three predeclared distinct products/windows: 7500/7500 cells, 12 originals restored, 36 matrices reproduced independently. Fixed SNW80 square IoU 0.9585706887622993 vs SCL11; 32 excesses, 48 omissions. Not statistically independent or physical snow truth; no masks/uncertainty/licence promotion. Residual audit: 31/32 FP in SCL4/5, 25/48 FN have zero maximum SNW in 3x3; larger kernels worsen IoU. SCL2 proximity descriptive, independent DSM join pending. No new promotion."
+      "note": "Exact original openEO.nc replay and native B03/B11/SCL contrast. Native SNW/CLD/XML retrieved in protected 50538656864, private Drive original readback and independent local exact byte/window/mask/CRS replay; 100/100 common cells in 4 ha, all modeled illuminated, 19 SNW>=80 (3 NDSI>=0.4,16 below), 15 SCL11 with SNW=0, 0 CLD>=20. Full inherited quality flags, representativeness, uncertainty, product/output licence and independent snow truth remain pending; keep masks_coverage PARTIAL beyond pilot. Native exact L1C XML and selected TOA codestream replay 100/100 common 20m cells; square 3x3 SNW dilation predicts SCL11 exactly only in 4ha pilot; no independent holdout yet. No promotion of uncertainty, masks or licence. Three predeclared distinct products/windows: 7500/7500 cells, 12 originals restored, 36 matrices reproduced independently. Fixed SNW80 square IoU 0.9585706887622993 vs SCL11; 32 excesses, 48 omissions. Not statistically independent or physical snow truth; no masks/uncertainty/licence promotion. Residual audit: 31/32 FP in SCL4/5, 25/48 FN have zero maximum SNW in 3x3; larger kernels worsen IoU. SCL2 proximity descriptive, independent DSM join pending. No new promotion. Actual historical 7500-cell replay: PB0500 1834 FP all SCL3/8, PB0510 entire scene SCL9 and undefined IoU, PB0511 0.902521 IoU. Date/scene/PB confounded. Independent public GLO-30 DSM and private optical join on Dec holdouts: no clear geometric shadow in 80 residual cells; 8/48 FN marginal vs 35/1851 TP. No causal inference or parameter/QA promotion."
     },
     "NDSI": {
       "advertised": true,
@@ -72,7 +72,7 @@
         "real_acquisition": "PASS",
         "independent_raw_replay": "PASS"
       },
-      "note": "Exact original openEO.nc replay and native B03/B11/SCL contrast. Native SNW/CLD/XML retrieved in protected 50538656864, private Drive original readback and independent local exact byte/window/mask/CRS replay; 100/100 common cells in 4 ha, all modeled illuminated, 19 SNW>=80 (3 NDSI>=0.4,16 below), 15 SCL11 with SNW=0, 0 CLD>=20. Full inherited quality flags, representativeness, uncertainty, product/output licence and independent snow truth remain pending; keep masks_coverage PARTIAL beyond pilot. Native exact L1C XML and selected TOA codestream replay 100/100 common 20m cells; square 3x3 SNW dilation predicts SCL11 exactly only in 4ha pilot; no independent holdout yet. No promotion of uncertainty, masks or licence. Three predeclared distinct products/windows: 7500/7500 cells, 12 originals restored, 36 matrices reproduced independently. Fixed SNW80 square IoU 0.9585706887622993 vs SCL11; 32 excesses, 48 omissions. Not statistically independent or physical snow truth; no masks/uncertainty/licence promotion. Residual audit: 31/32 FP in SCL4/5, 25/48 FN have zero maximum SNW in 3x3; larger kernels worsen IoU. SCL2 proximity descriptive, independent DSM join pending. No new promotion."
+      "note": "Exact original openEO.nc replay and native B03/B11/SCL contrast. Native SNW/CLD/XML retrieved in protected 50538656864, private Drive original readback and independent local exact byte/window/mask/CRS replay; 100/100 common cells in 4 ha, all modeled illuminated, 19 SNW>=80 (3 NDSI>=0.4,16 below), 15 SCL11 with SNW=0, 0 CLD>=20. Full inherited quality flags, representativeness, uncertainty, product/output licence and independent snow truth remain pending; keep masks_coverage PARTIAL beyond pilot. Native exact L1C XML and selected TOA codestream replay 100/100 common 20m cells; square 3x3 SNW dilation predicts SCL11 exactly only in 4ha pilot; no independent holdout yet. No promotion of uncertainty, masks or licence. Three predeclared distinct products/windows: 7500/7500 cells, 12 originals restored, 36 matrices reproduced independently. Fixed SNW80 square IoU 0.9585706887622993 vs SCL11; 32 excesses, 48 omissions. Not statistically independent or physical snow truth; no masks/uncertainty/licence promotion. Residual audit: 31/32 FP in SCL4/5, 25/48 FN have zero maximum SNW in 3x3; larger kernels worsen IoU. SCL2 proximity descriptive, independent DSM join pending. No new promotion. Actual historical 7500-cell replay: PB0500 1834 FP all SCL3/8, PB0510 entire scene SCL9 and undefined IoU, PB0511 0.902521 IoU. Date/scene/PB confounded. Independent public GLO-30 DSM and private optical join on Dec holdouts: no clear geometric shadow in 80 residual cells; 8/48 FN marginal vs 35/1851 TP. No causal inference or parameter/QA promotion."
     },
     "SAR_SWS_WDS": {
       "advertised": true,
@@ -331,9 +331,80 @@
         "tp": 314,
         "tp_total": 1851
       },
-      "independent_terrain_join": false,
+      "independent_terrain_join": true,
       "physical_validation": false,
       "source": "private_originals_replay_hash_assertion"
+    },
+    "historical_native": {
+      "run": 50552102493,
+      "artifact": 17335940684,
+      "zip_bytes": 5324,
+      "zip_sha256": "6853fa607aa26d94c53db06deb7d0d8bf88db69fe67d9cf37f2c7232311862ab",
+      "receipt_sha256": "ff630fa89656d1e1e665ddb406e7ff6b897dfd355d9689380608d11b3a48fc75",
+      "selection_sha256": "3c275d7a5deb52948c83611b0fc25e084d15aaa40f6245ecf9b811008068ff0c",
+      "independent_file_sha256": "0fa2a03e1db4d79cd3eab11be9583bbea1015349e633d7dd2fe6366095dc124c",
+      "independent_receipt_sha256": "556c1d93bb151770ddd69ac03d89abdf0fa7987067e84992c8021b13f806b7c3",
+      "assets": 12,
+      "cells": 7500,
+      "matrices": 36,
+      "threshold": 80,
+      "cases": {
+        "PB0500": {
+          "tp": 0,
+          "fp": 1834,
+          "fn": 0,
+          "tn": 666
+        },
+        "PB0510": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 2500
+        },
+        "PB0511": {
+          "tp": 537,
+          "fp": 25,
+          "fn": 33,
+          "tn": 1905
+        }
+      },
+      "pb0500_fp_classes": {
+        "3": 1562,
+        "8": 272
+      },
+      "same_acquisition_cross_baseline": false,
+      "physical_validation": false
+    },
+    "independent_dsm_join": {
+      "run": 50552378189,
+      "artifact": 17335367415,
+      "zip_bytes": 360411,
+      "zip_sha256": "0e936a28a343f2ee99675f0136c09b7757f468bf42d0252cc41df96d26057564",
+      "receipt_sha256": "78279b36c35e5d6acae458c2173d034435f154c0e1eb775dee5da47e8ba4f3c2",
+      "independent_file_sha256": "e7e2602484e90897e6b610823e7ee2c8531b15edd5408db803d3768ab112eb86",
+      "independent_receipt_sha256": "d944c8d6689217a55c9bc475b14399858556ab4c2d097ea7cace9091c030d750",
+      "cells": 7500,
+      "case_states": {
+        "tp": {
+          "ILLUMINATED": 1816,
+          "MARGINAL": 35
+        },
+        "fp": {
+          "ILLUMINATED": 32
+        },
+        "fn": {
+          "ILLUMINATED": 40,
+          "MARGINAL": 8
+        },
+        "tn": {
+          "ILLUMINATED": 4673,
+          "MARGINAL": 662,
+          "CAST_SHADOW": 112,
+          "SELF_SHADOW": 122
+        }
+      },
+      "nominal_dsm_m": 30,
+      "physical_validation": false
     }
   }
 }
