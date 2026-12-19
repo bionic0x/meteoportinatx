@@ -63,6 +63,8 @@ ARTIFACTS = {
     17315521949: (50501719736, 8657, "e6bdb5604488288b3a759d3eedc8235a4de85f4f78e09145ed8b66ebec7ec195"),
     # XEMA: immutable autumn pressure/temperature/humidity reference capture.
     17306563302: (50480704379, 202170, "8583b442e771b9cc8861f8b8cdb42564fd785538159d605c8ebe8034868c87af"),
+    # Native IFS72 wet-bulb/wind eligibility and synthetic hydraulic dispatch.
+    17319057531: (50511290384, 23312, "dc396dd4b2482ff8eba7a77368d3ef6059dc1b67b030836ffb1d7b4c2fc5aace"),
 }
 
 
