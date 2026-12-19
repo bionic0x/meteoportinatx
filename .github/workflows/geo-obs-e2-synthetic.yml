@@ -4,6 +4,7 @@ on:
     types: [opened, synchronize, reopened]
     paths:
       - 'scripts/geo_obs_spatial_extractor.py'
+      - 'scripts/geo_obs_geo05_synthetic.py'
       - 'scripts/geo_obs_semantic_validator.py'
       - 'tests/test_geo_obs_spatial_extractor.py'
       - '.github/workflows/geo-obs-e2-synthetic.yml'
@@ -38,9 +39,13 @@ jobs:
           assert r["observation_class"]=="synthetic_test" and r["is_synthetic"] is True and not r["ledger_eligible"]
           with open("geo-obs-e2-synthetic-only.json","x") as f: json.dump(r,f,indent=2,allow_nan=False)
           PY
+      - name: Real GEO-05 boundaries with synthetic raster
+        run: python scripts/geo_obs_geo05_synthetic.py --out geo-obs-geo05-synthetic.json
       - uses: actions/upload-artifact@v4
         with:
           name: geo-obs-e2-synthetic-only
-          path: geo-obs-e2-synthetic-only.json
+          path: |
+            geo-obs-e2-synthetic-only.json
+            geo-obs-geo05-synthetic.json
           if-no-files-found: error
           retention-days: 30
