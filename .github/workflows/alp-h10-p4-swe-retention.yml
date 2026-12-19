@@ -5,6 +5,11 @@ on:
       - 'scripts/alp_h10_p4_swe_retention_surface.py'
       - 'tests/test_alp_h10_p4_swe_retention_surface.py'
       - '.github/workflows/alp-h10-p4-swe-retention.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/alp_h10_p4_swe_retention_surface.py'
+      - '.github/workflows/alp-h10-p4-swe-retention.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,7 +26,7 @@ jobs:
           python-version: '3.11'
       - run: python -m unittest discover -s tests -p test_alp_h10_p4_swe_retention_surface.py -v
   replay:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'bionic0x/meteoportinatx' && vars.GDRIVE_ARCHIVE == 'activo'
+    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/main' && github.repository == 'bionic0x/meteoportinatx' && vars.GDRIVE_ARCHIVE == 'activo'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
