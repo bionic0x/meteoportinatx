@@ -9,7 +9,8 @@ from pathlib import Path
 
 from alp_xema import fetch
 
-STATIONS = {"DP": "Das - Aeròdrom", "YA": "Puigcerdà"}
+STATIONS = {"DP": "Das - Aeròdrom", "YA": "Puigcerdà",
+            "YN": "Vielha - Elipòrt", "VS": "Lac Redon"}
 PERIODS = {"historical": ("2026-01-01T00:00:00", "2026-01-08T00:00:00"),
            "recent": ("2026-12-11T00:00:00", "2026-12-18T00:00:00")}
 EXPECTED = {"32": ("Temperatura", "°C"), "33": ("Humitat relativa", "%"),
