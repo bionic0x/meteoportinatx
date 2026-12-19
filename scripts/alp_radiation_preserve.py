@@ -10,6 +10,8 @@ import json
 from archive_store import GDriveStore, check_quota
 
 ARTIFACTS = {
+    # First strict H10 replay acceptance PASS, 36+2 complete.
+    17319698668: (50513826949, 27635, "ca0cf6e5b20068d88d850829a525354b6f760e4c8d09517c7b225d80241faca6"),
     # First nine-witness partition receipt from trusted private restore.
     17317375351: (50506220517, 4017, "c240dc5dee8c882195781875d3319d0b1abd63e92f29fa256253bdeba2020b50"),
     # GEO-05 independent 38-trial conditional wet enthalpy replay.
