@@ -17,6 +17,7 @@ from geo05_wet_produced_input import deposit, TOTALS
 from geo05_h10_dispatch_deposition import deposition_schedule, substep_input
 from geo05_grandvalira_turbulent_interval import turbulent
 from alp_h10_ifs72_wet_replay import simulate as baseline
+from alp_h10_stable_exchange import exchange
 
 MODES=("omit_non_snow","assume_liquid_at_0c")
 
@@ -32,7 +33,8 @@ def witnesses(rows):
 
 def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coefficient=.002,
              snow_temperature_mode="AIR_CAPPED", produced_dispatch=None,
-             produced_area_m2=None, produced_liquid_fraction=None, produced_temperature_c=0.):
+             produced_area_m2=None, produced_liquid_fraction=None, produced_temperature_c=0.,
+             stability=None):
     if (snow_temperature_mode not in ("AIR_CAPPED", "ZERO_C") or type(dt) is not int
             or len(rad)!=24 or len(intervals)!=24 or mode not in MODES or dt not in (300,120)
             or not all(finite(v) for v in (swe,t0,albedo,cap,coefficient)) or swe<=0
@@ -49,6 +51,17 @@ def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coeff
                                      temperature_c=produced_temperature_c)
     elif produced_area_m2 is not None or produced_liquid_fraction is not None or produced_temperature_c!=0.:
         raise ValueError("deposition parameters require an explicit dispatch")
+    stability_diagnostic=None
+    if stability is not None:
+        if (type(stability) is not dict or set(stability)!={"ri_cap","wind_floor","z0"}
+                or not all(finite(v) for v in stability.values())
+                or not 0<=stability["ri_cap"]<=.2 or not 0<=stability["wind_floor"]<=.5
+                or not 0<stability["z0"]<.1):
+            raise ValueError("invalid experimental stability policy")
+        stability_diagnostic={"parameters":dict(stability),"regime_seconds":{},
+                              "stable_cap_seconds":0,"wind_floor_seconds":0,
+                              "factor_seconds":0.,"min_factor":None,"max_factor":None,
+                              "unsupported_step":None}
     m=swe
     e0=e=swe*CI*t0
     totals={k:0. for k in TOTALS}
@@ -74,8 +87,19 @@ def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coeff
                 mn,en,d=deposit(m,e,natural_mass=solid,natural_temp=(min(0.,forcing["air_c"]) if snow_temperature_mode == "AIR_CAPPED" else 0.),
                                 **production)
                 _,_,ts=state(mn,en)
-                h,_,mdot=turbulent(forcing["air_c"],forcing["dewpoint_c"],forcing["pressure_hpa"],
-                                    forcing["wind_ms"],ts,coefficient)
+                diag=None
+                if stability is None:
+                    h,_,mdot=turbulent(forcing["air_c"],forcing["dewpoint_c"],forcing["pressure_hpa"],
+                                        forcing["wind_ms"],ts,coefficient)
+                else:
+                    diag=exchange(forcing["air_c"],forcing["dewpoint_c"],forcing["pressure_hpa"],
+                                  forcing["wind_ms"],ts,coefficient,**stability)
+                    if diag["status"]!="CONDITIONAL":
+                        reason=diag["status"]
+                        stability_diagnostic["unsupported_step"]={"elapsed_seconds":elapsed,
+                                                                  "diagnostic":diag}
+                        break
+                    h,mdot=diag["sensible_w_m2"],diag["vapor_mass_kg_m2_s"]
                 q=(1-albedo)*sw+.99*(lw-SIGMA*(ts+273.15)**4)+h
                 mn,en,ledger=advance(mn,en,q,mdot*dt,rain,0.,cap,dt)
             except ValueError:
@@ -88,6 +112,16 @@ def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coeff
                 totals[k]+=ledger[k]
             omitted+=other-rain
             elapsed+=dt
+            if diag is not None:
+                s=stability_diagnostic
+                regimes=s["regime_seconds"]
+                regimes[diag["regime"]]=regimes.get(diag["regime"],0)+dt
+                s["stable_cap_seconds"]+=dt*int(diag["stable_cap_applied"])
+                s["wind_floor_seconds"]+=dt*int(diag["wind_floor_applied"])
+                factor=diag["factor"]
+                s["factor_seconds"]+=factor*dt
+                s["min_factor"]=factor if s["min_factor"] is None else min(s["min_factor"],factor)
+                s["max_factor"]=factor if s["max_factor"] is None else max(s["max_factor"],factor)
         ice,liq,t=state(m,e)
         snapshots.append({"elapsed_seconds":elapsed,"swe":m,"ice":ice,"liquid":liq,"bulk_temp_c":t})
         if reason!="COMPLETE":
@@ -121,7 +155,12 @@ def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coeff
             abs(totals["produced_liquid_input"]-expected_liquid))>1e-8
             or abs(produced_enthalpy_residual)>1e-4):
         raise ArithmeticError("produced snow transfer closure failed")
+    if stability_diagnostic is not None:
+        if sum(stability_diagnostic["regime_seconds"].values())!=elapsed:
+            raise ArithmeticError("stability support accounting mismatch")
+        stability_diagnostic["mean_factor"]=stability_diagnostic["factor_seconds"]/elapsed if elapsed else None
     return {"complete":reason=="COMPLETE" and elapsed==24*DURATION,
+            **({"stability":stability_diagnostic} if stability_diagnostic is not None else {}),
             "produced_transfer_residual_mm":produced_residual,
             "produced_enthalpy_transfer_residual_j_m2":produced_enthalpy_residual,
             "produced_deposition":None if schedule is None else {
