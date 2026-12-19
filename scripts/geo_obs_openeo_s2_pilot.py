@@ -107,19 +107,26 @@ def self_test():
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out",type=Path)
+    parser.add_argument("--graph-out",type=Path,help="Optional standalone canonical process graph JSON for manual review/import")
     parser.add_argument("--self-test",action="store_true")
     parser.add_argument("--validate",action="store_true",
                         help="Manual authenticated validation; never launches a job")
     args=parser.parse_args()
     if args.self_test:
-        if args.validate:
-            parser.error("self-test is offline")
+        if args.validate or args.graph_out:
+            parser.error("self-test is offline and does not write artifacts")
         self_test()
         print("Offline pilot checks passed")
         return 0
     if not args.out or args.out.exists():
         parser.error("--out must be a new file")
+    if args.graph_out and (args.graph_out.exists() or args.graph_out.resolve()==args.out.resolve()):
+        parser.error("--graph-out must be a separate new file")
     plan=make_plan()
+    if args.graph_out:
+        # Exact byte hash equals process_graph_sha256; no wrapper or trailing newline.
+        with args.graph_out.open("xb") as graph_file:
+            graph_file.write(canonical(plan["process_graph"]))
     plan["generated_utc"]=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z")
     if args.validate:
         try:
