@@ -8,6 +8,7 @@ on:
       - 'scripts/geo_obs_tcd_catalogue.py'
       - 'scripts/geo_obs_tcd_support.py'
       - 'scripts/geo_obs_observability_pareto.py'
+      - 'scripts/geo_obs_atmosphere_evaluate.py'
       - 'scripts/geo_obs_semantic_validator.py'
       - 'tests/test_geo_obs_spatial_extractor.py'
       - '.github/workflows/geo-obs-e2-synthetic.yml'
@@ -55,7 +56,7 @@ jobs:
   tcd:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'geo-obs-01-contract-probe'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 24
     steps:
       - uses: actions/checkout@v4
         with:
@@ -70,6 +71,8 @@ jobs:
           python scripts/geo_obs_tcd_catalogue.py --self-test
           python scripts/geo_obs_tcd_support.py
           python scripts/geo_obs_observability_pareto.py --self-test
+          python scripts/geo_obs_atmosphere.py --self-test
+          python scripts/geo_obs_atmosphere_evaluate.py --self-test
       - name: TCD bounded public catalogue
         timeout-minutes: 3
         run: |
@@ -83,3 +86,26 @@ jobs:
           path: tcd-evidence/
           if-no-files-found: warn
           retention-days: 30
+      - name: Atmospheric archive dependency and offline check
+        if: github.event.before == '08d024283c91ba4547f8cfec9a7465e1189c8692'
+        run: |
+          python -m pip install --only-binary=:all: rasterio==1.4.3
+          python scripts/geo_obs_atmosphere.py --self-test
+      - name: Bounded public prior-day archive pilot
+        if: github.event.before == '08d024283c91ba4547f8cfec9a7465e1189c8692'
+        timeout-minutes: 15
+        run: |
+          mkdir -p atmosphere-evidence
+          failed=0
+          for model in ecmwf_ifs025 icon_eu meteofrance_arome_france_hd; do
+            python scripts/geo_obs_atmosphere.py --model "$model" --dev docs/datos/geo-obs/e1b-fsc-paired-20261219.json --holdout docs/datos/geo-obs/observability-holdout-20261219.json --out "atmosphere-evidence/$model" || failed=1
+          done
+          exit "$failed"
+      - name: Preserve archive evidence
+        if: always() && github.event.before == '08d024283c91ba4547f8cfec9a7465e1189c8692'
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-atmosphere-archive
+          path: atmosphere-evidence/
+          if-no-files-found: warn
+          retention-days: 7

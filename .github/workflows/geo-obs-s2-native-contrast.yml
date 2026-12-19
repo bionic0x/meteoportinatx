@@ -1,7 +1,7 @@
 name: GEO-OBS S2 native radiometry contrast (approval required)
 on:
   push:
-    branches: [geo-obs-03-openeo-forensic]
+    branches: [geo-obs-01-contract-probe]
     paths:
       - '.github/workflows/geo-obs-s2-native-contrast.yml'
       - 'scripts/geo_obs_s2_native_contrast.py'
@@ -9,12 +9,12 @@ on:
 permissions:
   contents: read
 concurrency:
-  # One bounded S2 contrast; separate from HR-WSI.
+  # Native transport research owned by GEO-OBS-01; no parallel S2 contrasts.
   group: geo-obs-s2-native-contrast
   cancel-in-progress: false
 jobs:
   contrast:
-    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-03-openeo-forensic' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     environment: cdse-research
     runs-on: ubuntu-latest
     timeout-minutes: 14
