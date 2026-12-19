@@ -126,6 +126,10 @@ def validate_record_semantics(r):
 def validate_ledger_pair(record, forecast_issued_utc, forecast_frozen_utc):
     """Retrospective verification can use observations published after the forecast."""
     v=validate_record_semantics(record)
+    if not isinstance(record,dict):
+        return v
+    if record.get("observation_class")!="satellite_derived" or record.get("is_synthetic",False) is not False:
+        v.append(Violation("PAIR_OBSERVATION_CLASS_REJECTED","only real satellite-derived observations are eligible; synthetic, missing or unknown class forbidden"))
     def parse(s):
         if not isinstance(s,str) or not s.endswith("Z"):
             raise ValueError()
