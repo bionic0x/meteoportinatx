@@ -8,13 +8,47 @@ on:
 permissions:
   contents: read
 concurrency:
-  # A single bounded S2 read may coexist with the separate HR-WSI research queue.
-  # Keep cdse-research approval and all transport limits; no parallel S2 contrasts.
+  # Public catalogue and at most one bounded S2 contrast; separate from HR-WSI.
   group: geo-obs-s2-native-contrast
   cancel-in-progress: false
   queue: max
 jobs:
+  public_catalogue:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-03-openeo-forensic' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned offline dependency
+        run: python -m pip install --only-binary=:all: numpy==2.3.5
+      - name: Offline contrast regression
+        run: python scripts/geo_obs_s2_native_contrast.py --self-test
+      - name: Exact public catalogue identity (no secrets)
+        run: |
+          mkdir -p s2-public-evidence
+          python scripts/geo_obs_s2_native_contrast.py --out s2-public-evidence/catalogue.json
+      - name: Checksum public receipt
+        if: always()
+        run: |
+          if [ -f s2-public-evidence/catalogue.json ]; then
+            cd s2-public-evidence
+            sha256sum catalogue.json > SHA256SUMS.txt
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo-obs-s2-native-catalogue
+          path: s2-public-evidence/
+          if-no-files-found: warn
+          retention-days: 7
   contrast:
+    needs: public_catalogue
     if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-03-openeo-forensic' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     environment: cdse-research
     runs-on: ubuntu-latest
@@ -33,10 +67,6 @@ jobs:
           python -m pip check
       - name: Offline contrast regression
         run: python scripts/geo_obs_s2_native_contrast.py --self-test
-      - name: Exact catalogue identity
-        run: |
-          mkdir -p s2-native-evidence
-          python scripts/geo_obs_s2_native_contrast.py --out s2-native-evidence/catalogue.json
       - name: Approved bounded native XML and JP2 reads
         timeout-minutes: 9
         env:
@@ -45,13 +75,15 @@ jobs:
           AWS_EC2_METADATA_DISABLED: 'true'
           AWS_MAX_ATTEMPTS: '1'
           PYTHONUNBUFFERED: '1'
-        run: python scripts/geo_obs_s2_native_contrast.py --authenticated --out s2-native-evidence/contrast.json
+        run: |
+          mkdir -p s2-native-evidence
+          python scripts/geo_obs_s2_native_contrast.py --authenticated --out s2-native-evidence/contrast.json
       - name: Checksum receipts
         if: always()
         run: |
-          if [ -d s2-native-evidence ]; then
+          if [ -f s2-native-evidence/contrast.json ]; then
             cd s2-native-evidence
-            if compgen -G '*.json' >/dev/null; then sha256sum ./*.json > SHA256SUMS.txt; fi
+            sha256sum contrast.json > SHA256SUMS.txt
           fi
       - uses: actions/upload-artifact@v4
         if: always()
