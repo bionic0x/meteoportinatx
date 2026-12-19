@@ -4,7 +4,6 @@ import argparse
 import datetime as dt
 import json
 from pathlib import Path
-import math
 import regional_grid_masella_native as base
 import regional_grid_directional_sx as pilot
 import regional_grid_sx_angular as angular
