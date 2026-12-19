@@ -1,0 +1,28 @@
+{
+  "schema": "geo-obs-sar-prior-audit/0.1",
+  "ledger_eligible": false,
+  "artifacts": [
+    {
+      "id": 17315577369,
+      "sha256": "ca4a140fbb5a6f2aac42b76b30a24961ac2bbd1ca417991a588c38681a61caf4",
+      "receipt_sha256": "a02b51072524602c3eddd76811c6fa6ddbee046bfc69f0734ded253a1d7af4f4"
+    },
+    {
+      "id": 17316660533,
+      "sha256": "bd7926d23e4d00319af9bd6f91854d634e16200d3336b3d3671f4b00af435843",
+      "receipt_sha256": "ff5550a25bb9a1bdc5ffa1375e2b7180211a90141bab554f9c124888a55c4142",
+      "candidate_receipt_sha256": "203badee371dac7aa256bf9baa72fa6154644ec2e227f48f546d318492cc301d"
+    }
+  ],
+  "xml_lineage_diagnostics": 16,
+  "explicit_parent_ids": 0,
+  "explicit_orbit_tags": 0,
+  "candidate_directions": {
+    "ASC": 7,
+    "DESC": 3,
+    "empty": 6
+  },
+  "candidate_count_per_nonempty": 2,
+  "verified_complete_sar_lineages": 0,
+  "note": "ZIP SHA256 CRC and canonical receipt hashes independently verified. Temporal candidate direction not source lineage."
+}
