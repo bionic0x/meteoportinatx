@@ -73,13 +73,14 @@ def summarize(product,arr,weights,total,target):
         classified=np.isin(v,SAR_CLASSES[product])
         valid=classified & (quality<=3)
         row.update(classified_coverage_pct=pct(classified,weights,total),valid_coverage_pct=pct(valid,weights,total),
+               high_medium_quality_coverage_pct=pct(valid&(quality<=1),weights,total),
                    forest_masked_pct=pct(v==220,weights,total),radar_geometry_masked_pct=pct(v==200,weights,total),
                    nodata_pct=pct(v==255,weights,total),nonmountain_masked_pct=pct(v==240,weights,total) if product=="SWS" else None,
                    valid_area_m2=float(weights[valid].sum()),qa_valid_classes=[0,1,2,3])
         # Do not publish wet/dry fractions from the provisional WDS class semantics.
         row["coverage_gate"]="DIAGNOSTIC_COVERAGE_OK" if row["valid_coverage_pct"]>=50 else "LOW_COVERAGE"
         return row
-    gf=arr["snow"];qa=arr["snow_quality"];flags=arr["quality_flags"];at=arr["acquisition_time"]
+    gf=arr["snow"];qa=arr["snow_quality"];quality=qa;flags=arr["quality_flags"];at=arr["acquisition_time"]
     classified=(gf<=100)&(qa<=3)&(flags!=255)
     age=(target-at.astype(np.float64))/3600.
     unknown=classified&((at==0)|(age<0))
@@ -91,6 +92,7 @@ def summarize(product,arr,weights,total,target):
     p10=quantile(-ages,wa,.1);p90=quantile(-ages,wa,.9)
     spread=p90-p10 if p10 is not None else None
     row.update(classified_coverage_pct=pct(classified,weights,total),valid_coverage_pct=pct(valid,weights,total),
+               high_medium_quality_coverage_pct=pct(valid&(quality<=1),weights,total),
                stale_area_m2=float(weights[stale].sum()),stale_pct=pct(stale,weights,total),
                unknown_or_future_at_pct=pct(unknown,weights,total),valid_area_m2=total_valid,
                fresh_radar_pct=pct(valid&radar,weights,total),fresh_optical_pct=pct(valid&(~radar),weights,total),
@@ -99,6 +101,7 @@ def summarize(product,arr,weights,total,target):
                at_spread_h=spread,age_cutoff_h=48,
                coverage_gate="DIAGNOSTIC_COVERAGE_OK" if total_valid/total>=.5 else "LOW_COVERAGE",
                temporal_gate="TEMPORALLY_HETEROGENEOUS" if spread is not None and spread>24 else "NOT_FLAGGED" if spread is not None else "UNKNOWN")
+    row["age_sensitivity_coverage_pct"]={str(h):pct(classified&(~unknown)&(age<=h),weights,total) for h in (24,48,72)}
     row["raw_at_area_m2"]=hist(at,weights)
     return row
 
@@ -177,6 +180,7 @@ def run(manifest):
                 base=next(iter(datasets.values()))
                 if any((d.crs,d.transform,d.width,d.height)!=(base.crs,base.transform,base.width,base.height) for d in datasets.values()):
                     raise ValueError("native grid mismatch")
+                row["native_footprint"]={"crs":str(base.crs),"bounds":list(base.bounds),"shape":[base.height,base.width],"transform":list(base.transform)[:6]}
                 for site,(geometry,source) in boundaries.items():
                     if not geometry.intersects(box(*base.bounds)):
                         row["domains"][site]={"status":"NO_INTERSECTION","geometry":source}
@@ -213,6 +217,8 @@ def self_test():
         "quality_flags":np.array([[128,0],[0,255]],dtype=np.uint8),"acquisition_time":np.array([[360000,3600],[0,0]])},w,14400,400000)
     assert d["valid_coverage_pct"]==25 and d["stale_pct"]==25 and d["unknown_or_future_at_pct"]==25
     assert d["fresh_radar_pct"]==25 and d["fresh_optical_pct"]==0
+    assert d["age_sensitivity_coverage_pct"]=={"24":25,"48":25,"72":25}
+    assert d["high_medium_quality_coverage_pct"]==25
     from affine import Affine
     from rasterio.io import MemoryFile
     from shapely.geometry import box
