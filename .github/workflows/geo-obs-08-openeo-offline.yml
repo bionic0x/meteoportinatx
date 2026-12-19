@@ -206,12 +206,12 @@ jobs:
         run: |
           python scripts/geo_obs_gfs_gaussian_slope.py --dem "$RUNNER_TEMP/geo-obs-native-dem" --out geo-obs-gfs-gaussian-slope.json
           python scripts/geo_obs_h11_hydraulic_skin.py --out geo-obs-h11-hydraulic-skin.json
-      - name: Bounded independent CAAML capture (research PR only)
-        if: github.event_name == 'pull_request' && github.head_ref == 'research/geo-obs-08-sflux-hydraulic-skin'
+      - name: Frozen independent CAAML structural replay (no provider calls)
+        if: github.head_ref == 'research/geo-obs-08-sflux-hydraulic-skin' || github.event_name == 'push'
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python scripts/geo_obs_caaml_inventory.py --out geo-obs-caaml
+        run: python scripts/geo_obs_caaml_structural.py --out geo-obs-caaml-structural.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -245,5 +245,6 @@ jobs:
             geo-obs-gfs-gaussian-slope.json
             geo-obs-h11-hydraulic-skin.json
             geo-obs-caaml/**
+            geo-obs-caaml-structural.json
           if-no-files-found: warn
           retention-days: 30
