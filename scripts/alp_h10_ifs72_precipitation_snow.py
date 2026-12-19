@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 
-from alp_ifs72_precipitation_partition import constraints, load, ARTIFACT, PIN
+from alp_ifs72_precipitation_partition import bounds, load, ARTIFACT, PIN
 from alp_h10_ifs72_private_replay import PINS, ATMOSPHERE_SHA, fresh_decode
 from alp_radiation_preserve import ARTIFACTS, restore_zip
 from archive_store import GDriveStore
@@ -15,52 +15,18 @@ from alp_surface_energy import finite, SIGMA
 from geo05_grandvalira_liquid_retention import state, advance, CI, LF
 from geo05_wet_produced_input import deposit, TOTALS
 from geo05_grandvalira_turbulent_interval import turbulent
+from alp_h10_ifs72_wet_replay import simulate as baseline
 
-TOL=1e-8
 MODES=("omit_non_snow","assume_liquid_at_0c")
 
 
 def witnesses(rows):
-    from scipy.optimize import linprog
-    n,A,b=constraints(rows)
-    def solve(c, matrix=A, rhs=b):
-        r=linprog(c,A_ub=matrix,b_ub=rhs,bounds=(0,None),method="highs",
-                  options={"primal_feasibility_tolerance":1e-9,
-                           "dual_feasibility_tolerance":1e-9})
-        if not r.success:
-            raise ValueError("infeasible or unresolved joint precipitation")
-        return [float(v) for v in r.x[:2*n]]
-    residual=[0.]*n+[1.]*n
-    moment=[3.*(i+1) for i in range(n)]*2
-    solutions={}
-    for name,obj in (("min_non_snow_total",residual),("max_non_snow_total",[-x for x in residual]),
-                     ("min_time_weighted_total",moment),("max_time_weighted_total",[-x for x in moment])):
-        solutions[name]=solve(obj)
-    # Weighted L1 objective over cumulative native values, with one slack per field and endpoint.
-    k=2*n
-    a=[list(row)+[0.]*k for row in A]
-    b2=list(b)
-    weights=[]
-    for j in range(1,n+1):
-        for p in ("tp","sf"):
-            v,e=rows[j][p]
-            weights.append(1/max(e,1e-6))
-            idx=len(weights)-1
-            c=[float(i<j) for i in range(n)]+[float(p=="tp" and i<j) for i in range(n)]
-            slack=[0.]*k
-            slack[idx]=-1.
-            a.extend([c+slack,[-x for x in c]+slack])
-            b2.extend([v,-v])
-    solutions["minimum_weighted_absolute_deviation"]=solve([0.]*(2*n)+weights,a,b2)
-    result={}
-    for label,x in solutions.items():
-        violation=max([0.]+[-v for v in x]+[sum(v*w for v,w in zip(c,x))-rhs for c,rhs in zip(A,b)])
-        if violation>TOL or any(v<0 or not finite(v) for v in x):
-            raise ArithmeticError("solver witness fails independent feasibility check")
-        result[label]={"max_constraint_violation_mm":violation,
-                       "intervals":[{"start_h":i*3,"end_h":(i+1)*3,"snow_mm":x[i],
-                                     "non_snow_mm":x[n+i]} for i in range(n)]}
-    return result
+    # One authoritative LP implementation, including its independent cumulative checks.
+    result = bounds(rows)
+    choices = {w["name"]: w for w in result["joint_witnesses"]}
+    if len(choices) != 9:
+        raise ValueError("nine distinct joint trajectory labels required")
+    return choices
 
 
 def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coefficient=.002):
@@ -135,12 +101,22 @@ def build(rad_raw,atm_raw,rows):
                 runs.append({"trajectory":name,**simulate(rad,atm,v["intervals"],mode=mode,dt=dt)})
     zero=[{"start_h":i*3,"end_h":(i+1)*3,"snow_mm":0.,"non_snow_mm":0.} for i in range(24)]
     controls=[simulate(rad,atm,zero,mode=MODES[0],dt=dt) for dt in (300,120)]
+    checks=[]
+    for control in controls:
+        ref=baseline(rad,atm,swe=100.,t0=-5.,albedo=.8,cap=.02,coefficient=.002,dt=control["dt_seconds"])
+        if control["elapsed_seconds"]!=ref["elapsed_seconds"] or len(control["snapshots"])!=len(ref["snapshots"]):
+            raise ArithmeticError("zero-precipitation temporal support differs")
+        ds=max(abs(a["swe"]-b["swe"]) for a,b in zip(control["snapshots"],ref["snapshots"]))
+        dtc=max(abs(a["bulk_temp_c"]-b["bulk_temp_c"]) for a,b in zip(control["snapshots"],ref["snapshots"]))
+        if max(ds,dtc)>1e-9:
+            raise ArithmeticError("zero-precipitation control differs from established wet replay")
+        checks.append({"dt_seconds":control["dt_seconds"],"max_swe_difference_mm":ds,"max_bulk_temperature_difference_c":dtc})
     return {"schema":"alp-h10-ifs72-precipitation-snow-replay/1","operational":False,
             "calibrated":False,"cycle_utc":"2026-12-18T06:00:00Z","native_cell":[42.5,2.],
             "radiation_receipt_sha256":digest(rad_raw),"atmosphere_receipt_sha256":digest(atm_raw),
             "precipitation_archive_sha256":PIN[2],"source_rows":rows,"trajectories":choices,
             "initial_swe":100.,"initial_temp_c":-5.,"albedo":.8,"cap":.02,"coefficient":.002,
-            "runs":runs,"zero_precipitation_controls":controls,
+            "runs":runs,"zero_precipitation_controls":controls,"baseline_equivalence":checks,
             "limitations":["LP witnesses conditional on packingError; nonunique optima, no probability or certified error bounds.",
                            "Uniform deposition within native three-hour intervals, solid temperature min(air,0) by hypothesis.",
                            "Non-snow omitted or assumed entirely liquid at 0 C, not verified rain or exhaustive phase scenarios.",

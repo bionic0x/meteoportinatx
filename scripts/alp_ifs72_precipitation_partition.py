@@ -59,7 +59,9 @@ def load(archive, *, decoder=decode):
     return rows
 
 
-def constraints(rows):
+def bounds(rows):
+    # Optional scientific dependency; contract workflow installs pinned SciPy.
+    from scipy.optimize import linprog
     n = len(rows)-1
     if n < 1:
         raise ValueError("at least one interval required")
@@ -75,17 +77,14 @@ def constraints(rows):
             c = [float(i < j) for i in range(n)] + [float(p=="tp" and i<j) for i in range(n)]
             matrix.extend([c,[-x for x in c]])
             rhs.extend([v+e,-max(0.,v-e)])
-    return n,matrix,rhs
-
-
-def bounds(rows):
-    from scipy.optimize import linprog
-    n,matrix,rhs=constraints(rows)
-    def optimize(c):
-        r = linprog(c,A_ub=matrix,b_ub=rhs,bounds=(0,None),method="highs")
+    def solve(c, a=matrix, b=rhs):
+        r = linprog(c,A_ub=a,b_ub=b,bounds=(0,None),method="highs")
         if not r.success:
             raise ValueError("no feasible joint nonnegative partition")
-        return float(r.fun)
+        return r
+
+    def optimize(c):
+        return float(solve(c).fun)
     optimize([0.]*(2*n))
     def extrema(indices):
         c = [float(i in indices) for i in range(2*n)]
@@ -102,21 +101,77 @@ def bounds(rows):
                           "raw_residual_mm":t-s,"snow_bounds_mm":extrema({i}),
                           "non_snow_bounds_mm":extrema({n+i}),
                           "total_bounds_mm":extrema({i,n+i})})
+    def witness(name, solution, objective, units):
+        # Recompute feasibility from physical cumulative quantities, not A_ub @ x.
+        from math import fsum
+        x = [float(v) for v in solution.x[:2*n]]
+        if len(x) != 2*n or not all(finite(v) and v >= 0 for v in x):
+            raise ArithmeticError("invalid joint witness increments")
+        snow, non_snow = x[:n], x[n:]
+        total = [s+r for s,r in zip(snow,non_snow)]
+        violation = 0.
+        for j,row in enumerate(rows):
+            for p,acc in (("sf",fsum(snow[:j])),("tp",fsum(total[:j]))):
+                v,e = row[p]
+                violation = max(violation, abs(acc-v)-e)
+        closure = abs(fsum(total)-fsum(snow)-fsum(non_snow))
+        if max(violation,closure) > 1e-8:
+            raise ArithmeticError("joint witness violates cumulative or mass closure")
+        return {"name":name, "objective":objective,
+                "objective_units":units, "objective_value":float(solution.fun),
+                "max_cumulative_violation_mm":violation,
+                "mass_closure_error_mm":closure,
+                "totals_mm":{"snow":fsum(snow),"non_snow":fsum(non_snow),"total":fsum(total)},
+                "intervals":[{"start_h":i*3,"end_h":(i+1)*3,
+                              "snow_mm":snow[i],"non_snow_mm":non_snow[i],
+                              "total_mm":total[i]} for i in range(n)]}
+
+    witnesses = []
+    for label,indices in (("snow",set(range(n))),("non_snow",set(range(n,2*n))),
+                          ("total",set(range(2*n)))):
+        for direction,sign in (("min",1.),("max",-1.)):
+            c = [sign*float(i in indices) for i in range(2*n)]
+            witnesses.append(witness(direction+"_"+label,solve(c),
+                                      "minimize "+str(int(sign))+" * cumulative "+label,"mm"))
+    # Weighted L1 reference is a feasible sensitivity witness, not a likelihood.
+    # One nonnegative absolute-deviation slack per decoded cumulative field.
+    m = 2*len(rows)
+    a = [c+[0.]*m for c in matrix]
+    b = list(rhs)
+    weights = []
+    for j,row in enumerate(rows):
+        for p,(v,e) in row.items():
+            k = len(weights)
+            weights.append(1./max(e,1e-6))
+            c = [float(i<j) for i in range(n)] + [float(p=="tp" and i<j) for i in range(n)]
+            slack = [-float(i==k) for i in range(m)]
+            a.extend([c+slack,[-v for v in c]+slack])
+            b.extend([v,-v])
+    witnesses.append(witness("reference_l1",solve([0.]*(2*n)+weights,a,b),
+                             "minimize sum(abs(cumulative-decoded)/max(packingError_mm,1e-6))",
+                             "dimensionless"))
+    # Temporal sensitivity witnesses: shift feasible non-snow mass early/late.
+    # This is a first temporal moment, not a fixed-total timing perturbation.
+    for direction,sign in (("min",1.),("max",-1.)):
+        c = [0.]*n+[sign*3.*(i+0.5) for i in range(n)]
+        witnesses.append(witness(direction+"_non_snow_time_moment",solve(c),
+                                  "minimize "+str(int(sign))+" * non-snow first time moment","mm h"))
     return {"intervals":intervals,
             "negative_raw_residual_count":sum(x["raw_residual_mm"] < -1e-10 for x in intervals),
             "total_bounds_mm":{"snow":extrema(set(range(n))),
                                "non_snow":extrema(set(range(n,2*n))),
                                "total":extrema(set(range(2*n)))},
-            "scalar_partition":None}
+            "scalar_partition":None, "joint_witnesses":witnesses}
 
 
 def run(archive,out):
     result = bounds(load(archive))
-    result.update(schema="alp-ifs72-precipitation-conditional-bounds/1",
+    result.update(schema="alp-ifs72-precipitation-conditional-bounds/2",
                   operational=False, archive_sha256=PIN[2], fresh_decoded_fields=50,
                   cycle_utc="2026-12-18T06:00:00Z", native_cell=CELL,
                   limitations=["Conditional on the reported packingError enclosing the native value; not certified or probabilistic uncertainty.",
                                "Marginal extrema are not jointly attainable in general.",
+                               "Joint witnesses are conditional sensitivity trajectories, not probabilities or calibrated ensemble members.",
                                "Non-snow residual is not proven liquid rain. No clipping, no scalar partition, no snowpack forcing."])
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(result,indent=2,allow_nan=False)+"\n")

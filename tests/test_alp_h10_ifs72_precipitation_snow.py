@@ -39,13 +39,13 @@ class SnowCoupling(unittest.TestCase):
         self.assertEqual(v["elapsed_seconds"],0)
         self.assertEqual(v["totals"]["natural_mass"],0.)
     @unittest.skipUnless(importlib.util.find_spec("scipy"),"SciPy required in dedicated CI")
-    def test_five_feasible_witnesses(self):
+    def test_nine_feasible_witnesses(self):
         rows=[{"tp":[0,0],"sf":[0,0]},{"tp":[.1,.1],"sf":[.15,.01]},
               {"tp":[1,.1],"sf":[.5,.01]}]
         out=witnesses(rows)
-        self.assertEqual(len(out),5)
+        self.assertEqual(len(out),9)
         for v in out.values():
-            self.assertLessEqual(v["max_constraint_violation_mm"],1e-8)
+            self.assertLessEqual(v["max_cumulative_violation_mm"],1e-8)
             self.assertEqual(len(v["intervals"]),2)
     @unittest.skipUnless(importlib.util.find_spec("scipy"),"SciPy required in dedicated CI")
     def test_infeasible_rejected(self):
