@@ -6,7 +6,6 @@ import datetime as dt
 import hashlib
 import json
 from pathlib import Path
-import math
 import regional_grid_terrain_solar as solar
 import regional_grid_5d as grid
 import regional_grid_slr as slr

@@ -14,7 +14,6 @@ import regional_grid_slr as slr
 import regional_grid_phase as phase
 import regional_grid_shortwave as sw
 import regional_grid_terrain_solar as solar
-import regional_grid_snowpack as pack
 from alp_snowpack import advance
 from alp_microclimate import dew
 from weather_core import wet_bulb_psychro
