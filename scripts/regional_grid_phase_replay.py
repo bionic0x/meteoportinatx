@@ -5,9 +5,7 @@ import datetime as dt
 import hashlib
 import json
 from pathlib import Path
-import re
 import regional_grid_phase as pilot
-import regional_grid_slr as slr
 import regional_grid_5d as grid
 
 def replay(src,out):
