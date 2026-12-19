@@ -3,7 +3,8 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from geo05_ifs72_precip_wet_replay import witness_intervals,simulate,SIGMA
+from geo05_ifs72_precip_wet_replay import witness_intervals,simulate
+from alp_surface_energy import SIGMA
 
 
 class PrecipWetTests(unittest.TestCase):

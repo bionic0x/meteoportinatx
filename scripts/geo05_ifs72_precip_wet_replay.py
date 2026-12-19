@@ -5,14 +5,14 @@ import tempfile
 from pathlib import Path
 from math import fsum
 
-from alp_h10_ifs72_thermal_feedback import paired, DURATION
-from alp_h10_ifs72_coupled_replay import endpoints, interpolate, verify_atmosphere_zip, digest
+from alp_h10_ifs72_thermal_feedback import paired
+from alp_h10_ifs72_coupled_replay import endpoints, verify_atmosphere_zip, digest
 from alp_h10_ifs72_private_replay import fresh_decode, ATMOSPHERE_SHA, PINS as ATM_PINS
 from alp_ifs72_frozen_recovery import run as reconstruct
 from alp_ifs72_precipitation_partition import load, bounds, ARTIFACT
 from alp_radiation_preserve import ARTIFACTS
 from alp_h10_ifs72_precipitation_snow import simulate as coupled_simulate
-from alp_surface_energy import SIGMA, finite
+from alp_surface_energy import finite
 
 PINS={**ATM_PINS,"precip":ARTIFACT}
 MODES=("AIR_CAPPED","ZERO_C")
