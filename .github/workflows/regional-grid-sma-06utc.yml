@@ -1,0 +1,36 @@
+name: Regional SMA 06 UTC prospective alignment
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - .github/workflows/regional-grid-sma-06utc.yml
+      - scripts/regional_grid_sma_06utc.py
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/regional_grid_sma_06utc.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-prospective-evidence
+          run-id: 50495417684
+          github-token: ${{ github.token }}
+          path: frozen
+      - run: python scripts/regional_grid_sma_06utc.py --source frozen --out regional-sma-06utc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regional-sma-06utc
+          path: regional-sma-06utc/
+          if-no-files-found: error
+          retention-days: 90
