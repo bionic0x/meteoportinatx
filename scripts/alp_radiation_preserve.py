@@ -10,6 +10,8 @@ import json
 from archive_store import GDriveStore, check_quota
 
 ARTIFACTS = {
+    # First 28-candidate stratified Grandvalira forcing receipt.
+    17322475671: (50518615071, 114307, "ca74f9a1602874c46d0d4c6b46d38906ed453e930319db7b268b39107595466e"),
     # H10-P5 144 stability trials and 36 matched neutral controls.
     17321363144: (50517182011, 25955, "c37fad8b2683e2f1a318903cfada4a6a10f2159fec59ea0b11d1b02b3c195ba7"),
     # H10-P4.4 900 SWE-retention trials and 50 matched controls.
