@@ -59,3 +59,12 @@ python3 scripts/geo_obs_e1_probe.py --end 2026-12-19 --days 14 --out geo-obs-oda
 ```
 
 La prueba OData no requiere autenticación. La prueba de ráster E1b sí requiere acceso real y evidencia de máscaras y AT. No se presupone que openEO exponga todas las colecciones. El workflow experimental del PR ejecuta pruebas sintéticas e inventario acotado, sin credenciales, cron ni despliegue. Los resultados son artefactos de diagnóstico, no datos operativos.
+
+
+## v0.1.1 — temporal and categorical eligibility / elegibilidad temporal y categórica
+
+GFSC: compute overlap-area-weighted AT p10/p90 and their difference in hours on eligible pixels, plus p90 and maximum age relative to verification_target_utc. Exclude individual pixels older than 48 h before aggregation. In active or unknown regimes, at_spread_h >24 h prevents PASS and produces TEMPORALLY_HETEROGENEOUS when no higher-priority rejection applies. Do not compare the heterogeneous sector against one H10 hour. Preserve timestamp-stratified evidence for a future time-aligned comparison. These thresholds are provisional, not validated. 
+
+Wet fraction over sector = 100 * wet_snow_area_m2 / valid_area_m2 (not total geometry area). Wet fraction over detected snowpack = 100 * wet_snow_area_m2 / (wet_snow_area_m2 + detected_dry_snow_area_m2), null if denominator zero or dry snow cannot be distinguished. SWS merges dry snow, snow-free and patchy snow; its dry snow area and wet fraction over snowpack MUST remain null. WDS may support the latter only after auditing native classes, optical/SAR time offsets and masks. Do not infer an isothermal column from detected liquid water. The legacy wet_area_fraction_pct is an alias of the sector-valid fraction. JSON Schema is not a substitute for semantic arithmetic or native raster auditing.
+
+E1a runner: GitHub requires workflow_dispatch definition on the default branch. To preserve main, this draft uses a branch-restricted pull_request event with read-only permissions, no secrets, no cron. It executes independent synthetic checks and public catalogue probes; artifacts are diagnostic only. This is not a manually dispatchable workflow and E1b remains separate.
