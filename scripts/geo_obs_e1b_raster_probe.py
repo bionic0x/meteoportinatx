@@ -13,6 +13,10 @@ import urllib.parse as u
 import urllib.request as req
 import urllib.error
 import uuid
+try:
+    from .geo_obs_transport import Asset, S3Asset, s3_location, SMALL_LIMIT
+except ImportError:
+    from geo_obs_transport import Asset, S3Asset, s3_location, SMALL_LIMIT
 
 DOWNLOAD="https://download.dataspace.copernicus.eu"
 CATALOGUE="https://catalogue.dataspace.copernicus.eu"
@@ -94,6 +98,8 @@ class HTTP:
                         raise ValueError("range mismatch")
                     limit=b-a+1
                 else:
+                    if r.status!=200:
+                        raise ValueError("unexpected full response status")
                     total=None
                 if r.headers.get("Content-Encoding","identity").lower()!="identity":
                     raise ValueError("unexpected encoding")
@@ -149,67 +155,44 @@ def list_nodes(http,pid):
     visit([])
     return out
 
-class RangeReader(io.RawIOBase):
-    """Seekable native bytes; never accept HTTP 200 for an asset range."""
-    def __init__(self,http,url,token):
-        super().__init__()
-        self.http,self.url,self.token=http,url,token
-        self.pos=0
-        self.blocks={}
-        self.bytes_read=0
-        self.range_requests=0
-        self.evidence=[]
-        raw,self.size=http.get(url,token=token,interval=(0,BLOCK-1))
-        self._store(0,raw)
-    def _store(self,offset,raw):
-        self.blocks[offset]=raw
-        self.bytes_read+=len(raw)
-        self.range_requests+=1
-        self.evidence.append({"offset":offset,"length":len(raw),"sha256_range":sha(raw)})
-    def readable(self): return True
-    def seekable(self): return True
-    def tell(self): return self.pos
-    def seek(self,offset,whence=0):
-        pos=offset if whence==0 else self.pos+offset if whence==1 else self.size+offset
-        if pos<0:
-            raise ValueError("negative seek")
-        self.pos=pos
-        return pos
-    def read(self,n=-1):
-        if n is None or n<0:
-            n=self.size-self.pos
-        n=max(0,min(n,self.size-self.pos))
-        if n>MAX_ASSET_BYTES:
-            raise ValueError("read request exceeds cap")
-        chunks=[]
-        while n:
-            offset=(self.pos//BLOCK)*BLOCK
-            if offset not in self.blocks:
-                end=min(offset+BLOCK,self.size)
-                if self.bytes_read+end-offset>MAX_ASSET_BYTES:
-                    raise ValueError("asset byte budget exceeded")
-                raw,total=self.http.get(self.url,token=self.token,interval=(offset,end-1))
-                if total!=self.size:
-                    raise ValueError("asset length changed")
-                self._store(offset,raw)
-            chunk=self.blocks[offset][self.pos-offset:self.pos-offset+n]
-            if not chunk:
-                raise ValueError("empty range")
-            chunks.append(chunk)
-            self.pos+=len(chunk)
-            n-=len(chunk)
-        return b"".join(chunks)
-    def readinto(self,b):
-        data=self.read(len(b))
-        b[:len(data)]=data
-        return len(data)
+def s3_client():
+    access=os.getenv("CDSE_S3_ACCESS_KEY")
+    secret=os.getenv("CDSE_S3_SECRET_KEY")
+    if not (access and secret):
+        return None
+    import boto3
+    from botocore.config import Config
+    return boto3.client("s3",endpoint_url="https://eodata.dataspace.copernicus.eu",
+                        aws_access_key_id=access,aws_secret_access_key=secret,
+                        region_name="default",config=Config(signature_version="s3v4",
+                        s3={"addressing_style":"path"},connect_timeout=15,read_timeout=15,
+                        retries={"total_max_attempts":1}))
 
-def audit_raster(http,pid,node,token):
+def product_s3path(http,pid,expected_name):
+    raw,_=http.get(CATALOGUE+"/odata/v1/Products("+pid+")")
+    p=json.loads(raw)
+    if p.get("Id")!=pid or p.get("Name")!=expected_name:
+        raise ValueError("S3 catalogue identity mismatch")
+    return p.get("S3Path")
+
+def open_asset(http,pid,node,token,client=None,s3path=None):
+    size=node["size"]
+    url=node_url(pid,node["path"])+"/$value"
+    if client is not None and (not token or size>SMALL_LIMIT):
+        bucket,key=s3_location(s3path,node["path"])
+        backend=S3Asset(client,bucket,key,size,http)
+        return Asset(backend,url,None,size,"cdse_s3")
+    if not token:
+        raise ValueError("no authorized transport")
+    return Asset(http,url,token,size,"odata_download")
+
+def audit_raster(http,pid,node,token,client=None,s3path=None):
     import rasterio
     import numpy as np
     from rasterio.warp import transform_bounds
     from rasterio.windows import from_bounds,Window
-    reader=RangeReader(http,node_url(pid,node["path"])+"/$value",token)
+    asset=open_asset(http,pid,node,token,client,s3path)
+    reader=asset.reader
     def opener(path,mode="rb"):
         if str(path).split("/")[-1]!="asset.tif" or "w" in mode:
             raise FileNotFoundError("no sidecar access")
@@ -247,10 +230,10 @@ def audit_raster(http,pid,node,token):
                   "nodata":src.nodata if src.nodata is None or math.isfinite(src.nodata) else None,
                   "resolution":list(src.res),"block_shapes":src.block_shapes,
                   "is_tiled":src.is_tiled,"windows":windows}
-    info.update({"bytes_received":reader.bytes_read,"asset_total_bytes":reader.size,
-                 "range_requests":reader.range_requests,"range_evidence":reader.evidence,
-                 "sha256_source":None,"partial_transfer":reader.bytes_read<reader.size})
-    info["status"]="READ_PARTIAL" if info["partial_transfer"] and any(w["status"]=="READ" for w in windows.values()) else "NOT_PROVEN"
+    evidence=asset.transfer_evidence({site:w["sample_sha256"] for site,w in windows.items() if w["status"]=="READ"})
+    info["transfer_evidence"]=evidence
+    read=any(w["status"]=="READ" for w in windows.values())
+    info["status"]="READ_FULL_ASSET" if read and asset.mode=="BOUNDED_FULL_ASSET" else "READ_PARTIAL" if read and evidence["partial_transfer"] else "NOT_PROVEN"
     return info
 
 def lookup_parent(http,name):
@@ -267,15 +250,18 @@ def lookup_parent(http,name):
             "relative_orbit":attrs.get("relativeorbitnumber"),"sensing_start":(p.get("ContentDate") or {}).get("Start"),
             "catalogue_response_sha256":sha(raw)}
 
-def lineage(http,pid,nodes,token):
+def lineage(http,pid,nodes,token,client=None,s3path=None):
     parents=set(); files=[]
     for n in nodes:
         if n["children"] or not isinstance(n["size"],int) or not 0<n["size"]<=META_MAX or not n["path"][-1].lower().endswith((".xml",".json",".txt")):
             continue
         if len(files)>=5:
             break
-        raw,_=http.get(node_url(pid,n["path"])+"/$value",token=token)
-        files.append({"path":n["path"],"sha256":sha(raw),"bytes":len(raw)})
+        asset=open_asset(http,pid,n,token,client,s3path)
+        if asset.mode!="BOUNDED_FULL_ASSET":
+            continue
+        raw=asset.reader.read()
+        files.append({"path":n["path"],"sha256":sha(raw),"bytes":len(raw),"transfer_evidence":asset.transfer_evidence()})
         parents.update(p.removesuffix(".SAFE") for p in S1.findall(raw.decode("utf-8",errors="replace")))
     lookups=[lookup_parent(http,p) for p in sorted(parents)[:12]]
     directions={p["orbit"] for p in lookups}
@@ -303,12 +289,6 @@ def select_inventory(data):
 def self_test():
     assert S1.search("S1D_IW_GRDH_1SDV_20261217T060012_20261217T060037_067000_081234_ABCD.SAFE")
     assert suffix("x_QAFLAGS.tif",("QAFLAGS",)) and not suffix("x_QAFLAGS_extra.tif",("QAFLAGS",))
-    class Fake:
-        def get(self,url,token=None,interval=None):
-            data=b"1234567890"
-            return data[interval[0]:interval[1]+1],len(data)
-    f=RangeReader(Fake(),"unused","dummy"); f.seek(3); assert f.read(4)==b"4567"
-    assert f.bytes_read==10 and f.range_requests==1
     assert suffix("x_WSM-QA.tif",ROLES["SWS"]["wet_snow_quality"])
     assert suffix("x_SSC.tif",ROLES["WDS"]["wet_dry_snow"])
     assert not suffix("x_SSC-QA.tif",ROLES["WDS"]["wet_dry_snow"])
@@ -334,31 +314,37 @@ def main():
         raise ValueError("four exact product types required")
     http=HTTP()
     token=None
+    client=None
     report={"probe":"GEO-OBS-E1b/0.1","executed_utc":now(),"input_sha256":sha(raw),
             "auth":"NOT_REQUESTED","products":{},"e2":"NOT_TESTED"}
     if args.authenticated:
         try:
+            client=s3_client()
+        except Exception as e:
+            report["s3_auth"]="FAILED_"+type(e).__name__
+        try:
             token,mode=authenticate(http); report["auth"]=mode
         except Exception as e:
-            report["auth"]="FAILED_"+type(e).__name__
+            report["auth"]="S3_ONLY" if client is not None else "FAILED_"+type(e).__name__
     for p,info in targets.items():
         row={"sample":info,"nodes":[],"roles":{},"status":"UNKNOWN"}
         report["products"][p]=row
         try:
             pid=str(uuid.UUID(info["id"]))
             nodes=list_nodes(http,pid); row["nodes"]=nodes
+            s3path=product_s3path(http,pid,info["name"]) if client is not None else None
             for role,names in ROLES[p].items():
                 candidates=[n for n in nodes if not n["children"] and suffix(n["path"][-1],names)]
                 row["roles"][role]={"candidates":[n["path"] for n in candidates],"status":"UNRESOLVED"}
                 if len(candidates)==1:
                     row["roles"][role]["status"]="IDENTIFIED"
-                    if token:
+                    if token or client is not None:
                         try:
-                            row["roles"][role]["raster"]=audit_raster(http,pid,candidates[0],token)
+                            row["roles"][role]["raster"]=audit_raster(http,pid,candidates[0],token,client,s3path)
                         except Exception as e:
                             row["roles"][role]["raster"]={"status":"ERROR","error_type":type(e).__name__}
-            if token and p in ("SWS","WDS"):
-                row["lineage"]=lineage(http,pid,nodes,token)
+            if (token or client is not None) and p in ("SWS","WDS"):
+                row["lineage"]=lineage(http,pid,nodes,token,client,s3path)
             row["status"]="NODES_LISTED"
         except Exception as e:
             row["status"]="ERROR"; row["error_type"]=type(e).__name__
@@ -367,13 +353,13 @@ def main():
     report["nodes_gate"]="PASS" if all(r["status"]=="NODES_LISTED" for r in report["products"].values()) else "PARTIAL"
     role_results=[x.get("raster",{}).get("status") for r in report["products"].values() for x in r["roles"].values()]
     report["roles_gate"]="PASS" if set(report["products"])==set(PRODUCTS) and all(set(r["roles"])==set(ROLES[p]) and all(x["status"]=="IDENTIFIED" for x in r["roles"].values()) for p,r in report["products"].items()) else "PARTIAL"
-    report["raster_gate"]="SAMPLE_READ_PARTIAL" if token and report["roles_gate"]=="PASS" and len(role_results)==sum(map(len,ROLES.values())) and all(x=="READ_PARTIAL" for x in role_results) and report["nodes_gate"]=="PASS" else "NOT_PROVEN"
-    report["e1b"]="PENDING_REVIEW" if report["raster_gate"]=="SAMPLE_READ_PARTIAL" else "NOT_PROVEN"
+    report["raster_gate"]="SAMPLE_READ_VERIFIED" if (token or client is not None) and report["roles_gate"]=="PASS" and len(role_results)==sum(map(len,ROLES.values())) and all(x in ("READ_PARTIAL","READ_FULL_ASSET") for x in role_results) and report["nodes_gate"]=="PASS" else "NOT_PROVEN"
+    report["e1b"]="PENDING_REVIEW" if report["raster_gate"]=="SAMPLE_READ_VERIFIED" else "NOT_PROVEN"
     report["sha256_receipt"]=sha(canonical(report))
     with args.out.open("x",encoding="utf-8") as f:
         json.dump(report,f,indent=2,allow_nan=False);f.write("\n")
     print("nodes="+report["nodes_gate"]+" raster="+report["raster_gate"])
-    return 0 if (report["raster_gate"]=="SAMPLE_READ_PARTIAL" if args.authenticated else report["nodes_gate"]=="PASS" and report["roles_gate"]=="PASS") else 2
+    return 0 if (report["raster_gate"]=="SAMPLE_READ_VERIFIED" if args.authenticated else report["nodes_gate"]=="PASS" and report["roles_gate"]=="PASS") else 2
 
 if __name__=="__main__":
     raise SystemExit(main())
