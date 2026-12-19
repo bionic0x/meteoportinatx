@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from alp_gfs_native_radiation import validate, url
+from alp_gfs_native_radiation import validate, url, hourly_difference
 
 class NativeTests(unittest.TestCase):
     def meta(self, **kw):
@@ -27,3 +27,23 @@ class NativeTests(unittest.TestCase):
         self.assertIn("var_DLWRF=on",url(9))
         with self.assertRaises(ValueError):
             url(240)
+
+    def flux(self, end, value, **kw):
+        return dict(field="DLWRF",cycle_utc="2026-12-18T06:00:00+00:00",
+                    native_lat=42.5,native_lon=2.0,interval_start_utc="2026-12-18T12:00:00+00:00",
+                    interval_end_utc=f"2026-12-18T{end:02d}:00:00+00:00",mean_w_m2=value,
+                    metadata=self.meta())|kw
+    def test_nested_average(self):
+        self.assertEqual(hourly_difference(self.flux(15,240),self.flux(16,250))["mean_w_m2"],280)
+    def test_nested_gap(self):
+        with self.assertRaises(ValueError):
+            hourly_difference(self.flux(15,240),self.flux(18,250))
+    def test_nested_cell(self):
+        with self.assertRaises(ValueError):
+            hourly_difference(self.flux(15,240),self.flux(16,250,native_lat=42.75))
+    def test_negative_residual(self):
+        with self.assertRaises(ValueError):
+            hourly_difference(self.flux(15,240),self.flux(16,100))
+    def test_nested_origin(self):
+        with self.assertRaises(ValueError):
+            hourly_difference(self.flux(15,240),self.flux(16,250,interval_start_utc="2026-12-18T13:00:00+00:00"))
