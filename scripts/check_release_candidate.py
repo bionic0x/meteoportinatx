@@ -2,11 +2,13 @@
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
 import urllib.request
 from urllib.error import URLError
 
 from check_backend_public_contract import get as backend_get
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from nowcast_shared import fresh
 
 PAGES = "https://bionic0x.github.io/meteoportinatx/"
