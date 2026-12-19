@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from alp_h10_p4_swe_retention_surface import build, summarize_cells, axis
+from alp_h10_p4_swe_retention_surface import build, summarize_cells, axis, matched_contrast
 
 
 class SweRetention(unittest.TestCase):
@@ -16,6 +16,19 @@ class SweRetention(unittest.TestCase):
         self.assertEqual(r["complete_trials"],36)
         self.assertEqual(r["complete_controls"],2)
         self.assertEqual(len(r["cells"]),4)
+        self.assertTrue(all(x["matched_complete"]==9 for x in r["cells"]))
+        self.assertTrue(all(abs(x["matched_mass_residual_mm"])<=2e-7 for x in r["trials"]))
+
+    def test_matched_drain_is_not_gross_drain(self):
+        control={"complete":True,"final_swe_mm":23.,"drain_mm":2.,"vapor_mm":0.,
+                 "melt_mm":3.,"refreeze_mm":1.}
+        forced={**control,"final_swe_mm":30.,"drain_mm":3.,"natural_mass_mm":7.,"rain_mm":1.}
+        result=matched_contrast(forced,control)
+        self.assertEqual(result["delta_drain_mm_vs_control"],1.)
+        self.assertEqual(result["matched_mass_residual_mm"],0.)
+        self.assertIsNone(matched_contrast(forced,{"complete":False})["delta_drain_mm_vs_control"])
+        with self.assertRaises(ArithmeticError):
+            matched_contrast({**forced,"final_swe_mm":31.},control)
 
     def test_unknown_not_zero(self):
         rows=[{"initial_swe_mm":25.,"cap":.02,"mode":"m","complete":False,"drain_mm":None}]
