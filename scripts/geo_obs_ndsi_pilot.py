@@ -57,7 +57,7 @@ def blocks(array):
     return a.reshape(10, 2, 10, 2).transpose(0, 2, 1, 3)
 
 
-def calculate(green, swir, scl):
+def calculate(green, swir, scl, thresholds=()):
     g = blocks(green)
     b = blocks(swir)
     c = blocks(scl)
@@ -84,15 +84,32 @@ def calculate(green, swir, scl):
                 "median": float(np.median(v)) if v.size else None,
                 "min": float(v.min()) if v.size else None, "max": float(v.max()) if v.size else None,
                 "ge_0_4_cells": int(np.count_nonzero(v >= .4))}
-    return {"native_support_m": 20, "working_resolution_m": 20,
+    result = {"native_support_m": 20, "working_resolution_m": 20,
             "total_cells": 100, "total_area_m2": 40000,
             "valid_area_m2": int(valid.sum()) * 400, "valid_coverage_pct": float(valid.sum()),
             "invalid_green_cells": int((~green_ok).sum()), "invalid_swir_cells": int((~swir_ok).sum()),
             "excluded_scl_cells": int((~scl_ok).sum()), "nonpositive_denominator_cells": int((den <= 0).sum()),
             "metrics": stat(valid), "by_scl": {str(k): stat(valid & (c == k)) for k in SCL_ALLOWED}}
+    if thresholds:
+        if any(not np.isfinite(t) or not -1 <= t <= 1 for t in thresholds):
+            raise ValueError("invalid fixed threshold")
+        snow = valid & (c == 11)
+        rows = []
+        for t in thresholds:
+            index = valid & (values >= t)
+            both = int((snow & index).sum())
+            scl_only = int((snow & ~index).sum())
+            ndsi_only = int((index & ~snow).sum())
+            neither = int((valid & ~snow & ~index).sum())
+            rows.append(dict(threshold=t, both=both, scl_only=scl_only, ndsi_only=ndsi_only,
+                             neither=neither, valid_cells=int(valid.sum()),
+                             jaccard=both/(both+scl_only+ndsi_only) if both+scl_only+ndsi_only else None))
+        result["scl_agreement_sensitivity"] = rows
+        result["scl_agreement_note"] = "Agreement of two non-independent classifications; no truth labels or threshold selection."
+    return result
 
 
-def audit(nc, contrast):
+def audit(nc, contrast, thresholds=()):
     import h5py
     # Size and exact hash pin protect against a different job/grid or encoding.
     if nc.stat().st_size != 27554 or contrast.stat().st_size > 65536:
@@ -120,7 +137,7 @@ def audit(nc, contrast):
               "method": "mean aligned 2x2 B03 reflectance then ratio with native 20m B11; SCL 4/5/11 only",
               "license_review": "pending", "threshold_note": "0.4 exploratory only, not a snow truth or FSC estimate",
               "clipping_note": "clipped and unclipped native candidates indistinguishable on this AOI",
-              "diagnostic": calculate(arrays["B03"], arrays["B11"], arrays["SCL"])}
+              "diagnostic": calculate(arrays["B03"], arrays["B11"], arrays["SCL"], thresholds=thresholds)}
     report["sha256_receipt"] = sha(canonical(report))
     return report
 
