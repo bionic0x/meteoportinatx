@@ -3,7 +3,6 @@ on:
   push:
     branches: [meteo/regional-grid-5d-evidence]
     paths:
-      - .github/workflows/regional-grid-masella-artificial-pack.yml
       - scripts/regional_grid_masella_artificial_pack.py
   workflow_dispatch:
 permissions:

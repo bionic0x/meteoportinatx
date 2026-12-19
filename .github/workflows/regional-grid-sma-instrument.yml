@@ -1,9 +1,5 @@
 name: Regional SMA instrument documentation
 on:
-  push:
-    branches: [meteo/regional-grid-5d-evidence]
-    paths:
-      - .github/workflows/regional-grid-sma-instrument.yml
   workflow_dispatch:
 permissions:
   contents: read

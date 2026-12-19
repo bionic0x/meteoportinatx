@@ -3,7 +3,6 @@ on:
   push:
     branches: [meteo/regional-grid-5d-evidence]
     paths:
-      - .github/workflows/regional-grid-snowmaking-wind.yml
       - scripts/regional_grid_snowmaking_wind.py
   workflow_dispatch:
 permissions:

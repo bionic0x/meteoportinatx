@@ -127,3 +127,9 @@ This table is a snapshot of the 48 regional-grid workflow additions in the audit
 - [Drive readback of 18 originals](https://github.com/bionic0x/meteoportinatx/actions/runs/50510865336)
 - [Prospective freeze](https://github.com/bionic0x/meteoportinatx/actions/runs/50495417684)
 - [Masella combined replay](https://github.com/bionic0x/meteoportinatx/actions/runs/50512710684)
+
+## Hardening amendment / Adenda de seguridad
+
+All 48 regional-grid workflow checkouts now explicitly set `persist-credentials: false`; the private archive workflow is unchanged. For 45 experimental branch push filters, the workflow's own YAML path was removed to prevent configuration-only edits from triggering historical replays or fresh acquisition. Two former workflow-only push triggers are now manual-only; the remaining 43 retain their original script-path filters and branch restriction. No schedules, permissions, source-run pins or artifact retention policies were changed. The inventory above remains the original audited snapshot.
+
+Los 48 workflows regionales pasan a checkout sin persistencia de credenciales. Se excluyen cambios exclusivamente YAML de los 45 disparadores de rama; dos quedan solo manuales y 43 conservan sus filtros de scripts. Sin cambios en permisos, secretos, originales fijados ni retención. La tabla anterior conserva la instantánea original de auditoría.

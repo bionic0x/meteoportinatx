@@ -3,7 +3,6 @@ on:
   push:
     branches: [meteo/regional-grid-5d-evidence]
     paths:
-      - .github/workflows/regional-grid-sma-replay.yml
       - scripts/regional_grid_sma_replay.py
   workflow_dispatch:
 permissions:
@@ -15,6 +14,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

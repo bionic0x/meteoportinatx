@@ -1,9 +1,5 @@
 name: Regional GEFS vertical capability pilot
 on:
-  push:
-    branches: [meteo/regional-grid-5d-evidence]
-    paths:
-      - .github/workflows/regional-grid-gefs-vertical.yml
   workflow_dispatch:
 permissions:
   contents: read

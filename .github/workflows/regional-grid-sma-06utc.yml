@@ -3,7 +3,6 @@ on:
   push:
     branches: [meteo/regional-grid-5d-evidence]
     paths:
-      - .github/workflows/regional-grid-sma-06utc.yml
       - scripts/regional_grid_sma_06utc.py
   workflow_dispatch:
 permissions:

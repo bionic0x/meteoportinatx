@@ -3,7 +3,6 @@ on:
   push:
     branches: [meteo/regional-grid-5d-evidence]
     paths:
-      - .github/workflows/regional-grid-sx-angular.yml
       - scripts/regional_grid_sx_angular.py
   workflow_dispatch:
 permissions:

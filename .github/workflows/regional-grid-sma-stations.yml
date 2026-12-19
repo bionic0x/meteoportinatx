@@ -1,9 +1,5 @@
 name: Regional SMA station sheet evidence
 on:
-  push:
-    branches: [meteo/regional-grid-5d-evidence]
-    paths:
-      - .github/workflows/regional-grid-sma-stations.yml
   workflow_dispatch:
 permissions:
   contents: read

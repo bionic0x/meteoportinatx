@@ -1,9 +1,5 @@
 name: Regional Andorra SMA and FEDA evidence
 on:
-  push:
-    branches: [meteo/regional-grid-5d-evidence]
-    paths:
-      - .github/workflows/regional-grid-sma.yml
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,6 +9,8 @@ jobs:
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
