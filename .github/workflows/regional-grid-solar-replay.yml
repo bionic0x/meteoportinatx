@@ -1,0 +1,35 @@
+name: Regional terrain solar archived replay
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - scripts/regional_grid_solar_replay.py
+      - .github/workflows/regional-grid-solar-replay.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/regional_grid_solar_replay.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-terrain-solar
+          run-id: 50491080172
+          github-token: ${{ github.token }}
+          path: solar
+      - run: python scripts/regional_grid_solar_replay.py --source solar --out regional-solar-replay
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regional-solar-replay
+          path: regional-solar-replay/
+          if-no-files-found: warn
+          retention-days: 14
