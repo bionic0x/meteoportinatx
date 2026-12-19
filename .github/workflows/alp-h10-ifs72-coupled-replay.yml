@@ -1,0 +1,20 @@
+name: ALP H10 IFS72 coupled replay contract
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_h10_ifs72_coupled_replay.py'
+      - 'tests/test_alp_h10_ifs72_coupled_replay.py'
+      - '.github/workflows/alp-h10-ifs72-coupled-replay.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_alp_h10_ifs72_coupled_replay.py -v
