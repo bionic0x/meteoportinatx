@@ -6,6 +6,7 @@ on:
       - 'tests/test_alp_rc4_pilot_replay.py'
       - '.github/workflows/alp-rc4-pilot-replay.yml'
       - 'scripts/alp_xema.py'
+      - 'docs/datos/alp-rc4-pilot-manifest.json'
   workflow_dispatch:
   schedule:
     - cron: '13 13 20-25 12 *'
@@ -55,8 +56,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17215728729/zip" > pilot.zip
-          echo "b486c4655793fa3345d1ad1c80391354136431c42372a5770d2c4bf962b494f3  pilot.zip" | sha256sum --check
+          PYTHONPATH=scripts python - <<'PY'
+          import os
+          from pathlib import Path
+          import alp_seed_preserve as s
+          doc = s.load(Path("docs/datos/alp-rc4-pilot-manifest.json"))
+          s.fetch(doc, doc["artifacts"][0], os.environ["GITHUB_REPOSITORY"], zip_out=Path("pilot.zip"))
+          PY
       - name: Acquire current QC observations only
         if: steps.eligible.outputs.eligible == 'true'
         run: python scripts/alp_rc4.py observations --out xema
