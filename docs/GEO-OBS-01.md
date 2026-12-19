@@ -267,3 +267,32 @@ No winner selected or operational adoption. O3 and O4 trade retained QA01 area a
 ### Retrospective held-out dates, protocol frozen before raster retrieval
 
 All remaining common online dates from the original E1a inventory selected: 5, 10, 12 December 2026, six distinct primary-tile products, nine site-date experiments. No exclusion using cloud metadata or QA outcome. Dates 7 and 15 remain development only. Manifest observability-holdout-20261219.json Git blob 4279913a0873bc1bf3a6df4ee46b1752b855d32a; unchanged gate source Git blob ec80fcb131f242f92879eb92104fffc0a63d373c. Wrapper verifies both blob IDs and disjoint dates before authenticated extraction; shared kernel change only permits the three frozen holdout dates under exact holdout schema. Same pinned TCD/DSM inputs, geometry, five candidate masks and 2deg sensitivity. Primary horizon 10km, 5km sensitivity, all gates reported (no refitting, no post-hoc threshold selection). Report full candidate area, purity, conditional QA survival, QA01 recall, excluded QA01 area, all-domain denominator; per site/date and pooled area×date, equal-site sensitivity. Report null for empty denominators, preserve failure/unknown and cloudy cases. Do not equate QA with physical snow accuracy. Retrospective date holdout on the same geography and near-identical winter solar geometry; not independent spatial validation or prospective validation. The 5/10/12 dates were in the metadata inventory before gate development; raster outcomes not used in gate construction. Future prospective protocol must freeze candidate masks and a defined acquisition/time window before outcomes are available, extend seasons and sites and distinguish cloud forecast input from observed CLD. Run 50516374940 pending behind development concurrency group; no results yet. No main, A1 or H10 changes.
+
+
+### Observability development complete and holdout partial — 2026-12-19
+
+Development run 50515855951: all three jobs SUCCESS; six site-date receipts audited against original joint run 50511239868, all 52 repeated native window hashes and joint diagnostic/mosaic receipts identical. ZIP/CRC/internal and canonical receipt checksums verified; area partitions and QA ordering checked. Zero positive area changed terrain class between 5/10 km in all six cases. Total 20,429,696 counted CDSE payload bytes, 345 counted requests; excludes DSM downloads. Artifacts Masella 17320708812 a730c12b33f1ad33099377d0e9734f31a50519a6a70deec425e38c1640635516; La Molina 17320877693 2984b009e7fa40896c1b6c3ded65f69f978a29bf997517b6220a48d005e7e596; Grandvalira 17321158738 31082d397565c4f6998975af0afdfcb9635462e3015eb9109b2cdf7adcb277f5. Audit archive includes three original ZIPs, summary and checksums, 63333 bytes SHA-256 cc9268554dda3516ae98dbe18dbfd13ab2b6f12b93dd46490ad747adfa2e40ed, private Drive provider metadata verified. Summary JSON SHA-256 2143f4a51a9a87a1ec6ea2b1b99eeb97ded82bfbbef690046d013fe741517128.
+
+Development pooled 10km: 68.937369 km²·date total, 28.068126 QA01. All five filters are nondominated when maximizing purity and recall. Coverage is descriptive (purity × coverage = recall × domain QA01 fraction, using consistent fractional units), not an independent third objective. No operational choice or re-fit.
+
+Gate | area % | purity % | recall % | equal-site purity % | equal-site recall %
+---|---:|---:|---:|---:|---:
+O0 | 100 | 40.7154 | 100 | 35.0031 | 100
+O1 | 73.0670 | 54.5214 | 97.8429 | 48.1228 | 96.5214
+O2 | 87.7280 | 46.3951 | 99.9658 | 40.6059 | 99.9442
+O3 | 57.3126 | 67.6944 | 95.2893 | 61.8024 | 94.0796
+O4 | 55.0821 | 69.0322 | 93.3907 | 63.4615 | 91.9785
+
+Holdout run 50516374940: Masella SUCCESS, 3/9 site-dates; La Molina/Grandvalira pending at audit. All three archived receipt hashes and areas verified, exact frozen sample IDs, gate-source blob and separate holdout class confirmed. Source artifact 17321457258, SHA-256 2d6ce6906750d4625ec21087baa514209046373300ffc86240278e6a5a631e14, 25284 bytes, private Drive metadata matches. Partial derived JSON hash 84e5dc82b94a99beb0ce74fd1699bc24280cec31b1da52794d42d5a2d4ffe8dc. Original inventory rechecked: 05/10/12 are indeed all remaining common online dates, no new data-dependent selection. 12,195,467 counted payload bytes, 127 requests, no radius class changes. No other sites imputed.
+
+Masella holdout pooled | area % | purity % | QA03 availability in mask % | QA01 / QA03 % | QA01 recall % | equal-date recall %
+---|---:|---:|---:|---:|---:|---:|---:
+O0 | 100 | 11.3401 | 48.6169 | 23.3255 | 100 | 100
+O1 | 58.3502 | 18.3582 | 50.2407 | 36.5405 | 94.4613 | 63.3912
+O2 | 80.8561 | 14.0107 | 48.9622 | 28.6153 | 99.8975 | 99.9448
+O3 | 38.3718 | 26.6769 | 46.6571 | 57.1766 | 90.2672 | 60.4687
+O4 | 35.3786 | 27.7411 | 45.9448 | 60.3793 | 86.5460 | 57.8785
+
+O3 conditional QA survival remains similar to development (56.6928 -> 57.1766%), whereas full-mask purity falls 56.4004 -> 26.6769%. The 10-Dec domain QA03 coverage is 0.2673%, strict QA01 0.02324%, O1/O3/O4 recall zero and O2 recall 100% on very small strict area. Do not ignore that acquisition: pooled recall weights large valid scenes and hides its failure, hence separate equal-date ratios and denominators. CLD native codes retained; no physical cloud attribution from code histogram alone. Availability forecasting must be separate from geometric conditional quality; no proof of future forecast cloud skill. All five filters remain nondominated for Masella pooled holdout; no definitive selection until all nine and future prospective tests.
+
+New read-only aggregator geo_obs_observability_pareto.py checks pinned ZIP identity and canonical receipts, cohort, duplicate site-date, partition, gate sets, holdout gate pin, valid areas, and reports pooled, per-date/site and equal-available-group ratios with explicit missing/failed dates. CI self-test added to existing public E2 workflow; new CI result not yet verified. Local numerical audit independently computed from actual receipts. No change to frozen gates, main, A1 or H10.
