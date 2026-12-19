@@ -68,3 +68,23 @@ GFSC: compute overlap-area-weighted AT p10/p90 and their difference in hours on 
 Wet fraction over sector = 100 * wet_snow_area_m2 / valid_area_m2 (not total geometry area). Wet fraction over detected snowpack = 100 * wet_snow_area_m2 / (wet_snow_area_m2 + detected_dry_snow_area_m2), null if denominator zero or dry snow cannot be distinguished. SWS merges dry snow, snow-free and patchy snow; its dry snow area and wet fraction over snowpack MUST remain null. WDS may support the latter only after auditing native classes, optical/SAR time offsets and masks. Do not infer an isothermal column from detected liquid water. The legacy wet_area_fraction_pct is an alias of the sector-valid fraction. JSON Schema is not a substitute for semantic arithmetic or native raster auditing.
 
 E1a runner: GitHub requires workflow_dispatch definition on the default branch. To preserve main, this draft uses a branch-restricted pull_request event with read-only permissions, no secrets, no cron. It executes independent synthetic checks and public catalogue probes; artifacts are diagnostic only. This is not a manually dispatchable workflow and E1b remains separate.
+
+
+## E1b — native file inventory and bounded access / inventario de archivos y acceso acotado
+
+E1a original: run 50495025532, artifact 17312024733, ZIP SHA-256 d5526b9b76b3e1a28f569b31e43e7702eb5300a0ccb14c42f1775805d9c35e52. The verified OData receipt yields 138 unique products, 206 domain references, 68 redundant references (33% of independent requests, not measured bandwidth). STAC remains unresolved. The pinned sample manifest selects one recent online product per type shared by catalogue discovery domains. This is not raster footprint verification. Preserve originals separately before expiry.
+
+```sh
+python3 scripts/geo_obs_e1b_raster_probe.py --self-test
+python3 scripts/geo_obs_e1b_raster_probe.py --manifest docs/datos/geo-obs/e1b-samples-20261219.json --out nodes-e1b.json
+# Only in an authorized environment with a provisioned CDSE token or credentials:
+python3 scripts/geo_obs_e1b_raster_probe.py --manifest docs/datos/geo-obs/e1b-samples-20261219.json --authenticated --out raster-e1b.json
+```
+
+Authenticated mode requires rasterio with Python custom opener support (>=1.4) and numpy. Prefer short-lived CDSE_ACCESS_TOKEN; alternatively environment-only CDSE_CLIENT_ID/SECRET or CDSE_USERNAME/PASSWORD (+optional CDSE_TOTP). Token entitlement to the download endpoint must be demonstrated; never print credentials, raw exception URLs or token payload. No authenticated execution in public PR CI. The documented download host exposes public Nodes; ChildrenNumber controls recursion; missing/truncated inventory fails closed. GFSC native GF, AT and QAFLAGS are explicit roles. Other role suffixes remain candidates until native product-version audit. No arbitrary TIFF fallback.
+
+Range transport: custom seekable reader for rasterio, requires 206 plus matching Content-Range and identity encoding; refuses 200 before reading body. 64 KiB blocks, 8 MiB per asset and 64 MiB total response payload budget, 180 requests maximum; redirects restricted to CDSE hosts. Range-level hashes and sampled-array hash are NOT full source hashes. Actual HTTP transfer remains unverified until real authorized execution. GeoTIFF window intersection is checked before reading; no clamping a disjoint window to a tile edge. Both provisional domain envelopes tested per asset; 32x32 pixel diagnostics, not representative sector stats. All raw integer codes are retained; no premature flag semantics. SAR parent candidates S1A/B/C/D looked up by exact name; disagreements or incomplete provenance remain UNKNOWN/MIXED; even consistent candidates require attribution audit. Read success does not imply E2.
+
+Cache by product UUID/version + asset identity/hash, never by resort; don't equate partial-range hashes to a source checksum. Rolling 72 h query is a proposed initial overlap; use publication/modification watermark and backfill to avoid losing late/reprocessed items. GFSC +26 h is only a provisional nominal cadence, not provider SLA.
+
+Fuentes / sources: https://documentation.dataspace.copernicus.eu/APIs/OData.html ; https://documentation.dataspace.copernicus.eu/APIs/Token.html ; https://documentation.dataspace.copernicus.eu/notebook-samples/geo/odata_download_and_explore_clms_hr-wsi_1_snow.html
