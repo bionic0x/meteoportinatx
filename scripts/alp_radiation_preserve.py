@@ -10,6 +10,8 @@ import json
 from archive_store import GDriveStore, check_quota
 
 ARTIFACTS = {
+    # First trusted private IFS72 dry/wet replay, 28 trials.
+    17316076137: (50503396052, 24832, "051dd3cbaed6ef617f0cdcf6f6b580e97da0fcfe9add5ca81a88eaa4f407de02"),
     # Native IFS72 atmosphere: exact original 125 fields / 25 endpoints.
     17313614425: (50496607198, 66104329, "a44d6fcf2d1cc75d014d0d7ffe79b78ae4cdc4f8fb3f2c8e21934a4f0cf686f3"),
     # RC4 station pilot: exact frozen forecast and observation sources.

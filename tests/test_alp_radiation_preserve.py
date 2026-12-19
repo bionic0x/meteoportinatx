@@ -195,3 +195,9 @@ class PreserveTests(unittest.TestCase):
             self.assertEqual(target.read_bytes(), data)
             self.assertEqual(p.archive_one(store, 17313290708,
                 download=lambda _: self.fail("unexpected download"))["status"], "verified_existing")
+
+    def test_ifs72_private_replay_exact_pin(self):
+        run, size, digest = p.ARTIFACTS[17316076137]
+        self.assertEqual((run, size, digest), (50503396052, 24832, "051dd3cbaed6ef617f0cdcf6f6b580e97da0fcfe9add5ca81a88eaa4f407de02"))
+        self.assertEqual(p.archive_path(17316076137, run, digest),
+                         f"alp/runs/radiation/{run}/17316076137-{digest}.zip")
