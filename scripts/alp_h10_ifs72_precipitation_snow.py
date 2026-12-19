@@ -29,8 +29,10 @@ def witnesses(rows):
     return choices
 
 
-def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coefficient=.002):
-    if (len(rad)!=24 or len(intervals)!=24 or mode not in MODES or dt not in (300,120)
+def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coefficient=.002,
+             snow_temperature_mode="AIR_CAPPED"):
+    if (snow_temperature_mode not in ("AIR_CAPPED", "ZERO_C") or type(dt) is not int
+            or len(rad)!=24 or len(intervals)!=24 or mode not in MODES or dt not in (300,120)
             or not all(finite(v) for v in (swe,t0,albedo,cap,coefficient)) or swe<=0
             or not -50<=t0<=0 or not 0<=albedo<=1 or not 0<=cap<1 or not 0<=coefficient<=.02):
         raise ValueError("invalid scenario")
@@ -57,7 +59,7 @@ def simulate(rad,atm,intervals,*,mode,dt,swe=100.,t0=-5.,albedo=.8,cap=.02,coeff
             other=row["non_snow_mm"]*dt/DURATION
             rain=other if mode=="assume_liquid_at_0c" else 0.
             try:
-                mn,en,d=deposit(m,e,natural_mass=solid,natural_temp=min(0.,forcing["air_c"]),
+                mn,en,d=deposit(m,e,natural_mass=solid,natural_temp=(min(0.,forcing["air_c"]) if snow_temperature_mode == "AIR_CAPPED" else 0.),
                                 produced_mass=0.,produced_temp=0.,produced_liquid_fraction=0.)
                 _,_,ts=state(mn,en)
                 h,_,mdot=turbulent(forcing["air_c"],forcing["dewpoint_c"],forcing["pressure_hpa"],
