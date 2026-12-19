@@ -1,4 +1,5 @@
 """#256 criterio 3: peticiones HTTP por host, sin URL ni datos, medibles en 7 días."""
+import json
 import os
 import re
 import subprocess
@@ -63,6 +64,27 @@ class Counter(unittest.TestCase):
             self.assertEqual(len(log.read_text().splitlines()), 2)
             if os.name == "posix":
                 self.assertEqual(log.stat().st_mode & 0o777, 0o600)
+
+    def test_phase_audit_and_legacy_rows(self):
+        with tempfile.TemporaryDirectory() as td:
+            log = Path(td) / "phases.jsonl"
+            env = dict(os.environ, PYTHONPATH=str(ROOT / "scripts/audit"),
+                       METEO_REQUEST_LOG=str(log), METEO_REQUEST_PHASE="private-value")
+            env.pop("METEO_REQUEST_HOSTS", None)
+            subprocess.run([sys.executable, "-c", PROBE], env=env, check=True, timeout=60)
+            self.assertNotIn("private-value", log.read_text())
+            self.assertEqual(json.loads(log.read_text().splitlines()[0])["phase"], "unattributed")
+            hour = "2026-12-19T09"
+            host = "api.open-meteo.com"
+            rows = [
+                {"phase": "mountain", "hours_utc": {hour: {host: 3, "private.example": 20}}},
+                {"phase": "regional-zones", "hours_utc": {hour: {host: 5}}},
+                {"hours_utc": {hour: {host: 2}}},
+                {"phase": ["bad"], "hours_utc": {hour: {host: 1}}},
+            ]
+            log.write_text("\n".join(json.dumps(row) for row in rows) + "\n")
+            self.assertEqual(ra.phase_hourly(log), {hour: {
+                "mountain": {host: 3}, "regional-zones": {host: 5}, "unattributed": {host: 3}}})
 
     def test_inert_without_the_variable(self):
         with tempfile.TemporaryDirectory() as td:
