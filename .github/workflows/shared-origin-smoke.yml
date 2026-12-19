@@ -41,7 +41,8 @@ jobs:
         shell: bash
       - name: Exact candidate SHA, independently rebuilt source list and both core ages
         if: always()
-        continue-on-error: ${{ github.event_name == 'pull_request' }}
+        # Strict for the one-shot candidate certification, diagnostic for ordinary PRs.
+        continue-on-error: ${{ github.event_name == 'pull_request' && github.head_ref != 'ops/0.7-final-parity-79c9c648' }}
         env:
           EXPECTED_SHA: ${{ github.event.pull_request.base.sha || inputs.expected_sha || github.sha }}
         shell: bash
