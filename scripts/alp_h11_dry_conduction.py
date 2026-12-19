@@ -36,19 +36,17 @@ def layer_properties(layers):
     return mass,depth,capacities,conductances,temp
 
 
-def advance(layers, *, surface_flux_w_m2, ground_flux_w_m2, dt_seconds):
-    """Backward Euler finite-volume heat diffusion. Both external fluxes
-    positive INTO the column. Fixed dry mass, geometry and conductivity.
-    Reject steps outside the dry phase domain without mutating input.
-    """
-    if not all(finite(x) for x in (surface_flux_w_m2,ground_flux_w_m2,dt_seconds)) or dt_seconds<=0:
-        raise ValueError("invalid boundary flux or timestep")
-    mass,depth,c,g,t=layer_properties(layers)
+def solve_temperatures(c,g,t,dt_seconds,*,surface_flux_w_m2=0.,ground_flux_w_m2=0.,
+                       surface_conductance=0.,surface_temperature=0.,
+                       ground_conductance=0.,ground_temperature=0.):
+    """Internal linear system; caller validates inputs and phase domain."""
     n=len(t)
     diag=[c[i]/dt_seconds+(g[i-1] if i else 0)+(g[i] if i<n-1 else 0) for i in range(n)]
     rhs=[c[i]*t[i]/dt_seconds for i in range(n)]
-    rhs[0]+=surface_flux_w_m2
-    rhs[-1]+=ground_flux_w_m2
+    diag[0]+=surface_conductance
+    diag[-1]+=ground_conductance
+    rhs[0]+=surface_flux_w_m2+surface_conductance*surface_temperature
+    rhs[-1]+=ground_flux_w_m2+ground_conductance*ground_temperature
     # Thomas solver: strictly diagonally dominant positive heat capacities.
     for i in range(1,n):
         factor=-g[i-1]/diag[i-1]
@@ -58,6 +56,22 @@ def advance(layers, *, surface_flux_w_m2, ground_flux_w_m2, dt_seconds):
     result[-1]=rhs[-1]/diag[-1]
     for i in range(n-2,-1,-1):
         result[i]=(rhs[i]+g[i]*result[i+1])/diag[i]
+    if not all(finite(x) for x in result):
+        raise ArithmeticError("nonfinite solution")
+    return result
+
+
+def advance(layers, *, surface_flux_w_m2, ground_flux_w_m2, dt_seconds):
+    """Backward Euler finite-volume heat diffusion. Both external fluxes
+    positive INTO the column. Fixed dry mass, geometry and conductivity.
+    Reject steps outside the dry phase domain without mutating input.
+    """
+    if not all(finite(x) for x in (surface_flux_w_m2,ground_flux_w_m2,dt_seconds)) or dt_seconds<=0:
+        raise ValueError("invalid boundary flux or timestep")
+    mass,depth,c,g,t=layer_properties(layers)
+    n=len(t)
+    result=solve_temperatures(c,g,t,dt_seconds,surface_flux_w_m2=surface_flux_w_m2,
+                              ground_flux_w_m2=ground_flux_w_m2)
     if not all(finite(x) for x in result):
         raise ArithmeticError("nonfinite solution")
     if any(x>0 or x< -50 for x in result):
