@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Public E1a inventory for 2024 European TCD and confidence, no raster access."""
+"""Public E1a inventory: 2024 target and 2023 same-year contingency, no raster access."""
 import argparse
 import json
 from pathlib import Path
@@ -11,9 +11,11 @@ DATASETS={
     "confidence":"clms_vlcc_tree-cover-density-confidence-layer_europe_10m_yearly_v1",
 }
 AOI="POLYGON((1.50 42.24,2.08 42.24,2.08 42.68,1.50 42.68,1.50 42.24))"
-def query(dataset):
+def query(dataset,year):
+    if year not in (2023,2024):
+        raise ValueError("unapproved reference year")
     f=(f"Collection/Name eq 'CLMS' and Attributes/OData.CSC.StringAttribute/any(att:att/Name eq 'datasetIdentifier' and att/OData.CSC.StringAttribute/Value eq '{dataset}') "
-       "and ContentDate/Start ge 2024-01-01T00:00:00Z and ContentDate/Start lt 2025-01-01T00:00:00Z "
+       f"and ContentDate/Start ge {year}-01-01T00:00:00Z and ContentDate/Start lt {year+1}-01-01T00:00:00Z "
        f"and OData.CSC.Intersects(area=geography'SRID=4326;{AOI}')")
     return CATALOGUE+"/odata/v1/Products?"+urlencode({"$filter":f,"$expand":"Attributes","$top":50})
 def audit(data,dataset):
@@ -42,6 +44,8 @@ def main():
             pass
         else:
             raise AssertionError("incorrect dataset accepted")
+        from urllib.parse import unquote
+        assert "2023-01-01T00:00:00Z" in unquote(query(DATASETS["density"],2023))
         print("TCD catalogue synthetic checks PASS")
         return 0
     if not args.out:
@@ -51,19 +55,26 @@ def main():
             "aoi_wkt":AOI,"observation_class":"metadata_diagnostic","ledger_eligible":False,
             "source_attribution":"European Union Copernicus Land Monitoring Service (CLMS), accessed through CDSE",
             "source_data_policy":"https://land.copernicus.eu/en/data-policy","datasets":{}}
-    for role,dataset in DATASETS.items():
-        row={"dataset_id":dataset};report["datasets"][role]=row
-        try:
-            raw,_=http.get(query(dataset))
-            row.update(audit(json.loads(raw),dataset),response_sha256=sha(raw),response_bytes=len(raw))
-        except Exception as e:
-            row.update(status="ERROR",**safe_error(e))
-    report["gate"]="FOUND_BOTH" if all(r["status"]=="FOUND" for r in report["datasets"].values()) else "PARTIAL"
+    for year in (2024,2023):
+        for role,dataset in DATASETS.items():
+            row={"dataset_id":dataset,"reference_year":year};report["datasets"][f"{role}_{year}"]=row
+            try:
+                raw,_=http.get(query(dataset,year))
+                row.update(audit(json.loads(raw),dataset),response_sha256=sha(raw),response_bytes=len(raw))
+                # Preserve exact public catalogue response alongside the receipt.
+                args.out.with_name(f"tcd-{role}-{year}-odata.json").write_bytes(raw)
+            except Exception as e:
+                row.update(status="ERROR",**safe_error(e))
+    def found(role,year):
+        return report["datasets"][f"{role}_{year}"]["status"]=="FOUND"
+    report["same_year_pairs_available"]=[year for year in (2024,2023) if found("density",year) and found("confidence",year)]
+    report["gate"]="DENSITY_2024_FOUND" if found("density",2024) else "DENSITY_2023_FALLBACK_CANDIDATE" if found("density",2023) else "PARTIAL"
+    report["policy"]="No mixing density and confidence vintages; catalogue membership not native raster coverage; publication dates still require verification."
     report["http_requests"]=http.requests;report["http_bytes_received"]=http.transferred
     report["sha256_receipt"]=sha(canonical(report))
     with args.out.open("x",encoding="utf-8") as f:
         json.dump(report,f,indent=2,allow_nan=False);f.write("\n")
     print("TCD catalogue="+report["gate"])
-    return 0 if report["gate"]=="FOUND_BOTH" else 2
+    return 0 if report["gate"]!="PARTIAL" else 2
 if __name__=="__main__":
     raise SystemExit(main())
