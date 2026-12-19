@@ -16,10 +16,10 @@ ROLES_FSC=("snow_ground","snow_canopy","ground_quality","canopy_quality","qualit
 MAX_MOSAIC_CELLS=2000000
 BATCH=4096
 
-def read_ds(stack,http,client,s,role,expected_suffix=None):
+def read_ds(stack,http,client,s,role,expected_suffix=None,inventory=None):
     import rasterio
     from rasterio.io import MemoryFile
-    nodes=list_nodes(http,s["id"]);p=product_s3path(http,s["id"],s["name"])
+    nodes,p=inventory if inventory is not None else (list_nodes(http,s["id"]),product_s3path(http,s["id"],s["name"]))
     if expected_suffix is None:
         candidates=[n for n in nodes if not n["children"] and n["path"][-1].lower().endswith((".tif",".tiff"))]
     else:
@@ -159,7 +159,8 @@ def cross_stats(arr,weights,tcd,total):
                     "tcd_mean_pct":mean(tmean,m),"tcd_std_pct":mean(tcd["std"],m),
                     "tcd_range_pp":mean(trange,m),"confidence_mean_native_on_tree_support":mean(tcd["confidence_mean_native"],m),
                     "cld_raw_code_area_m2":hist(arr["cloud"][m],weights[m]),
-                    "qaflags_raw_code_area_m2":hist(flags[m],weights[m])})
+                    "qaflags_raw_code_area_m2":hist(flags[m],weights[m]),
+                    "documented_flag_area_m2":{str(bit):area(m&flag_valid&((flags&(1<<bit))!=0)) for bit in range(5)}})
     if not math.isclose(sum(r["area_m2"] for r in rows),float(weights.sum()),rel_tol=1e-8,abs_tol=1e-4):
         raise ValueError("strata do not partition area")
     return {"domain_area_m2":total,"fsc_intersection_area_m2":float(weights.sum()),
@@ -188,9 +189,10 @@ def run(fmanifest,tmanifest,site,date):
             "assets":{}}
     with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"),ExitStack() as stack:
         fds={};assets={}
+        inventory=(list_nodes(http,sample["id"]),product_s3path(http,sample["id"],sample["name"]))
         for role in ROLES_FSC:
-            ds,a,p=read_ds(stack,http,client,sample,role,ROLES["FSC"][role])
-            fds[role]=ds;assets[role]=a;report["assets"][role]={"path":p}
+            ds,a,p=read_ds(stack,http,client,sample,role,ROLES["FSC"][role],inventory)
+            fds[role]=ds;assets[role]=a;report["assets"][role]={"path":p,"product_id":sample["id"]}
         base=fds["snow_ground"]
         if any(not same_grid(base,d) for d in fds.values()):
             raise ValueError("FSC grid mismatch")
@@ -222,7 +224,7 @@ def run(fmanifest,tmanifest,site,date):
                 ds,a,p=read_ds(stack,http,client,s,key)
                 if ds.crs is None or ds.crs.to_epsg()!=3035 or ds.res!=(10.,10.) or tuple(ds.bounds)!=extent:
                     raise ValueError("TCD grid mismatch")
-                pairds[role]=ds;tassets[key]=(a,tile,role);report["assets"][key]={"path":p}
+                pairds[role]=ds;tassets[key]=(a,tile,role);report["assets"][key]={"path":p,"product_id":s["id"],"product_name":s["name"]}
             if not same_grid(pairds["density"],pairds["confidence"]):
                 raise ValueError("TCD confidence grid mismatch")
             tds[tile]=(pairds["density"],pairds["confidence"])
@@ -256,6 +258,34 @@ def self_test():
     a=cross_stats(arr,np.array([100.,300.]),tr,400)
     assert a["joint_qa01_area_m2"]==100 and len(a["strata"])==2 and a["joint_qa03_area_m2"]==400
     assert sum(x["area_m2"] for x in a["strata"])==400
+    # Adjacent 10m tile seam: one FSC pixel touches both rasters.
+    from rasterio.io import MemoryFile
+    with ExitStack() as stack:
+        src={}
+        for name,x,value in (("left",0,0),("right",10,80)):
+            mm=stack.enter_context(MemoryFile())
+            dd=stack.enter_context(mm.open(driver="GTiff",height=2,width=1,count=1,dtype="uint8",crs="EPSG:3035",transform=Affine(10,0,x,0,-10,20)))
+            dd.write(np.full((2,1),value,dtype=np.uint8),1)
+            src[name]=(dd,dd)
+        md,mq,mo,mt,_=mosaic((0,0,20,20),src)
+        seam=aggregate_batch(np.array([box(0,0,20,20)]),md,mq,mo,mt)
+        assert seam["mean"][0]==40 and seam["range"][0]==80
+        try:
+            mosaic((0,0,20,20),{"left":src["left"],"duplicate":src["left"]})
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("overlap accepted")
+    from geo_obs_tcd_support import aggregate_tcd
+    p=box(500000,4699980,500020,4700000)
+    projected=transform_polys(np.array([p]))
+    xmin,ymin,xmax,ymax=projected[0].bounds
+    tt=Affine(10,0,math.floor(xmin/10)*10-10,0,-10,math.ceil(ymax/10)*10+10)
+    vv=np.arange(36,dtype=np.uint8).reshape((6,6))
+    v=aggregate_batch(projected,vv,vv,np.ones(vv.shape,dtype=bool),tt)
+    ref=aggregate_tcd(p,vv,tt,"EPSG:3035","EPSG:32631")
+    assert abs(v["mean"][0]-ref["tcd_mean_pct"])<1e-8
+    assert abs(v["std"][0]-ref["tcd_std_pct"])<1e-7
     print("FSC TCD joint diagnostics self-test PASS")
 
 def main():
