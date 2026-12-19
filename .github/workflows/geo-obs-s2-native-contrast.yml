@@ -8,7 +8,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: geo-obs-e1b-authenticated
+  # A single bounded S2 read may coexist with the separate HR-WSI research queue.
+  # Keep cdse-research approval and all transport limits; no parallel S2 contrasts.
+  group: geo-obs-s2-native-contrast
   cancel-in-progress: false
   queue: max
 jobs:
