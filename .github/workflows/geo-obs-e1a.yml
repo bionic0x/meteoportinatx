@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/geo_obs_e1_probe.py'
       - 'scripts/geo_obs_catalogue_probe.py'
+      - 'scripts/geo_obs_openeo_s2_pilot.py'
       - 'schemas/geo_obs_record.schema.json'
       - 'schemas/geo_obs_record_v0.2.schema.json'
       - 'scripts/geo_obs_semantic_validator.py'
@@ -70,11 +71,15 @@ jobs:
       - name: Synthetic checks
         run: python3 scripts/geo_obs_catalogue_probe.py --self-test
       - name: Install schema validation dependency (experimental only)
-        run: python3 -m pip install jsonschema==4.23.0
+        run: python3 -m pip install jsonschema==4.23.0 shapely==2.0.7 pyproj==3.7.1
       - name: GEO-OBS shared contract regressions
         run: |
           python3 -m unittest discover -s tests -p 'test_geo_obs_transport_semantics.py' -v
           python3 -m unittest discover -s tests -p 'test_geo_obs_remote_semantics.py' -v
+      - name: Freeze geometry-only S2 pilot graph (offline)
+        run: |
+          python3 scripts/geo_obs_openeo_s2_pilot.py --self-test
+          python3 scripts/geo_obs_openeo_s2_pilot.py --out geo-obs-s2-pilot-plan.json
       - name: Exact openEO collection metadata (public, no jobs)
         run: python3 scripts/geo_obs_catalogue_probe.py --openeo-p2-metadata --output geo-obs-p2-metadata.json
       - name: Preserve diagnostic receipt
@@ -82,6 +87,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: geo-obs-p2-metadata
-          path: geo-obs-p2-metadata.json
+          path: |
+            geo-obs-p2-metadata.json
+            geo-obs-s2-pilot-plan.json
           if-no-files-found: warn
           retention-days: 30
