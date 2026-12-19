@@ -1,7 +1,7 @@
 {
   "schema": "geo-obs-openeo-s2-output-audit/0.1",
   "audit_date": "2026-12-19",
-  "status": "E1B_REMOTE_OUTPUT_READ_VERIFIED_PROVENANCE_PENDING",
+  "status": "E1B_REMOTE_OUTPUT_AND_REPORTED_JOB_METADATA_VERIFIED_RADIOMETRY_PENDING",
   "ledger_eligible": false,
   "qa_audited": false,
   "job": {
@@ -10,18 +10,49 @@
     "created_utc": "2026-12-19T17:02:00Z",
     "queued_utc": "2026-12-19T17:02:50Z",
     "status_finished_reported_by_operator": true,
-    "provider_final_metadata_received": false,
+    "provider_final_metadata_received": true,
     "budget_limit_credits": 10,
-    "actual_credits": null
+    "actual_credits": 5,
+    "final_metadata_basis": "operator supplied transcription of authenticated web editor job details; not direct backend API fetch",
+    "status": "finished",
+    "progress_pct": 100,
+    "last_updated_utc": "2026-12-19T17:03:37Z",
+    "max_executors": 2,
+    "soft_errors": 0,
+    "credit_plans": [],
+    "usage": {
+      "cpu_seconds": 1800,
+      "cpu_utilization_ratio": 0.138,
+      "wall_seconds": 46,
+      "input_megapixels": 0.047,
+      "memory_mb_seconds": 5529600,
+      "network_received_bytes": 266,
+      "peak_execution_memory_bytes": 265680,
+      "stage_failures": 0,
+      "task_failures": 0
+    },
+    "usage_note": "Provider-reported metrics copied as shown, not recomputed; no extrapolated cost."
   },
   "source": {
     "collection": "SENTINEL2_L2A",
-    "source_granule_ids": null,
+    "source_granule_ids": [
+      "S2C_MSIL2A_20261215T105451_N0513_R051_T31TCH_20261215T123544"
+    ],
     "source_acquisition_utc": null,
     "source_raster_sha256": null,
     "license_review": "pending",
     "requested_process_graph_sha256": "a0ad3fcda6e649f6009b45b3356041079ad175972a29c896f0359da7313b26e3",
-    "graph_hash_scope": "local imported JSON process_graph canonical bytes; not independently retrieved from backend job"
+    "graph_hash_scope": "local imported JSON process_graph canonical bytes; not independently retrieved from backend job",
+    "source_id_basis": "derived_from product identifier from operator-supplied result metadata; no original SAFE or XML fetched",
+    "datatake_start_sensing_utc": "2026-12-15T10:54:51Z",
+    "platform": "Sentinel-2C",
+    "instrument": "MSI",
+    "processing_baseline": "05.13",
+    "relative_orbit": 51,
+    "tile": "T31TCH",
+    "product_discriminator": "20261215T123544",
+    "result_license": "proprietary",
+    "processor": "VITO"
   },
   "output": {
     "file": "openEO.nc",
@@ -32,7 +63,7 @@
     "conventions": "CF-1.9",
     "backend_institution": "Copernicus Data Space Ecosystem openEO API - 0.75.0a1.dev20261206+492",
     "time_coordinate_date": "2026-12-15",
-    "time_precision": "day; exact sensing time unresolved",
+    "time_precision": "day; product datatake start identified, exact AOI sensing time unresolved",
     "crs": "EPSG:32631",
     "extent": {
       "west": 390840,
@@ -53,7 +84,22 @@
     "scale_factor_attribute": null,
     "add_offset_attribute": null,
     "units_attribute": "",
-    "native_support_note": "All 100 aligned 2x2 B11 and SCL blocks constant; consistent with native 20m replicated to 10m, not independent samples. B03 averaged in 2x2 blocks for exploratory ratio."
+    "native_support_note": "All 100 aligned 2x2 B11 and SCL blocks constant; consistent with native 20m replicated to 10m, not independent samples. B03 averaged in 2x2 blocks for exploratory ratio.",
+    "provider_reported_temporal_extent": [
+      "2026-12-15T00:00:00Z",
+      "2026-12-16T00:00:00Z"
+    ],
+    "provider_metadata_crosscheck": {
+      "extent_match": true,
+      "crs_match": true,
+      "dimensions_match": true,
+      "dtype_match": true,
+      "fill_match": true,
+      "B03_min_max_mean_match": true,
+      "B11_min_max_mean_match": true,
+      "valid_percent_all_bands": 100,
+      "basis": "operator supplied metadata compared with prior file audit"
+    }
   },
   "diagnostic_summary": {
     "SCL_20m_cells": 100,
@@ -93,10 +139,13 @@
     "No scale/offset metadata; official openEO example uses 0.0001 for reflectance, but exact harmonization for returned B03/B11 and granules remains to verify.",
     "SCL is a classification not independent snow truth; 0.4 is exploratory threshold, not calibrated snow fraction.",
     "Four hectares are not representative of the resort. No quantitative comparison with 17-Dec SWS or inference of melt.",
-    "Provider final job metadata, STAC derived_from links, logs, actual credits and licence review pending. No raw array published."
+    "Final status, cost and derived_from identity corroborated by operator supplied metadata. Original STAC JSON, source XML, exact AOI sensing timestamp, backend graph readback and logs not independently retrieved. Result license proprietary; no raw data redistribution or license approval.",
+    "Native SAFE offset must not be blindly applied to potentially harmonized openEO output. Confirm backend-specific transformation using source metadata and exact pixels before physical NDSI."
   ],
   "references": [
     "https://documentation.dataspace.copernicus.eu/APIs/openEO/Python_Client/Python.html",
-    "https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/S2L2A.html"
+    "https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/S2L2A.html",
+    "https://sentiwiki.copernicus.eu/web/s2-products",
+    "https://sentiwiki.copernicus.eu/web/s2-processing"
   ]
 }
