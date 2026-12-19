@@ -49,11 +49,17 @@
     "sha256_source",
     "source_assets",
     "license_id",
-    "license_review"
+    "license_review",
+    "source_age_p90_h",
+    "at_spread_h",
+    "wet_snow_over_sector_pct",
+    "wet_snow_over_snowpack_pct",
+    "wet_snow_area_m2",
+    "detected_dry_snow_area_m2"
   ],
   "properties": {
     "schema_version": {
-      "const": "0.1.0"
+      "const": "0.1.1"
     },
     "source_id": {
       "type": "string",
@@ -312,14 +318,16 @@
         "null"
       ],
       "minimum": 0,
-      "maximum": 100
+      "maximum": 100,
+      "description": "Legacy alias of wet_snow_over_sector_pct; must equal it."
     },
     "qc_flag": {
       "enum": [
         "PASS",
         "LOW_COVERAGE",
         "UNKNOWN",
-        "REJECT"
+        "REJECT",
+        "TEMPORALLY_HETEROGENEOUS"
       ]
     },
     "sha256_source": {
@@ -362,6 +370,54 @@
         "approved",
         "restricted"
       ]
+    },
+    "source_age_p90_h": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Area-weighted AT p90 minus AT p10 of eligible pixels in hours."
+    },
+    "at_spread_h": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Area-weighted AT p90 minus AT p10 of eligible pixels in hours."
+    },
+    "wet_snow_over_sector_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "wet_snow_over_snowpack_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "wet_snow_area_m2": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Area-weighted AT p90 minus AT p10 of eligible pixels in hours."
+    },
+    "detected_dry_snow_area_m2": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Area-weighted AT p90 minus AT p10 of eligible pixels in hours."
     }
   },
   "allOf": [
@@ -595,6 +651,107 @@
             "type": "number"
           },
           "value_median": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "product_type": {
+            "const": "GFSC"
+          },
+          "qc_flag": {
+            "const": "PASS"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_age_p90_h": {
+            "type": "number",
+            "maximum": 48
+          },
+          "source_age_max_h": {
+            "maximum": 48
+          },
+          "at_spread_h": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "product_type": {
+            "const": "GFSC"
+          },
+          "surface_regime": {
+            "enum": [
+              "active",
+              "unknown"
+            ]
+          },
+          "at_spread_h": {
+            "type": "number",
+            "exclusiveMinimum": 24
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "qc_flag": {
+            "enum": [
+              "TEMPORALLY_HETEROGENEOUS",
+              "LOW_COVERAGE",
+              "UNKNOWN",
+              "REJECT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "product_type": {
+            "const": "SWS"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "wet_snow_over_snowpack_pct": {
+            "type": "null"
+          },
+          "detected_dry_snow_area_m2": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "product_type": {
+            "enum": [
+              "SWS",
+              "WDS"
+            ]
+          },
+          "qc_flag": {
+            "const": "PASS"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "wet_snow_over_sector_pct": {
+            "type": "number"
+          },
+          "wet_snow_area_m2": {
             "type": "number"
           }
         }
