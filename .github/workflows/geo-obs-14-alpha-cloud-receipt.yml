@@ -1,0 +1,86 @@
+name: GEO-OBS 14 native cloud receipt gate
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'docs/datos/geo-obs/alpha-evidence-cloud-20261220.json'
+      - '.github/workflows/geo-obs-14-alpha-cloud-receipt.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  receipt-gate:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-14-alpha-cloud-receipt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify native receipt transport and aggregate closure
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import hashlib, io, json, subprocess, zipfile
+          from pathlib import Path
+          sha = lambda b: hashlib.sha256(b).hexdigest()
+          snapshot = json.loads(Path("docs/datos/geo-obs/alpha-evidence-cloud-20261220.json").read_bytes())
+          prior = json.loads(Path("docs/datos/geo-obs/alpha-evidence-residual-20261220.json").read_bytes())
+          assert snapshot["owner_approval"] is False
+          assert snapshot["operational"] is False and snapshot["ledger_eligible"] is False
+          assert set(snapshot["streams"]) == set(prior["streams"])
+          for name, row in prior["streams"].items():
+              assert snapshot["streams"][name]["gates"] == row["gates"]
+              assert snapshot["streams"][name]["advertised"] == row["advertised"]
+          assert all(snapshot["evidence_refs"][k] == v for k,v in prior["evidence_refs"].items())
+          p = snapshot["evidence_refs"]["cloud_admissibility"]
+          raw = subprocess.run(["gh","api","repos/bionic0x/meteoportinatx/actions/artifacts/17335529144/zip"], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30).stdout
+          assert len(raw) == p["zip_bytes"] and sha(raw) == p["zip_sha256"]
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              assert z.namelist() == ["cloud-admissibility.json"] and z.testzip() is None
+              d = json.loads(z.read("cloud-admissibility.json"))
+          h = d.pop("sha256_receipt")
+          assert h == p["receipt_sha256"] == sha(json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode())
+          assert d["status"] == "REAL_CLD_REPLAY" and d["physical_validation"] is False and d["ledger_eligible"] is False
+          assert d["source_receipt_sha256"] == p["source_receipt_sha256"]
+          assert d["openEO_processing_jobs"] == 0
+          assert d["http_bytes_received"] == p["provider_bytes"] and d["http_requests"] == p["requests"]
+          assert [r["case"] for r in d["cases"]] == ["PB0500","PB0510","PB0511"]
+          assert sum(r["cld"]["bytes"] for r in d["cases"]) == p["original_bytes"]
+          assert sum(r["prior_originals_restored"] for r in d["cases"]) == 12
+          for r in d["cases"]:
+              assert r["status"] == "REAL_CLD_REPLAY" and r["cld"]["readback_verified"] is True
+              diag = r["diagnostic"]
+              for t in ("10","20","50"):
+                  m = diag["thresholds"][t]["scl_and_clear_halo"]
+                  assert m == p["cases"][r["case"]] == diag["scl_terrestrial"]
+                  assert m["support"] + m["excluded"] == 2500
+                  assert sum(m[k] for k in ("tp","fp","fn","tn")) == m["support"]
+              assert diag["cld_missing_center"] == 0
+          assert sum(r["support"] for r in p["cases"].values()) == 1869
+          assert sum(r["excluded"] for r in p["cases"].values()) == 5631
+          assert d["cases"][0]["diagnostic"]["thresholds"]["20"]["cld_center_only"]["fp"] == 1564
+          assert all(len(r["candidates"]) == 1 and r["explicit_same_parent_verified"] is False for r in d["catalogue"])
+          assert p["independent_raw_pixel_replay"] is False
+          print("Native receipt transport, canonical hash, aggregate closure, scope and unchanged gates PASS")
+          PY
+      - name: Evaluate full alpha acceptance
+        run: |
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-cloud-20261220.json --out alpha-cloud-decision.json
+          python - <<'PY'
+          import json
+          with open("alpha-cloud-decision.json") as f:
+              d=json.load(f)
+          assert d["status"]=="NO_GO" and len(d["advertised_stream_blockers"])==9
+          assert not any(d[k] for k in ("owner_approval","operational","ledger_eligible","tag_created","deployment_authorized"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-14-alpha-cloud-decision
+          path: alpha-cloud-decision.json
+          if-no-files-found: error
+          retention-days: 30
