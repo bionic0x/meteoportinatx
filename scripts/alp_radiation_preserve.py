@@ -12,9 +12,16 @@ from archive_store import GDriveStore
 ARTIFACTS = {
     # RC4 station pilot: exact frozen forecast and observation sources.
     17313290708: (50495946658, 92127, "622fef0e79c65fb56b1129e7e2c320c8e3400b77a3825440ec9218283dad5032"),
+    # GEO-05: frozen warm-episode observations and wet/stability experiments.
+    17311742819: (50493768033, 110136, "3335cec84f118bd45cd8fd5483fa16bc1fcdd615f4c4e2f3b5c6becaefb14ce9"),
+    17312085452: (50493043291, 51242, "bbc4ca45cd701ba9290d2d0243877d3f1e2b6e03e367c9b605f94f30cd47b3cb"),
+    17310724176: (50492053038, 4407, "eae4a9f410fd4832269ef56dff36cde82c9f9012d2c73603e999dd749b19b0f8"),
+    17311806206: (50492510344, 3122, "61231a0e641d1c49df6027e0d07497783ade07045dffa5be75c3376e9ca1f07e"),
+    17311481752: (50491804491, 7985, "19b57a0c57836f9681568d8e805d1641e8694411d45988c56e4c37de5d35eeeb"),
     # RC4 station terrain original reports.
     17311462414: (50491955641, 1042, "20c3b155267dfa2753b822d5366a6bc87ea0d534059ff5212e422b23ec89da22"),
     17311813920: (50493991785, 1554, "e2b8a1ee2697569c35b5e62c0ee2e43d458e937da6fd5a77a38b29ca1f43141b"),
+    17313240022: (50494942183, 1443, "2cf22abb9a116e8df7ac8344510c6859e2083cc75c87c178c5aa4eedcf8b248e"),
     # GEO-05: exact decoded and mass-energy evidence.
     17308880737: (50484955862, 1771, "eba806a7f606f0c48ca82ffd9128b223d573acffab6e62bc3fd646b280039175"),
     17311396163: (50491293112, 9523, "a919ad35a0789c57bfa9636f35e64220c06757e18f436560d76b5d8ca5ef9c3b"),
@@ -48,7 +55,7 @@ def archive_path(artifact_id, run, digest):
     namespace = {17306563302: "xema-pressure", 17309379996: "ifs-pressure"}.get(artifact_id, "radiation")
     if artifact_id in (17232229862, 17238805970):
         namespace = "regional-profiles"
-    if artifact_id in (17311462414, 17311813920):
+    if artifact_id in (17311462414, 17311813920, 17313240022):
         namespace = "station-terrain"
     if artifact_id == 17313290708:
         namespace = "station-profiles"
