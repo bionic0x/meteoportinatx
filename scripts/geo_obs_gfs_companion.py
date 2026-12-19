@@ -14,7 +14,7 @@ FIELDS={"pressure":("PRES","surface",0,3,0,"instant","Pa"),
  "u":("UGRD","10 m above ground",0,2,2,"instant","m s**-1"),
  "v":("VGRD","10 m above ground",0,2,3,"instant","m s**-1"),
  "frozen":("CPOFP","surface",0,1,39,"instant","%"),
- "lw":("DLWRF","surface",0,5,3,"avg","W m**-2"),
+ "lw":("DLWRF","surface",0,5,192,"avg","W m**-2"),
  "prate":("PRATE","surface",0,1,7,"avg","kg m**-2 s**-1")}
 LEADS=(15,18)
 CAP=12_000_000

@@ -54,7 +54,13 @@ def run():
     for label,pair in (("DRIER_LOWER",(a,{**b,"enthalpy_j_m2":8*LF})),("DRIER_UPPER",({**a,"enthalpy_j_m2":5*LF},{**b,"enthalpy_j_m2":25*LF}))):
         for dt in (60,10,1):
             cases.append({"case":label,"dt":dt,**interface(*pair,dt)})
-    return {"schema":"geo-obs-h11-capillary-sensitivity/0.1","curves":rows,"interface_cases":cases,"operational":False,"physical_validation":False,"ledger_eligible":False,
+    calonne=[]
+    for rho in (200.,300.,450.):
+        for ssa in (10.,30.,50.):
+            radius=3/(ssa*ICE_DENSITY)
+            permeability=3*radius**2*math.exp(-.013*rho)
+            calonne.append({"dry_density_kg_m3":rho,"ssa_m2_kg":ssa,"equivalent_radius_m":radius,"intrinsic_permeability_m2":permeability,"ksat_m_s":permeability*WATER_DENSITY*9.81/.001792})
+    return {"schema":"geo-obs-h11-capillary-sensitivity/0.1","calonne_sensitivity":calonne,"curves":rows,"interface_cases":cases,"operational":False,"physical_validation":False,"ledger_eligible":False,
         "limitations":["Prescribed alpha,n,Ksat not fitted to CAAML. Residual water volumetric, not mass fraction. Explicit two-cell matrix flux only; no full Richards solver or preferential flow."]}
 def self_test():
     assert constitutive(1,10,2,1e-4)==(0.,1e-4)
