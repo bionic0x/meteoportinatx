@@ -175,7 +175,6 @@ class PreserveTests(unittest.TestCase):
             self.assertEqual(p.archive_one(store, 17313240022,
                 download=lambda _: self.fail("unexpected download"))["status"], "verified_existing")
 
-
     def test_rc4_station_profile_archive_pin_and_restore(self):
         import io
         import zipfile

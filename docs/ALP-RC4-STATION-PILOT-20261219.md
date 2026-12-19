@@ -42,7 +42,7 @@ existing GitHub evidence, no additional meteorological acquisition.
 
 Isolation: PR now runs offline tests only; legacy acquisition is
 restricted to explicit manual main dispatch with confirm_legacy_capture
-(default false). It shares the station-aligned concurrency group.
+(default false). Only explicit main dispatches share the station-aligned concurrency group; all other runs have independent run_id groups, preventing offline PR tests from evicting pending main acquisitions.
 No new schedule or credentials. Prefer unified private capture #399;
 do not run both. This guard takes effect only after integration.
 The existing legacy manual path still publishes an Actions artifact;

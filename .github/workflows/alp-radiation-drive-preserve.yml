@@ -30,7 +30,7 @@ jobs:
       - run: python -m unittest discover -s tests -p test_alp_radiation_preserve.py -v
   preserve:
     needs: test
-    if: github.ref == 'refs/heads/main' && vars.GDRIVE_ARCHIVE == 'activo'
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

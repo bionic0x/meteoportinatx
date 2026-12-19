@@ -23,6 +23,11 @@ class StationPilot(unittest.TestCase):
         self.assertEqual(q["latitude"],[str(p.STATIONS["DP"]["lat"])])
         self.assertEqual(q["longitude"],[str(p.STATIONS["DP"]["lon"])])
         self.assertEqual(q["elevation"],["nan"])
+        self.assertEqual(q["wind_speed_unit"],["ms"])
+        fields=q["hourly"][0].split(",")
+        self.assertEqual(len(fields),len(set(fields)))
+        self.assertTrue(set(p.WIND_FIELDS)<=set(fields))
+        self.assertTrue(set(p.FIELDS)<=set(fields))
 
     def test_429_stops_all_models(self):
         calls=[]
@@ -131,3 +136,39 @@ class StationPilot(unittest.TestCase):
             self.assertEqual(any("models=ncep_gfs025" in u for u in calls),enabled)
             self.assertTrue(r["xema_label_semantics"]["verified_in_catalog"])
             self.assertFalse(r["observation_interval_verified"])
+
+
+    def test_native_wind_units_ranges_and_missing(self):
+        def row(speed,direction,unit):
+            return {"hourly":{"time":["2026-12-19T15:00"],"wind_speed_10m":[speed],
+                              "wind_direction_10m":[direction]},
+                    "hourly_units":{"wind_speed_10m":unit,"wind_direction_10m":"°"}}
+        a=p.native_wind(row(36,360,"km/h"),"icon_eu",0)
+        self.assertEqual(a["grid_wind_ms"],10)
+        self.assertEqual(a["wind_from_deg"],360)
+        self.assertEqual(a["state"],"GRID_WIND_KNOWN")
+        self.assertIsNone(a["local_wind_ms"])
+        self.assertFalse(a["terrain_adjusted"])
+        for speed,direction,unit in ((-1,0,"m/s"),(1,361,"m/s"),(1,0,"mph"),(None,0,"m/s"),(1,None,"m/s")):
+            b=p.native_wind(row(speed,direction,unit),"icon_eu",0)
+            self.assertEqual(b["state"],"UNKNOWN")
+            self.assertIsNone(b["local_wind_ms"])
+        self.assertEqual(p.native_wind(row(0,0,"m/s"),"icon_eu",0)["grid_wind_ms"],0)
+
+    def test_wind_and_temperature_have_same_raw_lineage(self):
+        run=datetime(2026,12,19,9,tzinfo=timezone.utc)
+        cutoff=datetime(2026,12,19,14,tzinfo=timezone.utc)
+        st=p.STATIONS["DP"]
+        raw=json.dumps({"latitude":st["lat"],"longitude":st["lon"],"elevation":1200,
+                        "utc_offset_seconds":0,
+                        "hourly":{"time":["2026-12-19T14:00","2026-12-19T15:00","2026-12-19T16:00"],
+                                  "wind_speed_10m":[1,4,None],"wind_direction_10m":[90,180,270]},
+                        "hourly_units":{"wind_speed_10m":"m/s","wind_direction_10m":"°"}}).encode()
+        out=p.summarize(raw,"icon_eu","DP",run,cutoff)
+        self.assertEqual(len(out["samples"]),2)
+        self.assertEqual(out["known_native_wind_samples"],1)
+        self.assertEqual(out["known_temperature_and_native_wind_samples"],0)
+        self.assertEqual(out["samples"][0]["native_wind"]["grid_wind_ms"],4)
+        self.assertEqual(out["samples"][1]["native_wind"]["state"],"UNKNOWN")
+        self.assertEqual(out["source_sha256"],out["wind_source_sha256"])
+        self.assertEqual(out["wind_source_sha256"],p.digest(raw))

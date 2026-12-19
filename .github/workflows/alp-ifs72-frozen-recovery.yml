@@ -1,0 +1,50 @@
+name: ALP frozen IFS 72h recovery
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_ifs72_frozen_recovery.py'
+      - 'tests/test_alp_ifs72_frozen_recovery.py'
+      - '.github/workflows/alp-ifs72-frozen-recovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_alp_ifs72_frozen_recovery.py -v
+  recovery:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install eccodes==2.50.1 eccodeslib==2.50.2.38
+      - name: Restore both verified originals
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          python scripts/alp_radiation_preserve.py --restore 17311866460 --out "$RUNNER_TEMP/coverage.zip"
+          python scripts/alp_radiation_preserve.py --restore 17306374615 --out "$RUNNER_TEMP/old.zip"
+          python scripts/alp_radiation_preserve.py --restore 17312282626 --out "$RUNNER_TEMP/selective.zip"
+      - run: python scripts/alp_ifs72_frozen_recovery.py --coverage "$RUNNER_TEMP/coverage.zip" --original "$RUNNER_TEMP/old.zip" --selective "$RUNNER_TEMP/selective.zip" --out "$RUNNER_TEMP/recovery/receipt.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-ifs72-frozen-recovery
+          path: ${{ runner.temp }}/recovery/
+          retention-days: 30
