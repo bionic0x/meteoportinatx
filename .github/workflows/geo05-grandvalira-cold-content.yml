@@ -1,0 +1,79 @@
+name: GEO-05 Grandvalira cold content and mass-energy conservation
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo05_grandvalira_cold_content.py'
+      - 'scripts/geo05_grandvalira_turbulent_interval.py'
+      - 'tests/test_geo05_grandvalira_cold_content.py'
+      - '.github/workflows/geo05-grandvalira-cold-content.yml'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/geo05-grandvalira-cold-content.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline physical contracts
+        run: |
+          python -m unittest discover -s tests -p test_geo05_grandvalira_cold_content.py -v
+          python -m unittest discover -s tests -p test_geo05_grandvalira_turbulent_interval.py -v
+  replay:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline physical contracts
+        run: |
+          python -m unittest discover -s tests -p test_geo05_grandvalira_cold_content.py -v
+          python -m unittest discover -s tests -p test_geo05_grandvalira_turbulent_interval.py -v
+      - name: Restore exact archived evidence exclusively from private Drive
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/cold-input" "$RUNNER_TEMP/cold-output"
+          python scripts/alp_radiation_preserve.py --restore 17302904226 --out "$RUNNER_TEMP/cold-input/grandvalira-paired-forcing-50471532961.zip"
+          python scripts/alp_radiation_preserve.py --restore 17238009090 --out "$RUNNER_TEMP/cold-input/grandvalira-thermal-replay-50322625501.zip"
+          python scripts/alp_radiation_preserve.py --restore 17309782276 --out "$RUNNER_TEMP/cold-input/grandvalira-radiative-interval-50488304048.zip"
+      - name: Reproduce bounded enthalpy trajectories
+        run: |
+          python scripts/geo05_grandvalira_cold_content.py --root "$RUNNER_TEMP/cold-input" --out "$RUNNER_TEMP/cold-output/cold-content.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          d=json.loads((Path(os.environ["RUNNER_TEMP"])/"cold-output/cold-content.json").read_text())
+          assert d["operational"] is False and d["actual_melt"] is None
+          assert d["common_assets"]==527 and d["counts"]["sx_endpoint"]==2108
+          assert len(d["scenarios"])==27
+          assert all(s["count"]==527 and s["melt_positive_count"]==0 for s in d["scenarios"].values())
+          q=d["checks"]
+          assert q["max_mass_residual_kg_m2"]<1e-9 and q["max_energy_residual_j_m2"]<1e-5
+          assert q["max_step_temp_difference_c"]<0.06 and q["max_step_melt_difference_kg_m2"]<1e-9
+          for swe,vals in ((10,(-9.0122,-8.9296,-8.8506)),(25,(-9.1147,-8.0754,-7.0281)),(100,(-9.6253,-6.2103,-2.9245))):
+              for t,v in zip((-10,-5,0),vals):
+                  assert abs(d["scenarios"][f"swe={swe};t0={t};ground=0"]["summary"]["final_temp_c"]["median"]-v)<0.001
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-grandvalira-cold-content
+          path: ${{ runner.temp }}/cold-output/
+          retention-days: 30
