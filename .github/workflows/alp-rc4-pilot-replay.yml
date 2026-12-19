@@ -1,0 +1,79 @@
+name: ALP RC4 frozen station pilot evaluation
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_rc4_pilot_replay.py'
+      - 'tests/test_alp_rc4_pilot_replay.py'
+      - '.github/workflows/alp-rc4-pilot-replay.yml'
+      - 'scripts/alp_xema.py'
+      - 'docs/datos/alp-rc4-pilot-manifest.json'
+  workflow_dispatch:
+  schedule:
+    - cron: '13 13 20-25 12 *'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: alp-rc4-frozen-pilot
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p 'test_alp_rc4*.py'
+  replay:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Bound the pilot to its observation availability window
+        id: eligible
+        run: |
+          python - <<'PY'
+          import os
+          from datetime import datetime, timezone
+          now = datetime.now(timezone.utc)
+          eligible = datetime(2026,12,20,13,tzinfo=timezone.utc) <= now < datetime(2026,12,26,tzinfo=timezone.utc)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print("eligible=" + str(eligible).lower(), file=out)
+          print("ELIGIBLE" if eligible else "OUTSIDE_PILOT_WINDOW")
+          PY
+      - name: Restore exact published pilot
+        if: steps.eligible.outputs.eligible == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import os
+          from pathlib import Path
+          import alp_seed_preserve as s
+          doc = s.load(Path("docs/datos/alp-rc4-pilot-manifest.json"))
+          s.fetch(doc, doc["artifacts"][0], os.environ["GITHUB_REPOSITORY"], zip_out=Path("pilot.zip"))
+          PY
+      - name: Acquire current QC observations only
+        if: steps.eligible.outputs.eligible == 'true'
+        run: python scripts/alp_rc4.py observations --out xema
+      - name: Evaluate frozen temperature variants
+        if: steps.eligible.outputs.eligible == 'true'
+        run: python scripts/alp_rc4_pilot_replay.py --zip pilot.zip --measurements xema/measurements.json --metadata xema/variables.json --out result.json
+      - uses: actions/upload-artifact@v4
+        if: steps.eligible.outputs.eligible == 'true' && success()
+        with:
+          name: alp-rc4-frozen-pilot-result
+          path: |
+            result.json
+            xema/
+          retention-days: 30
