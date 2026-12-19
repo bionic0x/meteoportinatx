@@ -62,6 +62,7 @@ jobs:
           python scripts/geo_obs_stac_discovery.py --self-test
           python scripts/geo_obs_catalogue_crosswalk.py --self-test
           python scripts/geo_obs_ndsi_pilot.py --self-test
+          python scripts/geo_obs_sar_acquisition_probe.py --self-test
           python scripts/geo_obs_openeo_s2_pilot.py --self-test
           python scripts/geo_obs_tcd_support.py
           python scripts/geo_obs_atmosphere_prospective.py --self-test --manifest docs/datos/geo-obs/observability-atmosphere-prospective-20261219.json

@@ -1,0 +1,30 @@
+name: GEO-OBS SAR acquisition identity diagnostic
+on:
+  pull_request:
+    branches: ['research/geo-obs-08-integration']
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  sar:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-08-openeo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/geo_obs_sar_acquisition_probe.py --self-test
+      - name: Public exact CLMS metadata and Sentinel-1 candidates
+        timeout-minutes: 5
+        run: python scripts/geo_obs_sar_acquisition_probe.py --out geo-obs-sar-acquisition.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo-obs-sar-acquisition
+          path: geo-obs-sar-acquisition.json
+          if-no-files-found: warn
+          retention-days: 30

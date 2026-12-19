@@ -95,8 +95,10 @@ def calculate(green, swir, scl):
 def audit(nc, contrast):
     import h5py
     # Size and exact hash pin protect against a different job/grid or encoding.
+    if nc.stat().st_size != 27554 or contrast.stat().st_size > 65536:
+        raise ValueError("unexpected evidence file size")
     raw = nc.read_bytes()
-    if len(raw) != 27554 or sha(raw) != OUTPUT:
+    if sha(raw) != OUTPUT:
         raise ValueError("not original pinned NetCDF")
     evidence = check_contrast(contrast.read_bytes())
     with h5py.File(nc, "r") as f:
@@ -127,13 +129,15 @@ def self_test():
     g = np.full((20, 20), 6000, dtype=np.int16)
     b = np.full((20, 20), 2000, dtype=np.int16)
     c = np.full((20, 20), 11, dtype=np.int16)
-    assert calculate(g, b, c)["metrics"]["mean"] == .5
+    assert np.isclose(calculate(g, b, c)["metrics"]["mean"], .5, rtol=0, atol=1e-12)
     g[:2, :2] = FILL
     c[2:4, :2] = 9
     g[4:6, :2] = 0
     b[4:6, :2] = 0
     r = calculate(g, b, c)
     assert r["metrics"]["cells"] == 97 and r["valid_area_m2"] == 38800
+    empty = calculate(np.zeros((20, 20)), np.zeros((20, 20)), np.full((20, 20), 11))
+    assert empty["metrics"]["mean"] is None and empty["valid_area_m2"] == 0
     b[0, 0] = 10
     try:
         calculate(g, b, c)
