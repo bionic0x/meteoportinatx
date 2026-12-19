@@ -116,6 +116,38 @@ def decode(raw,selection):
     return a,v
 
 
+def fixture_with_tlm(data):
+    """Test fixture only: older GDAL writers ignore TLM=YES. Build a deterministic
+    index from the complete synthetic codestream; never call on acquired data."""
+    cs=data.find(b"\xff\x4f\xff\x51")
+    if cs<8 or data[cs-4:cs]!=b"jp2c":
+        raise ValueError("synthetic JP2 box")
+    declared=struct.unpack_from(">I",data,cs-8)[0]
+    if declared not in (0,len(data)-cs+8):
+        raise ValueError("synthetic box length")
+    j=cs+2;main=bytearray(data[cs:j])
+    while data[j:j+2]!=b"\xff\x90":
+        marker,n=struct.unpack_from(">HH",data,j)
+        if n<2 or j+2+n>len(data):
+            raise ValueError("synthetic marker")
+        if marker!=0xff55:
+            main.extend(data[j:j+2+n])
+        j+=2+n
+    first=j;entries=[]
+    while data[j:j+2]!=b"\xff\xd9":
+        marker,n,i,length,part,total=struct.unpack_from(">HHHIBB",data,j)
+        if (marker,n,part,total)!=(0xff90,10,0,1) or i!=len(entries) or length<14 or j+length>len(data)-2:
+            raise ValueError("synthetic tilepart layout")
+        entries.append((i,length));j+=length
+    if j+2!=len(data):
+        raise ValueError("synthetic EOC closure")
+    payload=b"".join(struct.pack(">HI",i,n) for i,n in entries)
+    main.extend(struct.pack(">HHBB",0xff55,4+len(payload),0,0x60)+payload)
+    codestream=bytes(main)+data[first:]
+    box=struct.pack(">I4s",len(codestream)+8,b"jp2c")
+    return data[:cs-8]+box+codestream
+
+
 def self_test():
     import numpy as np
     from rasterio.io import MemoryFile
@@ -128,6 +160,7 @@ def self_test():
         with f.open() as ds:
             full=ds.read(1)
     assert np.array_equal(a,full)
+    data=fixture_with_tlm(data)
     h=parse_header(data[:65536],len(data))
     for col,row,w,ht in [(720,770,20,20),(1250,1060,20,20),(2,2,20,20)]:
         s=select(h,col,row,w,ht);_,o,n,_,_=s
