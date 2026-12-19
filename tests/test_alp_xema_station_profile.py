@@ -172,3 +172,54 @@ class StationPilot(unittest.TestCase):
         self.assertEqual(out["samples"][1]["native_wind"]["state"],"UNKNOWN")
         self.assertEqual(out["source_sha256"],out["wind_source_sha256"])
         self.assertEqual(out["wind_source_sha256"],p.digest(raw))
+
+
+    def test_expanded_capture_exact_plan_and_explicit_budget(self):
+        from urllib.parse import urlsplit, parse_qs
+        from alp_rc4_request_plan import plan
+        run=datetime(2026,12,19,9,tzinfo=timezone.utc)
+        cutoff=datetime(2026,12,19,14,tzinfo=timezone.utc)
+        calls=[]
+        def getter(url):
+            calls.append(url)
+            if "/static/meta.json" in url:
+                return json.dumps({"last_run_initialisation_time":run.timestamp()}).encode()
+            q=parse_qs(urlsplit(url).query)
+            return json.dumps({"latitude":float(q["latitude"][0]),"longitude":float(q["longitude"][0]),
+                "elevation":1200,"utc_offset_seconds":0,"hourly":{"time":["2026-12-19T15:00"]}}).encode()
+        with self.assertRaises(ValueError):
+            p.capture(getter=getter,unified=True)
+        self.assertEqual(calls,[])
+        result,raw=p.capture(getter=getter,clock=lambda:cutoff,sleep=lambda _:None,unified=True,budget=23)
+        expected=plan("unified",budget=23)
+        self.assertEqual(result["request_plan"],expected)
+        self.assertEqual(result["attempts"],23)
+        self.assertEqual(len(raw),23)
+        self.assertEqual(calls,[x["url"] for x in result["attempted_requests"]])
+        for url,entry in zip(calls,expected["requests"],strict=True):
+            if entry["kind"]=="profile":
+                q=parse_qs(urlsplit(url).query)
+                self.assertEqual(q["models"],[entry["model"]])
+                self.assertEqual(q["latitude"],[str(entry["latitude"])])
+                self.assertEqual(q["longitude"],[str(entry["longitude"])])
+                self.assertEqual(q["hourly"][0].split(","),entry["fields"])
+                self.assertEqual(result["models"][entry["model"]]["stations"][entry["station_id"]]["evaluation_height_m"],
+                                 entry["evaluation_height_m"])
+            else:
+                self.assertEqual(url,p.META.format(entry["component"]))
+        self.assertEqual(len(set(x["name"] for x in result["attempted_requests"])),23)
+
+    def test_expanded_mid_profile_429_stops_all_requests(self):
+        run=datetime(2026,12,19,9,tzinfo=timezone.utc)
+        calls=[]
+        def getter(url):
+            calls.append(url)
+            if len(calls)==1:
+                return json.dumps({"last_run_initialisation_time":run.timestamp()}).encode()
+            raise HTTPError(url,429,"rate limit",{},None)
+        r,raw=p.capture(getter=getter,clock=lambda:run,sleep=lambda _:None,unified=True,budget=23)
+        self.assertEqual(r["attempts"],2)
+        self.assertEqual(len(raw),1)
+        self.assertEqual(r["models"]["ecmwf_ifs025"]["state"],"RATE_LIMITED_UNATTESTED")
+        self.assertEqual(r["models"]["icon_eu"]["state"],"NOT_REQUESTED_AFTER_RATE_LIMIT")
+        self.assertFalse(r["operational_release_ready"])
