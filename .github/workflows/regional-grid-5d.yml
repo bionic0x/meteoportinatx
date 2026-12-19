@@ -1,0 +1,31 @@
+name: Regional grid 5D experimental
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - scripts/regional_grid_5d.py
+      - .github/workflows/regional-grid-5d.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Synthetic checks
+        run: python scripts/regional_grid_5d.py --selftest
+      - name: Capture current model evidence
+        run: python scripts/regional_grid_5d.py --out regional-grid-evidence
+      - name: Upload evidence even on provider failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regional-grid-5d-evidence
+          path: regional-grid-evidence/
+          if-no-files-found: warn
+          retention-days: 14
