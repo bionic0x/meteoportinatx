@@ -182,7 +182,8 @@ def compare_alp(rows, day, z):
         key = node(r)
         if key is None:
             continue
-        signature = digest(json.dumps(r, sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
+        physical = {k: r.get(k) for k in ("elevation", "hourly", "hourly_units", "utc_offset_seconds")}
+        signature = digest(json.dumps(physical, sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
         if key in by_node and by_node[key][0] != signature:
             conflicts.add(key)
         else:
@@ -341,7 +342,7 @@ def selftest():
     missing = compare_alp([None] * 60, "2026-12-19", 2000)
     assert missing["expected_node_hours"] == 0 and missing["tw_abs_difference_mean_c"] is None
     a = {"latitude": 42.5, "longitude": 1.8, "hourly": {"time": []}}
-    same = compare_alp([a, a], "2026-12-19", 2000)
+    same = compare_alp([a, {**a, "generationtime_ms": 3}], "2026-12-19", 2000)
     assert same["eligible_coordinates"] == 1 and same["neither"] == 24
     conflicting = compare_alp([a, {**a, "elevation": 1000}], "2026-12-19", 2000)
     assert conflicting["conflicting_coordinates"] == 1 and conflicting["expected_node_hours"] == 0
