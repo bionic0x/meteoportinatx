@@ -18,7 +18,7 @@ VARIABLES={"32":("Temperatura","°C",-70,50),
            "33":("Humitat relativa","%",0,100),
            "35":("Precipitació","mm",0,200),
            "36":("Irradiància solar global","W/m²",0,1500),
-           "38":("Gruix de neu a terra","mm",0,10000)}
+           "38":("Gruix de neu a terra","cm",0,1000)}
 START=datetime(2026,12,5)
 END=datetime(2026,12,19)
 HALF=timedelta(minutes=30)
@@ -95,7 +95,7 @@ def qc(rows,station,start=START,end=END):
         if not math.isfinite(v) or not low<=v<=high:
             counts["invalid_value"]+=1
             continue
-        accepted.setdefault(t,{})[k]=v
+        accepted.setdefault(t,{})[k]=v*10 if k=="38" else v
         counts["valid_"+k]+=1
     return accepted,dict(counts)
 
@@ -150,7 +150,7 @@ def run(out):
     receipt={"schema":"geo05-xema-warm-screen/1","operational":False,
              "source":"Servei Meteorològic de Catalunya (Meteocat) / Dades Obertes",
              "start_source_label":START.isoformat(),"end_source_label_exclusive":END.isoformat(),
-             "metadata_url":murl,"stations":{},"actual_melt":None,"actual_rain_on_snow":None,
+             "metadata_url":murl,"snow_depth_source_unit":"cm","snow_depth_analysis_unit":"mm","stations":{},"actual_melt":None,"actual_rain_on_snow":None,
              "criteria":{"window_h":12,"stride_h":1,"initial_depth_mm_min":50,"decline_mm_min":20,
                          "interior_warm_labels_min":4,"warm_c_min":2,"warm_coincident_precip_mm_min":1},
              "limitations":["Depth decline is not mass loss; settling, wind and sensor effects unresolved",
