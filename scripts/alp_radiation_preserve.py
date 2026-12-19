@@ -10,6 +10,8 @@ import json
 from archive_store import GDriveStore, check_quota
 
 ARTIFACTS = {
+    # Native IFS72 precipitation original: 50 accumulated fields.
+    17316176022: (50503205570, 18903670, "35d3ecb83a403bf0e31bf0ace549b56412e38c06e4b8a04c71bc0ef0c83d1162"),
     # First trusted private IFS72 dry/wet replay: complete 24 wet trajectories.
     17316076137: (50503396052, 24832, "051dd3cbaed6ef617f0cdcf6f6b580e97da0fcfe9add5ca81a88eaa4f407de02"),
     # Native IFS72 atmosphere: exact original 125 fields / 25 endpoints.
@@ -70,6 +72,8 @@ def archive_path(artifact_id, run, digest):
         namespace = "station-profiles"
     if artifact_id == 17313614425:
         namespace = "ifs-atmosphere"
+    if artifact_id == 17316176022:
+        namespace = "ifs-precipitation"
     return f"alp/runs/{namespace}/{run}/{artifact_id}-{digest}.zip"
 
 
@@ -104,7 +108,7 @@ def archive_one(store, artifact_id, download=None):
         return {"artifact_id": artifact_id, "run_id": run, "sha256": expected,
                 "bytes": size, "path": rel, "status": "verified_existing", "readback_verified": True}
     # Require known available quota before first upload of the large atmospheric ZIP.
-    if artifact_id == 17313614425 and check_quota(store.quota(), size) is not True:
+    if artifact_id in (17313614425, 17316176022) and check_quota(store.quota(), size) is not True:
         raise RuntimeError("insufficient or unknown quota for atmospheric evidence")
     if download is None:
         download = download_original
