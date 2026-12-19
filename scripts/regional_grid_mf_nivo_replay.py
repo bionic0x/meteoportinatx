@@ -10,7 +10,6 @@ import io
 import json
 import math
 from pathlib import Path
-import regional_grid_mf_nivo as capture
 
 ROOT=Path(__file__).resolve().parents[1]
 DOC="https://donneespubliques.meteofrance.fr/client/document/doc_parametres_nivo_197.pdf"
