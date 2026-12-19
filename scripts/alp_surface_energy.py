@@ -27,6 +27,24 @@ def check_cold_domain(ice, cold):
 
 def step(pack, *, sw, lw, surface_c, albedo, sensible, latent, ground,
          rain_heat, vapor_kg, dt=3600, emissivity=0.99):
+    """Existing hourly/subhourly contract; unchanged duration limit."""
+    return _step(pack, sw=sw, lw=lw, surface_c=surface_c, albedo=albedo,
+                 sensible=sensible, latent=latent, ground=ground, rain_heat=rain_heat,
+                 vapor_kg=vapor_kg, dt=dt, emissivity=emissivity, max_dt=3600)
+
+
+def step_native_interval(pack, *, sw, lw, surface_c, albedo, sensible, latent,
+                         ground, rain_heat, vapor_kg, dt, emissivity=0.99):
+    """Experimental interval-mean forcing with fixed prescribed surface state."""
+    if dt not in (3600, 10800):
+        raise ValueError("native interval must be one or three hours")
+    return _step(pack, sw=sw, lw=lw, surface_c=surface_c, albedo=albedo,
+                 sensible=sensible, latent=latent, ground=ground, rain_heat=rain_heat,
+                 vapor_kg=vapor_kg, dt=dt, emissivity=emissivity, max_dt=10800)
+
+
+def _step(pack, *, sw, lw, surface_c, albedo, sensible, latent, ground,
+          rain_heat, vapor_kg, dt, emissivity, max_dt):
     """Fluxes W/m2 positive toward snow; vapor_kg signed deposition per step.
 
     No precipitation mass or compaction here. Rain heat is externally supplied;
@@ -39,7 +57,7 @@ def step(pack, *, sw, lw, surface_c, albedo, sensible, latent, ground,
         raise ValueError("missing or nonfinite forcing")
     if (min(pack.ice, pack.liquid, pack.cold, sw, lw) < 0
             or not -80 <= surface_c <= 0 or not 0 <= albedo <= 1
-            or not 0 < emissivity <= 1 or not 0 < dt <= 3600
+            or not 0 < emissivity <= 1 or not 0 < dt <= max_dt
             or (pack.cold > 0 and pack.liquid > 0)
             or (pack.ice == 0 and (pack.cold > 0 or pack.liquid > 0))):
         raise ValueError("invalid state or flux")
