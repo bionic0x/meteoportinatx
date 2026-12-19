@@ -3,7 +3,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from alp_h10_ifs72_precipitation_snow import witnesses, simulate
+from alp_h10_ifs72_precipitation_snow import witnesses, simulate, acceptance
 from alp_h10_ifs72_wet_replay import simulate as baseline
 
 
@@ -67,3 +67,27 @@ class SnowCoupling(unittest.TestCase):
     def test_infeasible_rejected(self):
         with self.assertRaises(ValueError):
             witnesses([{"tp":[0,0],"sf":[0,0]},{"tp":[0,0],"sf":[1,0]}])
+
+    def test_execution_acceptance(self):
+        names=[str(i) for i in range(9)]
+        base={"complete":True,"elapsed_seconds":72*3600,"termination":"COMPLETE"}
+        runs=[dict(base,trajectory=n,mode=m,dt_seconds=d) for n in names
+              for m in ("omit_non_snow","assume_liquid_at_0c") for d in (300,120)]
+        controls=[dict(base,dt_seconds=d) for d in (300,120)]
+        self.assertEqual(acceptance(runs,controls,names)["status"],"PASS")
+        controls[0]["complete"]=False
+        self.assertEqual(acceptance(runs,controls,names)["status"],"INCOMPLETE")
+        with self.assertRaises(ArithmeticError):
+            acceptance(runs[:-1]+[runs[0]],controls,names)
+
+    def test_partial_transfer_accounting(self):
+        r,a=self.forcing()
+        del a[6]
+        for mode in ("omit_non_snow","assume_liquid_at_0c"):
+            v=simulate(r,a,self.intervals(.25,.05),mode=mode,dt=120)
+            self.assertFalse(v["complete"])
+            self.assertEqual(v["elapsed_seconds"],10800)
+            self.assertAlmostEqual(v["totals"]["natural_mass"],.25)
+            self.assertAlmostEqual(v["totals"]["rain"]+v["omitted_non_snow_mm"],.05)
+            self.assertAlmostEqual(v["snow_transfer_residual_mm"],0.)
+            self.assertAlmostEqual(v["non_snow_transfer_residual_mm"],0.)
