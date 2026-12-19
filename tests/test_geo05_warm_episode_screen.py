@@ -14,7 +14,7 @@ class WarmScreenTests(unittest.TestCase):
         self.rows=[]
         for i in range(25):
             t=self.start+timedelta(minutes=30*i)
-            for k,v in (("32",3),("33",95),("35",.1),("38",100-i),("36",0)):
+            for k,v in (("32",3),("33",95),("35",.1),("38",10-i/10),("36",0)):
                 self.rows.append({"codi_estacio":"Z3","codi_variable":k,"codi_base":"SH",
                     "data_lectura":t.isoformat(),"codi_estat":"V","valor_lectura":str(v)})
 
@@ -40,7 +40,7 @@ class WarmScreenTests(unittest.TestCase):
     def test_metadata_units(self):
         rows=[{"codi_variable":k,"nom_variable":v[0],"unitat":v[1]} for k,v in VARIABLES.items()]
         self.assertEqual(len(metadata(json.dumps(rows).encode())),5)
-        rows[-1]["unitat"]="cm"
+        rows[-1]["unitat"]="mm"
         with self.assertRaises(ValueError):
             metadata(json.dumps(rows).encode())
 
