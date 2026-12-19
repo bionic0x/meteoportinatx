@@ -10,7 +10,6 @@ import zipfile
 from geo_obs_e1b_raster_probe import CATALOGUE, HTTP, canonical, now, safe_error, sha, s3_client
 from geo_obs_s2_native_contrast import BOUNDS, RES, array_sha, asset_for, read_native_window, xml_root, one_text
 from geo_obs_s2_quality_masks import full_read, verify_tile, PREFIX as QA_PREFIX, TILE_SHA, TILE_TIME
-from geo_obs_transport import MAX_ASSET_BYTES
 
 PID = "c5af6f08-6da0-4f80-bd62-1c3a4bb63265"
 NAME = "S2C_MSIL1C_20261215T105451_N0513_R051_T31TCH_20261215T112313"
