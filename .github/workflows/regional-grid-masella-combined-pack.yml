@@ -1,0 +1,43 @@
+name: Regional Masella combined snowpack replay
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - .github/workflows/regional-grid-masella-combined-pack.yml
+      - scripts/regional_grid_masella_combined_pack.py
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - run: python scripts/regional_grid_masella_combined_pack.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-masella-per-asset
+          run-id: 50511200215
+          github-token: ${{ github.token }}
+          path: per-asset
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-masella-unique-node
+          run-id: 50512439854
+          github-token: ${{ github.token }}
+          path: unique
+      - run: python scripts/regional_grid_masella_combined_pack.py --mapping per-asset --source unique --out regional-masella-combined-pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regional-masella-combined-pack
+          path: regional-masella-combined-pack/
+          if-no-files-found: error
+          retention-days: 90
