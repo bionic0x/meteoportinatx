@@ -51,6 +51,40 @@ class PreviewTests(unittest.TestCase):
         with patch.object(shared, "pages", return_value=self.packet(3)):
             self.assertIsNone(self.service._pages_preview())
 
+    def test_identical_generation_is_noop(self):
+        packet = self.packet()
+        with patch.object(shared, "pages", return_value=packet):
+            with patch.object(self.service.store, "publish", wraps=self.service.store.publish) as publish:
+                first = self.service.collect_once("pirineo")
+                _, _, before = self.service.store.read_public("pirineo", "core")
+                summary = self.service.store.summary("pirineo")
+                second = self.service.collect_once("pirineo")
+                _, _, after = self.service.store.read_public("pirineo", "core")
+                publish.assert_called_once()
+        self.runner.assert_not_called()
+        self.assertTrue(second["reused"])
+        self.assertEqual(second["sha256"], first["sha256"])
+        self.assertEqual(second["issued"], first["issued"])
+        self.assertEqual(before, after)
+        self.assertEqual(self.service.store.summary("pirineo"), summary)
+        self.assertEqual(self.service.status()["domains"]["pirineo"]["data_source"], "shared-pages")
+
+    def test_same_issue_changed_part_or_corrupt_current_is_not_reused(self):
+        packet = self.packet()
+        with patch.object(shared, "pages", return_value=packet):
+            self.service.collect_once("pirineo")
+        parts = dict(packet.parts)
+        parts["series"] = b'{"changed":true}'
+        conflict = shared.make_packet(parts, "shared-pages")
+        with patch.object(shared, "pages", return_value=conflict):
+            self.assertIsNone(self.service._pages_preview())
+        _, _, pointer = self.service.store.read_public("pirineo", "core")
+        folder = self.service.store.public / "pirineo" / pointer["version"]
+        (folder / "series.json").write_text('{"corrupt":true}')
+        with patch.object(shared, "pages", return_value=packet):
+            self.assertIsNone(self.service._pages_preview())
+        self.runner.assert_not_called()
+
     def test_reject_partial_stale_or_unverified(self):
         packets = [self.packet(70), self.packet(1, 70)]
         self.sources["icon_eu"]["state"] = "UNKNOWN"
