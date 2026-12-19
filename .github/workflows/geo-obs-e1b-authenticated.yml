@@ -53,13 +53,14 @@ jobs:
             exit 2
           fi
           mkdir -p e1b-evidence
+          python scripts/geo_obs_s3_preflight.py --manifest docs/datos/geo-obs/e1b-samples-20261219.json --out e1b-evidence/preflight.json
           python scripts/geo_obs_e1b_raster_probe.py --manifest docs/datos/geo-obs/e1b-samples-20261219.json --authenticated --out e1b-evidence/receipt.json
       - name: Record diagnostic receipt checksum
         if: always()
         run: |
-          if [ -f e1b-evidence/receipt.json ]; then
+          if [ -d e1b-evidence ]; then
             cd e1b-evidence
-            sha256sum receipt.json > SHA256SUMS.txt
+            if compgen -G '*.json' > /dev/null; then sha256sum *.json > SHA256SUMS.txt; fi
           fi
       - name: Preserve diagnostic receipt only (no original assets or credentials)
         if: always()
