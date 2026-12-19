@@ -487,7 +487,7 @@ class Service:
                 and os.environ.get("NOWCAST_REQUIRE_DISK") == "0"
                 and not os.environ.get("METEO_LEDGER"))
 
-    def _pages_preview(self):
+    def _pages_preview(self, *, bootstrap=False):
         """Use one verified public generation, never individual replacement models."""
         if not self._preview_enabled():
             return None
@@ -499,15 +499,28 @@ class Service:
             sources = extended.get("sources")
             expected = set(pirineo_meta.ENSEMBLES) | set(pirineo_meta.DETERMINISTIC)
             if (extended.get("version") != VERSION or not isinstance(sources, dict)
-                    or not extended.get("stations") or not extended.get("deterministic")
-                    or not all(isinstance(sources.get(k), dict) and sources[k].get("state") == "OK"
-                               for k in expected)):
+                    or not extended.get("stations")
+                    or not all(isinstance(sources.get(k), dict) for k in expected)):
+                return None
+            missing = {k for k in expected if sources[k].get("state") != "OK"}
+            if missing:
+                # A verified quota-limited packet may fill an empty preview only.
+                # Preserve all UNKNOWN flags and still schedule the normal refresh.
+                if (not bootstrap or not missing.issubset(pirineo_meta.DETERMINISTIC)
+                        or (self.store.public / "pirineo" / "CURRENT.json").exists()
+                        or not all(sources[k].get("state") == "UNKNOWN"
+                                   and sources[k].get("reason") in ("RATE_LIMITED", "QUOTA_BACKOFF")
+                                   for k in missing)):
+                    return None
+            if len(missing) < len(pirineo_meta.DETERMINISTIC) and not extended.get("deterministic"):
                 return None
             try:
                 _, _, current = self.store.read_public("pirineo", "core")
             except FileNotFoundError:
                 pass
             else:
+                if missing:
+                    return None
                 current_issued = nowcast_shared.issue_time(current["issued"])
                 if current_issued > issued:
                     return None
@@ -547,7 +560,9 @@ class Service:
         except (HTTPException, OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError) as exc:
             print("pirineo Pages unavailable:", type(exc).__name__, file=sys.stderr, flush=True)
             return None
-        print("pirineo shared-pages verified", result["issued"], file=sys.stderr, flush=True)
+        if missing:
+            result["provisional"] = True
+        print("pirineo shared-pages provisional" if missing else "pirineo shared-pages verified", result["issued"], file=sys.stderr, flush=True)
         return result
 
     def collect_once(self, domain, *, preview_only=False):
@@ -559,8 +574,10 @@ class Service:
             self.state[domain]["running"] = True
             self.state[domain]["last_attempt"] = iso_utc()
         try:
-            published = self._pages_preview() if domain == "pirineo" else None
+            published = self._pages_preview(bootstrap=preview_only) if domain == "pirineo" else None
             origin = "shared-pages" if published is not None else "local"
+            if published and published.get("provisional"):
+                origin = "shared-pages-partial"
             if published is None:
                 if preview_only:
                     return None
@@ -618,7 +635,7 @@ class Service:
             if domain == "pirineo" and warm is not None:
                 warm.join()
                 warm = None
-                if self.state[domain]["last_success"] is not None:
+                if self.state[domain].get("data_source") == "shared-pages":
                     due[domain] += self.intervals[domain]
                     continue
             delay = max(0, due[domain] - clock())
