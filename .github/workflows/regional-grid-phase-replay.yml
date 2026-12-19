@@ -1,0 +1,35 @@
+name: Regional phase archived replay
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - scripts/regional_grid_phase_replay.py
+      - .github/workflows/regional-grid-phase-replay.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/regional_grid_phase_replay.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-phase-evidence
+          run-id: 50484901977
+          github-token: ${{ github.token }}
+          path: phase
+      - run: python scripts/regional_grid_phase_replay.py --source phase --out regional-phase-replay
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regional-phase-replay
+          path: regional-phase-replay/
+          if-no-files-found: warn
+          retention-days: 14
