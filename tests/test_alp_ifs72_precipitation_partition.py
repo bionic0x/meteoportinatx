@@ -10,7 +10,8 @@ from alp_radiation_preserve import ARTIFACTS, archive_path
 class Pin(unittest.TestCase):
     def test_exact_pin(self):
         self.assertEqual(ARTIFACTS[ARTIFACT],PIN)
-        self.assertIn("/ifs-precipitation/",archive_path(ARTIFACT,PIN[0],PIN[2]))
+        self.assertEqual(archive_path(ARTIFACT,PIN[0],PIN[2]),
+                         f"alp/runs/radiation/{PIN[0]}/{ARTIFACT}-{PIN[2]}.zip")
 
 
 @unittest.skipUnless(importlib.util.find_spec("scipy"),"SciPy required in dedicated contract workflow")
