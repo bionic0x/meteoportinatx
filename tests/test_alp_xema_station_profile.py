@@ -63,6 +63,54 @@ class StationPilot(unittest.TestCase):
         self.assertFalse(x[0]["native_mean"])
         self.assertEqual(x[0]["matures_no_earlier_than_utc"],"2026-12-20T15:00:00+00:00")
 
+    def test_below_surface_preserves_only_baselines(self):
+        run=datetime(2026,12,19,12,tzinfo=timezone.utc)
+        cutoff=datetime(2026,12,19,16,49,tzinfo=timezone.utc)
+        st=p.STATIONS["DP"]
+        row={"latitude":st["lat"],"longitude":st["lon"],"elevation":1163,
+             "utc_offset_seconds":0,
+             "hourly":{"time":["2026-12-19T17:00","2026-12-19T18:00","2026-12-19T19:00"],
+                       "temperature_2m":[5.,7.,None],"dew_point_2m":[4.,6.,None],
+                       "surface_pressure":[870.,870.,None]},
+             "hourly_units":{"temperature_2m":"°C","dew_point_2m":"°C","surface_pressure":"hPa"}}
+        result=p.summarize(json.dumps(row).encode(),"meteofrance_arome_france","DP",run,cutoff,
+                           evaluation_height_m=1098)
+        self.assertEqual(result["known_temperature_samples"],0)
+        self.assertEqual(result["vertical_qc_counts"],{"BELOW_MODEL_SURFACE":3})
+        self.assertEqual(result["surface_temperature_qc_counts"],{"OK":2,"MISSING_OR_NONFINITE":1})
+        candidates=result["experimental_baseline_hourly_mean_candidates"]
+        self.assertAlmostEqual(candidates["raw"][0]["temperature_mean_estimate_c"],6.)
+        self.assertAlmostEqual(candidates["fixed"][0]["temperature_mean_estimate_c"],6.+.0065*67)
+        self.assertIsNone(candidates["fixed"][1]["temperature_mean_estimate_c"])
+        self.assertIsNone(result["experimental_hourly_mean_candidates"][0]["temperature_mean_estimate_c"])
+        station={"state":"CAPTURED_UNATTESTED",**result}
+        info={"state":"CAPTURED_UNATTESTED","cycle_requested_utc":run.isoformat(),
+              "cycle_after_utc":run.isoformat(),"stations":{"DP":station}}
+        capture={"completed_at_utc":cutoff.isoformat(),"models":{"arome":info}}
+        self.assertEqual(p.archive_eligible_counts(capture,cutoff)["arome"]["DP"]["known_future_after_readback"],0)
+        self.assertEqual(p.archive_baseline_counts(capture,cutoff)["arome"]["DP"],
+                         {"raw":1,"fixed":1,"common_raw_fixed":1})
+        info["state"]="CYCLE_CHANGED_UNKNOWN"
+        self.assertEqual(p.archive_baseline_counts(capture,cutoff)["arome"]["DP"]["common_raw_fixed"],0)
+
+    def test_missing_surface_never_creates_baseline(self):
+        run=datetime(2026,12,19,6,tzinfo=timezone.utc)
+        cutoff=datetime(2026,12,19,16,49,tzinfo=timezone.utc)
+        st=p.STATIONS["Z3"]
+        row={"latitude":st["lat"],"longitude":st["lon"],"elevation":1952,
+             "utc_offset_seconds":0,
+             "hourly":{"time":["2026-12-19T17:00","2026-12-19T18:00"],
+                       "temperature_2m":[None,None],"temperature_700hPa":[-2.,-3.],
+                       "relative_humidity_700hPa":[60,60],"geopotential_height_700hPa":[2941.,2940.]},
+             "hourly_units":{"temperature_2m":"undefined","temperature_700hPa":"°C",
+                             "relative_humidity_700hPa":"%","geopotential_height_700hPa":"m"}}
+        out=p.summarize(json.dumps(row).encode(),"ncep_gfs025","Z3",run,cutoff,
+                        evaluation_height_m=2231)
+        self.assertEqual(out["vertical_qc_counts"],{"NO_BRACKET":2})
+        for method in ("raw","fixed"):
+            self.assertIsNone(out["experimental_baseline_hourly_mean_candidates"][method][0]["temperature_mean_estimate_c"])
+        self.assertEqual(out["known_temperature_samples"],0)
+
     def test_archive_gate_is_strict_and_rejects_unstable_cycle(self):
         def sample(h):
             return {"valid_at_utc":f"2026-12-18T{h:02d}:00:00+00:00","temperature_c":-2}
