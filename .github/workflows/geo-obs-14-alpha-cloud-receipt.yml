@@ -65,7 +65,10 @@ jobs:
           assert sum(r["excluded"] for r in p["cases"].values()) == 5631
           assert d["cases"][0]["diagnostic"]["thresholds"]["20"]["cld_center_only"]["fp"] == 1564
           assert all(len(r["candidates"]) == 1 and r["explicit_same_parent_verified"] is False for r in d["catalogue"])
-          assert p["independent_raw_pixel_replay"] is False
+          assert p["independent_raw_pixel_replay"] is True
+          # Private independent replay is a hash-pinned assertion, not a second raw read in this CI.
+          assert p["independent_raw_pixel_receipt_sha256"] == "2f664c4fbdd77cfb7b95ab4e2c10b9063f31277d036f4728389f7b900e22db32"
+          assert p["independent_raw_pixel_file_sha256"] == "19d89b44ed7080895d19742ee2ab104e738a243481c09976c88583d8efe17d6c"
           print("Native receipt transport, canonical hash, aggregate closure, scope and unchanged gates PASS")
           PY
       - name: Evaluate full alpha acceptance
