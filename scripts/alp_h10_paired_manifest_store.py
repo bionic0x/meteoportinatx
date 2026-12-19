@@ -179,7 +179,8 @@ def preserve_batch(root, store, digest):
     Uses existing immutable put/get contract. Readback is byte comparison,
     not independently witnessed time. No weather or observation acquisition.
     """
-    read = lambda d: restore_object(root, d)
+    def read(d):
+        return restore_object(root, d)
     manifest, dependencies = _graph(read, read, digest)
     for key, raw in dependencies.items():
         path = _object_path(key)
