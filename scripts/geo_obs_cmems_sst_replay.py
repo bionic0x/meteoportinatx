@@ -134,7 +134,35 @@ def self_test():
         else:
             raise AssertionError("invalid native grid admitted")
     assert diagnose(s.assign(mask=s["mask"]*0),a)["status"]=="NO_JOINT_VALID_DATA"
-    print("Marine 1/120-degree complete grid, mask, units and missingness PASS")
+    # Entire disk fixture is synthetic; verify byte and canonical receipt gates too.
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        s.to_netcdf(root/"sst.nc",engine="scipy")
+        a.to_netcdf(root/"anomaly.nc",engine="scipy")
+        assets=[]
+        for dataset,name in EXPECTED.items():
+            raw=(root/name).read_bytes()
+            assets.append({"dataset_id":dataset,"filename":name,"bytes":len(raw),
+                           "sha256_subset":sha(raw),"sha256_source":None})
+        with xr.open_dataset(root/"sst.nc") as sr,xr.open_dataset(root/"anomaly.nc") as ar:
+            d=inspect(sr,ar)
+        rec={"schema":"geo-obs-cmems-sst-diagnostic/0.1","dataset_version":VERSION,
+             "day":DAY,"bbox":BOX,"source_catalogue_sha256":CATALOGUE_ZIP,
+             "ledger_eligible":False,"gate":"DIAGNOSTIC_READ","assets":assets,"diagnostic":d}
+        rec["sha256_receipt"]=sha(canonical(rec))
+        raw=canonical(rec)
+        (root/"receipt.json").write_bytes(raw)
+        assert replay(root,sha(raw))["diagnostic"]["grid_cells"]==3564
+        with (root/"sst.nc").open("ab") as out:
+            out.write(b"tamper")
+        try:
+            replay(root,sha(raw))
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("altered subset accepted")
+    print("Marine 1/120-degree complete grid, mask, units, byte replay and tamper gates PASS")
 
 
 def main():
