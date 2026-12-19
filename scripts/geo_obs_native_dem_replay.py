@@ -2,7 +2,6 @@
 """Archived native IFS + pinned DSM: conditional, shared-boundary H10/H11 experiment."""
 import argparse
 import datetime as dt
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -195,7 +194,6 @@ def make_geometry(terrain,site):
 
 
 def site_run(terrain,site,rad,atm):
-    import numpy as np
     sp,source,area,records,lon,lat,z,gx,gy=make_geometry(terrain,site)
     sw,lw=rad[LEAD//3]
     forcing=[interpolate(atm[LEAD],atm[LEAD+3],(o+STEP/2)/SECONDS) for o in range(0,SECONDS,STEP)]
