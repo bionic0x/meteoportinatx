@@ -151,8 +151,9 @@ def observations(raw,metadata,asof):
     meta=defaultdict(list)
     for r in json.loads(metadata):
         meta[str(r["codi_variable"])].append((r["nom_variable"],r["unitat"]))
-    if any(meta[k]!=[v] for k,v in CODES.items()):
-        raise ValueError("XEMA variable metadata differs from contract")
+    # Temperature validation does not depend on RH or pressure metadata.
+    if meta["32"] != [CODES["32"]]:
+        raise ValueError("XEMA temperature metadata differs from contract")
     grouped=defaultdict(list)
     counts=Counter()
     for r in json.loads(raw):
@@ -189,18 +190,10 @@ def observations(raw,metadata,asof):
             counts["MISSING_VALID_T"]+=1
             continue
         result[sid,t,"temperature_c"]={"value":sum(v["32"][0] for v in halves)/2,"row_hashes":[v["32"][1] for v in halves]}
-        tw=[]
-        for v in halves:
-            if set(v)!=set(CODES):
-                break
-            w=psychro(v["32"][0],dew(v["32"][0],v["33"][0]),v["34"][0])
-            if w is None:
-                break
-            tw.append(w)
-        if len(tw)==2:
-            result[sid,t,"wet_bulb_c"]={"value":sum(tw)/2,"row_hashes":[v[c][1] for v in halves for c in CODES]}
-        else:
-            counts["MISSING_VALID_T_RH_P"]+=1
+        # A finite pressure and its unit do not establish the reference level.
+        # The XEMA variable 34 reference is not independently verified.
+        # Keep raw source rows; do not generate observational Tw targets.
+        counts["TW_BLOCKED_PRESSURE_REFERENCE_UNVERIFIED"]+=1
     return result,dict(counts)
 
 
@@ -255,7 +248,8 @@ def match(folder,raw,metadata,asof,published,expected_sha):
                               "lead_h":(a-run).total_seconds()/3600,"forecast_receipt_sha256":expected_sha})
     return {"schema":"alp-rc4-match/1","as_of":asof.isoformat(),"published_at_caller_verified":published.isoformat(),
             "observations_sha256":digest(raw),"metadata_sha256":digest(metadata),
-            "pairs":pairs,"qc_counts":counts,"skill_verified":False}
+            "pairs":pairs,"qc_counts":counts,"pressure_reference_verified":False,
+            "observed_tw_status":"BLOCKED_PRESSURE_REFERENCE_UNVERIFIED","skill_verified":False}
 
 
 def window_metrics(snapshot):
@@ -293,6 +287,8 @@ def window_metrics(snapshot):
 
 
 def metrics(snapshot):
+    if any(r["variable"]=="wet_bulb_c" for r in snapshot["pairs"]):
+        raise ValueError("observational Tw scoring blocked: XEMA pressure reference unverified")
     groups=defaultdict(list)
     for r in snapshot["pairs"]:
         lead=r["lead_h"]
@@ -308,7 +304,9 @@ def metrics(snapshot):
         out.append({"model":key[0],"station":key[1],"variable":key[2],"lead_bin":key[3],
                     "n_common":len(rows),"variants":variants})
     return {"groups":out,"matched_windows":len(snapshot["pairs"]),"skill_verified":False,
-            "wet_bulb_window_contingency":window_metrics(snapshot),
+            "wet_bulb_window_contingency":[],
+            "pressure_reference_verified":False,
+            "observed_tw_status":"BLOCKED_PRESSURE_REFERENCE_UNVERIFIED",
             "note":"descriptive common samples and overlapping four-hour mean windows; no independent event or holdout validation; not machine production"}
 
 
@@ -350,7 +348,9 @@ def main():
         (args.out/"variables.json").write_bytes(meta)
         (args.out/"measurements.json").write_bytes(canonical(rows))
         obs,counts=observations(canonical(rows),meta,clock())
-        print(json.dumps({"rows":len(rows),"admissible_hourly_targets":len(obs),"qc_counts":counts,"matched_pairs":0}))
+        print(json.dumps({"rows":len(rows),"admissible_hourly_targets":len(obs),"qc_counts":counts,"matched_pairs":0,
+                          "pressure_reference_verified":False,
+                          "observed_tw_status":"BLOCKED_PRESSURE_REFERENCE_UNVERIFIED"}))
         return 0
     raw,meta=args.measurements.read_bytes(),args.metadata.read_bytes()
     r=match(args.forecast,raw,meta,clock(),utc(args.published_at),args.receipt_sha256)
