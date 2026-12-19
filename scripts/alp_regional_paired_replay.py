@@ -2,7 +2,7 @@
 """Paired regional model coverage and Tw disagreement on frozen responses."""
 import argparse
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -77,6 +77,57 @@ def band_values(row, model, i):
     return [(interpolate(points, z) or {}).get("tw_c") for z in BANDS]
 
 
+WINDOW_HOURS = 4
+THRESHOLDS = (-2, -4)
+STATES = ("cold", "not_cold", "unknown")
+
+
+def window_state(values, threshold):
+    """Four valid samples required for either cold or not_cold."""
+    if len(values) != WINDOW_HOURS or not all(finite(v) for v in values):
+        return "unknown"
+    return "cold" if all(v <= threshold for v in values) else "not_cold"
+
+
+def window_counts(times, icon, arome):
+    """Count overlapping starts at identical bands and times, not episodes."""
+    if len(times) != len(icon) or len(times) != len(arome):
+        raise ValueError("time/value length mismatch")
+    if times != sorted(set(times)) or any(t.minute or t.second or t.microsecond for t in times):
+        raise ValueError("invalid hourly axis")
+    if any(len(row) != len(BANDS) for row in (*icon, *arome)):
+        raise ValueError("altitude band mismatch")
+    counts = {str(th): Counter({a+"/"+b: 0 for a in STATES for b in STATES}) for th in THRESHOLDS}
+    if not times:
+        return counts
+    # Keep holes in the common time span explicit; do not bridge missing timestamps.
+    missing = [None] * len(BANDS)
+    a, b = dict(zip(times, icon)), dict(zip(times, arome))
+    n = (times[-1] - times[0]) // timedelta(hours=1) + 1
+    if n > 240:
+        raise ValueError("unexpected pilot horizon")
+    axis = [times[0] + i*timedelta(hours=1) for i in range(n)]
+    for i in range(max(0, n-WINDOW_HOURS+1)):
+        interval = axis[i:i+WINDOW_HOURS]
+        for j in range(len(BANDS)):
+            av = [a.get(t, missing)[j] for t in interval]
+            bv = [b.get(t, missing)[j] for t in interval]
+            for th in THRESHOLDS:
+                counts[str(th)][window_state(av, th)+"/"+window_state(bv, th)] += 1
+    return counts
+
+
+def summarize_windows(counts):
+    return {th: {"expected_starts": sum(c.values()), "states_icon_arome": dict(c),
+                 "both_evaluable": sum(c[a+"/"+b] for a in ("cold","not_cold") for b in ("cold","not_cold")),
+                 "icon_only_evaluable": c["cold/unknown"] + c["not_cold/unknown"],
+                 "arome_only_evaluable": c["unknown/cold"] + c["unknown/not_cold"],
+                 "neither_evaluable": c["unknown/unknown"],
+                 "both_cold": c["cold/cold"],
+                 "disagreement": c["cold/not_cold"] + c["not_cold/cold"]}
+            for th, c in counts.items()}
+
+
 def audit(path):
     if path.stat().st_size > MAX_BYTES or digest(path.read_bytes()) != PIN:
         raise ValueError("frozen ZIP mismatch")
@@ -92,17 +143,25 @@ def audit(path):
         if len(set(cycles)) != 1:
             raise ValueError("requested cycle mismatch")
         sites, total, diff = {}, Counter({k: 0 for k in KEYS}), []
+        total_windows = window_counts([], [], [])
         for site in SITES:
             a, b = [load_response(z, rec, m, site) for m in MODELS]
             cutoff = max(a[2], b[2])
             common = sorted(t for t in a[1].keys() & b[1].keys() if t > cutoff)
+            icon, arome = [], []
             samples = []
             for t in common:
                 av = band_values(a[0], MODELS[0], a[1][t])
                 bv = band_values(b[0], MODELS[1], b[1][t])
+                icon.append(av)
+                arome.append(bv)
                 samples.extend(zip(av, bv, strict=True))
             counts, ds = paired_samples(samples)
+            windows = window_counts(common, icon, arome)
+            for th, c in windows.items():
+                total_windows[th].update(c)
             sites[site] = {**summary(counts, ds), "common_future_hours": len(common),
+                           "four_hour_starts": summarize_windows(windows),
                            "returned_grid": {m: {"latitude": d[0]["latitude"], "longitude": d[0]["longitude"],
                                                  "elevation_m": d[0]["elevation"]} for m, d in zip(MODELS, (a, b))}}
             total.update(counts)
@@ -110,7 +169,9 @@ def audit(path):
     return {"schema": "alp-regional-paired-replay/1", "source_archive_sha256": PIN,
             "cycle_requested_utc": cycles[0], "provider_cycle_attested": False,
             "bands_m": BANDS, "max_vertical_gap_m": MAX_GAP, "sites": sites,
-            "total": summary(total, diff), "scientific_skill_verified": False,
+            "total": summary(total, diff), "four_hour_starts": summarize_windows(total_windows),
+            "window_semantics": "overlapping starts, four consecutive hourly samples; missing values unknown, no measured continuity",
+            "scientific_skill_verified": False,
             "operational_release_ready": False,
             "scope": "same requested cycle and valid time, different returned grids; paired availability and disagreement only"}
 
@@ -123,7 +184,7 @@ def main():
     result = audit(a.archive)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
-    print(json.dumps(result["total"], allow_nan=False))
+    print(json.dumps({"hourly": result["total"], "four_hour_starts": result["four_hour_starts"]}, allow_nan=False))
 
 
 if __name__ == "__main__":

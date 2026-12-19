@@ -36,3 +36,42 @@ PR contract tests are offline. Real replay is manual from main only,
 after private preservation has completed; no Actions fallback. The
 assertions reproduce the independent local calculation. No new schedule,
 credentials or provider calls. No release certification.
+
+
+## Four-hour thermal window starts / inicios de ventana térmica de 4 horas
+
+Recalculado localmente desde el ZIP exacto y los perfiles originales.
+Para cada estación y banda se evalúan cuatro muestras horarias
+consecutivas, usando el mismo intervalo futuro común de 67 h. 64
+inicios por banda, 20 bandas y cuatro estaciones: 5120 por umbral.
+Cada modelo clasifica cold si las cuatro muestras válidas son <=
+umbral, not_cold si las cuatro son válidas y alguna supera el umbral,
+UNKNOWN si falta cualquier muestra. Un hueco temporal no se salta.
+No son 5120 episodios independientes: los inicios se solapan y cuatro
+muestras no certifican continuidad subhoraria ni producción real.
+
+| Estado ICON/AROME | Tw <= -2 °C | Tw <= -4 °C |
+|---|---:|---:|
+| Frío/frío | 423 | 145 |
+| Frío/no frío | 26 | 22 |
+| No frío/frío | 51 | 59 |
+| No frío/no frío | 788 | 1062 |
+| Desconocido/frío | 839 | 503 |
+| Desconocido/no frío | 469 | 805 |
+| Desconocido/desconocido | 2524 | 2524 |
+| Total | 5120 | 5120 |
+
+1288 inicios evaluables por ambos (25.16%), 1308 adicionales por AROME
+solo (25.55%), 2524 por ninguno (49.30%). En los 1288 pares completos,
+desacuerdo 77/1288 (5.98%) para -2 y 81/1288 (6.29%) para -4.
+Los 839/503 inicios fríos de AROME con ICON desconocido son evidencia
+de disponibilidad adicional, no desacuerdo verificado.
+Coincidencias frías por estación (-2/-4): Masella 87/30, La Molina
+92/34, Font-Romeu 146/38, Arcalís 98/43.
+
+Se añade al replay de #372, con tests offline y aserciones exactas
+en el workflow manual main-only de restauración privada.
+El cálculo local usa las mismas fórmulas de columna/interpolación
+y psicrometría, sin nuevos datos. CI y replay remoto deben confirmar.
+No se modifica la cobertura operativa, modelo de nieve, calibración
+ni H10. No equiparar estas ventanas con la decisión de encender cañones.
