@@ -25,3 +25,17 @@ class PreserveTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(KeyError):
                 p.preserve(LocalStore(d),-1,b"x")
+
+    def test_existing_copy_never_downloads_expiring_source(self):
+        data = b"fixture"
+        with tempfile.TemporaryDirectory() as d, patch.dict(p.ARTIFACTS, {1: (2, len(data), hashlib.sha256(data).hexdigest())}):
+            s = LocalStore(d)
+            p.archive_one(s, 1, download=lambda _: data)
+            def forbidden(_):
+                raise AssertionError("expired source must not be accessed")
+            result = p.archive_one(s, 1, download=forbidden)
+            self.assertEqual(result["status"], "verified_existing")
+            self.assertTrue(result["readback_verified"])
+            s.get = lambda _: b"tampered"
+            with self.assertRaises(RuntimeError):
+                p.archive_one(s, 1, download=forbidden)

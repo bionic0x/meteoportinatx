@@ -11,6 +11,12 @@ from archive_store import GDriveStore
 ARTIFACTS = {
     17214173306: (50271222528, 22133, "9949d85397a3a2fc21c307e063c4e4b40ac187ae1f04a69a5ac7adc2ae379fd7"),
     17216442581: (50274762434, 23072, "7fb5a0806e3369ff8922bed61cd95fdbd148644eda963303107537c3f8041780"),
+    # GEO-05: original forcing, frozen geometry, horizon and derived replays.
+    17302904226: (50471532961, 86450, "819d119bef8394cd8c8a48b0e38a67df6edabe670045f56e8ca8284e2dbbe4c4"),
+    17238009090: (50322625501, 985457, "62ddb360a1d8ee0058317be7e8b59de0cba2b1c44f90f324c700c6d12ce1a5aa"),
+    17304133904: (50474709033, 387554, "40a13ef5f34ce339b87aeeeec1409c4a1aaf175753ab6937db1231cdae6f51d7"),
+    17305798060: (50477975713, 1659, "ba3cac687815bdd6505f5e12152613212b654f5680c89f82ac4a0d8cca6d0a86"),
+    17306023376: (50478625211, 42633, "5fb59cc681d8e1d4b09b845ef8407e5c298c66a249a5879b7fccaf12b76ab794"),
 }
 
 
@@ -31,17 +37,40 @@ def preserve(store, artifact_id, data):
     return receipt
 
 
+def archive_one(store, artifact_id, download=None):
+    """Existing immutable copies remain usable after Actions expiry."""
+    run, size, expected = ARTIFACTS[artifact_id]
+    rel = f"alp/runs/radiation/{run}/{artifact_id}-{expected}.zip"
+    meta = store.stat(rel)
+    if meta is not None:
+        if meta["sha256"] != expected or meta["size"] != size:
+            raise RuntimeError("archive metadata verification failed")
+        data = store.get(rel)
+        if len(data) != size or hashlib.sha256(data).hexdigest() != expected:
+            raise RuntimeError("archive readback digest mismatch")
+        return {"artifact_id": artifact_id, "run_id": run, "sha256": expected,
+                "bytes": size, "path": rel, "status": "verified_existing", "readback_verified": True}
+    if download is None:
+        download = download_original
+    return preserve(store, artifact_id, download(artifact_id))
+
+
+def download_original(artifact_id):
+    with tempfile.TemporaryDirectory() as d:
+        target = Path(d) / "original.zip"
+        with target.open("wb") as out:
+            subprocess.run(["gh", "api", f"repos/bionic0x/meteoportinatx/actions/artifacts/{artifact_id}/zip"],
+                           stdout=out, check=True)
+        with zipfile.ZipFile(target) as z:
+            if z.testzip() is not None:
+                raise ValueError("ZIP CRC mismatch")
+        return target.read_bytes()
+
+
 def main():
     store = GDriveStore()
     for artifact_id in ARTIFACTS:
-        with tempfile.TemporaryDirectory() as d:
-            target = Path(d) / "original.zip"
-            subprocess.run(["gh", "api", f"repos/bionic0x/meteoportinatx/actions/artifacts/{artifact_id}/zip"],
-                           stdout=target.open("wb"), check=True)
-            data = target.read_bytes()
-            if not zipfile.is_zipfile(target):
-                raise ValueError("not a ZIP")
-            print(json.dumps(preserve(store, artifact_id, data)))
+        print(json.dumps(archive_one(store, artifact_id)))
 
 
 if __name__ == "__main__":
