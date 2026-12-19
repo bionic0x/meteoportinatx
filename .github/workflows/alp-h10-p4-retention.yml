@@ -1,0 +1,50 @@
+name: H10 P4 controlled retention sensitivity
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_h10_p4_retention_sensitivity.py'
+      - 'tests/test_alp_h10_p4_retention_sensitivity.py'
+      - '.github/workflows/alp-h10-p4-retention.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_alp_h10_p4_retention_sensitivity.py -v
+  replay:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'bionic0x/meteoportinatx' && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: alp-h10-p4-retention
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install scipy==1.15.3 eccodes==2.50.1 eccodeslib==2.50.2.38
+      - name: Restore five private originals and execute controlled experiment
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/alp_h10_p4_retention_sensitivity.py --out "$RUNNER_TEMP/h10-p4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-h10-p4-retention-sensitivity
+          path: ${{ runner.temp }}/h10-p4/
+          if-no-files-found: error
+          retention-days: 30
