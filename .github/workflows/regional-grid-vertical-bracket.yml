@@ -1,0 +1,36 @@
+name: Regional vertical bracket replay
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - .github/workflows/regional-grid-vertical-bracket.yml
+      - scripts/regional_grid_vertical_bracket.py
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/regional_grid_vertical_bracket.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-phase-evidence
+          run-id: 50484901977
+          github-token: ${{ github.token }}
+          path: phase
+      - run: python scripts/regional_grid_vertical_bracket.py --source phase --out regional-vertical-bracket
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regional-vertical-bracket
+          path: regional-vertical-bracket/
+          if-no-files-found: error
+          retention-days: 90
