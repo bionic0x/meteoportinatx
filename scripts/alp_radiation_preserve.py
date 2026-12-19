@@ -10,6 +10,8 @@ import json
 from archive_store import GDriveStore, check_quota
 
 ARTIFACTS = {
+    # First trusted-main precipitation partition receipt, 50 fresh GRIB2 decodes.
+    17316129519: (50505760789, 1988, "67bc6a89182a758feafc1566145b34dd205daa0c524f5fc2b96e803515efab9a"),
     # Native IFS72 total precipitation and snowfall, 50 exact fields.
     17316176022: (50503205570, 18903670, "35d3ecb83a403bf0e31bf0ace549b56412e38c06e4b8a04c71bc0ef0c83d1162"),
     # First trusted private IFS72 dry/wet replay: complete 24 wet trajectories.

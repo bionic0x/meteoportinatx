@@ -43,6 +43,15 @@ class PrecipWetTests(unittest.TestCase):
             self.assertLess(abs(d["mass_residual_kg_m2"]),1e-8)
             self.assertLess(abs(d["energy_residual_j_m2"]),1e-4)
 
+    def test_shared_integrator_equivalence(self):
+        from alp_h10_ifs72_precipitation_snow import simulate as canonical
+        p=witness_intervals(self.w,self.rows)
+        for mode in ("AIR_CAPPED","ZERO_C"):
+            v=simulate(self.rad,self.atm,p,mode,300)
+            q=canonical(self.rad,self.atm,self.w["intervals"],mode="assume_liquid_at_0c",
+                        dt=300,cap=.05,snow_temperature_mode=mode)
+            self.assertEqual(v["totals"],q["totals"])
+            self.assertEqual(v["final_swe_mm"],q["snapshots"][-1]["swe"])
     def test_gap_no_unconsumed_precipitation(self):
         atm={0:self.atm[0],3:self.atm[3]}
         d=simulate(self.rad,atm,witness_intervals(self.w,self.rows),"ZERO_C",120)

@@ -11,9 +11,7 @@ from alp_h10_ifs72_private_replay import fresh_decode, ATMOSPHERE_SHA, PINS as A
 from alp_ifs72_frozen_recovery import run as reconstruct
 from alp_ifs72_precipitation_partition import load, bounds, ARTIFACT
 from alp_radiation_preserve import ARTIFACTS
-from geo05_wet_produced_input import deposit, TOTALS
-from geo05_grandvalira_liquid_retention import state, advance, CI, LF
-from geo05_grandvalira_turbulent_interval import turbulent
+from alp_h10_ifs72_precipitation_snow import simulate as coupled_simulate
 from alp_surface_energy import SIGMA, finite
 
 PINS={**ATM_PINS,"precip":ARTIFACT}
@@ -47,59 +45,29 @@ def witness_intervals(w,rows):
 
 
 def simulate(rad,atm,precip,mode,dt):
+    """Independent input checks, shared integration kernel, legacy audit shape."""
     if (len(rad)!=24 or len(precip)!=24 or mode not in MODES or type(dt)!=int or dt not in (300,120)
         or any(len(x)!=2 or not all(finite(y) and 0<=y<=1600 for y in x) for x in rad)
         or any(len(x)!=2 or not all(finite(y) and y>=0 for y in x) for x in precip)):
         raise ValueError("Invalid scenario")
-    m=100.
-    e0=e=-5*CI*m
-    totals={k:0. for k in TOTALS}
-    elapsed=0
-    history=[]
-    reason="COMPLETE"
-    for i,(sw,lw) in enumerate(rad):
-        a,b=atm.get(3*i),atm.get(3*(i+1))
-        if a is None or b is None:
-            reason="MISSING_ADJACENT_ENDPOINT"
-            break
-        for offset in range(0,DURATION,dt):
-            forcing=interpolate(a,b,(offset+dt/2)/DURATION)
-            snow,rain=(v*dt/DURATION for v in precip[i])
-            temp=min(0.,forcing["air_c"]) if mode=="AIR_CAPPED" else 0.
-            try:
-                mn,en,d=deposit(m,e,natural_mass=snow,natural_temp=temp,
-                                produced_mass=0.,produced_temp=0.,produced_liquid_fraction=0.)
-                _,_,ts=state(mn,en)
-                h,_,mdot=turbulent(forcing["air_c"],forcing["dewpoint_c"],forcing["pressure_hpa"],
-                                   forcing["wind_ms"],ts,.002)
-                q=.2*sw+.99*(lw-SIGMA*(ts+273.15)**4)+h
-                mm,ee,x=advance(mn,en,q,mdot*dt,rain,0.,.05,dt)
-            except ValueError:
-                reason="BUCKET_DOMAIN_REJECTED"
-                break
-            # A rejected step contributes neither state nor incoming precipitation.
-            m,e=mm,ee
-            elapsed+=dt
-            x.update(d)
-            x["refreeze"]+=d["mix_refreeze"]
-            for k in totals:
-                totals[k]+=x[k]
-        ice,liq,t=state(m,e)
-        history.append({"elapsed_h":elapsed/3600,"swe_mm":m,"ice_mm":ice,"liquid_mm":liq,"temperature_c":t})
-        if reason!="COMPLETE":
-            break
-    mass=m-100.-totals["natural_mass"]-totals["rain"]-totals["vapor"]+totals["drain"]
-    energy=e-e0-totals["natural_enthalpy"]-totals["heat"]-totals["vapor_adv"]-totals["rain_enthalpy"]+LF*totals["drain"]
-    if abs(mass)>1e-8 or abs(energy)>1e-4:
-        raise ArithmeticError("Mass or energy closure failed")
-    complete=elapsed==24*DURATION and reason=="COMPLETE"
-    if complete and (abs(totals["natural_mass"]-fsum(x[0] for x in precip))>1e-8 or
-                     abs(totals["rain"]-fsum(x[1] for x in precip))>1e-8):
+    intervals=[{"start_h":i*3,"end_h":(i+1)*3,"snow_mm":x[0],"non_snow_mm":x[1]}
+               for i,x in enumerate(precip)]
+    v=coupled_simulate(rad,atm,intervals,mode="assume_liquid_at_0c",dt=dt,
+                       cap=.05,snow_temperature_mode=mode)
+    totals=v["totals"]
+    if v["complete"] and (abs(totals["natural_mass"]-fsum(x[0] for x in precip))>1e-8 or
+                          abs(totals["rain"]-fsum(x[1] for x in precip))>1e-8):
         raise ArithmeticError("Precipitation transfer closure failed")
-    return {"dt_seconds":dt,"complete":complete,"termination":reason,"elapsed_seconds":elapsed,
-            "final_swe_mm":m,"final_temperature_c":state(m,e)[2],"history":history,"totals":totals,
-            "mass_residual_kg_m2":mass,"energy_residual_j_m2":energy}
-
+    if abs(v["mass_residual_kg_m2"])>1e-8 or abs(v["energy_residual_j_m2"])>1e-4:
+        raise ArithmeticError("Mass or energy closure failed")
+    history=[{"elapsed_h":x["elapsed_seconds"]/3600,"swe_mm":x["swe"],"ice_mm":x["ice"],
+              "liquid_mm":x["liquid"],"temperature_c":x["bulk_temp_c"]} for x in v["snapshots"]]
+    final=history[-1] if history else {"swe_mm":100.,"temperature_c":-5.}
+    return {"dt_seconds":dt,"complete":v["complete"],"termination":v["termination"],
+            "elapsed_seconds":v["elapsed_seconds"],"final_swe_mm":final["swe_mm"],
+            "final_temperature_c":final["temperature_c"],"history":history,"totals":totals,
+            "mass_residual_kg_m2":v["mass_residual_kg_m2"],
+            "energy_residual_j_m2":v["energy_residual_j_m2"]}
 
 def build(rad,atm,rows,partition):
     if partition.get("scalar_partition") is not None:
