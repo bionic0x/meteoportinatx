@@ -6,6 +6,11 @@ on:
       - scripts/regional_grid_audit.py
       - .github/workflows/regional-grid-audit.yml
   workflow_dispatch:
+    inputs:
+      capture_run_id:
+        description: GitHub Actions run ID containing regional-grid-5d-evidence
+        required: true
+        type: string
 permissions:
   contents: read
   actions: read
@@ -24,7 +29,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: regional-grid-5d-evidence
-          run-id: 50469903414
+          run-id: ${{ inputs.capture_run_id || '50472376816' }}
           github-token: ${{ github.token }}
           path: regional-grid-evidence
       - name: Audit original evidence and generate Tw maps
