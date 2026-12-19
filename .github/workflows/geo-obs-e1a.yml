@@ -1,0 +1,56 @@
+name: GEO-OBS E1a experimental
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'scripts/geo_obs_e1_probe.py'
+      - 'scripts/geo_obs_catalogue_probe.py'
+      - 'schemas/geo_obs_record.schema.json'
+      - '.github/workflows/geo-obs-e1a.yml'
+permissions:
+  contents: read
+jobs:
+  catalogue:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'geo-obs-01-contract-probe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Synthetic checks
+        id: synthetic
+        run: |
+          python3 scripts/geo_obs_catalogue_probe.py --self-test
+          python3 scripts/geo_obs_e1_probe.py --self-test
+          python3 -m json.tool schemas/geo_obs_record.schema.json >/dev/null
+      - name: STAC live catalogue inventory (public metadata only)
+        id: stac
+        timeout-minutes: 4
+        continue-on-error: true
+        run: python3 scripts/geo_obs_catalogue_probe.py --end 2026-12-19 --output geo-obs-inventory-20261219.json
+      - name: OData live catalogue inventory (public metadata only)
+        id: odata
+        timeout-minutes: 4
+        continue-on-error: true
+        run: python3 scripts/geo_obs_e1_probe.py --end 2026-12-19 --out geo-obs-odata.json
+      - name: Preserve diagnostic receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-e1a-inventory
+          path: |
+            geo-obs-inventory-20261219.json
+            geo-obs-odata.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Require at least one successful catalogue route
+        if: always()
+        env:
+          SYNTHETIC: ${{ steps.synthetic.outcome }}
+          STAC: ${{ steps.stac.outcome }}
+          ODATA: ${{ steps.odata.outcome }}
+        run: |
+          printf 'synthetic=%s STAC=%s OData=%s\n' "$SYNTHETIC" "$STAC" "$ODATA"
+          test "$SYNTHETIC" = success
+          test "$STAC" = success || test "$ODATA" = success

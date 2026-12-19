@@ -1,0 +1,55 @@
+{
+  "schema": "geo-obs-tile-routing/0.1",
+  "crs": "EPSG:32631",
+  "geometry_scope": "OSM resort boundaries only",
+  "status": "EMPIRICAL_GFSC_60M_ROUTING_NOT_FSC_FOOTPRINT_PROOF",
+  "source_receipts": [
+    {
+      "run_id": 50503236948,
+      "artifact_id": 17315577369,
+      "sha256": "ca4a140fbb5a6f2aac42b76b30a24961ac2bbd1ca417991a588c38681a61caf4"
+    },
+    {
+      "run_id": 50503981536,
+      "artifact_id": 17316660533,
+      "sha256": "bd7926d23e4d00319af9bd6f91854d634e16200d3336b3d3671f4b00af435843"
+    }
+  ],
+  "domains": {
+    "masella": {
+      "geometry_blob": "a3103c0092aa506a6447caf480b9cc8ca6f2e543",
+      "primary": "T31TDG",
+      "coverage_pct": 100,
+      "partial_alternatives": {
+        "T31TCG": 62.57151207502253
+      },
+      "no_intersection": [
+        "T31TCH",
+        "T31TDH"
+      ]
+    },
+    "la-molina": {
+      "geometry_blob": "cdb3c4cfc1035d12b3d4099c272229ceef375384",
+      "primary": "T31TDG",
+      "coverage_pct": 100,
+      "partial_alternatives": {},
+      "no_intersection": [
+        "T31TCG",
+        "T31TCH",
+        "T31TDH"
+      ]
+    },
+    "grandvalira": {
+      "geometry_blob": "36b6df6bde2cdbf3bf6f1865224ef3622a4e7e62",
+      "primary": "T31TCH",
+      "coverage_pct": 100,
+      "partial_alternatives": {},
+      "no_intersection": [
+        "T31TCG",
+        "T31TDG",
+        "T31TDH"
+      ]
+    }
+  },
+  "policy": "Use one verified full-coverage native tile per domain/acquisition when available; recheck CRS, native bounds and intersection for every product/version. Never add overlapping tile areas; no mosaics or cross-date fill in this pilot. Missing primary is UNKNOWN, not snow-free. Partial tiles reported separately."
+}

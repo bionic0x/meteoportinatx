@@ -1,0 +1,761 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GEO-OBS snow observation record v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source_id",
+    "product_type",
+    "observation_class",
+    "source_product_id",
+    "source_version",
+    "geometry_id",
+    "geometry_sha256",
+    "native_resolution_m",
+    "product_nominal_date",
+    "acquisition_utc",
+    "sar_acquisition_utc",
+    "optical_acquisition_utc",
+    "effective_observation_utc",
+    "effective_observation_start_utc",
+    "effective_observation_end_utc",
+    "available_utc",
+    "ingested_utc",
+    "verification_target_utc",
+    "orbit_direction",
+    "canopy_class",
+    "canopy_fraction_pct",
+    "canopy_source",
+    "valid_area_m2",
+    "total_area_m2",
+    "valid_coverage_pct",
+    "cloud_pct",
+    "radar_masked_pct",
+    "shadow_layover_mask_applied",
+    "stale_area_m2",
+    "unknown_age_area_m2",
+    "source_age_h",
+    "source_age_max_h",
+    "age_cutoff_h",
+    "age_basis",
+    "surface_regime",
+    "value_mean",
+    "value_median",
+    "measurement",
+    "class_area_m2",
+    "wet_area_fraction_pct",
+    "qc_flag",
+    "sha256_source",
+    "source_assets",
+    "license_id",
+    "license_review",
+    "source_age_p90_h",
+    "at_spread_h",
+    "wet_snow_over_sector_pct",
+    "wet_snow_over_snowpack_pct",
+    "wet_snow_area_m2",
+    "detected_dry_snow_area_m2"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1.1"
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "product_type": {
+      "enum": [
+        "FSC",
+        "GFSC",
+        "SWS",
+        "WDS"
+      ]
+    },
+    "observation_class": {
+      "const": "satellite_derived"
+    },
+    "source_product_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "geometry_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "geometry_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "native_resolution_m": {
+      "enum": [
+        20,
+        60
+      ]
+    },
+    "product_nominal_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "acquisition_utc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "sar_acquisition_utc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "optical_acquisition_utc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "effective_observation_utc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "effective_observation_start_utc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "effective_observation_end_utc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "available_utc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "ingested_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "verification_target_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "orbit_direction": {
+      "enum": [
+        "ASC",
+        "DESC",
+        "MIXED",
+        "UNKNOWN",
+        "NOT_APPLICABLE"
+      ]
+    },
+    "canopy_class": {
+      "enum": [
+        "open",
+        "mixed",
+        "forested",
+        "unknown"
+      ]
+    },
+    "canopy_fraction_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "canopy_source": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "valid_area_m2": {
+      "type": "number",
+      "minimum": 0
+    },
+    "total_area_m2": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "valid_coverage_pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "cloud_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "radar_masked_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "shadow_layover_mask_applied": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "stale_area_m2": {
+      "type": "number",
+      "minimum": 0
+    },
+    "unknown_age_area_m2": {
+      "type": "number",
+      "minimum": 0
+    },
+    "source_age_h": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "source_age_max_h": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "age_cutoff_h": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0
+    },
+    "age_basis": {
+      "enum": [
+        "pixel_AT",
+        "single_acquisition",
+        "unknown"
+      ]
+    },
+    "surface_regime": {
+      "enum": [
+        "active",
+        "stable",
+        "unknown"
+      ]
+    },
+    "value_mean": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "value_median": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "measurement": {
+      "enum": [
+        "FSC_OG",
+        "FSC_TOC",
+        "GFSC",
+        "SAR_WET_AREA_FRACTION",
+        "WDS_CLASS_FRACTIONS"
+      ]
+    },
+    "class_area_m2": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "wet_area_fraction_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Legacy alias of wet_snow_over_sector_pct; must equal it."
+    },
+    "qc_flag": {
+      "enum": [
+        "PASS",
+        "LOW_COVERAGE",
+        "UNKNOWN",
+        "REJECT",
+        "TEMPORALLY_HETEROGENEOUS"
+      ]
+    },
+    "sha256_source": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset_id",
+          "sha256"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      }
+    },
+    "license_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "license_review": {
+      "enum": [
+        "pending",
+        "approved",
+        "restricted"
+      ]
+    },
+    "source_age_p90_h": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Area-weighted AT p90 minus AT p10 of eligible pixels in hours."
+    },
+    "at_spread_h": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Area-weighted AT p90 minus AT p10 of eligible pixels in hours."
+    },
+    "wet_snow_over_sector_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "wet_snow_over_snowpack_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 100
+    },
+    "wet_snow_area_m2": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Area-weighted AT p90 minus AT p10 of eligible pixels in hours."
+    },
+    "detected_dry_snow_area_m2": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Area-weighted AT p90 minus AT p10 of eligible pixels in hours."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "product_type": {
+            "const": "FSC"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "native_resolution_m": {
+            "const": 20
+          },
+          "measurement": {
+            "enum": [
+              "FSC_OG",
+              "FSC_TOC"
+            ]
+          },
+          "orbit_direction": {
+            "const": "NOT_APPLICABLE"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "native_resolution_m": {
+            "const": 60
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "product_type": {
+            "const": "GFSC"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "measurement": {
+            "const": "GFSC"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "product_type": {
+            "enum": [
+              "SWS",
+              "WDS"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value_mean": {
+            "type": "null"
+          },
+          "value_median": {
+            "type": "null"
+          },
+          "measurement": {
+            "enum": [
+              "SAR_WET_AREA_FRACTION",
+              "WDS_CLASS_FRACTIONS"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "product_type": {
+            "const": "SWS"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "measurement": {
+            "const": "SAR_WET_AREA_FRACTION"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "product_type": {
+            "const": "WDS"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "measurement": {
+            "const": "WDS_CLASS_FRACTIONS"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "qc_flag": {
+            "const": "PASS"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "valid_coverage_pct": {
+            "minimum": 50
+          },
+          "sha256_source": {
+            "type": "string"
+          },
+          "source_assets": {
+            "minItems": 1
+          },
+          "effective_observation_start_utc": {
+            "type": "string"
+          },
+          "effective_observation_end_utc": {
+            "type": "string"
+          },
+          "license_review": {
+            "const": "approved"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "qc_flag": {
+            "const": "PASS"
+          },
+          "product_type": {
+            "enum": [
+              "SWS",
+              "WDS"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "orbit_direction": {
+            "enum": [
+              "ASC",
+              "DESC"
+            ]
+          },
+          "sar_acquisition_utc": {
+            "type": "string"
+          },
+          "shadow_layover_mask_applied": {
+            "const": true
+          },
+          "radar_masked_pct": {
+            "type": "number"
+          },
+          "class_area_m2": {
+            "type": "object"
+          },
+          "wet_area_fraction_pct": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "qc_flag": {
+            "const": "PASS"
+          },
+          "product_type": {
+            "const": "GFSC"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "age_basis": {
+            "const": "pixel_AT"
+          },
+          "source_age_h": {
+            "type": "number"
+          },
+          "source_age_max_h": {
+            "type": "number"
+          },
+          "age_cutoff_h": {
+            "type": "number"
+          },
+          "effective_observation_utc": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "qc_flag": {
+            "const": "PASS"
+          },
+          "product_type": {
+            "enum": [
+              "FSC",
+              "GFSC"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value_mean": {
+            "type": "number"
+          },
+          "value_median": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "product_type": {
+            "const": "GFSC"
+          },
+          "qc_flag": {
+            "const": "PASS"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "source_age_p90_h": {
+            "type": "number",
+            "maximum": 48
+          },
+          "source_age_max_h": {
+            "maximum": 48
+          },
+          "at_spread_h": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "product_type": {
+            "const": "GFSC"
+          },
+          "surface_regime": {
+            "enum": [
+              "active",
+              "unknown"
+            ]
+          },
+          "at_spread_h": {
+            "type": "number",
+            "exclusiveMinimum": 24
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "qc_flag": {
+            "enum": [
+              "TEMPORALLY_HETEROGENEOUS",
+              "LOW_COVERAGE",
+              "UNKNOWN",
+              "REJECT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "product_type": {
+            "const": "SWS"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "wet_snow_over_snowpack_pct": {
+            "type": "null"
+          },
+          "detected_dry_snow_area_m2": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "product_type": {
+            "enum": [
+              "SWS",
+              "WDS"
+            ]
+          },
+          "qc_flag": {
+            "const": "PASS"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "wet_snow_over_sector_pct": {
+            "type": "number"
+          },
+          "wet_snow_area_m2": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  ]
+}
