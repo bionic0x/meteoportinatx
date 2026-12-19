@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 CYCLE = datetime(2026, 12, 18, 6, tzinfo=timezone.utc)
-LEADS = (9, 10, 12)
+LEADS = (7, 8, 9, 10, 11, 12)
 LAT, LON = 42.52, 2.04
 LIMIT = 2_000_000
 ENDPOINT = "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl"
@@ -72,9 +72,40 @@ def decode(path, lead):
                     "hourly_mean": lead-start == 1})
             finally:
                 ec.codes_release(gid)
-    if not rows or len({r["field"] for r in rows}) != len(rows):
+    if len(rows) != 2 or {r["field"] for r in rows} != {"DLWRF", "DSWRF"}:
         raise ValueError("missing or ambiguous messages")
     return rows
+
+
+def hourly_difference(a, b):
+    """Difference integrated nested averages, not an interpolation."""
+    identity = ("field", "cycle_utc", "native_lat", "native_lon", "interval_start_utc")
+    if any(a[k] != b[k] for k in identity):
+        raise ValueError("different field, cycle, cell or averaging origin")
+    if a["metadata"]["stepType"] != "avg" or b["metadata"]["stepType"] != "avg":
+        raise ValueError("not native averages")
+    if any(a["metadata"][k] != b["metadata"][k] for k in
+           ("discipline", "parameterCategory", "parameterNumber", "centre", "typeOfLevel", "units")):
+        raise ValueError("incompatible metadata")
+    start = datetime.fromisoformat(a["interval_start_utc"])
+    end_a = datetime.fromisoformat(a["interval_end_utc"])
+    end_b = datetime.fromisoformat(b["interval_end_utc"])
+    n = (end_a-start).total_seconds()/3600
+    m = (end_b-start).total_seconds()/3600
+    if n <= 0 or m-n != 1:
+        raise ValueError("not consecutive nested hourly averages")
+    x, y = a["mean_w_m2"], b["mean_w_m2"]
+    if not all(math.isfinite(v) and 0 <= v <= 1600 for v in (x,y)):
+        raise ValueError("invalid input flux")
+    value = m*y-n*x
+    if not 0 <= value <= 1600:
+        raise ValueError("nonphysical residual flux")
+    return {"field": b["field"], "cycle_utc": b["cycle_utc"],
+            "interval_start_utc": a["interval_end_utc"],
+            "interval_end_utc": b["interval_end_utc"],
+            "native_lat": b["native_lat"], "native_lon": b["native_lon"],
+            "mean_w_m2": value, "method": "nested_native_average_difference",
+            "source_intervals": [a["metadata"], b["metadata"]]}
 
 
 def run(out):
@@ -100,6 +131,25 @@ def run(out):
             record.update(error_type=type(exc).__name__, http_status=getattr(exc, "code", None))
             if record["http_status"] == 429:
                 break
+    hourly = []
+    rejected = []
+    for lead in LEADS:
+        prev = receipt["leads"].get(str(lead-1), {})
+        curr = receipt["leads"].get(str(lead), {})
+        for b in curr.get("rows", []):
+            if b["hourly_mean"]:
+                hourly.append({**b, "method": "native_hourly_mean", "source_sha256": curr["sha256"]})
+                continue
+            a = next((r for r in prev.get("rows", []) if r["field"] == b["field"]), None)
+            if a is None:
+                continue
+            try:
+                row = hourly_difference(a, b)
+                hourly.append({**row, "source_sha256": [prev["sha256"], curr["sha256"]]})
+            except ValueError as exc:
+                rejected.append({"lead": lead, "field": b["field"], "reason": str(exc)})
+    receipt["hourly_rows"] = hourly
+    receipt["hourly_rejections"] = rejected
     (out/"receipt.json").write_text(json.dumps(receipt, indent=2, allow_nan=False)+"\n")
     print(json.dumps(receipt, allow_nan=False))
 
