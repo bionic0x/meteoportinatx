@@ -13,7 +13,8 @@ from archive_store import LocalStore
 
 class PrivateBaselineReplayTests(unittest.TestCase):
     def fixture(self, store):
-        encode=lambda x: (json.dumps(x, sort_keys=True)+"\n").encode()
+        def encode(x):
+            return (json.dumps(x, sort_keys=True)+"\n").encode()
         model="meteofrance_arome_france"
         run=datetime(2026,12,19,12,tzinfo=timezone.utc)
         acquired=datetime(2026,12,19,16,47,tzinfo=timezone.utc)
