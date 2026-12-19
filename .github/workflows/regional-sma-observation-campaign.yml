@@ -1,0 +1,51 @@
+name: Regional SMA December observation campaign
+on:
+  pull_request:
+    paths:
+      - scripts/regional_sma_observation_campaign.py
+      - .github/workflows/regional-sma-observation-campaign.yml
+  push:
+    branches: [main]
+    paths:
+      - scripts/regional_sma_observation_campaign.py
+      - .github/workflows/regional-sma-observation-campaign.yml
+  schedule:
+    - cron: '17 7,16 19-26 12 *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: regional-sma-observation-campaign
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/regional_sma_observation_campaign.py --selftest
+  capture:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/regional_sma_observation_campaign.py --out regional-sma-campaign
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regional-sma-campaign
+          path: regional-sma-campaign/
+          if-no-files-found: warn
+          retention-days: 90
