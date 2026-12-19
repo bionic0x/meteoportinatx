@@ -13,6 +13,7 @@ import urllib.error
 import urllib.request
 
 from alp_xema import STATIONS
+from alp_rc4 import STATIONS as RC4_STATIONS
 from alp_single_run_probe import FIELDS, cycle
 from alp_microclimate import column, interpolate, finite, field
 
@@ -68,12 +69,17 @@ def get(url):
     return raw
 
 
-def url_for(model,sid,run):
-    st=STATIONS[sid]
-    q={"latitude":st["lat"],"longitude":st["lon"],"elevation":"nan",
-       "cell_selection":"nearest","models":model,"run":run.strftime("%Y-%m-%dT%H:%M"),
-       "hourly":",".join((*FIELDS,*WIND_FIELDS)),"timezone":"UTC","forecast_days":3,
-       "wind_speed_unit":"ms"}
+def url_for(model,sid,run,profile=None):
+    if profile is None:
+        st=RC4_STATIONS[sid]
+        profile={"latitude":st["lat"],"longitude":st["lon"],"elevation":"nan",
+                 "cell_selection":"nearest","fields":list((*FIELDS,*WIND_FIELDS)),
+                 "timezone":"UTC","forecast_days":3,"wind_speed_unit":"ms"}
+    elif profile["kind"]!="profile" or profile["model"]!=model or profile["station_id"]!=sid:
+        raise ValueError("request plan identity mismatch")
+    q={k:profile[k] for k in ("latitude","longitude","elevation","cell_selection",
+                               "timezone","forecast_days","wind_speed_unit")}
+    q.update(models=model,run=run.strftime("%Y-%m-%dT%H:%M"),hourly=",".join(profile["fields"]))
     return ROOT+"?"+urllib.parse.urlencode(q)
 
 
@@ -163,9 +169,13 @@ def native_wind(row, model, i):
             "local_wind_ms":None,"terrain_adjusted":False}
 
 
-def summarize(raw, model, sid, run, cutoff):
+def summarize(raw, model, sid, run, cutoff, *, evaluation_height_m=None):
     row=json.loads(raw)
-    st=STATIONS[sid]
+    st=RC4_STATIONS[sid]
+    # Preserve the legacy helper's ground-height default for old receipt reproduction.
+    z=st["elevation_m"] if evaluation_height_m is None else evaluation_height_m
+    if not finite(z) or z not in (st["elevation_m"],st["elevation_m"]+2):
+        raise ValueError("unexpected evaluation height")
     if not isinstance(row,dict) or row.get("error") or row.get("utc_offset_seconds")!=0:
         raise ValueError("invalid forecast response")
     pos=[row.get(k) for k in ("latitude","longitude","elevation")]
@@ -188,14 +198,14 @@ def summarize(raw, model, sid, run, cutoff):
     for i,t in enumerate(times):
         if t<=cutoff or t<run:
             continue
-        result=interpolate(column(row,model,i),st["elevation_m"])
+        result=interpolate(column(row,model,i),z)
         samples.append({"valid_at_utc":t.isoformat(),"matures_no_earlier_than_utc":(t+timedelta(hours=MATURITY_H)).isoformat(),
                         "temperature_c":result["t_c"] if result and finite(result.get("t_c")) else None,
                         "dewpoint_c":result["td_c"] if result and finite(result.get("td_c")) else None,
                         "model_pressure_hpa":result["p_hpa"] if result and finite(result.get("p_hpa")) else None,
                         "bracket":result["bracket"] if result else None,
                         "native_wind":native_wind(row,model,i)})
-    return {"requested_station":sid,"requested_location":st,
+    return {"requested_station":sid,"requested_location":st,"evaluation_height_m":z,
             "returned_grid":{"latitude":pos[0],"longitude":pos[1],"elevation_m":pos[2],"distance_km":dist},
             "source_sha256":digest(raw),"samples":samples,
             "known_temperature_samples":sum(v["temperature_c"] is not None for v in samples),
@@ -208,15 +218,24 @@ def summarize(raw, model, sid, run, cutoff):
             "observation_matching_state":"NOT_EXECUTED"}
 
 
-def capture(getter=get, clock=now, sleep=time.sleep, include_gfs=False):
-    """Two metadata calls and three profile calls per model; stop globally on 429."""
-    if type(include_gfs) is not bool:
-        raise ValueError("include_gfs must be boolean")
-    models={**MODELS, **({GFS:GFS} if include_gfs else {})}
+def capture(getter=get, clock=now, sleep=time.sleep, include_gfs=False, *, unified=False, budget=None):
+    """Execute the generated request matrix; never retry and stop globally on 429."""
+    # Lazy import: the pure planner reuses this module's model constants.
+    from alp_rc4_request_plan import plan
+    if type(include_gfs) is not bool or type(unified) is not bool or (include_gfs and unified):
+        raise ValueError("invalid scope flags")
+    if unified and (type(budget) is not int or budget!=23):
+        raise ValueError("unified requires explicit budget 23")
+    scope="unified" if unified else "regional-gfs" if include_gfs else "regional"
+    request_plan=plan(scope,budget=budget if budget is not None else (15 if include_gfs else 10))
+    groups={}
+    for entry in request_plan["requests"]:
+        groups.setdefault(entry["model"],[]).append(entry)
     raw_files={}
     result={"schema":"alp-xema-station-profile-pilot/1","models":{},"preflight":preflight(),
-            "max_requests":len(models)*(2+len(STATIONS)),"attempts":0,
-            "gfs_requested":include_gfs,
+            "max_requests":request_plan["max_attempts"],"attempts":0,
+            "request_plan":request_plan,"attempted_requests":[],
+            "gfs_requested":include_gfs or unified,
             "wind_request":{"fields":list(WIND_FIELDS),"speed_unit":"ms","same_payload":True,
                             "local_wind_verified":False,"terrain_adjusted":False},
             "xema_label_semantics":{"verified_in_catalog":True,"basis":"UTC interval start","source":XEMA_LABEL_SOURCE},
@@ -232,6 +251,7 @@ def capture(getter=get, clock=now, sleep=time.sleep, include_gfs=False):
         if result["attempts"]:
             sleep(PAUSE_S)
         result["attempts"]+=1
+        result["attempted_requests"].append({"name":name,"url":url})
         try:
             raw=getter(url)
             if not raw or len(raw)>MAX_BYTES:
@@ -243,7 +263,10 @@ def capture(getter=get, clock=now, sleep=time.sleep, include_gfs=False):
             raise
     def error(exc):
         return {"state":"UNKNOWN","error_type":type(exc).__name__,"http_status":getattr(exc,"code",None)}
-    for model, component in models.items():
+    for model, entries in groups.items():
+        component=entries[0]["component"]
+        if entries[0]["kind"]!="metadata_before" or entries[-1]["kind"]!="metadata_after" or entries[-1]["component"]!=component:
+            raise ValueError("invalid planned metadata sequence")
         info={"state":"UNKNOWN","stations":{}}
         result["models"][model]=info
         if stopped:
@@ -253,15 +276,17 @@ def capture(getter=get, clock=now, sleep=time.sleep, include_gfs=False):
             before=request(META.format(component),model+"-before.json")
             run=cycle(before,clock())
             info["cycle_requested_utc"]=run.isoformat()
-            for sid in STATIONS:
+            for profile in entries[1:-1]:
+                sid=profile["station_id"]
                 if stopped:
                     info["stations"][sid]={"state":"NOT_REQUESTED_AFTER_RATE_LIMIT"}
                     continue
                 try:
-                    raw=request(url_for(model,sid,run),model+"-"+sid+".json")
+                    raw=request(url_for(model,sid,run,profile),model+"-"+sid+".json")
                     acquired=clock()
                     info["stations"][sid]={"state":"CAPTURED_UNATTESTED","acquired_utc":acquired.isoformat(),
-                                            **summarize(raw,model,sid,run,acquired)}
+                                            **summarize(raw,model,sid,run,acquired,
+                                                        evaluation_height_m=profile["evaluation_height_m"])}
                 except (OSError,ValueError,TypeError,KeyError) as exc:
                     info["stations"][sid]=error(exc)
             if stopped:
@@ -345,9 +370,15 @@ def main():
     parser.add_argument("--preflight",action="store_true")
     parser.add_argument("--capture-private",action="store_true")
     parser.add_argument("--include-gfs",action="store_true",help="opt-in 5 additional GFS025 requests")
+    parser.add_argument("--unified",action="store_true",help="explicit expanded experimental scope; requires --budget 23")
+    parser.add_argument("--budget",type=int)
     args=parser.parse_args()
-    if args.include_gfs and not args.capture_private:
-        parser.error("--include-gfs requires --capture-private")
+    if (args.include_gfs or args.unified or args.budget is not None) and not args.capture_private:
+        parser.error("scope and budget options require --capture-private")
+    if args.unified and (args.include_gfs or args.budget!=23):
+        parser.error("--unified requires --budget 23 and excludes --include-gfs")
+    if not args.unified and args.budget is not None and args.budget!=(15 if args.include_gfs else 10):
+        parser.error("budget must match the selected scope")
     if args.preflight==args.capture_private:
         parser.error("choose exactly one mode")
     if args.preflight:
@@ -357,7 +388,7 @@ def main():
         from alp_operate import quota_gate
         store=GDriveStore()
         quota_gate(store)  # fail before provider calls if private archive unavailable
-        result,raw_files=capture(include_gfs=args.include_gfs)
+        result,raw_files=capture(include_gfs=args.include_gfs,unified=args.unified,budget=args.budget)
         print(json.dumps(persist(store,result,raw_files),sort_keys=True))
 
 

@@ -7,10 +7,13 @@ import tempfile
 import zipfile
 import json
 
-from archive_store import GDriveStore
+from archive_store import GDriveStore, check_quota
 
 ARTIFACTS = {
+    # Native IFS72 atmosphere: exact original 125 fields / 25 endpoints.
     17313614425: (50496607198, 66104329, "a44d6fcf2d1cc75d014d0d7ffe79b78ae4cdc4f8fb3f2c8e21934a4f0cf686f3"),
+    # RC4 station pilot: exact frozen forecast and observation sources.
+    17313290708: (50495946658, 92127, "622fef0e79c65fb56b1129e7e2c320c8e3400b77a3825440ec9218283dad5032"),
     # Native radiation gap recovery originals.
     17311866460: (50491140371, 11309945, "ece8b8c409242b36885d6e70a32a300311d5994c63017e4ba447a350d03bd40b"),
     17309749308: (50490168002, 4728, "d816160fd9d91123154a2d549f98acfabaf92f49369b3aa0368f2e4970655561"),
@@ -61,6 +64,10 @@ def archive_path(artifact_id, run, digest):
         namespace = "regional-profiles"
     if artifact_id in (17311462414, 17311813920, 17313240022):
         namespace = "station-terrain"
+    if artifact_id == 17313290708:
+        namespace = "station-profiles"
+    if artifact_id == 17313614425:
+        namespace = "ifs-atmosphere"
     return f"alp/runs/{namespace}/{run}/{artifact_id}-{digest}.zip"
 
 
@@ -94,6 +101,9 @@ def archive_one(store, artifact_id, download=None):
             raise RuntimeError("archive readback digest mismatch")
         return {"artifact_id": artifact_id, "run_id": run, "sha256": expected,
                 "bytes": size, "path": rel, "status": "verified_existing", "readback_verified": True}
+    # Require known available quota before first upload of the large atmospheric ZIP.
+    if artifact_id == 17313614425 and check_quota(store.quota(), size) is not True:
+        raise RuntimeError("insufficient or unknown quota for atmospheric evidence")
     if download is None:
         download = download_original
     return preserve(store, artifact_id, download(artifact_id))

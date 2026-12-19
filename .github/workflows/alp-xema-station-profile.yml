@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: alp-xema-station-profile
+  group: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && 'alp-xema-station-profile' || format('alp-xema-station-contract-{0}', github.run_id) }}
   cancel-in-progress: false
 jobs:
   contract:
