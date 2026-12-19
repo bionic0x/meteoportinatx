@@ -1,0 +1,49 @@
+# GEO-OBS-01 — experimental contract and E1 probe / contrato y sonda E1
+
+Target: 0.8.0 research branch; no production integration, cron, provider weight change, or release claim.
+Objetivo: rama experimental 0.8.0; sin cron, cambios de pesos, integración productiva ni declaración de release.
+
+## Run manually / Ejecución manual
+
+```sh
+python3 scripts/geo_obs_catalogue_probe.py --self-test
+python3 scripts/geo_obs_catalogue_probe.py --end 2026-12-19 --output geo-obs-inventory-20261219.json
+# Optional authenticated metadata check (install the official openeo Python client in an isolated environment):
+python3 scripts/geo_obs_catalogue_probe.py --end 2026-12-19 --authenticate-openeo --output geo-obs-auth-20261219.json
+```
+
+The fixed date is midnight UTC; the query spans the previous 14 days. STAC datetime interval is inclusive at the service boundary; exact boundary items must be checked before scoring. The bounding boxes are provisional discovery envelopes, not piste geometries. Replace with SHA-pinned audited geometries before spatial metrics. No credentials in Git, command line or report. OIDC may require browser authorization. Only catalogue requests are made, no raster access, process graph or processing credits consumed by jobs. Timing, HTTP status, response sizes, rate-limit headers when present, and metadata-response SHA-256 are logged. Missing headers do not establish quota. Pagination is bounded; ambiguous collection names, unsupported pagination and truncation prevent a complete claim. Empty results are not evidence of no snow. The source raster hash remains null until its bytes are acquired. Do not equate catalogue cloud percentage with valid sector area. Catalogue datetime is not necessarily sensing time.
+
+La fecha fija representa medianoche UTC; se consultan los 14 días anteriores (intervalo inclusivo del servicio). Las envolventes son provisionales. No se descargan rásteres ni se lanzan trabajos openEO. El inventario público y la prueba OIDC son evidencias distintas. No se infiere cuota de procesamiento ni cobertura válida de pista.
+
+## Contract / Contrato
+
+Schema: schemas/geo_obs_record.schema.json (JSON Schema 2020-12). The inventory is intentionally not an observation record. Records require a raster processing stage.
+
+* FSC: separate ground and top-of-canopy estimates; never average codes such as cloud, water or nodata. SWS/WDS: class areas and wet-area fraction, not numeric averages of class codes. Wet-area denominator is valid classified area; report snow-only wet fraction separately only if supported. Non-detection is not evidence of refreezing.
+* SAR: exact sensing time and orbit from provenance. Do not infer ASC/DESC from UTC time. WDS has separate SAR and optical acquisition times; unknown or mixed orbit is not eligible for orbit-specific scoring. Mask layover and radar shadow using product flags or a verified geometry mask; foreshortening risk remains a stratum.
+* Canopy strata: open/mixed/forested/unknown; actual thresholds and reference HRL version TBD. Do not infer from piste name. Keep cloud/shadow codes combined if source cannot separate them. Geometry area and statistics use a documented metric/equal-area calculation and exact overlap weights. Resampling does not create independent observations.
+* GFSC: decode pixel AT timestamp, not product date. Effective start/end refer to included valid pixels; effective_observation_utc is latest included sensing time, not representative of the whole aggregate. source_age_h is area-weighted mean age of eligible pixels relative to verification_target_utc; source_age_max_h is maximum. Exclude unknown/future AT and pixels older than 48 h during active OR unknown regimes; retain excluded area in total denominator. Stable regime also uses conservative 48 h initially until predeclared sensitivity testing supports a different threshold. Compare model to each effective pixel time (or stratified time bin), never silently compare seven-day mosaics to midnight. Deduplicate reused pixels across daily products for scoring.
+* Coverage: valid_area_m2 is post-mask, post-age area. Denominator is entire fixed geometry; stale and unknown-age areas are mutually exclusive accounting categories, not extra area. Require coverage >=50% provisionally; record selection bias and test 30/50/70% thresholds later. No coverage from missing images.
+* Chronology: prediction issued and frozen before the target observation; actual observation time, availability, ingest time and nominal product date distinct. Later availability is permissible for retrospective scoring, not for online features. Late reprocessing must not overwrite archived original; record source version and acquisition interval.
+* sha256_source: single original asset hash when one asset suffices; otherwise SHA-256 of canonical UTF-8 JSON manifest of sorted asset IDs/hashes (compact JSON, sorted keys). Record each mask/AT asset hash. Never use STAC response hash as raster hash.
+* JSON Schema checks structural conditions only; cross-field checks (area arithmetic, timestamp order, per-pixel age exclusion, geometry, masks, source version, license) are mandatory before PASS. A record is not a forecast/observation ledger pair. No scoring code is enabled by this PR.
+
+## Evidence gates / Puertas
+
+E0: official product/version/terms identified.
+E1a: complete catalogue inventory, actual items and reproducible request telemetry.
+E1b: authenticated read and a tiny real raster/processing result with mask and AT access, bytes/hash and credit/quota evidence if exposed.
+E2: audited native codes and temporal/geometric QC, reproducible area accounting and source integrity.
+E3–E5: retrospective comparisons, frozen prospective holdout, demonstrated skill. FSC/SWS do not directly measure SWE, depth or cold content.
+
+E1 remains unproven until a real execution and artifact are reviewed. No source-specific licensing approval is implied by a catalogue entry. OPERA: early licence/access gate; national radar fusion only where each source permits acquisition and derived publication. CMEMS: parallel candidate, product-specific attribution/terms review and metadata probe; does not reactivate PORTUS.
+
+## Official references / Referencias
+
+- https://documentation.dataspace.copernicus.eu/APIs/STAC.html
+- https://documentation.dataspace.copernicus.eu/APIs/openEO/authentication.html
+- https://documentation.dataspace.copernicus.eu/notebook-samples/geo/odata_download_and_explore_clms_hr-wsi_1_snow.html
+- https://land.copernicus.eu/en/faq/products/snow/what-are-the-differences-between-high-resolution-wet-dry-snow-wds-and-sar-wet-snow-sws-products
+- https://land.copernicus.eu/en/technical-library/product-user-manual-high-resolution-snow-products-europe
+- https://toolbox-docs.marine.copernicus.eu/en/stable/
