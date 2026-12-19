@@ -1,0 +1,324 @@
+{
+  "schema": "geo-obs-integration-audit/0.1",
+  "source_pr": 386,
+  "source_commit": "50951723ff8b1fdc384fc64ef7bb02b0a77bb6c0",
+  "base_commit": "441fa626dba161505f8509b43c971d0d440fefdc",
+  "scope": "static path/patch inventory and exact original blob transplant; not full scientific review",
+  "ledger_eligible": false,
+  "files": [
+    {
+      "path": ".github/workflows/geo-obs-e1a.yml",
+      "git_blob": "b4453cafef9f379f5541e535d033e0d7ff7dd8d0",
+      "mode": "100644",
+      "review_class": "workflow_guard_inventory"
+    },
+    {
+      "path": ".github/workflows/geo-obs-e1b-authenticated.yml",
+      "git_blob": "bcdca41be4d2d444391af0f3dfaa9fe27fd05984",
+      "mode": "100644",
+      "review_class": "workflow_guard_inventory"
+    },
+    {
+      "path": ".github/workflows/geo-obs-e1b-nodes.yml",
+      "git_blob": "3a93a2ed8a9057bcf2f1d962cf10b146f7096f9e",
+      "mode": "100644",
+      "review_class": "workflow_guard_inventory"
+    },
+    {
+      "path": ".github/workflows/geo-obs-e1b-spatial-authenticated.yml",
+      "git_blob": "0556af63d133d18a7bf5d07073546dd86c8ad79a",
+      "mode": "100644",
+      "review_class": "workflow_guard_inventory"
+    },
+    {
+      "path": ".github/workflows/geo-obs-e2-synthetic.yml",
+      "git_blob": "76261203680b9199dcd129b1f1802459218be2a9",
+      "mode": "100644",
+      "review_class": "workflow_guard_inventory"
+    },
+    {
+      "path": ".github/workflows/geo-obs-fsc-paired-authenticated.yml",
+      "git_blob": "298ebca2cba1b79f1e04d890fde599790497941d",
+      "mode": "100644",
+      "review_class": "workflow_guard_inventory"
+    },
+    {
+      "path": ".github/workflows/geo-obs-fsc-tcd-authenticated.yml",
+      "git_blob": "ca3cb80db3d7a5718eb60574233fc7a6b62cf0ee",
+      "mode": "100644",
+      "review_class": "workflow_guard_inventory"
+    },
+    {
+      "path": ".github/workflows/geo-obs-observability-authenticated.yml",
+      "git_blob": "b67d10f78f115c1f32050fc7215d34495be8db51",
+      "mode": "100644",
+      "review_class": "workflow_guard_inventory"
+    },
+    {
+      "path": ".github/workflows/geo-obs-observability-holdout-authenticated.yml",
+      "git_blob": "8691fb6b32624d2e94f587dcd77265ef130d70af",
+      "mode": "100644",
+      "review_class": "workflow_guard_inventory"
+    },
+    {
+      "path": ".github/workflows/geo-obs-s2-native-contrast.yml",
+      "git_blob": "c65c75f46781b47aaa14fe3c5c065c09d74c4878",
+      "mode": "100644",
+      "review_class": "workflow_guard_inventory"
+    },
+    {
+      "path": ".github/workflows/geo-obs-tcd-native-authenticated.yml",
+      "git_blob": "f875271ea2b9cd2a5e85281653ee0b5e2d552bd6",
+      "mode": "100644",
+      "review_class": "workflow_guard_inventory"
+    },
+    {
+      "path": ".github/workflows/geo-obs-terrain-authenticated.yml",
+      "git_blob": "9dbcfac7cf6d1d74015c931e39c7ebfa779ebfb0",
+      "mode": "100644",
+      "review_class": "workflow_guard_inventory"
+    },
+    {
+      "path": "docs/GEO-OBS-01.md",
+      "git_blob": "55cd0c1728b4f3d779c51175dd73069f9231d031",
+      "mode": "100644",
+      "review_class": "documentation_inventory"
+    },
+    {
+      "path": "docs/datos/geo-obs/e1b-fsc-paired-20261219.json",
+      "git_blob": "73b8a63b9335f987f3c0036be8846b04e73ee07c",
+      "mode": "100644",
+      "review_class": "json_parse_inventory"
+    },
+    {
+      "path": "docs/datos/geo-obs/e1b-samples-20261219.json",
+      "git_blob": "20590b617efa6b5b7081ca92100f506621135d11",
+      "mode": "100644",
+      "review_class": "json_parse_inventory"
+    },
+    {
+      "path": "docs/datos/geo-obs/e1b-spatial-complement-20261219.json",
+      "git_blob": "b509614c41ff19ef5b43801a032cf43188ca98e0",
+      "mode": "100644",
+      "review_class": "json_parse_inventory"
+    },
+    {
+      "path": "docs/datos/geo-obs/e1b-spatial-samples-20261219.json",
+      "git_blob": "8be576a1489983bb7f8099fe8be7f5435ca6f1f1",
+      "mode": "100644",
+      "review_class": "json_parse_inventory"
+    },
+    {
+      "path": "docs/datos/geo-obs/evidence-manifest-20261219.json",
+      "git_blob": "a0baa5d56767fdb9f0510bd0485ab15e6b91f520",
+      "mode": "100644",
+      "review_class": "json_parse_inventory"
+    },
+    {
+      "path": "docs/datos/geo-obs/observability-atmosphere-prospective-20261219.json",
+      "git_blob": "90daad546fc5f073d2e50500dc8a77aa05ff68ff",
+      "mode": "100644",
+      "review_class": "json_parse_inventory"
+    },
+    {
+      "path": "docs/datos/geo-obs/observability-holdout-20261219.json",
+      "git_blob": "4279913a0873bc1bf3a6df4ee46b1752b855d32a",
+      "mode": "100644",
+      "review_class": "json_parse_inventory"
+    },
+    {
+      "path": "docs/datos/geo-obs/tcd-native-2024-20261219.json",
+      "git_blob": "9ab3dc6d21c0f015c51dc5dbd9cec13bad4facbd",
+      "mode": "100644",
+      "review_class": "json_parse_inventory"
+    },
+    {
+      "path": "docs/datos/geo-obs/tile-routing-20261219.json",
+      "git_blob": "4e6c50783f834c238d384ba61f98dc77f5a647ae",
+      "mode": "100644",
+      "review_class": "json_parse_inventory"
+    },
+    {
+      "path": "schemas/geo_obs_record.schema.json",
+      "git_blob": "b44312f61ee221a413c1ac8035c107855d053654",
+      "mode": "100644",
+      "review_class": "json_parse_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_arome_cloud_control.py",
+      "git_blob": "0e61973a771ae695f3330e140e18ae21b033a38d",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_atmosphere.py",
+      "git_blob": "e8fa36e77596152cbdfbe20fe470e966dd46fbcb",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_atmosphere_ensemble.py",
+      "git_blob": "3dfcbe91529a032208c2a00e653660f9e1f02b01",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_atmosphere_evaluate.py",
+      "git_blob": "1622f05f03968712e8246124b49130335ec101a9",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_atmosphere_prospective.py",
+      "git_blob": "735f8d76f8ed922464858177848e0f64e285f0e2",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_atmosphere_retry.py",
+      "git_blob": "819316fc5d6cbf4b982abd7096400138d8a47116",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_catalogue_probe.py",
+      "git_blob": "bf6a12267056ae6febb5f754ad079a50713b4916",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_e1_probe.py",
+      "git_blob": "d1ca3500be34617d81b032efb2e2dd24f4596dac",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_e1b_raster_probe.py",
+      "git_blob": "13291f138b155f20181e80e9fac6c95a00aa1aef",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_e1b_spatial.py",
+      "git_blob": "6d71705c9dd2591c7e2e282d6352bb058d230e2d",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_fsc_paired.py",
+      "git_blob": "00e337c8e1fe06bfbd5c61cfd39a6c35457c5069",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_fsc_tcd_join.py",
+      "git_blob": "16b298efa20030698aa90aafeadd085e8fcaf046",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_geo05_synthetic.py",
+      "git_blob": "620c4ea1da00291de008517c0003393eb6537f2f",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_observability.py",
+      "git_blob": "ec80fcb131f242f92879eb92104fffc0a63d373c",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_observability_holdout.py",
+      "git_blob": "4e57ddc9550d4ce96f7473b799e00c2af1ebf2a9",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_observability_pareto.py",
+      "git_blob": "b53ca7bb842c0838f5c255423c920e1101c82d06",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_s2_native_contrast.py",
+      "git_blob": "ff2b2b0c8e3a97bb4f4aa937e6d5b3b9f63f0eba",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_s3_preflight.py",
+      "git_blob": "1a29d1e6d77bdb0e2fb2040b45e96b0de194a6d6",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_sar_parent_candidates.py",
+      "git_blob": "c4bfd1a121d33a60d1c954247ca081d3a242fcdc",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_semantic_validator.py",
+      "git_blob": "fd6503ca9c052e13be2a28755b2fae534905460f",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_spatial_extractor.py",
+      "git_blob": "fb8c0cca67dd4cc7c29690afbbfd185bedefd2d1",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_tcd_catalogue.py",
+      "git_blob": "592ab1e3a7fd9d8ac39fe8708eb881ed556f5ebb",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_tcd_native.py",
+      "git_blob": "0dae9f22b62d74121d53d6b58bee4b5c50fa3d63",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_tcd_support.py",
+      "git_blob": "3159269483d6b27d5f2fba633b2612c970671e19",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_terrain.py",
+      "git_blob": "6983ea8bedea0d4e55417be91e1210b539f976aa",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "scripts/geo_obs_transport.py",
+      "git_blob": "95eafde9a0f92eb9b3ab00fb528b7f068a015b14",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "tests/test_geo_obs_spatial_extractor.py",
+      "git_blob": "5369c73386f7fa8177a5615c28803930e0efe387",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    },
+    {
+      "path": "tests/test_geo_obs_transport_semantics.py",
+      "git_blob": "a5c57d326a2abb261480bf639be893fcfe82fed3",
+      "mode": "100644",
+      "review_class": "static_function_and_guard_inventory"
+    }
+  ],
+  "blocked": [
+    "STAC live discovery",
+    "exact SAR parent lineage",
+    "native radiometry real receipt",
+    "authenticated marine SST",
+    "prospective partial captures"
+  ],
+  "note": "No original blobs changed. Protected workflow branch gates remain unchanged. Candidate only."
+}
