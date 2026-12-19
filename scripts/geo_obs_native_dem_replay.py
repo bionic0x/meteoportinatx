@@ -31,6 +31,7 @@ CYCLE="2026-12-18T06:00:00Z"
 START=dt.datetime(2026,12,18,9,tzinfo=dt.timezone.utc)
 LEAD=3
 SECONDS=10800
+SHORT_SECONDS=3600
 STEP=300
 SWE=120.
 T0=-8.
@@ -118,7 +119,8 @@ def screen_factor(label):
 def shared_experiment(sw,lw,forcing,factors):
     """Both engines receive identical prescribed boundary flux, no mass exchange.
     Stop before committing a step if either leaves common fixed-mass domain."""
-    if len(forcing)!=SECONDS//STEP or len(factors)!=len(forcing):
+    duration=len(forcing)*STEP
+    if duration not in (SECONDS,SHORT_SECONDS) or len(factors)!=len(forcing):
         raise ValueError("forcing support")
     if any(f not in (1.,1-DIRECT_FRACTION,None) for f in factors):
         raise ValueError("invalid direct-screen factor")
@@ -130,6 +132,7 @@ def shared_experiment(sw,lw,forcing,factors):
     e0=SWE*CI*T0
     net=[]; sw_input=[]; max_m=max_e=0.
     reason="COMPLETE"
+    rejection=None
     for met,f in zip(forcing,factors):
         h,_,_=turbulent(met["air_c"],met["dewpoint_c"],met["pressure_hpa"],met["wind_ms"],T0,.002)
         s=sw*f
@@ -138,10 +141,10 @@ def shared_experiment(sw,lw,forcing,factors):
             new,led=step(pack,sw=s,lw=lw,surface_c=T0,albedo=ALBEDO,sensible=h,
                          latent=0.,ground=0.,rain_heat=0.,vapor_kg=0.,dt=STEP,emissivity=EMISSIVITY)
             row=advance(layers,surface_flux_w_m2=q,ground_flux_w_m2=0.,dt_seconds=STEP)
-        except ValueError:
-            reason="OUTSIDE_SHARED_MODEL_DOMAIN";break
+        except ValueError as exc:
+            reason="OUTSIDE_SHARED_MODEL_DOMAIN";rejection=str(exc);break
         if row["status"]!="CONDITIONAL_PHASE_EQUILIBRIUM" or led["runoff_kg_m2"]>1e-12 or abs(led["unallocated_j_m2"])>1e-8:
-            reason="OUTSIDE_SHARED_FIXED_MASS_DOMAIN";break
+            reason="OUTSIDE_SHARED_FIXED_MASS_DOMAIN";rejection={"h11_status":row["status"],"h10_runoff_kg_m2":led["runoff_kg_m2"],"h10_unallocated_j_m2":led["unallocated_j_m2"]};break
         if abs(led["net_j_m2"]-q*STEP)>1e-6:
             raise ArithmeticError("boundary flux mismatch")
         pack,layers=new,row["layers"]
@@ -162,7 +165,7 @@ def shared_experiment(sw,lw,forcing,factors):
             "net_boundary_j_m2":e,"incident_shortwave_j_m2":math.fsum(sw_input),
             "mass_residual_kg_m2":mr,"energy_residual_j_m2":er,
             "max_step_mass_residual_kg_m2":max_m,"max_step_energy_residual_j_m2":max_e,
-            "last_supported_state":final,"final":final if len(net)*STEP==SECONDS and reason=="COMPLETE" else None}
+            "rejection":rejection,"last_supported_state":final,"final":final if len(net)*STEP==duration and reason=="COMPLETE" else None}
 
 
 def make_geometry(terrain,site):
@@ -193,13 +196,15 @@ def make_geometry(terrain,site):
     return sp,source,area,records,lon,lat,z,gx,gy
 
 
-def site_run(terrain,site,rad,atm):
+def site_run(terrain,site,rad,atm,duration=SECONDS):
+    if duration not in (SECONDS,SHORT_SECONDS):
+        raise ValueError("fixed experiment duration")
     sp,source,area,records,lon,lat,z,gx,gy=make_geometry(terrain,site)
     sw,lw=rad[LEAD//3]
-    forcing=[interpolate(atm[LEAD],atm[LEAD+3],(o+STEP/2)/SECONDS) for o in range(0,SECONDS,STEP)]
+    forcing=[interpolate(atm[LEAD],atm[LEAD+3],(o+STEP/2)/SECONDS) for o in range(0,duration,STEP)]
     flags=[[] for _ in records]
     # Keep one common native forcing cell; terrain affects only a conditional direct screen.
-    for o in range(0,SECONDS,STEP):
+    for o in range(0,duration,STEP):
         t=START+dt.timedelta(seconds=o+STEP/2)
         e,n,u,az,el=solar(t,lat,lon)
         inc=normal_incidence(gx,gy,e,n,u)
@@ -227,7 +232,9 @@ def site_run(terrain,site,rad,atm):
     for mode,rows in by_mode.items():
         done=[x for x in rows if x["status"]=="COMPLETE" and x["final"] is not None]
         known=math.fsum(x["area_m2"] for x in done)
-        summaries[mode]={"complete_cells":len(done),"complete_area_m2":known,
+        summaries[mode]={"termination_counts":{k:sum(x["status"]==k for x in rows) for k in sorted({x["status"] for x in rows})},
+                         "elapsed_seconds_counts":{str(k):sum(x["elapsed_seconds"]==k for x in rows) for k in sorted({x["elapsed_seconds"] for x in rows})},
+                         "complete_cells":len(done),"complete_area_m2":known,
                          "coverage_pct_domain":100*known/area,
                          "max_column_mass_residual_kg_m2":max((x["mass_residual_kg_m2"] for x in done),default=None),
                          "max_column_energy_residual_j_m2":max((x["energy_residual_j_m2"] for x in done),default=None),
@@ -238,7 +245,7 @@ def site_run(terrain,site,rad,atm):
     ca=math.fsum(x["area_m2"] for x,y in common)
     contrast={"cells":len(common),"area_m2":ca,
               "delta_net_j_m2_screen_minus_horizontal":math.fsum(x["area_m2"]*(y["net_boundary_j_m2"]-x["net_boundary_j_m2"]) for x,y in common)/ca if ca else None}
-    return {"site":site,"geometry":source,"support_sha256":sha(canonical(sp)),"domain_area_m2":area,
+    return {"site":site,"duration_seconds":duration,"geometry":source,"support_sha256":sha(canonical(sp)),"domain_area_m2":area,
             "grid_cells":len(records),"dem_known_cells":sum(x["dem_known"] for x in records),
             "native_full_cells":sum(x["native_full_support"] for x in records),
             "native_footprint_overlap_m2":math.fsum(x["native_overlap_area_m2"] for x in records),
@@ -253,22 +260,26 @@ def run(dem,source=None):
         rad,atm,provenance=restore_forcing(Path(d),source)
     terrain=Terrain(dem)
     rows=[site_run(terrain,site,rad,atm) for site in SOURCES]
-    if not any(x["modes"][MODES[0]]["complete_cells"] for x in rows):
-        raise ArithmeticError("no complete conditional native-supported field")
+    short=[site_run(terrain,site,rad,atm,duration=SHORT_SECONDS) for site in SOURCES]
+    full=any(x["modes"][MODES[0]]["complete_cells"] for x in rows)
+    shorter=any(x["modes"][MODES[0]]["complete_cells"] for x in short)
+    status="FULL_3H_SOME_SUPPORT" if full else "SHORT_WINDOW_ONLY" if shorter else "NO_COMPLETE_COMMON_SUPPORT"
     return {"schema":"geo-obs-native-dem-conditional-replay/0.1","is_synthetic_initial_state":True,
             "operational":False,"physical_validation":False,"ledger_eligible":False,
             "cycle_utc":CYCLE,"native_cell_latlon":CELL,"native_spacing_deg":.25,
             "window_start_utc":START.isoformat(),"window_seconds":SECONDS,"dt_seconds":STEP,
             "initial_swe_kg_m2":SWE,"initial_temperature_c":T0,"prescribed_surface_proxy_c":T0,
             "direct_fraction_hypothesis":DIRECT_FRACTION,"dem_sha256":DEM_PINS,
-            "provenance":provenance,"rows":rows,
+            "provenance":provenance,"rows":rows,"short_window_rows":short,"short_window_seconds":SHORT_SECONDS,
+            "execution_status":status,"original_3h_failure_run":50537884899,
             "limitations":["IFS native node, not observed atmospheric fields or verified 250 m weather; other native nodes not decoded.",
                            "Nominal nearest-node footprint approximated in UTM with 0.001 degree edge segments; partial cells not filled.",
                            "DSM nominal 30 m sampled at representative points; not full-cell DEM mean, no lapse rate, slope-plane or sky-view correction.",
                            "Direct 50% of native horizontal shortwave is a hypothesis; terrain screen only, not actual direct/diffuse partition.",
                            "Fixed reference surface proxy, common net boundary, neutral sensible exchange; latent, precipitation, ground flux omitted in common fixed-mass experiment.",
                            "Separate native H10 precipitation reference is not spatial and not comparable to H11 fixed-mass field.",
-                           "Historical replay, synthetic snow initialization, no radiometric skin measurement or independent skill."]}
+                           "Historical replay, synthetic snow initialization, no radiometric skin measurement or independent skill.",
+                           "Original 3h failure remains visible; 1h sensitivity uses the same native 3h mean and endpoint interpolation, never an hourly observation."]}
 
 
 def self_test():
@@ -295,9 +306,10 @@ def main():
     if not a.dem or not a.out:p.error("--dem and new --out required")
     r=run(a.dem,a.originals);r["sha256_receipt"]=sha(canonical(r))
     with a.out.open("x",encoding="utf-8") as o:json.dump(r,o,allow_nan=False);o.write("\n")
-    for x in r["rows"]:
-        print(x["site"],"cells",x["grid_cells"],"DEM",x["dem_known_cells"],"native",x["native_full_cells"],"modes",x["modes"],"common",x["common_contrast"])
-    return 0
+    for x in r["rows"]+r["short_window_rows"]:
+        print(x["site"],x["duration_seconds"],"cells",x["grid_cells"],"DEM",x["dem_known_cells"],"native",x["native_full_cells"],"modes",x["modes"],"common",x["common_contrast"])
+    print("execution_status",r["execution_status"])
+    return 2 if r["execution_status"]=="NO_COMPLETE_COMMON_SUPPORT" else 0
 
 
 if __name__=="__main__":
