@@ -54,6 +54,8 @@ jobs:
           fi
           mkdir -p e1b-evidence
           python scripts/geo_obs_s3_preflight.py --manifest docs/datos/geo-obs/e1b-samples-20261219.json --out e1b-evidence/preflight.json
+          CDSE_S3_PROFILE=$(python -c 'import json; r=json.load(open("e1b-evidence/preflight.json")); p=r["selected_profile"]; assert p in ("official_default","official_ams"); print(p)')
+          export CDSE_S3_PROFILE
           python scripts/geo_obs_e1b_raster_probe.py --manifest docs/datos/geo-obs/e1b-samples-20261219.json --authenticated --out e1b-evidence/receipt.json
       - name: Record diagnostic receipt checksum
         if: always()
