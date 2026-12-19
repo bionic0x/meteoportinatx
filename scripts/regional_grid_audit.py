@@ -70,7 +70,7 @@ def val(r,key,i,unit):
 def vapor(t,rh):
     return rh/100*6.112*math.exp(17.67*t/(t+243.5))
 
-def tw_at(r,i,z):
+def tw_at(r,i,z,surface_anchor=False):
     # All interpolated values come from the same raw pressure-profile response.
     if not r or not grid.finite(r.get("elevation")) or z<r["elevation"]: return None
     ps=val(r,"surface_pressure",i,"hPa")
@@ -84,7 +84,19 @@ def tw_at(r,i,z):
             levels.append(None)
         else:
             levels.append((h,t,vapor(t,rh),p))
-    for a,b in zip(levels,levels[1:]):
+    pairs=list(zip(levels,levels[1:]))
+    if surface_anchor:
+        # Experimental variant: 2 m model surface to FIRST above-ground isobaric level.
+        # Do not jump over a missing above-ground level or extrapolate below ground.
+        ts=val(r,"temperature_2m",i,"°C")
+        rhs=val(r,"relative_humidity_2m",i,"%")
+        zs=r["elevation"]+2
+        first=next((j for j,p in enumerate(grid.LEVELS) if p<=ps),None)
+        top=levels[first] if first is not None else None
+        if (top is not None and ts is not None and -100<ts<60 and rhs is not None
+                and 0<rhs<=100 and 0<top[0]-zs<=1800 and top[3]<ps):
+            pairs.insert(0,((zs,ts,vapor(ts,rhs),ps),top))
+    for a,b in pairs:
         if a is None or b is None: continue
         h,t,e,p=a; h2,t2,e2,p2=b
         if not h<=z<=h2 or h2<=h: continue
@@ -128,6 +140,10 @@ def audit(root,out):
         report["models"][model]=summary
     rows=groups.get(("ecmwf_ifs025","profile"),[None]*len(grid.POINTS))
     report["profiles"]=duplicate_audit(rows)
+    report["failed_receipts"]=[{k:r.get(k) for k in ("model","tag","start","status","error")} for r in m["receipts"] if r["status"]!="OK"]
+    report["returned_units"]={f"{model}/{tag}":{key:sorted({str(r.get("hourly_units",{}).get(key)) for r in rr if r}) for key in (grid.SURFACE if tag=="surface" else grid.PROFILE)} for (model,tag),rr in groups.items()}
+    report["tw_surface_anchor"]={}
+    report["tw_surface_anchor_note"]="Experimental surface-to-first-isobar interpolation, maximum gap 1800 m; no extrapolation; baseline retained; no skill claim."
     for z in (2000,2500):
         report["tw"][str(z)]={}
         for day in m["dates_local"]:
@@ -147,8 +163,42 @@ def audit(root,out):
                 if any(grid.finite(v) for v in values): grid.map_svg(out,"ecmwf_ifs025",day,key,values)
                 entry[key]=values
             report["tw"][str(z)][day]=entry
+    for z in (2000,2500):
+        report["tw_surface_anchor"][str(z)]={}
+        for day in m["dates_local"]:
+            complete=0
+            counts={-2:[],-4:[]}
+            fail=Counter()
+            unique=set()
+            paired_delta=[]
+            for r in rows:
+                ids=day_indices(r,day)
+                vals=[tw_at(r,i,z,True) for i in ids]
+                base=[tw_at(r,i,z) for i in ids]
+                valid=bool(vals) and all(grid.finite(v) for v in vals)
+                complete+=int(valid)
+                if valid:
+                    unique.add((r.get("latitude"),r.get("longitude")))
+                for v,b in zip(vals,base):
+                    if grid.finite(v) and grid.finite(b): paired_delta.append(abs(v-b))
+                if not r: fail["missing_response"]+=1
+                elif not ids: fail["incomplete_day"]+=1
+                elif not grid.finite(r.get("elevation")): fail["missing_elevation"]+=1
+                elif z<r["elevation"]+2: fail["target_below_surface_anchor"]+=1
+                elif not valid: fail["missing_valid_bracket_or_units"]+=1
+                for threshold in counts:
+                    counts[threshold].append(sum(v<=threshold for v in vals) if valid else None)
+            entry={"complete_points":complete,"unique_complete_coordinates":len(unique),
+                   "failure_points":dict(fail),"paired_max_abs_delta_c":max(paired_delta) if paired_delta else None}
+            for threshold,values in counts.items():
+                key=f"tw{abs(threshold)}_{z}m_surface_anchor"
+                grid.SPECS[key]=(f"Horas Tw <= {threshold} C a {z} m (anclaje experimental)","h",(0,4,8,12,16,20,24))
+                if any(grid.finite(v) for v in values): grid.map_svg(out,"ecmwf_ifs025",day,key,values)
+                entry[key]=values
+            report["tw_surface_anchor"][str(z)][day]=entry
     grid.write_json(out/"audit.json",report)
     compact={**report,"tw":{z:{d:e["complete_points"] for d,e in days.items()} for z,days in report["tw"].items()}}
+    compact["tw_surface_anchor"]={z:{d:{k:v for k,v in e.items() if not k.startswith("tw")} for d,e in days.items()} for z,days in report["tw_surface_anchor"].items()}
     print(json.dumps(compact,ensure_ascii=False,allow_nan=False))
 
 def selftest():
@@ -164,6 +214,13 @@ def selftest():
     h["surface_pressure"]=[850]
     h["temperature_700hPa"]=[None]
     assert tw_at(r,0,2000) is None
+    h.update(surface_pressure=[800],temperature_2m=[-1],relative_humidity_2m=[90],temperature_700hPa=[-10])
+    u.update(temperature_2m="°C",relative_humidity_2m="%")
+    assert tw_at(r,0,2000) is None
+    assert grid.finite(tw_at(r,0,2000,True))
+    assert tw_at(r,0,1400,True) is None
+    h["temperature_700hPa"]=[None]
+    assert tw_at(r,0,2000,True) is None
     assert duplicate_audit([None]*60)["responses"]==0
     print("audit selftest OK")
 
