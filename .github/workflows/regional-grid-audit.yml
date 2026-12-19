@@ -26,16 +26,18 @@ jobs:
       - name: Synthetic audit checks
         run: python scripts/regional_grid_audit.py --selftest
       - name: Restore original capture
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/download-artifact@v4
         with:
           name: regional-grid-5d-evidence
-          run-id: ${{ inputs.capture_run_id || '50472376816' }}
+          run-id: ${{ inputs.capture_run_id }}
           github-token: ${{ github.token }}
           path: regional-grid-evidence
       - name: Audit original evidence and generate Tw maps
+        if: github.event_name == 'workflow_dispatch'
         run: python scripts/regional_grid_audit.py --source regional-grid-evidence --out regional-grid-audit
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch'
         with:
           name: regional-grid-audit
           path: regional-grid-audit/
