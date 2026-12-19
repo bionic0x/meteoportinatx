@@ -10,6 +10,7 @@ class H10WitnessReceiptArchive(unittest.TestCase):
         pins = {
             17317375351: (50506220517, 4017, "c240dc5dee8c882195781875d3319d0b1abd63e92f29fa256253bdeba2020b50"),
             17318967472: (50510839792, 27805, "d81eee2755e10270da8fb631fe2d31652fb7a65a6d9c05b0e3910dae406aa81a"),
+            17319036687: (50511102022, 27140, "e2040bb9bf17d1b4bcbe74edc18f3824b10a1f49b094d98af298fc6c8dc90d00"),
         }
         for aid, pin in pins.items():
             with self.subTest(aid=aid):
