@@ -29,13 +29,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/pbf-lifts"
-          expected=36b6df6bde2cdbf3bf6f1865622a4e7e62
+          expected=36b6df6bde2cdbf3bf6f1865224ef3622a4e7e62
           gh api "repos/$GITHUB_REPOSITORY/git/blobs/$expected" > "$RUNNER_TEMP/boundary-blob.json"
           python - <<'PY'
           import base64, hashlib, json, os
           from pathlib import Path
           root=Path(os.environ["RUNNER_TEMP"])
-          expected="36b6df6bde2cdbf3bf6f1865622a4e7e62"
+          expected="36b6df6bde2cdbf3bf6f1865224ef3622a4e7e62"
           b=json.loads((root/"boundary-blob.json").read_text())
           raw=base64.b64decode(b["content"]) if b.get("encoding")=="base64" else b""
           actual=hashlib.sha1(f"blob {len(raw)}\x00".encode()+raw).hexdigest()
