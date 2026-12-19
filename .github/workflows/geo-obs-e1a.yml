@@ -6,6 +6,9 @@ on:
       - 'scripts/geo_obs_e1_probe.py'
       - 'scripts/geo_obs_catalogue_probe.py'
       - 'schemas/geo_obs_record.schema.json'
+      - 'schemas/geo_obs_record_v0.2.schema.json'
+      - 'scripts/geo_obs_semantic_validator.py'
+      - 'tests/test_geo_obs_remote_semantics.py'
       - '.github/workflows/geo-obs-e1a.yml'
 permissions:
   contents: read
@@ -65,6 +68,12 @@ jobs:
           persist-credentials: false
       - name: Synthetic checks
         run: python3 scripts/geo_obs_catalogue_probe.py --self-test
+      - name: Install schema validation dependency (experimental only)
+        run: python3 -m pip install jsonschema==4.23.0
+      - name: GEO-OBS shared contract regressions
+        run: |
+          python3 -m unittest discover -s tests -p 'test_geo_obs_transport_semantics.py' -v
+          python3 -m unittest discover -s tests -p 'test_geo_obs_remote_semantics.py' -v
       - name: Exact openEO collection metadata (public, no jobs)
         run: python3 scripts/geo_obs_catalogue_probe.py --openeo-p2-metadata --output geo-obs-p2-metadata.json
       - name: Preserve diagnostic receipt
