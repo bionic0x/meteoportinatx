@@ -1,0 +1,54 @@
+name: GEO-05 Grandvalira turbulent interval
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo05_grandvalira_turbulent_interval.py'
+      - 'tests/test_geo05_grandvalira_turbulent_interval.py'
+      - '.github/workflows/geo05-grandvalira-turbulent-interval.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline physical contracts
+        run: python -m unittest discover -s tests -p test_geo05_grandvalira_turbulent_interval.py -v
+      - name: Restore exact archived evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/turbulent-input" "$RUNNER_TEMP/turbulent-output"
+          cd "$RUNNER_TEMP/turbulent-input"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17302904226/zip" > grandvalira-paired-forcing-50471532961.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17238009090/zip" > grandvalira-thermal-replay-50322625501.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17309782276/zip" > grandvalira-radiative-interval-50488304048.zip
+      - name: Reproduce independent three-hour turbulent sensitivity
+        run: |
+          python scripts/geo05_grandvalira_turbulent_interval.py --root "$RUNNER_TEMP/turbulent-input" --out "$RUNNER_TEMP/turbulent-output/turbulent-interval.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          d=json.loads((Path(os.environ["RUNNER_TEMP"])/"turbulent-output/turbulent-interval.json").read_text())
+          assert d["operational"] is False and d["actual_melt"] is None and d["actual_sublimation"] is None
+          assert d["common_assets"]==527 and d["counts"]["sx_endpoint"]==2108
+          assert d["missing_endpoint_reasons"]["missing_native_thermal_or_wind"]==184
+          assert len(d["scenarios"])==18
+          for ts,q in ((-10,8.81999),(-5,-27.72833),(0,-69.97784)):
+              s=d["scenarios"][f"ts={ts};c=0.002;wind=sx"]
+              assert abs(s["partial_w_m2"]["median"]-q)<0.001
+          assert all(s["partial_w_m2"]["positive"]==0 for k,s in d["scenarios"].items() if k.startswith("ts=0;"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-grandvalira-turbulent-interval
+          path: ${{ runner.temp }}/turbulent-output/
+          retention-days: 30
