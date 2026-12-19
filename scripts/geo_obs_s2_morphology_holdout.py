@@ -82,7 +82,6 @@ def validate_xml(prod,tile,p,items,case):
     return sensing,origin
 
 def read_window(raw,bounds,origin,halo):
-    import numpy as np
     from rasterio.io import MemoryFile
     from rasterio.windows import from_bounds
     l,b,r,t=bounds;pad=20*halo
@@ -101,7 +100,6 @@ def read_window(raw,bounds,origin,halo):
     return a,v
 
 def metrics(snw,scl,vs,vc):
-    import numpy as np
     from numpy.lib.stride_tricks import sliding_window_view
     if snw.shape!=(52,52) or scl.shape!=(50,50) or vs.shape!=snw.shape or vc.shape!=scl.shape:
         raise ValueError("native common support")
