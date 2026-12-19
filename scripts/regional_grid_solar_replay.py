@@ -25,23 +25,7 @@ def old_reason(ghi,beam,diff,geo,site):
     if solar.project(ghi,beam,diff,geo,site) is None:return "OTHER_GEOMETRY"
     return None
 
-def revised(ghi,beam,diff,native_h,geo,site):
-    if not all(grid.finite(v) and 0<=v<=1500 for v in (ghi,beam,diff)):
-        return None,"INVALID_COMPONENT"
-    if abs(ghi-beam-diff)>max(3.,.03*ghi):
-        return None,"COMPONENT_CLOSURE"
-    if beam>0 and native_h<=0:return None,"BEAM_AT_NATIVE_NIGHT"
-    dni=beam/native_h if beam>0 else 0.
-    # This is an effective daylight beam under the constant-DNI hourly assumption,
-    # not a measured DNI. Do not repair a beam exceeding the physical ceiling.
-    if dni>1415:return None,"BEAM_CEILING"
-    _,tilt,shaded=geo
-    sky=(1+math.cos(math.radians(site["slope_deg"])))/2
-    # Diffuse twilight may exist when the geometric sun is below the horizon.
-    a=dni*tilt+diff*sky
-    b=dni*shaded+diff*sky*site["sky_view_horizontal"]
-    if not 0<=b<=a+1e-8:return None,"OTHER_GEOMETRY"
-    return (a,b),None
+revised=solar.project_native
 
 def audit(ts,data,loc,site,start,end):
     ix={t:i for i,t in enumerate(ts)}
