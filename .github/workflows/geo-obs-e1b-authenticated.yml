@@ -1,0 +1,71 @@
+name: GEO-OBS E1b authenticated S3 (approval required)
+
+# One-shot branch push; no PR, schedule, or default-branch dependency.
+on:
+  push:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - '.github/workflows/geo-obs-e1b-authenticated.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: geo-obs-e1b-authenticated
+  cancel-in-progress: false
+
+jobs:
+  e1b:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    environment: cdse-research
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout exact triggering revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned diagnostic dependencies
+        run: |
+          python -m pip install --only-binary=:all: boto3==1.40.45 rasterio==1.4.3 numpy==2.3.5
+          python -m pip check
+      - name: Offline gates before credentials are used
+        run: |
+          python scripts/geo_obs_e1b_raster_probe.py --self-test
+          python -m unittest discover -s tests -p 'test_geo_obs_transport_semantics.py' -v
+      - name: Approved S3-only bounded sample probe
+        timeout-minutes: 7
+        env:
+          CDSE_S3_ACCESS_KEY: ${{ secrets.CDSE_S3_ACCESS_KEY }}
+          CDSE_S3_SECRET_KEY: ${{ secrets.CDSE_S3_SECRET_KEY }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_MAX_ATTEMPTS: '1'
+          PYTHONUNBUFFERED: '1'
+        run: |
+          set -eu
+          if [ -z "$CDSE_S3_ACCESS_KEY" ] || [ -z "$CDSE_S3_SECRET_KEY" ]; then
+            echo "Required environment credentials are unavailable."
+            exit 2
+          fi
+          mkdir -p e1b-evidence
+          python scripts/geo_obs_e1b_raster_probe.py --manifest docs/datos/geo-obs/e1b-samples-20261219.json --authenticated --out e1b-evidence/receipt.json
+      - name: Record diagnostic receipt checksum
+        if: always()
+        run: |
+          if [ -f e1b-evidence/receipt.json ]; then
+            cd e1b-evidence
+            sha256sum receipt.json > SHA256SUMS.txt
+          fi
+      - name: Preserve diagnostic receipt only (no original assets or credentials)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-e1b-authenticated-receipt
+          path: e1b-evidence/
+          if-no-files-found: warn
+          retention-days: 7
