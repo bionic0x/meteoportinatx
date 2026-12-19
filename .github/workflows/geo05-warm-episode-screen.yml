@@ -1,7 +1,7 @@
 name: GEO-05 XEMA warm episode candidate screen
 on:
   pull_request:
-    types: [opened]
+    types: [opened, synchronize]
     paths:
       - 'scripts/geo05_warm_episode_screen.py'
       - 'tests/test_geo05_warm_episode_screen.py'
