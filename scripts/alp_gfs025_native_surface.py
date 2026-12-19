@@ -82,8 +82,21 @@ def decode(raw, lead):
                 extras.append(list(key))
                 continue
             name, unit = FIELDS[key]
-            if name in values or k("units")!=unit or k("gridType")!="regular_ll":
-                raise ValueError("duplicate, unit or grid mismatch")
+            actual_unit = k("units")
+            # ecCodes may expose surface HGT via its orography concept (m)
+            # rather than the WMO geopotential-height concept (gpm). The
+            # GRIB parameter identity above remains mandatory.
+            accepted_units = {unit}
+            if name == "geopotential_height_gpm":
+                accepted_units.add("m")
+            if name in ("u10_ms", "v10_ms"):
+                accepted_units.update(("m/s", "m s-1"))
+            if name in values:
+                raise ValueError(f"duplicate field {name}")
+            if actual_unit not in accepted_units:
+                raise ValueError(f"{name}: unit {actual_unit!r}, expected {sorted(accepted_units)!r}")
+            if k("gridType") != "regular_ll":
+                raise ValueError(f"{name}: unexpected grid {k('gridType')!r}")
             if (abs(k("iDirectionIncrementInDegrees")-.25)>1e-8
                     or abs(k("jDirectionIncrementInDegrees")-.25)>1e-8):
                 raise ValueError("not 0.25 degree native grid")
@@ -99,7 +112,7 @@ def decode(raw, lead):
             if not all(math.isfinite(v) for v in field.values()):
                 raise ValueError("nonfinite values")
             values[name] = field
-            meta[name] = {"identity": list(key), "units":unit, "shortName":k("shortName")}
+            meta[name] = {"identity": list(key), "units":unit, "decoded_units":actual_unit, "shortName":k("shortName")}
         finally:
             e.codes_release(gid)
     if set(values)!={v[0] for v in FIELDS.values()}:
