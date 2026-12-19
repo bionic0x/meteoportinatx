@@ -466,7 +466,14 @@ class Service:
     def _runner(self, domain):
         cmd = [sys.executable,"-u",str(Path(__file__).with_name("nowcast.py")),"export","--domain",domain]
         timeout = 245 if domain == "portinatx" else 1800
-        result = subprocess.run(cmd,capture_output=True,text=True,timeout=timeout,check=False)
+        env = os.environ.copy()
+        if sys.platform == "linux" and env.get("NOWCAST_SERIAL_COLLECTORS") == "1" and env.get("NOWCAST_REQUIRE_DISK") != "1":
+            env.update(NOWCAST_FREE_CHILD="1", MALLOC_ARENA_MAX="2")
+        result = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                timeout=timeout, check=False, env=env)
+        # Never forward provider messages, URLs or credentials to service logs.
+        for value in re.findall(rb"^collector_peak_kib=(\d{1,10})$", result.stderr or b"", re.M):
+            print(f"collector {domain} peak_kib={int(value)} exit={result.returncode}", file=sys.stderr, flush=True)
         if result.returncode != 0:
             raise RuntimeError(f"collector_exit_{result.returncode}")
         return Path(os.environ["PORTINATX_HOME"] if domain=="portinatx" else os.environ["PIRINEO_HOME"]) / "app"
