@@ -1,4 +1,5 @@
 import hashlib
+import importlib.util
 import sys
 import tempfile
 import unittest
@@ -70,3 +71,25 @@ class OfflineTests(unittest.TestCase):
         self.assertEqual(d["status"],"UNKNOWN")
         parser.assert_not_called()
         self.assertTrue((self.out/"receipt.json").exists())
+
+    @unittest.skipUnless(importlib.util.find_spec("osmium") is not None, "Real synthetic PBF exercised in dedicated workflow")
+    def test_real_synthetic_pbf(self):
+        import osmium
+        self.pbf.unlink()
+        writer=osmium.SimpleWriter(str(self.pbf))
+        try:
+            for n,p in ((10,A),(11,B),(12,C)):
+                writer.add_node(osmium.osm.mutable.Node(id=n,location=p))
+            writer.add_way(osmium.osm.mutable.Way(id=1,nodes=[10,11],tags={"aerialway":"chair_lift"}))
+            writer.add_way(osmium.osm.mutable.Way(id=2,nodes=[11,12],tags={"piste:type":"downhill"}))
+        finally:
+            writer.close()
+        raw=self.pbf.read_bytes()
+        self.side.write_text(hashlib.md5(raw,usedforsecurity=False).hexdigest()+"  "+m.NAME+"\n")
+        with patch.object(m,"boundary",return_value=RING), patch("urllib.request.urlopen",side_effect=AssertionError("network forbidden")):
+            d=m.import_extract(self.pbf,self.side,self.geo,hashlib.sha256(raw).hexdigest(),self.out)
+        self.assertEqual(d["status"],"CAPTURED_CANDIDATES",d)
+        self.assertEqual(d["summary"]["lift_ways"],1)
+        self.assertEqual(d["summary"]["piste_ways"],1)
+        self.assertEqual(d["summary"]["shared_endpoint_records"],1)
+        self.assertFalse(d["operational"])
