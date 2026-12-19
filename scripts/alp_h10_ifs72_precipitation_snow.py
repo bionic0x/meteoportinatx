@@ -177,8 +177,9 @@ def run(store,out):
     out.mkdir(parents=True,exist_ok=True)
     (out/"precipitation-snow-replay.json").write_text(json.dumps(result,indent=2,allow_nan=False)+"\n")
     runs=result["runs"]
-    print(json.dumps({"fresh_fields":223,"trajectories":len(result["trajectories"]),
-                      "complete_trials":sum(r["complete"] for r in runs),"trials":len(runs),
+    print(json.dumps({"fresh_fields":count+result["fresh_radiation_fields"]+result["fresh_precipitation_fields"],
+                      "trajectories":len(result["trajectories"]),
+                      **result["execution_acceptance"],
                       "max_mass_residual":max(abs(r["mass_residual_kg_m2"]) for r in runs),
                       "max_energy_residual":max(abs(r["energy_residual_j_m2"]) for r in runs)}))
     if result["execution_acceptance"]["status"]!="PASS":
