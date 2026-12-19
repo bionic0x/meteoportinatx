@@ -9,6 +9,7 @@ import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import regional_solar_private_restore as r
+from regional_grid_archive_originals import PINS
 
 
 class SolarRestoreTests(unittest.TestCase):
@@ -43,7 +44,7 @@ class SolarRestoreTests(unittest.TestCase):
             root = Path(d)
             raw, files = self.fixture(root)
             pin = (1, len(raw), r.sha(raw), "fixture", "2027-01-02")
-            with patch.dict(r.PINS, {r.ARTIFACT: pin}), patch.object(r, "checked_existing", return_value=raw):
+            with patch.dict(PINS, {r.ARTIFACT: pin}), patch.object(r, "checked_existing", return_value=raw):
                 target = root / "solar"
                 result = r.materialize(None, root, target)
                 self.assertEqual(result["terrain_tiles_verified"], 8)
@@ -63,7 +64,7 @@ class SolarRestoreTests(unittest.TestCase):
                 if not bad_digest:
                     (root / "dem/10/517/0.png").write_bytes(b"corrupt")
                 pin = (1, len(raw), r.sha(raw), "fixture", "2027-01-02")
-                with patch.dict(r.PINS, {r.ARTIFACT: pin}), patch.object(r, "checked_existing", return_value=raw):
+                with patch.dict(PINS, {r.ARTIFACT: pin}), patch.object(r, "checked_existing", return_value=raw):
                     target = root / "solar"
                     with self.assertRaises(ValueError):
                         r.materialize(None, root, target)
