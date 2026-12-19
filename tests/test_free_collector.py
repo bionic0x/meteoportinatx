@@ -35,3 +35,13 @@ assert r.getrlimit(r.RLIMIT_AS) == (soft-1, hard)
 """
         subprocess.run([sys.executable, "-c", code], cwd=SRC, check=True,
                        env={**os.environ, "NOWCAST_FREE_CHILD": "1"}, timeout=30)
+
+    def test_decoded_pixels_bounded_and_unchanged(self):
+        import portinatx_degen as pd
+        def decode(blob):
+            return len(blob), 1, [(v, 0, 0, 255) for v in blob]
+        with patch.object(pd, "_PNG_MEMO", {}), patch.object(pd, "_PNG_CACHE_PIXELS", 4), \
+                patch.object(pd, "_png_decode", side_effect=decode):
+            for blob in (b"ab", b"cd", b"ef", b"12345", b"ab"):
+                self.assertEqual(pd.png_decode(blob), decode(blob))
+                self.assertLessEqual(sum(len(x[2]) for x in pd._PNG_MEMO.values()), 4)
