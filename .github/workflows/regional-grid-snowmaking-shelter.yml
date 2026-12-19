@@ -1,0 +1,36 @@
+name: Regional snowmaking shelter sensitivity
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - .github/workflows/regional-grid-snowmaking-shelter.yml
+      - scripts/regional_grid_snowmaking_shelter.py
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/regional_grid_snowmaking_shelter.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-snowmaking-wind
+          run-id: 50504895851
+          github-token: ${{ github.token }}
+          path: wind
+      - run: python scripts/regional_grid_snowmaking_shelter.py --source wind --out regional-snowmaking-shelter
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regional-snowmaking-shelter
+          path: regional-snowmaking-shelter/
+          if-no-files-found: error
+          retention-days: 90
