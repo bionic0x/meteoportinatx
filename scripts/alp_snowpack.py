@@ -39,7 +39,7 @@ def solar_hour(daily,hour):
     return daily*weights[hour-8]/sum(weights) if 8<=hour<=16 else 0.
 
 
-def advance(state,t,tw,pr,rad,art=0.,*,natural_swe_mm=None,fresh_density_kg_m3=None):
+def advance(state,t,tw,pr,rad,art=0.,*,natural_swe_mm=None,fresh_density_kg_m3=None,radiation_transmission=None):
     """kg/m2 == mm SWE; depth via solid volume; liquid bucket with explicit runoff.
 
     Optional native solid mass replaces only the Tw partition. Density affects volume, not mass.
@@ -54,6 +54,9 @@ def advance(state,t,tw,pr,rad,art=0.,*,natural_swe_mm=None,fresh_density_kg_m3=N
     rho=PARAMS["fresh_density_kg_m3"] if fresh_density_kg_m3 is None else fresh_density_kg_m3
     if not finite(natural) or not 0<=natural<=pr or not finite(rho) or not 0<rho<=917:
         raise ValueError("invalid native solid mass or fresh snow density")
+    transmission=PARAMS["direct_transmission_multiplier"] if radiation_transmission is None else radiation_transmission
+    if not finite(transmission) or not 0<=transmission<=1:
+        raise ValueError("invalid radiation transmission")
     rain=pr-natural
     ice+=natural+art
     volume+=natural/rho+art/P["rho_prod"]
@@ -62,7 +65,7 @@ def advance(state,t,tw,pr,rad,art=0.,*,natural_swe_mm=None,fresh_density_kg_m3=N
     # Not a complete surface energy balance; additive melt is a sensitivity.
     energy=LF*PARAMS["ddf_mm_c_day"]*max(t,0)/24
     if t>=0:
-        energy+=rad*(1-PARAMS["albedo"])*PARAMS["direct_transmission_multiplier"]
+        energy+=rad*(1-PARAMS["albedo"])*transmission
         energy+=rain*0.00418*t
     melt=min(ice,energy/LF)
     if ice:
