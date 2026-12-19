@@ -93,7 +93,64 @@ def episodes(pairs, threshold):
             for r in runs]
 
 
-def contrast(low, high):
+def characterize(pairs, start=None, end=None):
+    """Describe support, UTC hour-of-day and sampled episodes, not continuous duration."""
+    if (start is None) != (end is None):
+        raise ValueError("both capture boundaries required")
+    if start is not None and (end <= start or (end-start) % STEP
+                              or any(not start <= t < end for t, _ in pairs)):
+        raise ValueError("invalid capture boundaries")
+    expected = collections.Counter()
+    if start is not None:
+        t = start
+        while t < end:
+            expected[t.hour] += 1
+            t += STEP
+    bins = {hour: [] for hour in range(24)}
+    for t, delta in pairs:
+        bins[t.hour].append(delta)
+    hourly = []
+    for hour, vals in bins.items():
+        n = len(vals)
+        hourly.append({
+            "hour_utc": hour, "valid_pairs": n,
+            "expected_pairs": expected[hour] if start is not None else None,
+            "coverage_pct": round(100*n/expected[hour], 3) if expected[hour] else None,
+            "median_delta_c": round(statistics.median(vals), 3) if n else None,
+            "thresholds": {str(k): {"positive_pairs": sum(v > k for v in vals),
+                                   "fraction": round(sum(v > k for v in vals)/n, 6) if n else None}
+                           for k in (0, 1, 2)},
+        })
+    times = {t for t, _ in pairs}
+    thresholds = {}
+    for k in (0, 1, 2):
+        runs = episodes(pairs, k)
+        for event in runs:
+            first, last = stamp(event["first_utc"]), stamp(event["last_utc"])
+            event["observed_span_minutes"] = int((last-first).total_seconds()/60)
+            event["left_censored"] = first-STEP not in times
+            event["right_censored"] = last+STEP not in times
+        positive = [v for _, v in pairs if v > k]
+        spans = [r["observed_span_minutes"] for r in runs]
+        thresholds[str(k)] = {
+            "episode_count": len(runs),
+            "positive_pairs": len(positive),
+            "median_positive_delta_c": round(statistics.median(positive), 3) if positive else None,
+            "max_delta_c": round(max(positive), 3) if positive else None,
+            "median_observed_span_minutes": statistics.median(spans) if spans else None,
+            "max_observed_span_minutes": max(spans) if spans else None,
+            "censored_episode_count": sum(r["left_censored"] or r["right_censored"] for r in runs),
+            "episodes": runs,
+        }
+    total = sum(expected.values()) if start is not None else None
+    return {"clock": "UTC", "expected_pairs": total, "valid_pairs": len(pairs),
+            "missing_pairs": total-len(pairs) if total is not None else None,
+            "coverage_pct": round(100*len(pairs)/total, 3) if total else None,
+            "hourly": hourly, "thresholds": thresholds,
+            "scope": "Observed pair support; gaps split episodes; spans between samples are not continuous duration."}
+
+
+def contrast(low, high, start=None, end=None):
     lo = {t for t, v in low.items() if "32" in v}
     hi = {t for t, v in high.items() if "32" in v}
     common = sorted(lo & hi)
@@ -104,6 +161,7 @@ def contrast(low, high):
             "common_temperature_pairs": len(common),
             "only_low": len(lo - hi), "only_high": len(hi - lo),
             "common_valid_triples_both_stations": complete,
+            "characterization": characterize(pairs, start, end),
             "median_delta_c": round(statistics.median(v for _, v in pairs), 3) if pairs else None,
             "thresholds": {str(k): {"positive_pairs": sum(v > k for _, v in pairs),
                                     "episodes": episodes(pairs, k)} for k in (0, 1, 2)}}
@@ -152,13 +210,13 @@ def replay(path):
                 full[sid].update(values)
                 current[sid] = values
                 excluded[sid] = rejected
-            windows[period] = {**contrast(current["YN"], current["VS"]), "exclusions": excluded}
+            windows[period] = {**contrast(current["YN"], current["VS"], stamp(start), stamp(end)), "exclusions": excluded}
     return {"schema": "alp-xema-inversion-replay/1", "artifact_id": ARTIFACT_ID,
             "artifact_sha256": ARTIFACT_SHA256, "pair": ["YN", "VS"],
             "delta_definition": "T_Lac_Redon - T_Vielha; positive is inversion between observed endpoints",
             "scope": "exact validated half-hour pairs; gaps split episodes; sample counts are not continuous duration",
             "pressure_reference": "UNCONFIRMED; no pressure or wet-bulb inference",
-            "windows": windows, "aggregate": contrast(full["YN"], full["VS"])}
+            "windows": windows, "aggregate": contrast(full["YN"], full["VS"], stamp(PERIODS["nov08"][0]), stamp(PERIODS["dec06"][1]))}
 
 
 def main():
@@ -174,6 +232,8 @@ def main():
     compact = result["aggregate"].copy()
     compact["thresholds"] = {k: {"positive_pairs": v["positive_pairs"], "episode_count": len(v["episodes"])}
                              for k, v in compact["thresholds"].items()}
+    for v in compact["characterization"]["thresholds"].values():
+        v.pop("episodes")
     print(json.dumps(compact, allow_nan=False))
 
 
