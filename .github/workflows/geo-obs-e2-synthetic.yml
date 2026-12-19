@@ -7,6 +7,7 @@ on:
       - 'scripts/geo_obs_geo05_synthetic.py'
       - 'scripts/geo_obs_tcd_catalogue.py'
       - 'scripts/geo_obs_tcd_support.py'
+      - 'scripts/geo_obs_observability_pareto.py'
       - 'scripts/geo_obs_semantic_validator.py'
       - 'tests/test_geo_obs_spatial_extractor.py'
       - '.github/workflows/geo-obs-e2-synthetic.yml'
@@ -68,6 +69,7 @@ jobs:
         run: |
           python scripts/geo_obs_tcd_catalogue.py --self-test
           python scripts/geo_obs_tcd_support.py
+          python scripts/geo_obs_observability_pareto.py --self-test
       - name: TCD bounded public catalogue
         timeout-minutes: 3
         run: |
