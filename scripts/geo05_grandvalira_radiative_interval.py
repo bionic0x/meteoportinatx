@@ -2,7 +2,6 @@
 """Frozen three-hour IFS radiative sensitivity; not an actual snow energy balance."""
 import argparse
 import json
-import math
 import statistics
 import zipfile
 from pathlib import Path
