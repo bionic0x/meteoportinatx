@@ -99,3 +99,19 @@ If OData node /$value does not support verified HTTP 206, stop before downloadin
 Credentials: recommended path is local authorized execution on a reviewed/pinned commit with short-lived environment-only credentials, sharing sanitized JSON and its SHA-256 only. A protected GitHub Environment is an alternative if the plan/repository supports required reviewers: restrict deployment branches, require independent approval, use a reviewed workflow on default branch for manual dispatch, no PR-triggered secret jobs, no raw token logs or credentials in artifacts. Creating such an Environment or granting secrets is not done by this PR. No new workflow on main authorized. S3 key management: https://eodata-s3keysmanager.dataspace.copernicus.eu/panel/s3-credentials ; documentation https://documentation.dataspace.copernicus.eu/APIs/S3.html .
 
 The public run is only E1b Nodes subgate. E1b raster transport, actual raw values, lineage and full E2 remain NOT_PROVEN. Preserve the two original ZIPs before artifact expiry; hashes and references alone do not preserve bytes.
+
+
+### Hybrid transport and semantic validator
+
+The transport module now implements BOUNDED_FULL_ASSET for declared sizes <= 1048576 bytes; larger objects use signed S3 range when CDSE_S3_ACCESS_KEY and CDSE_S3_SECRET_KEY are available, otherwise OData range with OIDC. Small objects prefer OData when a token is available; S3-only sessions also support bounded full assets. No automatic full fallback for a large asset. S3 exact catalogue UUID/name/S3Path, Nodes root and object length must agree, HEAD supplies ETag for IfMatch on each GET (not a SHA-256). S3 and HTTP ranges must prove status 206 and exact Content-Range; full assets require 200 and exact declared length. Range receipts retain per-block hashes, byte count and window-array hashes by domain; full SHA-256 exists only for complete native bytes. Mode is distinct from transport success; a range session which retrieves the whole object does not establish partial transfer. Budget limits remain 8 MiB per ranged asset, 64 MiB total response payload and 180 requests; counters exclude protocol/TLS overhead. No provider quota or real authenticated transfer is inferred. S3Path resolution can fail closed if storage path and Nodes structure differ.
+
+FSC: H10 ground-cover comparison uses FSC_OG (FSCOG) with ground QA; FSC_TOC is separately labelled, never pooled under a generic FSC metric. OG minus TOC is an attenuation diagnostic on jointly valid pixels, not a direct measurement of true canopy attenuation or guaranteed convergence in open terrain. Ground estimate remains derived and uncertain under forest. Use a matched common valid area and separate uncertainty strata before comparing layers.
+
+The flat v0.1.1 record validator enforces area arithmetic, QC coverage, GFSC maximum individual age and temporal spread, explicit SAR orbit/mask, categorical denominators and separate FSC measurement identity. Ledger-pair helper requires issue <= freeze < observation interval start and target, and QC PASS; later observation publication is allowed in retrospective scoring, not online features. Structural JSON Schema validation remains separately required, as does E2 native-pixel validation. No scoring is wired into A1. A semantic PASS cannot prove the original raster, geometry or class interpretation.
+
+```sh
+python3 -m unittest discover -s tests -p 'test_geo_obs_transport_semantics.py' -v
+python3 scripts/geo_obs_semantic_validator.py record.json
+```
+
+All transport tests use synthetic backends (no CDSE tokens, no signed external requests). Real rasterio opener behavior, object paths, full-asset bytes and SAR lineage still need an authorized E1b run. Install rasterio >=1.4 and numpy for the raster probe; boto3 is required only for S3. Do not copy credentials into the repository, PR or chat.
