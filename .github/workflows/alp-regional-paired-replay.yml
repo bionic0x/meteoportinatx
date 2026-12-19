@@ -1,0 +1,58 @@
+name: ALP frozen paired regional replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_regional_paired_replay.py'
+      - 'tests/test_alp_regional_paired_replay.py'
+      - '.github/workflows/alp-regional-paired-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_alp_regional_paired_replay.py -v
+  replay:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore privately preserved exact regional capture
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/alp_radiation_preserve.py --restore 17232229862 --out "$RUNNER_TEMP/regional.zip"
+      - name: Replay common time and elevation comparisons
+        run: |
+          python scripts/alp_regional_paired_replay.py --archive "$RUNNER_TEMP/regional.zip" --out "$RUNNER_TEMP/regional-paired/result.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          d = json.loads((Path(os.environ["RUNNER_TEMP"]) / "regional-paired/result.json").read_text())
+          x = d["total"]
+          assert (x["expected"], x["both"], x["icon_only"], x["arome_only"], x["neither"]) == (5360, 1456, 0, 1317, 2587)
+          assert (x["disagree_minus2"], x["disagree_minus4"]) == (103, 125)
+          assert abs(x["tw_absolute_difference_mean_c"] - 0.6103128622573561) < 1e-6
+          assert not d["scientific_skill_verified"] and not d["operational_release_ready"]
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-regional-paired-replay
+          path: ${{ runner.temp }}/regional-paired/
+          retention-days: 30
