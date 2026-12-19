@@ -1,0 +1,31 @@
+name: GEO-05 solid snow deposition enthalpy
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo05_solid_snow_input.py'
+      - 'tests/test_geo05_solid_snow_input.py'
+      - 'scripts/geo05_grandvalira_liquid_retention.py'
+      - '.github/workflows/geo05-solid-snow-input.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline mass and energy contracts
+        run: python -m unittest discover -s tests -p test_geo05_solid_snow_input.py -v
+      - name: Synthetic deposition replay
+        run: python scripts/geo05_solid_snow_input.py --out "$RUNNER_TEMP/solid/deposition.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-solid-snow-deposition
+          path: ${{ runner.temp }}/solid/
+          retention-days: 30

@@ -24,11 +24,14 @@ import tempfile
 import threading
 import time
 from datetime import datetime, timezone
+from http.client import HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import nowcast
+import nowcast_shared
+import pirineo_meta
 from portus_policy import require_public_safe
 
 from meteo_version import PRODUCT_VERSION as VERSION  # noqa: E402  (fuente única: src/meteo_version.py)
@@ -478,7 +481,91 @@ class Service:
             raise RuntimeError(f"collector_exit_{result.returncode}")
         return Path(os.environ["PORTINATX_HOME"] if domain=="portinatx" else os.environ["PIRINEO_HOME"]) / "app"
 
-    def collect_once(self, domain):
+    @staticmethod
+    def _preview_enabled():
+        return (os.environ.get("PIRINEO_PREVIEW_PAGES") == "1"
+                and os.environ.get("NOWCAST_REQUIRE_DISK") == "0"
+                and not os.environ.get("METEO_LEDGER"))
+
+    def _pages_preview(self, *, bootstrap=False):
+        """Use one verified public generation, never individual replacement models."""
+        if not self._preview_enabled():
+            return None
+        try:
+            packet = nowcast_shared.pages()
+            issued = _utc_issue(packet.issued)
+            extended = nowcast_shared.read_json(packet.parts["extended"])
+            _utc_issue(extended.get("issued_utc"))
+            sources = extended.get("sources")
+            expected = set(pirineo_meta.ENSEMBLES) | set(pirineo_meta.DETERMINISTIC)
+            if (extended.get("version") != VERSION or not isinstance(sources, dict)
+                    or not extended.get("stations")
+                    or not all(isinstance(sources.get(k), dict) for k in expected)):
+                return None
+            missing = {k for k in expected if sources[k].get("state") != "OK"}
+            if missing:
+                # A verified quota-limited packet may fill an empty preview only.
+                # Preserve all UNKNOWN flags and still schedule the normal refresh.
+                if (not bootstrap or not missing.issubset(pirineo_meta.DETERMINISTIC)
+                        or (self.store.public / "pirineo" / "CURRENT.json").exists()
+                        or not all(sources[k].get("state") == "UNKNOWN"
+                                   and sources[k].get("reason") in ("RATE_LIMITED", "QUOTA_BACKOFF")
+                                   for k in missing)):
+                    return None
+            if len(missing) < len(pirineo_meta.DETERMINISTIC) and not extended.get("deterministic"):
+                return None
+            try:
+                _, _, current = self.store.read_public("pirineo", "core")
+            except FileNotFoundError:
+                pass
+            else:
+                if missing:
+                    return None
+                current_issued = nowcast_shared.issue_time(current["issued"])
+                if current_issued > issued:
+                    return None
+                if current_issued == issued:
+                    # Compare the canonical public projection, not the upstream
+                    # serialization. Reuse an identical fresh complete generation
+                    # without refreshing its issuance or writing the local ledger.
+                    projected = {
+                        part: json.dumps(_public_view("pirineo", part, nowcast_shared.read_json(packet.parts[part])),
+                                         ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                                         allow_nan=False).encode("utf-8")
+                        for part in PARTS["pirineo"]
+                    }
+                    manifest = {"schema": 1, "parts": {p: _sha(raw) for p, raw in sorted(projected.items())}}
+                    manifest_raw = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
+                    package_hash = _sha(manifest_raw)
+                    version = issued.strftime("%Y%m%dT%H%M%SZ") + "-" + package_hash
+                    if (current.get("hash_scope") != "public-package-v1"
+                            or current.get("sha256") != package_hash or current.get("version") != version
+                            or current.get("issued") != packet.issued):
+                        return None
+                    for part, expected_raw in projected.items():
+                        raw, freshness, pointer = self.store.read_public("pirineo", part)
+                        if freshness != "fresh" or pointer != current or raw != expected_raw:
+                            return None
+                    stored_manifest = self.store.public / "pirineo" / version / "manifest.json"
+                    if stored_manifest.read_bytes() != manifest_raw:
+                        return None
+                    return {"domain": "pirineo", "issued": current["issued"],
+                            "sha256": package_hash, "source_count": len(nowcast_shared.read_json(packet.parts["core"])["puntos"]),
+                            "reused": True}
+            # Keep the native collector's cache, quota state and ledger untouched.
+            with tempfile.TemporaryDirectory() as folder:
+                for part in PARTS["pirineo"]:
+                    (Path(folder) / (part + ".json")).write_bytes(packet.parts[part])
+                result = self.store.publish("pirineo", Path(folder))
+        except (HTTPException, OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError) as exc:
+            print("pirineo Pages unavailable:", type(exc).__name__, file=sys.stderr, flush=True)
+            return None
+        if missing:
+            result["provisional"] = True
+        print("pirineo shared-pages provisional" if missing else "pirineo shared-pages verified", result["issued"], file=sys.stderr, flush=True)
+        return result
+
+    def collect_once(self, domain, *, preview_only=False):
         if domain not in DOMAINS:
             raise ValueError("unknown domain")
         with self.lock:
@@ -487,10 +574,20 @@ class Service:
             self.state[domain]["running"] = True
             self.state[domain]["last_attempt"] = iso_utc()
         try:
-            app = self.runner(domain)
-            published = self.store.publish(domain, app)
+            published = self._pages_preview(bootstrap=preview_only) if domain == "pirineo" else None
+            origin = "shared-pages" if published is not None else "local"
+            if published and published.get("provisional"):
+                origin = "shared-pages-partial"
+            if published is None:
+                if preview_only:
+                    return None
+                app = self.runner(domain)
+                published = self.store.publish(domain, app)
             with self.lock:
                 self.state[domain]["last_success"] = published["issued"]
+                if published.get("reused") and self.state[domain].get("data_source"):
+                    origin = self.state[domain]["data_source"]
+                self.state[domain]["data_source"] = origin
                 self.state[domain]["last_error"] = None
             return published
         except Exception as exc:
@@ -521,8 +618,26 @@ class Service:
         A long cycle can delay the other domain; missed periods are not replayed.
         """
         due = {d: clock() for d in DOMAINS}
+        # On cold starts only a public snapshot may overlap the coastal process.
+        # Neither the local mountain export nor a second writer may race it.
+        warm = None
+        if self._preview_enabled() and not (self.store.public / "pirineo" / "CURRENT.json").exists():
+            def warm_preview():
+                try:
+                    self.collect_once("pirineo", preview_only=True)
+                except Exception as exc:
+                    print("preview startup:", type(exc).__name__, file=sys.stderr, flush=True)
+
+            warm = threading.Thread(target=warm_preview, daemon=True, name="pages-startup")
+            warm.start()
         while not self.stop.is_set():
             domain = min(DOMAINS, key=due.__getitem__)
+            if domain == "pirineo" and warm is not None:
+                warm.join()
+                warm = None
+                if self.state[domain].get("data_source") == "shared-pages":
+                    due[domain] += self.intervals[domain]
+                    continue
             delay = max(0, due[domain] - clock())
             if self.stop.wait(delay):
                 break
@@ -576,6 +691,8 @@ def handler(service: Service, allowed_origins=CORS_ORIGINS):
             self.send_header("Content-Type",mime)
             self.send_header("Content-Length",str(len(data)))
             self.send_header("Cache-Control","no-store")
+            if code == 503:
+                self.send_header("Retry-After", "10")
             self.send_header("X-Content-Type-Options","nosniff")
             self.send_header("X-Frame-Options","DENY")
             self.send_header("Referrer-Policy","no-referrer")

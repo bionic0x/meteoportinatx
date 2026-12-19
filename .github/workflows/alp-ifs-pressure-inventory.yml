@@ -1,0 +1,65 @@
+name: ALP frozen native pressure inventory
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_ifs_pressure_inventory.py'
+      - 'tests/test_alp_ifs_pressure_inventory.py'
+      - '.github/workflows/alp-ifs-pressure-inventory.yml'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/alp_ifs_pressure_inventory.py'
+      - '.github/workflows/alp-ifs-pressure-inventory.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline inventory tests
+        run: python -m unittest discover -s tests -p test_alp_ifs_pressure_inventory.py -v
+  inventory:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore exact verified private archive without Actions fallback
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/alp_radiation_preserve.py --restore 17306374615 --out "$RUNNER_TEMP/ifs.zip"
+      - name: Inventory both native indexes
+        run: |
+          python scripts/alp_ifs_pressure_inventory.py --archive "$RUNNER_TEMP/ifs.zip" --out "$RUNNER_TEMP/ifs-pressure/inventory.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          d = json.loads((Path(os.environ["RUNNER_TEMP"]) / "ifs-pressure/inventory.json").read_text())
+          assert d["operational_release_ready"] is False
+          for row in d["steps_h"].values():
+              assert row["index_rows"] == 191
+              assert row["joint_levels_hpa"] == [10,50,100,150,200,250,300,400,500,600,700,850,925,1000]
+              assert row["target_absent_from_all"] == [650,750,800]
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-ifs-native-pressure-inventory
+          path: ${{ runner.temp }}/ifs-pressure/
+          retention-days: 30

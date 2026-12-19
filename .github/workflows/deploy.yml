@@ -6,6 +6,8 @@ on:
     paths:
       - 'src/**'
       - 'scripts/**'
+      # Regional shadow captures and replays are not publication inputs.
+      - '!scripts/regional_grid_*.py'
       # Independent ALP pressure research: never used by the static product.
       - '!scripts/alp_pressure_reference_probe.py'
       - 'lab/v07/asi.js'
@@ -112,6 +114,8 @@ jobs:
         env:
           METEO_REQUEST_PHASE: stage-site
         run: python scripts/build_site.py --max-age-hours 4
+      - name: Report metaanalysis acquisition outcomes (#256)
+        run: python scripts/report_meta_acquisition.py site/pirineo/api
       - name: Add optional Pirineo model comparisons and atmospheric fields
         env:
           METEO_REQUEST_PHASE: pirineo-v2

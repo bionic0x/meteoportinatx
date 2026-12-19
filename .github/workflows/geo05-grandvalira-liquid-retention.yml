@@ -1,0 +1,77 @@
+name: GEO-05 Grandvalira liquid retention and refreezing
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo05_grandvalira_liquid_retention.py'
+      - 'tests/test_geo05_grandvalira_liquid_retention.py'
+      - '.github/workflows/geo05-grandvalira-liquid-retention.yml'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/geo05-grandvalira-liquid-retention.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Physical conservation and phase contracts
+        run: python -m unittest discover -s tests -p test_geo05_grandvalira_liquid_retention.py -v
+  replay:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore exact private archive inputs (no Actions fallback)
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/liquid-input" "$RUNNER_TEMP/liquid-output"
+          python scripts/alp_radiation_preserve.py --restore 17302904226 --out "$RUNNER_TEMP/liquid-input/grandvalira-paired-forcing-50471532961.zip"
+          python scripts/alp_radiation_preserve.py --restore 17238009090 --out "$RUNNER_TEMP/liquid-input/grandvalira-thermal-replay-50322625501.zip"
+          python scripts/alp_radiation_preserve.py --restore 17309782276 --out "$RUNNER_TEMP/liquid-input/grandvalira-radiative-interval-50488304048.zip"
+      - name: Replay wet and dry snow scenarios
+        run: |
+          python scripts/geo05_grandvalira_liquid_retention.py --root "$RUNNER_TEMP/liquid-input" --out "$RUNNER_TEMP/liquid-output/liquid-retention.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          d=json.loads((Path(os.environ["RUNNER_TEMP"])/"liquid-output/liquid-retention.json").read_text())
+          assert d["operational"] is False and d["actual_melt"] is None and d["actual_runoff"] is None
+          assert d["common_assets"]==527 and d["counts"]["sx_endpoint"]==2108
+          assert len(d["scenarios"])==24
+          assert all(s["count"]==527 and s["positive_drain"]==0 and s["positive_melt"]==0 for s in d["scenarios"].values())
+          q=d["checks"]
+          assert q["mass"]<1e-9 and q["energy"]<1e-5 and q["step_temp"]<0.06 and q["step_drain"]<1e-9
+          for swe,t,r,n in ((10,-8.7913,.19546,0),(25,-6.3044,.49012,0),(100,-.4111,1.95705,114)):
+              s=d["scenarios"][f"swe={swe};initial=wet;cap=0.05;rain=none"]
+              assert abs(s["summary"]["final_temp"]["median"]-t)<.001
+              assert abs(s["summary"]["refreeze"]["median"]-r)<.0001
+              assert s["positive_refreeze"]==527 and s["liquid_remaining"]==n
+          for swe in (10,25,100):
+              s=d["scenarios"][f"swe={swe};initial=dry;cap=0.05;rain=grid"]
+              assert s["positive_refreeze"]==22
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-grandvalira-liquid-retention
+          path: ${{ runner.temp }}/liquid-output/
+          retention-days: 30

@@ -1,0 +1,59 @@
+name: GEO-05 Grandvalira neutral turbulence sensitivity
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo05_grandvalira_turbulence.py'
+      - 'tests/test_geo05_grandvalira_turbulence.py'
+      - 'tests/test_geo05_grandvalira_stability.py'
+      - '.github/workflows/geo05-grandvalira-turbulence.yml'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/geo05_grandvalira_turbulence.py'
+      - '.github/workflows/geo05-grandvalira-turbulence.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m unittest discover -s tests -p test_geo05_grandvalira_turbulence.py -v
+          python -m unittest discover -s tests -p test_geo05_grandvalira_stability.py -v
+  replay:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore exact verified private archives
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          python scripts/alp_radiation_preserve.py --restore 17302904226 --out "$RUNNER_TEMP/forcing.zip"
+          python scripts/alp_radiation_preserve.py --restore 17238009090 --out "$RUNNER_TEMP/thermal.zip"
+      - name: Conditional neutral turbulence replay
+        run: python scripts/geo05_grandvalira_turbulence.py --forcing-zip "$RUNNER_TEMP/forcing.zip" --thermal-zip "$RUNNER_TEMP/thermal.zip" --out "$RUNNER_TEMP/turbulence/report.json"
+      - name: Paired stability sensitivity (same archives, no provider calls)
+        run: python scripts/geo05_grandvalira_turbulence.py --forcing-zip "$RUNNER_TEMP/forcing.zip" --thermal-zip "$RUNNER_TEMP/thermal.zip" --out "$RUNNER_TEMP/turbulence/stability.json" --stability
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-grandvalira-turbulence
+          path: ${{ runner.temp }}/turbulence/
+          retention-days: 30

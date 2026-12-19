@@ -1,0 +1,3 @@
+# ALP: immutable XEMA autumn pressure capture
+
+Experimental inventory only. Source: workflow 50480704379, artifact 17306563302, 202170 bytes, SHA-256 `8583b442e771b9cc8861f8b8cdb42564fd785538159d605c8ebe8034868c87af`, expires 2027-01-18 11:18:16 UTC. Original artifact contains raw XEMA responses and hashes. Archive privately under `alp/runs/xema-pressure/`, reusing the existing main-only opt-in and readback mechanism. No new provider calls or secrets. Do not treat variable 34 as a confirmed pressure reference level; no calibration or matched inversion count is asserted. Actual successful Drive readback is required after integration.
