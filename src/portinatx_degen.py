@@ -1311,6 +1311,8 @@ def _portus_legacy_parser() -> SourceResult:
 
 # ── RainViewer + decodificador PNG (stdlib) ────────────────────────────
 _PNG_MEMO: dict[str, tuple] = {}
+# Bound retained RGBA tuples by pixel count, including nonstandard tile sizes.
+_PNG_CACHE_PIXELS = 4 * 256 * 256
 
 
 def png_decode(blob: bytes) -> tuple[int, int, list[tuple[int, int, int, int]]]:
@@ -1318,7 +1320,10 @@ def png_decode(blob: bytes) -> tuple[int, int, list[tuple[int, int, int, int]]]:
     hit = _PNG_MEMO.get(key)
     if hit is None:
         hit = _png_decode(blob)
-        if len(_PNG_MEMO) > 200:
+        size = len(hit[2])
+        if size > _PNG_CACHE_PIXELS:
+            return hit
+        if sum(len(item[2]) for item in _PNG_MEMO.copy().values()) + size > _PNG_CACHE_PIXELS:
             _PNG_MEMO.clear()
         _PNG_MEMO[key] = hit
     return hit

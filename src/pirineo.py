@@ -211,6 +211,12 @@ def terrarium_elev(r: int, g: int, b: int) -> float:
     return r * 256 + g + b / 256 - 32768
 
 
+def _compact_tile(px):
+    # Terrarium elevations are binary fractions. Doubles preserve exact values.
+    from array import array
+    return array("d", (terrarium_elev(p[0], p[1], p[2]) for p in px))
+
+
 def src_dem() -> dict:
     z = DEM_ZOOM
     x0, y0 = _tile_xy(BOX["lat_n"], BOX["lon_w"], z)
@@ -220,7 +226,8 @@ def src_dem() -> dict:
         for ty in range(int(y0), int(y1) + 1):
             blob = pd.http_get(f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{tx}/{ty}.png", timeout=60)
             w, h, px = pd.png_decode(blob)
-            tiles[(tx, ty)] = (w, [terrarium_elev(p[0], p[1], p[2]) for p in px])
+            tiles[(tx, ty)] = (w, _compact_tile(px))
+            del px
     nlat = int(round((BOX["lat_n"] - BOX["lat_s"]) / DEM_STEP)) + 1
     nlon = int(round((BOX["lon_e"] - BOX["lon_w"]) / DEM_STEP)) + 1
 

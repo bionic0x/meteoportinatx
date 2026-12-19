@@ -99,6 +99,17 @@ def load_mountain_config() -> None:
                     os.environ[k] = v.strip()
 
 
+def _collector_limit():
+    """Only the isolated Linux export subprocess receives this flag."""
+    if sys.platform != "linux" or os.environ.get("NOWCAST_FREE_CHILD") != "1":
+        return None
+    import resource
+    soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+    limit = min(x for x in (352 * 1024**2, soft, hard) if x != resource.RLIM_INFINITY)
+    resource.setrlimit(resource.RLIMIT_AS, (limit, hard))
+    return resource
+
+
 def export(domain: str) -> dict:
     """Runs the existing engine once. No manufactured fair-weather values on failure."""
     shadow = {"estado": "DESACTIVADO"}
@@ -400,6 +411,7 @@ def main(argv=None):
             cli.error("intervalos permitidos: 60–86400 segundos")
         serve(port, interval_p, interval_m, op, getattr(args, "pirineo_source", "local"))
     elif args.command == "export":
+        usage = _collector_limit()
         targets = DOMAINS if args.domain == "all" else (args.domain,)
         failures = []
         for domain in targets:
@@ -408,6 +420,8 @@ def main(argv=None):
             except Exception as exc:
                 failures.append(domain)
                 print(f"ERROR {domain}: {type(exc).__name__}: {exc}", file=sys.stderr)
+        if usage:
+            print(f"collector_peak_kib={usage.getrusage(usage.RUSAGE_SELF).ru_maxrss}", file=sys.stderr)
         if failures:
             raise SystemExit(1)
     elif args.command == "status":
