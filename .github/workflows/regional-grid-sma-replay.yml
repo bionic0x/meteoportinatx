@@ -1,0 +1,35 @@
+name: Regional SMA archived observation audit
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - .github/workflows/regional-grid-sma-replay.yml
+      - scripts/regional_grid_sma_replay.py
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/regional_grid_sma_replay.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-sma-evidence
+          run-id: 50495825315
+          github-token: ${{ github.token }}
+          path: sma
+      - run: python scripts/regional_grid_sma_replay.py --source sma --out regional-sma-replay
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regional-sma-replay
+          path: regional-sma-replay/
+          if-no-files-found: warn
+          retention-days: 30
