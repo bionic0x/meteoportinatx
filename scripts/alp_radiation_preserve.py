@@ -20,7 +20,14 @@ ARTIFACTS = {
     17306023376: (50478625211, 42633, "5fb59cc681d8e1d4b09b845ef8407e5c298c66a249a5879b7fccaf12b76ab794"),
     17307520137: (50480979539, 16948, "a96473d6212a3c85738de48c2e053f052f74f4c5111739a06ac8a31243e7ca21"),
     17306374615: (50480979539, 3482284, "a4164710272131e531a1e8360e38313b8f7f779b280638b5a5b631fb436601be"),
+    # XEMA: immutable autumn pressure/temperature/humidity reference capture.
+    17306563302: (50480704379, 202170, "8583b442e771b9cc8861f8b8cdb42564fd785538159d605c8ebe8034868c87af"),
 }
+
+
+def archive_path(artifact_id, run, digest):
+    namespace = "xema-pressure" if artifact_id == 17306563302 else "radiation"
+    return f"alp/runs/{namespace}/{run}/{artifact_id}-{digest}.zip"
 
 
 def preserve(store, artifact_id, data):
@@ -28,7 +35,7 @@ def preserve(store, artifact_id, data):
     digest = hashlib.sha256(data).hexdigest()
     if len(data) != size or digest != expected:
         raise ValueError("artifact size or SHA-256 mismatch")
-    rel = f"alp/runs/radiation/{run}/{artifact_id}-{digest}.zip"
+    rel = archive_path(artifact_id, run, digest)
     status = store.put(rel, data)
     meta = store.stat(rel)
     if not meta or meta["sha256"] != digest or meta["size"] != size:
@@ -43,7 +50,7 @@ def preserve(store, artifact_id, data):
 def archive_one(store, artifact_id, download=None):
     """Existing immutable copies remain usable after Actions expiry."""
     run, size, expected = ARTIFACTS[artifact_id]
-    rel = f"alp/runs/radiation/{run}/{artifact_id}-{expected}.zip"
+    rel = archive_path(artifact_id, run, expected)
     meta = store.stat(rel)
     if meta is not None:
         if meta["sha256"] != expected or meta["size"] != size:
@@ -73,7 +80,7 @@ def download_original(artifact_id):
 def restore_zip(store, artifact_id, target):
     """Read only from the verified private archive; never download from Actions."""
     run, size, expected = ARTIFACTS[artifact_id]
-    rel = f"alp/runs/radiation/{run}/{artifact_id}-{expected}.zip"
+    rel = archive_path(artifact_id, run, expected)
     meta = store.stat(rel)
     if not meta or meta["sha256"] != expected or meta["size"] != size:
         raise RuntimeError("archive missing or metadata differs")
