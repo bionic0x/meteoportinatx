@@ -36,7 +36,7 @@ def source():
         assert z.namelist()==["medsea-contract.json"] and z.testzip() is None
         d=json.loads(z.read(z.namelist()[0]))
     assert d.pop("sha256_receipt")==PIN==sha(canon(d))
-    assert d==contract(download(SOURCE))
+    assert canon(d)==canon(contract(download(SOURCE)))
     return d
 
 def archive(store,name,raw):
