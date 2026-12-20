@@ -63,6 +63,16 @@ def temporal(attrs,name):
     nominal=dt.datetime.fromisoformat(DAY+"T00:00:00+00:00")
     return {"start":start.isoformat(),"end":end.isoformat(),"created":created.isoformat(),"coherent":start<=nominal<=end<=created and end-start<=dt.timedelta(days=1),"uuid":attrs.get("uuid")}
 def compare(native,arco,name):
+    # The original GHRSST daily files use lat/lon; ARCO uses latitude/longitude.
+    # Accept only an unambiguous original coordinate pair, never interpolate.
+    if {"lat","lon"} <= set(native.coords) and not {"latitude","longitude"} & set(native.variables):
+        if native["lat"].dims!=("lat",) or native["lon"].dims!=("lon",):
+            raise ValueError("unexpected native coordinate dimensions")
+        if native["lat"].attrs.get("units")!="degrees_north" or native["lon"].attrs.get("units")!="degrees_east":
+            raise ValueError("unexpected native coordinate units")
+        native=native.rename({"lat":"latitude","lon":"longitude"})
+    elif not {"latitude","longitude"} <= set(native.coords) or {"lat","lon"} & set(native.variables):
+        raise ValueError("ambiguous native coordinate schema")
     if native.sizes["time"]!=1 or arco.sizes["time"]!=1 or str(native.time.values[0])[:10]!=DAY or str(arco.time.values[0])[:10]!=DAY:
         raise ValueError("unexpected daily time axis")
     # Match native centers, no interpolation; require unique and exact within encoding tolerance.
@@ -165,11 +175,20 @@ def selftest():
     attrs={"time_coverage_start":"20261217T190000Z","time_coverage_end":"20261218T070000Z","start_time":"20261217T190000Z","stop_time":"20261218T070000Z","date_created":"20261218T125626Z"}
     a=np.full((1,2,2),290.)
     ds=xr.Dataset({"analysed_sst":(("time","latitude","longitude"),a,{"units":"kelvin"}),"analysis_error":(("time","latitude","longitude"),a*0,{"units":"kelvin"}),"mask":(("time","latitude","longitude"),a*0+1,{"units":"1"})},coords=coords,attrs=attrs)
+    native=ds.rename({"latitude":"lat","longitude":"lon"})
+    native["lat"].attrs["units"]="degrees_north"
+    native["lon"].attrs["units"]="degrees_east"
     other=ds.copy(deep=True);other.attrs={k:v.replace("202612","202611") for k,v in attrs.items()}
-    result=compare(ds,other,"sst.nc")
+    result=compare(native,other,"sst.nc")
     assert result["all_match"] and result["native_temporal"]["coherent"] and not result["arco_global_temporal"]["coherent"]
     other["analysed_sst"].values[0,0,0]+=0.01
-    assert not compare(ds,other,"sst.nc")["all_match"]
+    assert not compare(native,other,"sst.nc")["all_match"]
+    try:
+        compare(native.assign_coords(latitude=("lat",native.lat.values)),other,"sst.nc")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("ambiguous native coordinate aliases admitted")
     print("Native temporal parity synthetic tests PASS")
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--self-test",action="store_true");p.add_argument("--out",type=Path);a=p.parse_args()
