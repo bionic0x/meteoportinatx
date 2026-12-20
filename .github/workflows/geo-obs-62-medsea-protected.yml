@@ -2,7 +2,7 @@ name: GEO-OBS 62 MEDSEA protected currents and profile
 on:
   pull_request:
     branches: [geo-obs-01-contract-probe]
-    paths: ['scripts/geo_obs_62_medsea_protected.py', '.github/workflows/geo-obs-62-medsea-protected.yml', 'scripts/geo_obs_59_marine_context.py', 'scripts/cmems_toolbox_guard.py']
+    paths: ['scripts/geo_obs_62_medsea_protected.py', '.github/workflows/geo-obs-62-medsea-protected.yml', 'scripts/geo_obs_59_marine_context.py', 'scripts/cmems_toolbox_guard.py', 'scripts/geo_obs_medsea_terms_seed.py']
   push:
     branches: [geo-obs-01-contract-probe]
     paths: ['.github/workflows/geo-obs-62-medsea-protected.yml']
@@ -30,6 +30,7 @@ jobs:
           python -m pip install --only-binary=:all: copernicusmarine==2.5.3
           python -m pip check
           python scripts/geo_obs_62_medsea_protected.py --self-test
+          python scripts/geo_obs_medsea_terms_seed.py --self-test
         env:
           GH_TOKEN: ${{ github.token }}
   protected-read:
