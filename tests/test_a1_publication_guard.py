@@ -49,13 +49,13 @@ class A1PublicationGuardTests(unittest.TestCase):
                     block = next(b for b in blocks if b.startswith(f"  {preparation}:\n"))
                     self.assertIn(expected, block.splitlines())
                 self.assertNotIn("github.event.pull_request", source)
+                self.assertIn("  contents: read", header)
 
     def test_read_only_unified_ci_preserves_pr_regression(self):
         source = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         header = source.split("\njobs:\n", 1)[0]
         self.assertIn("pull_request:", header)
         self.assertNotRegex(source, r"(?m)^\s+(?:contents|actions|issues|pages|id-token):\s*write\b")
-                self.assertIn("  contents: read", source.split("\njobs:\n", 1)[0])
 
 
 if __name__ == "__main__":
