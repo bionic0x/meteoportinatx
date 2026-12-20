@@ -1,0 +1,99 @@
+name: GEO-OBS 18 seasonal and paired evidence gate
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'docs/datos/geo-obs/alpha-evidence-seasonal-20261220.json'
+      - '.github/workflows/geo-obs-18-seasonal-alpha-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  receipt-gate:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-18-seasonal-alpha-evidence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify native and paired source receipts and scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import hashlib, io, json, subprocess, zipfile
+          from pathlib import Path
+          sha = lambda b: hashlib.sha256(b).hexdigest()
+          canon = lambda d: json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+          s = json.loads(Path("docs/datos/geo-obs/alpha-evidence-seasonal-20261220.json").read_bytes())
+          prior = json.loads(Path("docs/datos/geo-obs/alpha-evidence-cloud-20261220.json").read_bytes())
+          assert s["streams"] == prior["streams"]
+          assert all(s["evidence_refs"][k] == v for k,v in prior["evidence_refs"].items())
+          assert not any(s[k] for k in ("owner_approval","operational","ledger_eligible"))
+          def receipt(p, member):
+              raw = subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{p['artifact']}/zip"],check=True,stdout=subprocess.PIPE,timeout=30).stdout
+              assert len(raw) == p["zip_bytes"] and sha(raw) == p["zip_sha256"]
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  assert z.namelist() == [member] and z.testzip() is None
+                  d = json.loads(z.read(member))
+              h = d.pop("sha256_receipt")
+              assert h == p["receipt_sha256"] == sha(canon(d))
+              assert d["physical_validation"] is False and d["ledger_eligible"] is False
+              return d
+          p=s["evidence_refs"]["seasonal_native"]
+          d=receipt(p,"seasonal-native.json")
+          assert d["status"]=="REAL_NATIVE_SEASONAL" and d["openEO_processing_jobs"]==0
+          assert d["selection_sha256"]==p["selection_sha256"]
+          assert d["http_bytes_received"]==p["provider_bytes"] and d["http_requests"]==p["requests"]
+          assert len(d["cases"])==4 and sum(len(r["assets"]) for r in d["cases"])==20
+          assert sum(len(r["window_hashes"]) for r in d["cases"])==24
+          for r in d["cases"]:
+              assert r["status"]=="REAL_NATIVE_SEASONAL" and r["baseline"]=="05.11"
+              assert all(a["readback_verified"] is True for a in r["assets"].values())
+              m=r["diagnostic"]["thresholds"]["20"]["scl_and_clear_halo"]
+              assert m==p["cases"][r["case"]]
+              assert m["support"]+m["excluded"]==2500 and sum(m[k] for k in ("tp","fp","fn","tn"))==m["support"]
+          assert sum(m["support"] for m in p["cases"].values())==p["support"]==4696
+          assert sum(m["excluded"] for m in p["cases"].values())==p["unknown"]==5304
+          assert p["independent_raw_replay_receipt_sha256"]=="c211fa5869faf3a9ae52bc9dd331ed1cc4b443b36bf22359e6912c067ed83272"
+          assert p["independent_raw_replay_file_sha256"]=="188f95ef6e257461d2330b91162eaec52f8467ca626658dfa22ea572995339df"
+          a=s["evidence_refs"]["seasonal_altitude"]
+          assert a["source_dem_receipt_sha256"]==prior["evidence_refs"]["independent_dsm_join"]["receipt_sha256"]
+          assert sum(r["cells"] for r in a["bands"])==10000
+          assert sum(r["support"] for r in a["bands"])==4696
+          assert a["weather_regime"].startswith("UNKNOWN") and a["physical_validation"] is False
+          q=s["evidence_refs"]["paired_legacy_cog"]
+          d=receipt(q,"paired-cog.json")
+          assert d["status"]=="REAL_COG_WINDOWS"
+          assert d["provider_bytes"]==q["provider_bytes"] and d["provider_requests"]==q["requests"]
+          assert not any(d[k] for k in ("native_safe_pair_verified","reflectance_comparison","raw_range_archived"))
+          t=d["sensing_time_audit"]
+          assert t["difference_microseconds"]==174 and t["exact_timestamp_equality"] is False
+          assert t["all_xml_etag_ranges_window_hashes_reproduced"] is True
+          assert t["first_failed_receipt_sha256"]==q["first_failed_receipt_sha256"]
+          assert d["comparison"]["scl"]["all_equal"]==756 and d["comparison"]["scl"]["cells"]==2500
+          assert sum(d["scl_transition"]["11"].values())==1662
+          assert all(d["scl_transition"]["11"][k]==v for k,v in q["scl11_transition"].items())
+          assert s["evidence_refs"]["sma_metadata_crosswalk"]["obs_admitted"]==0
+          print("Source transport, aggregate closure, scope, unchanged gates PASS; private independent replay hashes are assertions")
+          PY
+      - name: Evaluate full alpha acceptance
+        run: |
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-seasonal-20261220.json --out alpha-seasonal-decision.json
+          python - <<'PY'
+          import json
+          with open("alpha-seasonal-decision.json") as f:
+              d=json.load(f)
+          assert d["status"]=="NO_GO" and len(d["advertised_stream_blockers"])==9
+          assert not any(d[k] for k in ("owner_approval","operational","ledger_eligible","tag_created","deployment_authorized"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-18-alpha-seasonal-decision
+          path: alpha-seasonal-decision.json
+          if-no-files-found: error
+          retention-days: 30
