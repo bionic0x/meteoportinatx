@@ -8,6 +8,9 @@ import logging
 import os
 from pathlib import Path
 
+from cmems_toolbox_guard import require_toolbox
+from geo_obs_marine_phy_wav_probe import dry_gate, outside_repo
+
 DAY="2026-12-18"
 VERSION="202611"
 BOX=(1.25,38.95,1.80,39.40)
@@ -15,6 +18,7 @@ SST="cmems_obs-sst_med_phy_nrt_l4-0.01deg_P1D-m"
 ANOM="cmems_obs-sst_med_phy_nrt_l4-0.01deg-anomaly_P1D-m"
 MAX_CELLS=5000
 MAX_FILE=2*1024*1024
+MAX_ESTIMATED_MB=16  # conservative aggregate estimate, not a hard network cap
 
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
@@ -63,9 +67,6 @@ def inspect(sst,anom):
             "status":"DIAGNOSTIC_READ" if joint.any() else "NO_JOINT_VALID_DATA"}
 
 def run(out):
-    import copernicusmarine
-    import xarray as xr
-    logging.disable(logging.CRITICAL)
     report={"schema":"geo-obs-cmems-sst-diagnostic/0.1","executed_utc":dt.datetime.now(dt.timezone.utc).isoformat(),
             "observation_class":"satellite_derived_diagnostic","ledger_eligible":False,
             "source_attribution":"E.U. Copernicus Marine Service Information (CMEMS), Marine Data Store, DOI 10.48670/moi-00172",
@@ -80,18 +81,35 @@ def run(out):
         report["gate"]="MISSING_MARINE_CREDENTIALS"
         return report
     try:
+        report["acquisition_client"]=require_toolbox()
+        import copernicusmarine
+        import xarray as xr
+    except (ImportError,ValueError):
+        report["gate"]="CLIENT_UNAVAILABLE_OR_WRONG_VERSION"
+        return report
+    logging.disable(logging.CRITICAL)
+    report["dry_runs"]=[]
+    budget=MAX_ESTIMATED_MB
+    try:
         for dataset,variables,filename in ((SST,["analysed_sst","analysis_error","mask"],"sst.nc"),(ANOM,["sst_anomaly"],"anomaly.nc")):
-            copernicusmarine.subset(dataset_id=dataset,dataset_version=VERSION,dataset_part="default",
+            kwargs=dict(dataset_id=dataset,dataset_version=VERSION,dataset_part="default",
                 username=user,password=password,variables=variables,
                 minimum_longitude=BOX[0],minimum_latitude=BOX[1],maximum_longitude=BOX[2],maximum_latitude=BOX[3],
                 start_datetime=DAY+"T00:00:00",end_datetime=DAY+"T23:59:59",
                 coordinates_selection_method="strict-inside",output_directory=out,output_filename=filename,
                 file_format="netcdf",disable_progress_bar=True,overwrite=False)
+            estimates=dry_gate(copernicusmarine.subset(**kwargs,dry_run=True),variables,
+                               max_file=MAX_FILE,max_transfer=budget)
+            report["dry_runs"].append({"dataset_id":dataset,**estimates})
+            budget-=estimates["estimated_transfer_mb"]
+            response=copernicusmarine.subset(**kwargs)
             path=out/filename
             if not path.is_file() or not 0<path.stat().st_size<=MAX_FILE:
                 raise ValueError("output missing or oversized")
             report["assets"].append({"dataset_id":dataset,"filename":filename,"bytes":path.stat().st_size,
                                      "sha256_subset":sha(path.read_bytes()),"sha256_source":None})
+            if getattr(response.status,"value",response.status)!="000":
+                raise ValueError("download not verified")
         with xr.open_dataset(out/"sst.nc") as s,xr.open_dataset(out/"anomaly.nc") as a:
             report["diagnostic"]=inspect(s,a)
         report["gate"]=report["diagnostic"]["status"]
@@ -126,6 +144,7 @@ def main():
         self_test();return 0
     if not args.authenticated or not args.out:
         parser.error("explicit --authenticated and --out required")
+    outside_repo(args.out)
     args.out.mkdir(parents=True,exist_ok=False)
     report=run(args.out)
     report["sha256_receipt"]=sha(json.dumps(report,sort_keys=True,separators=(",",":"),allow_nan=False).encode())
