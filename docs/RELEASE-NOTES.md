@@ -4,9 +4,15 @@
 
 Tag inmutable `v0.7.0`, commit `79c9c648741cce05a58d11668847d7a78a7401d3`. Entrega de software autorizada por el titular (#500), CI unificada y Pages verificadas; paridad Render/Pages verificada en el corte independiente del 19-12. No implica validación predictiva, persistencia recurrente certificada ni sustitución de avisos oficiales. El código etiquetado conservaba los identificadores internos de desarrollo `0.7.0-dev` y última release `0.6.0`; esta discrepancia se corrige en la línea posterior, sin mover el tag.
 
-## 0.7.1-dev · mantenimiento en curso
+## 0.7.1 · candidato de mantenimiento
 
-#585 sensibilidad SWE sintética, #600 aislamiento de seis workflows de publicación, #589 cobertura efectiva costa/montaña/15 días. Sin nueva release declarada ni certificación del despliegue integrado. Los archivos científicos de Releases son evidencia, no versiones de producto. Los cortes siguientes son históricos.
+- #585: 12 pruebas sintéticas SWE ±20 %, no calibración.
+- #600: seis workflows de publicación aislados de PR.
+- #589: cobertura efectiva costera, montaña 24/72 h y metaanálisis 15 días; ausencia de dato no equivale a cero.
+- #603: replay solar de cuatro sitios, 51 miembros y 72 h; criterio estricto de soporte, no habilidad observacional.
+- #605: reconciliación de versiones y documentación bilingüe.
+
+La preparación del código no acredita publicación. Exigir tag `v0.7.1`, CI y verificación independiente de despliegue del commit exacto. Persistencia recurrente y validación predictiva continúan pendientes; no sustituye avisos oficiales. Los archivos científicos de Releases son evidencia, no versiones de producto. Los cortes siguientes son históricos.
 
 **Idioma / Language:** Español · [English](RELEASE-NOTES.en.md)
 
