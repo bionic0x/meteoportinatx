@@ -50,7 +50,22 @@ def temperatures(layers):
                 out[str(height)]=h.diagnose(x)["temperature_c"];break
     return out
 
-def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_step=None,soil_phase=None,remesh_fn=None,thermal_transform=None,diagnostic_fn=None):
+def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_step=None,soil_phase=None,remesh_fn=None,thermal_transform=None,diagnostic_fn=None,
+           duration_seconds=None,checkpoint=None,checkpoint_context=None,thermal_dt=None,hydraulic_cfl=None,
+           hydraulic_budget=None,precipitation_snow_fraction=None):
+    opt_state=duration_seconds is not None or checkpoint is not None
+    if opt_state and (duration_seconds is None or not isinstance(duration_seconds,(int,float)) or not 0<duration_seconds<=7*86400 or not checkpoint_context):
+        raise ValueError("explicit restart duration/context required")
+    dt_cap=MAX_THERMAL_DT if thermal_dt is None else thermal_dt
+    cfl=.4 if hydraulic_cfl is None else hydraulic_cfl
+    budget=MAX_HYDRAULIC_STEPS if hydraulic_budget is None else hydraulic_budget
+    if not 0<dt_cap<=MAX_THERMAL_DT or not 0<cfl<=.4 or not 0<budget<=1000000:
+        raise ValueError("integrator numerical domain")
+    if precipitation_snow_fraction is not None and not 0<=precipitation_snow_fraction<=1:
+        raise ValueError("conditional precipitation phase")
+    config={"parameters":list(params),"thermal_dt":dt_cap,"hydraulic_cfl":cfl,"soil":soil_specification,
+            "phase_soil_active":soil_phase is not None,"precipitation_snow_fraction":precipitation_snow_fraction,
+            "context":checkpoint_context}
     columns=[[dict(x) for x in initial] for _ in range(2)]
     areas=(1-params[0],params[0]);pond=[0.,0.];soil=soil_specification
     if params[-1]!=0:raise ValueError("lateral exchange requires a common geometry operator")
@@ -62,13 +77,25 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
     w=(start-seq[0][0]).total_seconds()/1800.
     st=[base0+(base1-base0)*w-273.15]*2 if soil else [0.,0.]
     if soil_phase is not None:st=[soil_phase.initial(t) for t in st]
+    if checkpoint is not None:
+        previous=dict(checkpoint);digest=previous.pop("sha256_state",None)
+        if digest!=sha(canonical(previous)) or previous.get("schema")!="wfj-h11-checkpoint/0.1" or previous.get("config")!=config or previous.get("utc")!=s.utc(start):
+            raise ValueError("restart identity/config/time mismatch")
+        columns=[[dict(x) for x in col] for col in previous["columns"]]
+        pond=list(previous["surface_pending_mm"]);st=list(previous["soil_state"])
+        if len(columns)!=2 or len(pond)!=2 or len(st)!=2 or any(v<0 or not math.isfinite(v) for v in pond) or not all(math.isfinite(v) for v in st):
+            raise ValueError("restart state domain")
+        for col in columns:h.geometry(col)
     soil0=list(st);m0,e0=d.total(columns,areas,pond)
     external=[];vapor=[];runoff=[[],[]];ground=[];points=[];elapsed=0.;thermal_steps=hyd_steps=0;events=[];lateral_transfer=[];lateral_refrozen=[]
-    status="COMPLETE";reason=None;end_time=start+timedelta(days=1);extra_hydraulic={}
+    status="COMPLETE";reason=None;end_time=start+timedelta(seconds=duration_seconds if opt_state else 86400);extra_hydraulic={}
+    precip_flux=[]
+    if opt_state and (not seq[0][0]<=start<seq[1][0] or seq[-1][0]<end_time or any(b[0]-a[0]!=s.STEP for a,b in zip(seq,seq[1:]))):
+        raise ValueError("incomplete native forcing bracket")
     for (ta,a),(tb,b) in zip(seq,seq[1:]):
         if ta>=end_time:break
         lo=max(ta,start);hi=min(tb,end_time)
-        if not s.valid(a) or not s.valid(b) or a["PSUM"]!=0 or b["PSUM"]!=0:
+        if not s.valid(a) or not s.valid(b) or (precipitation_snow_fraction is None and (a["PSUM"]!=0 or b["PSUM"]!=0)):
             status="FORCING_REJECTED";reason={"left":ta.isoformat(),"right":tb.isoformat(),
                 "raw_policy_values":{k:[a.get(k),b.get(k)] for k in ("ISWR","OSWR","TA","RH","VW","ILWR","PSUM")}};break
         fa,fb=n.exact_forcing(a,2540.),n.exact_forcing(b,2540.)
@@ -81,14 +108,17 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
             if any(v is None or v<=0 for v in limits):raise ValueError("thermal stability")
             gs=([soil_phase.flux(col,t) for col,t in zip(new,st)] if soil_phase is not None else
                 [soil_flux(col,t,soil) for col,t in zip(new,st)] if soil else [(0.,math.inf)]*2)
-            dt=min(duration-local,MAX_THERMAL_DT,.8*min(limits),min(x[1] for x in gs))
+            dt=min(duration-local,dt_cap,.8*min(limits),min(x[1] for x in gs))
             if dt<1e-5:
                 status="UNKNOWN_THERMAL_STIFFNESS";break
             f=((lo-ta).total_seconds()+local+dt/2)/1800
             met={k:fa[k]+(fb[k]-fa[k])*f for k in fa}
             sw=a["ISWR"]+(b["ISWR"]-a["ISWR"])*f
             lw=a["ILWR"]+(b["ILWR"]-a["ILWR"])*f
-            trial=[h.step(col,met,sw,lw,0.,0.,dt,routing=no_route,ground_flux_w_m2=x[0]) for col,x in zip(new,gs)]
+            precip=0. if precipitation_snow_fraction is None else b["PSUM"]*dt/1800.
+            snow=0. if precipitation_snow_fraction is None else precip*precipitation_snow_fraction
+            rain=precip-snow
+            trial=[h.step(col,met,sw,lw,snow,rain,dt,routing=no_route,ground_flux_w_m2=x[0]) for col,x in zip(new,gs)]
             if any(q["status"]!="COMPLETE" for q in trial):
                 status="THERMAL_REJECTED";reason={"left":ta.isoformat(),"local_seconds":local,"domain_status":[q["status"] for q in trial]};break
             if soil_phase is not None:
@@ -105,8 +135,8 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
             pending=list(pond);drains=[0.,0.];used=0.;sub=0;local_transfer=[];local_refrozen=[];local_extra={}
             if any(h.diagnose(x)["liquid_kg_m2"]>0 for col in current for x in col):
                 while dt-used>1e-9:
-                    limit=c.advective_limit(current,params);ds=min(dt-used,.4*limit)
-                    if .4*limit<1e-5 or hyd_steps+sub>=MAX_HYDRAULIC_STEPS:
+                    limit=c.advective_limit(current,params);ds=min(dt-used,cfl*limit)
+                    if cfl*limit<1e-5 or hyd_steps+sub>=budget:
                         status="UNKNOWN_HYDRAULIC_STEP_BUDGET";break
                     current,pending,q=route_step(current,pending,params,ds,0.)
                     drains=[v+w for v,w in zip(drains,q["runoff"])];used+=ds;sub+=1
@@ -122,6 +152,7 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
             lateral_transfer.extend(local_transfer);lateral_refrozen.extend(local_refrozen)
             for k,v in local_extra.items():extra_hydraulic.setdefault(k,[]).extend(v)
             vapor.append(math.fsum(a*q["vapor"] for a,q in zip(areas,trial)))
+            if precipitation_snow_fraction is not None:precip_flux.append(precip)
             external.append(math.fsum(a*q["external_j_m2"] for a,q in zip(areas,trial))-h.LF*math.fsum(drains))
             ground.append(math.fsum(a*q[0]*dt for a,q in zip(areas,gs)))
             for i,v in enumerate(drains):runoff[i].append(v)
@@ -142,11 +173,22 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
                 **({"extra":diagnostic_fn(columns,areas)} if diagnostic_fn is not None else {})})
     m,e=d.total(columns,areas,pond);rr=math.fsum(math.fsum(x) for x in runoff)
     mr=m-m0-math.fsum(vapor)+rr;er=e-e0-math.fsum(external)
+    if precipitation_snow_fraction is not None:mr-=math.fsum(precip_flux)
+    if opt_state and status=="COMPLETE" and abs(elapsed-duration_seconds)>1e-6:
+        status="UNKNOWN_INCOMPLETE_SUPPORT"
     soil_change=(math.fsum(a*(t-u) for a,t,u in zip(areas,st,soil0)) if soil_phase is not None else
         math.fsum(a*soil["capacity_j_m2_k"]*(t-u) for a,t,u in zip(areas,st,soil0)) if soil else 0.)
     soil_residual=soil_change+math.fsum(ground)-GEOTHERMAL*elapsed if soil else 0.
     if abs(mr)>1e-8 or abs(er)>1e-5 or abs(soil_residual)>1e-5:raise ArithmeticError("coupled conservation")
-    return {**({"hydraulic_diagnostics":{k:math.fsum(v) for k,v in extra_hydraulic.items()}} if extra_hydraulic else {}),
+    state=None
+    if opt_state and status=="COMPLETE":
+        state={"schema":"wfj-h11-checkpoint/0.1","utc":s.utc(end_time),"config":config,
+               "columns":columns,"surface_pending_mm":pond,"soil_state":st}
+        state["sha256_state"]=sha(canonical(state))
+    return {**({"checkpoint":state,"initial_mass_mm":m0,"initial_energy_j_m2":e0,
+                "final_mass_mm":m,"final_energy_j_m2":e,"vapor_exchange_mm":math.fsum(vapor),
+                "precipitation_applied_mm":math.fsum(precip_flux),"external_energy_j_m2":math.fsum(external)} if opt_state else {}),
+        **({"hydraulic_diagnostics":{k:math.fsum(v) for k,v in extra_hydraulic.items()}} if extra_hydraulic else {}),
         **({"phase_soil_final":[soil_phase.describe(v) for v in st],"phase_soil_initial":[soil_phase.describe(v) for v in soil0]} if soil_phase is not None else {}),
         **({"lateral_net_matrix_to_preferential_mm":math.fsum(lateral_transfer),
               "lateral_refrozen_mm":math.fsum(lateral_refrozen)} if hydraulic_step is not None else {}),
