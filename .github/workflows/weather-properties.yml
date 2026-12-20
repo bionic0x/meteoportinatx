@@ -1,0 +1,32 @@
+name: Weather property regressions
+on:
+  pull_request:
+    paths:
+      - 'src/weather_core.py'
+      - 'tests/property_weather.py'
+      - '.github/workflows/weather-properties.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/weather_core.py'
+      - 'tests/property_weather.py'
+      - '.github/workflows/weather-properties.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  properties:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python-version: ['3.10', '3.11']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install hypothesis==6.112.0 sortedcontainers==2.4.0 attrs==24.2.0
+      - run: python tests/property_weather.py -v

@@ -1,0 +1,30 @@
+name: Live meteorological gate evidence
+on:
+  pull_request:
+    paths:
+      - 'scripts/check_live_gate_support.py'
+      - 'tests/test_live_gate_support.py'
+      - '.github/workflows/live-gate-support.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  readback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_live_gate_support.py -v
+      - name: Measure both origins without provider acquisition
+        run: python scripts/check_live_gate_support.py --not-before 2026-12-20T13:02:34Z | tee live-gate-support.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-gate-support
+          path: live-gate-support.json
+          retention-days: 7

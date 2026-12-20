@@ -36,6 +36,8 @@ jobs:
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
         run: npm install --no-save --no-audit --no-fund playwright@1.63.0
+      - name: Check generated status view
+        run: python scripts/generate_status.py --check
       - name: Verify file integrity before running tests
         run: python scripts/integrity.py --check
       - name: Domain logic, metaanalysis and unified integration (browser tests must not skip)
