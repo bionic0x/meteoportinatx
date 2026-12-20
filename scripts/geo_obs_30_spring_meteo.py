@@ -35,7 +35,7 @@ def source():
     return h
 def allowed(url):
     u=urlsplit(url);h=u.hostname or ""
-    return u.scheme=="https" and not u.username and not u.password and u.port in (None,443) and (h=="archive-api.open-meteo.com" or h=="data.gouv.fr" or h.endswith(".data.gouv.fr") or h=="meteo.fr" or h.endswith(".meteo.fr") or h=="meteofrance.fr" or h.endswith(".meteofrance.fr"))
+    return u.scheme=="https" and not u.username and not u.password and u.port in (None,443) and (h=="archive-api.open-meteo.com" or h=="meteofrance.s3.sbg.io.cloud.ovh.net" or h=="data.gouv.fr" or h.endswith(".data.gouv.fr") or h=="meteo.fr" or h.endswith(".meteo.fr") or h=="meteofrance.fr" or h.endswith(".meteofrance.fr"))
 class Redirect(HTTPRedirectHandler):
     def redirect_request(self,req,fp,code,msg,headers,newurl):
         if not allowed(newurl):raise ValueError("unapproved redirect host")
@@ -143,6 +143,7 @@ def run(private):
     out["sha256_receipt"]=sha(canon(out));return out
 def selftest():
     assert dist(42,1,42,1)==0 and len(CASES)==4 and not allowed("http://www.data.gouv.fr") and not allowed("https://data.gouv.fr.evil.invalid")
+    assert allowed("https://meteofrance.s3.sbg.io.cloud.ovh.net/f.csv.gz") and not allowed("https://another.s3.sbg.io.cloud.ovh.net/f.csv.gz")
     d={"resources":[{"title":f"HOR_departement_{x}_periode_2025-2026","id":x,"url":"https://static.data.gouv.fr/f.csv.gz","filesize":123} for x in ("09","66")]}
     assert set(catalogue(d))=={"09","66"}
     print("Fixed roster, source allowlist, catalogue uniqueness PASS")
