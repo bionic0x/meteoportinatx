@@ -362,6 +362,14 @@ jobs:
         run: |
           python scripts/geo_obs_wfj_spring_conditional.py --self-test
           python scripts/geo_obs_wfj_spring_conditional.py --out wfj-spring-conditional-shadow.json
+      - name: Frozen spring bounded near-saturation RH sensitivity
+        if: github.head_ref == 'research/wfj-spring-rh-sensitivity' || github.event_name == 'push'
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_spring_rh.py --self-test
+          python scripts/geo_obs_wfj_spring_rh.py --out wfj-spring-rh-shadow.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -421,6 +429,7 @@ jobs:
             wfj-lwc-front-support-shadow.json
             wfj-lateral-ice-soil-shadow.json
             wfj-spring-conditional-shadow.json
+            wfj-spring-rh-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
           retention-days: 30
