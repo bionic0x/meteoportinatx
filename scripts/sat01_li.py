@@ -26,6 +26,8 @@ def utc(t):
 
 
 def epoch(s):
+    if re.fullmatch(r"[0-9]{14}", s):
+        return datetime.strptime(s, "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc).timestamp()
     d = datetime.fromisoformat(s.replace("Z", "+00:00"))
     if d.tzinfo is None:
         raise ValueError("Missing UTC offset")
@@ -42,6 +44,11 @@ def decode(ds):
     cols = [ds.variables[k][:] for k in ("flash_id", "flash_time", "latitude", "longitude")]
     if any(np.ma.is_masked(c) for c in cols):
         raise ValueError("Missing flash fields")
+    # Broad geographic prefilter before converting individual timestamps.
+    latitudes, longitudes = cols[2:]
+    nearby = ((latitudes >= 36) & (latitudes <= 46) &
+              (longitudes >= -3) & (longitudes <= 7))
+    cols = [c[nearby] for c in cols]
     rows = []
     for fid, raw, lat, lon in zip(*cols, strict=True):
         dt = num2date(raw, v.units, calendar=getattr(v, "calendar", "standard"),
