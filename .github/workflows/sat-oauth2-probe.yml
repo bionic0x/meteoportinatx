@@ -1,0 +1,47 @@
+name: SAT OAuth2 probe
+on:
+  push:
+    branches: [sat/oauth2-probe-20261220]
+    paths: [.github/workflows/sat-oauth2-probe.yml]
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/env"
+          "$RUNNER_TEMP/env/bin/pip" install -q eumdac==4.0.0
+      - name: Authenticate
+        env:
+          EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
+          EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
+        run: |
+          test -n "$EUMDAC_USER" && test -n "$EUMDAC_PW" || { echo "Missing credentials"; exit 1; }
+          "$RUNNER_TEMP/env/bin/eumdac" auth -y </dev/null >/dev/null 2>&1 || { echo "Authentication failed"; exit 1; }
+      - name: Check archive headers
+        run: |
+          "$RUNNER_TEMP/env/bin/python" - <<'PY'
+          from pathlib import Path
+          from eumdac.auth import AuthTokens
+          import requests
+          from urllib.parse import quote
+          token = AuthTokens.from_file(Path.home()/".eumdac/tokens").access_token
+          failed = False
+          for c, name in [
+              ("0691","LI-2-LFL--FD--x-x--ARC-x_C_EUMT_20261018161029_L2PF_OPE_20261018160009_20261018161009"),
+              ("0662","FCI-1C-RRAD-FDHSI-FD--x-x---x_C_EUMT_20261018160242_IDPFI_OPE_20261018160006_20261018160923")]:
+              pid = "W_XX-EUMETSAT-Darmstadt,IMG+SAT,MTI1+" + name + "_N__O_0097_0000"
+              url = "https://api.eumetsat.int/data/download/2.0.0/collections/EO%3AEUM%3ADAT%3A"+c+"/products/"+quote(pid,safe="")
+              try:
+                  with requests.get(url, headers={"Authorization":"Bearer "+token,"Range":"bytes=0-63"},stream=True,timeout=45) as r:
+                      ok = r.status_code in (200,206) and r.raw.read(64).startswith((b"PK\x03\x04",b"\x89HDF",b"CDF"))
+                      print(c, r.status_code, "binary header",ok)
+                      failed |= not ok
+              except Exception as e:
+                  print(c,type(e).__name__)
+                  failed=True
+          raise SystemExit(int(failed))
+          PY
+      - if: always()
+        run: rm -f "$HOME/.eumdac/tokens"
