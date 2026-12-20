@@ -5,6 +5,12 @@ on:
     paths:
       - 'scripts/geo_obs_47_toa_complement.py'
       - '.github/workflows/geo-obs-47-toa-wide-nir.yml'
+  # One-shot native activation, only on the exact frozen predecessor.
+  # Later edits/pushes cannot repeat the protected acquisition.
+  push:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - '.github/workflows/geo-obs-47-toa-wide-nir.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   public-contract:
-    if: github.repository == 'bionic0x/meteoportinatx'
+    if: github.repository == 'bionic0x/meteoportinatx' && (github.event_name != 'push' || (github.event.before == 'cd6df62a9b7c68416550d9c76ff08bf4e30be6fe' && github.run_attempt == 1))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     outputs:
@@ -49,7 +55,7 @@ jobs:
           retention-days: 30
   protected-read:
     needs: public-contract
-    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.event.before == 'cd6df62a9b7c68416550d9c76ff08bf4e30be6fe' && github.run_attempt == 1)) && vars.GDRIVE_ARCHIVE == 'activo'
     environment: cdse-research
     runs-on: ubuntu-latest
     timeout-minutes: 20
