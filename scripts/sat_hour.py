@@ -24,6 +24,23 @@ def combine(li, fci, now):
                 li=li, fci=fci, offset_seconds=delta, paired=paired)
 
 
+def align(latest, fci, now, records, summarize):
+    result = combine(latest, fci, now)
+    if not fci.get("through") or latest["state"] != "FRESH" or latest["errors"]:
+        return result
+    target = stamp(fci["through"])
+    ends = [b for blocks in records.values() for _, b, _ in blocks
+            if 0 <= now-b <= 900 and abs(target-b) <= 600]
+    if ends:
+        nearest = min(ends, key=lambda b: (abs(target-b), b))
+        historical = summarize(records, nearest)
+        candidate = combine(historical, fci, now)
+        if candidate["paired"]:
+            candidate.update(latest_li=latest, li_reference="replay_at_product_end")
+            return candidate
+    return result
+
+
 def collect():
     import sat01_li
     import sat02_fci
@@ -35,8 +52,14 @@ def collect():
             print("SAT", name, type(exc).__name__)
     def read(path, fallback):
         return json.loads(Path(path).read_text()) if Path(path).exists() else fallback
-    result = combine(read("sat01.json", {"state":"UNAVAILABLE","errors":1}),
-                     read("sat02.json", {}), datetime.now(timezone.utc).timestamp())
+    import gzip
+    records = {}
+    if sat01_li.CACHE.exists():
+        with gzip.open(sat01_li.CACHE,"rt") as src:
+            records = json.load(src)
+    result = align(read("sat01.json", {"state":"UNAVAILABLE","errors":1}),
+                   read("sat02.json", {}), datetime.now(timezone.utc).timestamp(),
+                   records, sat01_li.summarize)
     print("SAT states",result["li"]["state"],result["offset_seconds"],result["paired"])
     Path("checkpoint.json").write_text(json.dumps(result, sort_keys=True, allow_nan=False))
 
