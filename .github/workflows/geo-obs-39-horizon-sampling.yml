@@ -1,0 +1,52 @@
+name: GEO-OBS 39 native versus bilinear horizon
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'scripts/geo_obs_39_horizon_sampling.py'
+      - '.github/workflows/geo-obs-39-horizon-sampling.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: geo-obs-39-horizon-sampling-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  public-dem:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-39-native-bilinear-horizon'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned spatial dependencies and local contract
+        run: |
+          python -m pip install --only-binary=:all: boto3==1.40.45 rasterio==1.4.3 numpy==2.3.5 shapely==2.1.2 pyproj==3.7.2 affine==2.4.0
+          python -m pip check
+          python scripts/geo_obs_39_horizon_sampling.py --self-test
+      - name: Read two previously pinned public DSM tiles only
+        timeout-minutes: 6
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/terrain-dem"
+          cd "$RUNNER_TEMP/terrain-dem"
+          for tile in Copernicus_DSM_COG_10_N42_00_E001_00_DEM Copernicus_DSM_COG_10_N42_00_E002_00_DEM; do
+            curl --fail --silent --show-error --proto '=https' --max-time 150 --max-filesize 200000000 "https://copernicus-dem-30m.s3.amazonaws.com/$tile/$tile.tif" -o "$tile.tif"
+          done
+          printf '%s\n' 'dc92fae94fa1e78dedd5da1ec4864763baeeae67d6e11c7d5d3d26d1d2fe2bad  Copernicus_DSM_COG_10_N42_00_E001_00_DEM.tif' '327c8c5fc6c630a89df61b17e84003b5fda1e169aff83824f1eece1509e0524d  Copernicus_DSM_COG_10_N42_00_E002_00_DEM.tif' | sha256sum --check
+      - name: March extended horizon diagnostic
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_39_horizon_sampling.py --dem "$RUNNER_TEMP/terrain-dem" --out native-bilinear-horizon.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-bilinear-horizon
+          path: |
+            native-bilinear-horizon.json
+          if-no-files-found: warn
+          retention-days: 30
