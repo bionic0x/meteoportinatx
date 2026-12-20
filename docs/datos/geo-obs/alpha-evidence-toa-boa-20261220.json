@@ -1,0 +1,1609 @@
+{
+  "schema": "geo-obs-alpha-evidence/0.1",
+  "snapshot_id": "20261220-toa-boa-recovery",
+  "operational": false,
+  "ledger_eligible": false,
+  "owner_approval": false,
+  "exact_head_ci_note": "Append actual protected TOA recovery and independent paired TOA/BOA diagnostic; preserve previous failures, all evidence and gates.",
+  "streams": {
+    "STAC_METADATA": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "NOT_APPLICABLE",
+        "units": "NOT_APPLICABLE",
+        "masks_coverage": "NOT_APPLICABLE",
+        "uncertainty": "NOT_APPLICABLE",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "PASS"
+      },
+      "note": "24-item beta/OData metadata identity only; catalogue not raster coverage."
+    },
+    "FSC_TCD_CLD_QA": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PASS",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "Six original aggregate ZIPs; raw per-pixel windows not present, strict QA coverage <50% in all cases. Native CLDPRB evidence is a separate Sentinel-2 pilot, not validation of CLMS FSC/TCD/CLD products."
+    },
+    "SCL_NATIVE": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PASS",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "PASS"
+      },
+      "note": "Exact original openEO.nc replay and native B03/B11/SCL contrast. Native SNW/CLD/XML retrieved in protected 50538656864, private Drive original readback and independent local exact byte/window/mask/CRS replay; 100/100 common cells in 4 ha, all modeled illuminated, 19 SNW>=80 (3 NDSI>=0.4,16 below), 15 SCL11 with SNW=0, 0 CLD>=20. Full inherited quality flags, representativeness, uncertainty, product/output licence and independent snow truth remain pending; keep masks_coverage PARTIAL beyond pilot. Native exact L1C XML and selected TOA codestream replay 100/100 common 20m cells; square 3x3 SNW dilation predicts SCL11 exactly only in 4ha pilot; subsequently tested on the additional windows below. No promotion of uncertainty, masks or licence. Three predeclared distinct products/windows: 7500/7500 cells, 12 originals restored, 36 matrices reproduced independently. Fixed SNW80 square IoU 0.9585706887622993 vs SCL11; 32 excesses, 48 omissions. Not statistically independent or physical snow truth; no masks/uncertainty/licence promotion. Residual audit: 31/32 FP in SCL4/5, 25/48 FN have zero maximum SNW in 3x3; larger kernels worsen IoU. SCL2 proximity descriptive; independent DSM join reported below. No new promotion. Actual historical 7500-cell replay: PB0500 1834 FP all SCL3/8, PB0510 entire scene SCL9 and undefined IoU, PB0511 0.902521 IoU. Date/scene/PB confounded. Independent public GLO-30 DSM and private optical join on Dec holdouts: no clear geometric shadow in 80 residual cells; 8/48 FN marginal vs 35/1851 TP. No causal inference or parameter/QA promotion. Native CLD replay receipt verified; combined gate coverage 1869/7500; no incremental value over SCL-only, independent private pixel replay PASS on these 3 scenes only; no physical promotion."
+    },
+    "NDSI": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PASS",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "PASS"
+      },
+      "note": "Exact original openEO.nc replay and native B03/B11/SCL contrast. Native SNW/CLD/XML retrieved in protected 50538656864, private Drive original readback and independent local exact byte/window/mask/CRS replay; 100/100 common cells in 4 ha, all modeled illuminated, 19 SNW>=80 (3 NDSI>=0.4,16 below), 15 SCL11 with SNW=0, 0 CLD>=20. Full inherited quality flags, representativeness, uncertainty, product/output licence and independent snow truth remain pending; keep masks_coverage PARTIAL beyond pilot. Native exact L1C XML and selected TOA codestream replay 100/100 common 20m cells; square 3x3 SNW dilation predicts SCL11 exactly only in 4ha pilot; subsequently tested on the additional windows below. No promotion of uncertainty, masks or licence. Three predeclared distinct products/windows: 7500/7500 cells, 12 originals restored, 36 matrices reproduced independently. Fixed SNW80 square IoU 0.9585706887622993 vs SCL11; 32 excesses, 48 omissions. Not statistically independent or physical snow truth; no masks/uncertainty/licence promotion. Residual audit: 31/32 FP in SCL4/5, 25/48 FN have zero maximum SNW in 3x3; larger kernels worsen IoU. SCL2 proximity descriptive; independent DSM join reported below. No new promotion. Actual historical 7500-cell replay: PB0500 1834 FP all SCL3/8, PB0510 entire scene SCL9 and undefined IoU, PB0511 0.902521 IoU. Date/scene/PB confounded. Independent public GLO-30 DSM and private optical join on Dec holdouts: no clear geometric shadow in 80 residual cells; 8/48 FN marginal vs 35/1851 TP. No causal inference or parameter/QA promotion."
+    },
+    "SAR_SWS_WDS": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PARTIAL",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PARTIAL",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "0/16 explicit lineage, candidate only."
+    },
+    "CMEMS_SST": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PARTIAL",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PARTIAL",
+        "units": "PARTIAL",
+        "masks_coverage": "BLOCKED",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "BLOCKED",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "Catalogue only; local Marine auth and toolbox unavailable. No genuine subsets or producer files."
+    },
+    "H10_H11_SOO": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PARTIAL",
+        "source_identity": "PARTIAL",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PARTIAL",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "BLOCKED",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "Conservative adapters and distributed synthetic scenarios verified; real independent SMA archive 36 new snowfall observations, nine temporal intervals contain the pilot time, zero common-support or target-equivalent observations. No scoring or real distributed forecast. Envalira historical daily data recovered 562 dates, 197 nonblank snow values, 15-Dec absent, ambiguous semantics/QC/interval; no admitted profile. Five original meteorological archives restored directly from private Drive once; no recurrence credit."
+    },
+    "ALBEDO": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "BLOCKED",
+        "source_identity": "BLOCKED",
+        "timestamp_geometry": "BLOCKED",
+        "native_support": "BLOCKED",
+        "units": "PARTIAL",
+        "masks_coverage": "BLOCKED",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "BLOCKED",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "No independent physical radiometry/forward validation."
+    },
+    "LST": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "BLOCKED",
+        "source_identity": "BLOCKED",
+        "timestamp_geometry": "BLOCKED",
+        "native_support": "BLOCKED",
+        "units": "PARTIAL",
+        "masks_coverage": "BLOCKED",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "BLOCKED",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "No independent radiometric skin reference."
+    }
+  },
+  "evidence_refs": {
+    "raw_ndsi": {
+      "file_sha256": "d2b3259434196132773fb09626a3b6f5f972d4379ced7ee70b29125e0bca9ce5",
+      "receipt_sha256": "7afc93116fcbbadfe2b605d8683377a3bea4489854ac7c0e73579a1282cb40f6",
+      "private_original_sha256": "f1fd37c96c8ebae9c8afb3e6eba4e8735369f39e6d45139a8c9492a401dd624a",
+      "raw_bytes_in_ci": false
+    },
+    "illumination": {
+      "run": 50537104733,
+      "artifact": 17329705800,
+      "zip_sha256": "f2de78b0b2fa0f6bb72fb3981be4edf5c78ae352d70108e0b92644c1a69d154b",
+      "private_join_receipt_sha256": "8673376346fce998d9fa8245d159abbc400598442cedb5b11adec8e1cf1f43c9"
+    },
+    "l1c_catalogue": {
+      "artifact": 17329707129,
+      "zip_sha256": "2c7ab058f7dabbbd1be1fb01e10adc8875f33e729eb3ae3fd248a44fa23aa965",
+      "candidate_uuid": "c5af6f08-6da0-4f80-bd62-1c3a4bb63265",
+      "explicit_parent": true,
+      "toa_read": true,
+      "explicit_l2a_source_tile": true,
+      "l1c_tile_id": "S2C_OPER_MSI_L1C_TL_2CPS_20261215T112313_A011890_T31TCH_N05.13",
+      "l1c_safe_xml_read": true,
+      "private_lineage_receipt_sha256": "3012e82331a80827506bda98866d8031e28dec854a70ad3007e3b5193ec3fb32"
+    },
+    "independent_sma": {
+      "run": 50532094590,
+      "artifact": 17327600865,
+      "zip_sha256": "2cada106c0f985c445d9a9122a82f6a0fbaaf193bf943b2cc7728b86d04722ac",
+      "receipt_sha256": "1d96751dbc48c14625c805243f482525b673d082e772b374fb9cd18581958096",
+      "observations": 36,
+      "temporal_candidates": 9,
+      "admissible_pairs": 0
+    },
+    "native_qa": {
+      "run": 50538656864,
+      "artifact": 17329379364,
+      "zip_sha256": "57bf1f7a962b268619865a3788d0c2a1b67eaaeb0f3efcd8659f579f3dab5c30",
+      "receipt_sha256": "3ac8579ab223daf9c599514c1a4bbc3a93e6643432185242220e486f366479f7",
+      "receipt_bytes_sha256": "96ed74e58bd7f3e0edbf0490837114cc97ddee6a917d43c55fe6e88bff6234bc",
+      "private_join_receipt_sha256": "865dbaac7a79a6309eacc83a8755a61c969dc43ddb6b4965d146c4e55ba1baad",
+      "private_join_file_sha256": "b40cf9665b6e3b2beef5e9449679bf5c8adc204bf1be0ce49c26e6b94f5be4b6",
+      "native_originals_private_readback": true,
+      "independent_local_raw_replay": true,
+      "joint_cells": 100,
+      "scl11": 34,
+      "snw_ge_80": 19,
+      "ndsi_ge_0_4": 3,
+      "cld_ge_20": 0,
+      "physical_validation": false
+    },
+    "toa_indexed": {
+      "run": 50542210862,
+      "artifact": 17331307659,
+      "zip_bytes": 1772,
+      "zip_sha256": "a6ebbdc785738cc67f83f2ef26cf1ed74c5b38f1f5f20579815245efe9e5eb76",
+      "receipt_bytes_sha256": "74d2f7665c5bee9e28d1bcf0c30c4c900fb80a6fcd353feb46d66bd0494cae3b",
+      "receipt_sha256": "50d59552c416ab61b6fd310888b7d3c44b13b8f42297f9dc27b4cc82b255e9ef",
+      "independent_replay_receipt_sha256": "a936dfeb6f2bd0b5c2d41d0be94cda9941f60563e17cc0a027e11f29d0cb9e0e",
+      "independent_replay_file_sha256": "220bb8f842cd897fc5730117386a7c59223d52d9687006647b93cb918cc1c6d3",
+      "native_valid_cells": {
+        "B03": 400,
+        "B11": 100
+      },
+      "joint_20m_cells": 100,
+      "toa_ndsi_mean": -0.1427887158201448,
+      "boa_ndsi_mean": -0.34993354607295424,
+      "threshold_crossings": {
+        "TOA": 3,
+        "BOA": 3
+      },
+      "full_jp2_hash_verified": false,
+      "physical_validation": false
+    },
+    "morphology": {
+      "receipt_sha256": "0ca0e6f6b1e8cb7778288289d8a04740cc95713a50c793efd9c68eb15d2b0fdf",
+      "file_sha256": "69c009a13154733e659bd9ddfd40129c1f1badc20c75e1f6fb2aadf314a98139",
+      "cells": 100,
+      "square_80": {
+        "tp": 34,
+        "fp": 0,
+        "fn": 0,
+        "tn": 66
+      },
+      "independent_tiles": 0,
+      "physical_validation": false
+    },
+    "envalira_history": {
+      "run": 50542158099,
+      "artifact": 17331786189,
+      "zip_sha256": "04367e9261e94fec1537aa223c9450b361d3341fa5b93c89983c8450951311ce",
+      "independent_receipt_sha256": "48c3e5a8059c20510d9ef5c4d8a8344a53bb77f75d7d66f8b133a54e63fd7b88",
+      "dates": 562,
+      "snow_nonblank": 197,
+      "pilot_snow": null,
+      "admissible_pairs": 0
+    },
+    "drive_restore": {
+      "receipt_sha256": "b5edec99ddbb5cf83ee5d37b5247c02d68748919085a9cac64c30bdc746f54d8",
+      "file_sha256": "02b289ce6ef7effec086eb3301ebcafe56ed1acab8340347f885e299b77ffcb7",
+      "manifest_sha256": "c1d1be92dca2c92a5dc50af5714ed4f0586d49997850ff021f2be177f6cde9a7",
+      "source": "private_drive_archive",
+      "originals_verified": 5,
+      "bytes": 110014091,
+      "recurring_restore_verified": false
+    },
+    "morphology_holdout": {
+      "run": 50547539913,
+      "artifact": 17334000752,
+      "zip_bytes": 3190,
+      "zip_sha256": "e149488b5e95feeb0d674a7dcda2b3ab7e5b4e996f2491e639108cb27c3d58eb",
+      "receipt_sha256": "e7ac6265dc765d88fee9ca06057bb8ee5fadc8014a44e3dc46064a1c87da0e70",
+      "independent_replay_file_sha256": "b3121b54fe57faac1005fa80db2ff6f0de23a889ab5c0bf9018f5d83ca07fa6f",
+      "independent_replay_receipt_sha256": "02247bfdaa1db3ada8825e41f659a1609af3fcff934adf28edda47519d05c6b3",
+      "products": 3,
+      "assets_restored": 12,
+      "cells": 7500,
+      "matrices_reproduced": 36,
+      "threshold": 80,
+      "none": {
+        "tp": 1069,
+        "fp": 0,
+        "fn": 830,
+        "tn": 5601
+      },
+      "cross": {
+        "tp": 1661,
+        "fp": 9,
+        "fn": 238,
+        "tn": 5592
+      },
+      "square": {
+        "tp": 1851,
+        "fp": 32,
+        "fn": 48,
+        "tn": 5569
+      },
+      "physical_validation": false
+    },
+    "morphology_residual": {
+      "source_receipt_sha256": "e7ac6265dc765d88fee9ca06057bb8ee5fadc8014a44e3dc46064a1c87da0e70",
+      "file_sha256": "c8139e12405abad080189ae3b518e3fc0268bf985e499a18a5602649a1f13ac9",
+      "receipt_sha256": "657b188d4fe574ea3e2b924472e353b7d04683d031249ba2fdcfb7ec1ffed631",
+      "common_cells": 7500,
+      "fp_classes": {
+        "2": 1,
+        "4": 14,
+        "5": 17
+      },
+      "fn_snow_max_bins": {
+        "zero": 25,
+        "1_49": 9,
+        "50_79": 14
+      },
+      "square5": {
+        "tp": 1899,
+        "fp": 515,
+        "fn": 0,
+        "tn": 5086
+      },
+      "square7": {
+        "tp": 1899,
+        "fp": 1004,
+        "fn": 0,
+        "tn": 4597
+      },
+      "scl2_near": {
+        "fn": 22,
+        "fn_total": 48,
+        "tp": 314,
+        "tp_total": 1851
+      },
+      "independent_terrain_join": true,
+      "physical_validation": false,
+      "source": "private_originals_replay_hash_assertion"
+    },
+    "historical_native": {
+      "run": 50552102493,
+      "artifact": 17335940684,
+      "zip_bytes": 5324,
+      "zip_sha256": "6853fa607aa26d94c53db06deb7d0d8bf88db69fe67d9cf37f2c7232311862ab",
+      "receipt_sha256": "ff630fa89656d1e1e665ddb406e7ff6b897dfd355d9689380608d11b3a48fc75",
+      "selection_sha256": "3c275d7a5deb52948c83611b0fc25e084d15aaa40f6245ecf9b811008068ff0c",
+      "independent_file_sha256": "0fa2a03e1db4d79cd3eab11be9583bbea1015349e633d7dd2fe6366095dc124c",
+      "independent_receipt_sha256": "556c1d93bb151770ddd69ac03d89abdf0fa7987067e84992c8021b13f806b7c3",
+      "assets": 12,
+      "cells": 7500,
+      "matrices": 36,
+      "threshold": 80,
+      "cases": {
+        "PB0500": {
+          "tp": 0,
+          "fp": 1834,
+          "fn": 0,
+          "tn": 666
+        },
+        "PB0510": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 2500
+        },
+        "PB0511": {
+          "tp": 537,
+          "fp": 25,
+          "fn": 33,
+          "tn": 1905
+        }
+      },
+      "pb0500_fp_classes": {
+        "3": 1562,
+        "8": 272
+      },
+      "same_acquisition_cross_baseline": false,
+      "physical_validation": false
+    },
+    "independent_dsm_join": {
+      "run": 50552378189,
+      "artifact": 17335367415,
+      "zip_bytes": 360411,
+      "zip_sha256": "0e936a28a343f2ee99675f0136c09b7757f468bf42d0252cc41df96d26057564",
+      "receipt_sha256": "78279b36c35e5d6acae458c2173d034435f154c0e1eb775dee5da47e8ba4f3c2",
+      "independent_file_sha256": "e7e2602484e90897e6b610823e7ee2c8531b15edd5408db803d3768ab112eb86",
+      "independent_receipt_sha256": "d944c8d6689217a55c9bc475b14399858556ab4c2d097ea7cace9091c030d750",
+      "cells": 7500,
+      "case_states": {
+        "tp": {
+          "ILLUMINATED": 1816,
+          "MARGINAL": 35
+        },
+        "fp": {
+          "ILLUMINATED": 32
+        },
+        "fn": {
+          "ILLUMINATED": 40,
+          "MARGINAL": 8
+        },
+        "tn": {
+          "ILLUMINATED": 4673,
+          "MARGINAL": 662,
+          "CAST_SHADOW": 112,
+          "SELF_SHADOW": 122
+        }
+      },
+      "nominal_dsm_m": 30,
+      "physical_validation": false
+    },
+    "cloud_admissibility": {
+      "run": 50554124104,
+      "artifact": 17335529144,
+      "zip_bytes": 2329,
+      "zip_sha256": "45316374a1a5579cd569f9f65a317fc2dbf4e2a0ee48b3bc2482bab74107793d",
+      "receipt_sha256": "23804a12e6aa4a660be74095201d75594bc24ee68f0795e334dfbd45d62e7b70",
+      "native_head": "9511c2b2178c43db4c5f4b33daaa2f2239ffc318",
+      "source_receipt_sha256": "ff630fa89656d1e1e665ddb406e7ff6b897dfd355d9689380608d11b3a48fc75",
+      "status": "REAL_CLD_REPLAY",
+      "originals": 3,
+      "original_bytes": 10153863,
+      "prior_originals_restored": 12,
+      "provider_bytes": 10155300,
+      "requests": 12,
+      "readback_verified_by_native_workflow": true,
+      "independent_receipt_zip_verified": true,
+      "independent_raw_pixel_replay": true,
+      "physical_validation": false,
+      "ledger_eligible": false,
+      "openEO_processing_jobs": 0,
+      "primary": "SCL4/5/11 AND CLD<20 full 3x3 halo, SNW>=80 square3x3",
+      "total_cells": 7500,
+      "eligible_cells": 1869,
+      "unknown_cells": 5631,
+      "cases": {
+        "PB0500": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "support": 0,
+          "excluded": 2500,
+          "iou": null
+        },
+        "PB0510": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "support": 0,
+          "excluded": 2500,
+          "iou": null
+        },
+        "PB0511": {
+          "tp": 537,
+          "fp": 22,
+          "fn": 33,
+          "tn": 1277,
+          "support": 1869,
+          "excluded": 631,
+          "iou": 0.9070945945945946
+        }
+      },
+      "same_acquisition_cross_baseline": false,
+      "distinct_candidates_each": 1,
+      "note": "CLD alone leaves 1564 false positives in PB0500 at threshold 20. Combined gate equals SCL-only at thresholds 10/20/50; no incremental concordance or coverage. IoU is internal agreement on selected support, not independent validation.",
+      "independent_raw_pixel_replay_scope": "15 exact private Drive source assets, 18 native window/mask hashes, 33 matrices, 30 class summaries; independent scipy filters and bincount; GDAL/rasterio decoder family shared; no physical validation",
+      "independent_raw_pixel_receipt_sha256": "2f664c4fbdd77cfb7b95ab4e2c10b9063f31277d036f4728389f7b900e22db32",
+      "independent_raw_pixel_file_sha256": "19d89b44ed7080895d19742ee2ab104e738a243481c09976c88583d8efe17d6c"
+    },
+    "sma_preservation_recheck": {
+      "run": 50520782240,
+      "artifacts": [
+        {
+          "id": 17323176715,
+          "bytes": 8759,
+          "sha256": "90acd31d0e8713e7f17f14ef2d1ddfbf7cfd7970fa3ac6121ddb12036637b708"
+        },
+        {
+          "id": 17322686239,
+          "bytes": 8760,
+          "sha256": "865015aa328abd49acfd501b01940e23933908e48700e5e284ff88e223be3b70"
+        }
+      ],
+      "bulletin_sha256": "d9169c66e2b9c8178dbff529c0f5785755b9dc905b84c08d783ebd370ef1b049",
+      "readback_verified_by_workflow": true,
+      "distinct_bulletins": 1,
+      "admissible_h10_h11_pairs": 0
+    },
+    "seasonal_native": {
+      "run": 50556899573,
+      "artifact": 17337577294,
+      "zip_bytes": 4174,
+      "zip_sha256": "0bf5a9de89ca043851bf5f543f0c76109db9f326b0cc48cd5cbd0528c2ccd004",
+      "receipt_sha256": "7f3d8f28f330d920191830905190fd3849bf1b7210814375dfa00b38598bee2e",
+      "native_head": "d6136238d3871ac0835176c804b731638db69e78",
+      "selection_sha256": "765bb89a24ca99aa0b65976274ed0f2838eccce855eb36ebe051f032b39ec554",
+      "originals_verified": 20,
+      "window_hashes_verified": 24,
+      "matrices_verified": 44,
+      "class_summaries_verified": 40,
+      "independent_raw_replay_receipt_sha256": "c211fa5869faf3a9ae52bc9dd331ed1cc4b443b36bf22359e6912c067ed83272",
+      "independent_raw_replay_file_sha256": "188f95ef6e257461d2330b91162eaec52f8467ca626658dfa22ea572995339df",
+      "cells": 10000,
+      "support": 7196,
+      "unknown": 2804,
+      "provider_bytes": 13115540,
+      "requests": 52,
+      "cases": {
+        "T31TDG_01": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "iou": null,
+          "support": 0,
+          "excluded": 2500
+        },
+        "T31TCH_04": {
+          "tp": 2500,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0,
+          "iou": 1,
+          "support": 2500,
+          "excluded": 0
+        },
+        "T31TDG_07": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 2196,
+          "iou": null,
+          "support": 2196,
+          "excluded": 304
+        },
+        "T31TCH_10": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 2500,
+          "iou": null,
+          "support": 2500,
+          "excluded": 0
+        }
+      },
+      "physical_validation": false,
+      "ledger_eligible": false,
+      "scope": "Fixed four scenes; class-homogeneous support; coverage and internal concordance, not snow detection skill. Local independent private replay not rerun by public CI."
+    },
+    "seasonal_altitude": {
+      "source_dem_artifact": 17335367415,
+      "source_dem_receipt_sha256": "78279b36c35e5d6acae458c2173d034435f154c0e1eb775dee5da47e8ba4f3c2",
+      "receipt_sha256": "a01c291fdb04c8e45bca5a14d1c542920ca55e87d3a200fd00a4667355b3a065",
+      "file_sha256": "255f342b0a77b8f1a87bee6226786a6684a32b85530610698b2cb17bad70d46f",
+      "cells": 10000,
+      "dem_nominal_m": 30,
+      "grid_m": 20,
+      "band_edges_m": [
+        1400,
+        1600,
+        1800,
+        2000,
+        2200,
+        2400,
+        2600,
+        2800
+      ],
+      "bands": [
+        {
+          "lo": 1400,
+          "hi": 1600,
+          "cells": 308,
+          "support": 154
+        },
+        {
+          "lo": 1600,
+          "hi": 1800,
+          "cells": 4344,
+          "support": 1868
+        },
+        {
+          "lo": 1800,
+          "hi": 2000,
+          "cells": 348,
+          "support": 174
+        },
+        {
+          "lo": 2000,
+          "hi": 2200,
+          "cells": 158,
+          "support": 158
+        },
+        {
+          "lo": 2200,
+          "hi": 2400,
+          "cells": 4446,
+          "support": 4446
+        },
+        {
+          "lo": 2400,
+          "hi": 2600,
+          "cells": 396,
+          "support": 396
+        }
+      ],
+      "weather_regime": "UNKNOWN_PENDING_INDEPENDENT_METEOROLOGICAL_DATA",
+      "physical_validation": false,
+      "ledger_eligible": false,
+      "scope": "Static GLO-30 elevation reused on identical extents; no independent weather regime, causal altitude inference or recalibration."
+    },
+    "paired_legacy_cog": {
+      "run": 50557049202,
+      "artifact": 17337243200,
+      "zip_bytes": 7179,
+      "zip_sha256": "db09b68a6b851b1dc9135a373dcace7c51bb4085c569278325b0d2eb86564d15",
+      "receipt_sha256": "f4065429d4e8b2f16ec43c8e743ea420d6012803c34815c434f6d43d71cfe58b",
+      "head": "a34d679848a5d517b351e7936a42e4b91b29fb98",
+      "first_failed_artifact": 17337242873,
+      "first_failed_receipt_sha256": "2ea0ce2ac1492718a725d1069ae4c1b7a34e71cf9d05de761922f53b47b4e24e",
+      "provider_bytes": 9384776,
+      "requests": 134,
+      "xmls": 2,
+      "windows": 6,
+      "sensing_difference_microseconds": 174,
+      "scl_cells": 2500,
+      "scl_equal": 756,
+      "scl_changed": 1744,
+      "legacy_scl11": 1662,
+      "scl11_transition": {
+        "2": 39,
+        "3": 1597,
+        "8": 26,
+        "11": 0
+      },
+      "native_safe_pair_verified": false,
+      "reflectance_comparison": false,
+      "raw_range_archived": false,
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "sma_metadata_crosswalk": {
+      "source_artifact": 17336917305,
+      "receipt_sha256": "a66c38b345bbfb216f6edef1697fc2399efbad7f9456c722d1836c861188a860",
+      "file_sha256": "80a6295ab0d3c39a2a4146b5b54a4e64c59c7aea7dee6109f9b1b0547776325a",
+      "station_labels": 9,
+      "station_id_candidates": 9,
+      "station_coordinates_verified": 8,
+      "instrument_metadata_count": 5,
+      "obs_admitted": 0,
+      "scope": "Official network metadata label crosswalk, no producer-confirmed bulletin sensor lineage, interval derivation, QC or support equivalence."
+    },
+    "seasonal_native_b": {
+      "run": 50562029853,
+      "artifact": 17340095282,
+      "zip_bytes": 4440,
+      "zip_sha256": "3f0775832606317f13d63893f0376cd80c3bc118671f3b4507d96cb919a8dab0",
+      "receipt_sha256": "7957361c8eb4884a0804c6b3112db325abce1da9a816def00b95536e7a07a78a",
+      "native_head": "dcfa31bdd439b6ee6d144bab7bb96c6b944dd1d8",
+      "provider_bytes": 15121382,
+      "requests": 52,
+      "originals_verified": 20,
+      "window_hashes_verified": 24,
+      "matrices_verified": 44,
+      "class_summaries_verified": 40,
+      "independent_receipt_sha256": "09140a5409e82d1e4097e775894f1f25bc91b4ff51865e3956d57a483ba3bd21",
+      "independent_file_sha256": "3e02059bbcc833861f1f1f7f02d8e1b358981971516e6ed315222b5be4cd41e7",
+      "cells": 10000,
+      "support": 9644,
+      "unknown": 356,
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "seasonal_eight_scene_audit": {
+      "receipt_sha256": "ff61a00e7102d2087b825ca56c5f4c788272a164518ad8738edd0ddc4f7cded5",
+      "file_sha256": "2e0c6ae3c14c0cdffa612f87ae634a4aecfa6ec064190c104b83644617591fd3",
+      "scenes": 8,
+      "cells": 20000,
+      "originals_verified": 40,
+      "aggregate": {
+        "raw": {
+          "tp": 5661,
+          "fp": 28,
+          "fn": 264,
+          "tn": 14047,
+          "support": 20000,
+          "excluded": 0
+        },
+        "scl": {
+          "tp": 5661,
+          "fp": 27,
+          "fn": 264,
+          "tn": 10916,
+          "support": 16868,
+          "excluded": 3132
+        },
+        "combined": {
+          "tp": 5661,
+          "fp": 27,
+          "fn": 264,
+          "tn": 10888,
+          "support": 16840,
+          "excluded": 3160
+        }
+      },
+      "bands": [
+        {
+          "lo": 1400,
+          "hi": 1600,
+          "cells": 616,
+          "support": 454,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 454
+        },
+        {
+          "lo": 1600,
+          "hi": 1800,
+          "cells": 8688,
+          "support": 6005,
+          "tp": 934,
+          "fp": 20,
+          "fn": 40,
+          "tn": 5011
+        },
+        {
+          "lo": 1800,
+          "hi": 2000,
+          "cells": 696,
+          "support": 522,
+          "tp": 87,
+          "fp": 7,
+          "fn": 5,
+          "tn": 423
+        },
+        {
+          "lo": 2000,
+          "hi": 2200,
+          "cells": 316,
+          "support": 316,
+          "tp": 158,
+          "fp": 0,
+          "fn": 0,
+          "tn": 158
+        },
+        {
+          "lo": 2200,
+          "hi": 2400,
+          "cells": 8892,
+          "support": 8751,
+          "tp": 4129,
+          "fp": 0,
+          "fn": 176,
+          "tn": 4446
+        },
+        {
+          "lo": 2400,
+          "hi": 2600,
+          "cells": 792,
+          "support": 792,
+          "tp": 353,
+          "fp": 0,
+          "fn": 43,
+          "tn": 396
+        }
+      ],
+      "weather_regime": "UNKNOWN",
+      "scope": "Internal SNW/SCL concordance; abstention penalty sensitivity; no field truth. Local mathematical replay uses same GDAL decoder family."
+    },
+    "xema_private_history": {
+      "run": 50599768550,
+      "artifact": 17354739898,
+      "zip_bytes": 2357,
+      "zip_sha256": "3d7a7fcb5030f66654689551ac6a4683bba65c89bd7cdf4ddf35d0fade1f5ef2",
+      "receipt_sha256": "96aada1ef4bd7b7cb232065849b79a3924ca7412d703a9a72a580e017b391dbc",
+      "native_head": "8a17a4f1fb92b26c5468a70d426d2af738d3bdee",
+      "requests": 10,
+      "provider_bytes": 1109873,
+      "private_files_verified": 11,
+      "private_bytes_verified": 1127604,
+      "private_context_sha256": "7b90f7ce1065912facf32288dc4d9b9c8493dc8830f6bdf1ac0f6e720ff0e190",
+      "selected_rows": 1763,
+      "qc_missing": 1226,
+      "qc_T": 8,
+      "qc_V": 529,
+      "complete_cases": 1,
+      "total_cases": 4,
+      "qc_by_variable": {
+        "32": {
+          "MISSING": 292,
+          "T": 2,
+          "V": 98
+        },
+        "33": {
+          "MISSING": 292,
+          "T": 2,
+          "V": 98
+        },
+        "35": {
+          "MISSING": 195,
+          "T": 1,
+          "V": 98
+        },
+        "36": {
+          "MISSING": 288,
+          "T": 2,
+          "V": 102
+        },
+        "38": {
+          "MISSING": 159,
+          "T": 1,
+          "V": 133
+        }
+      },
+      "pixel_regime": "UNKNOWN",
+      "licence_review": "BLOCKED",
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "offset_sensitivity": {
+      "run": 50561991534,
+      "artifact": 17339174139,
+      "zip_bytes": 1245,
+      "zip_sha256": "b129c12ef14ab90f5ff07172d605ae36466e79ae2ee5133af450a5d1c056ba36",
+      "receipt_sha256": "fe216cda2c5ba449b6da8a563f02cdad8d32d603b51ceeaa18ca6c584d508436",
+      "merge_head": "9060e9c12ecfec4fa753b397335da584e7b5e705",
+      "common_hypotheses": 2228,
+      "terrestrial_common": 0,
+      "legacy_positive": 550,
+      "no_second_offset_positive": 569,
+      "declared_offset_positive": 1712,
+      "threshold_flips": 1143,
+      "reflectance_resolved": false,
+      "native_jp2_comparison": false,
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "native_offset_failed": {
+      "artifact": 17356081270,
+      "run": 50600860855,
+      "zip_bytes": 9216,
+      "zip_sha256": "e3df890a8918404a82f462536fbd53fe7dddc038188e0d64af29c4974b61fdf8",
+      "receipt_sha256": "c4926ecb9682317e257255eb2aaa1b11c65c557a6ad433b2f101b32b99d59b3d",
+      "provider_bytes": 11888954,
+      "request_counter": 182,
+      "status": "PARTIAL_OR_BLOCKED",
+      "pb0214": "EXACT_PRODUCT_UNAVAILABLE",
+      "pb0500_xml_identical": true,
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "jp2_local_targeted_replay": {
+      "receipt_sha256": "84737cf976f27e51324389903060c17de7d90a170b00a97dcae43d2e4390f634",
+      "file_sha256": "fe3b60829d18f80210dd912c1277754884e29d68f0e70d0e4afa192ef3bbb0b5",
+      "synthetic_tiles_exact": 3,
+      "green_support": 9000,
+      "green_total": 10000,
+      "swir_support": 2500,
+      "swir_total": 2500,
+      "swir_native_dn_sha256": "99d5344ac99fdc190270ac6973744fb9d58d4a4ffe9fa3a2c883f6c7f5b7673a",
+      "swir_offset_sha256": "fe1bd6fc01aa2ea2970dff689036a194f5f740332dd8438a3cc05328fd59ca53",
+      "swir_cog_sha256": "fe1bd6fc01aa2ea2970dff689036a194f5f740332dd8438a3cc05328fd59ca53",
+      "scope": "Exact PB05.00 B11 window only: DN minus 1000 matches COG. B03 and SCL unresolved. Derived codestream, not original full JP2.",
+      "reflectance_resolved": false,
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "xema_private_history_b": {
+      "artifact": 17358448134,
+      "run": 50608397476,
+      "zip_bytes": 2373,
+      "zip_sha256": "27a070aa539bd8c6ba1af16e2995da1d7862fffef6dcab579837be7338bd858c",
+      "receipt_sha256": "132cbed474a00cdac39196d637151db38a6b2dc3506a992164150da62f7fc3b2",
+      "independent_receipt_sha256": "08b307e01b8c91b09c8a79836923ce9a1a619f15fd1dc3c99c016ca235e50a6f",
+      "independent_file_sha256": "d1c67f8e6bbfb0b4fa4f8a6907a0177d03dec80a2b46cb007808b247c6013d3a",
+      "files_verified": 11,
+      "bytes_verified": 1121093,
+      "observation_rows": 5648,
+      "summaries_verified": 40,
+      "selected_rows": 1728,
+      "qc_missing": 1276,
+      "qc_T": 10,
+      "qc_V": 442,
+      "complete_cases": 1,
+      "total_cases": 4,
+      "pixel_regime": "UNKNOWN",
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "selective_risk": {
+      "receipt_sha256": "9ddf10c9c123c7b5667e55c7fe5156bf43fc76c3cba36d0aa5d1521033a2df2b",
+      "file_sha256": "0069cd3f19134779c60b0d59c9955e62dc4ff435f709998cec5dc0a90287d637",
+      "common_cells": 16840,
+      "common_errors": 291,
+      "raw_errors": 292,
+      "combined_excluded": 3160,
+      "scl_excluded": 3132,
+      "combined_reference_snow_coverage": 1,
+      "combined_reference_other_coverage": 0.7754884547069272,
+      "lambda_crossover_combined_raw": 0.00031645569620253165,
+      "lambda_crossover_scl_raw": 0.00031928480204342275,
+      "scope": "Concordance internal to same L2A, no field truth",
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "targeted_jp2_protected": {
+      "artifact": 17359830750,
+      "run": 50609752479,
+      "zip_bytes": 1715,
+      "zip_sha256": "4ead5486e8ecafe48b4fe4be05b8f9c0d4c6d37ac7f32e816dfc4d0f67c8b911",
+      "receipt_sha256": "c80edabc05eaa30c717c10afea682d9ec36d0d0d541827c43164608760ec49ab",
+      "status": "REAL_TARGETED_CONTRAST",
+      "provider_bytes": 3076756,
+      "provider_requests": 10,
+      "cells": {
+        "green": 10000,
+        "swir16": 2500,
+        "scl": 2500
+      },
+      "green_cog_sha256": "785e528c338f5606736abd1dfbfe0c54a7717dff215693ea3ddc087cf79acb99",
+      "swir16_cog_sha256": "fe1bd6fc01aa2ea2970dff689036a194f5f740332dd8438a3cc05328fd59ca53",
+      "scl_cog_sha256": "d07ac41494f380f462c25d29669132440508e3f7ebc2d54649ef9dcbd9bc6df7",
+      "scope": "Exact PB05.00 product and window only. Offset applied once; clipping indistinguishable. No generalization to PB02.14, other products or physically validated NDSI.",
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "spring_native": {
+      "artifact": 17359342929,
+      "run": 50609775999,
+      "zip_bytes": 4241,
+      "zip_sha256": "3b29beef6f9402e434696b0cb48acbab377ad109ba479c53396f51c9c949ac4f",
+      "receipt_sha256": "b397d65c951c03ab9a54be59a989bb204f1f6403b75da933aae7270c714fb0a8",
+      "status": "REAL_NATIVE_SEASONAL",
+      "provider_bytes": 31657496,
+      "provider_requests": 56,
+      "originals_verified": 24,
+      "window_hashes_verified": 24,
+      "matrices_verified": 44,
+      "class_summaries_verified": 40,
+      "independent_receipt_sha256": "db050d4f0ca93e81cda5914c77344c516a0c21b9f6b8d59abe8d04b99cdebda4",
+      "independent_file_sha256": "da8458ecd65a1cbec824d593b7c948ceee13dab1ea625993f95f42323ae3be97",
+      "stratified_receipt_sha256": "dcc7d224ab1cd51bd8b90fe0df2d17e73e814ee0eb12bec9f508dcf0092977ad",
+      "stratified_file_sha256": "85e09baad844d2ea7cf6e3067a290a324e93f8e4f3cd754bfb69d8e583a585cf",
+      "physical_validation": false,
+      "ledger_eligible": false,
+      "regime": "UNKNOWN"
+    },
+    "selective_risk_12": {
+      "receipt_sha256": "28f198f2bfda478a50e28bb4dcfeaf2dbab170b8f2f8be9192a5a39855ebf6ee",
+      "file_sha256": "a72b7ddac6476f12a33ba19cdfd44c7a3be626a195a74b065ffcb3b78b0a6299",
+      "source_artifacts": [
+        {
+          "artifact": 17337577294,
+          "zip_bytes": 4174,
+          "zip_sha256": "0bf5a9de89ca043851bf5f543f0c76109db9f326b0cc48cd5cbd0528c2ccd004",
+          "receipt_sha256": "7f3d8f28f330d920191830905190fd3849bf1b7210814375dfa00b38598bee2e"
+        },
+        {
+          "artifact": 17340095282,
+          "zip_bytes": 4440,
+          "zip_sha256": "3f0775832606317f13d63893f0376cd80c3bc118671f3b4507d96cb919a8dab0",
+          "receipt_sha256": "7957361c8eb4884a0804c6b3112db325abce1da9a816def00b95536e7a07a78a"
+        }
+      ],
+      "N": 30000,
+      "raw": {
+        "tp": 8391,
+        "tn": 20298,
+        "fp": 559,
+        "fn": 752,
+        "support": 30000,
+        "excluded": 0
+      },
+      "scl": {
+        "tp": 8391,
+        "tn": 15507,
+        "fp": 39,
+        "fn": 752,
+        "support": 24689,
+        "excluded": 5311
+      },
+      "combined": {
+        "tp": 8335,
+        "tn": 15477,
+        "fp": 39,
+        "fn": 752,
+        "support": 24603,
+        "excluded": 5397
+      },
+      "spring_altitude": [
+        {
+          "lo": 1400,
+          "n": 308,
+          "support": 155,
+          "errors": 0
+        },
+        {
+          "lo": 1600,
+          "n": 4344,
+          "support": 3168,
+          "errors": 0
+        },
+        {
+          "lo": 1800,
+          "n": 348,
+          "support": 348,
+          "errors": 0
+        },
+        {
+          "lo": 2000,
+          "n": 158,
+          "support": 158,
+          "errors": 0
+        },
+        {
+          "lo": 2200,
+          "n": 4446,
+          "support": 3538,
+          "errors": 444
+        },
+        {
+          "lo": 2400,
+          "n": 396,
+          "support": 396,
+          "errors": 56
+        }
+      ],
+      "physical_validation": false,
+      "ledger_eligible": false,
+      "regime": "UNKNOWN"
+    },
+    "xema_spring_independent": {
+      "artifact": 17360051381,
+      "run": 50611040013,
+      "zip_bytes": 2289,
+      "zip_sha256": "4ae6619394e33e9ad1f2d0c5cf01b91db242aaf3ea8eea05c5d0b365a87be060",
+      "receipt_sha256": "fec4f5169f8c75b3d3349c5bb218d3eca29322851c21bab46ccdb4f36999c2e1",
+      "local_receipt_sha256": "49766f523015fc5ae4cffa92fbd140783403095d22421a377be9fd6791a50b4e",
+      "local_file_sha256": "61db6d47645bf99703b495f8c1c274e1c48a2da24fc0d70816ac556b43096a1b",
+      "originals_verified": 11,
+      "bytes_verified": 1090194,
+      "observation_rows": 5598,
+      "variable_summaries_verified": 40,
+      "qc": {
+        "MISSING/SH": 1639,
+        "T/SH": 26,
+        "V/SH": 33
+      },
+      "complete_cases": 0,
+      "pixel_regime": "UNKNOWN",
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "jp2_offset_independent": {
+      "local_receipt_sha256": "3d3e27c7123293baafe40f189c3e39a3fda32631fc50911bd864d66e321e3f48",
+      "local_file_sha256": "5699cc44a8bc9934a00d09d4ff3bb29f6e2cb10995b994ef3583ff6b4ac08484",
+      "source_receipt_sha256": "c80edabc05eaa30c717c10afea682d9ec36d0d0d541827c43164608760ec49ab",
+      "paired_cog_receipt_sha256": "f4065429d4e8b2f16ec43c8e743ea420d6012803c34815c434f6d43d71cfe58b",
+      "files_verified": 7,
+      "bytes_verified": 3076756,
+      "cells": {
+        "green": 10000,
+        "swir16": 2500,
+        "scl": 2500
+      },
+      "green_dn": [
+        2490,
+        11072
+      ],
+      "swir16_dn": [
+        1905,
+        4459
+      ],
+      "scl_dn": [
+        2,
+        8
+      ],
+      "scope": "PB05.00 same window, same GDAL/OpenJPEG family; clipping indistinguishable; not field truth.",
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "march_residual": {
+      "local_receipt_sha256": "f50eedaa1cbd153b22469b65a04b8d85498eb66b34bcbde37ad8b71c2308563a",
+      "local_file_sha256": "f147cbcf608bdc2efc1ca62098934889cd24fb078753893cd792eec9a2c31290",
+      "source_receipt_sha256": "b397d65c951c03ab9a54be59a989bb204f1f6403b75da933aae7270c714fb0a8",
+      "dem_receipt_sha256": "78279b36c35e5d6acae458c2173d034435f154c0e1eb775dee5da47e8ba4f3c2",
+      "case": "T31TCH_03",
+      "sensing_time": "2025-03-15T10:59:36.321167Z",
+      "fn": 479,
+      "tp": 1113,
+      "fn_cloud_halo_zero": 479,
+      "fn_components": 2,
+      "fn_largest_component": 456,
+      "fn_snw_halo_max_median": 41,
+      "tp_snw_halo_max_median": 100,
+      "fn_cos_incidence_median": 0.5471982759412765,
+      "tp_cos_incidence_median": 0.7743482365595222,
+      "fn_nonpositive_cos_incidence": 0,
+      "scope": "Static GLO30 gradient and current XML solar angles, approximate local incidence not cast shadow; descriptive association only.",
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "cld_fixed_contrast": {
+      "local_receipt_sha256": "5da39172589751c444323316e0194389b0a7257fa35e9d6aee1f2dcc4ea8ea38",
+      "local_file_sha256": "92233d952e5452f7c070ed302f720253000e898759b691b9a70add6c9d472c22",
+      "scl_support": 24689,
+      "discordances": 791,
+      "thresholds": {
+        "10": {
+          "support": 24560,
+          "removed_correct": 129,
+          "removed_discordances": 0
+        },
+        "20": {
+          "support": 24603,
+          "removed_correct": 86,
+          "removed_discordances": 0
+        },
+        "50": {
+          "support": 24642,
+          "removed_correct": 47,
+          "removed_discordances": 0
+        }
+      },
+      "thresholds_unchanged": true,
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "spring_meteo_partial": {
+      "artifact": 17360618317,
+      "run": 50612404121,
+      "zip_bytes": 1773,
+      "zip_sha256": "12a78aa472eb10090c51d9e0891c761682c066627b4d3cdb45a340c3f6f62d9b",
+      "receipt_sha256": "48f3943894b59c1b002e36931d7875ac18444001f1975c7be6b30515002fedbc",
+      "status": "PARTIAL_OR_BLOCKED",
+      "model_responses": 8,
+      "variables": 20,
+      "valid_hours": 480,
+      "provider_bytes": 3483600,
+      "requests": 9,
+      "native_cds": false,
+      "private_archive": false,
+      "french_observations": false,
+      "scope": "Open-Meteo derived ERA5-Land T/RH/snow depth and ERA5 precipitation/radiation, no downscaling, no field truth. Failed French catalogue assertion retained.",
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "spring_meteo_second_failed": {
+      "artifact": 17360008390,
+      "run": 50612581836,
+      "zip_bytes": 1822,
+      "zip_sha256": "916f1b2b075e5b9bf88a9eb5d889bb5d8428b6a688893757d987906871ec47aa",
+      "receipt_sha256": "f82839cf985d2e0c22a67944f26a4d2d54bf9eaa3d422482d68aa80efa7a6370",
+      "status": "PARTIAL_OR_BLOCKED",
+      "provider_bytes": 3483601,
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "spring_meteo_catalogue_verified": {
+      "artifact": 17361130469,
+      "run": 50613103869,
+      "zip_bytes": 2011,
+      "zip_sha256": "35baf3a76ddb9f5976515cb1ee2278d0d15b74da4c66b64f77d5d997f3beedf2",
+      "receipt_sha256": "a0ec19389a9308ca7015f67920b7e568aa3444031169c6b3a8a3035737502c14",
+      "status": "REAL_COMPLEMENTARY_CONTEXT",
+      "provider_bytes": 3483603,
+      "physical_validation": false,
+      "ledger_eligible": false,
+      "scope": "Public derived responses and French catalogue only; no native CDS or protected originals."
+    },
+    "spring_meteo_postmerge_public": {
+      "artifact": 17361520514,
+      "run": 50613799172,
+      "zip_bytes": 2016,
+      "zip_sha256": "4a2fb4cdc2952153298c03c073450de95678aac1300991f87a22711991c16c72",
+      "receipt_sha256": "e28cdf82f67c8350bc622b8ccdd2540e3339c30077ff155e77be6d77702ceb3d",
+      "status": "REAL_COMPLEMENTARY_CONTEXT",
+      "provider_bytes": 3483604,
+      "physical_validation": false,
+      "ledger_eligible": false,
+      "scope": "Public catalogue and derived context; protected acquisition separately partial."
+    },
+    "spring_meteo_protected_independent": {
+      "artifact": 17361720190,
+      "run": 50613799172,
+      "zip_bytes": 3426,
+      "zip_sha256": "a9b8b7df51b3313e6bf4650f95e0da606c4e861f151eef653f6e3ff18a22ffab",
+      "receipt_sha256": "24ca9be9d88e624b0c2e2b1066987562eddaa17f1ebb9dc700ab8fd4e883cb82",
+      "status": "PARTIAL_OR_BLOCKED",
+      "local_receipt_sha256": "2b9f1ca6ebbe4a987a5f2cacb89326ea434b57918a1ff307efb62c8e4ef5d443",
+      "local_file_sha256": "2fb74ca261d8392698c11d663f4b735daa11a7ae24c86496f646732e757d65a4",
+      "originals_verified": 10,
+      "bytes_verified": 24783852,
+      "french_rows": 625010,
+      "french_uncompressed_bytes": 204343804,
+      "station_case_pairs": 29,
+      "summaries_verified": 145,
+      "qc_counts": {
+        "T": {
+          "1": 395,
+          "9": 19,
+          "MISSING": 4
+        },
+        "U": {
+          "1": 242,
+          "9": 22,
+          "MISSING": 154
+        },
+        "RR1": {
+          "1": 350,
+          "MISSING": 68
+        },
+        "GLO": {
+          "9": 150,
+          "MISSING": 268
+        },
+        "NEIGETOT": {
+          "1": 72,
+          "9": 171,
+          "MISSING": 175
+        }
+      },
+      "qc1_numeric_counts": {
+        "T": 395,
+        "U": 242,
+        "RR1": 350,
+        "GLO": 0,
+        "NEIGETOT": 72
+      },
+      "complete_station_context": 0,
+      "derived_models": 7,
+      "derived_series": 17,
+      "derived_hours": 408,
+      "errors": {
+        "T31TCH_03-era5_land": "URLError"
+      },
+      "pixel_regime": "UNKNOWN",
+      "native_cds": false,
+      "physical_validation": false,
+      "ledger_eligible": false,
+      "scope": "Source Météo-France. Independent local gzip CRC and pandas replay; QC 1 validated, 9 filtered; no representativeness or physical admission."
+    },
+    "march_finite_horizon": {
+      "local_receipt_sha256": "301c23f96c477ad1e45398d4fad5dd42fcb146f204b638abd351906c34ab97ad",
+      "local_file_sha256": "5f0b64d2233c7e7279e1d26d8bd21ce71d0812500da455f4806c84032cb52d87",
+      "source_receipt_sha256": "b397d65c951c03ab9a54be59a989bb204f1f6403b75da933aae7270c714fb0a8",
+      "dem_receipt_sha256": "78279b36c35e5d6acae458c2173d034435f154c0e1eb775dee5da47e8ba4f3c2",
+      "case": "T31TCH_03",
+      "sensing_time": "2025-03-15T10:59:36.321167Z",
+      "solar_elevation_deg": [
+        43.32222931,
+        43.333732079600004
+      ],
+      "steps_m": [
+        5,
+        10,
+        20
+      ],
+      "fn": 479,
+      "tp": 1113,
+      "fn_sampled": 479,
+      "tp_sampled": 1081,
+      "obstructions_within_window": 0,
+      "scope": "Finite 1 km GLO30 DSM, grid convergence corrected, no exterior terrain visibility claim; not field truth.",
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "missing_era5_land_protected": {
+      "artifact": 17361023180,
+      "run": 50614881701,
+      "zip_bytes": 991,
+      "zip_sha256": "9586e04bb9be332ec2847f0cf75a7f1b1ba09c1846dc3cd3babfcc15aebdc70a",
+      "receipt_sha256": "6462511e543cedebd7b0b806fd9f286e34c64084676589e91ae362866b5c8723",
+      "original_sha256": "676c4c285ff8f519584bd2846c1c1a449e31d390c3e65c4f512b6966ca0c329c",
+      "original_bytes": 1883,
+      "local_receipt_sha256": "f498ef4972fac7042d9ac6231cbaa91af74872a3d48150adefdf121c7e1267e3",
+      "hours": 72,
+      "total_hours": 480,
+      "total_responses": 8,
+      "native_cds": false,
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "march_b03_partial": {
+      "artifact": 17361587732,
+      "run": 50614949975,
+      "zip_bytes": 998,
+      "zip_sha256": "283b318a4b8f78c6f08acff028e91a481716e02a0539477cf89dce0436fca3e3",
+      "receipt_sha256": "b513ff39bc2a83576628c48d49b5a1c185e06b7986833f454283fac74880219b",
+      "local_receipt_sha256": "852d2bf45e220fb6b3ee4d336360c6e0b70dba70b7514917a03b2e7b5ce389b0",
+      "status": "PARTIAL_OR_BLOCKED",
+      "provider_requests": 180,
+      "provider_bytes": 11469277,
+      "b03_cells": 10000,
+      "b03_archive_sha256": "4334e8fd5cf9cb99cfce431d7b00e2f9159fce9e45d2bb17c13190842d1fc82f",
+      "b03_window_sha256": "57fd2d4803c21d867639e71db1ea837bbaae8da679c2d686575956caef4ff1da",
+      "b11_partial_archive_sha256": "266b05112b19b3cb2647011bad54c1f1e31d271b735b1a8533ae98bb2b755c49",
+      "b11_partial_pinned_in_protected_receipt": false,
+      "ndsi_resolved": false,
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "common_meteo_local": {
+      "local_receipt_sha256": "07c763522ffbe7a9bcaa5bf07d29d4ba9615d7c7cd869973ac5c5c23fbf90aa1",
+      "local_file_sha256": "46053921ff116220e4c0bbddb0cefbc7ddef394bb7f682d03e95c85699c6ac3e",
+      "verified_originals": 11,
+      "pairs": {
+        "T": 379,
+        "U": 232,
+        "NEIGETOT": 70,
+        "RR1": 336,
+        "GLO": 0
+      },
+      "rr1_interval_verified": false,
+      "physical_validation": false,
+      "ledger_eligible": false,
+      "scope": "Local QC1 station/grid UTC label match, no altitude adjustment or spatial admission."
+    },
+    "march_b11_recovery": {
+      "artifact": 17362142202,
+      "run": 50616224295,
+      "zip_bytes": 1375,
+      "zip_sha256": "cdc8130278fd0ef7fad6e9043daed7b81a698bedf140a8a54b942b1387342748",
+      "receipt_sha256": "c99def19cd764f88dd51e4a11ffa2497c01023e8b14e12960aee15fe1c2f1184",
+      "local_receipt_sha256": "dd5efcbc69a1bb87c4a6d42f90415dd3dc091186481f7b6ebecdcfffd4d75e92",
+      "local_file_sha256": "aecf4e69b30ecf0947a5a5909d1c1d1c6791728e05f5458ce5db64dd204cfea3",
+      "provider_requests": 73,
+      "provider_bytes": 4587997,
+      "b03_provider_requests": 0,
+      "b11_archive_sha256": "cd3aaa3f18f650f1a4439f9895384ffa35688164bbc4837255c1fd7dee63f72c",
+      "b11_window_sha256": "ab0df68ebceda115c6f2df62d2d6206feb1f980470f3892846b0060383bec021",
+      "b11_cells": 2500,
+      "overlap_bytes": 3670016,
+      "overlap_blocks": 56,
+      "statistics": {
+        "FN": {
+          "n": 479,
+          "valid_reflectance": 479,
+          "ndsi_ge_0_4": 479,
+          "NDSI_median": 0.8540447504302926
+        },
+        "TP": {
+          "n": 1113,
+          "valid_reflectance": 1113,
+          "ndsi_ge_0_4": 1113,
+          "NDSI_median": 0.8149805166690719
+        }
+      },
+      "physical_validation": false,
+      "ledger_eligible": false,
+      "scope": "Exact native B03/B11 and same-product masks, not independent field snow truth."
+    },
+    "march_extended_horizon": {
+      "artifact": 17362256864,
+      "run": 50616815450,
+      "zip_bytes": 271052,
+      "zip_sha256": "91a5e6f86b738aec4a10091f4de1e6e99227a318259bdf3e914d673b42fb58d2",
+      "receipt_sha256": "d0ec6f0429ae8bbd39bc5f54b998a80d0899486eb6952629cc3f18cb4c7e71b2",
+      "local_receipt_sha256": "25c5a3f2dc7f98da9d7c9d52807cae75dd76a75fa95aadcac5bacd70e5f02811",
+      "local_file_sha256": "82da3b937d8bfb2cab2d20bd6b588dd796bb2685aa61da9598324d42c5c4e1e1",
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "march_bilinear_horizon": {
+      "artifact": 17363025303,
+      "run": 50617686920,
+      "zip_bytes": 1095871,
+      "zip_sha256": "e9233e17257748815b4c301a90a0a74df3635c588fd153237110232b0f1e8875",
+      "receipt_sha256": "76ffc6fd7c2f12e097282e4c2354a6baa2a4954ec7b706b9e03352555dcbd0f4",
+      "local_receipt_sha256": "9d1279cf7d58ca84c1b662d8bcb4ed2f9c4a7b2a6ad39e676b672d04ec534823",
+      "local_file_sha256": "0f10ac9954de3631f280ad07407b0e253e5e58944198d887408e5b71f20413f2",
+      "all_cells": 2500,
+      "all_cell_blocked": {
+        "native": {
+          "5": 151,
+          "15": 36,
+          "30": 0,
+          "60": 0
+        },
+        "bilinear": {
+          "5": 0,
+          "15": 0,
+          "30": 0,
+          "60": 0
+        }
+      },
+      "local_common_cells": 1592,
+      "local_fn": 479,
+      "local_tp": 1113,
+      "local_blocked": {
+        "native": {
+          "5": [
+            69,
+            42
+          ],
+          "15": [
+            35,
+            0
+          ],
+          "30": [
+            0,
+            0
+          ],
+          "60": [
+            0,
+            0
+          ]
+        },
+        "bilinear": {
+          "5": [
+            0,
+            0
+          ],
+          "15": [
+            0,
+            0
+          ],
+          "30": [
+            0,
+            0
+          ],
+          "60": [
+            0,
+            0
+          ]
+        }
+      },
+      "local_native_15_sensitive": 35,
+      "local_unique_native_cells": 31,
+      "local_obstacle_distance_m": 15,
+      "physical_validation": false,
+      "ledger_eligible": false,
+      "scope": "All cells public DSM; local independent frozen-mask join hashes asserted, not reproduced by public CI. Native sampled step discontinuity, not observed shadow."
+    },
+    "march_spectral_diagnostic": {
+      "local_receipt_sha256": "7bbc84a9afdd328b89bb784a02029ee1578505f8462daeb53a725c957e3f3d06",
+      "local_file_sha256": "f8f50fbd202a80626929838daac42ca07b0163b5eb5539cce35b469500d0a7b9",
+      "common": 1592,
+      "fn": 479,
+      "tp": 1113,
+      "fn_ndsi_ge_0_8": 466,
+      "tp_ndsi_ge_0_8": 769,
+      "fn_snow_center_median": 34,
+      "tp_snow_center_median": 100,
+      "fn_snow_halo_median": 41,
+      "tp_snow_halo_median": 100,
+      "spearman_snow_halo_ndsi": -0.651295385552564,
+      "physical_validation": false,
+      "ledger_eligible": false,
+      "scope": "Same-product L2A, BOA NDSI not original TOA Sen2Cor classifier inputs, descriptive spatially correlated associations."
+    },
+    "march_l1c_catalogue": {
+      "artifact": 17363570888,
+      "run": 50618904187,
+      "zip_bytes": 753,
+      "zip_sha256": "c0fbe4abb6375ae1621432589736e749f8229440fcf0e7afa776fb42a3b6104d",
+      "receipt_sha256": "77c106a9ed7cfde406f0b41313f3691059951669f9910118c4c766a9b298e035",
+      "selection_sha256": "b62053870b360f1402889afd03a1bf1f59e07ec36227b2b234bb6f1ad317b8fb",
+      "candidate_id": "9dbebabd-ca14-47b1-be8b-0e03c25ae553",
+      "candidate_name": "S2C_MSIL1C_20250315T104841_N0511_R051_T31TCH_20250315T142918.SAFE",
+      "expected_tile": "S2C_OPER_MSI_L1C_TL_2CPS_20250315T142918_A002738_T31TCH_N05.11",
+      "protected_xml_verified": false,
+      "toa_acquired": false,
+      "physical_validation": false,
+      "ledger_eligible": false
+    },
+    "cross_scene_mask_lineage": {
+      "local_receipt_sha256": "d14f32ea267406faf82e252bcb9fefe3876e2cc81e573f46162cc0e0a60672a1",
+      "local_file_sha256": "bfe99d0cbae6c3a7ffccecd387a782f0c2d8649327127eef0a9c0d626de8a505",
+      "scenes": 12,
+      "cells": 30000,
+      "original_files_verified": 60,
+      "original_bytes_verified": 59881158,
+      "fn_total": 752,
+      "fn_zero_cld": 748,
+      "fn_by_scene": [
+        {
+          "date": "2025-01-01",
+          "case": "T31TCH_01",
+          "fn": 219
+        },
+        {
+          "date": "2025-03-15",
+          "case": "T31TCH_03",
+          "fn": 479
+        },
+        {
+          "date": "2025-04-01",
+          "case": "T31TDG_04",
+          "fn": 45
+        },
+        {
+          "date": "2025-05-16",
+          "case": "T31TCH_05",
+          "fn": 9
+        }
+      ],
+      "gipp_reference": "S2__OPER_GIP_L2ACSC_MPC__20220121T000003_V20220125T022000_21000101T000000_B00",
+      "gipp_version": "21202",
+      "gipp_reference_count": 12,
+      "gipp_content_verified": false,
+      "physical_validation": false,
+      "ledger_eligible": false,
+      "scope": "Local original XML/JP2 audit, same-product mask discordance not truth. Public CI verifies protected receipt matrices, not private pixel and XML replay."
+    },
+    "march_l1c_protected_partial": {
+      "artifact": 17363173446,
+      "run": 50619305062,
+      "zip_bytes": 1664,
+      "zip_sha256": "211b4a1f876d70d15733f06b5f3c454505b6be190b05c37a4ec1948ed762a1c2",
+      "receipt_sha256": "f211c58472fd01620f584e4048214dda77080a099154f4ab0a5ec59237d86c24",
+      "status": "PARTIAL_OR_BLOCKED",
+      "provider_requests": 180,
+      "provider_bytes": 2019324,
+      "local_receipt_sha256": "dd670ba1da86147ceb9430a1351fa325da917567f26aa477fe31a008657816a7",
+      "local_file_sha256": "982ff301b104911972c7fa5893bd6c17f90ebc7c07173435597359bcf5a1ee31",
+      "originals_verified": 5,
+      "bytes_verified": 2046975,
+      "product_xml_sha256": "5d747903788b277cdf30a01109ed8ed7f6b682ee27191ab4fe1bc8ac7a004119",
+      "tile_xml_sha256": "445215f58190c447e121231390147f8ecef4d29692e97ff16c5f0d7bcaec6858",
+      "B02": {
+        "cells": 10000,
+        "range_count": 98,
+        "archive_sha256": "c9ebb0c9f2f40e56e44af4ce427c8f33e585d559b795a7277653efbadef20e7f",
+        "window_sha256": "ea2a6198da4f34c45954476f78bf9e1f4a60be94eb86b2176e25af2cb764312d",
+        "DN_min": 3261,
+        "DN_max": 15373
+      },
+      "B03_partial": {
+        "range_count": 69,
+        "provider_bytes": 4912,
+        "archive_sha256": "6b4ac599e4f82cf572f117c4979bea86656091a756f92de06ed1e11f420b9781",
+        "etag_pinned": true
+      },
+      "statistics": {
+        "FN": {
+          "n": 479,
+          "B02_TOA_median": 0.34985,
+          "ge_0_22": 479
+        },
+        "TP": {
+          "n": 1113,
+          "B02_TOA_median": 0.57735,
+          "ge_0_22": 1113
+        }
+      },
+      "gipp_content_verified": false,
+      "physical_validation": false,
+      "ledger_eligible": false,
+      "scope": "Exact XML parent and B02 native TOA only. B03 incomplete and B04/B08/B11 absent; historical blue reference cutoff is not certified GIPP 21202. Local private replay not rerun in public CI."
+    },
+    "march_toa_green_swir": {
+      "artifact": 17364225678,
+      "run": 50620589814,
+      "zip_bytes": 1789,
+      "zip_sha256": "f000e3bf975a9cbcdd951affc504809966ae36398924cca9a0cd8ebd094c4aa3",
+      "receipt_sha256": "1f4380a5f0ba129d8dc584800fcee8bdd1912002022fe81015b4a17620dfc273",
+      "local_receipt_sha256": "9b085c0975b04cc894a52c0958cb7783a2c18ce42ac065717f06ab7bc7d40785",
+      "local_file_sha256": "ac7e9d46c06e42d7a3e24d2c477c061beb415349d34825e80bfd80ccc6015adb",
+      "provider_requests": 97,
+      "provider_bytes": 1811248,
+      "b02_provider_requests": 0,
+      "B03": {
+        "archive_sha256": "074ea9da9b8a614c9acc5182fce3437b1c7bb3a4c9774373f1ed4194a088bcc7",
+        "window_sha256": "9bf662301c67f30630efa9610451ca24683dd9836ed92a1619186a9e0a5ac607",
+        "cells": 10000,
+        "ranges": 98,
+        "archive_bytes": 1356373,
+        "prior_blocks": 69,
+        "prior_bytes": 4912
+      },
+      "B11": {
+        "archive_sha256": "14912ceda0ed927fe1749228d04050d8ba9035b52bea6177665e1c26bf39a230",
+        "window_sha256": "b0cb9ebfc5144699bc3e8f983122a50111ca263994e67379076d4e547c816a8e",
+        "cells": 2500,
+        "ranges": 63,
+        "archive_bytes": 485837
+      },
+      "statistics": {
+        "FN": {
+          "n": 479,
+          "toa_median": 0.8539408264732253,
+          "boa_median": 0.8540447504302926,
+          "paired_delta_median": 0.00016576919015942604,
+          "rmse": 0.006857123212254,
+          "toa_ge_0_4": 479,
+          "boa_ge_0_4": 479,
+          "toa_ge_0_5": 479,
+          "boa_ge_0_5": 479
+        },
+        "TP": {
+          "n": 1113,
+          "toa_median": 0.7981922967908546,
+          "boa_median": 0.8149805166690719,
+          "paired_delta_median": 0.010929016898987842,
+          "rmse": 0.019420544412312443,
+          "toa_ge_0_4": 1113,
+          "boa_ge_0_4": 1113,
+          "toa_ge_0_5": 1113,
+          "boa_ge_0_5": 1113
+        }
+      },
+      "physical_validation": false,
+      "ledger_eligible": false,
+      "snw_exact_reconstruction": false,
+      "gipp_content_verified": false,
+      "scope": "Protected exact native L1C B02/B03/B11. Independent local paired comparison against prior BOA replay, not rerun by public CI. Same scene and frozen same-product labels, no field truth."
+    }
+  }
+}
