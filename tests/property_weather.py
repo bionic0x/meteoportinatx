@@ -34,7 +34,7 @@ class WeatherProperties(unittest.TestCase):
             units[key] = "cm"
         data = {"hourly": hourly, "hourly_units": units}
         result = wc.ensemble_daily(data)[DAY]
-        row = result["snow_ge5"]["families"]["ecmwf"]
+        row = result["metrics"]["snow_ge5"]["families"]["ecmwf"]
         self.assertEqual(row["members_valid"], 11)
         self.assertEqual(row["fraction"], 0)
 
