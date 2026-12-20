@@ -224,6 +224,21 @@ jobs:
           python -m pip install --only-binary=:all: eccodes==2.50.1 eccodeslib==2.50.2.38
           python scripts/geo_obs_ros_frozen.py --self-test
           python scripts/geo_obs_ros_frozen.py --out geo-obs-ros-frozen
+      - name: Same-cycle GFS phase scenarios and original instrumental audit
+        if: github.head_ref == 'research/geo-obs-08-gfs-phase-wfj-instrument' || github.event_name == 'push'
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_gfs_phase_h11.py --out geo-obs-gfs-phase-h11.json
+          python scripts/geo_obs_envidat_instrument_audit.py --out geo-obs-envidat-instrument-audit.json
+          python scripts/geo_obs_lwc_uncertainty_recompute.py --out geo-obs-lwc-uncertainty-recompute.json
+      - name: Frozen WFJ_MOD v7 independent conditional replay (no provider calls)
+        if: github.head_ref == 'research/geo-obs-08-gfs-phase-wfj-instrument' || github.event_name == 'push'
+        timeout-minutes: 7
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_wfj_replay.py --frozen --out geo-obs-wfj-frozen
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -262,5 +277,11 @@ jobs:
             geo-obs-envidat-ros/**
             geo-obs-gfs-companion/**
             geo-obs-ros-frozen/**
+            geo-obs-gfs-phase-h11.json
+            geo-obs-envidat-instrument-audit.json
+            geo-obs-wfj-mod/**
+            geo-obs-wfj-followup/**
+            geo-obs-wfj-frozen/**
+            geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
           retention-days: 30
