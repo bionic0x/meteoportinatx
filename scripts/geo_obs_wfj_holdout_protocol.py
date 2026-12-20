@@ -19,6 +19,7 @@ PINS=((17355523518,"237236297a61492d7e497ac2f1c6b04e5373ecd2a8e7d4c7c07c27af5056
     ("geo-obs-wfj-positive-snow-conditional.json","2a0c1a1e4ef0f4a62598c704fcb79d29c33dd7826c407555d1d7375863a68a52"))),
     (17355596852,"4e6765a95e26790f9efc99f5ad718757e080bd203b6943573dfc8fcca95b4acf",(
     ("wfj-state-ssa-albedo-shadow.json","f65521b2c0e3da92275828637b21dadb83e640a14ddf5559aced949513b6a2ee"),)))
+FROZEN_MANIFEST_SHA="05e112a74591f972fdbe2fbcb19c0f31f1b17c14d011458dbb0be25bb349cb68"
 YEARS=tuple(y for y in range(1998,2017) if y not in (2000,2005))
 BUFFER=timedelta(days=7)
 HOURS=3
@@ -130,7 +131,7 @@ def main():
     args=a.parse_args();raw=source(args.source)
     if args.manifest:
         obj=json.loads(args.manifest.read_bytes());pin=obj.pop("sha256_receipt")
-        if pin!=sha(canonical(obj)):raise ValueError("manifest hash")
+        if pin!=FROZEN_MANIFEST_SHA or pin!=sha(canonical(obj)):raise ValueError("manifest hash")
         out=evaluate(raw,obj)
     else:out=select(raw,exclusions((args.pilot,args.shadow)))
     out["sha256_receipt"]=sha(canonical(out))
