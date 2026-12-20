@@ -1,0 +1,36 @@
+name: GEO-OBS 59 marine context and profile contract
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'scripts/geo_obs_59_marine_context.py'
+      - '.github/workflows/geo-obs-59-marine-context.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  marine-contract:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-59-marine-context-profile'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.3.5 xarray==2025.10.1 scipy==1.16.3
+          python -m pip check
+          python scripts/geo_obs_cmems_sst_replay.py --self-test
+      - name: Replay frozen MEDSEA metadata and synthetic fields
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_59_marine_context.py --self-test --out medsea-contract.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs59-medsea-contract
+          path: medsea-contract.json
+          if-no-files-found: error
+          retention-days: 30
