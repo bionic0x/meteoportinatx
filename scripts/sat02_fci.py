@@ -42,8 +42,19 @@ def entries(names):
 
 
 def read(paths):
+    import fsspec
+    import hdf5plugin  # registers the FCI filter with h5py
     from satpy import Scene
-    scene = Scene(reader="fci_l1c_nc", filenames=paths)
+    from satpy.readers.core.remote import FSFile
+    # In-memory filesystem routes Satpy through h5netcdf and h5py.
+    fs = fsspec.filesystem("memory")
+    files = []
+    for path in paths:
+        key = "/sat02/" + Path(path).name
+        if not fs.exists(key):
+            fs.put_file(path, key)
+        files.append(FSFile(key, fs=fs))
+    scene = Scene(reader="fci_l1c_nc", filenames=files)
     scene.load(CHANNELS, calibration="brightness_temperature", resolution=2000, pad_data=False)
     if any(scene[c].attrs.get("units") != "K" for c in CHANNELS):
         raise ValueError("Expected Kelvin")
