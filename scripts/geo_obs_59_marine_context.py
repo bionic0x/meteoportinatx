@@ -117,7 +117,6 @@ def profile(ds,spec):
 
 def context(root,receipt_sha,as_of):
     # Actual values enter the private shadow only via exact original replay.
-    obs=dt.datetime.fromisoformat(DAY).date()
     now=dt.datetime.fromisoformat(as_of.replace("Z","+00:00"))
     if now.utcoffset()!=dt.timedelta(0):
         raise ValueError("explicit UTC required")
@@ -141,7 +140,7 @@ def selftest(spec):
     a[0,-1,0,0]=np.nan
     ds=xr.Dataset({"thetao":(("time","depth","latitude","longitude"),a,{"units":"degrees_C"})},coords={"time":times,"depth":("depth",p["depth_m"],{"units":"m","positive":"down"}),"latitude":p["latitude"],"longitude":p["longitude"]})
     r=profile(ds,p)
-    assert r["common_full_depth_time_cells"]==153 and r["series"][0]["potential_temperature_c"]==[17.]*24 and r["heat_content_j_m2"] is None
+    assert r["common_full_depth_time_cells"]==153 and np.allclose(r["series"][0]["potential_temperature_c"],[17.]*24,rtol=0,atol=1e-12) and r["heat_content_j_m2"] is None
     assert profile(ds.assign(thetao=ds.thetao*float("nan")),p)["status"]=="UNKNOWN"
     for bad in (ds.isel(depth=slice(1,None)),ds.assign_coords(depth=ds.depth+0.1)):
         try:profile(bad,p)
