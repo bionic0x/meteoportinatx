@@ -500,8 +500,8 @@
       "independent_raw_replay_receipt_sha256": "c211fa5869faf3a9ae52bc9dd331ed1cc4b443b36bf22359e6912c067ed83272",
       "independent_raw_replay_file_sha256": "188f95ef6e257461d2330b91162eaec52f8467ca626658dfa22ea572995339df",
       "cells": 10000,
-      "support": 4696,
-      "unknown": 5304,
+      "support": 7196,
+      "unknown": 2804,
       "provider_bytes": 13115540,
       "requests": 52,
       "cases": {
@@ -536,10 +536,10 @@
           "tp": 0,
           "fp": 0,
           "fn": 0,
-          "tn": 0,
+          "tn": 2500,
           "iou": null,
-          "support": 0,
-          "excluded": 2500
+          "support": 2500,
+          "excluded": 0
         }
       },
       "physical_validation": false,
@@ -587,19 +587,19 @@
           "lo": 2000,
           "hi": 2200,
           "cells": 158,
-          "support": 79
+          "support": 158
         },
         {
           "lo": 2200,
           "hi": 2400,
           "cells": 4446,
-          "support": 2223
+          "support": 4446
         },
         {
           "lo": 2400,
           "hi": 2600,
           "cells": 396,
-          "support": 198
+          "support": 396
         }
       ],
       "weather_regime": "UNKNOWN_PENDING_INDEPENDENT_METEOROLOGICAL_DATA",
