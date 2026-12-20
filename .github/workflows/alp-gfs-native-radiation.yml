@@ -2,6 +2,8 @@ name: ALP native GFS radiation pilot
 on:
   pull_request:
     paths:
+      - 'scripts/gfs025_transport.py'
+      - 'tests/test_gfs025_transport.py'
       - 'scripts/alp_gfs_native_radiation.py'
       - 'tests/test_alp_gfs_native_radiation.py'
       - '.github/workflows/alp-gfs-native-radiation.yml'
@@ -25,8 +27,10 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m unittest discover -s tests -p test_alp_gfs_native_radiation.py -v
+      - run: python -m unittest discover -s tests -p test_gfs025_transport.py -v
       - run: python -m pip install eccodes==2.50.1 eccodeslib==2.50.2.38
       - name: Bounded capture (72h only by explicit dispatch)
+        if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
         env:
           FULL: ${{ github.event_name == 'workflow_dispatch' && inputs.full_72h }}
         run: |
@@ -36,7 +40,7 @@ jobs:
             python scripts/alp_gfs_native_radiation.py --out "$RUNNER_TEMP/gfs-native"
           fi
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
         with:
           name: alp-gfs-native-radiation
           path: ${{ runner.temp }}/gfs-native/

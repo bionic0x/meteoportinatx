@@ -6,14 +6,12 @@ import math
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from gfs025_transport import filter_url, read_bounded
 
 CYCLE = datetime(2026, 12, 18, 6, tzinfo=timezone.utc)
 LEADS = (7, 8, 9, 10, 11, 12)
 LAT, LON = 42.52, 2.04
 LIMIT = 2_000_000
-ENDPOINT = "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl"
 PARAMS = {(0, 5, 3): "DLWRF", (0, 5, 192): "DLWRF",
           (0, 4, 7): "DSWRF", (0, 4, 192): "DSWRF"}
 
@@ -21,9 +19,7 @@ PARAMS = {(0, 5, 3): "DLWRF", (0, 5, 192): "DLWRF",
 def url(lead):
     if type(lead) is not int or not 1 <= lead <= 72:
         raise ValueError("outside bounded pilot")
-    day, hour = CYCLE.strftime("%Y%m%d"), CYCLE.strftime("%H")
-    return ENDPOINT+"?"+urlencode({"dir": f"/gfs.{day}/{hour}/atmos",
-        "file": f"gfs.t{hour}z.pgrb2.0p25.f{lead:03d}",
+    return filter_url(CYCLE, lead, {
         "var_DLWRF": "on", "var_DSWRF": "on", "lev_surface": "on",
         "subregion": "", "leftlon": 1.5, "rightlon": 2.5,
         "toplat": 43, "bottomlat": 42})
@@ -151,10 +147,7 @@ def run(out, leads=LEADS):
         record = {"request": source, "status": "UNKNOWN"}
         receipt["leads"][str(lead)] = record
         try:
-            with urlopen(Request(source, headers={"User-Agent": "MeteoPortinatx research"}), timeout=40) as r:
-                raw = r.read(LIMIT+1)
-            if len(raw) > LIMIT:
-                raise ValueError("byte limit exceeded")
+            raw = read_bounded(source, LIMIT, "MeteoPortinatx research", require_nonempty=False)
             path = out / f"gfs-f{lead:03d}.grib2"
             path.write_bytes(raw)
             record.update(sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw))
