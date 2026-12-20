@@ -871,6 +871,47 @@ async function doRefresh(){
   }, 20000);
 }
 
+// Only overflowing regions need a new keyboard stop. Preserve author-supplied names.
+function syncScrollableRegions(){
+  const english=document.documentElement.lang.toLowerCase().startsWith("en");
+  for(const el of document.querySelectorAll(".tbl,.chart,#ch-cut,#live-cut")){
+    if(!el.getClientRects().length)continue;
+    const style=getComputedStyle(el);
+    const scroll=(/auto|scroll/.test(style.overflowX)&&el.scrollWidth>el.clientWidth)
+      ||(/auto|scroll/.test(style.overflowY)&&el.scrollHeight>el.clientHeight);
+    if(!scroll){
+      if(el.dataset.scrollFocus==="1" && document.activeElement!==el){
+        el.removeAttribute("tabindex");delete el.dataset.scrollFocus;
+        if(el.dataset.scrollName==="1"){
+          el.removeAttribute("role");el.removeAttribute("aria-label");delete el.dataset.scrollName;
+        }
+      }
+      continue;
+    }
+    if(!el.hasAttribute("tabindex")){el.tabIndex=0;el.dataset.scrollFocus="1";}
+    if(!el.hasAttribute("aria-label")&&!el.hasAttribute("aria-labelledby")){
+      const heading=el.previousElementSibling?.matches("h2,h3")?el.previousElementSibling:
+        el.closest("article,section")?.querySelector("h2,h3");
+      const svgLabel=el.querySelector("svg[aria-label]")?.getAttribute("aria-label");
+      const label=svgLabel||heading?.textContent?.trim()||(english?"Data":"Datos");
+      el.setAttribute("role","region");
+      el.setAttribute("aria-label",label+(english?" · scrollable":" · desplazable"));
+      el.dataset.scrollName="1";
+    }
+  }
+}
+// Recheck after late table updates and translation; no attribute mutation loop.
+let scrollFocusFrame=0;
+function scheduleScrollFocus(){
+  if(!scrollFocusFrame)scrollFocusFrame=requestAnimationFrame(()=>{
+    scrollFocusFrame=0;syncScrollableRegions();
+  });
+}
+window.addEventListener("resize",scheduleScrollFocus);
+new MutationObserver(scheduleScrollFocus).observe(document.querySelector("main"),
+  {subtree:true,childList:true,characterData:true});
+
+
 function renderAll(){
   const run = f => { try { f(); } catch(e){ console.error(e); } };
   run(renderHeader);
@@ -885,6 +926,7 @@ function renderAll(){
   if (S.tab==="ensemble") { run(renderCharts); run(renderEnsembleX); }
   if (S.tab==="gobernanza") { run(renderGov); run(renderChannels); run(renderSources); }
   if (S.tab==="laboratorio") { run(renderAtmos); run(renderLab); }
+  syncScrollableRegions();
 }
 setInterval(renderHeader, 30000);
 

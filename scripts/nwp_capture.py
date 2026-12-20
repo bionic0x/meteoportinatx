@@ -33,7 +33,6 @@ import json
 import sys
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -43,13 +42,12 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 import pirineo_meta as pm  # noqa: E402
 from weather_core import pressure_hpa_at, wet_bulb_psychro  # noqa: E402
+from openmeteo_transport import model_url, read_bounded, ENSEMBLE_URL, FORECAST_URL  # noqa: E402
 
 UTC = timezone.utc
 VERSION = "nwp-captura/0.1"
 VARIABLES = ("temperature_2m", "dew_point_2m", "relative_humidity_2m", "surface_pressure", "precipitation",
              "snowfall", "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m")
-ENSEMBLE_URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
-FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 # Pistas. Los deterministas IA (AIFS single) van a experimental aunque sean de ECMWF.
 TRACKS = {
     "operacional": {**{m: ("ensemble", f) for m, f in pm.ENSEMBLES.items()},
@@ -110,15 +108,9 @@ def perfil_points(pts):
 
 def build_url(model, kind, pts, days):
     if kind == "perfil":
-        q = {"latitude": ",".join(str(p["lat"]) for p in pts), "longitude": ",".join(str(p["lon"]) for p in pts),
-             "elevation": ",".join("nan" for _ in pts), "models": model, "hourly": ",".join(PERFIL_VARS),
-             "forecast_days": days, "timezone": "UTC", "wind_speed_unit": "ms"}
-        return FORECAST_URL + "?" + urllib.parse.urlencode(q)
-    q = {"latitude": ",".join(str(p["lat"]) for p in pts), "longitude": ",".join(str(p["lon"]) for p in pts),
-         "elevation": ",".join(str(p["elevation"]) for p in pts), "models": model, "hourly": ",".join(VARIABLES),
-         "forecast_days": days, "timezone": "UTC"}
-    return (ENSEMBLE_URL if kind == "ensemble" else FORECAST_URL) + "?" + urllib.parse.urlencode(q)
-
+        return model_url(FORECAST_URL, model, pts, PERFIL_VARS, days, profile=True)
+    return model_url(ENSEMBLE_URL if kind == "ensemble" else FORECAST_URL,
+                     model, pts, VARIABLES, days)
 
 def _series(h, var, model):
     """{miembro: serie}. Determinista: miembro 0. Las series todo-null cuentan como ausentes."""
@@ -453,11 +445,7 @@ def _get_bytes(url, sleep=time.sleep, opener=urllib.request.urlopen):
     for wait in (0, 15, 45, 90):
         sleep(PAUSE_S + wait)
         try:
-            with opener(req, timeout=90) as r:
-                raw = r.read(60_000_001)
-            if len(raw) > 60_000_000:
-                raise ValueError("respuesta demasiado grande")
-            return raw
+            return read_bounded(req, 60_000_000, 90, opener, "respuesta demasiado grande")
         except urllib.error.HTTPError as exc:
             if exc.code not in (429, 500, 502, 503, 504) or wait == 90:
                 raise
