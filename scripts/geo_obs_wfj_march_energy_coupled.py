@@ -13,6 +13,7 @@ import geo_obs_wfj_sno_geometry_ground as g
 import geo_obs_wfj_dual_domain_march as d
 import geo_obs_wfj_dual_domain_cfl as c
 from geo_obs_spatial_operator import canonical,sha
+from geo_obs_wfj_phase_boundary_remesh import recover_surface
 
 MAX_THERMAL_DT=30.
 MAX_HYDRAULIC_STEPS=150000
@@ -52,10 +53,12 @@ def temperatures(layers):
 
 def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_step=None,soil_phase=None,remesh_fn=None,thermal_transform=None,diagnostic_fn=None,
            duration_seconds=None,checkpoint=None,checkpoint_context=None,thermal_dt=None,hydraulic_cfl=None,
-           hydraulic_budget=None,precipitation_snow_fraction=None,rejection_diagnostics=False):
+           hydraulic_budget=None,precipitation_snow_fraction=None,rejection_diagnostics=False,phase_boundary_remesh=False):
     opt_state=duration_seconds is not None or checkpoint is not None
     if opt_state and (duration_seconds is None or not isinstance(duration_seconds,(int,float)) or not 0<duration_seconds<=7*86400 or not checkpoint_context):
         raise ValueError("explicit restart duration/context required")
+    if phase_boundary_remesh and (not opt_state or not rejection_diagnostics):
+        raise ValueError("phase-boundary remesh requires explicit shadow state and diagnostics")
     dt_cap=MAX_THERMAL_DT if thermal_dt is None else thermal_dt
     cfl=.4 if hydraulic_cfl is None else hydraulic_cfl
     budget=MAX_HYDRAULIC_STEPS if hydraulic_budget is None else hydraulic_budget
@@ -66,6 +69,8 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
     config={"parameters":list(params),"thermal_dt":dt_cap,"hydraulic_cfl":cfl,"soil":soil_specification,
             "phase_soil_active":soil_phase is not None,"precipitation_snow_fraction":precipitation_snow_fraction,
             "context":checkpoint_context}
+    if phase_boundary_remesh:
+        config["phase_boundary_remesh"]="SURFACE_ICE_DEPLETION_COARSENING_V1"
     columns=[[dict(x) for x in initial] for _ in range(2)]
     areas=(1-params[0],params[0]);pond=[0.,0.];soil=soil_specification
     if params[-1]!=0:raise ValueError("lateral exchange requires a common geometry operator")
@@ -104,21 +109,34 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
             new=[];remesh=[]
             for col in columns:
                 q,ev=merge_fn(col);new.append(q);remesh.append(ev)
-            limits=[h.geometry(x)[2] for x in new]
-            if any(v is None or v<=0 for v in limits):raise ValueError("thermal stability")
-            gs=([soil_phase.flux(col,t) for col,t in zip(new,st)] if soil_phase is not None else
-                [soil_flux(col,t,soil) for col,t in zip(new,st)] if soil else [(0.,math.inf)]*2)
-            dt=min(duration-local,dt_cap,.8*min(limits),min(x[1] for x in gs))
-            if dt<1e-5:
-                status="UNKNOWN_THERMAL_STIFFNESS";break
-            f=((lo-ta).total_seconds()+local+dt/2)/1800
-            met={k:fa[k]+(fb[k]-fa[k])*f for k in fa}
-            sw=a["ISWR"]+(b["ISWR"]-a["ISWR"])*f
-            lw=a["ILWR"]+(b["ILWR"]-a["ILWR"])*f
-            precip=0. if precipitation_snow_fraction is None else b["PSUM"]*dt/1800.
-            snow=0. if precipitation_snow_fraction is None else precip*precipitation_snow_fraction
-            rain=precip-snow
-            trial=[h.step(col,met,sw,lw,snow,rain,dt,routing=no_route,ground_flux_w_m2=x[0],**({"rejection_details":True} if rejection_diagnostics else {})) for col,x in zip(new,gs)]
+            while True:
+                limits=[h.geometry(x)[2] for x in new]
+                if any(v is None or v<=0 for v in limits):raise ValueError("thermal stability")
+                gs=([soil_phase.flux(col,t) for col,t in zip(new,st)] if soil_phase is not None else
+                    [soil_flux(col,t,soil) for col,t in zip(new,st)] if soil else [(0.,math.inf)]*2)
+                dt=min(duration-local,dt_cap,.8*min(limits),min(x[1] for x in gs))
+                if dt<1e-5:
+                    status="UNKNOWN_THERMAL_STIFFNESS";break
+                f=((lo-ta).total_seconds()+local+dt/2)/1800
+                met={k:fa[k]+(fb[k]-fa[k])*f for k in fa}
+                sw=a["ISWR"]+(b["ISWR"]-a["ISWR"])*f
+                lw=a["ILWR"]+(b["ILWR"]-a["ILWR"])*f
+                precip=0. if precipitation_snow_fraction is None else b["PSUM"]*dt/1800.
+                snow=0. if precipitation_snow_fraction is None else precip*precipitation_snow_fraction
+                rain=precip-snow
+                trial=[h.step(col,met,sw,lw,snow,rain,dt,routing=no_route,ground_flux_w_m2=x[0],**({"rejection_details":True} if rejection_diagnostics else {})) for col,x in zip(new,gs)]
+                if not phase_boundary_remesh or all(q["status"]=="COMPLETE" for q in trial):
+                    break
+                # Retry both domains from the same unconsumed macrostep.
+                # Every admitted retry removes a layer; no unbounded retry loop.
+                bad=[i for i,q in enumerate(trial) if q["status"]!="COMPLETE"]
+                recovered=[(i,recover_surface(new[i],trial[i])) for i in bad]
+                if any(item is None for _,item in recovered):
+                    break
+                for i,item in recovered:
+                    new[i],event=item
+                    remesh[i].append(event)
+            if status!="COMPLETE":break
             if any(q["status"]!="COMPLETE" for q in trial):
                 status="THERMAL_REJECTED"
                 reason={"left":ta.isoformat(),"local_seconds":local,"domain_status":[q["status"] for q in trial]}
@@ -129,7 +147,8 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
                             "pretrial_layers":[dict(layer) for layer in col],"ground_flux_w_m2":g[0],
                             "phase_trial_layers":q.get("phase_trial_layers"),
                             "surface_flux_w_m2":q.get("surface_flux_w_m2"),
-                            "max_explicit_dt_seconds":q.get("max_explicit_dt_seconds")}
+                            "max_explicit_dt_seconds":q.get("max_explicit_dt_seconds"),
+                            "invalid_layers":q.get("invalid_layers")}
                             for q,col,g in zip(trial,new,gs)])
                 break
             if soil_phase is not None:

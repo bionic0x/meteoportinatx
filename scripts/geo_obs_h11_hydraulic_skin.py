@@ -93,13 +93,15 @@ def step(layers,met,sw,lw,snow,rain,dt,*,ksat=1e-4,cos_slope=1.,absorptivity=.2,
                  "depth_m":depth,"enthalpy_j_m2":top["enthalpy_j_m2"]+vapor_e+snow_e+rain_e},*pre[1:]]
         geometry(moved)
         # Both conductive transfer and melt excess enter top enthalpy once, no duplicate latent/melt term.
-        row=advance(moved,surface_flux_w_m2=sk["net"],ground_flux_w_m2=ground_flux_w_m2,dt_seconds=dt)
+        row=advance(moved,surface_flux_w_m2=sk["net"],ground_flux_w_m2=ground_flux_w_m2,dt_seconds=dt,
+                    **({"rejection_details":True} if rejection_details else {}))
         if row["status"]!="CONDITIONAL_PHASE_EQUILIBRIUM":
             failure={"status":row["status"]}
             if rejection_details:
                 failure.update(reason=row.get("reason"),phase_trial_layers=moved,
                                surface_flux_w_m2=sk["net"],ground_flux_w_m2=ground_flux_w_m2,
-                               max_explicit_dt_seconds=row.get("max_explicit_dt_seconds"))
+                               max_explicit_dt_seconds=row.get("max_explicit_dt_seconds"),
+                               invalid_layers=row.get("invalid_layers"))
             return failure
         new,f1,r1=drain(row["layers"],dt/2)
     except ValueError as exc:
