@@ -17,7 +17,7 @@ jobs:
           path: li
       - uses: actions/checkout@v4
         with:
-          ref: 581f1652cc80cd16e9f999ff357deb488fafd358
+          ref: b469b560f9eaaf3296e2777a95cddd60d9d8b3f6
           persist-credentials: false
           path: fci
       - uses: actions/setup-python@v5
