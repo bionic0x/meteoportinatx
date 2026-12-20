@@ -17,9 +17,10 @@ jobs:
           import os, json, urllib.request, urllib.parse, http.client, io, re
           import h5py
           def download(name, day="2026-01-15"):
-              q=urllib.parse.urlencode(dict(short_name=name,version="002" if name=="VNP10A1" else "007",temporal=day+"T00:00:00Z,"+day+"T23:59:59Z",point="1.9,42.5",page_size=5))
+              q=urllib.parse.urlencode(dict(short_name=name,temporal=day+"T00:00:00Z,"+day+"T23:59:59Z",point="1.9,42.5",page_size=5))
               data=json.load(urllib.request.urlopen("https://cmr.earthdata.nasa.gov/search/granules.json?"+q,timeout=30))["feed"]["entry"]
               host="data.nsidc.earthdatacloud.nasa.gov"
+              print("SDS candidates",[(g['title'][:45],[urllib.parse.urlsplit(l['href']).path[:130] for l in g['links'] if l['href'].endswith(".h5")][:1]) for g in data])
               path=next(u.path for g in data for l in g["links"] if (u:=urllib.parse.urlsplit(l["href"])).netloc==host and u.scheme=="https" and u.path.endswith(".h5") and name in u.path and "h18v04" in u.path)
               c=http.client.HTTPSConnection(host,timeout=45)
               c.request("GET",path,headers={"Authorization":"Bearer "+os.environ["EARTHDATA_TOKEN"].strip()})
@@ -27,6 +28,7 @@ jobs:
               if r.status in (301,302,303,307,308):
                   u=urllib.parse.urlsplit(r.getheader("Location"))
                   if u.scheme!="https" or not re.fullmatch(r"(?:[a-z0-9-]+\.cloudfront\.net|(?:nsidc-cumulus-prod-protected\.)?s3[.-]us-west-2\.amazonaws\.com)",u.netloc):
+                      print("SDS redirect",u.hostname if u.hostname.endswith((".nasa.gov",".amazonaws.com")) else "other")
                       raise ValueError("unapproved redirect")
                   c.close()
                   c=http.client.HTTPSConnection(u.netloc,timeout=45)
@@ -39,6 +41,7 @@ jobs:
                   raise ValueError("unexpected file")
               return raw,os.path.basename(path)
           
+          failed=False
           for name in ("VNP10A1","MOD10A1","MYD10A1"):
               try:
                   raw,title=download(name)
@@ -48,6 +51,8 @@ jobs:
                               print("SDS",name,k,d.shape,str(d.attrs.get("valid_range")),str(d.attrs.get("scale_factor")))
                       f.visititems(visit)
               except Exception as e:
+                  failed=True
                   print("snow_error",name,type(e).__name__,str(e) if type(e)==ValueError and str(e) in ("unapproved redirect","unexpected file","download unavailable") else "")
           
+          if failed: raise SystemExit(1)
           PY
