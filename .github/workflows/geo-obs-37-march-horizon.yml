@@ -41,7 +41,7 @@ jobs:
       - name: March extended horizon diagnostic
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python scripts/geo_obs_37_march_horizon.py --dem "$RUNNER_TEMP/terrain-dem" --evidence docs/datos/geo-obs/alpha-evidence-residual-20261220.json --out march-extended-horizon.json
+        run: python scripts/geo_obs_37_march_horizon.py --dem "$RUNNER_TEMP/terrain-dem" --out march-extended-horizon.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
