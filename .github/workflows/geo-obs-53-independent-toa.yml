@@ -1,0 +1,36 @@
+name: GEO-OBS 53 independent TOA catalogue
+on:
+  pull_request:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - 'scripts/geo_obs_53_independent_toa.py'
+      - '.github/workflows/geo-obs-53-independent-toa.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  public-contract:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-53-independent-toa-catalogue'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: boto3==1.40.45 rasterio==1.4.3 numpy==2.3.5 scipy==1.16.3
+          python -m pip check
+          python scripts/geo_obs_53_independent_toa.py --self-test
+      - name: Frozen independent acquisition catalogue only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_53_independent_toa.py --out independent-toa-catalogue.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-toa-catalogue
+          path: independent-toa-catalogue.json
+          retention-days: 30
