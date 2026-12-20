@@ -59,7 +59,11 @@ jobs:
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
           GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
           ARCHIVE_ENABLED: ${{ vars.GDRIVE_ARCHIVE }}
-          MEDSEA_TERMS_SHA256: ${{ vars.CMEMS_MEDSEA_TERMS_SHA256 }}
+          # Exact reviewed official SLA/licence print, 2026-12-20, pp. 8–19 annex.
+          # Private archive geo/runs/cmems-licence/<sha256>-terms; original retained.
+          # Sections 2.2(a–c), 2.3–2.6, 4 and 8: private use, attribution, traceability, no warranty, revisions.
+          # One-shot owner-authorized recovery only. No secret or protection changes.
+          MEDSEA_TERMS_SHA256: '69346e13c1bc78f3083cfaa9f7527bd73f61297ae2042608c78020e763643899'
           AWS_EC2_METADATA_DISABLED: 'true'
         run: python scripts/geo_obs_62_medsea_protected.py --out medsea-protected-status.json
       - uses: actions/upload-artifact@v4
