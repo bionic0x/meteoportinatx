@@ -32,8 +32,13 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -p test_backend_public_contract.py
           python3 -m unittest discover -s tests -p test_check_release_candidate.py
-      - name: Verify live backend API version, commit, status and CORS
-        run: python3 scripts/check_backend_public_contract.py | tee backend-public-probe.json
+      - name: Verify live backend API version, commit, status and CORS against deployed candidate
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.base.sha || inputs.expected_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ ]]
+          python3 scripts/check_backend_public_contract.py --ref "$EXPECTED_SHA" | tee backend-public-probe.json
         shell: bash
       - name: Independently verify published Pages and Render packets
         if: always()

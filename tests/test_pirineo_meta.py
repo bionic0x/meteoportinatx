@@ -32,6 +32,43 @@ def fixture(model='ecmwf_ifs025_ensemble', n=12, days=15, cold=True):
 
 
 class MetaTests(unittest.TestCase):
+    def test_received_empty_model_is_unknown_and_cannot_vote(self):
+        def get(url):
+            model = parse_qs(urlsplit(url).query)["models"][0]
+            rows = fixture(model=model, days=1)
+            if model != "ecmwf_ifs025_ensemble":
+                for row in rows:
+                    for key in row["hourly"]:
+                        if key != "time":
+                            row["hourly"][key] = [None] * 24
+            return rows
+        result = pm.run(fetch_json=get, now=datetime(2026, 11, 10, tzinfo=UTC),
+                        include_deterministic=False)
+        self.assertEqual(result["status"], "PARTIAL")
+        self.assertEqual(set(result["model_families"]), {"ecmwf"})
+        self.assertEqual(result["acquisition"]["ensemble"]["received"], 3)
+        self.assertEqual(result["acquisition"]["ensemble"]["zero_support"], 2)
+        row = result["sources"]["ncep_gefs_seamless"]
+        self.assertEqual(row["state"], "UNKNOWN")
+        self.assertEqual(row["reason"], "NO_VALID_POINT_DAYS")
+        self.assertEqual(row["daily_support"]["expected_point_days"], 180)
+        self.assertEqual(row["daily_support"]["usable_point_days"], 0)
+
+    def test_missing_deterministic_snow_keeps_real_zero_precipitation(self):
+        times = [(datetime(2026, 11, 10, tzinfo=UTC) + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M")
+                 for i in range(24)]
+        sample = [{"hourly": {"time": times, "precipitation": [0] * 24,
+                              "temperature_2m": [-3] * 24, "dew_point_2m": [-5] * 24}}
+                  for _ in pm._point_coords()]
+        parsed = pm.parse_deterministic(sample, "meteofrance_arome_france_hd")
+        self.assertEqual(parsed["masella:upper"]["2026-11-10"]["precip_mm"], 0)
+        self.assertIsNone(parsed["masella:upper"]["2026-11-10"]["snow_cm"])
+        support = pm.daily_support(parsed, "deterministic", datetime(2026, 11, 10, tzinfo=UTC))
+        self.assertEqual(support["fields"]["snowfall"]["state"], "UNKNOWN")
+        self.assertEqual(support["fields"]["precipitation"]["valid_point_days"], 12)
+        self.assertEqual(support["state"], "DEGRADED")
+        self.assertEqual(pm.daily_support(parsed, "deterministic", datetime(2026, 11, 11, tzinfo=UTC))["state"], "UNKNOWN")
+
     def test_partial_snow_is_unknown_but_complete_zero_is_zero(self):
         model = 'ecmwf_ifs025_ensemble'
         for snow, expected in [([0] + [None]*23, None), ([0]*24, 0),

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import urllib.error
 import urllib.request
@@ -52,6 +53,107 @@ def fresh(issued, now=None):
         return False
 
 
+# Existing producer windows: no cross-model or cross-point completion.
+POINT_WINDOWS = {
+    "temperature_2m:0-24h": (24, ("tmin24", "tmax24"), False),
+    "precipitation:0-24h": (24, ("pr24",), True),
+    "precipitation:0-72h": (72, ("pr72",), True),
+    "snowfall:0-24h": (24, ("nieve24_cm",), True),
+    "snowfall:0-72h": (72, ("nieve72_cm",), True),
+    "wind_gusts_10m:0-24h": (24, ("racha24",), True),
+}
+
+
+def mountain_coverage(core):
+    """Report support of the existing point-window summaries, not forecast skill."""
+    def names(values):
+        return {v for v in values if isinstance(v, str) and v} if isinstance(values, list) else set()
+
+    def rows(values):
+        return [v for v in values if isinstance(v, dict)] if isinstance(values, list) else []
+
+    def ids(values):
+        return names([v.get("id") for v in rows(values)])
+
+    selected = names(core.get("modelos"))
+    models = selected | names(core.get("modelos_esperados"))
+    points = rows(core.get("puntos"))
+    expected = ids(core.get("pois")) or ids(points)
+    by_id = {}
+    duplicates = set()
+    for row in points:
+        key = row.get("id")
+        if not isinstance(key, str) or key not in expected:
+            continue
+        if key in by_id:
+            duplicates.add(key)
+        by_id[key] = row
+    report, usable = {}, set()
+    for model in sorted(models):
+        fields = {}
+        pairs = set()
+        for window, (hours, keys, nonnegative) in POINT_WINDOWS.items():
+            nvalid = ncomplete = nmissing = 0
+            complete_ids = set()
+            for pid in expected:
+                row = by_id.get(pid, {})
+                forecasts = row.get("modelos")
+                value = forecasts.get(model) if isinstance(forecasts, dict) else None
+                if model not in selected or pid in duplicates or not isinstance(value, dict):
+                    nmissing += 1
+                    continue
+                coverage = value.get("coverage")
+                support = coverage.get(window) if isinstance(coverage, dict) else None
+                if not isinstance(support, dict):
+                    nmissing += 1
+                    continue
+                count = support.get("valid")
+                if (type(count) is not int or not 0 <= count <= hours
+                        or type(support.get("expected")) is not int or support["expected"] != hours
+                        or type(support.get("complete")) is not bool):
+                    nmissing += 1
+                    continue
+                if support["complete"]:
+                    numbers = [value.get(k) for k in keys]
+                    if (count != hours or not all(type(v) in (float, int) and math.isfinite(v)
+                                                  and (not nonnegative or v >= 0) for v in numbers)
+                            or (len(numbers) == 2 and numbers[0] > numbers[1])):
+                        nmissing += 1
+                        continue
+                    ncomplete += 1
+                    complete_ids.add(pid)
+                nvalid += count
+            fields[window] = {
+                "valid": nvalid, "expected": len(expected) * hours,
+                "complete_points": ncomplete, "missing_or_invalid_points": nmissing,
+                "state": ("UNKNOWN" if nvalid == 0 else
+                          "VALID" if ncomplete == len(expected) else "DEGRADED"),
+                "reason": ("MISSING_OR_INVALID_SUPPORT" if nvalid == 0 and nmissing else
+                           "ZERO_VALID_SAMPLES" if nvalid == 0 else
+                           "INCOMPLETE_SUPPORT" if ncomplete < len(expected) else None),
+            }
+            if window == "temperature_2m:0-24h":
+                pairs = complete_ids
+            elif window == "precipitation:0-24h":
+                pairs &= complete_ids
+        usable.update(pairs)
+        any_valid = any(v["valid"] for v in fields.values())
+        full = bool(expected) and all(v["state"] == "VALID" for v in fields.values())
+        report[model] = {
+            "state": "VALID" if full else "DEGRADED" if any_valid else "UNKNOWN",
+            "reason": (None if full else "MODEL_NOT_RETURNED" if model not in selected else
+                       "NO_VALID_POINT_SUPPORT" if not any_valid else "INCOMPLETE_POINT_SUPPORT"),
+            "usable_points": len(pairs), "fields": fields,
+        }
+    return {
+        "schema": "meteo-point-coverage/1", "expected_points": len(expected),
+        "usable_points": len(usable), "models": report,
+        "state": ("UNKNOWN" if not usable else
+                  "VALID" if all(v["state"] == "VALID" for v in report.values()) else "DEGRADED"),
+        "reason": None if usable else "NO_COMPLETE_TEMPERATURE_PRECIPITATION_PAIR",
+    }
+
+
 @dataclass(frozen=True)
 class Packet:
     source: str
@@ -69,8 +171,9 @@ def make_packet(parts, source, now=None):
     issued = parsed["core"].get("issued")
     if not fresh(issued, now):
         raise ValueError("snapshot stale or future")
-    if not parsed["core"].get("puntos") or not parsed["core"].get("modelos"):
-        raise ValueError("missing mountain forecasts")
+    coverage = mountain_coverage(parsed["core"])
+    if not coverage["usable_points"]:
+        raise ValueError("UNKNOWN: " + coverage["reason"])
     return Packet(source, issued, identity(parts), MappingProxyType(dict(parts)))
 
 
