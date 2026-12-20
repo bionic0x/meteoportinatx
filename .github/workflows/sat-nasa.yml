@@ -34,7 +34,7 @@ jobs:
                   with requests.get(url,headers=headers,stream=True,timeout=45,allow_redirects=False) as res:
                       if res.status_code==303 and token:
                           loc=res.headers['Location']
-                          if loc.startswith('https://') and urlparse(loc).hostname=='d13j1jds5ybppo.cloudfront.net':
+                          if loc.startswith('https://') and urlparse(loc).hostname in ('d13j1jds5ybppo.cloudfront.net','prod-lads.s3.us-west-2.amazonaws.com'):
                               with requests.get(loc,headers={'Range':'bytes=0-63'},stream=True,timeout=45,allow_redirects=False) as data:
                                   return data.status_code,data.raw.read(8).startswith(b'\x89HDF')
                           print('redirect',urlparse(loc).hostname)
