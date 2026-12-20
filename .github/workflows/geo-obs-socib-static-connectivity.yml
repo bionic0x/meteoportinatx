@@ -1,0 +1,29 @@
+name: SOCIB static catalogue connectivity
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'scripts/geo_obs_socib_connectivity.py'
+      - '.github/workflows/geo-obs-socib-static-connectivity.yml'
+permissions:
+  contents: read
+jobs:
+  bounded-connectivity:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/socib-static-catalogue-connectivity'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/geo_obs_socib_connectivity.py --self-test
+      - name: Two static metadata requests, no field access
+        timeout-minutes: 2
+        run: python3 scripts/geo_obs_socib_connectivity.py --out socib-static-connectivity
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: socib-static-connectivity
+          path: socib-static-connectivity/
+          if-no-files-found: warn
+          retention-days: 30
