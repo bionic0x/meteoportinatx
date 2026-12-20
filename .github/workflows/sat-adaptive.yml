@@ -1,0 +1,351 @@
+name: SAT adaptive MTG
+on:
+  workflow_dispatch:
+    inputs:
+      unstable:
+        type: boolean
+        default: false
+  push:
+    branches: [sat/oauth2-probe-20261220]
+    paths: [.github/workflows/sat-adaptive.yml]
+permissions:
+  contents: read
+concurrency: sat-adaptive
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: hot/history.json
+          key: mtg-aggregates-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: mtg-aggregates-v1-
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/env"
+          echo "$RUNNER_TEMP/env/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/env/bin/pip" install -q eumdac==4.0.0 netCDF4 satpy==0.60.0 h5netcdf h5py hdf5plugin
+      - name: OAuth
+        env:
+          EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
+          EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
+        run: eumdac auth -y </dev/null >/dev/null 2>&1
+      - name: Rolling LI and selected FCI
+        env:
+          UNSTABLE: ${{ inputs.unstable }}
+        run: |
+          export HDF5_PLUGIN_PATH=$(python -c 'import hdf5plugin; print(hdf5plugin.PLUGINS_PATH)')
+          DASK_SCHEDULER=synchronous MODE=live python -u - <<'PY'
+          """Experimental MTG LI transport coverage and cumulative flash counts."""
+          import gzip
+          import json
+          import math
+          import os
+          import re
+          import tempfile
+          import zipfile
+          from datetime import datetime, timezone
+          from pathlib import Path
+          
+          COLLECTION = "EO:EUM:DAT:0691"
+          CENTRES = {"portinatx": (39.11, 1.52), "pirineo": (42.5, 1.9)}
+          RADII = (10, 30, 60, 120, 250)
+          CACHE = Path("sat-li/buffer.json.gz")
+          
+          
+          def distance(a, b, x, y):
+              a, b, x, y = map(math.radians, (a, b, x, y))
+              h = math.sin((a-x)/2)**2 + math.cos(a)*math.cos(x)*math.sin((b-y)/2)**2
+              return 12742 * math.asin(math.sqrt(min(1, h)))
+          
+          
+          def utc(t):
+              return datetime.fromtimestamp(t, timezone.utc)
+          
+          
+          def epoch(s):
+              if re.fullmatch(r"[0-9]{14}",s): return datetime.strptime(s,"%Y%m%d%H%M%S").replace(tzinfo=timezone.utc).timestamp()
+              d = datetime.fromisoformat(s.replace("Z", "+00:00"))
+              if d.tzinfo is None:
+                  raise ValueError("Missing UTC offset")
+              return d.timestamp()
+          
+          
+          def decode(ds):
+              import numpy as np
+              from netCDF4 import num2date
+              start, end = map(epoch, (ds.time_coverage_start, ds.time_coverage_end))
+              if not 0 < end-start <= 605:
+                  raise ValueError("Invalid coverage")
+              v = ds.variables["flash_time"]
+              cols = [ds.variables[k][:] for k in ("flash_id", "flash_time", "latitude", "longitude")]
+              if any(np.ma.is_masked(c) for c in cols):
+                  raise ValueError("Missing flash fields")
+              rows = []
+              mask=(cols[2]>36)&(cols[2]<45)&(cols[3]>-2)&(cols[3]<5)
+              for fid, raw, lat, lon in zip(*(c[mask] for c in cols), strict=True):
+                  dt = num2date(raw, v.units, calendar=getattr(v, "calendar", "standard"),
+                                only_use_cftime_datetimes=False, only_use_python_datetimes=True)
+                  t = dt.replace(tzinfo=timezone.utc).timestamp()
+                  if not (-90 <= lat <= 90 and -180 <= lon <= 180 and start-60 <= t <= end):
+                      raise ValueError("Invalid flash")
+                  if any(distance(*p, lat, lon) <= 250 for p in CENTRES.values()):
+                      rows.append([int(fid), t, float(lat), float(lon)])
+              return [start, end, rows]
+          
+          
+          
+          import eumdac
+          from eumdac.token import OAuth2Token
+          from netCDF4 import Dataset
+          token=OAuth2Token()
+          store=eumdac.DataStore(token)
+          def products(c,a,b):
+              return store.get_collection('EO:EUM:DAT:'+c).search(dtstart=utc(a),dtend=utc(b))
+          import threading
+          lock=threading.Lock()
+          def parse(p):
+              with p.open() as f:
+                  data=f.read(128*1024**2+1)
+              import io
+              blocks=[]
+              with zipfile.ZipFile(io.BytesIO(data)) as z:
+                  for i in z.infolist():
+                      if 'BODY' in i.filename and i.filename.endswith('.nc'):
+                          assert i.file_size<67108864
+                          with lock, Dataset('li',memory=z.read(i)) as ds:
+                              if os.getenv('MODE')=='li' and not blocks: print('fields',ds.variables['flash_time'].units,ds.time_coverage_end)
+                              blocks.append(decode(ds))
+              assert blocks
+              return blocks
+          """Manual FCI pilot. Only individual FDHSI entries, no full disk download."""
+          import json
+          import os
+          import re
+          import tempfile
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+          
+          import numpy as np
+          
+          BOXES = {"portinatx": (-1.6, 36.7, 4.6, 41.5), "pirineo": (1.4, 42.2, 2.3, 42.7)}
+          CHANNELS = ["ir_105", "wv_63"]
+          
+          
+          def cadence(now, li, unstable, last_activity):
+              if unstable or last_activity is not None and 0 <= now-last_activity <= 3600:
+                  return 10
+              if not li or li.get("state") != "FRESH" or not li.get("through"):
+                  return 10
+              age = now - datetime.fromisoformat(li["through"]).timestamp()
+              if not 0 <= age <= 600:
+                  return 10
+              for name in BOXES:
+                  counts = li["counts"][name]["30"]
+                  if counts is None or counts["250"] != 0:
+                      return 10
+              return 30
+          
+          
+          def entries(names):
+              result = {}
+              for name in names:
+                  m = re.search(r"FDHSI-.*-BODY-.*_(\d{4})[.]nc$", name)
+                  if m:
+                      i = int(m[1])
+                      if i in result:
+                          raise ValueError("Ambiguous chunk")
+                      result[i] = name
+              if not result:
+                  raise ValueError("No FDHSI BODY entries")
+              return [result[i] for i in sorted(result)]
+          
+          
+          def read(paths):
+              from satpy import Scene
+              scene = Scene(reader="fci_l1c_nc", filenames=paths)
+              scene.load(CHANNELS, calibration="brightness_temperature", resolution=2000, pad_data=False)
+              if any(scene[c].attrs.get("units") != "K" for c in CHANNELS):
+                  raise ValueError("Expected Kelvin")
+              if scene["ir_105"].attrs["area"] != scene["wv_63"].attrs["area"]:
+                  raise ValueError("Channel grids differ")
+              return scene
+          
+          
+          def bounds(area, box):
+              left, bottom, right, top = box
+              lon, lat = np.meshgrid(np.linspace(left, right, 33), np.linspace(bottom, top, 33))
+              x, y = area.get_array_coordinates_from_lonlat(lon, lat)
+              if not (np.isfinite(x).all() and np.isfinite(y).all()):
+                  raise ValueError("Outside projection")
+              return int(np.floor(x.min())), int(np.floor(y.min())), int(np.ceil(x.max())), int(np.ceil(y.max()))
+          
+          
+          def select(names, get_area):
+              # The seed affects only request order. Each interval comes from the actual grid.
+              first = round(0.85 * (len(names)-1))
+              intervals = {}
+              for i in sorted(range(len(names)), key=lambda j: abs(j-first)):
+                  if len(intervals) >= 8:
+                      break
+                  area = get_area(names[i])
+                  _, ymin, _, ymax = bounds(area, (-1.6, 36.7, 4.6, 42.7))
+                  if ymax >= 0 and ymin < area.height:
+                      intervals[i] = (ymin, ymax, area.height)
+                  else:
+                      intervals[i] = None
+                  hits = [j for j in sorted(intervals) if intervals[j] is not None]
+                  if (hits and hits[-1]-hits[0]+1 == len(hits)
+                          and any(intervals[j][0] >= 0 for j in hits)
+                          and any(intervals[j][1] < intervals[j][2] for j in hits)):
+                      return [names[j] for j in hits]
+              raise ValueError("Incomplete coverage within eight probes")
+          
+          
+          def stats(ir, wv):
+              ir, wv = np.asarray(ir, dtype=float), np.asarray(wv, dtype=float)
+              if ir.shape != wv.shape:
+                  raise ValueError("Shape mismatch")
+              valid = np.isfinite(ir) & np.isfinite(wv) & (ir > 0) & (wv > 0)
+              if not valid.any():
+                  raise ValueError("Missing brightness temperatures")
+              return dict(valid_fraction=float(valid.mean()), min_ir_105_k=float(ir[valid].min()),
+                          max_btd_k=float((wv[valid]-ir[valid]).max()), cooling_k_10min=None)
+          
+          
+          def extract(scene, box):
+              area = scene["ir_105"].attrs["area"]
+              x0, y0, x1, y1 = bounds(area, box)
+              if x0 < 0 or y0 < 0 or x1 >= area.width or y1 >= area.height:
+                  raise ValueError("Incomplete geographic coverage")
+              region = (slice(y0, y1+1), slice(x0, x1+1))
+              lon, lat = area.get_lonlats(data_slice=region)
+              west, south, east, north = box
+              mask = (lon >= west) & (lon <= east) & (lat >= south) & (lat <= north)
+              return stats(*(scene[c][region].values[mask] for c in CHANNELS))
+          
+          
+          def process(product, directory):
+              paths = {}
+          
+              def probe(name):
+                  target = directory / Path(name).name
+                  with product.open(entry=name) as src, target.open("xb") as dst:
+                      while block := src.read(1024**2):
+                          if dst.tell()+len(block) > 256*1024**2:
+                              raise ValueError("Chunk too large")
+                          dst.write(block)
+                  paths[name] = str(target)
+                  return read([str(target)])["ir_105"].attrs["area"]
+          
+              selected = select(entries(product.entries), probe)
+              scene = read([paths[n] for n in selected])
+              return dict(product=str(product), through=product.sensing_end.isoformat(),
+                          downloaded=len(paths), selected=selected,
+                          regions={k: extract(scene, box) for k, box in BOXES.items()})
+          
+          
+          
+          def summarize(records, now, errors=0):
+              spans, events = [], {}
+              for key, blocks in records.items():
+                  match = re.search(r"MTI[0-9]+|MTG-I[0-9]+", key)
+                  platform = match.group() if match else "MTG"
+                  for a, b, rows in blocks:
+                      if now-5400 < b <= now:
+                          spans.append((a, b))
+                          for fid, t, lat, lon in rows:
+                              events[platform, fid, t] = (lat, lon)
+              end = max((b for a, b in spans), default=None)
+              start = end
+              for a, b in sorted(spans, reverse=True):
+                  if b >= start:
+                      start = min(a, start)
+              state = "UNAVAILABLE"
+              counts = {}
+              if end is not None:
+                  state = "PARTIAL" if errors or end-start < 1800 else (
+                      "FRESH" if now-end <= 600 else "DELAYED")
+              for name, point in CENTRES.items():
+                  distances = [(t, distance(*point, *xy)) for (_, _, t), xy in events.items()]
+                  counts[name] = {
+                      str(m): {str(r): sum(end-60*m <= t < end and d <= r for t, d in distances)
+                               for r in RADII}
+                      if end is not None and not errors and end-start >= 60*m else None
+                      for m in (5, 15, 30)}
+              return dict(version=1, collection=COLLECTION, generated=utc(now).isoformat(),
+                          through=utc(end).isoformat() if end is not None else None,
+                          state=state, errors=errors, counts=counts)
+          
+          
+          
+          if os.getenv('MODE')=='live':
+              now=datetime.now(timezone.utc).timestamp()
+              cache=Path('hot/history.json')
+              cache.parent.mkdir(exist_ok=True)
+              state=json.loads(cache.read_text()) if cache.exists() else {}
+              hist=[v for v in state.get('history',[]) if now-5400<v['at']<=now]
+              records={}
+              errors=0
+              for p in products('0691',now-2400,now):
+                  try: records[str(p)]=parse(p)
+                  except Exception: errors+=1
+              li=summarize(records,now,errors)
+              active=any(li['counts'][k]['30'] and li['counts'][k]['30']['250'] for k in BOXES)
+              last=now if active else state.get('last')
+              minutes=cadence(now,li,os.getenv('UNSTABLE')=='true',last)
+              row={'at':now,'li':li,'minutes':minutes}
+              prev=max((v['at'] for v in hist if v.get('fci')),default=0)
+              if now-prev>=minutes*60-30:
+                  p=max(products('0662',now-3600,now),key=lambda p:p.sensing_end)
+                  if not any(v.get('fci',{}).get('product')==str(p) for v in hist):
+                      with tempfile.TemporaryDirectory() as tmp:
+                          row['fci']=process(p,Path(tmp))
+              hist.append(row)
+              hour=int(now//3600)
+              if state.get('archived')!=hour:
+                  Path('out').mkdir(exist_ok=True)
+                  Path('out/hour.json').write_text(json.dumps(hist,allow_nan=False))
+              cache.write_text(json.dumps({'history':hist,'last':last,'archived':hour},allow_nan=False))
+              print('RESULT',li['state'],minutes,len(hist),'fci' in row)
+          
+          PY
+      - name: Archive
+        if: hashFiles('out/*.json') != ''
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+        run: |
+          python - <<'PY'
+          import requests,os,hashlib,io,zipfile,pathlib
+          base='https://www.googleapis.com/drive/v3/files'
+          folder='1D7toYWSe_ta-45Y8OCv1SN2RvDLopO1w'
+          creds={k:os.environ['GDRIVE_'+k.upper()] for k in ('client_id','client_secret','refresh_token')}
+          r=requests.post('https://oauth2.googleapis.com/token',data=dict(creds,grant_type='refresh_token'),timeout=30)
+          r.raise_for_status()
+          s=requests.Session()
+          s.headers['Authorization']='Bearer '+r.json()['access_token']
+          data=io.BytesIO()
+          with zipfile.ZipFile(data,'w',zipfile.ZIP_DEFLATED) as z:
+              for f in sorted(pathlib.Path('out').glob('*.json')):
+                  z.write(f,f.name)
+          assert len(z.namelist())
+          raw=data.getvalue()
+          digest=hashlib.sha256(raw).hexdigest()
+          name='SAT-MTG-hour-'+digest[:12]+'.zip'
+          import json
+          r=s.post('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',files={'metadata':('metadata',json.dumps({'name':name,'parents':[folder]}),'application/json'),'media':(name,raw,'application/zip')},timeout=90)
+          print('Drive',r.status_code)
+          r.raise_for_status()
+          fid=r.json()['id']
+          check=s.get(base+'/'+fid+'?alt=media',timeout=90)
+          assert hashlib.sha256(check.content).hexdigest()==digest
+          print('verified',name,len(raw),digest)
+          PY
+      - uses: actions/cache/save@v4
+        with:
+          path: hot/history.json
+          key: mtg-aggregates-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - if: always()
+        run: rm -f "$HOME/.eumdac/tokens"
