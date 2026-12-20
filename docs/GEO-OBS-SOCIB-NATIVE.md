@@ -4,10 +4,10 @@ Refs #587, #501, #586. Separate experimental branch from release/0.8.0-dev. Two 
 
 ## Exact metadata sources
 
-- WMOP: https://thredds.socib.es/thredds/catalog/operational_models/oceanographical/hydrodynamics/wmop_surface/2026/12/catalog.xml
+- WMOP: https://thredds.socib.es/thredds/catalog/operational_models/oceanographical/hydrodynamics/model_run_aggregation/wmop_surface/files/2026/12/catalog.xml
 - SAPO: https://thredds.socib.es/thredds/catalog/operational_models/oceanographical/wave/model_run_aggregation/sapo_pitiuses/files/2026/12/catalog.xml
 
-These are candidate provider paths based on the documented THREDDS hierarchy; direct browser retrieval failed. No live inventory yet. The workflow preserves returned public metadata and canonical receipt (hash of canonical JSON before receipt hash is added). Only explicit native path/filename matches qualify; a filename date/cycle is NOT a verified initialization, and catalogue modified time is NOT an independent prospective publication witness. No rolling best/latest fallback. Missing, invalid, redirect, oversize or duplicate identity remains UNKNOWN. A successful catalogue is not permission or actual data availability. Offline synthetic CI is separate from network evidence and cannot substitute for it.
+WMOP path corrected against the official historical dataset identity and OPeNDAP header https://thredds.socib.es/thredds/dodsC/operational_models/oceanographical/hydrodynamics/model_run_aggregation/wmop_surface/files/2026/07/roms_wmop_surface_20260719.nc.html . This proves the historical native file hierarchy, not the current monthly catalogue availability. Both endpoints remain candidate monthly catalogues; direct browser retrieval failed. Preserve previous receipts 17365881025 and 17368529220 unchanged. No live inventory yet. The workflow preserves returned public metadata and canonical receipt (hash of canonical JSON before receipt hash is added). Only explicit native path/filename matches qualify; a filename date/cycle is NOT a verified initialization, and catalogue modified time is NOT an independent prospective publication witness. No rolling best/latest fallback. Missing, invalid, redirect, oversize or duplicate identity remains UNKNOWN. A successful catalogue is not permission or actual data availability. Offline synthetic CI is separate from network evidence and cannot substitute for it.
 
 ## Execution
 
