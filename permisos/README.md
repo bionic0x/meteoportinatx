@@ -23,4 +23,4 @@ Para activar ClimayNievePirineos cuando llegue la autorización, copia `cnp.exam
 - Un fichero con campos desconocidos, fechas inválidas o datos incompletos se trata como ausente.
 - El workflow diario `credential-expiry.yml` falla (y GitHub avisa) cuando quedan 14 días o menos para `valido_hasta`.
 - Revocación: borra `cnp.json` (o adelanta `valido_hasta`) y súbelo; la siguiente ejecución deja de consultar.
-- Uso local privado sin fichero: `CNP_PERMISSION_VERIFIED=1` en tu `config.env`. Nunca vale en Pages ni en Render.
+- No hay excepción local por variable de entorno: `CNP_PERMISSION_VERIFIED=1` se ignora. Sin fichero vigente no hay acceso automático.

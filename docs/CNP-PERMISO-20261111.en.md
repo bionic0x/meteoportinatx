@@ -45,7 +45,7 @@ Permission no longer depends on a variable: it is the `permisos/cnp.json` file (
 - **Notice:** daily `credential-expiry.yml` workflow warns 14 days before expiry.
 - **Revocation:** delete the file or move `valido_hasta` earlier.
 
-`CNP_PERMISSION_VERIFIED=1` remains only as a private local switch and is ignored in public builds.
+0.7.0 hardening update (proposal, 20 December 2026): `CNP_PERMISSION_VERIFIED=1` no longer enables the adapter, even in private mode. A valid record is required; deletion revokes local access too. The documented 30 November authorization is unchanged.
 
 ## Activation on 30-11-2026
 

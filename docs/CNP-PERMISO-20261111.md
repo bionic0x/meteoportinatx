@@ -42,7 +42,7 @@ El permiso ya no depende de una variable: es el fichero `permisos/cnp.json` (pla
 - **Aviso:** el workflow diario `credential-expiry.yml` avisa 14 días antes del vencimiento.
 - **Revocación:** borrar el fichero o adelantar `valido_hasta`.
 
-`CNP_PERMISSION_VERIFIED=1` queda solo como interruptor local privado y se ignora en compilaciones públicas.
+Actualización de hardening 0.7.0 (propuesta 20/12/2026): `CNP_PERMISSION_VERIFIED=1` deja de habilitar el adaptador incluso en privado. Se requiere registro vigente; borrar el fichero revoca también el acceso local. No cambia la autorización documentada del 30/11.
 
 ## Activación del 30-11-2026
 

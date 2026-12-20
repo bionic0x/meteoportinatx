@@ -34,12 +34,15 @@ class CnpGate(unittest.TestCase):
             with self.assertRaises(pi.CommunityPermissionError):
                 pi.src_cnp()
 
-    def test_explicit_permission_enables_the_adapter(self):
-        with mock.patch.dict(os.environ, {pi.CNP_PERMISSION_ENV: "1", "METEO_PUBLIC_BUILD": "0",
-                                          "METEO_PERMISSIONS_DIR": self.tmp.name}), \
-             mock.patch.object(pi.pd, "http_get", side_effect=OSError("offline")) as http:
-            self.assertEqual(pi.src_cnp(), [])
-            self.assertEqual(http.call_count, len(pi.CNP_STATIONS))
+    def test_legacy_override_cannot_enable_the_adapter(self):
+        for public in ("0", "1"):
+            with self.subTest(public=public), \
+                 mock.patch.dict(os.environ, {pi.CNP_PERMISSION_ENV: "1", "METEO_PUBLIC_BUILD": public,
+                                              "METEO_PERMISSIONS_DIR": self.tmp.name}), \
+                 mock.patch.object(pi.pd, "http_get") as http:
+                with self.assertRaises(pi.CommunityPermissionError):
+                    pi.src_cnp()
+                http.assert_not_called()
 
     def test_parser_is_kept_for_authorized_or_manual_use(self):
         self.assertTrue(callable(pi.parse_cnp_table))
