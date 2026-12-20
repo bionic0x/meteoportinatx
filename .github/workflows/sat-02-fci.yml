@@ -30,8 +30,8 @@ jobs:
       - run: python -m unittest discover -s tests -p test_sat02.py -v
       - if: inputs.live
         env:
-          EUMETSAT_KEY: ${{ secrets.EUMETSAT_KEY }}
-          EUMETSAT_SECRET: ${{ secrets.EUMETSAT_SECRET }}
+          EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
+          EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
           UNSTABLE: ${{ inputs.unstable }}
         run: |
           python scripts/sat02_fci.py
