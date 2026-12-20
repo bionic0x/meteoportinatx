@@ -354,6 +354,14 @@ jobs:
         run: |
           python scripts/geo_obs_wfj_lateral_ice_soil.py --self-test
           python scripts/geo_obs_wfj_lateral_ice_soil.py --out wfj-lateral-ice-soil-shadow.json
+      - name: WFJ March30 cold profile preferential entry and observed barriers
+        if: github.head_ref == 'research/wfj-spring-preferential-entry' || github.event_name == 'push'
+        timeout-minutes: 18
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_spring_preferential.py --self-test
+          python scripts/geo_obs_wfj_spring_preferential.py --out wfj-spring-preferential-shadow.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -412,6 +420,7 @@ jobs:
             wfj-dual-spatial-shadow.json
             wfj-lwc-front-support-shadow.json
             wfj-lateral-ice-soil-shadow.json
+            wfj-spring-preferential-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
           retention-days: 30
