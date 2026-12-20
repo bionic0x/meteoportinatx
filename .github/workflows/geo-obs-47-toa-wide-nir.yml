@@ -77,7 +77,7 @@ jobs:
           AWS_EC2_METADATA_DISABLED: 'true'
           AWS_MAX_ATTEMPTS: '1'
           SELECTION_SHA: ${{ needs.public-contract.outputs.selection_sha }}
-        run: python scripts/geo_obs_47_toa_complement.py --private-archive --expected-selection-sha "$SELECTION_SHA" --out march-toa-wide-nir.json
+        run: python scripts/geo_obs_47_toa_complement.py --group wide10 --private-archive --expected-selection-sha "$SELECTION_SHA" --out march-toa-wide-nir.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
