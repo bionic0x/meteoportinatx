@@ -14,7 +14,10 @@ import geo_obs_cmems_sst_probe as sst  # noqa: E402
 class GuardTests(unittest.TestCase):
     def test_exact_package_and_security_dependency(self):
         for toolbox, semver, ok in (("2.5.3", "3.2.2", True), ("2.4.1", "3.2.2", False),
-                                    ("2.5.3", "3.1.0", False), ("2.5.4", "3.2.2", False)):
+                                    ("2.5.3", "3.1.0", False), ("2.5.4", "3.2.2", False),
+                                    ("2.5.3", "3.2.0", True), ("2.5.3", "3.10.0", True),
+                                    ("2.5.3", "3.2.0rc1", False), ("2.5.3", "4.0.0-rc.1", False),
+                                    ("2.5.3", "03.2.0", False), ("2.5.3", "unknown", False)):
             with patch.object(guard, "version", side_effect=[toolbox, semver]):
                 if ok:
                     self.assertEqual(guard.require_toolbox(), {"toolbox": toolbox, "semver": semver})
