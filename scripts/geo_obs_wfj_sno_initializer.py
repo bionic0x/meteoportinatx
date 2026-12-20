@@ -127,7 +127,7 @@ def manual(raw,layers,prov):
         if abs(covered-length)>1e-9:raise ValueError("density overlap")
         est=math.fsum(l["mass_kg_m2"]/l["depth_m"]*d for l,d in zip(layers,overlap))/length
         dens.append({"top_m":start,"depth_m":length,"observed_density_kg_m3":rho,"sno_bulk_density_kg_m3":est})
-    return {"record_utc":t.text,"manual_depth_m":depth,"manual_swe_mm":swe,
+    return {"record_utc":utc(START),"record_original_label":t.text,"manual_depth_m":depth,"manual_swe_mm":swe,
         "manual_temperatures":tp,"density_observations":dens,
         "sno_minus_manual_swe_mm":totals(layers)[0]-swe,
         "midpoint_temperature_reconstruction":metric(pairs),
