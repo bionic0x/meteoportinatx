@@ -87,11 +87,22 @@ class TestLI(unittest.TestCase):
         good.open.return_value = io.BytesIO(buf.getvalue())
         bad.open.return_value = io.BytesIO(b"broken")
         records = {}
-        with patch.dict(os.environ, EUMETSAT_KEY="test", EUMETSAT_SECRET="test"), patch.object(
-                eumdac, "AccessToken"), patch.object(eumdac, "DataStore") as store:
+        with patch.dict(os.environ, EUMDAC_USER="test", EUMDAC_PW="test"), patch.object(
+                eumdac.token, "OAuth2Token"), patch.object(eumdac, "DataStore") as store:
             store.return_value.get_collection.return_value.search.return_value = [good, bad]
             self.assertEqual(fetch(1800000000, records), 1)
             self.assertEqual(records[str(good)][0][2][0][0], 8)
             self.assertNotIn(str(bad), records)
             fetch(1800000000, records)
             good.open.assert_called_once()
+
+    def test_oauth(self):
+        import os
+        from unittest.mock import patch
+        from eumdac.token import OAuth2Token
+        from scripts.sat01_li import oauth_token
+        with patch.dict(os.environ, EUMDAC_USER="fixture", EUMDAC_PW=""):
+            with self.assertRaises(RuntimeError):
+                oauth_token()
+            os.environ["EUMDAC_PW"] = "fixture"
+            self.assertIsInstance(oauth_token(), OAuth2Token)
