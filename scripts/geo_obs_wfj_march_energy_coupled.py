@@ -50,10 +50,11 @@ def temperatures(layers):
                 out[str(height)]=h.diagnose(x)["temperature_c"];break
     return out
 
-def replay(seq,start,initial,params,policy,soil_specification=None):
+def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_step=None):
     columns=[[dict(x) for x in initial] for _ in range(2)]
     areas=(1-params[0],params[0]);pond=[0.,0.];soil=soil_specification
     if params[-1]!=0:raise ValueError("lateral exchange requires a common geometry operator")
+    route_step=d.step if hydraulic_step is None else hydraulic_step
     base0=seq[0][1]["TSG"];base1=seq[1][1]["TSG"]
     if soil and (base0 is None or base1 is None):raise ValueError("missing initial ground temperature")
     w=(start-seq[0][0]).total_seconds()/1800.
@@ -97,7 +98,7 @@ def replay(seq,start,initial,params,policy,soil_specification=None):
                     limit=c.advective_limit(current,params);ds=min(dt-used,.4*limit)
                     if .4*limit<1e-5 or hyd_steps+sub>=MAX_HYDRAULIC_STEPS:
                         status="UNKNOWN_HYDRAULIC_STEP_BUDGET";break
-                    current,pending,q=d.step(current,pending,params,ds,0.)
+                    current,pending,q=route_step(current,pending,params,ds,0.)
                     drains=[v+w for v,w in zip(drains,q["runoff"])];used+=ds;sub+=1
                 if status!="COMPLETE":break
             for i,ev in enumerate(remesh):
