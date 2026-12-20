@@ -4,8 +4,7 @@ import json
 import math
 import os
 import time
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from gfs025_transport import filter_url, read_bounded
 
 from alp_operate import put, quota_gate
 from archive_store import GDriveStore
@@ -14,7 +13,6 @@ from archive_store import GDriveStore
 CYCLE = datetime(2026, 12, 19, 6, tzinfo=timezone.utc)
 LEADS = (12, 15, 18)
 LIMIT = 1_000_000
-URL = "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl"
 STATIONS = {"DP": (42.38603, 1.86639),
             "Z3": (42.46605, 1.7785),
             "Z9": (42.29265, 1.71498)}
@@ -30,24 +28,18 @@ FIELDS = {
 
 
 def request_url(lead):
-    if lead not in LEADS:
+    if type(lead) is not int or lead not in LEADS:
         raise ValueError("outside fixed pilot")
-    q = {"dir": "/gfs.20261219/06/atmos",
-         "file": f"gfs.t06z.pgrb2.0p25.f{lead:03}",
-         "subregion": "", "leftlon": 1, "rightlon": 2.5,
+    q = {"subregion": "", "leftlon": 1, "rightlon": 2.5,
          "bottomlat": 42, "toplat": 43,
          "lev_surface": "on", "lev_2_m_above_ground": "on",
          "lev_10_m_above_ground": "on"}
     q.update({"var_"+v:"on" for v in ("TMP","RH","PRES","HGT","UGRD","VGRD")})
-    return URL + "?" + urlencode(q)
+    return filter_url(CYCLE, lead, q)
 
 
 def get(url):
-    with urlopen(Request(url, headers={"User-Agent":"MeteoPortinatx-GFS025-research/0.1"}), timeout=40) as r:
-        raw = r.read(LIMIT+1)
-    if not raw or len(raw)>LIMIT:
-        raise ValueError("empty or oversized response")
-    return raw
+    return read_bounded(url, LIMIT, "MeteoPortinatx-GFS025-research/0.1")
 
 
 def decode(raw, lead):
