@@ -459,7 +459,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        experiment: [memory, sensitivity, april]
+        experiment: [memory, april, sensitivity-area_005, sensitivity-area_020, sensitivity-time_fine, sensitivity-mesh_34, sensitivity-mesh_51]
     steps:
       - uses: actions/checkout@v4
         with:

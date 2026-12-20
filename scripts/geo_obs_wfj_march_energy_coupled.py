@@ -120,7 +120,14 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
             rain=precip-snow
             trial=[h.step(col,met,sw,lw,snow,rain,dt,routing=no_route,ground_flux_w_m2=x[0]) for col,x in zip(new,gs)]
             if any(q["status"]!="COMPLETE" for q in trial):
-                status="THERMAL_REJECTED";reason={"left":ta.isoformat(),"local_seconds":local,"domain_status":[q["status"] for q in trial]};break
+                status="THERMAL_REJECTED"
+                reason={"left":ta.isoformat(),"local_seconds":local,"domain_status":[q["status"] for q in trial],
+                    "trial_dt_seconds":dt,"forcing":{"met":met,"sw_w_m2":sw,"lw_w_m2":lw,
+                    "snow_mm":snow,"rain_mm":rain},
+                    "domain_diagnostics":[{"status":q["status"],"reason":q.get("reason"),
+                        "pretrial_layers":[dict(layer) for layer in col],"ground_flux_w_m2":g[0]}
+                        for q,col,g in zip(trial,new,gs)]}
+                break
             if soil_phase is not None:
                 try:next_st=[soil_phase.advance(t,dt*(GEOTHERMAL-q[0])) for t,q in zip(st,gs)]
                 except ValueError:

@@ -144,7 +144,11 @@ def memory(profiles,previous,rows,files):
         "later_profile_diagnostic":profile_diagnostic,"cold_reinitialization_reference":old,
         "common_tss_vs_cold_restart":common,"nominal_instruments":instruments([continuous,old],files,rows)}
 
-def sensitivity(profiles,previous,rows,files):
+SENSITIVITY_CASES = (("AREA_005",.05,1,30.,.4),("AREA_020",.2,1,30.,.4),
+                     ("TIME_FINE",.1,1,15.,.2),("MESH_34",.1,2,15.,.2),("MESH_51",.1,3,15.,.2))
+SENSITIVITY_EXPERIMENTS = tuple("sensitivity-"+x[0].lower() for x in SENSITIVITY_CASES)
+
+def sensitivity(profiles,previous,rows,files,scenario=None):
     state=next(x for x in profiles["profiles"] if x["date"]=="20170330")["states"][0]
     start=datetime.fromisoformat(state["fixed_utc_plus_one_label"]);end=start+timedelta(days=1)
     seq,audit=forcing(rows,start,end)
@@ -153,9 +157,16 @@ def sensitivity(profiles,previous,rows,files):
     base={"policy":"FROZEN_LATERAL_17","fraction":.1,"mesh_factor":1,"dt_max":30.,"cfl":.4,**{k:v for k,v in old.items() if k!="policy"}}
     runs=[base]
     # Joint time refinement at native mesh; spatial pair at identical dt/CFL.
-    for label,f,mesh,dt,cfl in (("AREA_005",.05,1,30.,.4),("AREA_020",.2,1,30.,.4),
-            ("TIME_FINE",.1,1,15.,.2),("MESH_34",.1,2,15.,.2),("MESH_51",.1,3,15.,.2)):
+    for label,f,mesh,dt,cfl in SENSITIVITY_CASES:
+        if scenario is not None and label != scenario:
+            continue
         runs.append(execute(seq,start,end,state["layers"],label,fraction=f,mesh=mesh,dt=dt,cfl=cfl))
+    if scenario is not None:
+        if len(runs)!=2:
+            raise ValueError("unknown scenario")
+        return {"forcing_audit":audit,"runs":runs,"refinement":[],
+            "scenario":scenario,"status":"INDIVIDUAL_SCENARIO_ONLY",
+            "common_tss":common_tss(runs),"nominal_instruments":instruments(runs,files,rows)}
     comparisons=[]
     for x,y in ((runs[0],runs[3]),(runs[3],runs[4]),(runs[4],runs[5])):
         complete=x["status"]==y["status"]=="COMPLETE"
@@ -186,7 +197,17 @@ def run(experiment,profiles,previous,raw,files):
     for x in profiles["profiles"]:
         if sha(files[x["member"]])!=x["states"][0]["sha256"]:raise ValueError("profile identity")
     _,_,rows=s.observations(raw)
-    result=memory(profiles,previous,rows,files) if experiment=="memory" else sensitivity(profiles,previous,rows,files) if experiment=="sensitivity" else april(profiles,rows,files)
+    if experiment=="memory":
+        result=memory(profiles,previous,rows,files)
+        result["restart_acceptance"] = result["restart_equivalence"]["status"]=="EXACT_STATE_RESTART_PASS"
+    elif experiment=="sensitivity":
+        result=sensitivity(profiles,previous,rows,files)
+    elif experiment in SENSITIVITY_EXPERIMENTS:
+        result=sensitivity(profiles,previous,rows,files,experiment.removeprefix("sensitivity-").upper())
+    elif experiment=="april":
+        result=april(profiles,rows,files)
+    else:
+        raise ValueError("unknown experiment")
     return {"schema":"geo-obs-wfj-continuous-hydraulic-memory/0.1","experiment":experiment,"prior_spring_receipt":p.PIN,
         "prior_preferential_receipt":PIN,"source_sha256":sha(raw),"result":result,
         "limitations":["No new calibration. Checkpoint preserves complete columns, liquid/ice enthalpy, pending surface water and soil state, hashed and bound to time/config; no future CAAML assimilation.",
@@ -203,7 +224,7 @@ def self_test():
     assert crossing({"points":[{"utc":"2017-03-30T12:00:00+00:00","runoff_mm_by_domain":[0.,.11]}]},.1)=="2017-03-30T12:00:00+00:00"
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument("--out",type=Path);parser.add_argument("--experiment",choices=("memory","sensitivity","april"))
+    parser=argparse.ArgumentParser();parser.add_argument("--out",type=Path);parser.add_argument("--experiment",choices=("memory","sensitivity","april")+SENSITIVITY_EXPERIMENTS)
     parser.add_argument("--previous");parser.add_argument("--preferential");parser.add_argument("--archive")
     parser.add_argument("--instruments");parser.add_argument("--self-test",action="store_true");a=parser.parse_args()
     if a.self_test:self_test();return
@@ -212,4 +233,8 @@ def main():
     out["sha256_receipt"]=sha(canonical(out))
     with a.out.open("x") as f:json.dump(out,f,allow_nan=False);f.write("\n")
     print("WFJ memory receipt",a.experiment,out["sha256_receipt"])
+    if a.experiment=="memory":
+        print("WFJ explicit restart acceptance",out["result"]["restart_acceptance"],out["result"]["restart_equivalence"]["status"])
+    elif a.experiment in SENSITIVITY_EXPERIMENTS:
+        print("WFJ individual scenario status",out["result"]["scenario"],out["result"]["runs"][-1]["status"])
 if __name__=="__main__":main()
