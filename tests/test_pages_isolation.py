@@ -27,12 +27,17 @@ class PagesIsolation(unittest.TestCase):
         for forbidden in ("  ax-experimental:", "needs: ax-experimental",
                           "ax-public-", "Stage optional experimental Ax explorer"):
             self.assertNotIn(forbidden, pages)
-        for required in ("export-and-deploy:", "timeout-minutes: 12", "timeout-minutes: 16",
+        for required in ("export-and-deploy:", "timeout-minutes: 12", "timeout-minutes: 18", "timeout-minutes: 45",
                          "export --domain portinatx", "export --domain pirineo",
                          "scripts/build_site.py --max-age-hours 4",
                          "Prohibit state/credentials and validate static output",
                          "Verify published Pirineo files against staged content"):
             self.assertIn(required, pages)
+        mountain = pages.split("- name: Acquire mountain observations and forecasts (bounded)", 1)[1].split("\n      - name:", 1)[0]
+        self.assertIn("timeout-minutes: 18", mountain)
+        self.assertNotIn("continue-on-error", mountain)
+        self.assertIn("python -u src/nowcast.py export --domain pirineo", mountain)
+        self.assertIn("python scripts/build_site.py --max-age-hours 4", pages)
         self.assertIn("Build optional shadow explorer", shadow)
         self.assertNotIn("pages: write", shadow)
         self.assertNotIn("deploy-pages", shadow)

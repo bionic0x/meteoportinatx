@@ -34,7 +34,7 @@ concurrency:
 jobs:
   export-and-deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -102,10 +102,12 @@ jobs:
           started=$SECONDS
           python -u src/nowcast.py export --domain portinatx
           echo "portinatx_export_elapsed_seconds=$((SECONDS-started))" >> "$GITHUB_STEP_SUMMARY"
+      # Original run 50643633533 emitted the mountain export at the 16-minute cancellation boundary.
+      # Reserve two minutes for a clean exit; freshness/integrity gates below remain mandatory.
       - name: Acquire mountain observations and forecasts (bounded)
         env:
           METEO_REQUEST_PHASE: mountain
-        timeout-minutes: 16
+        timeout-minutes: 18
         run: |
           started=$SECONDS
           python -u src/nowcast.py export --domain pirineo
