@@ -7,7 +7,7 @@ import json
 import math
 import subprocess
 import zipfile
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
