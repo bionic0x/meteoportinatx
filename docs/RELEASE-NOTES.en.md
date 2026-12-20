@@ -4,9 +4,15 @@
 
 Immutable tag `v0.7.0`, commit `79c9c648741cce05a58d11668847d7a78a7401d3`. Owner-authorized software delivery (#500), unified CI and Pages verified; Render/Pages parity verified at the independent 2026-12-19 checkpoint. This does not establish predictive validation, certified recurrent persistence, or replacement of official warnings. Tagged code retained internal development identifier `0.7.0-dev` and last-release identifier `0.6.0`; the discrepancy is reconciled on the next maintenance line without moving the tag.
 
-## 0.7.1-dev · maintenance in progress
+## 0.7.1 · prepared maintenance candidate
 
-#585 synthetic SWE sensitivity, #600 isolation of six publication workflows, #589 effective coastal/mountain/15-day coverage. No new release declared or integrated deployment certified. Scientific Releases archives are evidence, not product versions. The following checkpoints are historical.
+- #585: 12 synthetic SWE ±20% sensitivity runs, not calibration.
+- #600: six publication workflows isolated from PR events.
+- #589: effective coastal, mountain 24/72h and 15-day support; missing data are not zero.
+- #603: four-site, 51-member, 72h solar replay with strict support gate, not observational skill.
+- #605: version reconciliation and bilingual documentation.
+
+Prepared code is not proof of publication. Require published `v0.7.1` tag, exact-commit CI and independent deployment verification. Recurrent persistence and predictive validation remain pending; not a substitute for official warnings. Scientific Releases archives are evidence, not product versions. The following checkpoints are historical.
 
 **Language / Idioma:** [Español](RELEASE-NOTES.md) · English
 
