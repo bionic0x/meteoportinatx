@@ -1,0 +1,324 @@
+name: FCI motion
+on:
+  push:
+    branches: [sat/oauth2-probe-20261220]
+    paths: [.github/workflows/sat-fci-motion.yml]
+permissions: {}
+jobs:
+  replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        day: [19]
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      DAY: ${{ matrix.day }}
+    steps:
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/env"
+          echo "$RUNNER_TEMP/env/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/env/bin/pip" install -q eumdac==4.0.0 netCDF4 satpy==0.60.0 h5netcdf h5py hdf5plugin
+      - name: OAuth
+        env:
+          EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
+          EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
+        run: eumdac auth -y </dev/null >/dev/null 2>&1
+      - name: Reconstruct
+        run: |
+          export HDF5_PLUGIN_PATH=$(python -c 'import hdf5plugin; print(hdf5plugin.PLUGINS_PATH)')
+          DASK_SCHEDULER=synchronous python -u - <<'PY'
+          import json
+          import numpy as np
+          
+          BOXES = {"portinatx": (-1.6, 36.7, 4.6, 41.5), "pirineo": (1.4, 42.2, 2.3, 42.7)}
+          CHANNELS = ["ir_105", "wv_63"]
+          
+          
+          def cadence(now, li, unstable, last_activity):
+              if unstable or last_activity is not None and 0 <= now-last_activity <= 3600:
+                  return 10
+              if not li or li.get("state") != "FRESH" or not li.get("through"):
+                  return 10
+              age = now - datetime.fromisoformat(li["through"]).timestamp()
+              if not 0 <= age <= 600:
+                  return 10
+              for name in BOXES:
+                  counts = li["counts"][name]["30"]
+                  if counts is None or counts["250"] != 0:
+                      return 10
+              return 30
+          
+          
+          def entries(names):
+              result = {}
+              for name in names:
+                  m = re.search(r"FDHSI-.*-BODY-.*_(\d{4})[.]nc$", name)
+                  if m:
+                      i = int(m[1])
+                      if i in result:
+                          raise ValueError("Ambiguous chunk")
+                      result[i] = name
+              if not result:
+                  raise ValueError("No FDHSI BODY entries")
+              return [result[i] for i in sorted(result)]
+          
+          
+          def read(paths):
+              from satpy import Scene
+              scene = Scene(reader="fci_l1c_nc", filenames=paths)
+              scene.load(CHANNELS, calibration="brightness_temperature", resolution=2000, pad_data=False)
+              if any(scene[c].attrs.get("units") != "K" for c in CHANNELS):
+                  raise ValueError("Expected Kelvin")
+              if scene["ir_105"].attrs["area"] != scene["wv_63"].attrs["area"]:
+                  raise ValueError("Channel grids differ")
+              return scene
+          
+          
+          def bounds(area, box):
+              left, bottom, right, top = box
+              lon, lat = np.meshgrid(np.linspace(left, right, 33), np.linspace(bottom, top, 33))
+              x, y = area.get_array_coordinates_from_lonlat(lon, lat)
+              if not (np.isfinite(x).all() and np.isfinite(y).all()):
+                  raise ValueError("Outside projection")
+              return int(np.floor(x.min())), int(np.floor(y.min())), int(np.ceil(x.max())), int(np.ceil(y.max()))
+          
+          
+          def select(names, get_area):
+              # The seed affects only request order. Each interval comes from the actual grid.
+              first = round(0.85 * (len(names)-1))
+              intervals = {}
+              for i in sorted(range(len(names)), key=lambda j: abs(j-first)):
+                  if len(intervals) >= 8:
+                      break
+                  area = get_area(names[i])
+                  _, ymin, _, ymax = bounds(area, (-1.6, 36.7, 4.6, 42.7))
+                  if ymax >= 0 and ymin < area.height:
+                      intervals[i] = (ymin, ymax, area.height)
+                  else:
+                      intervals[i] = None
+                  hits = [j for j in sorted(intervals) if intervals[j] is not None]
+                  if (hits and hits[-1]-hits[0]+1 == len(hits)
+                          and any(intervals[j][0] >= 0 for j in hits)
+                          and any(intervals[j][1] < intervals[j][2] for j in hits)):
+                      return [names[j] for j in hits]
+              raise ValueError("Incomplete coverage within eight probes")
+          
+          
+          def stats(ir, wv):
+              ir, wv = np.asarray(ir, dtype=float), np.asarray(wv, dtype=float)
+              if ir.shape != wv.shape:
+                  raise ValueError("Shape mismatch")
+              valid = np.isfinite(ir) & np.isfinite(wv) & (ir > 0) & (wv > 0)
+              if not valid.any():
+                  raise ValueError("Missing brightness temperatures")
+              return dict(valid_fraction=float(valid.mean()), min_ir_105_k=float(ir[valid].min()),
+                          max_btd_k=float((wv[valid]-ir[valid]).max()), cooling_k_10min=None)
+          
+          
+          def extract(scene, box):
+              area = scene["ir_105"].attrs["area"]
+              x0, y0, x1, y1 = bounds(area, box)
+              if x0 < 0 or y0 < 0 or x1 >= area.width or y1 >= area.height:
+                  raise ValueError("Incomplete geographic coverage")
+              region = (slice(y0, y1+1), slice(x0, x1+1))
+              lon, lat = area.get_lonlats(data_slice=region)
+              west, south, east, north = box
+              mask = (lon >= west) & (lon <= east) & (lat >= south) & (lat <= north)
+              return stats(*(scene[c][region].values[mask] for c in CHANNELS))
+          
+          
+          import os,re,tempfile,hashlib,gc,eumdac,time
+          from pathlib import Path
+          from datetime import datetime,timezone,timedelta
+          from eumdac.token import OAuth2Token
+          day=int(os.environ["DAY"])
+          start=datetime(2026,10,day,1,50,tzinfo=timezone.utc)
+          end=start+timedelta(minutes=210)
+          collection=eumdac.DataStore(OAuth2Token()).get_collection("EO:EUM:DAT:0662")
+          def stamp(p):
+              return datetime.strptime(str(p).split('_OPE_')[1][:14],'%Y%m%d%H%M%S').replace(tzinfo=timezone.utc)
+          """Experimental single-pattern motion and cloud-top parallax. No alarms."""
+          
+          import math
+          import numpy as np
+          
+          
+          def correct(lon, lat, height_km, satellite_lon=0.0):
+              """Intersect the viewing ray with the specified spherical cloud shell."""
+              if not (0 <= height_km <= 22 and abs(lat) <= 90 and abs(lon) <= 180):
+                  raise ValueError("Invalid cloud position")
+              phi, lam = map(math.radians, (lat, lon - satellite_lon))
+              ground = 6371 * np.array(
+                  [math.cos(phi) * math.cos(lam), math.cos(phi) * math.sin(lam), math.sin(phi)]
+              )
+              ray = np.array([42164.0, 0.0, 0.0]) - ground
+              if ground @ ray <= 0:
+                  raise ValueError("Not visible")
+              unit = ray / np.linalg.norm(ray)
+              along = ground @ unit
+              point = ground + unit * (
+                  math.sqrt(along**2 + height_km * (12742 + height_km)) - along
+              )
+              return (
+                  math.degrees(math.atan2(point[1], point[0])) + satellite_lon,
+                  math.degrees(math.atan2(point[2], math.hypot(*point[:2]))),
+              )
+          
+          
+          def track(before, after, seconds, limit=10, centers=None):
+              """Match the coldest current 15x15 patch to a prior patch on the same grid."""
+              if before.shape != after.shape or before.ndim != 2 or not 300 <= seconds <= 1200:
+                  return None
+              search = after if centers is None else np.where(centers, after, np.nan)
+              if not np.isfinite(search).any():
+                  return None
+              y, x = np.unravel_index(np.nanargmin(search), after.shape)
+              if (
+                  min(y, x, after.shape[0] - 1 - y, after.shape[1] - 1 - x) < 7 + limit
+                  or after[y, x] > 245
+              ):
+                  return None
+              patch = after[y - 7 : y + 8, x - 7 : x + 8]
+              matches = []
+              for dy in range(-limit, limit + 1):
+                  for dx in range(-limit, limit + 1):
+                      old = before[y - 7 - dy : y + 8 - dy, x - 7 - dx : x + 8 - dx]
+                      good = np.isfinite(old) & np.isfinite(patch)
+                      if good.mean() < 0.9 or not good[7, 7]:
+                          continue
+                      a, b = old[good], patch[good]
+                      if min(a.std(), b.std()) < 1:
+                          continue
+                      matches.append(
+                          (float(np.corrcoef(a, b)[0, 1]), dx, dy, float(np.median(b - a)))
+                      )
+              if not matches:
+                  return None
+              score, dx, dy, delta = max(matches)
+              if score < 0.8 or max(abs(dx), abs(dy)) >= limit:
+                  return None
+              if any(
+                  s > score - 0.02 and max(abs(i - dx), abs(j - dy)) > 2 for s, i, j, _ in matches
+              ):
+                  return None
+              return dict(
+                  x=int(x),
+                  y=int(y),
+                  dx_px=dx,
+                  dy_px=dy,
+                  correlation=score,
+                  cooling_k_10min=delta * 600 / seconds,
+              )
+          
+          
+          prior=None
+          def frame(p,root):
+              global prior
+              names=[n for n in entries(p.entries) if n.endswith(('_0034.nc','_0035.nc'))]
+              assert len(names)==2
+              paths=[]
+              hashes=[]
+              for n in names:
+                  f=Path(root)/Path(n).name
+                  h=hashlib.sha256()
+                  with p.open(entry=n) as src,f.open('wb') as dst:
+                      while b:=src.read(1048576):
+                          assert dst.tell()+len(b)<=256*1024**2
+                          dst.write(b)
+                          h.update(b)
+                  paths.append(str(f))
+                  hashes.append(h.hexdigest())
+              scene=read(paths)
+              area=scene['ir_105'].attrs['area']
+              x0,y0,x1,y1=bounds(area,BOXES['portinatx'])
+              assert x0>=0 and y0>=0 and x1<area.width and y1<area.height
+              reg=(slice(y0,y1+1),slice(x0,x1+1))
+              lon,lat=area.get_lonlats(data_slice=reg)
+              ir,wv=[scene[c][reg].values for c in CHANNELS]
+              dist=12742*np.arcsin(np.sqrt(np.sin(np.radians(lat-39.11)/2)**2+np.cos(np.radians(lat))*np.cos(np.radians(39.11))*np.sin(np.radians(lon-1.52)/2)**2))
+              valid=np.isfinite(ir)&np.isfinite(wv)&(ir>0)&(wv>0)
+              cold=valid&(ir<235)
+              result={}
+              for radius in (10,30,60,120,200):
+                  mask=dist<=radius
+                  ok=mask&valid
+                  row={'valid':float(ok.sum()/max(1,mask.sum()))}
+                  if row['valid']>=.95:
+                      row.update(min_k=float(ir[ok].min()),p10_k=float(np.percentile(ir[ok],10)),max_btd=float((wv-ir)[ok].max()),cold_fraction=float(cold[ok].mean()))
+                      j=np.argmin(np.where(ok,ir,np.inf))
+                      row['coldest_lonlat']=[float(lon.flat[j]),float(lat.flat[j])]
+                  result[radius]=row
+              patch=None
+              if prior is not None:
+                  old,x,y,t=prior
+                  if lon.shape==x.shape and np.allclose(lon,x,atol=.0001,rtol=0) and np.allclose(lat,y,atol=.0001,rtol=0):
+                      patch=track(old,ir,(stamp(p)-t).total_seconds(),centers=valid&(dist<=60))
+                      if patch:
+                          k=patch['y'],patch['x']
+                          prev=k[0]-patch['dy_px'],k[1]-patch['dx_px']
+                          xy=float(lon[k]),float(lat[k])
+                          patch.update(apparent_lonlat=xy,previous_lonlat=[float(lon[prev]),float(lat[prev])],scenarios_km={str(h):correct(*xy,h) for h in (8,12,16)})
+                          print('motion',stamp(p).isoformat(),patch['correlation'],patch['cooling_k_10min'])
+              prior=ir.copy(),lon.copy(),lat.copy(),stamp(p)
+              return dict(product=str(p),entries=names,sha256=hashes,nominal_utc=stamp(p).isoformat(),radii_km=result,tracked=patch)
+          out=Path('out')
+          out.mkdir(exist_ok=True)
+          items=sorted((p for p in collection.search(dtstart=start,dtend=end) if start<=stamp(p)<end),key=stamp)
+          print('inventory',len(items))
+          done=set()
+          for p in items:
+              key=stamp(p).strftime('%Y%m%d%H%M')
+              for attempt in range(2):
+                  try:
+                      with tempfile.TemporaryDirectory() as tmp:
+                          row=frame(p,tmp)
+                      (out/(key+'.json')).write_text(json.dumps(row,allow_nan=False))
+                      done.add(key)
+                      if len(done)%12==0: print('progress',len(done),key)
+                      break
+                  except Exception as exc:
+                      print('rejected',key,type(exc).__name__)
+                      time.sleep(3)
+              gc.collect()
+              if not done and stamp(p)>=start+timedelta(minutes=20): break
+          print('RESULT',day,len(done))
+          assert len(done)==21
+          
+          PY
+      - name: Archive
+        if: always() && hashFiles('out/*.json') != ''
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+        run: |
+          python - <<'PY'
+          import requests,os,hashlib,io,zipfile,pathlib
+          base='https://www.googleapis.com/drive/v3/files'
+          folder='1D7toYWSe_ta-45Y8OCv1SN2RvDLopO1w'
+          creds={k:os.environ['GDRIVE_'+k.upper()] for k in ('client_id','client_secret','refresh_token')}
+          r=requests.post('https://oauth2.googleapis.com/token',data=dict(creds,grant_type='refresh_token'),timeout=30)
+          r.raise_for_status()
+          s=requests.Session()
+          s.headers['Authorization']='Bearer '+r.json()['access_token']
+          data=io.BytesIO()
+          with zipfile.ZipFile(data,'w',zipfile.ZIP_DEFLATED) as z:
+              for f in sorted(pathlib.Path('out').glob('*.json')):
+                  z.write(f,f.name)
+          assert len(z.namelist())
+          raw=data.getvalue()
+          digest=hashlib.sha256(raw).hexdigest()
+          name='DANA-motion-202610'+os.environ['DAY']+'-'+digest[:12]+'.zip'
+          import json
+          r=s.post('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',files={'metadata':('metadata',json.dumps({'name':name,'parents':[folder]}),'application/json'),'media':(name,raw,'application/zip')},timeout=90)
+          print('Drive',r.status_code)
+          r.raise_for_status()
+          fid=r.json()['id']
+          check=s.get(base+'/'+fid+'?alt=media',timeout=90)
+          assert hashlib.sha256(check.content).hexdigest()==digest
+          print('verified',name,len(raw),digest)
+          PY
+      - if: always()
+        run: |
+          rm -f "$HOME/.eumdac/tokens"
