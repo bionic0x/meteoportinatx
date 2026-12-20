@@ -32,8 +32,17 @@ BACKEND_PATHS = ("src/*.py", "src/*.json", "permisos/*.json", "render.yaml")
 _SHA = re.compile(r"[0-9a-f]{7,40}")
 
 
-def expected_version(root: Path = ROOT) -> str:
-    return json.loads((root / "RELEASE_STATUS.json").read_text(encoding="utf-8"))["components"]["public_api"]
+def expected_version(root: Path = ROOT, ref: str = "HEAD") -> str:
+    if ref == "HEAD":
+        raw = (root / "RELEASE_STATUS.json").read_text(encoding="utf-8")
+    else:
+        if not re.fullmatch(r"[a-f0-9]{40}", ref):
+            raise ValueError("full expected commit SHA required")
+        result = _git(root, "show", ref + ":RELEASE_STATUS.json")
+        if result is None or result.returncode:
+            raise ValueError("expected release status unavailable")
+        raw = result.stdout
+    return json.loads(raw)["components"]["public_api"]
 
 
 def fetch_health(base: str, attempts: int = 4, timeout: float = 60.0, wait: float = 15.0) -> dict:
@@ -107,11 +116,12 @@ def main(argv=None) -> int:
     ap.add_argument("--ref", default="HEAD", help="rama o commit de referencia (por defecto, el checkout)")
     args = ap.parse_args(argv)
     try:
+        expected = expected_version(ROOT, ref=args.ref)
         health = fetch_health(args.backend)
-    except RuntimeError as exc:
+    except (RuntimeError, ValueError, OSError, KeyError) as exc:
         ok, msg = False, str(exc)
     else:
-        ok_v, msg_v = compare(health, expected_version())
+        ok_v, msg_v = compare(health, expected)
         ok_c, msg_c = compare_commit(health, last_backend_change(ROOT, args.ref), ROOT)
         ok, msg = ok_v and ok_c, msg_v + "\n" + msg_c
     print(msg)

@@ -1,9 +1,5 @@
 name: A1 blocked 3h climatology durable publication and replay
 on:
-  pull_request:
-    paths:
-      - 'scripts/a1_climatology_3h_publish.py'
-      - '.github/workflows/a1-climatology-3h-publish.yml'
   workflow_dispatch:
 permissions:
   contents: read

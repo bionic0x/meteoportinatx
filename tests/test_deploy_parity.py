@@ -74,6 +74,24 @@ class CommitParity(unittest.TestCase):
     def test_last_change_ignores_non_backend_paths(self):
         self.assertEqual(self.last, self.c[1])
 
+    def test_reference_version_is_not_read_from_newer_checkout(self):
+        import json
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _git(root, "init", "-q")
+            status = root / "RELEASE_STATUS.json"
+            status.write_text(json.dumps({"components": {"public_api": "old"}}))
+            _git(root, "add", status.name)
+            _git(root, "commit", "-q", "-m", "base")
+            base = _git(root, "rev-parse", "HEAD")
+            status.write_text(json.dumps({"components": {"public_api": "new"}}))
+            _git(root, "add", status.name)
+            _git(root, "commit", "-q", "-m", "candidate")
+            self.assertEqual(parity.expected_version(root, ref=base), "old")
+            self.assertEqual(parity.expected_version(root), "new")
+            with self.assertRaises(ValueError):
+                parity.expected_version(root, ref="f"*40)
+
     def test_same_commit_passes(self):
         self.assertTrue(self.check(self.c[1])[0])
 

@@ -35,14 +35,19 @@ class PersistentBackend(unittest.TestCase):
                 "precaution":{"level":"watch","transition":"UP","decision":{"overridden":[{"motivo":owner}]},"exit_conditions":[owner]},
                 "nowcast":{"level":"watch","reasons":[owner]},
                 "outlook":{"level":"watch","reasons":[owner]},
-                "channels":[{"name":"manual","kind":"obs","level":2,"available":True,"local":True,"evidence":[owner]}],
+                "channels":[{"name":"manual","kind":"obs","level":2,"available":True,"local":True,"evidence":[owner]},
+                            {"name":"radar","kind":"obs","level":0,"available":True,"local":False,
+                             "data_time":issued}],
                 "history":[{"id":"NWC-20261018T120000Z","level":"watch","nowcast":"watch","evidence":owner}],
                 "governance":{"dissent":[{"text":owner}],"overrides":{"D1":{"motivo":owner}},
                               "anomalies":[{"text":owner}],"predictions":[{"claim":owner}],
                               "claims":[{"source_root":"owner","text":owner}],"claims_count":{},"bias":{},
                               "episode":{"phase":"ACTIVE","private_notes":owner}}}
         if domain=="pirineo":
-            core.update({"puntos":[{"id":"font_romeu","alt":1800}],"sources":[],"series":{}})
+            core.update({"puntos": [{"id": "test", "modelos": {"icon_eu": {
+            "tmin24": -3., "tmax24": 2., "pr24": 0.,
+            "coverage": {"temperature_2m:0-24h": {"valid": 24, "expected": 24, "complete": True},
+                         "precipitation:0-24h": {"valid": 24, "expected": 24, "complete": True}}}}}], "modelos": ["icon_eu"], "sources": [], "series": {}})
         for part in backend.PARTS[domain]:
             value = core if part=="core" else ({"secret":""} if part!="extended" else {"status":"UNKNOWN"})
             if domain == "portinatx" and part in AFFECTED:
@@ -70,6 +75,15 @@ class PersistentBackend(unittest.TestCase):
         manifest = self.store.public / "portinatx" / pointer["version"] / "manifest.json"
         self.assertEqual(pointer["sha256"], backend._sha(manifest.read_bytes()))
         self.assertEqual(json.loads(manifest.read_bytes())["parts"]["core"], backend._sha(data))
+
+    def test_zero_mountain_coverage_does_not_replace_current_snapshot(self):
+        core = self.fixture("pirineo")
+        first = self.store.publish("pirineo", self.app)
+        core["puntos"][0]["modelos"]["icon_eu"]["coverage"] = {}
+        (self.app / "core.json").write_text(json.dumps(core))
+        with self.assertRaisesRegex(ValueError, "NO_COMPLETE_TEMPERATURE_PRECIPITATION_PAIR"):
+            self.store.publish("pirineo", self.app)
+        self.assertEqual(self.store.read_public("pirineo", "core")[2]["sha256"], first["sha256"])
 
     def test_portus_legacy_and_active_payloads_cannot_be_published(self):
         for part, payload in (
@@ -119,6 +133,23 @@ class PersistentBackend(unittest.TestCase):
             self.store.publish("portinatx",self.app)
         with self.assertRaises(FileNotFoundError):
             self.store.read_public("portinatx","core")
+
+    def test_zero_coastal_coverage_keeps_previous_snapshot_and_official_axis(self):
+        core = self.fixture("portinatx")
+        first = self.store.publish("portinatx", self.app)
+        core["channels"] = []
+        (self.app / "core.json").write_text(json.dumps(core))
+        with self.assertRaisesRegex(ValueError, "NO_VALIDATED_CHANNEL"):
+            self.store.publish("portinatx", self.app)
+        self.assertEqual(self.store.read_public("portinatx", "core")[2]["sha256"], first["sha256"])
+        core["official"]["verificado"] = True
+        core["sources"].append({"name": "aemet_cap", "status": "ok", "kind": "institutional"})
+        core["issued"] = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+        (self.app / "core.json").write_text(json.dumps(core))
+        self.store.publish("portinatx", self.app)
+        public = json.loads(self.store.read_public("portinatx", "core")[0])
+        self.assertTrue(public["coastal_coverage"]["official_verified"])
+        self.assertEqual(public["coastal_coverage"]["state"], "UNKNOWN")
 
     def test_timezone_naive_disallowed(self):
         self.fixture("pirineo",issued="2026-11-10T12:00:00")

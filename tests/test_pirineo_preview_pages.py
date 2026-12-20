@@ -29,7 +29,10 @@ class PreviewTests(unittest.TestCase):
     def packet(self, minutes=1, extended_minutes=1):
         issued = (self.now - timedelta(minutes=minutes)).isoformat()
         parts = {p: b"{}" for p in shared.PARTS}
-        parts["core"] = json.dumps({"issued": issued, "modelos": ["ifs"], "puntos": [1]}).encode()
+        parts["core"] = json.dumps({"issued": issued, "modelos": ["icon_eu"], "puntos": [{"id": "test", "modelos": {"icon_eu": {
+            "tmin24": -3., "tmax24": 2., "pr24": 0.,
+            "coverage": {"temperature_2m:0-24h": {"valid": 24, "expected": 24, "complete": True},
+                         "precipitation:0-24h": {"valid": 24, "expected": 24, "complete": True}}}}}]}).encode()
         parts["extended"] = json.dumps({
             "version": backend.VERSION, "sources": self.sources, "stations": {"a": {}},
             "deterministic": {"a": {}},
