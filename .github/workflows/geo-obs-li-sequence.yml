@@ -1,0 +1,25 @@
+name: GEO-OBS LI multi-cycle offline
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo_obs_li_sequence.py'
+      - 'scripts/geo_obs_li_acquire.py'
+      - 'tests/test_geo_obs_li_sequence.py'
+      - 'docs/GEO-OBS-LI-SEQUENCE.md'
+      - '.github/workflows/geo-obs-li-sequence.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install h5py==3.15.1 numpy==2.3.5 pyproj==3.7.2
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_sequence.py -v
+      - run: python scripts/geo_obs_li_acquire.py --help
