@@ -62,8 +62,8 @@ class TestLI(unittest.TestCase):
             self.skipTest("netCDF4 required in Actions")
         from scripts.sat01_li import decode
         with Dataset("sample", "w", diskless=True) as ds:
-            ds.time_coverage_start = "2026-12-20T00:00:00Z"
-            ds.time_coverage_end = "2026-12-20T00:00:10Z"
+            ds.time_coverage_start = "20261220000000"
+            ds.time_coverage_end = "20261220000010"
             ds.createDimension("flashes", 1)
             for name, value in dict(flash_id=8, flash_time=1500, latitude=39.11, longitude=1.52).items():
                 ds.createVariable(name, "f8", ("flashes",))[:] = value
