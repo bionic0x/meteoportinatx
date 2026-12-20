@@ -1,93 +1,53 @@
-name: NASA VIIRS Earthdata access check
+name: Snow validation
 on:
   push:
     branches: ['check/sat-earthdata-20261220-1649']
     paths: ['.github/workflows/sat-access-once.yml']
 permissions: {}
 jobs:
-  verify:
+  snow:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 8
     steps:
-      - name: Locate one VIIRS reflectance granule via public CMR
-        run: |
-          python3 - <<'PY'
-          import json, pathlib, urllib.request, urllib.parse
-          query = urllib.parse.urlencode(dict(short_name="VNP09GA", version="002",
-              temporal="2025-01-01T00:00:00Z,2025-01-02T00:00:00Z", page_size=5))
-          with urllib.request.urlopen("https://cmr.earthdata.nasa.gov/search/granules.json?"+query, timeout=20) as r:
-              items = json.loads(r.read(2000000))["feed"]["entry"]
-          for item in items:
-              for link in item.get("links", []):
-                  url = urllib.parse.urlsplit(link.get("href", ""))
-                  if (url.scheme == "https" and url.netloc == "data.lpdaac.earthdatacloud.nasa.gov"
-                      and url.path.startswith("/lp-prod-protected/VNP09GA.002/")
-                      and url.path.endswith(".h5") and ".." not in url.path):
-                      pathlib.Path("granule").write_text(url.path)
-                      print("CMR candidate found. Authentication untested.")
-                      raise SystemExit(0)
-          raise SystemExit("UNKNOWN: missing allowlisted VIIRS granule")
-          PY
-      - name: Check protected file signature on manual main run only
-        env:
+      - run: pip install -q h5py numpy
+      - env:
           EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
         run: |
-          python3 - <<'PY'
-          import http.client, os, pathlib, urllib.parse
-          token = os.environ.get("EARTHDATA_TOKEN", "").strip()
-          if not token:
-              raise SystemExit("Missing EARTHDATA_TOKEN")
-          def probe(auth):
-              headers = {"Range": "bytes=0-7"}
-              if auth:
-                  headers["Authorization"] = "Bearer " + token
-              conn = http.client.HTTPSConnection("data.lpdaac.earthdatacloud.nasa.gov", timeout=20)
+          python - <<'PY'
+          import os, json, urllib.request, urllib.parse, http.client, io, re
+          import h5py
+          def download(name, day="2026-01-15"):
+              q=urllib.parse.urlencode(dict(short_name=name,version="002" if name=="VNP10A1" else "007",temporal=day+"T00:00:00Z,"+day+"T23:59:59Z",point="1.9,42.5",page_size=5))
+              data=json.load(urllib.request.urlopen("https://cmr.earthdata.nasa.gov/search/granules.json?"+q,timeout=30))["feed"]["entry"]
+              host="data.nsidc.earthdatacloud.nasa.gov"
+              path=next(u.path for g in data for l in g["links"] if (u:=urllib.parse.urlsplit(l["href"])).netloc==host and u.scheme=="https" and u.path.endswith(".h5") and name in u.path and "h18v04" in u.path)
+              c=http.client.HTTPSConnection(host,timeout=45)
+              c.request("GET",path,headers={"Authorization":"Bearer "+os.environ["EARTHDATA_TOKEN"].strip()})
+              r=c.getresponse()
+              if r.status in (301,302,303,307,308):
+                  u=urllib.parse.urlsplit(r.getheader("Location"))
+                  if u.scheme!="https" or not re.fullmatch(r"(?:[a-z0-9-]+\.cloudfront\.net|(?:nsidc-cumulus-prod-protected\.)?s3[.-]us-west-2\.amazonaws\.com)",u.netloc):
+                      raise ValueError("unapproved redirect")
+                  c.close()
+                  c=http.client.HTTPSConnection(u.netloc,timeout=45)
+                  c.request("GET",u.path+"?"+u.query)
+                  r=c.getresponse()
+              if r.status!=200:
+                  raise ValueError("download unavailable")
+              raw=r.read(128*1024**2+1)
+              if len(raw)>128*1024**2 or not raw.startswith(b"\x89HDF"):
+                  raise ValueError("unexpected file")
+              return raw,os.path.basename(path)
+          
+          for name in ("VNP10A1","MOD10A1","MYD10A1"):
               try:
-                  conn.request("GET", pathlib.Path("granule").read_text(), headers=headers)
-                  r = conn.getresponse()
-                  if r.status in (301,302,303,307,308):
-                      dest = urllib.parse.urlsplit(r.getheader("Location", ""))
-                      if dest.hostname == "urs.earthdata.nasa.gov":
-                          return "login"
-                      if (auth and dest.scheme == "https" and dest.hostname and not dest.port
-                          and (dest.hostname == "d1nklfio7vscoe.cloudfront.net" or
-                               (dest.hostname.startswith("lp-prod-protected.s3.") and
-                                dest.hostname.endswith(".amazonaws.com")))):
-                          # Separate connection, never forward the Earthdata bearer.
-                          with_conn = http.client.HTTPSConnection(dest.hostname, timeout=20)
-                          try:
-                              with_conn.request("GET", dest.path+"?"+dest.query, headers={"Range":"bytes=0-7"})
-                              r = with_conn.getresponse()
-                              return check(r)
-                          finally:
-                              with_conn.close()
-                      print("redirect-host",dest.hostname if dest.hostname and dest.hostname.endswith((".amazonaws.com",".nasa.gov",".cloudfront.net")) else "other")
-                      return "redirect"
-                  return check(r)
-              finally:
-                  conn.close()
-          def check(r):
-              if r.status in (401,403):
-                  return "denied"
-              if r.status in (200,206) and r.read(8) == bytes.fromhex("894844460d0a1a0a"):
-                  return "HDF5"
-              return "unknown"
-          try:
-              if probe(False) not in ("login", "denied"):
-                  raise SystemExit("UNKNOWN: anonymous control inconclusive")
-              result = probe(True)
-          except Exception:
-              raise SystemExit("UNKNOWN: transport or response error") from None
-          if result != "HDF5":
-              raise SystemExit("Access unconfirmed: "+result)
-          print("PASS authenticated VIIRS VNP09GA HDF5 signature")
-          PY
-      - name: Snow catalogue
-        run: |
-          python3 - <<'PY'
-          import json, urllib.request,urllib.parse
-          for name in ['VNP10A1','MOD10A1','MYD10A1']:
-              q=urllib.parse.urlencode(dict(short_name=name,temporal='2026-01-15T00:00:00Z,2026-01-15T23:59:59Z',point='1.9,42.5',page_size=5))
-              d=json.load(urllib.request.urlopen('https://cmr.earthdata.nasa.gov/search/granules.json?'+q))['feed']['entry']
-              print("snow",name,[(g['title'][:85],[urllib.parse.urlsplit(l['href']).netloc for l in g['links'] if l['href'].lower().endswith(('.hdf','.h5'))][:2]) for g in d[:3]])
+                  raw,title=download(name)
+                  with h5py.File(io.BytesIO(raw)) as f:
+                      def visit(k,d):
+                          if isinstance(d,h5py.Dataset) and len(d.shape)==2:
+                              print("SDS",name,k,d.shape,str(d.attrs.get("valid_range")),str(d.attrs.get("scale_factor")))
+                      f.visititems(visit)
+              except Exception as e:
+                  print("snow_error",name,type(e).__name__,str(e) if type(e)==ValueError and str(e) in ("unapproved redirect","unexpected file","download unavailable") else "")
+          
           PY
