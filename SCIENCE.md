@@ -104,3 +104,7 @@ Los estados de fusión se refieren a las ramas indicadas. Los resultados declara
 ### Seguimiento VIIRS
 
 [#676](https://github.com/bionic0x/meteoportinatx/pull/676) está abierto tras la sonda de acceso [50645254427](https://github.com/bionic0x/meteoportinatx/actions/runs/50645254427). Propone redirecciones acotadas al almacenamiento protegido sin reenviar el bearer Earthdata a hosts externos. Se declaran seis pruebas mock; la ruta real de almacenamiento no está confirmada. Esta revisión documental no acredita una nueva adquisición autenticada.
+
+## Actualización del código satelital · 21 de diciembre de 2026
+
+La evidencia anterior es histórica. FCI [#654](https://github.com/bionic0x/meteoportinatx/pull/654) y la gestión de redirecciones VIIRS [#676](https://github.com/bionic0x/meteoportinatx/pull/676) ya están fusionados en main. [#681](https://github.com/bionic0x/meteoportinatx/pull/681), incluido en el tag v0.7.2, añade contratos experimentales de movimiento/paralaje FCI, nieve VIIRS y albedo MODIS. Son hitos de código; esta auditoría documental no ha reproducido independientemente una escena nativa, verificado cadencia sostenida ni acreditado calibración científica. No confundir control QA y datos ausentes con cobertura real.
