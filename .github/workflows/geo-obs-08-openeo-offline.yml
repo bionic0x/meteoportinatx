@@ -322,6 +322,14 @@ jobs:
         run: |
           python scripts/geo_obs_wfj_march_energy_coupled.py --self-test
           python scripts/geo_obs_wfj_march_energy_coupled.py --out wfj-march-energy-coupled-shadow.json
+      - name: Frozen March radiation sensitivity and nominal instrument support
+        if: github.head_ref == 'research/wfj-march-radiation-instruments' || github.event_name == 'push'
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_march_radiation_instruments.py --self-test
+          python scripts/geo_obs_wfj_march_radiation_instruments.py --out wfj-march-radiation-instruments-shadow.json
       - name: Frozen dual-domain mesh refinement and unequal-geometry exchange
         if: github.head_ref == 'research/wfj-dual-spatial-refinement' || github.event_name == 'push'
         timeout-minutes: 18
@@ -384,6 +392,7 @@ jobs:
             wfj-dual-domain-march-shadow.json
             wfj-dual-domain-cfl-shadow.json
             wfj-march-energy-coupled-shadow.json
+            wfj-march-radiation-instruments-shadow.json
             wfj-dual-spatial-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
