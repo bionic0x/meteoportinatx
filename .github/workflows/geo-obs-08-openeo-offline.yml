@@ -386,6 +386,13 @@ jobs:
         run: |
           python scripts/geo_obs_wfj_spring_preferential.py --self-test
           python scripts/geo_obs_wfj_spring_preferential.py --out wfj-spring-preferential-shadow.json
+      - name: Freeze WFJ holdout manifest without evaluating model losses
+        if: github.head_ref == 'research/wfj-holdout-protocol-28' || github.event_name == 'push'
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_holdout_protocol.py --out wfj-holdout-manifest.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -448,6 +455,7 @@ jobs:
             wfj-spring-rh-shadow.json
             wfj-coupled-phase-soil-tags-shadow.json
             wfj-spring-preferential-shadow.json
+            wfj-holdout-manifest.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
           retention-days: 30
