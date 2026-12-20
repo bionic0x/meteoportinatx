@@ -1,0 +1,82 @@
+name: GEO-OBS 44 protected L1C partial evidence gate
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'docs/datos/geo-obs/alpha-evidence-l1c-protected-partial-20261220.json'
+      - '.github/workflows/geo-obs-44-protected-l1c-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  receipt-gate:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-44-protected-l1c-evidence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify preserved partial receipt and exact XML identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import hashlib,io,json,subprocess,zipfile
+          from pathlib import Path
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          canon=lambda d:json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+          s=json.loads(Path("docs/datos/geo-obs/alpha-evidence-l1c-protected-partial-20261220.json").read_bytes())
+          prior=json.loads(Path("docs/datos/geo-obs/alpha-evidence-l1c-lineage-20261220.json").read_bytes())
+          assert s["streams"]==prior["streams"] and all(s["evidence_refs"][k]==v for k,v in prior["evidence_refs"].items())
+          assert not any(s[k] for k in ("owner_approval","operational","ledger_eligible"))
+          e=s["evidence_refs"]
+          def receipt(p):
+              raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{p['artifact']}/zip"],check=True,stdout=subprocess.PIPE,timeout=30).stdout
+              assert len(raw)==p["zip_bytes"] and sha(raw)==p["zip_sha256"]
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  assert len(z.namelist())==1 and z.testzip() is None
+                  d=json.loads(z.read(z.namelist()[0]))
+              assert d.pop("sha256_receipt")==p["receipt_sha256"]==sha(canon(d))
+              assert not d["physical_validation"] and not d["ledger_eligible"]
+              return d
+          p=e["march_l1c_protected_partial"];d=receipt(p);cat=receipt(e["march_l1c_catalogue"])
+          assert d["status"]==p["status"]=="PARTIAL_OR_BLOCKED" and not d["full_fallback"]
+          assert d["provider_requests"]==p["provider_requests"]==180 and d["provider_bytes"]==p["provider_bytes"]
+          assert d["selection_sha256"]==cat["selection_sha256"] and d["candidates"]==cat["candidates"]
+          assert d["exact_parent"]==cat["candidates"][0] and len(d["candidate_metadata"])==1
+          m=d["candidate_metadata"][0]
+          assert m["tile_id"]==d["expected_tile_id"]==cat["expected_tile_id"]
+          assert m["product_xml"]["sha256"]==p["product_xml_sha256"] and m["tile_xml"]["sha256"]==p["tile_xml_sha256"]
+          assert set(d["assets"])=={"B02","B03"}
+          a,b=d["assets"]["B02"],d["assets"]["B03"]
+          assert a["status"]=="WINDOW_READ" and a["window_sha256"]==p["B02"]["window_sha256"]
+          assert a["spec"][2]*a["spec"][3]==p["B02"]["cells"]==10000
+          assert a["archive"]["sha256"]==p["B02"]["archive_sha256"] and a["archive"]["range_count"]==p["B02"]["range_count"]==98
+          assert b["status"]=="PARTIAL_OR_BLOCKED" and b["archive"]["sha256"]==p["B03_partial"]["archive_sha256"]
+          assert b["archive"]["range_count"]==p["B03_partial"]["range_count"]==69 and b["archive"]["provider_bytes"]==p["B03_partial"]["provider_bytes"]==4912 and b["archive"]["etag"]
+          refs=[d["catalogue_archive"],m["product_xml"],m["tile_xml"],a["archive"],b["archive"]]
+          assert len(refs)==p["originals_verified"] and all(r["readback_verified"] for r in refs) and sum(r["bytes"] for r in refs)==p["bytes_verified"]
+          assert d["gipp"]["status"]=="EXACT_GIPP_NOT_AVAILABLE" and d["gipp"]["version"]=="21202" and not p["gipp_content_verified"]
+          assert d["radiometry"]["quantification"]==10000 and d["radiometry"]["offsets"]["B02"]==-1000
+          q=p["statistics"];assert q["FN"]["n"]==q["FN"]["ge_0_22"]==479 and q["TP"]["n"]==q["TP"]["ge_0_22"]==1113
+          print("PASS: actual protected partial receipt and exact L1C identity; local B02 replay pinned, not rerun here.")
+          PY
+      - name: Evaluate unchanged alpha acceptance
+        run: |
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-l1c-protected-partial-20261220.json --out alpha-protected-l1c-decision.json
+          python - <<'PY'
+          import json
+          with open("alpha-protected-l1c-decision.json") as f:d=json.load(f)
+          assert d["status"]=="NO_GO" and len(d["advertised_stream_blockers"])==9
+          assert not any(d[k] for k in ("owner_approval","operational","ledger_eligible","tag_created","deployment_authorized"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-44-alpha-protected-l1c-decision
+          path: alpha-protected-l1c-decision.json
+          if-no-files-found: error
+          retention-days: 30
