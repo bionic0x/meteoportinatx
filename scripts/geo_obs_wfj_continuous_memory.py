@@ -54,14 +54,15 @@ def forcing(rows,start,end,target=None):
         "raw_psum_labels_mm":[{"utc":s.utc(t),"value":v["PSUM"]} for t,v in seq],
         "raw_positive_lysi":[{"utc":s.utc(t),"raw_lysi":v["LYSI"]} for t,v in seq if start<t<=end and v["LYSI"] is not None and v["LYSI"]>0]}
 
-def execute(seq,start,end,layers,label,*,fraction=.1,mesh=1,dt=30.,cfl=.4,phase=None,checkpoint=None,case="LATERAL"):
+def execute(seq,start,end,layers,label,*,fraction=.1,mesh=1,dt=30.,cfl=.4,phase=None,checkpoint=None,case="LATERAL",phase_boundary_remesh=False):
     params=list(d.CASES["PREFERENTIAL_ISOLATED"]);params[0]=fraction;params=tuple(params)
     cfg={"case":case,"mesh_factor":mesh,"phase":phase,"overlap_rate_s":p.RATE,"source":"frozen WFJ_MOD v7"}
+    if phase_boundary_remesh:cfg["phase_boundary_remesh"]="SURFACE_ICE_DEPLETION_COARSENING_V1"
     context=sha(canonical(cfg))
     out=e.replay(seq,start,sp.refine(layers,mesh),params,label,
         hydraulic_step=p.router(True,None,1.,[]),diagnostic_fn=p.endpoint,
         duration_seconds=(end-start).total_seconds(),checkpoint=checkpoint,checkpoint_context=context,
-        thermal_dt=dt,hydraulic_cfl=cfl,hydraulic_budget=BUDGET,precipitation_snow_fraction=phase,rejection_diagnostics=True)
+        thermal_dt=dt,hydraulic_cfl=cfl,hydraulic_budget=BUDGET,precipitation_snow_fraction=phase,rejection_diagnostics=True,phase_boundary_remesh=phase_boundary_remesh)
     out.update({"fraction":fraction,"mesh_factor":mesh,"dt_max":dt,"cfl":cfl,"phase":phase,
         "initial_layer_count":len(layers)*mesh,"start_utc":s.utc(start),"end_requested_utc":s.utc(end)})
     print("WFJ memory",label,{k:v for k,v in out.items() if k not in ("points","last_columns","remesh_events","checkpoint")},flush=True)
@@ -106,17 +107,17 @@ def instruments(runs,files,rows):
             "T0_status":"NO_INTERFACE_OPERATOR","gpr_score":None,"runoff_skill":None})
     return {"clock_certified":False,"footprint_certified":False,"no_shift_selected":True,"candidates":out}
 
-def memory(profiles,previous,rows,files):
+def memory(profiles,previous,rows,files,phase_boundary_remesh=False):
     state=next(x for x in profiles["profiles"] if x["date"]=="20170328")["states"][0]
     later=next(x for x in profiles["profiles"] if x["date"]=="20170330")["states"][0]
     seq,audit=forcing(rows,START,END,1.)
     if len(seq)!=150 or any(v["PSUM"]!=0 for _,v in seq):raise ValueError("zero PSUM spinup")
     layers=state["layers"]
-    continuous=execute(seq,START,END,layers,"CONTINUOUS")
-    first=execute([(t,v) for t,v in seq if t<=SPLIT],START,SPLIT,layers,"FIRST_SEGMENT")
+    continuous=execute(seq,START,END,layers,"CONTINUOUS",phase_boundary_remesh=phase_boundary_remesh)
+    first=execute([(t,v) for t,v in seq if t<=SPLIT],START,SPLIT,layers,"FIRST_SEGMENT",phase_boundary_remesh=phase_boundary_remesh)
     second=None;restart={"status":"UNKNOWN_INCOMPLETE_SEGMENT"}
     if first["checkpoint"] is not None:
-        second=execute([(t,v) for t,v in seq if t>=SPLIT],SPLIT,END,layers,"SECOND_SEGMENT",checkpoint=first["checkpoint"])
+        second=execute([(t,v) for t,v in seq if t>=SPLIT],SPLIT,END,layers,"SECOND_SEGMENT",checkpoint=first["checkpoint"],phase_boundary_remesh=phase_boundary_remesh)
     if continuous["checkpoint"] is not None and second is not None and second["checkpoint"] is not None:
         exact=continuous["checkpoint"]==second["checkpoint"]
         runoff_error=abs(sum(continuous["runoff_mm_by_domain"])-sum(first["runoff_mm_by_domain"])-sum(second["runoff_mm_by_domain"]))
@@ -197,8 +198,8 @@ def run(experiment,profiles,previous,raw,files):
     for x in profiles["profiles"]:
         if sha(files[x["member"]])!=x["states"][0]["sha256"]:raise ValueError("profile identity")
     _,_,rows=s.observations(raw)
-    if experiment=="memory":
-        result=memory(profiles,previous,rows,files)
+    if experiment in ("memory","memory-phase-remesh"):
+        result=memory(profiles,previous,rows,files,phase_boundary_remesh=experiment=="memory-phase-remesh")
         result["restart_acceptance"] = result["restart_equivalence"]["status"]=="EXACT_STATE_RESTART_PASS"
     elif experiment=="sensitivity":
         result=sensitivity(profiles,previous,rows,files)
@@ -231,7 +232,7 @@ def self_test():
     assert crossing({"points":[{"utc":"2017-03-30T12:00:00+00:00","runoff_mm_by_domain":[0.,.11]}]},.1)=="2017-03-30T12:00:00+00:00"
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument("--out",type=Path);parser.add_argument("--experiment",choices=("memory","sensitivity","april")+SENSITIVITY_EXPERIMENTS)
+    parser=argparse.ArgumentParser();parser.add_argument("--out",type=Path);parser.add_argument("--experiment",choices=("memory","memory-phase-remesh","sensitivity","april")+SENSITIVITY_EXPERIMENTS)
     parser.add_argument("--previous");parser.add_argument("--preferential");parser.add_argument("--archive")
     parser.add_argument("--instruments");parser.add_argument("--self-test",action="store_true");a=parser.parse_args()
     if a.self_test:self_test();return
@@ -240,7 +241,7 @@ def main():
     out["sha256_receipt"]=sha(canonical(out))
     with a.out.open("x") as f:json.dump(out,f,allow_nan=False);f.write("\n")
     print("WFJ memory receipt",a.experiment,out["sha256_receipt"])
-    if a.experiment=="memory":
+    if a.experiment in ("memory","memory-phase-remesh"):
         print("WFJ explicit restart acceptance",out["result"]["restart_acceptance"],out["result"]["restart_equivalence"]["status"])
     elif a.experiment in SENSITIVITY_EXPERIMENTS:
         print("WFJ individual scenario status",out["result"]["scenario"],out["result"]["runs"][-1]["status"])
