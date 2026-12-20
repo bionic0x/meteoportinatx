@@ -76,14 +76,19 @@ class Read:
         self.refs[name]=ref
         return rows
 def audit(rows,station,s,units):
-    a,f,b=interval(s);seen=set();data={c:{} for c in CODES};rejected=0
+    a,f,b=interval(s);seen=set();data={c:{} for c in CODES};rejected=0;selected=0;rejection_reasons={};qc_base_counts={}
     for r in rows:
         c=str(r["codi_variable"]);t=date(r["data_lectura"])
         if r["codi_estacio"]!=station or not a<=t<b:raise ValueError("query mismatch")
         if c not in data:continue
+        selected+=1
+        flag=str(r.get("codi_estat","MISSING"));base=str(r.get("codi_base","MISSING"))
+        combo=flag+"/"+base;qc_base_counts[combo]=qc_base_counts.get(combo,0)+1
         if (c,t) in seen:raise ValueError("duplicate observation")
         seen.add((c,t))
-        if r.get("codi_estat")!="V" or r.get("codi_base")!="SH" or t.minute not in (0,30) or t.second or t.microsecond:
+        if flag!="V" or base!="SH" or t.minute not in (0,30) or t.second or t.microsecond:
+            why="qc_not_V" if flag!="V" else "base_not_SH" if base!="SH" else "timestamp_not_half_hour"
+            rejection_reasons[why]=rejection_reasons.get(why,0)+1
             rejected+=1;continue
         v=float(r["valor_lectura"])
         if not math.isfinite(v) or c in ("35","36","38") and v<0 or c=="33" and not 0<=v<=100:raise ValueError("invalid numeric observation")
@@ -96,7 +101,9 @@ def audit(rows,station,s,units):
             "sensing_interval_valid":f in v,"sensing_value":v.get(f),
             "previous_24h_min":min(prev) if prev else None,"previous_24h_max":max(prev) if prev else None,
             "previous_24h_total":sum(prev) if c=="35" and len(prev)==48 else None}
-    return {"returned":len(rows),"rejected":rejected,"variables":summary,
+    assert selected==rejected+sum(len(v) for v in data.values())
+    complete=all(v["valid_previous_24h"]==48 and v["sensing_interval_valid"] for v in summary.values())
+    return {"returned":len(rows),"selected_variables_rows":selected,"rejected":rejected,"rejection_reasons":rejection_reasons,"qc_base_counts":qc_base_counts,"complete_five_variables":complete,"variables":summary,
         "regime_scope":"station context only; no phase/precipitation or snow truth inferred for pixel",
         "pixel_regime":"UNKNOWN","sensing_interval_utc":[f.isoformat(),b.isoformat()]}
 def run(private):
@@ -130,6 +137,7 @@ def run(private):
                     for q in detail["variables"].values():
                         for k in ("sensing_value","previous_24h_min","previous_24h_max","previous_24h_total"):q.pop(k)
             if any(x["audit"]["returned"] for x in r["station_candidates"]):r["status"]="REAL_STATION_CONTEXT"
+            r["coverage_status"]="COMPLETE_STATION_CONTEXT" if any(x["audit"]["complete_five_variables"] for x in r["station_candidates"]) else "PARTIAL_QC_OR_SUPPORT"
         out["status"]="REAL_STATION_CONTEXT" if all(r["status"]=="REAL_STATION_CONTEXT" for r in out["cases"]) else "PARTIAL_OR_BLOCKED"
     except Exception as e:out.update(status="PARTIAL_OR_BLOCKED",error=type(e).__name__+": "+str(e)[:250])
     out.update(sources=read.refs,requests=read.requests,bytes_received=read.bytes)
