@@ -1,11 +1,5 @@
 name: A1 experimental persistent capture and remote restore
 on:
-  pull_request:
-    paths:
-      - 'scripts/nwp_station_archive.py'
-      - 'scripts/a1_references.py'
-      - 'tests/test_a1_references.py'
-      - '.github/workflows/nwp-station-archive.yml'
   workflow_dispatch:
   schedule:
     - cron: '17 */6 * * *'
@@ -16,8 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   capture:
-    # Immediate first capture on the owner's own controlled PR; no fork writes.
-    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'feat/forecast-ledger-a1-persistent-capture' || github.event.pull_request.head.ref == 'feat/forecast-ledger-a1-5b-prospective-reference') && github.event.pull_request.user.login == github.repository_owner && github.actor == github.repository_owner) }}
+    if: ${{ github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:

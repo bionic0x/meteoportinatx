@@ -19,6 +19,11 @@ class A1PublicationGuardTests(unittest.TestCase):
                 source = (ROOT / ".github" / "workflows" / f"{name}.yml").read_text(
                     encoding="utf-8"
                 )
+                header = source.split("\njobs:\n", 1)[0]
+                self.assertNotRegex(header, r"(?m)^\s+pull_request(?:_target)?:")
+                self.assertIn("  workflow_dispatch:", header)
+                if name in SCHEDULED:
+                    self.assertIn("  schedule:", header)
                 jobs = source.split("\njobs:\n", 1)[1]
                 blocks = re.split(r"\n(?=  [\w-]+:\n)", "\n" + jobs)
                 write_jobs = [block for block in blocks if "contents: write" in block]
@@ -36,6 +41,20 @@ class A1PublicationGuardTests(unittest.TestCase):
                     "github.ref == 'refs/heads/main' && " + event + " }}"
                 )
                 self.assertIn(expected, job.splitlines())
+                preparation = {"a1-climatology-review": "review",
+                               "a1-ensemble-archive": "prepare",
+                               "a1-mf-matching": "capture",
+                               "nwp-station-archive": "capture"}.get(name)
+                if preparation:
+                    block = next(b for b in blocks if b.startswith(f"  {preparation}:\n"))
+                    self.assertIn(expected, block.splitlines())
+                self.assertNotIn("github.event.pull_request", source)
+
+    def test_read_only_unified_ci_preserves_pr_regression(self):
+        source = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        header = source.split("\njobs:\n", 1)[0]
+        self.assertIn("pull_request:", header)
+        self.assertNotRegex(source, r"(?m)^\s+(?:contents|actions|issues|pages|id-token):\s*write\b")
                 self.assertIn("  contents: read", source.split("\njobs:\n", 1)[0])
 
 
