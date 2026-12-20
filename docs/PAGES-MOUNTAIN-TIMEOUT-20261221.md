@@ -1,0 +1,3 @@
+# Pages mountain export timeout
+
+Run 50643633533 job 156269751045: mountain export began 15:37:21Z, emitted final summary 15:53:27Z, runner killed the step at its 16-minute wall-clock limit. Proposed 20-minute step and 45-minute overall job (previous 40). Preserve existing acquisition request budgets, source timeouts, coverage, age, publication and readback gates. No continue-on-error, stale fallback, or fabricated coverage. Not a claim that providers were healthy. Current main publication remains queued; merge only after CI and confirm exact origin acceptance; do not repeat live capture needlessly.
