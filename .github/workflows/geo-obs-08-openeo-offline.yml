@@ -268,10 +268,12 @@ jobs:
           python scripts/geo_obs_wfj_skin_failure_audit.py --self-test
           python scripts/geo_obs_wfj_skin_failure_audit.py --out wfj-skin-failure-audit.json
           python scripts/geo_obs_wfj_complementary_capture.py --self-test
-      - name: Bounded public complementary WFJ acquisition (research PR only)
-        if: github.head_ref == 'research/wfj-instrument-support-skin-audit' && github.event_name == 'pull_request'
-        timeout-minutes: 12
-        run: python scripts/geo_obs_wfj_complementary_capture.py --out wfj-complementary-originals
+      - name: Frozen complementary originals and mixed boundary shadow replay
+        if: github.head_ref == 'research/wfj-instrument-support-skin-audit' || github.event_name == 'push'
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_wfj_mixed_boundary_shadow.py --out wfj-mixed-boundary-shadow.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -319,7 +321,7 @@ jobs:
             geo-obs-wfj-positive-snow-conditional.json
             wfj-state-ssa-albedo-shadow.json
             wfj-skin-failure-audit.json
-            wfj-complementary-originals/**
+            wfj-mixed-boundary-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
           retention-days: 30
