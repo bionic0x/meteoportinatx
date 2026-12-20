@@ -274,6 +274,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/geo_obs_wfj_mixed_boundary_shadow.py --out wfj-mixed-boundary-shadow.json
+      - name: Frozen WFJ native SNO initialization and nominal instrument support
+        if: github.head_ref == 'research/wfj-sno-stratified-initializer' || github.event_name == 'push'
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_sno_initializer.py --self-test
+          python scripts/geo_obs_wfj_sno_initializer.py --out wfj-sno-initializer-shadow.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -322,6 +330,7 @@ jobs:
             wfj-state-ssa-albedo-shadow.json
             wfj-skin-failure-audit.json
             wfj-mixed-boundary-shadow.json
+            wfj-sno-initializer-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
           retention-days: 30
