@@ -1,4 +1,4 @@
-name: SAT hourly LI and FCI
+name: SAT motion two real frames
 on:
   push:
     branches: ['check/sat-earthdata-20261220-1649']
@@ -15,9 +15,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9aeb3c6558825a8b38a9ffa1b36f3eb84aae8b62
+          ref: bf2d5bdc540d94c4bf2cbba2f9b5ca31d6d2ed21
           persist-credentials: false
-      - run: python3 -m unittest discover -s tests -p test_sat_hour.py
+      - run: python3 -m unittest discover -s tests -p test_sat_p1.py
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -26,11 +26,4 @@ jobs:
         env:
           EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
           EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
-        run: python scripts/sat_hour.py collect
-      - name: Verify private Drive checkpoint
-        env:
-          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
-          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
-          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
-          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
-        run: python scripts/sat_hour.py archive
+        run: python scripts/sat03_motion.py
