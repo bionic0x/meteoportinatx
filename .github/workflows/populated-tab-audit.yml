@@ -1,0 +1,51 @@
+name: Public packet navigation and accessibility audit
+on:
+  pull_request:
+    paths:
+      - 'scripts/freeze_public_ui_fixture.py'
+      - 'tests/audit_populated_tabs.cjs'
+      - '.github/workflows/populated-tab-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact source readback (diagnostic)
+        continue-on-error: true
+        env:
+          EXPECTED: ${{ github.event.pull_request.base.sha || github.sha }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/candidate" "$EXPECTED"
+          (cd "$RUNNER_TEMP/candidate" && python scripts/integrity.py --emit "$RUNNER_TEMP/source.txt")
+          set -o pipefail
+          python scripts/check_release_candidate.py --sha "$EXPECTED" --manifest "$RUNNER_TEMP/source.txt" | tee candidate-readback.json
+      - name: Freeze public packets
+        run: python scripts/freeze_public_ui_fixture.py --out "$RUNNER_TEMP/fixture"
+      - name: Install audit tooling
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm install --no-save --no-audit --no-fund playwright@1.63.0 axe-core@4.10.3
+      - name: Audit 66 populated tab viewport combinations
+        run: node tests/audit_populated_tabs.cjs "$(command -v google-chrome || command -v chromium)" "$RUNNER_TEMP/fixture" populated-tabs.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: populated-tab-audit
+          path: |
+            populated-tabs.json
+            candidate-readback.json
+          if-no-files-found: warn
+          retention-days: 30
