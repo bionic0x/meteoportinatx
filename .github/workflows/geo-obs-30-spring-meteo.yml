@@ -1,0 +1,68 @@
+name: GEO-OBS 30 complementary spring meteorology
+on:
+  pull_request:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - 'scripts/geo_obs_30_spring_meteo.py'
+      - '.github/workflows/geo-obs-30-spring-meteo.yml'
+  push:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - 'scripts/geo_obs_30_spring_meteo.py'
+      - '.github/workflows/geo-obs-30-spring-meteo.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  public-contract:
+    if: github.repository == 'bionic0x/meteoportinatx'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/geo_obs_30_spring_meteo.py --self-test
+      - name: Read bounded model context and official French catalogue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_30_spring_meteo.py --out spring-meteo.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spring-meteo-public-receipt
+          path: spring-meteo.json
+          retention-days: 30
+  protected-read:
+    needs: public-contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
+    environment: cdse-research
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Archive French original gzip and derived model responses privately
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          python scripts/geo_obs_30_spring_meteo.py --self-test
+          python scripts/geo_obs_30_spring_meteo.py --private-archive --out spring-meteo.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spring-meteo-private-readback-receipt
+          path: spring-meteo.json
+          retention-days: 30
