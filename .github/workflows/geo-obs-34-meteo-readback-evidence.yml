@@ -1,0 +1,97 @@
+name: GEO-OBS 34 meteorology readback evidence gate
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'docs/datos/geo-obs/alpha-evidence-meteo-readback-20261220.json'
+      - '.github/workflows/geo-obs-34-meteo-readback-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  receipt-gate:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-34-meteo-readback-evidence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify preserved partial and protected meteorology receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import hashlib,io,json,subprocess,zipfile,collections
+          from pathlib import Path
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          canon=lambda d:json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+          s=json.loads(Path("docs/datos/geo-obs/alpha-evidence-meteo-readback-20261220.json").read_bytes())
+          prior=json.loads(Path("docs/datos/geo-obs/alpha-evidence-spring-independent-20261220.json").read_bytes())
+          assert s["streams"]==prior["streams"] and all(s["evidence_refs"][k]==v for k,v in prior["evidence_refs"].items())
+          assert not any(s[k] for k in ("owner_approval","operational","ledger_eligible"))
+          e=s["evidence_refs"]
+          def receipt(p,member):
+              raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{p['artifact']}/zip"],check=True,stdout=subprocess.PIPE,timeout=30).stdout
+              assert len(raw)==p["zip_bytes"] and sha(raw)==p["zip_sha256"]
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  assert z.namelist()==[member] and z.testzip() is None
+                  d=json.loads(z.read(member))
+              h=d.pop("sha256_receipt");assert h==p["receipt_sha256"]==sha(canon(d))
+              assert d["physical_validation"] is False and d["ledger_eligible"] is False
+              return d
+          for key in ("spring_meteo_second_failed","spring_meteo_catalogue_verified","spring_meteo_postmerge_public"):
+              p=e[key];d=receipt(p,"spring-meteo.json")
+              assert d["status"]==p["status"] and d["bytes_received"]==p["provider_bytes"]
+              assert not d["private_archive"] and not d["france"]
+              if p["status"]=="REAL_COMPLEMENTARY_CONTEXT":
+                  assert not d["errors"] and set(d["french_catalogue"])=={"09","66"}
+                  assert sum(v["valid_24h"] for c in d["reanalysis"].values() for m in c.values() for v in m["variables"].values())==480
+              else:
+                  assert d["errors"]
+          p=e["spring_meteo_protected_independent"];d=receipt(p,"spring-meteo.json")
+          assert d["source_receipt_sha256"]==e["spring_native"]["receipt_sha256"]
+          assert d["status"]==p["status"]=="PARTIAL_OR_BLOCKED" and d["errors"]==p["errors"]
+          assert d["private_archive"] and len(d["sources"])==p["originals_verified"]
+          assert all(v["private_readback"] for v in d["sources"].values())
+          assert sum(v["bytes"] for v in d["sources"].values())==d["bytes_received"]==p["bytes_verified"]
+          assert set(d["france"])=={"09","66"}
+          assert sum(v["rows"] for v in d["france"].values())==p["french_rows"]
+          assert sum(v["decompressed_bytes"] for v in d["france"].values())==p["french_uncompressed_bytes"]
+          st=[q for dept in d["france"].values() for c in dept["candidates"].values() for q in c]
+          assert len(st)==p["station_case_pairs"] and sum(len(q["variables"]) for q in st)==p["summaries_verified"]
+          qc={v:collections.Counter() for v in p["qc_counts"]}
+          for q in st:
+              for k,v in q["variables"].items():qc[k].update(v["qc"])
+          assert {k:dict(v) for k,v in qc.items()}==p["qc_counts"]
+          assert all(qc[v].get("1",0)==n for v,n in p["qc1_numeric_counts"].items())
+          assert qc["GLO"].get("1",0)==0 and p["complete_station_context"]==0
+          models=[m for c in d["reanalysis"].values() for m in c.values()]
+          vs=[v for m in models for v in m["variables"].values()]
+          assert len(models)==p["derived_models"] and len(vs)==p["derived_series"] and sum(v["valid_24h"] for v in vs)==p["derived_hours"]
+          p=e["march_finite_horizon"];d=receipt(e["spring_native"],"seasonal-native.json")
+          c=next(x for x in d["cases"] if x["case"]==p["case"])
+          assert c["sensing_time"]==p["sensing_time"] and p["source_receipt_sha256"]==e["spring_native"]["receipt_sha256"]
+          q=c["diagnostic"]["thresholds"]["20"]["scl_and_clear_halo"]
+          assert q["fn"]==p["fn"] and q["tp"]==p["tp"]
+          assert p["fn_sampled"]<=p["fn"] and p["tp_sampled"]<=p["tp"]
+          print("PASS: preserved public/failed/protected receipts; French QC, derived coverage and frozen residual support. Local private replay and horizon not rerun here.")
+          PY
+      - name: Evaluate unchanged alpha acceptance
+        run: |
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-meteo-readback-20261220.json --out alpha-meteo-decision.json
+          python - <<'PY'
+          import json
+          with open("alpha-meteo-decision.json") as f:d=json.load(f)
+          assert d["status"]=="NO_GO" and len(d["advertised_stream_blockers"])==9
+          assert not any(d[k] for k in ("owner_approval","operational","ledger_eligible","tag_created","deployment_authorized"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-34-alpha-meteo-decision
+          path: alpha-meteo-decision.json
+          if-no-files-found: error
+          retention-days: 30

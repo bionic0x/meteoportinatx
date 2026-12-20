@@ -1,0 +1,23 @@
+# Pirineo · Auditoría de ecuaciones y prioridades, 19 de diciembre de 2026
+
+Referencia revisada `d42f66680d58495a94775309bbfa69aa9425bcb4`. Alcance limitado a los módulos citados. Los objetivos siguientes son propuestas de evaluación, sin resultados de mejora atribuidos.
+
+## Qué calcula el código
+
+| Componente | Evidencia y límites |
+| --- | --- |
+| Familias NWP | [pirineo_meta.py](../src/pirineo_meta.py), `_normalize_weights`. Reparto inicial uniforme por familia. Cada familia necesita al menos 30 días válidos. Peso proporcional a 1/(Brier + 0,02), con máximo del 65 % cuando hay competencia. Antes se admitía Brier negativo y se podía premiar un registro inválido. Esta revisión exige días enteros y Brier finito en [0,1] en todas las familias. En caso contrario conserva el reparto uniforme. La función recibe el recuento y depende del productor para demostrar que los días son distintos e independientes. |
+| Divisoria | [pirineo.py](../src/pirineo.py) calcula Fr con rapidez a 700 hPa, estabilidad a partir de temperatura potencial y altura fija de 1.000 m. Si falta 850 usa 700–600 o 700–500. El diagnóstico de föhn incluye pares y una reducción convencional de Tw de 6 K/km. Falta comparar con viento normal a la cresta, altura efectiva por paso y gradiente de presión homogéneo. |
+| Relieve | [Recalibración aplicada](EXPERIMENTO-RECALIBRACION-RELIEVE.md) documenta Cw ×0,1 NE, ×0,5 E y tiempo de caída de 2.500 s WNW–N. No volver a penalizar esos sectores sin evaluar la contribución incremental. |
+| Fase | [pirineo_fase.py](../src/pirineo_fase.py), `_escenario`, integra área positiva de Tw y área fría de T, distingue capa cálida elevada, glaciación y precipitación engelante. [pirineo_orografia.py](../src/pirineo_orografia.py) reduce la cota mediante min(400, 100 × P_local^0,7) m, acotada por la capa disponible. El diagnóstico general de perfil llama a `fase_en_cota` sin ese desplazamiento. Comparar ambos productos por separado para evitar doble enfriamiento. |
+| Manto | [alp_snowpack.py](../scripts/alp_snowpack.py) usa fracción sólida limitada a [0,1] a partir de (1−Tw)/2, fusión por grados hora, radiación, lluvia y drenaje. Esta ruta no reproduce por sí sola el diagnóstico vertical. [GEO-05](GEO05-SOLID-SNOW-INPUT.md) ensaya masa y entalpía prescritas. La conservación sintética no valida espesor observado. |
+| Cobertura | [alp_microclimate.py](../scripts/alp_microclimate.py) limita a 1.500 m el salto vertical. Mantener el rechazo de huecos aunque disminuya la cobertura. Registrar coordenadas efectivas, niveles útiles y datos ausentes por modelo. |
+
+## Criterios propuestos para la siguiente campaña
+
+1. **P0 · Adquisición única**, coordinada con #399. Verificar primero producto, licencia, acceso, horizonte y campos reales de AROME, PE-AROME, ICON-EU y HARMONIE. Conservar ciclo, celda nativa, unidad, intervalo y hash antes de derivar variables. Reutilizar la misma captura en todos los ensayos. Medir llamadas, 429, fallos y cobertura durante 14 días. Objetivos exploratorios de cero 429 y reducción del MAE de precipitación del 20 % frente a IFS sobre casos comunes. Publicar también el denominador completo y las ausencias. Un acceso directo no garantiza esos resultados.
+2. **P0 · Motor compartido**. Congelar casos ALP, Grandvalira, Cadí y Ax. Extraer solo términos físicamente equivalentes. Comparar por variable en unidades comunes, con error absoluto inferior a 1e-4 en reproducción equivalente y máscaras de faltantes idénticas. Medir memoria agregada del servicio bajo concurrencia y comprobar margen frente a 512 MiB. Separar el coste del laboratorio del de Render.
+3. **P1 · Föhn y fase**. Reservar episodios completos fuera del ajuste. Comparar BSS para precipitación superior a 5 mm en 24 h, sesgo térmico con diferencia de presión reducida de al menos 5 hPa y error de cota en metros para intensidad de al menos 3 mm/h o inversión. Definir el sentido barlovento–sotavento antes de clasificar. Exigir fase observada o intervalo de transición documentado. La temperatura sola no demuestra lluvia engelante.
+4. **P2 · Observaciones y transporte**. Dos pares valle–cresta por sector oriental, central y occidental con QC, altura y periodo comunes. Evaluar XEMA, Nivôse, SAIH Ebro, AEMET, Navarra y Euskalmet según acceso comprobado. Para semanas con rachas superiores a 60 km/h, separar erosión, depósito, salida del dominio y sublimación. Comprobar cierre de masa, sesgo y MAE de espesor además de correlación.
+
+Referencias internas adicionales · [Protocolo de modelos](MODELOS-PIRINEO-PROTOCOLO.md), [RC4](ALP-RC4-SCIENCE.md) y [fase](PIRINEO-FASE-PRECIPITACION.md). Sin cambios de pesos operativos con registros válidos, nuevas capturas periódicas ni promoción de H10.

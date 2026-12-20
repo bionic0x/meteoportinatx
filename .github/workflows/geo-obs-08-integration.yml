@@ -1,0 +1,63 @@
+name: GEO-OBS 0.8 integration offline gate
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-08-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned offline test dependencies
+        run: |
+          python -m pip install --only-binary=:all: numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3 boto3==1.40.45 jsonschema==4.23.0 xarray==2025.10.1
+          python -m pip check
+      - name: Original file identity and JSON schema
+        run: |
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          from jsonschema import Draft202012Validator
+          manifest=json.loads(Path('docs/datos/geo-obs/integration-audit-20261219.json').read_text())
+          assert len(manifest['files'])==51
+          assert manifest['ledger_eligible'] is False
+          for item in manifest['files']:
+              p=Path(item['path'])
+              raw=p.read_bytes()
+              actual=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+              assert actual==item['git_blob'], str(p)
+              if p.suffix=='.json':
+                  json.loads(raw)
+              if p.suffix=='.py':
+                  compile(raw,str(p),'exec')
+          Draft202012Validator.check_schema(json.loads(Path('schemas/geo_obs_record.schema.json').read_text()))
+          print('51 original blobs, JSON and Python syntax PASS')
+          PY
+      - name: Synthetic transport and geometry regressions
+        run: |
+          python -m unittest discover -s tests -p 'test_geo_obs_*.py' -v
+          python scripts/geo_obs_geo05_synthetic.py --out geo-obs-integration-synthetic.json
+      - name: Offline catalogue, native transport and atmospheric contracts
+        run: |
+          for probe in geo_obs_catalogue_probe geo_obs_e1_probe geo_obs_e1b_raster_probe geo_obs_e1b_spatial geo_obs_fsc_paired geo_obs_fsc_tcd_join geo_obs_s2_native_contrast geo_obs_sar_parent_candidates geo_obs_tcd_catalogue geo_obs_tcd_native geo_obs_terrain geo_obs_observability geo_obs_observability_pareto geo_obs_atmosphere geo_obs_atmosphere_evaluate geo_obs_atmosphere_retry geo_obs_atmosphere_ensemble geo_obs_arome_cloud_control geo_obs_cmems_sst_probe; do
+            python "scripts/$probe.py" --self-test
+          done
+          python scripts/geo_obs_tcd_support.py
+          python scripts/geo_obs_atmosphere_prospective.py --self-test --manifest docs/datos/geo-obs/observability-atmosphere-prospective-20261219.json
+          python scripts/geo_obs_observability_holdout.py --self-test --fsc docs/datos/geo-obs/observability-holdout-20261219.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo-obs-08-integration-synthetic
+          path: geo-obs-integration-synthetic.json
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,0 +1,25 @@
+name: Regional ensemble phase pilot
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/regional_grid_phase.py --selftest
+      - run: python scripts/regional_grid_phase.py --out regional-phase-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regional-phase-evidence
+          path: regional-phase-evidence/
+          if-no-files-found: warn
+          retention-days: 14

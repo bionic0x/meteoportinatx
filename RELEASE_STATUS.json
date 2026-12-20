@@ -20,15 +20,15 @@
     "public_api": "0.6.0",
     "regional_engine": "0.6.0"
   },
-  "delivery": "public_site_verified_2026-12-07; render_api_serves_after_cold_start_but_behind_main",
+  "delivery": "public_site_and_render_verified_2026-12-19_ephemeral_preview",
   "web_deployed": true,
   "render_backend_deployed": true,
   "live_bridge_enabled": false,
   "forensic_state_durable": false,
-  "verified_live_data": "Pages Actions #47815439086 (ba4e559) published core snapshots issued 2026-12-07T12:01:10Z (Portinatx) and 2026-12-07T12:06:39Z (Pirineo), engine 0.6.1. AEMET CAP and AEMET observations ok (official source AEMET_CAP+METEOALARM), PORTUS ok, HF radar ok but STALE in that snapshot (data 241 min old, limit 90), MTG-LI lightning without key, Clima y Nieve Pirineos ok with permission. Neither live scientific skill nor continuous uptime is verified.",
+  "verified_live_data": "Pages #50515809596, engine 0.7.0-dev. Portinatx 17:16:24Z and Pirineo 17:19:41Z on 2026-12-19. aemet_cap and aemet_obs ok. rayos_mtg_li sin_clave. The workflow verified published Pirineo files against staged content.",
   "scientific_skill_calibrated": false,
   "secrets_in_repository": false,
-  "notes": "GitHub Pages publishes snapshots on a schedule that is not met reliably: measured 2026-11-10 to 2026-12-07, about two publications per day, 15 of 51 scheduled runs failed (8 at the Pages deploy step, 7 while acquiring data), longest gap 39.5 h. Do not imply uninterrupted weather surveillance. Render Free returns 503 UNKNOWN for about 1–2 min after a cold start, then serves both cores (verified 2026-12-07 12:44Z); it runs code older than 2026-11-25 (no orografia/cubeta_fria in Pirineo); last recorded deploy 535c1e4. AEMET credentials are configured for the public export (key expiry 2027-02-02); MTG-LI is not. Personal forensic data remain local. The NWP capture workflow (nwp-capture.yml) now runs on schedule with success (2026-12-16T04:51Z; the 2026-12-15T07:55Z scheduled run was still skipped), but the durable private store is not provisioned and archive.yml (radar frames) is still skipped (2026-12-16), so there are no scorable forecast-observation pairs: calibration and 90-day prospective validation have not started.",
+  "notes": "Free scheduled snapshots and ephemeral Render preview. Cold starts, missing data and delayed schedules remain possible. No continuous monitoring or durable local disk. Historical gaps and older measurements are in docs/ESTADO-PROYECTO-2026-12-07.md and git history. Private archival restores and experiments do not establish prospective forecast skill.",
   "previous_release_deployment": {
     "release": "0.5.1",
     "web_deployed": true,
@@ -36,28 +36,30 @@
     "basis": "metadata inherited from origin/main; not reverified here"
   },
   "deployment_verification": {
-    "as_of": "2026-12-07T12:40:00Z",
+    "as_of": "2026-12-19T17:22:42Z",
     "pages": {
-      "workflow_run": 47815439086,
-      "source_commit": "ba4e559c5e324941911c7272ed32b879b889dce1",
-      "status": "success"
+      "workflow_run": 50515809596,
+      "source_commit": "a78fc922a7e97dfa4947254260017523edc813ff",
+      "status": "success",
+      "artifact_id": 17320868118
     },
     "render": {
       "service": "meteoportinatx-backend-free",
       "plan": "free",
-      "deploy_id": "dep-dbq8r16gekts73ep12i0",
-      "source_commit": "535c1e4e8abdf3b33fdc8b9111d7055dbe1a6c35 (last recorded deploy; /healthz does not report the commit)",
-      "status": "reachable; 503 until the first cycle after a cold start (12:41–12:43Z), both cores 200 and FRESH at 12:44Z; code behind main",
-      "healthz_version": "0.6.0",
-      "parity_workflow_run": 43051163259,
+      "deploy_id": "dep-dcjb94gn74is73b8dn6g",
+      "source_commit": "3aa1717cefc47eb6ffd7865dd72b3d6542001ef8",
+      "status": "live, version and backend commit parity passed. Independent Pirineo probe verified 5 parts per origin and 8 models per origin at 16:46:41Z.",
+      "healthz_version": "0.7.0-dev",
+      "parity_workflow_run": 50512846552,
       "storage": "ephemeral",
       "autodeploy": false,
-      "checked_at": "2026-12-07T12:39:23Z"
+      "checked_at": "2026-12-19T16:46:46Z",
+      "packet_probe_artifact": 17319742116
     },
-    "note": "Since the commit-based parity check (scripts/check_backend_parity.py) the scheduled backend-parity workflow fails every day (2026-12-12 to 2026-12-16 observed), which is consistent with Render not having been redeployed (cause not verified: Render is not reachable from the verification environment). Do not infer 24/7 alerting or durable observations. Render state in this block is as of 2026-12-07 and has not been re-verified.",
+    "note": "Independent measurements at different times. Commit parity covers the backend paths only. No assertion of identical live snapshots, uptime or scientific validation.",
     "parity_status_2026-12-16": "failure (scheduled runs 2026-12-12, 13, 15, 16)"
   },
-  "status_verified_at": "2026-12-07T12:40:00Z",
+  "status_verified_at": "2026-12-19T17:22:42Z",
   "post_release_changes": "About 100 pull requests merged to main since 0.6.0 (2026-11-11 to 2026-12-07); many add laboratory, shadow or inert modules that are not published. No new release is declared. See docs/ESTADO-PROYECTO-2026-12-07.md.",
-  "status_reverified_partial_at": "2026-12-16: only the GitHub Actions run conclusions above; Pages, Render and the live snapshots were NOT re-verified"
+  "public_lightning_policy": "MTG-LI excluded from guaranteed public coverage while EUMETSAT credentials and data-time validation are absent. Missing lightning is UNKNOWN, never evidence of no lightning. Reassess after an authorized end-to-end live check."
 }

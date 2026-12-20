@@ -1,0 +1,92 @@
+name: GEO-OBS 52 eight-band evidence gate
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'docs/datos/geo-obs/alpha-evidence-eight-band-20261220.json'
+      - '.github/workflows/geo-obs-52-eight-band-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  receipt-gate:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-52-eight-band-evidence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Audit immutable predecessor and original protected B08 receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import base64, hashlib, io, json, subprocess, zipfile
+          from pathlib import Path
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          canon=lambda d:json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+          old="12f8812d6040b38ba7d5646b56d6cee8bcc51f36"
+          blob=json.loads(subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/git/blobs/{old}"],stdout=subprocess.PIPE,check=True,timeout=30).stdout)
+          original=base64.b64decode(blob["content"])
+          assert hashlib.sha1(f"blob {len(original)}\0".encode()+original).hexdigest()==old
+          prior=json.loads(original)
+          local=Path("docs/datos/geo-obs/alpha-evidence-spectral-common-20261220.json")
+          if local.exists():
+              assert local.read_bytes()==original
+          s=json.loads(Path("docs/datos/geo-obs/alpha-evidence-eight-band-20261220.json").read_bytes())
+          assert s["streams"]==prior["streams"] and len(s["streams"])==9
+          assert all(s["evidence_refs"][k]==v for k,v in prior["evidence_refs"].items())
+          assert set(s["evidence_refs"])-set(prior["evidence_refs"])=={"march_toa_wide_nir_common"}
+          assert not any(s[k] for k in ("owner_approval","operational","ledger_eligible"))
+          p=s["evidence_refs"]["march_toa_wide_nir_common"]
+          raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{p['artifact']}/zip"],stdout=subprocess.PIPE,check=True,timeout=30).stdout
+          assert len(raw)==p["zip_bytes"]==1327 and sha(raw)==p["zip_sha256"]
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              assert z.namelist()==["march-toa-wide-nir.json"] and z.testzip() is None
+              d=json.loads(z.read(z.namelist()[0]))
+          assert d.pop("sha256_receipt")==p["receipt_sha256"]==sha(canon(d))
+          assert d["status"]=="REAL_NATIVE_TOA_COMPLEMENT" and d["group"]=="wide10"
+          assert not any(d[k] for k in ("physical_validation","ledger_eligible","snw_exact_reconstruction","full_fallback","wide_nir_substitutes_narrow"))
+          assert d["source_toa_receipt_sha256"]==p["source_toa_receipt_sha256"]==prior["evidence_refs"]["march_toa_green_swir"]["receipt_sha256"]
+          assert d["selection_sha256"]==p["selection_sha256"]
+          assert d["provider_requests"]==p["provider_requests"]==101 and d["provider_bytes"]==p["provider_bytes"]==1346685
+          assert set(d["assets"])=={"B08"}
+          a=d["assets"]["B08"]; r=a["archive"]; q=p["B08"]
+          assert a["status"]=="WINDOW_READ" and r["readback_verified"] is True
+          assert r["sha256"]==q["archive_sha256"] and r["bytes"]==q["archive_bytes"] and r["range_count"]==q["ranges"]==98
+          assert a["window_sha256"]==q["window_sha256"] and a["spec"]==[9044,8794,100,100] and q["cells"]==10000
+          assert d["radiometry"]["quantification"]==10000 and d["radiometry"]["offsets"]["B08"]==-1000
+          for n,q in p["statistics"].items():
+              t=d["statistics"][n]
+              assert t["valid"]==t["n"]==q["n"]
+              assert t["fields"]["B08"]=={k:q[k] for k in ("median","p25","p75")}
+          e=p["independent_replay"]; b=prior["evidence_refs"]["march_toa_snow20_common"]["independent_replay"]
+          assert e["baseline_receipt_sha256"]==b["receipt_sha256"]
+          assert e["range_count"]==b["range_count"]+98==644 and e["native_cells"]==b["native_cells"]+10000==50000
+          assert e["common_cells"]==b["common_cells"]==1592
+          assert e["threshold_transitions"]["FN"]=={"0.15":[477,0,0,2],"0.35":[0,0,0,479]}
+          assert e["threshold_transitions"]["TP"]=={"0.15":[1113,0,0,0],"0.35":[742,6,8,357]}
+          for n,t in e["threshold_transitions"].items():
+              assert all(sum(v)==p["statistics"][n]["n"] for v in t.values())
+          assert p["B08_present"] and not any(p[k] for k in ("gipp_content_verified","snw_exact_reconstruction","physical_validation","ledger_eligible","wide_nir_substitutes_narrow"))
+          print("PASS original protected B08 receipt and aggregate closure; private replay pinned, not reproduced in public CI")
+          PY
+      - name: Evaluate unchanged alpha acceptance
+        run: |
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-eight-band-20261220.json --out alpha-eight-band-decision.json
+          python - <<'PY'
+          import json
+          with open("alpha-eight-band-decision.json") as f:d=json.load(f)
+          assert d["status"]=="NO_GO" and len(d["advertised_stream_blockers"])==9
+          assert not any(d[k] for k in ("owner_approval","operational","ledger_eligible","tag_created","deployment_authorized"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-52-alpha-eight-band-decision
+          path: alpha-eight-band-decision.json
+          if-no-files-found: error
+          retention-days: 30

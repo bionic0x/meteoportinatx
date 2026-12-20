@@ -1,0 +1,55 @@
+name: H10 combined frozen native replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_h10_combined_frozen_replay.py'
+      - 'tests/test_alp_h10_combined_frozen_replay.py'
+      - '.github/workflows/alp-h10-combined-frozen-replay.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/alp_h10_combined_frozen_replay.py'
+      - '.github/workflows/alp-h10-combined-frozen-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_alp_h10_combined_frozen_replay.py -v
+  replay:
+    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/main' && github.repository == 'bionic0x/meteoportinatx' && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: alp-h10-combined-frozen-replay
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install scipy==1.15.3 eccodes==2.50.1 eccodeslib==2.50.2.38
+      - name: Restore six private originals and execute matched production replay
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/alp_h10_combined_frozen_replay.py --out "$RUNNER_TEMP/h10-combined"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-h10-combined-frozen-replay
+          path: ${{ runner.temp }}/h10-combined/
+          if-no-files-found: error
+          retention-days: 30

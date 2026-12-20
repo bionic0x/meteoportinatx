@@ -1,0 +1,429 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GEO-OBS remote optical/thermal diagnostic record v0.2.0",
+  "description": "Additive product branch of the GEO-OBS contract family; existing v0.1.1 snow records are unchanged. Diagnostic only; no ledger admission.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "observation_class",
+    "is_synthetic",
+    "ledger_eligible",
+    "source_id",
+    "product_type",
+    "measurement",
+    "units",
+    "source_collection_id",
+    "source_version",
+    "source_product_ids",
+    "geometry_id",
+    "geometry_sha256",
+    "native_resolution_m",
+    "working_resolution_m",
+    "native_support_description",
+    "product_nominal_date",
+    "effective_observation_start_utc",
+    "effective_observation_end_utc",
+    "available_utc",
+    "ingested_utc",
+    "verification_target_utc",
+    "total_area_m2",
+    "valid_area_m2",
+    "valid_coverage_pct",
+    "value_mean",
+    "value_median",
+    "value_uncertainty",
+    "uncertainty_method",
+    "qa_method",
+    "qa_audited",
+    "qc_flag",
+    "sha256_source",
+    "source_assets",
+    "license_id",
+    "license_review",
+    "backend_endpoint",
+    "backend_version",
+    "remote_job_id",
+    "process_graph_sha256",
+    "output_sha256",
+    "processing_method",
+    "reported_credits"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.2.0"
+    },
+    "observation_class": {
+      "const": "satellite_derived"
+    },
+    "is_synthetic": {
+      "const": false
+    },
+    "ledger_eligible": {
+      "const": false
+    },
+    "source_id": {
+      "const": "cdse_openeo"
+    },
+    "product_type": {
+      "enum": [
+        "S2_L2A",
+        "S3_SLSTR_L2_LST"
+      ]
+    },
+    "measurement": {
+      "enum": [
+        "NDSI",
+        "ALBEDO_BROADBAND_ESTIMATED",
+        "LST"
+      ]
+    },
+    "units": {
+      "enum": [
+        "1",
+        "K"
+      ]
+    },
+    "source_collection_id": {
+      "enum": [
+        "SENTINEL2_L2A",
+        "SENTINEL3_SLSTR_L2_LST"
+      ]
+    },
+    "source_version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "source_product_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "geometry_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "geometry_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "native_resolution_m": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "working_resolution_m": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "native_support_description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "product_nominal_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "effective_observation_start_utc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "effective_observation_end_utc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "available_utc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "ingested_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "verification_target_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "total_area_m2": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "valid_area_m2": {
+      "type": "number",
+      "minimum": 0
+    },
+    "valid_coverage_pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "value_mean": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "value_median": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "value_uncertainty": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "uncertainty_method": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "qa_method": {
+      "type": "string",
+      "minLength": 1
+    },
+    "qa_audited": {
+      "const": false
+    },
+    "qc_flag": {
+      "enum": [
+        "UNKNOWN",
+        "LOW_COVERAGE",
+        "REJECT"
+      ]
+    },
+    "sha256_source": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source_assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset_id",
+          "sha256"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      }
+    },
+    "license_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "license_review": {
+      "enum": [
+        "pending",
+        "approved",
+        "restricted"
+      ]
+    },
+    "backend_endpoint": {
+      "const": "https://openeo.dataspace.copernicus.eu/openeo/1.2"
+    },
+    "backend_version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "remote_job_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "process_graph_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "output_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "processing_method": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reported_credits": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    }
+  },
+  "allOf": [
+    {
+      "oneOf": [
+        {
+          "properties": {
+            "product_type": {
+              "const": "S2_L2A"
+            },
+            "source_collection_id": {
+              "const": "SENTINEL2_L2A"
+            },
+            "measurement": {
+              "const": "NDSI"
+            },
+            "units": {
+              "const": "1"
+            },
+            "value_mean": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": -1,
+              "maximum": 1
+            },
+            "value_median": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": -1,
+              "maximum": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "product_type": {
+              "const": "S2_L2A"
+            },
+            "source_collection_id": {
+              "const": "SENTINEL2_L2A"
+            },
+            "measurement": {
+              "const": "ALBEDO_BROADBAND_ESTIMATED"
+            },
+            "units": {
+              "const": "1"
+            },
+            "value_mean": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            },
+            "value_median": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "product_type": {
+              "const": "S3_SLSTR_L2_LST"
+            },
+            "source_collection_id": {
+              "const": "SENTINEL3_SLSTR_L2_LST"
+            },
+            "measurement": {
+              "const": "LST"
+            },
+            "units": {
+              "const": "K"
+            },
+            "value_mean": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "exclusiveMinimum": 0
+            },
+            "value_median": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "if": {
+        "properties": {
+          "valid_area_m2": {
+            "const": 0
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value_mean": {
+            "type": "null"
+          },
+          "value_median": {
+            "type": "null"
+          },
+          "value_uncertainty": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "measurement": {
+            "const": "LST"
+          }
+        }
+      },
+      "then": {
+        "description": "Do not present a finer working grid than native LST support; semantic validator compares resolutions."
+      }
+    }
+  ]
+}

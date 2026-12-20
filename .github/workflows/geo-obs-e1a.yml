@@ -5,7 +5,12 @@ on:
     paths:
       - 'scripts/geo_obs_e1_probe.py'
       - 'scripts/geo_obs_catalogue_probe.py'
+      - 'scripts/geo_obs_openeo_s2_pilot.py'
       - 'schemas/geo_obs_record.schema.json'
+      - 'schemas/geo_obs_record_v0.2.schema.json'
+      - 'scripts/geo_obs_semantic_validator.py'
+      - 'tests/test_geo_obs_remote_semantics.py'
+      - 'docs/GEO-OBS-03-OPENEO.md'
       - '.github/workflows/geo-obs-e1a.yml'
 permissions:
   contents: read
@@ -54,3 +59,41 @@ jobs:
           printf 'synthetic=%s STAC=%s OData=%s\n' "$SYNTHETIC" "$STAC" "$ODATA"
           test "$SYNTHETIC" = success
           test "$STAC" = success || test "$ODATA" = success
+
+  openeo_p2_metadata:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'geo-obs-03-openeo-forensic' && github.base_ref == 'geo-obs-01-contract-probe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Synthetic checks
+        run: python3 scripts/geo_obs_catalogue_probe.py --self-test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install schema and spatial dependencies (experimental only)
+        run: |
+          python3 -m pip install --only-binary=:all: jsonschema==4.23.0 shapely==2.0.7 pyproj==3.7.1
+      - name: GEO-OBS shared contract regressions
+        run: |
+          python3 -m unittest discover -s tests -p 'test_geo_obs_transport_semantics.py' -v
+          python3 -m unittest discover -s tests -p 'test_geo_obs_remote_semantics.py' -v
+      - name: Freeze geometry-only S2 pilot graph (offline)
+        run: |
+          python3 scripts/geo_obs_openeo_s2_pilot.py --self-test
+          python3 scripts/geo_obs_openeo_s2_pilot.py --out geo-obs-s2-pilot-plan.json --graph-out geo-obs-s2-process-graph.json
+      - name: Exact openEO collection metadata (public, no jobs)
+        run: python3 scripts/geo_obs_catalogue_probe.py --openeo-p2-metadata --output geo-obs-p2-metadata.json
+      - name: Preserve diagnostic receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-p2-metadata
+          path: |
+            geo-obs-p2-metadata.json
+            geo-obs-s2-pilot-plan.json
+            geo-obs-s2-process-graph.json
+          if-no-files-found: warn
+          retention-days: 30

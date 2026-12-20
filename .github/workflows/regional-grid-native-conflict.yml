@@ -1,0 +1,35 @@
+name: Regional native series conflict forensic
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - scripts/regional_grid_native_conflict.py
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/regional_grid_native_conflict.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-masella-per-asset
+          run-id: 50511200215
+          github-token: ${{ github.token }}
+          path: per-asset
+      - run: python scripts/regional_grid_native_conflict.py --source per-asset --out regional-native-conflict
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regional-native-conflict
+          path: regional-native-conflict/
+          if-no-files-found: error
+          retention-days: 90

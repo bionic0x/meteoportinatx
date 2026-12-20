@@ -1,0 +1,37 @@
+name: Regional dynamic albedo replay
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - scripts/regional_grid_albedo.py
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_alp_snowpack.py
+      - run: python scripts/regional_grid_albedo.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-terrain-snowpack
+          run-id: 50491855240
+          github-token: ${{ github.token }}
+          path: terrain-pack
+      - run: python scripts/regional_grid_albedo.py --source terrain-pack --out regional-albedo-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regional-albedo-evidence
+          path: regional-albedo-evidence/
+          if-no-files-found: warn
+          retention-days: 14
