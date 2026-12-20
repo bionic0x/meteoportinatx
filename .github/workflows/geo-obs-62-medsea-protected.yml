@@ -1,0 +1,71 @@
+name: GEO-OBS 62 MEDSEA protected currents and profile
+on:
+  pull_request:
+    branches: [geo-obs-01-contract-probe]
+    paths: ['scripts/geo_obs_62_medsea_protected.py', '.github/workflows/geo-obs-62-medsea-protected.yml', 'scripts/geo_obs_59_marine_context.py', 'scripts/cmems_toolbox_guard.py']
+  push:
+    branches: [geo-obs-01-contract-probe]
+    paths: ['.github/workflows/geo-obs-62-medsea-protected.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('medsea62-pr-{0}', github.event.pull_request.number) || 'geo-obs-cmems-native' }}
+  cancel-in-progress: false
+jobs:
+  public-contract:
+    if: github.repository == 'bionic0x/meteoportinatx' && (github.event_name != 'push' || (github.event.before == '0a35502061472c7e06c81a01a0bd4c493ee85d2a' && github.run_attempt == 1))
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          test "$(git hash-object scripts/geo_obs_59_marine_context.py)" = 9bf15b8430221a93995e321def83be1be26dfa7b
+          test "$(git hash-object scripts/cmems_toolbox_guard.py)" = 5fdcaddc312ac74871fdb713b3dfd88a07f93377
+          python -m pip install --only-binary=:all: copernicusmarine==2.5.3
+          python -m pip check
+          python scripts/geo_obs_62_medsea_protected.py --self-test
+        env:
+          GH_TOKEN: ${{ github.token }}
+  protected-read:
+    needs: public-contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.event_name == 'push' && github.event.before == '0a35502061472c7e06c81a01a0bd4c493ee85d2a' && github.run_attempt == 1
+    environment: cmems-research
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: copernicusmarine==2.5.3
+          python -m pip check
+      - name: Protected exact current and profile dry run and conditional acquisition
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COPERNICUSMARINE_SERVICE_USERNAME: ${{ secrets.COPERNICUSMARINE_SERVICE_USERNAME }}
+          COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          ARCHIVE_ENABLED: ${{ vars.GDRIVE_ARCHIVE }}
+          MEDSEA_TERMS_SHA256: ${{ vars.CMEMS_MEDSEA_TERMS_SHA256 }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: python scripts/geo_obs_62_medsea_protected.py --out medsea-protected-status.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: medsea-protected-status
+          path: medsea-protected-status.json
+          if-no-files-found: warn
+          retention-days: 30
