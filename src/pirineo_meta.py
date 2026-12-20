@@ -21,8 +21,8 @@ import os
 import re
 import statistics
 import urllib.error
-import urllib.parse
 import urllib.request
+from openmeteo_transport import model_url, read_bounded, ENSEMBLE_URL, FORECAST_URL
 
 from meteo_version import PRODUCT_VERSION as VERSION  # noqa: E402  (fuente única: src/meteo_version.py)
 # Fase: mismo umbral de bulbo húmedo que el motor 0–72 h (HIPÓTESIS, ver knowledge_base)
@@ -91,11 +91,8 @@ def _as_float(x):
 
 def _get_json(url):
     req = urllib.request.Request(url, headers={"User-Agent": "PirineoNowcast/0.3 (+research; noncommercial)"})
-    with urllib.request.urlopen(req, timeout=MAX_FETCH_SECONDS) as res:
-        raw = res.read(25_000_000 + 1)
-        if len(raw) > 25_000_000:
-            raise ValueError("API payload exceeds size limit")
-        return json.loads(raw)
+    return json.loads(read_bounded(req, 25_000_000, MAX_FETCH_SECONDS, urllib.request.urlopen,
+                                   "API payload exceeds size limit"))
 
 
 def _point_coords():
@@ -110,12 +107,7 @@ def build_url(model, pts=None):
     if model not in ENSEMBLES and model not in SHADOW_ENSEMBLES:
         raise ValueError("unknown ensemble model")
     pts = pts or _point_coords()
-    q = {"latitude": ",".join(str(p["lat"]) for p in pts),
-         "longitude": ",".join(str(p["lon"]) for p in pts),
-         "elevation": ",".join(str(p["elevation"]) for p in pts),
-         "models": model, "hourly": ",".join(FIELDS),
-         "forecast_days": HORIZON, "timezone": "UTC"}
-    return "https://ensemble-api.open-meteo.com/v1/ensemble?" + urllib.parse.urlencode(q)
+    return model_url(ENSEMBLE_URL, model, pts, FIELDS, HORIZON)
 
 
 def build_deterministic_url(model, pts=None):
@@ -123,12 +115,7 @@ def build_deterministic_url(model, pts=None):
     if model not in DETERMINISTIC:
         raise ValueError("unknown deterministic model")
     pts = pts or _point_coords()
-    q = {"latitude": ",".join(str(p["lat"]) for p in pts),
-         "longitude": ",".join(str(p["lon"]) for p in pts),
-         "elevation": ",".join(str(p["elevation"]) for p in pts),
-         "models": model, "hourly": ",".join(FIELDS),
-         "forecast_days": HORIZON, "timezone": "UTC"}
-    return "https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(q)
+    return model_url(FORECAST_URL, model, pts, FIELDS, HORIZON)
 
 
 def parse_deterministic(payload, model, pts=None):
