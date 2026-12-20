@@ -6,7 +6,7 @@ from successful forecasts. An observation is eligible only with explicit
 V QC, a finite target and a mature receipt available at the audit cutoff.
 """
 from collections import Counter, defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from math import isfinite, sqrt
 from statistics import mean
 
