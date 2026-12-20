@@ -338,6 +338,14 @@ jobs:
         run: |
           python scripts/geo_obs_wfj_dual_spatial.py --self-test
           python scripts/geo_obs_wfj_dual_spatial.py --out wfj-dual-spatial-shadow.json
+      - name: H11 opt-in unequal-geometry lateral and ice-soil enthalpy pilots
+        if: github.head_ref == 'research/wfj-lateral-ice-soil-enthalpy' || github.event_name == 'push'
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_lateral_ice_soil.py --self-test
+          python scripts/geo_obs_wfj_lateral_ice_soil.py --out wfj-lateral-ice-soil-shadow.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -394,6 +402,7 @@ jobs:
             wfj-march-energy-coupled-shadow.json
             wfj-march-radiation-instruments-shadow.json
             wfj-dual-spatial-shadow.json
+            wfj-lateral-ice-soil-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
           retention-days: 30
