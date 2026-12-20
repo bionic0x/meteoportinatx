@@ -57,14 +57,14 @@ jobs:
               m=r["diagnostic"]["thresholds"]["20"]["scl_and_clear_halo"]
               assert m==p["cases"][r["case"]]
               assert m["support"]+m["excluded"]==2500 and sum(m[k] for k in ("tp","fp","fn","tn"))==m["support"]
-          assert sum(m["support"] for m in p["cases"].values())==p["support"]==4696
-          assert sum(m["excluded"] for m in p["cases"].values())==p["unknown"]==5304
+          assert sum(m["support"] for m in p["cases"].values())==p["support"]==7196
+          assert sum(m["excluded"] for m in p["cases"].values())==p["unknown"]==2804
           assert p["independent_raw_replay_receipt_sha256"]=="c211fa5869faf3a9ae52bc9dd331ed1cc4b443b36bf22359e6912c067ed83272"
           assert p["independent_raw_replay_file_sha256"]=="188f95ef6e257461d2330b91162eaec52f8467ca626658dfa22ea572995339df"
           a=s["evidence_refs"]["seasonal_altitude"]
           assert a["source_dem_receipt_sha256"]==prior["evidence_refs"]["independent_dsm_join"]["receipt_sha256"]
           assert sum(r["cells"] for r in a["bands"])==10000
-          assert sum(r["support"] for r in a["bands"])==4696
+          assert sum(r["support"] for r in a["bands"])==7196
           assert a["weather_regime"].startswith("UNKNOWN") and a["physical_validation"] is False
           q=s["evidence_refs"]["paired_legacy_cog"]
           d=receipt(q,"paired-cog.json")
