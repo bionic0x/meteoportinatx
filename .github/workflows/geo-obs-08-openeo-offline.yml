@@ -282,6 +282,14 @@ jobs:
         run: |
           python scripts/geo_obs_wfj_sno_initializer.py --self-test
           python scripts/geo_obs_wfj_sno_initializer.py --out wfj-sno-initializer-shadow.json
+      - name: Frozen strict SNO versus nocturnal radiation hypothesis
+        if: github.head_ref == 'research/wfj-sno-stratified-initializer' || github.event_name == 'push'
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_sno_nocturnal_shadow.py --self-test
+          python scripts/geo_obs_wfj_sno_nocturnal_shadow.py --out wfj-sno-nocturnal-shadow.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -331,6 +339,7 @@ jobs:
             wfj-skin-failure-audit.json
             wfj-mixed-boundary-shadow.json
             wfj-sno-initializer-shadow.json
+            wfj-sno-nocturnal-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
           retention-days: 30
