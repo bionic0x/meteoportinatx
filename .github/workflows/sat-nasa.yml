@@ -1,0 +1,46 @@
+name: SAT NASA
+on:
+  push:
+    branches: [sat/oauth2-probe-20261220]
+    paths: [.github/workflows/sat-nasa.yml]
+permissions: {}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/env"
+          echo "$RUNNER_TEMP/env/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/env/bin/pip" install -q eumdac==4.0.0 netCDF4
+      - name: NASA
+        id: nasa
+        continue-on-error: false
+        env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os,requests
+          from urllib.parse import urlparse
+          t=os.environ['EARTHDATA_TOKEN'].strip()
+          assert t
+          r=requests.get('https://cmr.earthdata.nasa.gov/search/granules.json',params={'short_name':'VNP02MOD','temporal':'2026-10-18T00:00:00Z,2026-10-19T00:00:00Z','page_size':5},timeout=30)
+          links=[l['href'] for e in r.json()['feed']['entry'] for l in e['links'] if l['href'].endswith('.nc') and urlparse(l['href']).hostname in ('ladsweb.modaps.eosdis.nasa.gov','data.laadsdaac.earthdatacloud.nasa.gov') and l['href'].startswith('https://')]
+          print('NASA candidates',len(links))
+          for url in dict.fromkeys(links[:3]):
+              def check(token):
+                  headers={'Range':'bytes=0-63'}
+                  if token: headers['Authorization']='Bearer '+token
+                  with requests.get(url,headers=headers,stream=True,timeout=45,allow_redirects=False) as res:
+                      if res.status_code==303 and token:
+                          loc=res.headers['Location']
+                          if loc.startswith('https://') and urlparse(loc).hostname=='d13j1jds5ybppo.cloudfront.net':
+                              with requests.get(loc,headers={'Range':'bytes=0-63'},stream=True,timeout=45,allow_redirects=False) as data:
+                                  return data.status_code,data.raw.read(8).startswith(b'\x89HDF')
+                          print('redirect',urlparse(loc).hostname)
+                      return res.status_code,res.raw.read(8).startswith(b'\x89HDF')
+              a,b=check(None),check(t)
+              print(urlparse(url).hostname,a,b)
+              if not a[1] and b[1]: break
+          else: raise SystemExit(1)
+          PY
