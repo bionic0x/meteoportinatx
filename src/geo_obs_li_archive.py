@@ -11,7 +11,7 @@ import re
 import stat
 import tempfile
 import zipfile
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from pathlib import Path
 
 MAX_NATIVE = 16 * 1024**2
