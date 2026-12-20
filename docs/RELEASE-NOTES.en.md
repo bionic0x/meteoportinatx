@@ -4,7 +4,16 @@
 
 Immutable tag `v0.7.0`, commit `79c9c648741cce05a58d11668847d7a78a7401d3`. Owner-authorized software delivery (#500), unified CI and Pages verified; Render/Pages parity verified at the independent 2026-12-19 checkpoint. This does not establish predictive validation, certified recurrent persistence, or replacement of official warnings. Tagged code retained internal development identifier `0.7.0-dev` and last-release identifier `0.6.0`; the discrepancy is reconciled on the next maintenance line without moving the tag.
 
-## 0.7.1 · prepared maintenance candidate
+## 0.7.2 · prepared ALP candidate
+
+- #618: receipt cutoff, staged XEMA, IFS availability, experimental M2/M3 and wet bulb.
+- #619/#639: native AROME evidence, ingest and transport robustness, UI and immutable action references.
+
+No automatic activation of research acquisitions or models. Exact CI, deployment and tag required; no forecast skill certification.
+
+## 0.7.1 · published 2026-12-20
+
+Immutable tag `v0.7.1`, commit `29b9485a94456125815a0656adcde094422c8332`, published 14:23:09 UTC. The acceptance text below is historical.
 
 - #585: 12 synthetic SWE ±20% sensitivity runs, not calibration.
 - #600: six publication workflows isolated from PR events.
