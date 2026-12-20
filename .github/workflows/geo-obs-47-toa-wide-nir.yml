@@ -5,17 +5,12 @@ on:
     paths:
       - 'scripts/geo_obs_47_toa_complement.py'
       - '.github/workflows/geo-obs-47-toa-wide-nir.yml'
-  push:
-    branches: [geo-obs-01-contract-probe]
-    paths:
-      - 'scripts/geo_obs_47_toa_complement.py'
-      - '.github/workflows/geo-obs-47-toa-wide-nir.yml'
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('geo-obs-targeted-jp2-pr-{0}', github.event.pull_request.number) || 'geo-obs-s2-native-contrast' }}
+  group: ${{ github.event_name == 'pull_request' && format('geo-obs-wide-nir-pr-{0}', github.event.pull_request.number) || 'geo-obs-s2-native-contrast' }}
   cancel-in-progress: false
 jobs:
   public-contract:
