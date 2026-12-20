@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   public-dem:
-    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-37-march-horizon'
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-37-march-extended-horizon'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
