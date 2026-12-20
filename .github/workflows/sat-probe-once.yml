@@ -32,6 +32,7 @@ jobs:
           EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
           EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
         run: |
+          export HDF5_PLUGIN_PATH=$(python -c 'import hdf5plugin;print(hdf5plugin.PLUGIN_PATH)')
           python -u - <<'PY'
           import contextlib,os,sys,logging,json,datetime as dt
           logging.disable(logging.CRITICAL)
@@ -46,13 +47,30 @@ jobs:
                       return True
                   except (Exception,SystemExit) as e:
                       import traceback
+                      if isinstance(e,RuntimeError) and str(e).startswith('NetCDF:'): print(str(e)[:100])
                       print(label,'FAIL',type(e).__name__,[(os.path.basename(f.filename),f.lineno) for f in traceback.extract_tb(e.__traceback__)[-5:]])
                       return False
               if not check('OAuth',lambda:bool(li.oauth_token().auth)):
                   sys.exit(1)
+              import netCDF4,zipfile,io
+              def inspect():
+                  now=dt.datetime.now(dt.timezone.utc)
+                  coll=eumdac.DataStore(li.oauth_token()).get_collection(li.COLLECTION)
+                  p=next(iter(coll.search(dtstart=now-dt.timedelta(minutes=60),dtend=now)))
+                  with p.open() as f:
+                      z=zipfile.ZipFile(io.BytesIO(f.read()))
+                  names=z.namelist()
+                  print('meta',len(names),[n[-160:] for n in names[:2]],file=sys.__stdout__)
+                  name=next(n for n in names if 'BODY' in n and n.endswith('.nc'))
+                  with netCDF4.Dataset('li',memory=z.read(name)) as d:
+                      print('meta',d.ncattrs(),list(d.variables),list(d.groups),file=sys.__stdout__)
+                      print('meta',[(k,str(d.getncattr(k))[:50]) for k in d.ncattrs() if 'time' in k],file=sys.__stdout__)
+                      print('meta',d.variables['flash_time'].units,file=sys.__stdout__)
+                      print('meta',len(li.decode(d)[2]),file=sys.__stdout__)
+              check('sample',inspect)
               root=os.getcwd()
               ok=True
-              for name,module in [('fci',fci),('li',li)]:
+              for name,module in [('fci',fci)]:
                   os.chdir(os.path.join(root,name))
                   ok &= check(name,module.run)
                   if name=='fci' and os.path.exists('sat02.json'):
