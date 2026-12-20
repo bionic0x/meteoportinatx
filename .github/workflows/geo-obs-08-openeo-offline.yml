@@ -306,6 +306,14 @@ jobs:
         run: |
           python scripts/geo_obs_wfj_dual_domain_march.py --self-test
           python scripts/geo_obs_wfj_dual_domain_march.py --out wfj-dual-domain-march-shadow.json
+      - name: Frozen dual-domain adaptive CFL and arrival-time refinement
+        if: github.head_ref == 'research/wfj-dual-domain-march' || github.event_name == 'push'
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_dual_domain_cfl.py --self-test
+          python scripts/geo_obs_wfj_dual_domain_cfl.py --out wfj-dual-domain-cfl-shadow.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -358,6 +366,7 @@ jobs:
             wfj-sno-nocturnal-shadow.json
             wfj-sno-geometry-ground-shadow.json
             wfj-dual-domain-march-shadow.json
+            wfj-dual-domain-cfl-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
           retention-days: 30
