@@ -67,8 +67,9 @@ def normalize(raw):
         if key in seen:
             raise ValueError("duplicate observation")
         seen.add(key)
+        raw_value=row.get("valor_lectura")
         try:
-            v=float(row.get("valor_lectura"))
+            v=None if isinstance(raw_value,bool) else float(raw_value)
         except (ValueError,TypeError):
             v=None
         if v is not None and not math.isfinite(v):
