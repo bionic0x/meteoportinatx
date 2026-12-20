@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from release_preflight import REPO, WORKFLOWS, validate_identity, validate_run
+from release_preflight import REPO, WORKFLOWS, validate_identity, validate_run, validate_remote_refs
 
 
 class ReleasePreflightTests(unittest.TestCase):
@@ -30,6 +30,16 @@ class ReleasePreflightTests(unittest.TestCase):
                 row[key] = value
                 with self.assertRaises(ValueError):
                     validate_run("ci", 123, row, "a" * 40)
+
+    def test_remote_main_and_tag_absence(self):
+        main = "a"*40 + "\trefs/heads/main\n"
+        self.assertEqual(validate_remote_refs(main, "a"*40, "0.7.1")["tag_state"], "ABSENT")
+        for raw in ("", "b"*40 + "\trefs/heads/main\n", main + "a"*40 + "\trefs/tags/v0.7.1\n",
+                    main + "b"*40 + "\trefs/tags/v0.7.1\n",
+                    main + "a"*40 + "\trefs/tags/v0.7.1^{}\n", main+main, "invalid"):
+            with self.subTest(raw=raw):
+                with self.assertRaises(ValueError):
+                    validate_remote_refs(raw, "a"*40, "0.7.1")
 
     def test_identity(self):
         validate_identity("a" * 40, "0.7.1")

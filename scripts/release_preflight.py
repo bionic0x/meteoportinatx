@@ -22,6 +22,29 @@ def validate_identity(sha, version):
         raise ValueError("stable version required")
 
 
+def validate_remote_refs(raw, sha, version):
+    """Only an exact current main and an absent tag permit a new handoff."""
+    validate_identity(sha, version)
+    rows = []
+    for line in raw.splitlines():
+        fields = line.split("\t")
+        if len(fields) != 2 or not re.fullmatch(r"[a-f0-9]{40}", fields[0]):
+            raise ValueError("invalid remote ref response")
+        rows.append(tuple(fields))
+    if rows != [(sha, "refs/heads/main")]:
+        raise ValueError("main advanced, tag exists, or remote refs ambiguous")
+    return {"main_sha": sha, "tag": "v" + version, "tag_state": "ABSENT"}
+
+
+def check_remote_refs(sha, version):
+    validate_identity(sha, version)
+    tag = "refs/tags/v" + version
+    raw = subprocess.check_output(
+        ["git", "ls-remote", "https://github.com/" + REPO + ".git",
+         "refs/heads/main", tag, tag + "^{}"], text=True, timeout=30)
+    return validate_remote_refs(raw, sha, version)
+
+
 def validate_run(kind, run_id, run, sha):
     workflow, path = WORKFLOWS[kind]
     expected = {"id": run_id, "workflow_id": workflow, "path": path,
@@ -70,11 +93,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sha", required=True)
     parser.add_argument("--version", required=True)
-    parser.add_argument("--candidate", type=Path, required=True)
+    parser.add_argument("--candidate", type=Path)
+    parser.add_argument("--refs-only", action="store_true")
     for kind in WORKFLOWS:
-        parser.add_argument("--" + kind, type=int, required=True)
+        parser.add_argument("--" + kind, type=int)
     args = parser.parse_args()
     validate_identity(args.sha, args.version)
+    refs = check_remote_refs(args.sha, args.version)
+    if args.refs_only:
+        print(json.dumps({"schema":"meteo-release-ref-check/1","refs":refs,
+                          "publication_performed":False},sort_keys=True))
+        return
+    if args.candidate is None or any(getattr(args,k) is None for k in WORKFLOWS):
+        parser.error("--candidate and the three run IDs are required")
     actual = subprocess.check_output(["git", "-C", str(args.candidate), "rev-parse", "HEAD"],
                                      text=True, timeout=10).strip()
     if actual != args.sha:
@@ -84,7 +115,7 @@ def main():
             for kind in WORKFLOWS}
     print(json.dumps({"schema": "meteo-release-run-preflight/1",
                       "checked_at": datetime.now(timezone.utc).isoformat(),
-                      "sha": args.sha, "version": args.version, "runs": runs,
+                      "sha": args.sha, "version": args.version, "runs": runs, "refs": refs,
                       "run_evidence_pass": True, "publication_performed": False,
                       "scientific_skill_verified": False}, sort_keys=True))
 
