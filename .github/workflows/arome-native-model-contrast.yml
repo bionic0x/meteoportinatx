@@ -23,17 +23,17 @@ jobs:
       - run: python -m pip install eccodes==2.50.1 eccodeslib==2.50.2.38
       - run: python -m unittest discover -s tests -p test_arome_native_model_contrast.py -v
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        if: github.event.action == 'opened' && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
+        if: (github.event.action == 'opened' || (github.event.action == 'synchronize' && github.event.before == 'f1fd6028d0743ec6d9bdbde268cb5ae91e64cbdb')) && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
         with:
           name: arome-native-snow
           run-id: 50632977959
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/first
       - name: Bounded native comparison
-        if: github.event.action == 'opened' && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
+        if: (github.event.action == 'opened' || (github.event.action == 'synchronize' && github.event.before == 'f1fd6028d0743ec6d9bdbde268cb5ae91e64cbdb')) && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
         run: python scripts/arome_native_model_contrast.py --first "$RUNNER_TEMP/first/SP2.grib2" --out "$RUNNER_TEMP/native-contrast"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always() && github.event.action == 'opened'
+        if: always() && (github.event.action == 'opened' || (github.event.action == 'synchronize' && github.event.before == 'f1fd6028d0743ec6d9bdbde268cb5ae91e64cbdb'))
         with:
           name: native-snow-contrast
           path: ${{ runner.temp }}/native-contrast/
