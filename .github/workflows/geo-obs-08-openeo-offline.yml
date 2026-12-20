@@ -338,6 +338,14 @@ jobs:
         run: |
           python scripts/geo_obs_wfj_dual_spatial.py --self-test
           python scripts/geo_obs_wfj_dual_spatial.py --out wfj-dual-spatial-shadow.json
+      - name: Frozen March cold-content and LWC front support sensitivity
+        if: github.head_ref == 'research/wfj-lwc-front-support' || github.event_name == 'push'
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_lwc_front_support.py --self-test
+          python scripts/geo_obs_wfj_lwc_front_support.py --out wfj-lwc-front-support-shadow.json
       - name: H11 opt-in unequal-geometry lateral and ice-soil enthalpy pilots
         if: github.head_ref == 'research/wfj-lateral-ice-soil-enthalpy' || github.event_name == 'push'
         timeout-minutes: 12
@@ -402,6 +410,7 @@ jobs:
             wfj-march-energy-coupled-shadow.json
             wfj-march-radiation-instruments-shadow.json
             wfj-dual-spatial-shadow.json
+            wfj-lwc-front-support-shadow.json
             wfj-lateral-ice-soil-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
