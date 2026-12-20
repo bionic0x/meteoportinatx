@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 from arome_native_snow_probe import CYCLE, ROOT, POINTS
 
 INIT=datetime.fromisoformat(CYCLE.replace("Z","+00:00"))
-FIRST_SHA="86d5770b5851db2527ec77c81bdab013c6d415edf6537758895ea6ca6936e"
+FIRST_SHA="86d5770b5851db2527ec77c81bdab013c6d415edf6537756758895ea6ca6936e"
 MAX_LEAD=51
 LIMIT=64*1024*1024
 BUDGET=1400*1024*1024
@@ -194,7 +194,7 @@ def run(first,out,last=MAX_LEAD,getter=fetch,sleep=time.sleep):
     out.mkdir(parents=True,exist_ok=False)
     raw=first.read_bytes()
     if sha256(raw).hexdigest()!=FIRST_SHA:
-        raise ValueError("first hour original SHA mismatch")
+        raise ValueError("first hour original SHA mismatch: "+sha256(raw).hexdigest())
     records=[]; used=0; requests=0; stop=None
     for lead in range(1,last+1):
         row={"lead":lead,"url":url(lead),"state":"UNKNOWN",
