@@ -5,11 +5,15 @@ import io
 import json
 import re
 import subprocess
+import time
+import urllib.error
+import urllib.request
+from urllib.parse import urlsplit
 import zipfile
 from pathlib import Path
 from urllib.parse import urlencode
 
-from geo_obs_e1b_raster_probe import CATALOGUE, HTTP, canonical, sha, safe_error
+from geo_obs_e1b_raster_probe import CATALOGUE, canonical, sha, safe_error
 
 ART = 17340095282
 ZIP_SHA = "3f0775832606317f13d63893f0376cd80c3bc118671f3b4507d96cb919a8dab0"
@@ -45,9 +49,66 @@ def source():
     return chosen
 
 
+STAC = "https://stac.opensearch.dataspace.copernicus.eu/v1"
+CONTROL_ID = "9dbebabd-ca14-47b1-be8b-0e03c25ae553"
+CONTROL_NAME = "S2C_MSIL1C_20250315T104841_N0511_R051_T31TCH_20250315T142918.SAFE"
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+class DiagnosticHTTP:
+    """Strictly four distinct public requests, one MiB aggregate, no retries or redirects."""
+    def __init__(self):
+        self.opener = urllib.request.build_opener(NoRedirect())
+        self.requests = self.transferred = 0
+        self.attempts = []
+
+    def get(self, url):
+        u = urlsplit(url)
+        assert u.scheme == "https" and u.hostname in {
+            "catalogue.dataspace.copernicus.eu", "stac.opensearch.dataspace.copernicus.eu"
+        } and not u.username and not u.password and u.port in (None, 443)
+        remaining = 1048576 - self.transferred
+        if self.requests >= 4 or remaining <= 1:
+            raise ValueError("diagnostic budget exhausted")
+        self.requests += 1
+        a = {"host": u.hostname, "path": u.path, "query_sha256": sha(u.query.encode()), "bytes": 0}
+        self.attempts.append(a)
+        t = time.monotonic()
+        try:
+            request = urllib.request.Request(url, headers={"Accept-Encoding": "identity", "User-Agent": "MeteoPortinatx-GEO-OBS/0.1"})
+            with self.opener.open(request, timeout=15) as response:
+                a["http_status"] = response.status
+                assert response.status == 200 and response.headers.get("Content-Encoding", "identity").lower() == "identity"
+                raw = response.read(min(262145, remaining))
+                self.transferred += len(raw)
+                a["bytes"] = len(raw)
+                assert len(raw) <= 262144 and len(raw) < remaining
+                a.update(status="RESPONSE", response_sha256=sha(raw))
+                return raw, None
+        except urllib.error.HTTPError as e:
+            a.update(http_status=e.code, status="HTTP_ERROR", error_type=type(e).__name__)
+            e.close()
+            raise ValueError("HTTP_" + str(e.code)) from None
+        except Exception as e:
+            a.update(status="TRANSPORT_OR_CONTRACT_ERROR", error_type=type(e).__name__)
+            raise
+        finally:
+            a["elapsed_s"] = round(time.monotonic()-t, 3)
+
+
 def candidates(http, name):
     s = stem(name)
-    filt = "Collection/Name eq 'SENTINEL-2' and startswith(Name,'" + s + "')"
+    stamp = s.split("_")[2]
+    import datetime as dt
+    day = dt.datetime.strptime(stamp[:8], "%Y%m%d").date()
+    tomorrow = day + dt.timedelta(days=1)
+    filt = ("Collection/Name eq 'SENTINEL-2' and ContentDate/Start ge "
+            + day.isoformat() + "T00:00:00.000Z and ContentDate/Start lt "
+            + tomorrow.isoformat() + "T00:00:00.000Z and startswith(Name,'" + s + "')")
     raw, _ = http.get(CATALOGUE + "/odata/v1/Products?" + urlencode({"$filter": filt, "$select": "Id,Name,S3Path,ContentDate,Online", "$top": 10}))
     d = json.loads(raw)
     rows = d["value"]
@@ -61,17 +122,38 @@ def candidates(http, name):
 
 
 def run():
-    http = HTTP()
-    out = {"schema": "geo-obs53-independent-toa-catalogue/1", "source_receipt_sha256": RECEIPT_SHA, "status": "PARTIAL_OR_BLOCKED", "cases": {}, "exact_l1c_parent_verified": False, "native_pixels_acquired": False, "physical_validation": False, "ledger_eligible": False}
+    http = DiagnosticHTTP()
+    out = {"schema": "geo-obs53-independent-toa-catalogue/2", "source_receipt_sha256": RECEIPT_SHA, "status": "PARTIAL_OR_BLOCKED", "cases": {}, "controls": {}, "exact_l1c_parent_verified": False, "native_pixels_acquired": False, "physical_validation": False, "ledger_eligible": False}
     try:
-        for x in source():
-            rows, raw_sha = candidates(http, x["parent"]["name"])
-            out["cases"][x["case"]] = {"l2a": x["parent"]["name"], "bounds": x["parent"]["case"][5], "sensing_time": x["sensing_time"], "candidates": rows, "catalogue_response_sha256": raw_sha, "selection_sha256": sha(canonical(rows)), "required_next": "restore L2A tile XML and verify exact L1C_TILE_ID, sensing time, CRS and native origin before protected bands"}
-        assert set(out["cases"]) == set(CASES)
-        out["status"] = "CATALOGUE_CANDIDATES_VERIFIED"
+        frozen = source()
     except Exception as e:
-        out.update(safe_error(e))
-    out.update(provider_requests=http.requests, provider_bytes=http.transferred)
+        out["source_error"] = safe_error(e)
+        frozen = []
+    try:
+        raw, _ = http.get(CATALOGUE + "/odata/v1/Products(" + CONTROL_ID + ")?" + urlencode({"$select": "Id,Name"}))
+        c = json.loads(raw)
+        assert c["Id"] == CONTROL_ID and c["Name"] == CONTROL_NAME
+        out["controls"]["known_march_odata"] = {"status": "IDENTITY_MATCH", "response_sha256": sha(raw)}
+    except Exception as e:
+        out["controls"]["known_march_odata"] = {"status": "BLOCKED", **safe_error(e)}
+    for x in frozen:
+        row = {"l2a": x["parent"]["name"], "bounds": x["parent"]["case"][5], "sensing_time": x["sensing_time"]}
+        out["cases"][x["case"]] = row
+        try:
+            rows, raw_sha = candidates(http, x["parent"]["name"])
+            row.update(status="CATALOGUE_CANDIDATES_VERIFIED", candidates=rows, catalogue_response_sha256=raw_sha, selection_sha256=sha(canonical(rows)), required_next="restore L2A tile XML and verify exact L1C_TILE_ID, sensing time, CRS and native origin before protected bands")
+        except Exception as e:
+            row.update(status="BLOCKED", **safe_error(e))
+    try:
+        raw, _ = http.get(STAC + "/collections/sentinel-2-l1c")
+        c = json.loads(raw)
+        assert c["id"] == "sentinel-2-l1c" and c["type"] == "Collection"
+        out["controls"]["sfeos_stac_collection"] = {"status": "COLLECTION_METADATA_VERIFIED", "response_sha256": sha(raw)}
+    except Exception as e:
+        out["controls"]["sfeos_stac_collection"] = {"status": "BLOCKED", **safe_error(e)}
+    if set(out["cases"]) == set(CASES) and all(x["status"] == "CATALOGUE_CANDIDATES_VERIFIED" for x in out["cases"].values()):
+        out["status"] = "CATALOGUE_CANDIDATES_VERIFIED"
+    out.update(provider_requests=http.requests, provider_bytes=http.transferred, attempts=http.attempts)
     assert http.requests <= 4 and http.transferred <= 1048576
     out["sha256_receipt"] = sha(canonical(out))
     return out
