@@ -14,7 +14,7 @@ import geo_obs_wfj_dual_domain_cfl as c
 import geo_obs_wfj_march_radiation_instruments as r
 import geo_obs_wfj_sno_initializer as s
 import geo_obs_wfj_sno_geometry_ground as g
-from alp_h11_layer_enthalpy import diagnose, geometry, WATER_DENSITY
+from alp_h11_layer_enthalpy import diagnose, WATER_DENSITY
 from alp_surface_energy import CI, LF
 from geo05_snow_density_volume import ICE_DENSITY
 from geo_obs_spatial_operator import canonical,sha
