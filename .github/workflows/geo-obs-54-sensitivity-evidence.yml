@@ -1,0 +1,115 @@
+name: GEO-OBS 54 sensitivity evidence gate
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'docs/datos/geo-obs/alpha-evidence-sensitivity-20261220.json'
+      - '.github/workflows/geo-obs-54-sensitivity-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  receipt-gate:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-54-sensitivity-evidence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Replay original acquisition aggregate and audit frozen sensitivity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import base64, hashlib, io, json, re, statistics, subprocess, zipfile
+          from collections import defaultdict
+          from pathlib import Path
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          canon=lambda d:json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+          old="285b4351a9706b39704bb540a3b95396e25c6690"
+          blob=json.loads(subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/git/blobs/{old}"],stdout=subprocess.PIPE,check=True,timeout=30).stdout)
+          original=base64.b64decode(blob["content"])
+          assert hashlib.sha1(f"blob {len(original)}\0".encode()+original).hexdigest()==old
+          prior=json.loads(original)
+          local=Path("docs/datos/geo-obs/alpha-evidence-eight-band-20261220.json")
+          if local.exists():
+              assert local.read_bytes()==original
+          s=json.loads(Path("docs/datos/geo-obs/alpha-evidence-sensitivity-20261220.json").read_bytes())
+          assert s["streams"]==prior["streams"] and len(s["streams"])==9
+          assert all(s["evidence_refs"][k]==v for k,v in prior["evidence_refs"].items())
+          assert set(s["evidence_refs"])-set(prior["evidence_refs"])=={"scene_acquisition_sensitivity","march_spatial_deletion_sensitivity"}
+          assert not any(s[k] for k in ("owner_approval","operational","ledger_eligible"))
+          a=s["evidence_refs"]["scene_acquisition_sensitivity"]
+          b=s["evidence_refs"]["march_spatial_deletion_sensitivity"]
+          for x in (a,b):
+              assert not any(x[k] for k in ("physical_validation","ledger_eligible","spectral_transferability_verified","confidence_interval"))
+          keys=a["group_order"]
+          assert keys==["tp","fp","fn","tn","support","excluded"]
+          groups=defaultdict(lambda:[0]*6)
+          names=set()
+          for p in a["sources"]:
+              raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{p['artifact']}/zip"],stdout=subprocess.PIPE,check=True,timeout=30).stdout
+              assert len(raw)==p["zip_bytes"] and sha(raw)==p["zip_sha256"]
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  assert z.namelist()==["seasonal-native.json"] and z.testzip() is None
+                  d=json.loads(z.read(z.namelist()[0]))
+              assert d.pop("sha256_receipt")==p["receipt_sha256"]==sha(canon(d))
+              assert not d["physical_validation"] and not d["ledger_eligible"]
+              for x in d["cases"]:
+                  name=x["parent"]["name"]
+                  assert name not in names and x["baseline"]=="05.11"
+                  names.add(name)
+                  m=re.fullmatch(r"(S2[A-C])_MSIL2A_(\d{8}T\d{6})_N\d{4}_(R\d{3})_T\w{5}_\d{8}T\d{6}(?:\.SAFE)?",name)
+                  assert m
+                  group=":".join(m.groups())
+                  v=x["diagnostic"]["thresholds"]["20"]["scl_and_clear_halo"]
+                  row=[v[k] for k in keys]
+                  assert all(type(i) is int and i>=0 for i in row)
+                  assert sum(row[:4])==row[4] and sum(row[4:])==2500
+                  groups[group]=[i+j for i,j in zip(groups[group],row)]
+          assert len(names)==a["windows"]==12 and len(groups)==a["acquisitions"]==7
+          assert dict(groups)==a["groups"]
+          total=[sum(r[i] for r in groups.values()) for i in range(6)]
+          assert dict(zip(keys,total))==a["combined"] and total==[8335,39,752,15477,24603,5397]
+          def iou(row):
+              u=sum(row[:3])
+              return row[0]/u if u else None
+          vals=[iou(r) for r in groups.values() if iou(r) is not None]
+          assert len(vals)==a["positive_union_groups"]==4
+          assert statistics.mean(vals)==a["macro_iou"] and [min(vals),max(vals)]==a["group_iou_range"]
+          loo=[iou([i-j for i,j in zip(total,r)]) for r in groups.values()]
+          assert [min(loo),max(loo)]==a["loo_iou_range"]
+          march=groups["S2C:20250315T104841:R051"]
+          assert (march[1]+march[2])/(total[1]+total[2])==a["march_discordance_share"]
+          assert march[2]/total[2]==a["march_fn_share"]
+          w=prior["evidence_refs"]["march_toa_wide_nir_common"]
+          assert b["source_B08_receipt_sha256"]==w["receipt_sha256"] and b["source_baseline_receipt_sha256"]==w["independent_replay"]["baseline_receipt_sha256"]
+          assert b["threshold"]==.35
+          for n in ("FN","TP"):
+              q=w["independent_replay"]["threshold_transitions"][n]["0.35"]
+              assert b[n]["n"]==sum(q) and b[n]["discordant"]==q[1]+q[2]
+          assert b["TP"]["block_sensitivity"]["500"]["max_discordances_in_one_block"]==11
+          for q in b["TP"]["block_sensitivity"].values():
+              lo,hi=q["leave_block_out_discordance_fraction_range"]
+              assert 0<=lo<=14/1113<=hi<=1
+          print("PASS original receipt aggregate, acquisition grouping, undefined IoU and pinned private spatial sensitivity; no physical promotion")
+          PY
+      - name: Evaluate unchanged alpha acceptance
+        run: |
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-sensitivity-20261220.json --out alpha-sensitivity-decision.json
+          python - <<'PY'
+          import json
+          with open("alpha-sensitivity-decision.json") as f:d=json.load(f)
+          assert d["status"]=="NO_GO" and len(d["advertised_stream_blockers"])==9
+          assert not any(d[k] for k in ("owner_approval","operational","ledger_eligible","tag_created","deployment_authorized"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-54-alpha-sensitivity-decision
+          path: alpha-sensitivity-decision.json
+          if-no-files-found: error
+          retention-days: 30
