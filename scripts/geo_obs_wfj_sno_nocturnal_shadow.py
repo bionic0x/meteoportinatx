@@ -80,6 +80,14 @@ def support(rows,files,archive):
         "clock":"UNKNOWN for thermistor/GPR; matching literal labels is only inventory, not certified temporal alignment.",
         "gps":"Daily GPS average vs pillow/scale nominal morning sample; no instantaneous comparison at SNO initialization or endpoint."}
 
+def exact_forcing(v,alt):
+    q=s.forcing(v,alt)
+    if v["RH"]==1.:
+        if abs(q["dewpoint_c"]-q["air_c"])>1e-12:
+            raise ValueError("saturated inversion outside roundoff tolerance")
+        q["dewpoint_c"]=q["air_c"]
+    return q
+
 def run(raw,files,archive,prior):
     layers,_,_=s.parse_sno(files[s.SNO])
     _,_,rows=s.observations(raw);idx={t:i for i,(t,_) in enumerate(rows)}
@@ -88,7 +96,7 @@ def run(raw,files,archive,prior):
     results=[]
     for old in prior["replays"]:
         dt,phase=old["dt_seconds"],old["phase_snow_fraction"]
-        q=s.replay(new,layers,dt,phase)
+        q=s.replay(new,layers,dt,phase,forcing_fn=exact_forcing)
         # Compare prefix on strict admitted support only. No replacement of strict output.
         a={x["utc"]:x for x in old["points"]};pairs=[];new_pairs=[]
         for x in q["points"]:
@@ -100,10 +108,10 @@ def run(raw,files,archive,prior):
             "new":q,"common_prefix_skin_difference":s.metric(pairs),
             "new_nominal_tss":s.metric(new_pairs),"new_nominal_persistence":s.metric([(first,o) for _,o in new_pairs])})
     return {"schema":"geo-obs-wfj-sno-nocturnal-shadow/0.1","strict_receipt_sha256":RECEIPT,
-        "source_sha256":sha(raw),"changed_label_audit":changes,"results":results,
+        "source_sha256":sha(raw),"changed_label_audit":changes,"saturated_endpoint_roundoff":[{"utc":s.utc(t),"raw_td_c":s.forcing(v,2540.)["dewpoint_c"],"air_c":s.forcing(v,2540.)["air_c"]} for t,v in seq if v["RH"]==1.],"results":results,
         "instrument_support":support(rows,files,archive),
         "limitations":["Retrospective sensitivity: negative ISWR in [-2,0), negative/nonpositive OSWR in [-2,0], geometric sun below horizon. Threshold chosen after inspection; no sensor calibration or operational QC.",
-            "Unchanged raw source and strict receipt; no daylight correction, missing values or other QC relaxation.",
+            "Unchanged raw source and strict receipt; no daylight correction, missing values or other QC relaxation. At RH=1 use exact dewpoint=air temperature only if inversion agrees within 1e-12 C; no RH clipping.",
             "Nominal instrument geometry only; no clock certification or physical forecast skill."],
         "operational":False,"physical_validation":False,"ledger_eligible":False}
 
@@ -112,6 +120,8 @@ def self_test():
     v={"ISWR":-1.,"OSWR":-1.}
     out,changes=night_copy([(datetime(2017,1,3,0),v),(datetime(2017,1,3,12),v)])
     assert v["ISWR"]==-1 and out[0][1]["ISWR"]==0 and out[1][1]["ISWR"]==-1 and len(changes)==2
+    q=exact_forcing({"TA":264.95,"RH":1.,"VW":1.},2540.)
+    assert q["dewpoint_c"]==q["air_c"]
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("--out",type=Path);p.add_argument("--archive")
