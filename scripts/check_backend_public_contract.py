@@ -53,8 +53,8 @@ def status_summary(doc, expected):
 
 
 def probe(getter=get, *, ref="HEAD"):
-    expected = expected_version()
     try:
+        expected = expected_version(ref=ref)
         health, _ = getter("/healthz")
         version_ok, _ = compare(health, expected)
         commit_ok, _ = compare_commit(health, last_backend_change(ref=ref))
