@@ -79,7 +79,7 @@ def vertical(layers,dt,k,r0,factor,barriers):
         pore=max(0.,x["depth_m"]-ice/ICE_DENSITY)*WATER_DENSITY
         residual=min(pore,r0*ice/(1-r0));mobile=max(0.,liq-residual)
         se=mobile/(pore-residual) if pore>residual else 0.
-        wanted=min(mobile,WATER_DENSITY*k*se**(3. if r0>0 else 1.)*dt)
+        wanted=min(mobile,WATER_DENSITY*k*max(0.,min(1.,se))**(3. if r0>0 else 1.)*dt)
         if i+1<len(layers):wanted=min(wanted,d.capacity(new[i+1]))
         q=wanted*factor if i in match else wanted
         if i in match:blocked.append(wanted-q)
