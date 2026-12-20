@@ -354,6 +354,14 @@ jobs:
         run: |
           python scripts/geo_obs_wfj_lateral_ice_soil.py --self-test
           python scripts/geo_obs_wfj_lateral_ice_soil.py --out wfj-lateral-ice-soil-shadow.json
+      - name: WFJ spring conditional SWE closure and radiation SSA entry shadow
+        if: github.head_ref == 'research/wfj-spring-conditional-replay' || github.event_name == 'push'
+        timeout-minutes: 18
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_spring_conditional.py --self-test
+          python scripts/geo_obs_wfj_spring_conditional.py --out wfj-spring-conditional-shadow.json
       - name: WFJ coupled soil phase enthalpy and persistent ice tags
         if: github.head_ref == 'research/wfj-coupled-phase-soil-ice-tags' || github.event_name == 'push'
         timeout-minutes: 18
@@ -420,6 +428,7 @@ jobs:
             wfj-dual-spatial-shadow.json
             wfj-lwc-front-support-shadow.json
             wfj-lateral-ice-soil-shadow.json
+            wfj-spring-conditional-shadow.json
             wfj-coupled-phase-soil-tags-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
