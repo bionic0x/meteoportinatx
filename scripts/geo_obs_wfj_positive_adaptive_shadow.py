@@ -10,7 +10,6 @@ import json
 import math
 import subprocess
 import zipfile
-from datetime import datetime
 from pathlib import Path
 
 import geo_obs_wfj_positive as p
@@ -224,7 +223,7 @@ def summarize(windows, exclude):
     return result
 
 
-def run(raw, frozen, cfl):
+def run(raw, frozen, cfl, checkpoint=None):
     head, _, rows = p.observations(raw)
     if len(rows) != 365664:
         raise ValueError("source roster")
@@ -261,6 +260,14 @@ def run(raw, frozen, cfl):
                 entry["runs"].append(simulate(seq, float(head["altitude"].split(";")[0]),
                                               w["replay"], phase, mode, cfl))
         result.append(entry)
+        if checkpoint is not None:
+            record = {"schema": "wfj-positive-adaptive-window/0.1",
+                      "source_sha256": p.SOURCE_SHA, "cohort_receipt_sha256": PIN,
+                      "cfl": cfl, "completed_windows": len(result),
+                      "physical_validation": False, "ledger_eligible": False, "window": entry}
+            record["sha256_receipt"] = sha(canonical(record))
+            checkpoint.write(json.dumps(record, separators=(",", ":"), allow_nan=False)+"\n")
+            checkpoint.flush()
     return {"schema": "wfj-positive-adaptive-isolated-shadow/0.1", "source_sha256": p.SOURCE_SHA,
             "frozen_cohort_sha256": PIN, "frozen_cohort_zip_sha256": ZIP, "cfl": cfl,
             "thermal_dt_seconds": 60, "phases": PHASES, "modes": MODES, "areas": AREA,
@@ -290,13 +297,18 @@ if __name__ == "__main__":
     cli.add_argument("--original", type=Path)
     cli.add_argument("--cohort", type=Path)
     cli.add_argument("--out", type=Path)
+    cli.add_argument("--checkpoint", type=Path)
     a = cli.parse_args()
     if a.self_test:
         self_test()
     else:
         if a.cfl is None or a.out is None:
             cli.error("CFL and output required")
-        d = run(p.source(a.original), pinned(a.cohort), a.cfl)
+        if a.checkpoint is not None:
+            with a.checkpoint.open("x", encoding="utf-8") as checkpoint:
+                d = run(p.source(a.original), pinned(a.cohort), a.cfl, checkpoint)
+        else:
+            d = run(p.source(a.original), pinned(a.cohort), a.cfl)
         d["sha256_receipt"] = sha(canonical(d))
         with a.out.open("x", encoding="utf-8") as f:
             json.dump(d, f, allow_nan=False)
