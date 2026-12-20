@@ -184,6 +184,14 @@ def inspect(ds, variables, start):
             ) else "UNKNOWN"}
 
 
+def record_diagnostic(row, diagnostic):
+    row["diagnostic"] = diagnostic
+    row["variables"] = {v: ("DIAGNOSTIC_READ" if all(s["value"] is not None for s in f["series"])
+                            else "UNKNOWN") for v, f in diagnostic["fields"].items()}
+    row["status"] = diagnostic["status"]
+    row["reason"] = "RESEARCH_ONLY" if row["status"] == "DIAGNOSTIC_READ" else "MISSING_SUPPORT"
+
+
 def run(plan, catalogues, out):
     start = read_plan(plan, catalogues)
     report = {"schema": "geo-obs-marine-phy-wav/0.1", "bbox": BOX,
@@ -218,6 +226,7 @@ def run(plan, catalogues, out):
     for key, (_, dataset, variables) in STREAMS.items():
         row = report["streams"][key]
         name = key + ".nc"
+        row["attempt_started_at_utc"] = dt.datetime.now(dt.timezone.utc).isoformat()
         try:
             kwargs = dict(dataset_id=dataset, dataset_version=row["version"], dataset_part=row["part"],
                           username=user, password=password, variables=list(variables),
@@ -243,12 +252,12 @@ def run(plan, catalogues, out):
             if getattr(response.status, "value", response.status) != "000" or "asset" not in row:
                 raise ValueError("download not verified")
             with xr.open_dataset(path) as ds:
-                row["diagnostic"] = inspect(ds, variables, start)
-            row["status"] = row["diagnostic"]["status"]
-            row["reason"] = "RESEARCH_ONLY" if row["status"] == "DIAGNOSTIC_READ" else "MISSING_SUPPORT"
+                record_diagnostic(row, inspect(ds, variables, start))
         except Exception as exc:
             row["reason"] = "ACQUISITION_OR_QC_FAILED"
             row["error_type"] = type(exc).__name__  # No credentials or raw exception text.
+        finally:
+            row["attempt_finished_at_utc"] = dt.datetime.now(dt.timezone.utc).isoformat()
     return report
 
 
