@@ -33,3 +33,9 @@ must supply UTC-aware timestamps and observed counts/regime. Unknown is
 not calm. No eviction permitted without verified archive, but no eviction
 or scheduler is implemented here. FCI and radar fusion, complete LI
 sequence and actual recurring restoration remain pending.
+
+## Explicit restore attempt
+
+    python scripts/geo_obs_li_restore_check.py /private/snapshot.zip --sha256 EXPECTED_SHA256 --journal /private/restore-journal
+
+Requires an externally retained expected SHA256 and scientific dependencies for real replay. Copies a bounded snapshot into private staging, verifies, restores only approved native members and reruns the LI decoder. Exact whole-receipt comparison, unique append-only attempt records, file and directory fsync on POSIX. Hashes are not authenticity. Two synthetic tests pass locally, and two immediate manual real attempts reproduced the same 1/7 canonical replay; not two hourly runs. No scheduler, network acquisition or external Drive restoration in this command. No source deletion. A scheduler must be installed and observed separately; a repeated check of the same snapshot is not proof of new acquisitions. Missing cycles remain missing. 
