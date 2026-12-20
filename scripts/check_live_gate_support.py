@@ -3,6 +3,7 @@ import argparse
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+from urllib.error import HTTPError
 import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"src"))
@@ -82,6 +83,8 @@ def probe(cut,now=None):
                             "post_change":after(issued,cut),"fresh":-360<=age<=3600,
                             "producer_matches":core.get("coastal_coverage")==report,
                             "coverage":report}
+        except HTTPError as exc:
+            row["coast"].update(error_type="HTTPError",http_status=exc.code)
         except (OSError,ValueError,TypeError,KeyError,AttributeError) as exc:
             row["coast"]["error_type"] = type(exc).__name__
         try:
@@ -95,6 +98,8 @@ def probe(cut,now=None):
                                "coverage":report,"meta_issued":extended.get("issued_utc"),
                                "meta_post_change":after(extended.get("issued_utc"),cut),
                                "meta":meta_report(extended)}
+        except HTTPError as exc:
+            row["mountain"].update(error_type="HTTPError",http_status=exc.code)
         except (OSError,ValueError,TypeError,KeyError,AttributeError) as exc:
             row["mountain"]["error_type"] = type(exc).__name__
     for row in result["origins"].values():
