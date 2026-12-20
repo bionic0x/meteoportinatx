@@ -1,0 +1,5 @@
+# Native interval dynamic mesh shadow
+
+Use existing accepted checkpoint interface at native forcing boundaries, with segmented 17-layer control and dynamic case limited to 68 layers per domain. Same frozen March30 forcing, dt/CFL and original total hydraulic budget. Separate comparisons to pinned original uniform 51 and 68 results. No changes to the existing integrator, active permeability or operational model.
+
+Native boundaries only, one mesh event per domain per accepted interval, no topology inference after legacy merge. Stop rather than invent lineage. Carry two independent passive SSA/scanning histories and conservatively remap their intensive values. Prescribed initial SSA 40 m2/kg and scanning weight 0.5; local wet/dry aging hypothesis, no observed calibration, no surface-area source model during phase change, no hydraulic feedback. Persist checkpoint and memory hashes per interval; this is not yet a certified external restart of dynamic lineage. Compare segmented control and native timing before judging convergence. UNKNOWN is a scientific result, not a workflow failure. All gates remain false.
