@@ -1,0 +1,35 @@
+name: Offline accessibility and chart timing audit
+on:
+  pull_request:
+    paths:
+      - 'tests/audit_ui.cjs'
+      - '.github/workflows/ui-audit.yml'
+      - 'src/*.html'
+      - 'src/*.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned audit tooling
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm install --no-save --no-audit --no-fund playwright@1.63.0 axe-core@4.10.3
+      - name: Run 21 page and viewport combinations
+        run: node tests/audit_ui.cjs "$(command -v google-chrome || command -v chromium)" ui-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-audit
+          path: ui-audit.json
+          if-no-files-found: warn
+          retention-days: 30
