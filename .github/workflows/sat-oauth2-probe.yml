@@ -37,6 +37,12 @@ jobs:
                   with requests.get(url, headers={"Authorization":"Bearer "+token,"Range":"bytes=0-63"},stream=True,timeout=45) as r:
                       ok = r.status_code in (200,206) and r.raw.read(64).startswith((b"PK\x03\x04",b"\x89HDF",b"CDF"))
                       print(c, r.status_code, "binary header",ok)
+                      if r.status_code == 403:
+                          body = r.raw.read(4096,decode_content=True).decode(errors="ignore").lower()
+                          print("403 keywords", [w for w in ("licence","license","terms","accept","agreement","quota","limit","policy","permission","forbidden","subscription","authorised","authorized","denied","range","cloudfront") if w in body])
+                          with requests.get(url,headers={"Authorization":"Bearer "+token},stream=True,timeout=45) as alt:
+                              ok = alt.status_code==200 and alt.raw.read(64).startswith((b"PK",b"\x89HDF",b"CDF"))
+                              print(c,"without range",alt.status_code,ok)
                       failed |= not ok
               except Exception as e:
                   print(c,type(e).__name__)
