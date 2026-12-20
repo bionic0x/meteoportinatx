@@ -2,7 +2,6 @@
 import argparse
 from datetime import datetime, timedelta, timezone
 import json
-import math
 from pathlib import Path
 import time
 from urllib.error import HTTPError
