@@ -1,6 +1,14 @@
 import json
+import os
 import unittest
+from importlib.util import find_spec
 from pathlib import Path
+
+# Full suite is mandatory in the dedicated SAT workflow.
+if os.environ.get("SAT_STRICT") != "1" and any(
+    find_spec(dep) is None for dep in ("jsonschema", "netCDF4", "eumdac")
+):
+    raise unittest.SkipTest("Optional satellite dependencies tested by SAT-01 CI")
 
 import jsonschema
 
