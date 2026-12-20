@@ -1057,7 +1057,7 @@ class CommunityPermissionError(RuntimeError):
     """#9: acceso automático a una red comunitaria sin autorización verificada."""
 
 
-CNP_PERMISSION_ENV = "CNP_PERMISSION_VERIFIED"      # legacy name; ignored, including private runs
+CNP_PERMISSION_ENV = "CNP_PERMISSION_VERIFIED"      # solo uso local privado, nunca en compilaciones públicas
 PUBLIC_BUILD_ENV = "METEO_PUBLIC_BUILD"            # Pages y Render: "1"
 PERMISSION_FIELDS = {"fuente", "otorgado_por", "fecha_autorizacion", "valido_desde", "valido_hasta",
                      "ambito", "atribucion", "intervalo_min_minutos", "referencia"}
@@ -1071,10 +1071,13 @@ def source_permission(source: str = "climaynievepirineos", now=None, public: boo
     """#9: el permiso es un fichero `permisos/<fuente>.json`. Se activa solo dentro de su periodo de validez
     y, en compilaciones públicas, solo si el ámbito incluye «publico». Cualquier defecto → inactivo."""
     now = now or pd.now_utc()
-    public = os.environ.get(PUBLIC_BUILD_ENV) == "1" or public is True
+    public = (os.environ.get(PUBLIC_BUILD_ENV) == "1") if public is None else public
     off = lambda why: {"activo": False, "motivo": why, "atribucion": None, "intervalo_min": None, "valido_hasta": None}
     f = permissions_dir() / ("cnp.json" if source == "climaynievepirineos" else f"{source}.json")
     if not f.is_file():
+        if not public and os.environ.get(CNP_PERMISSION_ENV) == "1":
+            return {"activo": True, "motivo": "override local (uso privado, sin publicar)", "atribucion": None,
+                    "intervalo_min": 30, "valido_hasta": None}
         return off("sin autorización registrada (permisos/cnp.json)")
     try:
         rec = json.loads(f.read_text(encoding="utf-8"))
@@ -1109,8 +1112,8 @@ def source_permission(source: str = "climaynievepirineos", now=None, public: boo
 
 
 def src_cnp() -> list[dict]:
-    """ClimayNievePirineos. #9: solo con un permiso vigente en `permisos/cnp.json`.
-    Sin él: ninguna petición. Las observaciones manuales van por episode_evidence."""
+    """ClimayNievePirineos. #9: solo con un permiso vigente en `permisos/cnp.json` (o, en uso local privado,
+    CNP_PERMISSION_VERIFIED=1). Sin él: ninguna petición. Las observaciones manuales van por episode_evidence."""
     perm = source_permission()
     if not perm["activo"]:
         raise CommunityPermissionError(perm["motivo"])

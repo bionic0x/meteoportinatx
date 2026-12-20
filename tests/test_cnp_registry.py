@@ -27,7 +27,7 @@ class Registry(unittest.TestCase):
             self.assertTrue(r["nombre"].endswith("(CNP)"))
 
     def test_adapter_requests_only_active_stations(self):
-        with mock.patch.dict(os.environ, {"METEO_PUBLIC_BUILD": "0", "METEO_PERMISSIONS_DIR": str(ROOT / "permisos")}), \
+        with mock.patch.dict(os.environ, {pi.CNP_PERMISSION_ENV: "1", "METEO_PUBLIC_BUILD": "0"}), \
              mock.patch.object(pi.pd, "http_get", side_effect=OSError("offline")) as http:
             pi.src_cnp()
         urls = [c.args[0] for c in http.call_args_list]

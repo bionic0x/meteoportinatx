@@ -24,4 +24,4 @@ To enable ClimayNievePirineos when authorisation arrives, copy `cnp.example.json
 - A file with unknown fields, invalid dates or incomplete data is treated as absent.
 - The daily `credential-expiry.yml` workflow fails (and GitHub notifies) when 14 days or fewer remain until `valido_hasta`.
 - Revocation: delete `cnp.json` (or move `valido_hasta` earlier) and commit the change; the next run stops querying.
-- No local environment-variable exception: `CNP_PERMISSION_VERIFIED=1` is ignored. Automated access requires a valid record.
+- Private local use without a file: set `CNP_PERMISSION_VERIFIED=1` in your `config.env`. It is never valid on Pages or Render.

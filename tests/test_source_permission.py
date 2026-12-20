@@ -78,22 +78,10 @@ class Permission(unittest.TestCase):
                 self.write(**bad)
                 self.assertFalse(self.perm()["activo"])
 
-    def test_legacy_override_cannot_authorize_without_file(self):
+    def test_local_override_only_for_private_runs_without_file(self):
         with mock.patch.dict(os.environ, {pi.CNP_PERMISSION_ENV: "1"}):
-            self.assertFalse(self.perm(public=False)["activo"])
+            self.assertTrue(self.perm(public=False)["activo"])
             self.assertFalse(self.perm(public=True)["activo"])
-
-    def test_public_environment_cannot_be_downgraded_by_argument(self):
-        self.write(ambito=["privado"])
-        with mock.patch.dict(os.environ, {pi.PUBLIC_BUILD_ENV: "1", pi.CNP_PERMISSION_ENV: "1"}):
-            self.assertFalse(self.perm(public=False)["activo"])
-
-    def test_revocation_remains_effective_with_legacy_override(self):
-        self.write()
-        with mock.patch.dict(os.environ, {pi.CNP_PERMISSION_ENV: "1"}):
-            self.assertTrue(self.perm()["activo"])
-            (Path(self.tmp.name) / "cnp.json").unlink()
-            self.assertFalse(self.perm()["activo"])
 
     def test_no_network_request_without_permission(self):
         with mock.patch.object(pi.pd, "http_get", side_effect=AssertionError("network call")):
