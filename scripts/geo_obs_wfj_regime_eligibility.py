@@ -3,7 +3,7 @@
 No operational selector, calibration, blending, or future-observation feature.
 """
 import argparse
-from datetime import datetime, timezone
+from datetime import datetime
 import hashlib
 import json
 import math
