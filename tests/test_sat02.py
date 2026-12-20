@@ -59,3 +59,14 @@ class TestFCI(unittest.TestCase):
         self.assertEqual(cadence(4010, None, False, None), 10)
         li["counts"]["pirineo"]["30"]["250"] = 1
         self.assertEqual(cadence(4010, li, False, None), 10)
+
+    def test_oauth(self):
+        import os
+        from unittest.mock import patch
+        from eumdac.token import OAuth2Token
+        from scripts.sat02_fci import oauth_token
+        with patch.dict(os.environ, EUMDAC_USER="fixture", EUMDAC_PW=""):
+            with self.assertRaises(RuntimeError):
+                oauth_token()
+            os.environ["EUMDAC_PW"] = "fixture"
+            self.assertIsInstance(oauth_token(), OAuth2Token)
