@@ -26,13 +26,14 @@ def correct(lon, lat, height_km, satellite_lon=0.0):
     )
 
 
-def track(before, after, seconds, limit=10):
+def track(before, after, seconds, limit=10, centers=None):
     """Match the coldest current 15x15 patch to a prior patch on the same grid."""
     if before.shape != after.shape or before.ndim != 2 or not 300 <= seconds <= 1200:
         return None
-    if not np.isfinite(after).any():
+    search = after if centers is None else np.where(centers, after, np.nan)
+    if not np.isfinite(search).any():
         return None
-    y, x = np.unravel_index(np.nanargmin(after), after.shape)
+    y, x = np.unravel_index(np.nanargmin(search), after.shape)
     if (
         min(y, x, after.shape[0] - 1 - y, after.shape[1] - 1 - x) < 7 + limit
         or after[y, x] > 245
@@ -83,23 +84,22 @@ def analyze(first, second, box, seconds, heights=(8, 12, 16)):
         x0, y0, x1, y1 = bounds(area, box)
         if x0 < 0 or y0 < 0 or x1 >= area.width or y1 >= area.height:
             return None
-        region = np.s_[y0 : y1 + 1, x0 : x1 + 1]
+        # Permit a template outside the ROI, but only select a center inside it.
+        region = np.s_[
+            max(0, y0 - 17) : min(area.height, y1 + 18),
+            max(0, x0 - 17) : min(area.width, x1 + 18),
+        ]
         lon, lat = area.get_lonlats(data_slice=region)
         grids.append((lon, lat))
         w, s, e, n = box
-        fields.append(
-            np.where(
-                (lon >= w) & (lon <= e) & (lat >= s) & (lat <= n),
-                channel[region].values,
-                np.nan,
-            )
-        )
+        centers = (lon >= w) & (lon <= e) & (lat >= s) & (lat <= n)
+        fields.append(channel[region].values)
     if not all(
         a.shape == b.shape and np.allclose(a, b, rtol=0, atol=0.0001)
         for a, b in zip(*grids)
     ):
         return None
-    result = track(*fields, seconds)
+    result = track(*fields, seconds, centers=centers)
     if result:
         xy = [float(g[result["y"], result["x"]]) for g in grids[1]]
         result.update(
