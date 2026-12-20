@@ -68,7 +68,7 @@ def simulate(initial,params,cfl,amount,*,warm=False,duration=DURATION):
         while end-time>1e-9:
             limit=advective_limit(columns,params)
             dt=min(end-time,cfl*limit)
-            if dt<MIN_DT or steps>=MAX_STEPS:
+            if cfl*limit<MIN_DT or steps>=MAX_STEPS:
                 status="UNKNOWN_STEP_BUDGET_OR_STIFFNESS";break
             old=math.fsum(runoff)
             mass=amount*dt/10800. # unchanged original pulse rate, 1h diagnostic prefix only
