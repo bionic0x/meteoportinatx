@@ -27,7 +27,7 @@ jobs:
         run: |
           python -m pip install --only-binary=:all: boto3==1.40.45 rasterio==1.4.3 numpy==2.3.5 shapely==2.1.2 pyproj==3.7.2 affine==2.4.0
           python -m pip check
-          python scripts/geo_obs_13_holdout_dem.py --self-test
+          python scripts/geo_obs_37_march_horizon.py --self-test
       - name: Read two previously pinned public DSM tiles only
         timeout-minutes: 6
         run: |
@@ -41,7 +41,7 @@ jobs:
       - name: March extended horizon diagnostic
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python scripts/geo_obs_13_holdout_dem.py --dem "$RUNNER_TEMP/terrain-dem" --evidence docs/datos/geo-obs/alpha-evidence-residual-20261220.json --out march-extended-horizon.json
+        run: python scripts/geo_obs_37_march_horizon.py --dem "$RUNNER_TEMP/terrain-dem" --evidence docs/datos/geo-obs/alpha-evidence-residual-20261220.json --out march-extended-horizon.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
