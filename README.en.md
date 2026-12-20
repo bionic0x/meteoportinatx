@@ -12,9 +12,23 @@ Weather behaves differently on opposite sides of a mountain and inside and outsi
 
 > Decision support, not an official warning service. Official warnings take precedence. Unknown conditions do not mean absence of danger.
 
-## Project status · 19 December 2026
+## Project status · 20 December 2026
 
-**0.7.0-dev — platform consolidation, not a new release.** The last declared release remains 0.6.0. The operational core and research laboratories share contracts, sources, integrity and restoration; not all their results are published or calibrated.
+**Latest verified published version: [v0.7.1](https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.1).** The 0.7.2 software candidate is prepared on `main` ([#651](https://github.com/bionic0x/meteoportinatx/pull/651)), pending its exact tag and acceptance. Technical acceptance of a SHA does not establish predictive skill or continuous availability.
+
+| Track | Status and evidence |
+|---|---|
+| Public observatory | Snapshot-based service; check source, time and freshness before use. |
+| 0.7.2 · ALP | Candidate metadata merged. `TAG_AND_ACCEPTANCE_REQUIRED`; no new publication verified. |
+| 0.7.3 · NEXUS | [#658](https://github.com/bionic0x/meteoportinatx/pull/658) open, integration after 0.7.2; no provider activation or weight changes. |
+| 0.8.0 · GEO-OBS / H11 | [Experimental branch](https://github.com/bionic0x/meteoportinatx/tree/release/0.8.0-dev) and [gate #501](https://github.com/bionic0x/meteoportinatx/issues/501). Isolated research; not a release or deployment authorization. |
+| Satellite | MTG LI [#652](https://github.com/bionic0x/meteoportinatx/pull/652), FCI [#654](https://github.com/bionic0x/meteoportinatx/pull/654) and NASA VIIRS [#669](https://github.com/bionic0x/meteoportinatx/pull/669) open; pilots, not demonstrated operational coverage. |
+| Acceptance | [#500](https://github.com/bionic0x/meteoportinatx/issues/500): technical GO for the certified historical SHA; **operational/predictive NO GO**, `operational_release_ready=false`. |
+
+[The observatory](#the-observatory) · [Tools](#tools-and-research) · [Scientific results](#scientific-laboratory--reproducible-evidence) · [Operational status](#operational-status--20-december-2026) · [Roadmap](#priorities-and-acceptance-gates) · [Installation](#run-locally)
+
+<details>
+<summary>Reference milestones from 19 December (historical evidence)</summary>
 
 | Verified milestone | Evidence |
 |---|---|
@@ -25,7 +39,7 @@ Weather behaves differently on opposite sides of a mountain and inside and outsi
 | GEO-OBS | Authenticated CDSE raster sample; CMEMS catalogue and diagnostic contract; openEO research |
 | Continuity | 18 ALP seeds migrated to archive Release, SHA-256 at publication and Render Free parity verified for its deployed revision |
 
-[Scientific results and limits](#scientific-laboratory--reproducible-evidence) · [Operational status](#operational-status--19-december-2026) · [Acceptance gates](#priorities-and-acceptance-gates)
+</details>
 
 ## The observatory
 
@@ -47,6 +61,16 @@ The domains share modular acquisition, data contracts, traceability and an atmos
 
 **Learn.** Preserve forecasts before an event occurs, then compare them with comparable observations. Gaps, exclusions and uncertainty are part of the evidence. Prospective calibration remains outstanding. [Protocol](docs/FORECAST-LEDGER-P0.en.md).
 
+### METEOREGIONAL method
+
+- Separate synoptic forcing, mesoscale ingredients, risk geometry, impact probability and conditional severity.
+- Compare deterministic forecasts, ensembles and observations according to scale, lead time and availability; distinguish member fractions from calibrated probabilities.
+- Prioritize radar, satellite, lightning and stations as the event approaches; missing coverage does not mean absence of a phenomenon.
+- At the coast, separate rain, lightning, convective gusts and sea conditions. In mountains, resolve terrain, inversions, windward/leeward effects, precipitation phase and wet-bulb temperature; do not impose a universal lapse rate or fixed snow-to-liquid ratio.
+- Record cycle, UTC valid time, units, provenance, coverage, QC and reasons for abstention; show local time with correct seasonal offsets. Preserve evidence for and against each hypothesis.
+
+This is the project's methodological framework, not a claim that every diagnostic is implemented, available or validated.
+
 ## Tools and research
 
 | Tool | Scope |
@@ -63,6 +87,9 @@ The domains share modular acquisition, data contracts, traceability and an atmos
 | **Zone packages** | Verifiable snapshots, installation and offline HTML reports. [Guide](docs/ZONAS-MODULARES.en.md) |
 
 The new Pyrenees console is the primary entry point defined in the repository since 16 December 2026. The [classic console](https://bionic0x.github.io/meteoportinatx/pirineo/clasica/) remains available; the former `/pirineo/v2/` redirects to the main console. The ten-day ski report can be installed using `python3 src/pirineo_esqui.py instalar parte.json`; its agent is not part of automated deployment. English documentation is available, but full interface translation is not yet demonstrated.
+
+<details>
+<summary>Historical applied research and implementation details (through 19 December)</summary>
 
 ## Applied research: from forecasts to terrain
 
@@ -85,6 +112,8 @@ RC4 adds snow water-equivalent mass-balance scenarios and economic evaluation ti
 **A1 archive and resilience.** [#273](https://github.com/bionic0x/meteoportinatx/pull/273) integrates incremental A1 package copying to Drive, with a three-hour cron, immutable objects, capture receipts and restoration on a separate runner. Recurrence and restoration of the official campaign have not been established here. [#274](https://github.com/bionic0x/meteoportinatx/pull/274) prevents a regional HTTP 429 from blocking all of Pages: the affected zone publishes UNKNOWN without reusing an old report as current. [#277](https://github.com/bionic0x/meteoportinatx/pull/277) accepts hashed RainViewer radar paths; [#276](https://github.com/bionic0x/meteoportinatx/pull/276) validates GeoTIFF before bathymetry decoding. The fixes require verification against the next published snapshot.
 
 **Security and continuity.** [#280](https://github.com/bionic0x/meteoportinatx/pull/280) fixes two unsafe workflow interpolations; the review of PR-triggered write permissions remains open in [#259](https://github.com/bionic0x/meteoportinatx/issues/259). [#282](https://github.com/bionic0x/meteoportinatx/pull/282) adds SHA-256-verified preservation of 18 ALP seeds expiring on 16 January 2027; [#283](https://github.com/bionic0x/meteoportinatx/pull/283) implements restoration from the archive Release. Migration of all 15 workflows (27 artifact downloads and two REST downloads) is merged, and all 18 seeds have been restored from the Release with SHA-256 verification. [#286](https://github.com/bionic0x/meteoportinatx/pull/286) generates integrity manifests at publication from tracked files and records the exact commit; no redundant manifest is maintained in Git.
+
+</details>
 
 ## Scientific laboratory · reproducible evidence
 
@@ -136,11 +165,39 @@ GEO-05 extends Grandvalira with an offline PBF importer ([#420](https://github.c
 | GEO-OBS-02 CMEMS | [#413](https://github.com/bionic0x/meteoportinatx/pull/413) and [#432](https://github.com/bionic0x/meteoportinatx/pull/432): eight catalogue identifiers and SST/anomaly diagnostic contract with sea mask and units. No authenticated subset download or PORTUS reactivation. |
 | GEO-OBS-03 openEO | [#441](https://github.com/bionic0x/meteoportinatx/pull/441): P2 metadata research and Grandvalira forensic protocol; no validated spatial coverage or promotion to production. |
 
+### Progress and limitations · 20 December
+
+| Track | Evidence and next gate |
+|---|---|
+| Native AROME | [#657](https://github.com/bionic0x/meteoportinatx/pull/657) merged into main to preserve the 51-GRIB ZIP (849,441,966 bytes). [#663](https://github.com/bionic0x/meteoportinatx/pull/663) documents upload/readback in run [50642760565](https://github.com/bionic0x/meteoportinatx/actions/runs/50642760565) and proposes independent Drive-only restoration; still open. |
+| AROME / ICON / IFS | [#642](https://github.com/bionic0x/meteoportinatx/pull/642) merged into a staging branch, not directly into main. Snow water-equivalent contrast on explicit temporal support; [#667](https://github.com/bionic0x/meteoportinatx/pull/667) and [#671](https://github.com/bionic0x/meteoportinatx/pull/671) open for common windows and instrumental support. No certified score. |
+| H11 / WFJ | [#648](https://github.com/bionic0x/meteoportinatx/pull/648) merged exclusively into 0.8.0-dev: physical eligibility and common-support H10/H11/persistence audit. [#610](https://github.com/bionic0x/meteoportinatx/pull/610), [#653](https://github.com/bionic0x/meteoportinatx/pull/653) and [#660](https://github.com/bionic0x/meteoportinatx/pull/660) open: hydraulic memory, mesh sensitivity and conservative remapping operator. No overall winner or physical promotion. |
+| GEO-OBS / marine | [#662](https://github.com/bionic0x/meteoportinatx/pull/662) merged into the native research branch: reported independent replay of 9,687,131 bytes and 14,256 identical packed cells. Original failure [50640373046](https://github.com/bionic0x/meteoportinatx/actions/runs/50640373046) preserved. Does not reactivate PORTUS or certify oceanographic accuracy. |
+| LI/FCI/VIIRS satellite | PRs #652/#654 describe synthetic tests, without a validated real sample; #669 proposes Earthdata access verification. Local authentication does not establish CI credentials, redistribution permission, coverage or operational latency. Private archive, restore and 17–20 Oct DANA replay remain pending. |
+
+Merge statuses refer to the indicated branches. Results reported in linked PRs and issues are audit references, not a new download or revalidation of their artifacts.
+
+## Operational status · 20 December 2026
+
+| Layer | Latest reference evidence and limits |
+|---|---|
+| Code | [#651](https://github.com/bionic0x/meteoportinatx/pull/651) merged into main: 0.7.2 candidate; v0.7.2 tag not yet verifiable. |
+| Pages / Render Free | [#500](https://github.com/bionic0x/meteoportinatx/issues/500) records exact 19 Dec parity for [79c9c648](https://github.com/bionic0x/meteoportinatx/commit/79c9c648741cce05a58d11668847d7a78a7401d3): [Pages 50532162842](https://github.com/bionic0x/meteoportinatx/actions/runs/50532162842) and [probe 50533748005](https://github.com/bionic0x/meteoportinatx/actions/runs/50533748005), 1,735 SHA-256 records, API/CORS and both domains FRESH at that cutoff. Do not extrapolate to current main; Render Free is ephemeral, with no SLA. |
+| Continuity | #500 documents 8/10 consecutive CLOUD-03 captures and independent restoration of 12/12 originals; `archive.yml` and weekly restoration do not yet establish gate #257. Do not confuse distinct archives. |
+| Science | #500 records 136 MF MATCHED_EXPERIMENTAL pairs out of 12,477 windows, zero official ledger entries; H10.6 has synthetic control and restoration, not instrumental validation. |
+| Sensitive sources | PORTUS remains quarantined; LI/FCI/VIIRS are pilots. UNKNOWN on missing data or permissions. |
+| Security | [#259](https://github.com/bionic0x/meteoportinatx/issues/259) open; [#636](https://github.com/bionic0x/meteoportinatx/pull/636) merged to isolate secret-bearing AEMET acquisition. CI and manifests do not substitute for security auditing or scientific validation. |
+
+Deployment has not been recertified during this documentation review. Code, publication, restoration and observation baselines are independent. [Actions](https://github.com/bionic0x/meteoportinatx/actions) · [Issues](https://github.com/bionic0x/meteoportinatx/issues).
+
+<details>
+<summary>Previous operational reference (19 December; historical, not current)</summary>
+
 ## Operational status · 19 December 2026
 
 | Layer | Status and evidence |
 |---|---|
-| Code | **0.7.0-dev** on main; last release 0.6.0, unchanged tag. Code and published service have separate baselines. |
+| Code | Historical evidence predates the 0.7.2 candidate; see current status above. |
 | GitHub Pages | Snapshot publication; [50515809596](https://github.com/bionic0x/meteoportinatx/actions/runs/50515809596) completed on 19 Dec. #319 publication [50518228573](https://github.com/bionic0x/meteoportinatx/actions/runs/50518228573) pending at this cutoff. Six-hour cadence and continuous surveillance are not guaranteed. |
 | Render Free | LIVE at [3aa1717](https://github.com/bionic0x/meteoportinatx/commit/3aa1717cefc47eb6ffd7865dd72b3d6542001ef8), #450; [parity 50512846552](https://github.com/bionic0x/meteoportinatx/actions/runs/50512846552) PASS for that commit. Main has since advanced. |
 | Resilience | #318 limits cache and #317 retention; metadata workers reduced to one. #436/#442 reuse intact fresh Pages generations without redundant acquisition; #444/#450 improve startup and permit explicit partial coverage without replacing a valid generation with an incomplete one. Free plan, ephemeral storage, autodeploy disabled; no SLA. |
@@ -152,14 +209,19 @@ GEO-05 extends Grandvalira with an offline PBF importer ([#420](https://github.c
 
 Reviewed code baseline: [c2f514e](https://github.com/bionic0x/meteoportinatx/commit/c2f514e9e238288e667293a07b03e9b2e6a4e1fd), includes #319, #469 and #474. Measurements are specific to their runs, not certification of the entire deployed branch. [Actions](https://github.com/bionic0x/meteoportinatx/actions) · [Issues](https://github.com/bionic0x/meteoportinatx/issues).
 
+</details>
+
 ## Priorities and acceptance gates
 
-1. **P0 RC4 coverage:** run NOAA pilot after CI, check ICON-EU/Z9, cycle identity, pressure and vertical coverage; retain unknowns and 1,500 m limit.
-2. **P0 prospective validation:** recover mature observations with QC, exact temporal alignment and independent provenance; compare M0/M1/M2/M3 on common cases. Do not promote retrospective evidence to prospective evidence.
-3. **P0 continuity:** verify Pages and Render against the current baseline, preserve new H10 receipts, migrate regional consumers and demonstrate A1 archive recurrence.
-4. **P1 snowpack physics:** validate initial state, temperature, depth, SWE, drainage, retention, density, produced snow, radiation and wind; compare simple baselines and quantify uncertainty.
-5. **P1 GEO-OBS / GEO-05:** resolve lineage and AOI coverage, product-specific permissions, actual asset geometry and independent validation; keep research separate from public service.
-6. **Release 0.7.0:** do not declare before applicable operational/scientific acceptance criteria, bilingual documentation and explicit owner decision.
+| Priority | Next gate |
+|---|---|
+| P0 · 0.7.2 | Exact-SHA acceptance and tag publication under [#500](https://github.com/bionic0x/meteoportinatx/issues/500); distinguish software release from operational GO. |
+| P0 · Continuity | Restore AROME from Drive on a clean runner (#663); complete recurrence and restoration of the applicable archive (#257), check Pages/Render and candidate manifest. |
+| P0 · RC4 / H10.6 | Recover mature QC observations with independent time witnesses; compare M0–M3 and H9/H10 on common support; resolve pressure and vertical coverage (#399, #261, #480). |
+| P0 · Security | Preserve protections, least privilege, originals and failed receipts; complete audit #259. |
+| P1 · 0.7.3 | Reconcile NEXUS after publishing 0.7.2 (#658), with exact CI and no implicit weight changes. |
+| P1 · 0.8.0 | #501: spatial support, independent validation and recurrent restoration; H11/WFJ: temporal/spatial convergence, SSA/LWC hydraulics, surface temperature, albedo, SWE and drainage. |
+| P1 · Satellite and marine | Validate authorized LI/FCI/VIIRS and marine acquisition, provenance, coverage, units, latency, archive and recovery; DANA replay without retrospectively constructing prospective forecasts. |
 
 The public NWP archive preserves responses and derivatives without overwriting; it is not private storage. The optional `METEO_BACKEND_URL` bridge requires coherent snapshot fallback. Continuous monitoring and alert delivery are not guaranteed.
 
