@@ -60,7 +60,7 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
     w=(start-seq[0][0]).total_seconds()/1800.
     st=[base0+(base1-base0)*w-273.15]*2 if soil else [0.,0.]
     soil0=list(st);m0,e0=d.total(columns,areas,pond)
-    external=[];vapor=[];runoff=[[],[]];ground=[];points=[];elapsed=0.;thermal_steps=hyd_steps=0;events=[]
+    external=[];vapor=[];runoff=[[],[]];ground=[];points=[];elapsed=0.;thermal_steps=hyd_steps=0;events=[];lateral_transfer=[];lateral_refrozen=[]
     status="COMPLETE";reason=None;end_time=start+timedelta(days=1)
     for (ta,a),(tb,b) in zip(seq,seq[1:]):
         if ta>=end_time:break
@@ -92,7 +92,7 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
                 status="SOIL_FIXED_PHASE_DOMAIN_REJECTED";reason={"trial_temperature_c":next_st};break
             # Atomic macrostep: reject the whole interval if hydraulic subcycling
             # cannot finish; never commit partially advanced columns or soil.
-            current=[q["layers"] for q in trial];pending=list(pond);drains=[0.,0.];used=0.;sub=0
+            current=[q["layers"] for q in trial];pending=list(pond);drains=[0.,0.];used=0.;sub=0;local_transfer=[];local_refrozen=[]
             if any(h.diagnose(x)["liquid_kg_m2"]>0 for col in current for x in col):
                 while dt-used>1e-9:
                     limit=c.advective_limit(current,params);ds=min(dt-used,.4*limit)
@@ -100,10 +100,13 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
                         status="UNKNOWN_HYDRAULIC_STEP_BUDGET";break
                     current,pending,q=route_step(current,pending,params,ds,0.)
                     drains=[v+w for v,w in zip(drains,q["runoff"])];used+=ds;sub+=1
+                    if hydraulic_step is not None:
+                        local_transfer.append(q["lateral_net_mm"]);local_refrozen.append(q["lateral_refrozen_mm"])
                 if status!="COMPLETE":break
             for i,ev in enumerate(remesh):
                 events.extend({"elapsed_seconds":elapsed,"domain":i,**v} for v in ev)
             columns=current;pond=pending;st=next_st;thermal_steps+=1;hyd_steps+=sub
+            lateral_transfer.extend(local_transfer);lateral_refrozen.extend(local_refrozen)
             vapor.append(math.fsum(a*q["vapor"] for a,q in zip(areas,trial)))
             external.append(math.fsum(a*q["external_j_m2"] for a,q in zip(areas,trial))-h.LF*math.fsum(drains))
             ground.append(math.fsum(a*q[0]*dt for a,q in zip(areas,gs)))
@@ -127,7 +130,9 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
     soil_change=math.fsum(a*soil["capacity_j_m2_k"]*(t-u) for a,t,u in zip(areas,st,soil0)) if soil else 0.
     soil_residual=soil_change+math.fsum(ground)-GEOTHERMAL*elapsed if soil else 0.
     if abs(mr)>1e-8 or abs(er)>1e-5 or abs(soil_residual)>1e-5:raise ArithmeticError("coupled conservation")
-    return {"policy":policy,"status":status,"rejection":reason,"elapsed_seconds":elapsed,
+    return {**({"lateral_net_matrix_to_preferential_mm":math.fsum(lateral_transfer),
+              "lateral_refrozen_mm":math.fsum(lateral_refrozen)} if hydraulic_step is not None else {}),
+        "policy":policy,"status":status,"rejection":reason,"elapsed_seconds":elapsed,
         "thermal_steps":thermal_steps,"hydraulic_substeps":hyd_steps,"remesh_events":events,
         "runoff_mm_by_domain":[math.fsum(v) for v in runoff],"mass_residual":mr,"energy_residual":er,
         "soil_energy_change_j_m2":soil_change,"ground_energy_to_snow_j_m2":math.fsum(ground),
