@@ -9,7 +9,6 @@ import zipfile
 from datetime import datetime, timedelta
 
 from alp_h11_layer_enthalpy import geometry
-import geo_obs_wfj_continuous_memory as m
 from geo_obs_wfj_refinement_aggregate import comparison
 
 FIELDS = {"depth_m", "mass_kg_m2", "enthalpy_j_m2", "conductivity_w_m_k"}
@@ -57,6 +56,7 @@ def adapt_initial(layers, target):
 
 
 def original_reference():
+    import geo_obs_wfj_continuous_memory as m
     raw = subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{REFERENCE_ART}/zip"],
                          check=True,capture_output=True,timeout=90).stdout
     if len(raw)!=26123 or m.sha(raw)!=REFERENCE_ZIP:
@@ -73,6 +73,7 @@ def original_reference():
 
 
 def run(case):
+    import geo_obs_wfj_continuous_memory as m
     reference=original_reference()
     _,files=m.s.original(None)
     raw=m.s.source(None)
@@ -118,6 +119,7 @@ def run(case):
 
 
 if __name__=="__main__":
+    import geo_obs_wfj_continuous_memory as m
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--case",choices=("MESH_68","ADAPTIVE_INITIAL_51"),required=True)
     p.add_argument("--out",type=Path,required=True)
