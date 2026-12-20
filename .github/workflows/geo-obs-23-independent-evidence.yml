@@ -1,0 +1,109 @@
+name: GEO-OBS 23 independent evidence gate
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'docs/datos/geo-obs/alpha-evidence-independent-20261220.json'
+      - '.github/workflows/geo-obs-23-independent-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  receipt-gate:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-23-independent-evidence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify frozen source receipts and no gate relaxation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import hashlib, io, json, subprocess, zipfile, collections
+          from pathlib import Path
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          canon=lambda d:json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+          s=json.loads(Path("docs/datos/geo-obs/alpha-evidence-independent-20261220.json").read_bytes())
+          prior=json.loads(Path("docs/datos/geo-obs/alpha-evidence-seasonal-20261220.json").read_bytes())
+          assert s["streams"]==prior["streams"] and all(s["evidence_refs"][k]==v for k,v in prior["evidence_refs"].items())
+          assert not any(s[k] for k in ("owner_approval","operational","ledger_eligible"))
+          e=s["evidence_refs"]
+          def receipt(p,member):
+              raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{p['artifact']}/zip"],check=True,stdout=subprocess.PIPE,timeout=30).stdout
+              assert len(raw)==p["zip_bytes"] and sha(raw)==p["zip_sha256"]
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  assert z.namelist()==[member] and z.testzip() is None
+                  d=json.loads(z.read(member))
+              h=d.pop("sha256_receipt")
+              assert h==p["receipt_sha256"]==sha(canon(d))
+              assert d["physical_validation"] is False and d["ledger_eligible"] is False
+              return d
+          a=receipt(e["seasonal_native"],"seasonal-native.json")
+          p=e["seasonal_native_b"];b=receipt(p,"seasonal-native.json")
+          assert b["status"]=="REAL_NATIVE_SEASONAL" and len(b["cases"])==4
+          assert b["http_bytes_received"]==p["provider_bytes"] and b["http_requests"]==p["requests"]
+          assert sum(len(r["assets"]) for r in b["cases"])==20 and all(v["readback_verified"] for r in b["cases"] for v in r["assets"].values())
+          assert sum(len(r["window_hashes"]) for r in b["cases"])==24
+          assert sum(r["diagnostic"]["thresholds"]["20"]["scl_and_clear_halo"]["support"] for r in b["cases"])==9644
+          keys=("tp","fp","fn","tn","support","excluded")
+          totals={k:collections.Counter() for k in ("raw","scl","combined")}
+          cases=a["cases"]+b["cases"]
+          assert len({r["case"] for r in cases})==8
+          for r in cases:
+              d=r["diagnostic"]
+              for k,m in (("raw",d["raw"]),("scl",d["scl_terrestrial"]),("combined",d["thresholds"]["20"]["scl_and_clear_halo"])):
+                  assert m["support"]+m["excluded"]==2500 and sum(m[x] for x in keys[:4])==m["support"]
+                  totals[k].update({x:m[x] for x in keys})
+          q=e["seasonal_eight_scene_audit"]
+          assert q["aggregate"]=={k:dict(v) for k,v in totals.items()}
+          assert sum(r["cells"] for r in q["bands"])==20000 and sum(r["support"] for r in q["bands"])==16840
+          for k in keys[:5]:
+              assert sum(r[k] for r in q["bands"])==totals["combined"][k]
+          assert q["weather_regime"]=="UNKNOWN" and q["receipt_sha256"]=="ff61a00e7102d2087b825ca56c5f4c788272a164518ad8738edd0ddc4f7cded5"
+          assert p["independent_receipt_sha256"]=="09140a5409e82d1e4097e775894f1f25bc91b4ff51865e3956d57a483ba3bd21"
+          assert p["independent_file_sha256"]=="3e02059bbcc833861f1f1f7f02d8e1b358981971516e6ed315222b5be4cd41e7"
+          p=e["xema_private_history"];x=receipt(p,"xema-history.json")
+          assert x["status"]=="REAL_STATION_CONTEXT" and x["requests"]==p["requests"]==10
+          assert x["bytes_received"]==p["provider_bytes"]
+          assert len(x["sources"])==10 and all(v["private_readback"] for v in x["sources"].values())
+          assert x["private_context"]["readback_verified"] and x["private_context"]["sha256"]==p["private_context_sha256"]
+          assert sum(v["bytes"] for v in x["sources"].values())+x["private_context"]["bytes"]==p["private_bytes_verified"]
+          qc=collections.Counter()
+          for r in x["cases"]:
+              assert r["pixel_regime"]=="UNKNOWN"
+              for v in r["station_candidates"]:
+                  qc.update(v["audit"]["qc_base_counts"])
+          assert dict(qc)=={"MISSING/SH":1226,"T/SH":8,"V/SH":529}
+          assert sum(qc.values())==p["selected_rows"]==1763
+          assert sum(r["coverage_status"]=="COMPLETE_STATION_CONTEXT" for r in x["cases"])==1
+          assert p["pixel_regime"]=="UNKNOWN" and p["licence_review"]=="BLOCKED"
+          p=e["offset_sensitivity"];o=receipt(p,"offset-hypotheses.json")
+          assert o["status"]=="REAL_OFFSET_SENSITIVITY" and o["identity"]["all_prior_xml_and_window_hashes_reproduced"]
+          assert not o["identity"]["same_l1c_processing_identity"] and not o["reflectance_resolved"] and not o["native_jp2_comparison"]
+          assert o["support"]["all_hypotheses"]==2228 and o["support"]["both_scl_terrestrial"]==0 and o["hypothesis_threshold_flips"]==1143
+          assert o["legacy_ndsi_ge_0p4_common"]==550 and o["hypotheses"]["flag_implies_no_second_offset"]["ndsi_ge_0p4_common"]==569
+          assert o["hypotheses"]["stac_declared_offset_minus_0p1"]["ndsi_ge_0p4_common"]==1712
+          print("Original receipt transport, aggregate closure, QC, scope and unchanged gates PASS; private independent audit hashes are assertions")
+          PY
+      - name: Evaluate nine-stream alpha acceptance
+        run: |
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-independent-20261220.json --out alpha-independent-decision.json
+          python - <<'PY'
+          import json
+          with open("alpha-independent-decision.json") as f:
+              d=json.load(f)
+          assert d["status"]=="NO_GO" and len(d["advertised_stream_blockers"])==9
+          assert not any(d[k] for k in ("owner_approval","operational","ledger_eligible","tag_created","deployment_authorized"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-23-alpha-independent-decision
+          path: alpha-independent-decision.json
+          if-no-files-found: error
+          retention-days: 30
