@@ -45,6 +45,11 @@ class Integration(unittest.TestCase):
             d = home / "app"; d.mkdir(parents=True, exist_ok=True)
             for name in names:
                 obj = {"issued": t, "domain": domain, "part": name}
+                if domain == "pirineo" and name == "core":
+                    obj.update({"modelos": ["icon_eu"], "puntos": [{"id": "test", "modelos": {"icon_eu": {
+            "tmin24": -3., "tmax24": 2., "pr24": 0.,
+            "coverage": {"temperature_2m:0-24h": {"valid": 24, "expected": 24, "complete": True},
+                         "precipitation:0-24h": {"valid": 24, "expected": 24, "complete": True}}}}}]})
                 if domain == "portinatx" and name in AFFECTED:
                     obj["portus_policy"] = HOLD
                 (d / f"{name}.json").write_text(json.dumps(obj))
@@ -149,6 +154,19 @@ class Integration(unittest.TestCase):
         (target / "sentinel").write_text("original")
         (self.m_home / "app" / "dem.json").unlink()
         with self.assertRaisesRegex(ValueError, "Falta"):
+            site_builder.build_site(self.p_home, self.m_home, target)
+        self.assertEqual((target / "sentinel").read_text(), "original")
+
+    def test_site_rejects_empty_mountain_coverage_without_replacing_target(self):
+        self.seed()
+        target = self.root / "site"
+        target.mkdir()
+        (target / "sentinel").write_text("original")
+        file = self.m_home / "app" / "core.json"
+        core = json.loads(file.read_text())
+        core["puntos"][0]["modelos"]["icon_eu"]["coverage"] = {}
+        file.write_text(json.dumps(core))
+        with self.assertRaisesRegex(ValueError, "NO_COMPLETE_TEMPERATURE_PRECIPITATION_PAIR"):
             site_builder.build_site(self.p_home, self.m_home, target)
         self.assertEqual((target / "sentinel").read_text(), "original")
 

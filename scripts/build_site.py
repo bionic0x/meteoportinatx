@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from portus_policy import require_public_safe  # noqa: E402
 from meteo_version import LAST_RELEASE, PRODUCT_VERSION  # noqa: E402
+from nowcast_shared import mountain_coverage  # noqa: E402
 
 PORT = ("core", "radar", "series", "atmos", "sat", "mar", "modx", "forense")
 PIR = ("core", "dem", "grid", "series", "extended")
@@ -44,7 +45,13 @@ def validated_export(home: Path, required: tuple[str, ...], max_age_h: float) ->
     age_h = (datetime.now(timezone.utc) - dt.astimezone(timezone.utc)).total_seconds() / 3600
     if not (-0.1 <= age_h <= max_age_h):
         raise ValueError(f"Datos caducados/futuros: {folder}/core.json, {age_h:.1f} h (máx. {max_age_h} h)")
-    return parsed, {"issued": issued, "age_hours": round(max(age_h, 0), 2), "parts": len(required), "state": "AVAILABLE"}
+    report = {"issued": issued, "age_hours": round(max(age_h, 0), 2), "parts": len(required), "state": "AVAILABLE"}
+    if required == PIR:
+        coverage = mountain_coverage(parsed["core"])
+        if not coverage["usable_points"]:
+            raise ValueError("UNKNOWN: " + coverage["reason"])
+        report["point_coverage_state"] = coverage["state"]
+    return parsed, report
 
 
 def stage_ski_report(home: Path, api: Path) -> str:

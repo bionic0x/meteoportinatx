@@ -14,8 +14,49 @@ class SharedTests(unittest.TestCase):
     def setUp(self):
         self.now = datetime.now(timezone.utc)
         self.parts = {p: b"{}" for p in s.PARTS}
-        self.parts["core"] = json.dumps({"issued": self.now.isoformat(), "puntos": [1], "modelos": ["test"]}).encode()
+        self.parts["core"] = json.dumps({"issued": self.now.isoformat(), "puntos": [{"id": "test", "modelos": {"icon_eu": {
+            "tmin24": -3., "tmax24": 2., "pr24": 0.,
+            "coverage": {"temperature_2m:0-24h": {"valid": 24, "expected": 24, "complete": True},
+                         "precipitation:0-24h": {"valid": 24, "expected": 24, "complete": True}}}}}], "modelos": ["icon_eu"]}).encode()
         self.packet = s.make_packet(self.parts, "shared-pages", self.now)
+
+    def test_numeric_zero_precipitation_is_valid_but_missing_support_is_not(self):
+        core = s.read_json(self.parts["core"])
+        core["modelos_esperados"] = ["icon_eu", "ecmwf_ifs"]
+        report = s.mountain_coverage(core)
+        self.assertEqual(report["usable_points"], 1)
+        self.assertEqual(report["models"]["ecmwf_ifs"]["reason"], "MODEL_NOT_RETURNED")
+        self.assertEqual(report["models"]["icon_eu"]["fields"]["precipitation:0-24h"]["valid"], 24)
+        self.assertEqual(report["state"], "DEGRADED")
+        value = core["puntos"][0]["modelos"]["icon_eu"]
+        value["pr24"] = None
+        self.assertEqual(s.mountain_coverage(core)["state"], "UNKNOWN")
+        self.parts["core"] = json.dumps(core).encode()
+        with self.assertRaisesRegex(ValueError, "NO_COMPLETE_TEMPERATURE_PRECIPITATION_PAIR"):
+            s.make_packet(self.parts, "shared-pages", self.now)
+
+    def test_partial_or_malformed_support_and_duplicates(self):
+        core = s.read_json(self.parts["core"])
+        value = core["puntos"][0]["modelos"]["icon_eu"]
+        support = value["coverage"]["precipitation:0-24h"]
+        for count, complete in ((23, False), (25, True), (True, True), (0, False)):
+            with self.subTest(count=count, complete=complete):
+                support.update(valid=count, complete=complete)
+                self.assertEqual(s.mountain_coverage(core)["usable_points"], 0)
+        support.update(valid=24, complete=True)
+        core["puntos"].append(core["puntos"][0])
+        self.assertEqual(s.mountain_coverage(core)["usable_points"], 0)
+
+    def test_zero_coverage_all_fields(self):
+        core = s.read_json(self.parts["core"])
+        value = core["puntos"][0]["modelos"]["icon_eu"]
+        for window, (hours, keys, _) in s.POINT_WINDOWS.items():
+            value["coverage"][window] = dict(valid=0, expected=hours, complete=False)
+            value.update(dict.fromkeys(keys))
+        report = s.mountain_coverage(core)
+        self.assertEqual(report["models"]["icon_eu"]["state"], "UNKNOWN")
+        self.assertEqual(report["models"]["icon_eu"]["fields"]["precipitation:0-24h"]["reason"],
+                         "ZERO_VALID_SAMPLES")
 
     def getter(self, url):
         if url.endswith("snapshot-manifest.json"):

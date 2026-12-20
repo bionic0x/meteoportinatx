@@ -37,6 +37,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import portinatx_degen as pd  # noqa: E402
 import pirineo_meta as meta  # noqa: E402
+from nowcast_shared import mountain_coverage  # noqa: E402
 import knowledge_base as kb  # noqa: E402
 import pirineo_atmos as atmos  # noqa: E402
 import mf_obs  # noqa: E402  (verificación: archivo horario oficial de Météo-France)
@@ -1553,6 +1554,7 @@ def build(dem: dict | None = None) -> dict:
             "atribuciones": atribuciones, "verificacion_mf": verificacion_mf,
             "permiso_cnp": {k: cnp_perm[k] for k in ("activo", "motivo", "valido_hasta")}, "modelo_puntos": points["fuente"] if points else None,
             "modelos": points["modelos"] if points else [], "modelo_nombre": MODEL_NAME,
+            "modelos_esperados": OM_MODELS,
             "puntos": resumen,
             "series": points["puntos"] if points else {}, "perfil": prof, "atmosfera_detalle": atmos_detail,
             "foehn": foehn_diag(points["puntos"] if points else None, pmap, prof.get("norte")),
@@ -1567,6 +1569,7 @@ def build(dem: dict | None = None) -> dict:
             "enlaces": {"aludes_andorra": "https://www.meteo.ad/estatneu", "aludes_meteocat": "https://www.meteo.cat/prediccio/allaus",
                         "aludes_meteofrance": "https://meteofrance.com/meteo-montagne", "carreteras_andorra": "https://www.mobilitat.ad",
                         "carreteras_francia": "https://www.inforoute66.fr", "carreteras_cat": "https://cit.transit.gencat.cat"}}
+    core["point_coverage"] = mountain_coverage(core)
     series = compact_series(core.pop("series"))
     # Metaanálisis a 15 d: fallo aislado, sin alterar el diagnóstico físico 0–72 h.
     # Caché propia: 3 h, con salida explícita de edad y origen si queda obsoleto.

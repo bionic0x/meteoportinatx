@@ -324,9 +324,10 @@ class Store:
             if not usable:
                 raise ValueError("no fresh, usable coastal source")
         else:
-            usable = len(parsed["core"].get("puntos", []))
+            coverage = nowcast_shared.mountain_coverage(parsed["core"])
+            usable = coverage["usable_points"]
             if not usable:
-                raise ValueError("no valid mountain point forecasts")
+                raise ValueError("UNKNOWN: " + coverage["reason"])
         projected = {part: json.dumps(_public_view(domain, part, parsed[part]), ensure_ascii=False,
                                       sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
                      for part in PARTS[domain]}
@@ -550,7 +551,8 @@ class Service:
                     if stored_manifest.read_bytes() != manifest_raw:
                         return None
                     return {"domain": "pirineo", "issued": current["issued"],
-                            "sha256": package_hash, "source_count": len(nowcast_shared.read_json(packet.parts["core"])["puntos"]),
+                            "sha256": package_hash, "source_count": nowcast_shared.mountain_coverage(
+                                nowcast_shared.read_json(packet.parts["core"]))["usable_points"],
                             "reused": True}
             # Keep the native collector's cache, quota state and ledger untouched.
             with tempfile.TemporaryDirectory() as folder:

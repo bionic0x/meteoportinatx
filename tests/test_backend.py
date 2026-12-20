@@ -42,7 +42,10 @@ class PersistentBackend(unittest.TestCase):
                               "claims":[{"source_root":"owner","text":owner}],"claims_count":{},"bias":{},
                               "episode":{"phase":"ACTIVE","private_notes":owner}}}
         if domain=="pirineo":
-            core.update({"puntos":[{"id":"font_romeu","alt":1800}],"sources":[],"series":{}})
+            core.update({"puntos": [{"id": "test", "modelos": {"icon_eu": {
+            "tmin24": -3., "tmax24": 2., "pr24": 0.,
+            "coverage": {"temperature_2m:0-24h": {"valid": 24, "expected": 24, "complete": True},
+                         "precipitation:0-24h": {"valid": 24, "expected": 24, "complete": True}}}}}], "modelos": ["icon_eu"], "sources": [], "series": {}})
         for part in backend.PARTS[domain]:
             value = core if part=="core" else ({"secret":""} if part!="extended" else {"status":"UNKNOWN"})
             if domain == "portinatx" and part in AFFECTED:
@@ -70,6 +73,15 @@ class PersistentBackend(unittest.TestCase):
         manifest = self.store.public / "portinatx" / pointer["version"] / "manifest.json"
         self.assertEqual(pointer["sha256"], backend._sha(manifest.read_bytes()))
         self.assertEqual(json.loads(manifest.read_bytes())["parts"]["core"], backend._sha(data))
+
+    def test_zero_mountain_coverage_does_not_replace_current_snapshot(self):
+        core = self.fixture("pirineo")
+        first = self.store.publish("pirineo", self.app)
+        core["puntos"][0]["modelos"]["icon_eu"]["coverage"] = {}
+        (self.app / "core.json").write_text(json.dumps(core))
+        with self.assertRaisesRegex(ValueError, "NO_COMPLETE_TEMPERATURE_PRECIPITATION_PAIR"):
+            self.store.publish("pirineo", self.app)
+        self.assertEqual(self.store.read_public("pirineo", "core")[2]["sha256"], first["sha256"])
 
     def test_portus_legacy_and_active_payloads_cannot_be_published(self):
         for part, payload in (
