@@ -1,0 +1,43 @@
+name: GEO-OBS ATL24 decoder and EUMDAC 4 candidate
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo_obs_atl24_local.py'
+      - 'tests/test_geo_obs_atl24_local.py'
+      - 'docs/GEO-OBS-ATL24-EUMDAC-CANDIDATE.md'
+      - '.github/workflows/geo-obs-atl24-eumdac-candidate.yml'
+permissions:
+  contents: read
+jobs:
+  atl24-synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install h5py==3.15.1 numpy==2.3.5
+      - run: python -m unittest discover -s tests -p test_geo_obs_atl24_local.py -v
+  eumdac-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip download --only-binary=:all: --no-deps eumdac==4.0.0 -d "$RUNNER_TEMP/wheels"
+          cd "$RUNNER_TEMP/wheels"
+          echo "7c2a5e672a3709428b26398bb9bcce5a605e098a288a106f6cbd3203b7659a6e  eumdac-4.0.0-py3-none-any.whl" | sha256sum -c -
+          python -m pip install ./eumdac-4.0.0-py3-none-any.whl
+          python -m pip check
+      - name: Local package and CLI help only
+        run: |
+          python -c 'from importlib.metadata import version; assert version("eumdac") == "4.0.0"; print("eumdac",version("eumdac"))'
+          mkdir -p "$RUNNER_TEMP/eumdac-empty"
+          env -u EUMDAC_USER -u EUMDAC_PW EUMDAC_HOME="$RUNNER_TEMP/eumdac-empty" eumdac --help
+          env -u EUMDAC_USER -u EUMDAC_PW EUMDAC_HOME="$RUNNER_TEMP/eumdac-empty" eumdac search --help
+          env -u EUMDAC_USER -u EUMDAC_PW EUMDAC_HOME="$RUNNER_TEMP/eumdac-empty" eumdac download --help
