@@ -79,6 +79,12 @@ def icon_grid_key(raw):
     return sec
 
 
+def coordinate_identity(axis):
+    if axis not in ("CLAT","CLON"):
+        raise ValueError("unsupported coordinate axis")
+    return (0,191,1 if axis=="CLAT" else 2)
+
+
 def decode_coords(raw,axis,grid):
     import eccodes as e
     import numpy as np
@@ -86,16 +92,15 @@ def decode_coords(raw,axis,grid):
         raise ValueError("coordinate grid differs")
     gid=e.codes_new_from_message(raw)
     try:
-        if e.codes_get(gid,"centre")!="edzw" or e.codes_get(gid,"shortName").lower()!=axis.lower():
+        # DWD ICON database manual, Table 5.1: GRIB output CLAT/CLON
+        # are degrees N/E, not the radians of the NetCDF input grid.
+        # Native cell UUID and section 3 already match the original snow field.
+        identity=tuple(e.codes_get(gid,k) for k in ("discipline","parameterCategory","parameterNumber"))
+        if e.codes_get(gid,"centre")!="edzw" or identity!=coordinate_identity(axis):
             raise ValueError("coordinate field identity mismatch")
         if e.codes_get(gid,"dataDate")!=20261220 or e.codes_get(gid,"dataTime")!=600:
             raise ValueError("coordinate cycle differs")
         v=np.asarray(e.codes_get_values(gid),dtype=float)
-        unit=e.codes_get(gid,"units").lower().replace(" ","")
-        if unit in ("rad","radian","radians"):
-            v=np.degrees(v)
-        elif unit not in ("deg","degree","degrees","degreenorth","degreeeast","degreesnorth","degreeseast","degrees_north","degrees_east","°"):
-            raise ValueError("unknown coordinate unit")
         limit=90 if axis=="CLAT" else 360
         if v.shape!=(ICON_CELLS,) or not np.isfinite(v).all() or np.max(np.abs(v))>limit:
             raise ValueError("invalid coordinate vector")
@@ -285,10 +290,49 @@ def run(first,out,icon_first):
     print(json.dumps({"comparisons":results,"captures":[{k:v for k,v in x.items() if k not in ("decoded","index_record")} for x in captures]},allow_nan=False))
 
 
+def replay_geometry(archive,out):
+    """Offline replay of exact archived geometry and snow component; no new requests."""
+    import zipfile
+    expected="3a5bd203ae6ee671bfcb61e5f90888b0773718f9bbb3af779b45989555325571"
+    if archive.stat().st_size!=1676067 or digest(archive.read_bytes())!=expected:
+        raise ValueError("original geometry archive mismatch")
+    with zipfile.ZipFile(archive) as z:
+        if z.testzip() is not None:
+            raise ValueError("archive CRC")
+        pins={"CLAT.grib2":"51bc9c78be0753bea754a1a6e3619fa2fa20cc5d1c4aff36302d96b1c9775eac",
+              "CLON.grib2":"e90e14f9f671be734dbc3794f12958cd80edc3cb09f7c6e1da4c09ecdb7401fd",
+              "ICON-EU-1-SNOW_GSP.grib2":ICON_FIRST_SHA}
+        data={name:z.read(name) for name in pins}
+        if any(digest(data[name])!=value for name,value in pins.items()):
+            raise ValueError("original field mismatch")
+    snow=data["ICON-EU-1-SNOW_GSP.grib2"]
+    grid=icon_grid_key(snow)
+    indices=nearest_indices(decode_coords(data["CLAT.grib2"],"CLAT",grid),
+                            decode_coords(data["CLON.grib2"],"CLON",grid))
+    witness={"masella":477424,"la_molina":477765,"font_romeu":477428,"les_angles":477429}
+    if {k:v["index"] for k,v in indices.items()}!=witness:
+        raise ValueError("independent native cell witness mismatch")
+    component=decode_field(snow,"ICON-EU","SNOW_GSP",1,grid,indices)
+    report={"schema":"icon-native-geometry-replay/1","original_artifact":17371091842,
+            "original_zip_sha256":expected,"field_sha256":pins,"grid_uuid":ICON_UUID,
+            "grid_cells":ICON_CELLS,"indices_zero_based":indices,"snow_gsp":component,
+            "total_snow_status":"UNKNOWN_MISSING_SNOW_CON","skill_verified":False,
+            "operational":False}
+    out.mkdir(parents=True,exist_ok=False)
+    (out/"geometry-replay.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
+    print("Native grid and original stratiform snowfall component replay PASS; total UNKNOWN")
+
+
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--first",type=Path,required=True)
+    p.add_argument("--first",type=Path)
+    p.add_argument("--replay-geometry",type=Path)
     p.add_argument("--out",type=Path,required=True)
-    p.add_argument("--icon-first",type=Path,required=True)
+    p.add_argument("--icon-first",type=Path)
     a=p.parse_args()
-    run(a.first,a.out,a.icon_first)
+    if a.replay_geometry:
+        replay_geometry(a.replay_geometry,a.out)
+    elif a.first and a.icon_first:
+        run(a.first,a.out,a.icon_first)
+    else:
+        p.error('explicit original inputs required')

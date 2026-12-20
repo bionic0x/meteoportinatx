@@ -36,6 +36,20 @@ jobs:
           run-id: 50636878436
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/icon-first
+      - name: Replay pinned original ICON grid without provider requests
+        if: github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/bionic0x/meteoportinatx/actions/artifacts/17371091842/zip > "$RUNNER_TEMP/icon-frozen.zip"
+          python scripts/arome_native_model_contrast.py --replay-geometry "$RUNNER_TEMP/icon-frozen.zip" --out "$RUNNER_TEMP/icon-geometry-replay"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
+        with:
+          name: icon-native-geometry-replay
+          path: ${{ runner.temp }}/icon-geometry-replay/
+          if-no-files-found: error
+          retention-days: 30
       - name: Bounded native comparison
         if: (github.event.action == 'synchronize' && github.event.before == 'b0add2bb81bd0e703a6e0484dbaebb3f2ee18108') && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
         run: python scripts/arome_native_model_contrast.py --first "$RUNNER_TEMP/first/SP2.grib2" --out "$RUNNER_TEMP/native-contrast" --icon-first "$RUNNER_TEMP/icon-first/ICON-EU-1-SNOW_GSP.grib2"

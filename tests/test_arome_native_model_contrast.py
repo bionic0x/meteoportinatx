@@ -31,3 +31,9 @@ class NativeContrast(unittest.TestCase):
     def test_grid_identity_rejects_bad_envelope(self):
         with self.assertRaises(ValueError):
             c.icon_grid_key(b"not GRIB")
+
+    def test_numeric_coordinate_identity(self):
+        self.assertEqual(c.coordinate_identity("CLAT"),(0,191,1))
+        self.assertEqual(c.coordinate_identity("CLON"),(0,191,2))
+        with self.assertRaises(ValueError):
+            c.coordinate_identity("ELAT")
