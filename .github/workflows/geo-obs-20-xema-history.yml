@@ -1,0 +1,68 @@
+name: GEO-OBS 20 independent XEMA historical context
+on:
+  pull_request:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - 'scripts/geo_obs_20_xema_history.py'
+      - '.github/workflows/geo-obs-20-xema-history.yml'
+  push:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - 'scripts/geo_obs_20_xema_history.py'
+      - '.github/workflows/geo-obs-20-xema-history.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  public-contract:
+    if: github.repository == 'bionic0x/meteoportinatx'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/geo_obs_20_xema_history.py --self-test
+      - name: Read bounded station observations; counts only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_20_xema_history.py --out xema-history.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xema-history-public-receipt
+          path: xema-history.json
+          retention-days: 30
+  protected-read:
+    needs: public-contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
+    environment: cdse-research
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Archive independent station originals privately
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          python scripts/geo_obs_20_xema_history.py --self-test
+          python scripts/geo_obs_20_xema_history.py --private-archive --out xema-history.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xema-history-private-readback-receipt
+          path: xema-history.json
+          retention-days: 30
