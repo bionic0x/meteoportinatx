@@ -8,11 +8,14 @@ import unittest
 import zipfile
 import xml.etree.ElementTree as ET
 import sys
-import h5py
-import numpy as np
+import importlib.util
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-import geo_obs_li_sequence as s
+HAS_SATELLITE_LIBS = all(importlib.util.find_spec(x) is not None for x in ["h5py","numpy","pyproj"])
+if HAS_SATELLITE_LIBS:
+    import h5py
+    import numpy as np
+    import geo_obs_li_sequence as s
 
 
 def product(d, start, cycle, chunks, *, wrong_trailer=False):
@@ -52,6 +55,7 @@ def product(d, start, cycle, chunks, *, wrong_trailer=False):
     return path,p
 
 
+@unittest.skipUnless(HAS_SATELLITE_LIBS, "optional satellite libraries; required in dedicated satellite CI")
 class LI(unittest.TestCase):
     def test_multi_and_adjacent(self):
         with tempfile.TemporaryDirectory() as d:
