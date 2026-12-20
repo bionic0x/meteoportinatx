@@ -233,12 +233,12 @@ jobs:
           python scripts/geo_obs_gfs_phase_h11.py --out geo-obs-gfs-phase-h11.json
           python scripts/geo_obs_envidat_instrument_audit.py --out geo-obs-envidat-instrument-audit.json
           python scripts/geo_obs_lwc_uncertainty_recompute.py --out geo-obs-lwc-uncertainty-recompute.json
-      - name: WFJ_MOD documented public catalogue and conditional replay (research PR only)
-        if: github.event_name == 'pull_request' && github.head_ref == 'research/geo-obs-08-gfs-phase-wfj-instrument'
+      - name: Frozen WFJ_MOD v7 independent conditional replay (no provider calls)
+        if: github.head_ref == 'research/geo-obs-08-gfs-phase-wfj-instrument' || github.event_name == 'push'
         timeout-minutes: 7
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python scripts/geo_obs_wfj_replay.py --out geo-obs-wfj-followup
+        run: python scripts/geo_obs_wfj_replay.py --frozen --out geo-obs-wfj-frozen
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -281,6 +281,7 @@ jobs:
             geo-obs-envidat-instrument-audit.json
             geo-obs-wfj-mod/**
             geo-obs-wfj-followup/**
+            geo-obs-wfj-frozen/**
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
           retention-days: 30
