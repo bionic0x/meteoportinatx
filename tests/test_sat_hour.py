@@ -26,3 +26,14 @@ class Hourly(unittest.TestCase):
             data=json.dumps(combine(self.li,self.fci,self.now+change)).encode()
             self.assertEqual(persist(store,data),expected)
         self.assertEqual(persist(store,json.dumps(combine(self.li,{},self.now)).encode()),"verified")
+
+    def test_alignment(self):
+        from scripts.sat_hour import align
+        t=self.now-60
+        self.fci["through"]="2025-12-31T23:49:25Z"
+        self.assertFalse(combine(self.li,self.fci,self.now)["paired"])
+        result=align(self.li,self.fci,self.now,{"p":[[t-1200,t-600,[]],[t-600,t,[]]]},
+                     lambda records,end:dict(self.li, through="2025-12-31T23:50:00Z"))
+        self.assertEqual(result["offset_seconds"],-35)
+        self.assertTrue(result["paired"])
+        self.assertEqual(result["latest_li"],self.li)
