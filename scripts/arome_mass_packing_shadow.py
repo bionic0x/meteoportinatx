@@ -2,7 +2,6 @@
 import argparse
 from hashlib import sha256
 import json
-import math
 from pathlib import Path
 
 from arome_native_snow_series import CYCLE, MAX_LEAD, POINTS, FIRST_SHA, decode, reconstruct, finite
