@@ -79,7 +79,8 @@ def audit(rows,station,s,units):
     a,f,b=interval(s);seen=set();data={c:{} for c in CODES};rejected=0
     for r in rows:
         c=str(r["codi_variable"]);t=date(r["data_lectura"])
-        if r["codi_estacio"]!=station or c not in data or not a<=t<b:raise ValueError("query mismatch")
+        if r["codi_estacio"]!=station or not a<=t<b:raise ValueError("query mismatch")
+        if c not in data:continue
         if (c,t) in seen:raise ValueError("duplicate observation")
         seen.add((c,t))
         if r.get("codi_estat")!="V" or r.get("codi_base")!="SH" or t.minute not in (0,30) or t.second or t.microsecond:
@@ -121,8 +122,8 @@ def run(private):
             a,f,b=interval(s)
             for x in r["station_candidates"]:
                 code=x["station"]
-                where=f"codi_estacio='{code}' AND codi_variable in ({','.join(CODES)}) AND data_lectura >= '{a.isoformat()[:19]}' AND data_lectura < '{b.isoformat()[:19]}'"
-                rows=read.get("nzvn-apee",key+"-"+code,{"$where":where,"$limit":"1000","$order":"data_lectura,codi_variable"})
+                where=f"codi_estacio='{code}' AND data_lectura >= '{a.isoformat()[:19]}' AND data_lectura < '{b.isoformat()[:19]}'"
+                rows=read.get("nzvn-apee",key+"-"+code,{"$where":where,"$limit":"4000","$order":"data_lectura,codi_variable"})
                 detail=audit(rows,code,s,units)
                 x["audit"]=detail
                 if not private:
