@@ -1,0 +1,88 @@
+name: GEO-OBS 56 exact postmerge 601 recovery
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - '.github/workflows/geo-obs-56-postmerge-601-recovery.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recovery:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-56-postmerge-601-recovery'
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f8bba99f0a42908bea628c0d1ac8fdc626fa8306
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify original cancelled run and partial artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import hashlib,io,json,subprocess,zipfile
+          from pathlib import Path
+          commit="f8bba99f0a42908bea628c0d1ac8fdc626fa8306"
+          repo="repos/bionic0x/meteoportinatx"
+          run=50630803514
+          job=156228930554
+          art=17369465370
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          def api(path):
+              return subprocess.run(["gh","api",repo+"/"+path],stdout=subprocess.PIPE,check=True,timeout=45).stdout
+          assert subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()==commit
+          r=json.loads(api(f"actions/runs/{run}"))
+          assert r["head_sha"]==commit and r["event"]=="push" and r["conclusion"]=="cancelled"
+          j=json.loads(api(f"actions/jobs/{job}"))
+          assert j["run_id"]==run and j["conclusion"]=="cancelled"
+          failed=[s for s in j["steps"] if s["conclusion"] not in ("success","skipped")]
+          assert len(failed)==1 and failed[0]["name"]=="WFJ coupled soil phase enthalpy and persistent ice tags" and failed[0]["conclusion"]=="cancelled"
+          raw=api(f"actions/artifacts/{art}/zip")
+          assert len(raw)==5347951 and sha(raw)=="6b2ffd59a15b0b959bd38ee07c47c6a54788a46a775cd4d57f4a7552c8df52d3"
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              assert len(z.namelist())==57 and z.testzip() is None
+              assert "wfj-coupled-phase-soil-tags-shadow.json" not in z.namelist()
+          d={"schema":"geo-obs56-postmerge-601-recovery/1","commit":commit,"original_run":run,"original_job":job,"original_conclusion":"cancelled","original_artifact":art,"original_artifact_sha256":sha(raw),"original_zip_entries":57,"missing_step":failed[0]["name"],"original_run_reclassified":False,"physical_validation":False,"ledger_eligible":False,"operational":False}
+          Path("recovery-source.json").write_text(json.dumps(d,sort_keys=True,separators=(",",":"))+"\n")
+          PY
+      - name: Exact original offline dependencies
+        run: |
+          python -m pip install --only-binary=:all: numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3 boto3==1.40.45 jsonschema==4.23.0 xarray==2025.10.1 h5py==3.15.1 PyYAML==6.0.2 scipy==1.16.3
+          python -m pip check
+      - name: Execute only the interrupted original step on exact merge commit
+        timeout-minutes: 18
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_coupled_phase_soil_tags.py --self-test
+          python scripts/geo_obs_wfj_coupled_phase_soil_tags.py --out wfj-coupled-phase-soil-tags-shadow.json
+      - name: Verify supplemental recovery receipt
+        run: |
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          canon=lambda d:json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+          d=json.loads(Path("recovery-source.json").read_bytes())
+          raw=Path("wfj-coupled-phase-soil-tags-shadow.json").read_bytes()
+          r=json.loads(raw)
+          h=r.pop("sha256_receipt")
+          assert h==sha(canon(r))
+          d.update(recovery_step_completed=True,supplemental_result="EXACT_COMMIT_INTERRUPTED_STEP_PASS",recovered_bytes=len(raw),recovered_file_sha256=sha(raw),recovered_receipt_sha256=h)
+          d["sha256_receipt"]=sha(canon(d))
+          with open("recovery-decision.json","xb") as f:f.write(canon(d))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo-obs56-exact-601-recovery
+          path: |
+            recovery-source.json
+            wfj-coupled-phase-soil-tags-shadow.json
+            recovery-decision.json
+          retention-days: 30
