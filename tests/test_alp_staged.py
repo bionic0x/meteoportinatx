@@ -85,3 +85,18 @@ class Pilot(unittest.TestCase):
         with self.assertRaises(ValueError): train([test],T)
         with self.assertRaises(ValueError): evaluate(history,fit)
         with self.assertRaises(ValueError): evaluate([test,test],fit)
+
+    def test_selective_coverage(self):
+        def row(i, strict, shadow, y):
+            return dict(station="ZD",start=T+i*H,issued=T,qc_received=T+60*H,
+                        M0=3.,M1=1.,M2=strict,M2_1650=shadow,target=y)
+        s=evaluate([row(1,1.,1.,0.),row(2,None,3.,4.),
+                    row(3,None,None,7.),row(4,1.,1.,None)],(T,{}))
+        a=s["common_support"]
+        self.assertEqual((a["expected"],a["observed"]),(4,3))
+        self.assertEqual((a["available"]["M2"],a["available"]["M2_1650"]),(2,3))
+        self.assertEqual(a["strict_and_shadow"]["n"],1)
+        self.assertEqual(a["recovered"]["metrics"]["M2_1650"]["bias"],-1)
+        self.assertEqual(a["rejected_baseline"]["metrics"]["M0"]["mae"],4)
+        self.assertEqual(a["complete"]["n"],0)
+        self.assertEqual(s["station_period"]["ZD_night"],a)
