@@ -47,19 +47,153 @@ def render(status):
     return "\n".join(lines)
 
 
+def render_en(status):
+    """Render the same validated metadata; preserve recorded status strings verbatim."""
+    lines = render(status).splitlines(keepends=True)
+    replacements = [
+    [
+        "# MeteoPortinatx · STATUS",
+        "# MeteoPortinatx · STATUS\n\n[Español](STATUS.md) · **English**"
+    ],
+    [
+        "Vista generada desde",
+        "Generated from"
+    ],
+    [
+        "No es una comprobación en vivo. Los cortes de evidencia no cambian por regenerar este archivo.",
+        "Not a live check. Regeneration does not change evidence cutoffs."
+    ],
+    [
+        "## Código y release",
+        "## Code and release"
+    ],
+    [
+        "| Campo | Valor |",
+        "| Field | Value |"
+    ],
+    [
+        "| Versión de trabajo |",
+        "| Working version |"
+    ],
+    [
+        "| Candidato preparado |",
+        "| Prepared candidate |"
+    ],
+    [
+        "| Última release declarada |",
+        "| Last declared release |"
+    ],
+    [
+        "| Última release publicada según metadatos |",
+        "| Last published release according to metadata |"
+    ],
+    [
+        "| Preparación operativa |",
+        "| Operational readiness |"
+    ],
+    [
+        "| Validación científica |",
+        "| Scientific validation |"
+    ],
+    [
+        "| Disco forense duradero |",
+        "| Durable forensic disk |"
+    ],
+    [
+        "NO GO / no acreditada",
+        "NO GO / not established"
+    ],
+    [
+        "Declarada en metadatos",
+        "Declared in metadata"
+    ],
+    [
+        "Declarado en metadatos",
+        "Declared in metadata"
+    ],
+    [
+        "No acreditada",
+        "Not established"
+    ],
+    [
+        "No acreditado",
+        "Not established"
+    ],
+    [
+        "## Componentes",
+        "## Components"
+    ],
+    [
+        "| Componente | Versión de código |",
+        "| Component | Code version |"
+    ],
+    [
+        "## Últimas mediciones registradas (históricas)",
+        "## Last recorded measurements (historical)"
+    ],
+    [
+        "Corte de metadatos:",
+        "Metadata cutoff:"
+    ],
+    [
+        "No implica frescura, paridad ni disponibilidad actuales.",
+        "Does not imply current freshness, parity or availability."
+    ],
+    [
+        "| Origen | Commit observado | Estado registrado |",
+        "| Origin | Observed commit | Recorded status |"
+    ],
+    [
+        "## Criterios de promoción",
+        "## Promotion criteria"
+    ],
+    [
+        "Consultar [criterios 0.7.0]",
+        "See [0.7.0 criteria]"
+    ],
+    [
+        " y [gate #500]",
+        " and [gate #500]"
+    ],
+    [
+        "La versión de trabajo no declara una release ni acredita habilidad predictiva.",
+        "A working version does not declare a release or establish predictive skill."
+    ],
+    [
+        "Regenerar:",
+        "Regenerate:"
+    ],
+    [
+        "Verificar:",
+        "Verify:"
+    ]
+]
+    result = []
+    for line in lines:
+        if not line.startswith(("| pages |", "| render |")):
+            for source, target in replacements:
+                line = line.replace(source, target)
+        result.append(line)
+    return "".join(result)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true")
     mode.add_argument("--check", action="store_true")
     args = parser.parse_args(argv)
-    expected = render(json.loads((ROOT / "RELEASE_STATUS.json").read_text(encoding="utf-8")))
-    target = ROOT / "STATUS.md"
-    if args.write:
-        target.write_text(expected, encoding="utf-8")
-        return 0
-    if not target.is_file() or target.read_text(encoding="utf-8") != expected:
-        print("STATUS.md differs: run python scripts/generate_status.py --write", file=sys.stderr)
+    status = json.loads((ROOT / "RELEASE_STATUS.json").read_text(encoding="utf-8"))
+    expected = {"STATUS.md": render(status), "STATUS.en.md": render_en(status)}
+    errors = []
+    for name, content in expected.items():
+        target = ROOT / name
+        if args.write:
+            target.write_text(content, encoding="utf-8")
+        elif not target.is_file() or target.read_text(encoding="utf-8") != content:
+            errors.append(name)
+    if errors:
+        print(", ".join(errors) + " differ: run python scripts/generate_status.py --write", file=sys.stderr)
         return 1
     return 0
 

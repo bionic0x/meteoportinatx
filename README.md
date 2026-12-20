@@ -12,22 +12,13 @@ El tiempo no se comporta igual a ambos lados de una montaña, ni dentro y fuera 
 
 > Herramienta de apoyo, no servicio oficial de alertas. Los avisos de las autoridades prevalecen. Un dato desconocido no equivale a ausencia de peligro.
 
-## Estado del proyecto · 20 de diciembre de 2026
+## Estado del proyecto
 
-**Última versión publicada comprobada: [v0.7.1](https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.1).** El candidato de software 0.7.2 está preparado en `main` ([#651](https://github.com/bionic0x/meteoportinatx/pull/651)), pendiente de tag y aceptación exactos. La aceptación técnica de un SHA no acredita capacidad predictiva ni disponibilidad continua.
+[**Portal de documentación**](docs/INDEX.md) · [Estado de release generado](STATUS.md) · [Catálogo científico y madurez](docs/CATALOG.md) · [Evidencia operativa](OPERATIONS.md)
 
-| Línea | Estado y evidencia |
-|---|---|
-| Observatorio público | Servicio por snapshots; comprobar fuente, hora y frescura antes de usarlo. |
-| 0.7.2 · ALP | Metadatos de candidato integrados. `TAG_AND_ACCEPTANCE_REQUIRED`; no nueva publicación comprobada. |
-| 0.7.3 · NEXUS | [#658](https://github.com/bionic0x/meteoportinatx/pull/658) abierto, integración posterior a 0.7.2; sin activación de proveedores ni cambios de pesos. |
-| 0.8.0 · GEO-OBS / H11 | [Rama experimental](https://github.com/bionic0x/meteoportinatx/tree/release/0.8.0-dev) y [puerta #501](https://github.com/bionic0x/meteoportinatx/issues/501). Investigación aislada; no release ni autorización de despliegue. |
-| Satélite | MTG LI [#652](https://github.com/bionic0x/meteoportinatx/pull/652) y FCI [#654](https://github.com/bionic0x/meteoportinatx/pull/654) abiertos; verificador NASA VIIRS [#669](https://github.com/bionic0x/meteoportinatx/pull/669) integrado en main. Sin cobertura operativa demostrada. |
-| Aceptación | [#500](https://github.com/bionic0x/meteoportinatx/issues/500): GO técnico del SHA histórico certificado; **NO GO operativo/predictivo**, `operational_release_ready=false`. |
+Las versiones, los metadatos de candidato y las mediciones registradas de despliegue se mantienen en la vista generada de estado, desde una sola fuente de metadatos. El catálogo científico recoge una evaluación editorial fechada, no cobertura en vivo. La aceptación técnica no acredita habilidad predictiva.
 
-[Qué hace el observatorio](#el-observatorio) · [Herramientas](#herramientas-y-líneas-de-trabajo) · [Resultados científicos](#laboratorio-científico--evidencia-reproducible) · [Estado operativo](#estado-operativo--20-de-diciembre-de-2026) · [Hoja de ruta](#prioridades-y-puertas-de-aceptación) · [Instalación](#en-marcha-en-tu-equipo)
-
-**Metadatos de release:** [STATUS.md generado](STATUS.md) · [evidencia operativa fechada y madurez](OPERATIONS.md) · [índice científico](SCIENCE.md). El resumen anterior es un corte editorial fechado, no un estado automático en vivo.
+[Qué hace el observatorio](#el-observatorio) · [Herramientas](#herramientas-y-líneas-de-trabajo) · [Resultados científicos](#laboratorio-científico--evidencia-reproducible) · [Estado operativo](#estado-operativo) · [Hoja de ruta](#prioridades-y-puertas-de-aceptación) · [Instalación](#en-marcha-en-tu-equipo)
 
 ## El observatorio
 
@@ -80,7 +71,7 @@ La nueva consola del Pirineo es la entrada principal definida en el repositorio 
 
 El [**índice de evidencia científica (SCIENCE.md)**](SCIENCE.md) conserva los hitos históricos, ensayos ALP RC4/H10, METEOREGIONAL, GEO-OBS, WFJ/H11, comparaciones atmosféricas nativas y pilotos satelitales, con referencias a PR y ejecuciones originales. La conservación numérica y el replay no acreditan habilidad predictiva.
 
-## Estado operativo · 20 de diciembre de 2026
+## Estado operativo
 
 Consultar [STATUS.md generado](STATUS.md) para los metadatos de release y [OPERATIONS.md](OPERATIONS.md) para mediciones fechadas de despliegue, recurrencia del archivo, matriz de madurez y puertas de aceptación. Preparación operativa y predictiva en NO GO; no se garantiza vigilancia continua ni servicio oficial de avisos.
 

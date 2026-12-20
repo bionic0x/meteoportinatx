@@ -39,21 +39,13 @@ Corte revisado de código: [c2f514e](https://github.com/bionic0x/meteoportinatx/
 </details>
 
 
-## Matriz de madurez · 20 de diciembre de 2026
+## Corte adicional de código · 20 de diciembre de 2026
 
-La madurez es una clasificación editorial del alcance demostrado, no una puntuación, certificación ni promoción. Una entrega de software puede publicarse mientras la aceptación predictiva sigue en NO GO.
+En [21527d8](https://github.com/bionic0x/meteoportinatx/commit/21527d8f4ef98b055e0a03e600ddd9c789dfe139), MTG-LI [#652](https://github.com/bionic0x/meteoportinatx/pull/652) está fusionado en main; FCI [#654](https://github.com/bionic0x/meteoportinatx/pull/654) sigue abierto al corte. CI [50645647552](https://github.com/bionic0x/meteoportinatx/actions/runs/50645647552) y Pages [50645647574](https://github.com/bionic0x/meteoportinatx/actions/runs/50645647574) no habían finalizado al revisar. No se transfiere paridad histórica. El [tag v0.7.1](https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.1) era el último comprobado al corte; no se encontró el tag v0.7.2. La [rama experimental](https://github.com/bionic0x/meteoportinatx/tree/release/0.8.0-dev) permanece separada. Sin promoción operativa ni predictiva.
 
-| Línea | Alcance demostrado | Próxima puerta |
-|---|---|---|
-| Observatorio público | Servicio publicado por snapshots; controles técnicos históricos | Paridad y frescura exactas del candidato |
-| 0.7.2 ALP | Candidato de software preparado | Aceptación exacta y tag (#500) |
-| RC4 / H10.6 | Replay retrospectivo y control sintético | Observaciones QC maduras, soporte común y testigo temporal independiente |
-| 0.7.3 NEXUS | Candidato apilado (#658) | Reconciliar tras publicación 0.7.2 |
-| 0.8.0 / GEO-OBS | Investigación aislada y pilotos nativos | Puerta científica y restore recurrente #501 |
-| H11/WFJ | Operadores y replay experimentales | Acoplamiento temporal, convergencia y observación independiente |
-| LI/FCI/VIIRS | Propuestas de piloto manual y verificador de acceso | Adquisición nativa autorizada, QC, frescura y restore |
-| Marine / PORTUS | Investigación privada; PORTUS en cuarentena | Permisos por producto y soporte exacto; sin reactivación implícita |
-| A1 / ledger | Pares experimentales y prueba de archivo | Serie prospectiva oficial, calibración y restore recurrente |
+## Matriz de madurez
+
+El [catálogo científico y matriz de madurez generados](docs/CATALOG.md) separan fase, tipos de evidencia y siguiente puerta de aceptación. El catálogo es un corte editorial fechado, no una comprobación en vivo ni promoción científica automática.
 
 ## Prioridades y puertas de aceptación
 
