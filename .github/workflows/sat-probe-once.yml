@@ -58,7 +58,29 @@ jobs:
                       raise
               li.decode=checked
               ok=True
-              for name,module in [('fci',fci),('li',li)]:
+              base=fci.read
+              def diagnose(paths):
+                  import h5py,hdf5plugin
+                  logging.disable(logging.NOTSET)
+                  logging.basicConfig(force=True,level=logging.WARNING,filename='reader.log')
+                  logging.getLogger('satpy').setLevel(logging.WARNING)
+                  with open("satpy.log","w") as log,contextlib.redirect_stderr(log):
+                      try:
+                          with h5py.File(paths[0]) as h:
+                              for c in fci.CHANNELS:
+                                  d=h['data/'+c+'/measured/effective_radiance']
+                                  print('channel',c,d.shape,d._filters,file=sys.__stdout__)
+                                  print('valid',d[0,:].size,file=sys.__stdout__)
+                          return base(paths)
+                      except Exception:
+                          log.flush()
+                          for line in open("reader.log"):
+                              if line.startswith(('KeyError','RuntimeError','ValueError','AttributeError','TypeError','OSError','FileNotFoundError','  File ')):
+                                  print('reader',line.strip()[:170],file=sys.__stdout__)
+                          raise
+                      finally: logging.disable(logging.CRITICAL)
+              fci.read=diagnose
+              for name,module in [('fci',fci)]:
                   os.chdir(os.path.join(root,name))
                   ok &= check(name,module.run)
                   if name=='fci' and os.path.exists('sat02.json'):
