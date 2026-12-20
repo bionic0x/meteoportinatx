@@ -346,6 +346,14 @@ jobs:
         run: |
           python scripts/geo_obs_wfj_lwc_front_support.py --self-test
           python scripts/geo_obs_wfj_lwc_front_support.py --out wfj-lwc-front-support-shadow.json
+      - name: H11 opt-in unequal-geometry lateral and ice-soil enthalpy pilots
+        if: github.head_ref == 'research/wfj-lateral-ice-soil-enthalpy' || github.event_name == 'push'
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_lateral_ice_soil.py --self-test
+          python scripts/geo_obs_wfj_lateral_ice_soil.py --out wfj-lateral-ice-soil-shadow.json
       - name: WFJ spring conditional SWE closure and radiation SSA entry shadow
         if: github.head_ref == 'research/wfj-spring-conditional-replay' || github.event_name == 'push'
         timeout-minutes: 18
@@ -411,6 +419,7 @@ jobs:
             wfj-march-radiation-instruments-shadow.json
             wfj-dual-spatial-shadow.json
             wfj-lwc-front-support-shadow.json
+            wfj-lateral-ice-soil-shadow.json
             wfj-spring-conditional-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
