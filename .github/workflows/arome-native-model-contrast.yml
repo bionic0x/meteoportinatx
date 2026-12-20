@@ -60,3 +60,22 @@ jobs:
           path: ${{ runner.temp }}/native-contrast/
           if-no-files-found: warn
           retention-days: 7
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: github.event.action == 'synchronize' && github.event.before == '212c265c9ac3f682673eb9b008b7a1b78f4d364b' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
+        with:
+          name: arome-native-snow
+          run-id: 50632977959
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/first-missing
+      - name: Acquire only three missing ICON components once
+        if: github.event.action == 'synchronize' && github.event.before == '212c265c9ac3f682673eb9b008b7a1b78f4d364b' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
+        timeout-minutes: 4
+        run: python scripts/icon_native_missing_components.py --archive "$RUNNER_TEMP/icon-frozen.zip" --geometry "$RUNNER_TEMP/icon-geometry-replay/geometry-replay.json" --first "$RUNNER_TEMP/first-missing/SP2.grib2" --out "$RUNNER_TEMP/icon-missing"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && github.event.action == 'synchronize' && github.event.before == '212c265c9ac3f682673eb9b008b7a1b78f4d364b' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
+        with:
+          name: icon-native-missing-components
+          path: ${{ runner.temp }}/icon-missing/
+          if-no-files-found: warn
+          retention-days: 30
