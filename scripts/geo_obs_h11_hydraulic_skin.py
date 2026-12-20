@@ -44,14 +44,15 @@ def hydraulic(layers,dt,*,ksat=1e-4,irreducible=.05,power=3.,cos_slope=1.):
     if abs(m-m0+drain)>1e-8 or abs(e-e0+LF*drain)>1e-5:raise ArithmeticError("hydraulic closure")
     return new,flow,drain
 
-def skin(layers,met,sw,lw,dt):
+def skin(layers,met,sw,lw,dt,*,absorptivity=.2):
     """Zero heat capacity skin; explicit old top-layer conduction, phase complementarity."""
+    if not math.isfinite(absorptivity) or not 0<=absorptivity<=1:raise ValueError("absorptivity domain")
     top=layers[0];d=diagnose(top);t=d["temperature_c"];g=2*top["conductivity_w_m_k"]/top["depth_m"]
     def evaluate(ts,wet):
         sensible,_,rate=turbulent(met["air_c"],met["dewpoint_c"],met["pressure_hpa"],met["wind_ms"],ts,COEFFICIENT)
         dm=rate*dt
         di,dl=vapor_split(dm,d["ice_kg_m2"],d["liquid_kg_m2"] if wet else 0.)
-        rad=.2*sw+.99*(lw-SIGMA*(ts+273.15)**4)
+        rad=absorptivity*sw+.99*(lw-SIGMA*(ts+273.15)**4)
         latent=(LS*di+LV*dl)/dt
         q=rad+sensible+latent;cond=g*(ts-t)
         return {"skin_c":ts,"solid_vapor":di,"liquid_vapor":dl,"radiative":rad,"sensible":sensible,
@@ -69,11 +70,16 @@ def skin(layers,met,sw,lw,dt):
     if abs(row["residual"])>1e-7:raise ArithmeticError("skin residual")
     return {**row,"melt_energy_w_m2":0.,"balance_residual_w_m2":row["residual"],"phase":"SUBFREEZING_ROOT"}
 
-def step(layers,met,sw,lw,snow,rain,dt,*,ksat=1e-4,cos_slope=1.):
+def step(layers,met,sw,lw,snow,rain,dt,*,ksat=1e-4,cos_slope=1.,absorptivity=.2,routing=None):
+    # Optional shadow routing returns (layers, per-interface flows, basal export).
+    # Existing frozen default retains identical operations and constants.
+    def drain(state,seconds):
+        if routing is None:return hydraulic(state,seconds,ksat=ksat,cos_slope=cos_slope)
+        return routing(state,seconds,cos_slope=cos_slope)
     try:
         # Split-step drainage creates pore space before the external mass input.
-        pre,f0,r0=hydraulic(layers,dt/2,ksat=ksat,cos_slope=cos_slope)
-        sk=skin(pre,met,sw,lw,dt)
+        pre,f0,r0=drain(layers,dt/2)
+        sk=skin(pre,met,sw,lw,dt,absorptivity=absorptivity)
         if sk is None:return {"status":"SKIN_ROOT_UNSUPPORTED"}
         old=diagnose(pre[0]);di,dl=sk["solid_vapor"],sk["liquid_vapor"];dm=di+dl
         if old["ice_kg_m2"]+di<=0:return {"status":"ICE_DEPLETED"}
@@ -88,7 +94,7 @@ def step(layers,met,sw,lw,snow,rain,dt,*,ksat=1e-4,cos_slope=1.):
         # Both conductive transfer and melt excess enter top enthalpy once, no duplicate latent/melt term.
         row=advance(moved,surface_flux_w_m2=sk["net"],ground_flux_w_m2=0.,dt_seconds=dt)
         if row["status"]!="CONDITIONAL_PHASE_EQUILIBRIUM":return {"status":row["status"]}
-        new,f1,r1=hydraulic(row["layers"],dt/2,ksat=ksat,cos_slope=cos_slope)
+        new,f1,r1=drain(row["layers"],dt/2)
     except ValueError:return {"status":"MASS_GEOMETRY_PHASE_DOMAIN"}
     runoff=r0+r1;external=sk["net"]*dt+vapor_e+snow_e+rain_e-LF*runoff
     m,e=totals(new);m0,e0=totals(layers);mr=m-m0-dm-snow-rain+runoff;er=e-e0-external
