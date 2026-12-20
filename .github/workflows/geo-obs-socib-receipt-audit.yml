@@ -1,0 +1,63 @@
+name: SOCIB original failed catalogue receipt audit
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - '.github/workflows/geo-obs-socib-receipt-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/socib-failed-receipt-audit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify two original failed acquisitions without new SOCIB requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, io, json, subprocess, zipfile
+          pins = [(17365881025, 627, "3967880605c0d5966a2757094946bb2bfde5c016bab30d1f5a57fd0612cca076"),
+                  (17368529220, 631, "dd5507ead506543ca4e86cce59a76b2d04f86731e905ac528cf373c315d128b6")]
+          sha = lambda b: hashlib.sha256(b).hexdigest()
+          results = []
+          for ident, size, digest in pins:
+              raw = subprocess.run(["gh", "api", f"repos/bionic0x/meteoportinatx/actions/artifacts/{ident}/zip"],
+                                   check=True, stdout=subprocess.PIPE, timeout=30).stdout
+              assert len(raw) == size and sha(raw) == digest
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  assert z.testzip() is None
+                  names = z.namelist()
+                  assert names.count("receipt.json") == 1
+                  assert all(n in {"receipt.json", "wmop.xml", "sapo.xml"} for n in names)
+                  d = json.loads(z.read("receipt.json"))
+                  sig = d.pop("sha256_receipt")
+                  assert sha(json.dumps(d, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()) == sig
+                  assert d["gate"] == "UNKNOWN" and d["data_access"] == "NOT_ATTEMPTED"
+                  assert not any(d[k] for k in ("operational", "ledger_eligible", "portus_access"))
+                  assert set(d["streams"]) == {"wmop", "sapo"}
+                  streams = {}
+                  for key, row in d["streams"].items():
+                      asset = row.get("asset")
+                      if asset:
+                          assert asset == key + ".xml" and asset in names
+                          data = z.read(asset)
+                          assert len(data) == row["bytes"] and sha(data) == row["sha256"]
+                      streams[key] = {k: row.get(k) for k in ("status", "reason", "http_status", "request_started_at_utc", "request_finished_at_utc")}
+                      streams[key]["candidate_count"] = len(row["candidates"])
+                  results.append({"artifact": ident, "zip_sha256": digest, "receipt_sha256": sig, "streams": streams})
+          report = {"schema": "socib-original-failed-receipt-audit/1", "originals_verified": True,
+                    "provider_requests": 0, "data_access": "NOT_ATTEMPTED", "acquisition_validated": False,
+                    "operational": False, "ledger_eligible": False, "results": results}
+          print(json.dumps(report, sort_keys=True))
+          with open("socib-failure-audit.json", "w") as f:
+              json.dump(report, f, sort_keys=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: socib-failure-audit
+          path: socib-failure-audit.json
+          if-no-files-found: error
+          retention-days: 30
