@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = "https://thredds.socib.es/thredds/catalog/operational_models/oceanographical/"
 SOURCES = {
-    "wmop": ("hydrodynamics/wmop_surface/", r"roms_wmop_surface_(\d{8})\.nc"),
+    "wmop": ("hydrodynamics/model_run_aggregation/wmop_surface/files/", r"roms_wmop_surface_(\d{8})\.nc"),
     "sapo": ("wave/model_run_aggregation/sapo_pitiuses/files/", r"sapo_pitiuses_swan_(\d{14})\.nc"),
 }
 MONTH = "2026/12/"
@@ -126,7 +126,7 @@ def self_test():
                               for p in paths) + "</catalog>").encode()
 
         def test_exact_native_paths(self):
-            p = "operational_models/oceanographical/hydrodynamics/wmop_surface/2026/12/"
+            p = "operational_models/oceanographical/hydrodynamics/model_run_aggregation/wmop_surface/files/2026/12/"
             r = parse(self.xml([p + "roms_wmop_surface_20261220.nc", p + "latest.nc",
                                 p + "roms_wmop_surface_20261120.nc.bak"]), "wmop")
             self.assertEqual(len(r), 1)
@@ -139,7 +139,7 @@ def self_test():
             self.assertIsNone(r[0]["provider_attested_initialization_utc"])
 
         def test_fail_closed(self):
-            p = "operational_models/oceanographical/hydrodynamics/wmop_surface/2026/12/"
+            p = "operational_models/oceanographical/hydrodynamics/model_run_aggregation/wmop_surface/files/2026/12/"
             f = p + "roms_wmop_surface_20261220.nc"
             for bad in (self.xml([f, f]), self.xml([p + "roms_wmop_surface_20261120.nc"]),
                         b"<!DOCTYPE x><x/>", b"<html/>", b"x" * (CAP + 1)):
