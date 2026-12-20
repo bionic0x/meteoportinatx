@@ -76,8 +76,12 @@ def run(private,expected):
                     paths=[n.text.strip() for n in l2p.iter("IMAGE_FILE") if n.text and n.text.strip().endswith("_B03_10m")]
                     assert len(paths)==1 and paths[0].startswith("GRANULE/")
                     gran=paths[0].split("/IMG_DATA/")[0]
-                    key=c["parent"]["s3_path"].removeprefix("/eodata/")+"/"+gran+"/QI_DATA/L2A_Quality.xml"
-                    raw,rec=l.small(http,client,store,key,"L2A_Quality.xml")
+                    prefix=c["parent"]["s3_path"].removeprefix("/eodata/")+"/"+gran+"/QI_DATA/"
+                    l.request(http);listing=client.list_objects_v2(Bucket="eodata",Prefix=prefix,MaxKeys=100)
+                    assert not listing.get("IsTruncated")
+                    matches=[x["Key"] for x in listing.get("Contents",[]) if x["Key"].removeprefix(prefix).lower()=="l2a_quality.xml"]
+                    assert len(matches)==1
+                    raw,rec=l.small(http,client,store,matches[0],Path(matches[0]).name)
                     rt=l.m.xml_root(raw);versions=sorted({n.get("gippVersion") for n in rt.iter() if n.get("gippVersion")})
                     out["quality_report"]={"archive":rec,"gipp_versions":versions,"gipp_content_verified":False}
                 except Exception as e:out["quality_report"]={"status":"UNKNOWN",**safe_error(e)}
