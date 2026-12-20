@@ -486,3 +486,33 @@ jobs:
           path: wfj-continuous-${{ matrix.experiment }}-shadow.json
           if-no-files-found: warn
           retention-days: 30
+
+  hydraulic_refinement_summary:
+    needs: hydraulic_memory
+    if: always() && needs.hydraulic_memory.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: wfj-continuous-sensitivity-*-shadow
+          path: sensitivity-receipts
+          merge-multiple: true
+      - name: Aggregate available receipts, without declaring missing scenarios valid
+        run: |
+          python -m unittest discover -s tests -p test_wfj_refinement_aggregate.py -v
+          python scripts/geo_obs_wfj_refinement_aggregate.py --root sensitivity-receipts --out wfj-refinement-summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wfj-refinement-summary
+          path: wfj-refinement-summary.json
+          if-no-files-found: warn
+          retention-days: 30

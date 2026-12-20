@@ -52,7 +52,7 @@ def temperatures(layers):
 
 def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_step=None,soil_phase=None,remesh_fn=None,thermal_transform=None,diagnostic_fn=None,
            duration_seconds=None,checkpoint=None,checkpoint_context=None,thermal_dt=None,hydraulic_cfl=None,
-           hydraulic_budget=None,precipitation_snow_fraction=None):
+           hydraulic_budget=None,precipitation_snow_fraction=None,rejection_diagnostics=False):
     opt_state=duration_seconds is not None or checkpoint is not None
     if opt_state and (duration_seconds is None or not isinstance(duration_seconds,(int,float)) or not 0<duration_seconds<=7*86400 or not checkpoint_context):
         raise ValueError("explicit restart duration/context required")
@@ -118,15 +118,19 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
             precip=0. if precipitation_snow_fraction is None else b["PSUM"]*dt/1800.
             snow=0. if precipitation_snow_fraction is None else precip*precipitation_snow_fraction
             rain=precip-snow
-            trial=[h.step(col,met,sw,lw,snow,rain,dt,routing=no_route,ground_flux_w_m2=x[0]) for col,x in zip(new,gs)]
+            trial=[h.step(col,met,sw,lw,snow,rain,dt,routing=no_route,ground_flux_w_m2=x[0],**({"rejection_details":True} if rejection_diagnostics else {})) for col,x in zip(new,gs)]
             if any(q["status"]!="COMPLETE" for q in trial):
                 status="THERMAL_REJECTED"
-                reason={"left":ta.isoformat(),"local_seconds":local,"domain_status":[q["status"] for q in trial],
-                    "trial_dt_seconds":dt,"forcing":{"met":met,"sw_w_m2":sw,"lw_w_m2":lw,
-                    "snow_mm":snow,"rain_mm":rain},
-                    "domain_diagnostics":[{"status":q["status"],"reason":q.get("reason"),
-                        "pretrial_layers":[dict(layer) for layer in col],"ground_flux_w_m2":g[0]}
-                        for q,col,g in zip(trial,new,gs)]}
+                reason={"left":ta.isoformat(),"local_seconds":local,"domain_status":[q["status"] for q in trial]}
+                if rejection_diagnostics:
+                    reason.update(trial_dt_seconds=dt,forcing={"met":met,"sw_w_m2":sw,"lw_w_m2":lw,
+                        "snow_mm":snow,"rain_mm":rain},
+                        domain_diagnostics=[{"status":q["status"],"reason":q.get("reason"),
+                            "pretrial_layers":[dict(layer) for layer in col],"ground_flux_w_m2":g[0],
+                            "phase_trial_layers":q.get("phase_trial_layers"),
+                            "surface_flux_w_m2":q.get("surface_flux_w_m2"),
+                            "max_explicit_dt_seconds":q.get("max_explicit_dt_seconds")}
+                            for q,col,g in zip(trial,new,gs)])
                 break
             if soil_phase is not None:
                 try:next_st=[soil_phase.advance(t,dt*(GEOTHERMAL-q[0])) for t,q in zip(st,gs)]

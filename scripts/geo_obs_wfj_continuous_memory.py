@@ -61,7 +61,7 @@ def execute(seq,start,end,layers,label,*,fraction=.1,mesh=1,dt=30.,cfl=.4,phase=
     out=e.replay(seq,start,sp.refine(layers,mesh),params,label,
         hydraulic_step=p.router(True,None,1.,[]),diagnostic_fn=p.endpoint,
         duration_seconds=(end-start).total_seconds(),checkpoint=checkpoint,checkpoint_context=context,
-        thermal_dt=dt,hydraulic_cfl=cfl,hydraulic_budget=BUDGET,precipitation_snow_fraction=phase)
+        thermal_dt=dt,hydraulic_cfl=cfl,hydraulic_budget=BUDGET,precipitation_snow_fraction=phase,rejection_diagnostics=True)
     out.update({"fraction":fraction,"mesh_factor":mesh,"dt_max":dt,"cfl":cfl,"phase":phase,
         "initial_layer_count":len(layers)*mesh,"start_utc":s.utc(start),"end_requested_utc":s.utc(end)})
     print("WFJ memory",label,{k:v for k,v in out.items() if k not in ("points","last_columns","remesh_events","checkpoint")},flush=True)
@@ -221,6 +221,13 @@ def self_test():
     assert (SPLIT-START).total_seconds()==180000 and (END-START).total_seconds()==268200
     x={"depth_m":.2,"mass_kg_m2":50.,"enthalpy_j_m2":-105000.,"conductivity_w_m_k":.2}
     assert len(sp.refine([x],3))==3
+    assert len(SENSITIVITY_EXPERIMENTS)==len(set(SENSITIVITY_EXPERIMENTS))==5
+    from unittest.mock import patch
+    with patch.object(e.h,"skin",return_value={"solid_vapor":0.,"liquid_vapor":0.,"skin_c":0.,"net":0.}), patch.object(e.h,"advance",return_value={"status":"UNKNOWN_OUTSIDE_PHASE_DOMAIN","reason":"synthetic phase rejection"}):
+        kwargs={"routing":e.no_route}
+        assert e.h.step([x],{"air_c":0.},0.,0.,0.,0.,1.,**kwargs)=={"status":"UNKNOWN_OUTSIDE_PHASE_DOMAIN"}
+        detail=e.h.step([x],{"air_c":0.},0.,0.,0.,0.,1.,rejection_details=True,**kwargs)
+        assert detail["reason"]=="synthetic phase rejection" and detail["phase_trial_layers"]==[x]
     assert crossing({"points":[{"utc":"2017-03-30T12:00:00+00:00","runoff_mm_by_domain":[0.,.11]}]},.1)=="2017-03-30T12:00:00+00:00"
 
 def main():
