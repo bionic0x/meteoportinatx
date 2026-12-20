@@ -1,0 +1,22 @@
+name: Marine native bathymetric support offline
+on:
+  pull_request:
+    paths:
+      - 'src/marine_bathy_support.py'
+      - 'tests/test_marine_bathy_support.py'
+      - '.github/workflows/geo-obs-marine-bathy-support.yml'
+      - 'docs/GEO-OBS-MARINE-BATHY-SUPPORT.md'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_marine_bathy_support.py -v
