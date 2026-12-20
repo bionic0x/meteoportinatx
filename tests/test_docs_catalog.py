@@ -70,5 +70,29 @@ class DocumentationTests(unittest.TestCase):
             self.assertIn("NO GO", en)
 
 
+    def test_published_tag_does_not_promote_acceptance(self):
+        status = json.loads((ROOT / "RELEASE_STATUS.json").read_text(encoding="utf-8"))
+        status["release_preparation"]["state"] = "PUBLISHED_ACCEPTANCE_PENDING"
+        status["operational_release_ready"] = False
+        status["publication_verification"] = {
+            "version": status["release"],
+            "tag": "v" + status["release"],
+            "commit": "a" * 40,
+            "published_at": "2026-12-20T23:26:54Z",
+            "state": "PUBLISHED",
+            "independent_exact_acceptance": "NOT_ESTABLISHED",
+        }
+        self.assertIn("Aceptación exacta independiente | No acreditada", generate_status.render(status))
+        self.assertIn("Independent exact acceptance | Not established", generate_status.render_en(status))
+        invalid = copy.deepcopy(status)
+        invalid["publication_verification"]["tag"] = "v0.0.0"
+        with self.assertRaises(ValueError):
+            generate_status.render(invalid)
+        invalid = copy.deepcopy(status)
+        invalid["operational_release_ready"] = True
+        with self.assertRaises(ValueError):
+            generate_status.render(invalid)
+
+
 if __name__ == "__main__":
     unittest.main()
