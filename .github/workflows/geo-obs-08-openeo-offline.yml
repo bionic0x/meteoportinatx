@@ -354,6 +354,30 @@ jobs:
         run: |
           python scripts/geo_obs_wfj_lateral_ice_soil.py --self-test
           python scripts/geo_obs_wfj_lateral_ice_soil.py --out wfj-lateral-ice-soil-shadow.json
+      - name: WFJ spring conditional SWE closure and radiation SSA entry shadow
+        if: github.head_ref == 'research/wfj-spring-conditional-replay' || github.event_name == 'push'
+        timeout-minutes: 18
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_spring_conditional.py --self-test
+          python scripts/geo_obs_wfj_spring_conditional.py --out wfj-spring-conditional-shadow.json
+      - name: Frozen spring bounded near-saturation RH sensitivity
+        if: github.head_ref == 'research/wfj-spring-rh-sensitivity' || github.event_name == 'push'
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_spring_rh.py --self-test
+          python scripts/geo_obs_wfj_spring_rh.py --out wfj-spring-rh-shadow.json
+      - name: WFJ coupled soil phase enthalpy and persistent ice tags
+        if: github.head_ref == 'research/wfj-coupled-phase-soil-ice-tags' || github.event_name == 'push'
+        timeout-minutes: 18
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_coupled_phase_soil_tags.py --self-test
+          python scripts/geo_obs_wfj_coupled_phase_soil_tags.py --out wfj-coupled-phase-soil-tags-shadow.json
       - name: WFJ March30 cold profile preferential entry and observed barriers
         if: github.head_ref == 'research/wfj-spring-preferential-entry' || github.event_name == 'push'
         timeout-minutes: 18
@@ -420,6 +444,9 @@ jobs:
             wfj-dual-spatial-shadow.json
             wfj-lwc-front-support-shadow.json
             wfj-lateral-ice-soil-shadow.json
+            wfj-spring-conditional-shadow.json
+            wfj-spring-rh-shadow.json
+            wfj-coupled-phase-soil-tags-shadow.json
             wfj-spring-preferential-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
