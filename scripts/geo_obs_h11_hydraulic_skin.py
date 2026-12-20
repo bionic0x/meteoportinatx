@@ -70,7 +70,8 @@ def skin(layers,met,sw,lw,dt,*,absorptivity=.2):
     if abs(row["residual"])>1e-7:raise ArithmeticError("skin residual")
     return {**row,"melt_energy_w_m2":0.,"balance_residual_w_m2":row["residual"],"phase":"SUBFREEZING_ROOT"}
 
-def step(layers,met,sw,lw,snow,rain,dt,*,ksat=1e-4,cos_slope=1.,absorptivity=.2,routing=None):
+def step(layers,met,sw,lw,snow,rain,dt,*,ksat=1e-4,cos_slope=1.,absorptivity=.2,routing=None,ground_flux_w_m2=0.):
+    if not math.isfinite(ground_flux_w_m2):raise ValueError("ground flux domain")
     # Optional shadow routing returns (layers, per-interface flows, basal export).
     # Existing frozen default retains identical operations and constants.
     def drain(state,seconds):
@@ -92,11 +93,12 @@ def step(layers,met,sw,lw,snow,rain,dt,*,ksat=1e-4,cos_slope=1.,absorptivity=.2,
                  "depth_m":depth,"enthalpy_j_m2":top["enthalpy_j_m2"]+vapor_e+snow_e+rain_e},*pre[1:]]
         geometry(moved)
         # Both conductive transfer and melt excess enter top enthalpy once, no duplicate latent/melt term.
-        row=advance(moved,surface_flux_w_m2=sk["net"],ground_flux_w_m2=0.,dt_seconds=dt)
+        row=advance(moved,surface_flux_w_m2=sk["net"],ground_flux_w_m2=ground_flux_w_m2,dt_seconds=dt)
         if row["status"]!="CONDITIONAL_PHASE_EQUILIBRIUM":return {"status":row["status"]}
         new,f1,r1=drain(row["layers"],dt/2)
     except ValueError:return {"status":"MASS_GEOMETRY_PHASE_DOMAIN"}
     runoff=r0+r1;external=sk["net"]*dt+vapor_e+snow_e+rain_e-LF*runoff
+    if ground_flux_w_m2!=0.:external+=ground_flux_w_m2*dt
     m,e=totals(new);m0,e0=totals(layers);mr=m-m0-dm-snow-rain+runoff;er=e-e0-external
     if abs(mr)>1e-8 or abs(er)>1e-5:raise ArithmeticError("coupled closure")
     return {"status":"COMPLETE","layers":new,"skin":sk,"vapor":dm,"snow":snow,"rain":rain,"runoff":runoff,
