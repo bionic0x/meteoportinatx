@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Frozen spring reanalysis context and French hourly archive inventory. No pixel truth."""
-import argparse, csv, gzip, hashlib, io, json, math, os, subprocess, zipfile
+import argparse, csv, gzip, hashlib, io, json, math, subprocess, zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.request import Request, build_opener, HTTPRedirectHandler
@@ -79,9 +79,11 @@ def catalogue(d):
         target=f"HOR_departement_{dept}_periode_2025-2026"
         a=[r for r in d["resources"] if r.get("title","").removesuffix(".csv.gz")==target]
         if len(a)!=1:raise ValueError("missing/ambiguous French archive title "+target)
-        r=a[0];assert allowed(r["url"])
-        n=r.get("filesize");assert isinstance(n,int) and 0<n<=64*MIB
-        out[dept]={"id":r["id"],"title":target,"url":r["url"],"bytes":n,"last_modified":r.get("last_modified"),"checksum":r.get("checksum")}
+        r=a[0];n=r.get("filesize")
+        if isinstance(n,str) and n.isdigit():n=int(n)
+        if not allowed(r["url"]):raise ValueError("unapproved catalogue URL hostname: "+str(urlsplit(r["url"]).hostname))
+        if n is not None and (not isinstance(n,int) or n<=0):raise ValueError("invalid catalogue size")
+        out[dept]={"id":r["id"],"title":target,"url":r["url"],"bytes":n,"last_modified":r.get("last_modified"),"checksum":r.get("checksum"),"bounded_download_eligible":n is None or n<=64*MIB}
     return out
 def french_rows(b,dept):
     # Gzip/CSV: check decompressed length as bytes before decoding; preserve original gzip unchanged.
@@ -126,15 +128,16 @@ def run(private):
             except Exception as e:out["errors"][k+"-"+model]=type(e).__name__
     try:
         out["french_catalogue"]=catalogue(json.loads(read.get("mf-catalogue",META,16*MIB,"json")))
-    except Exception as e:out["errors"]["mf-catalogue"]=type(e).__name__
+    except Exception as e:out["errors"]["mf-catalogue"]=type(e).__name__+": "+str(e)[:200]
     if private:
         for dept,r in out.get("french_catalogue",{}).items():
             try:
+                if not r["bounded_download_eligible"]:raise ValueError("catalogue file exceeds cap")
                 b=read.get("mf-"+dept,r["url"],64*MIB,"csv.gz",r["bytes"])
                 ck=r.get("checksum") or {}
                 if ck.get("type")=="sha256":assert sha(b)==ck["value"]
                 out["france"][dept]=french_rows(b,dept)
-            except Exception as e:out["errors"]["mf-"+dept]=type(e).__name__
+            except Exception as e:out["errors"]["mf-"+dept]=type(e).__name__+": "+str(e)[:200]
     out.update(sources=read.refs,requests=read.requests,bytes_received=read.bytes,private_archive=private)
     out["status"]="REAL_COMPLEMENTARY_CONTEXT" if not out["errors"] else "PARTIAL_OR_BLOCKED"
     out["sha256_receipt"]=sha(canon(out));return out
