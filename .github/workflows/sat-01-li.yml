@@ -1,0 +1,50 @@
+name: SAT-01 LI manual
+on:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: Query EUMETSAT after contract tests
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: sat-li-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  li:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install jsonschema netCDF4 eumdac
+      - run: python -m unittest discover -s tests -p test_sat01.py -v
+      - uses: actions/cache/restore@v4
+        if: inputs.live
+        with:
+          path: sat-li/buffer.json.gz
+          key: sat-li-buffer-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: sat-li-buffer-v1-
+      - name: Fetch and evaluate
+        if: inputs.live
+        env:
+          EUMETSAT_KEY: ${{ secrets.EUMETSAT_KEY }}
+          EUMETSAT_SECRET: ${{ secrets.EUMETSAT_SECRET }}
+        run: python scripts/sat01_li.py
+      - uses: actions/cache/save@v4
+        if: inputs.live && !cancelled() && hashFiles('sat-li/buffer.json.gz') != ''
+        with:
+          path: sat-li/buffer.json.gz
+          key: sat-li-buffer-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        if: inputs.live && !cancelled()
+        with:
+          name: sat01-summary
+          path: sat01.json
+          if-no-files-found: error
+          retention-days: 2
