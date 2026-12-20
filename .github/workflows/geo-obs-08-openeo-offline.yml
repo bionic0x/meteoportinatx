@@ -314,6 +314,14 @@ jobs:
         run: |
           python scripts/geo_obs_wfj_dual_domain_cfl.py --self-test
           python scripts/geo_obs_wfj_dual_domain_cfl.py --out wfj-dual-domain-cfl-shadow.json
+      - name: WFJ March exact-profile atmosphere and isolated-domain energy shadow
+        if: github.head_ref == 'research/wfj-march-energy-coupled' || github.event_name == 'push'
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_march_energy_coupled.py --self-test
+          python scripts/geo_obs_wfj_march_energy_coupled.py --out wfj-march-energy-coupled-shadow.json
       - name: Frozen dual-domain mesh refinement and unequal-geometry exchange
         if: github.head_ref == 'research/wfj-dual-spatial-refinement' || github.event_name == 'push'
         timeout-minutes: 18
@@ -375,6 +383,7 @@ jobs:
             wfj-sno-geometry-ground-shadow.json
             wfj-dual-domain-march-shadow.json
             wfj-dual-domain-cfl-shadow.json
+            wfj-march-energy-coupled-shadow.json
             wfj-dual-spatial-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
