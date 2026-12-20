@@ -64,6 +64,14 @@ class ContractTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 m.dry_gate(SimpleNamespace(**{**a, key: value}), ["zos"])
 
+    def test_per_variable_status(self):
+        row = {"variables": {"uo": None, "vo": None}}
+        m.record_diagnostic(row, {"status": "UNKNOWN", "fields": {
+            "uo": {"series": [{"value": 0.0}]},
+            "vo": {"series": [{"value": None}]}}})
+        self.assertEqual(row["variables"], {"uo": "DIAGNOSTIC_READ", "vo": "UNKNOWN"})
+        self.assertEqual(row["status"], "UNKNOWN")
+
     def test_no_local_path_in_repo(self):
         with self.assertRaises(ValueError):
             m.outside_repo(Path(__file__))
