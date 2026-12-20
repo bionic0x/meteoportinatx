@@ -16,6 +16,9 @@ IFS_ROOT="https://data.ecmwf.int/forecasts/20261220/06z/ifs/0p25/oper/"
 ICON_ROOT="https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/"
 ICON_FIELDS={"SNOW_GSP":(0,1,56),"SNOW_CON":(0,1,55)}
 MAX_BYTES=8*1024*1024
+ICON_FIRST_SHA='07a2b08e27f2c62bc5ffae9164851ecd9082ffba293f8a8345f710cf6b36a0f6'
+ICON_CELLS=768608
+ICON_UUID='1832c1507fbc73eb384139890094d2c60'
 
 
 def digest(raw):
@@ -52,7 +55,71 @@ def get(url):
     return raw
 
 
-def decode_field(raw,model,field,lead):
+def grid_section(raw):
+    if envelope(raw)!=1:
+        raise ValueError("one GRIB field required")
+    i=16
+    while i<len(raw)-4:
+        size=int.from_bytes(raw[i:i+4],"big")
+        if size<5 or i+size>len(raw)-4:
+            raise ValueError("invalid GRIB section")
+        section=raw[i:i+size]
+        if section[4]==3:
+            return section
+        i+=size
+    raise ValueError("missing grid section")
+
+
+def icon_grid_key(raw):
+    sec=grid_section(raw)
+    if (len(sec)!=35 or int.from_bytes(sec[12:14],"big")!=101
+            or int.from_bytes(sec[6:10],"big")!=ICON_CELLS
+            or sec[-16:].hex()!=ICON_UUID):
+        raise ValueError("unexpected ICON native grid identity")
+    return sec
+
+
+def decode_coords(raw,axis,grid):
+    import eccodes as e
+    import numpy as np
+    if icon_grid_key(raw)!=grid:
+        raise ValueError("coordinate grid differs")
+    gid=e.codes_new_from_message(raw)
+    try:
+        if e.codes_get(gid,"centre")!="edzw" or e.codes_get(gid,"shortName").lower()!=axis.lower():
+            raise ValueError("coordinate field identity mismatch")
+        if e.codes_get(gid,"dataDate")!=20261220 or e.codes_get(gid,"dataTime")!=600:
+            raise ValueError("coordinate cycle differs")
+        v=np.asarray(e.codes_get_values(gid),dtype=float)
+        unit=e.codes_get(gid,"units").lower().replace(" ","")
+        if unit in ("rad","radian","radians"):
+            v=np.degrees(v)
+        elif unit not in ("deg","degree","degrees","degreenorth","degreeeast","degreesnorth","degreeseast","degrees_north","degrees_east","°"):
+            raise ValueError("unknown coordinate unit")
+        limit=90 if axis=="CLAT" else 360
+        if v.shape!=(ICON_CELLS,) or not np.isfinite(v).all() or np.max(np.abs(v))>limit:
+            raise ValueError("invalid coordinate vector")
+        return v
+    finally:
+        e.codes_release(gid)
+
+
+def nearest_indices(latitudes,longitudes):
+    import numpy as np
+    phi=np.radians(latitudes); lam=np.radians(longitudes)
+    result={}
+    for name,(lat,lon) in POINTS.items():
+        p=np.radians(lat); l=np.radians(lon)
+        a=np.sin((phi-p)/2)**2+np.cos(phi)*np.cos(p)*np.sin((lam-l)/2)**2
+        k=int(np.argmin(a))
+        distance=float(6371.0088*2*np.arcsin(np.sqrt(np.clip(a[k],0,1))))
+        if not math.isfinite(distance) or distance>15:
+            raise ValueError("native grid point too distant")
+        result[name]={"index":k,"lat":float(latitudes[k]),"lon":float(longitudes[k]),"distance":distance}
+    return result
+
+
+def decode_field(raw,model,field,lead,grid=None,indices=None):
     import eccodes as e
     if envelope(raw)!=1:
         raise ValueError("expected one field")
@@ -80,8 +147,18 @@ def decode_field(raw,model,field,lead):
                 raise ValueError("ICON native snowfall identity mismatch")
             scale=1.; distance_limit=15.
         samples={}
+        if model=="ICON-EU":
+            if grid is None or indices is None or icon_grid_key(raw)!=grid:
+                raise ValueError("verified CLAT/CLON required")
+            values=e.codes_get_values(gid)
+            if len(values)!=ICON_CELLS:
+                raise ValueError("native vector size differs")
         for name,(lat,lon) in POINTS.items():
-            pt=e.codes_grib_find_nearest(gid,lat,lon)[0]
+            if model=="ICON-EU":
+                pt=indices[name].copy()
+                pt["value"]=values[pt["index"]]
+            else:
+                pt=e.codes_grib_find_nearest(gid,lat,lon)[0]
             value=float(pt["value"])*scale
             distance=float(pt["distance"])
             if not math.isfinite(value) or not 0<=value<1e6 or not math.isfinite(distance) or not 0<=distance<=distance_limit:
@@ -119,7 +196,7 @@ def compare_window(arome,model,lead,fields):
             "pairs":pairs,"common_points":len(pairs),"skill_verified":False}
 
 
-def run(first,out):
+def run(first,out,icon_first):
     out.mkdir(parents=True,exist_ok=False)
     raw=first.read_bytes()
     if digest(raw)!=FIRST_SHA:
@@ -127,6 +204,39 @@ def run(first,out):
     (out/"arome-first-reference.json").write_text(json.dumps({"artifact":17369355321,"sha256":FIRST_SHA})+"\n")
     arome=reconstruct([{"lead":1,"state":"VERIFIED",**decode(raw,1)}])
     captures=[]; results=[]; stopped=False
+    import eccodes as e
+    grid=None;indices=None
+    original=icon_first.read_bytes()
+    if digest(original)!=ICON_FIRST_SHA:
+        raise ValueError("original ICON field SHA mismatch")
+    (out/"ICON-EU-1-SNOW_GSP.grib2").write_bytes(original)
+    grid=icon_grid_key(original)
+    coords={}
+    for axis in ("CLAT","CLON"):
+        row={"model":"ICON-EU","field":axis,"state":"UNKNOWN"}
+        captures.append(row)
+        if stopped:
+            continue
+        try:
+            time.sleep(2)
+            source=ICON_ROOT+f"{axis}/r/2026-12-20T06%3A00/s/PT000H00M.grib2"
+            row["url"]=source
+            raw=get(source)
+            (out/f"{axis}.grib2").write_bytes(raw)
+            row.update(sha256=digest(raw),bytes=len(raw))
+            coords[axis]=decode_coords(raw,axis,grid)
+            row["state"]="VERIFIED"
+        except (OSError,ValueError,RuntimeError,KeyError,TypeError,e.CodesInternalError) as exc:
+            row["error_type"]=type(exc).__name__
+            if isinstance(exc,HTTPError):
+                row["http_status"]=exc.code
+                if exc.code in (401,403,429):
+                    stopped=True
+    if set(coords)=={"CLAT","CLON"}:
+        indices=nearest_indices(coords["CLAT"],coords["CLON"])
+        (out/"icon-grid-receipt.json").write_text(json.dumps({"uuid":ICON_UUID,"cells":ICON_CELLS,"indices":indices,
+            "coordinate_sha256":{r["field"]:r["sha256"] for r in captures if r["state"]=="VERIFIED"}},indent=2)+"\n")
+
     for model,lead in (("ICON-EU",1),("ICON-EU",3),("IFS",3)):
         fields={}
         for field in (["sf"] if model=="IFS" else ICON_FIELDS):
@@ -147,13 +257,20 @@ def run(first,out):
                     data,header=read_field(base+".grib2",entry["_offset"],entry["_length"])
                     row["content_range"]=header;row["url"]=base+".grib2"
                 else:
-                    source=icon_url(field,lead);row["url"]=source;data=get(source)
+                    if indices is None:
+                        row["reason"]="UNKNOWN_NATIVE_COORDINATES"
+                        continue
+                    source=icon_url(field,lead);row["url"]=source
+                    if field=="SNOW_GSP" and lead==1:
+                        data=original;row["origin"]="ARCHIVED_ORIGINAL_17370711646"
+                    else:
+                        data=get(source)
                 path=out/f"{model}-{lead}-{field}.grib2"
                 path.write_bytes(data)
                 row.update(sha256=digest(data),bytes=len(data),file=path.name)
-                fields[field]=decode_field(data,model,field,lead)
+                fields[field]=decode_field(data,model,field,lead,grid,indices)
                 row.update(state="VERIFIED",decoded=fields[field])
-            except (OSError,ValueError,RuntimeError,KeyError,TypeError) as exc:
+            except (OSError,ValueError,RuntimeError,KeyError,TypeError,e.CodesInternalError) as exc:
                 row["error_type"]=type(exc).__name__
                 if isinstance(exc,HTTPError):
                     row["http_status"]=exc.code
@@ -172,5 +289,6 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--first",type=Path,required=True)
     p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--icon-first",type=Path,required=True)
     a=p.parse_args()
-    run(a.first,a.out)
+    run(a.first,a.out,a.icon_first)

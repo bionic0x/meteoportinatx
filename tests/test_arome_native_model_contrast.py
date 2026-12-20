@@ -27,3 +27,7 @@ class NativeContrast(unittest.TestCase):
         self.assertEqual(c.select_ifs(json.dumps(row).encode(),3),row)
         with self.assertRaises(ValueError):
             c.select_ifs(json.dumps(row|{"date":"20261219"}).encode(),3)
+
+    def test_grid_identity_rejects_bad_envelope(self):
+        with self.assertRaises(ValueError):
+            c.icon_grid_key(b"not GRIB")
