@@ -241,6 +241,83 @@ def run(raw):
             "operational":False,"physical_validation":False,"ledger_eligible":False}
 
 
+
+def run_snow(raw):
+    """Second protocol: retain the original inventory; require snow before replay."""
+    head, fields, rows=observations(raw)
+    if len(rows)!=365664 or sha(raw)!=SOURCE_SHA:
+        raise ValueError("source inventory")
+    def snow(v):
+        return v.get("HS") is not None and .1<=v["HS"]<=5
+    def valid(v):
+        return snow(v) and all(v.get(k) is not None for k in NEEDED) and (
+            223.15<=v["TA"]<=313.15 and 0<v["RH"]<=1 and 0<=v["VW"]<=80
+            and 0<=v["ISWR"]<=1600 and 0<=v["ILWR"]<=1600 and v["PSUM"]>=0)
+    mask=[(t,{"LYSI":v["LYSI"] if snow(v) else None}) for t,v in rows]
+    groups=episodes(mask)
+    selected={}
+    rejected=collections.Counter()
+    eligible=collections.Counter()
+    for g in groups:
+        i=g[0]
+        t=rows[i][0]
+        y=season(t)
+        regime="MAR_JUL" if 3<=t.month<=7 else "REST"
+        w=rows[max(0,i-3):i+4]
+        if len(w)!=7 or any(b[0]-a[0]!=STEP for a,b in zip(w,w[1:])) or not all(valid(v) for _,v in w):
+            rejected["window_snow_or_forcing_support"]+=1
+            continue
+        key=(y,regime)
+        eligible[key]+=1
+        if key in selected:
+            continue
+        selected[key]={"hydrological_year_end":y,"calendar_regime":regime,
+                       "window_start_utc":utc(w[0][0]),"window_end_utc":utc(w[-1][0]),
+                       "observed_endpoints":{"surface_c":sum(v.get("TSS") is not None and 223.15<=v["TSS"]<=278.15 for _,v in w[1:]),
+                       "albedo":sum(albedo(v) is not None for _,v in w[1:]),"swe_mm":0},
+                       "replay":replay(w,float(head["altitude"].split(";")[0]))}
+    scores={}
+    for phase in (1.,.5,0.):
+        for target in ("surface_c","albedo","swe_mm"):
+            common=[]
+            available=[]
+            common_windows=0
+            status=collections.Counter()
+            for q in selected.values():
+                for case in q["replay"].get("scenarios",[]):
+                    if case["phase_snow_fraction"]!=phase:
+                        continue
+                    status["H11:"+case["h11_status"]]+=1
+                    status["H10:"+case["h10_status"]]+=1
+                    # Manual SWE is nominal biweekly, not an instantaneous endpoint.
+                    pp=[p[target] for p in case["points"]] if target!="swe_mm" else []
+                    cc=[v for v in pp if all(v[k] is not None for k in ("obs","h11","h10","persistence"))]
+                    common.extend(cc)
+                    common_windows+=bool(cc)
+                    available.extend((v["h11"],v["obs"]) for v in pp if v["h11"] is not None and v["obs"] is not None)
+            scores[f"{phase}:{target}"]={"planned":6*len(selected),"observed":sum(q["observed_endpoints"][target] for q in selected.values()),
+                "common":len(common),"common_windows":common_windows,"statuses":dict(status),
+                "h11_vs_obs_available":metric(available),
+                "common_metrics":{k:metric([(v[k],v["obs"]) for v in common]) for k in ("h11","h10","persistence")}}
+    swe=[(t,v) for t,v in rows if v.get("SWE_M") is not None]
+    gaps=sorted((b[0]-a[0]).total_seconds()/3600 for a,b in zip(swe,swe[1:]))
+    return {"schema":"geo-obs-wfj-positive-snow-conditional/0.2","source_sha256":sha(raw),"source_archive_sha256":ZIP_SHA,
+            "source_receipt_sha256":RECEIPT_SHA,"support":support_qc(rows,fields),
+            "positive_with_snow":sum(map(len,groups)),"snow_positive_runs":len(groups),
+            "eligible_windows":sum(eligible.values()),"selection_rejections":dict(rejected),
+            "selected_windows":list(selected.values()),"scores":scores,
+            "swe_support":{"nominal_records":len(swe),"all_local_noon":all(t.hour==12 and t.minute==0 for t,_ in swe),
+                "automatic_hs_same_label":sum(v.get("HS") is not None for _,v in swe),
+                "manual_hs_same_label":sum(v.get("HS_M") is not None for _,v in swe),
+                "minimum_gap_hours":gaps[0],"median_gap_hours":gaps[len(gaps)//2],
+                "adjacent_pairs_le_72h":sum(g<=72 for g in gaps),"adjacent_pairs_le_3h":sum(g<=3 for g in gaps)},
+            "selection":"first eligible positive-with-snow run per hydrological year and calendar stratum MAR_JUL or REST; all seven HS >=0.1 m and forcing domain; pre-model screening",
+            "limitations":["Second exploratory protocol, not independent validation. No scoring LYSI before interval/footprint certification.",
+                "SWE_M nominal local noon biweekly manual rescaled; no instantaneous comparison admitted.",
+                "H11 fixed albedo, conditional cold dry initial state, H10 frozen dry domain; phase scenarios not independent."],
+            "operational":False,"physical_validation":False,"ledger_eligible":False}
+
+
 def self_test():
     t=datetime(2016,1,1)
     rows=[(t+i*STEP,{"LYSI":x}) for i,x in enumerate((0.,1.,2.,None,1.,-1.,1.))]
@@ -256,18 +333,19 @@ def main():
     p.add_argument("--archive")
     p.add_argument("--out",type=Path)
     p.add_argument("--self-test",action="store_true")
+    p.add_argument("--snow-present",action="store_true")
     a=p.parse_args()
     if a.self_test:
         self_test()
         return
     if not a.out:
         p.error("--out required")
-    d=run(source(a.archive))
+    d=(run_snow if a.snow_present else run)(source(a.archive))
     d["sha256_receipt"]=sha(canonical(d))
     with a.out.open("x") as f:
         json.dump(d,f,allow_nan=False)
         f.write("\n")
-    print("WFJ positive episodes",len(d["episodes"]), "support",d["support"],
+    print("WFJ positive episodes",d.get("snow_positive_runs",len(d.get("episodes",[]))), "support",d["support"],
           "windows",len(d["selected_windows"]), "scores",d["scores"])
 if __name__=="__main__":
     main()
