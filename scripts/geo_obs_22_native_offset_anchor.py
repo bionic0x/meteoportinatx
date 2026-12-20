@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Exact native SAFE/COG anchor, bounded reads only. No raw public data or fallback."""
-import argparse, io, json, os, re, subprocess, zipfile
+import argparse, io, json, re, subprocess, zipfile
 from pathlib import Path
 from urllib.parse import urlencode
 import numpy as np
 from geo_obs_e1b_raster_probe import CATALOGUE, HTTP, canonical, sha, safe_error, s3_client
 from geo_obs_s2_native_contrast import xml_root, one_text, radiometry
 from geo_obs_s2_quality_masks import full_read
-from geo_obs_transport import S3Asset, Asset, MAX_ASSET_BYTES
+from geo_obs_transport import S3Asset, Asset
 
 PRODUCTS=("S2A_MSIL2A_20210102T104441_N0214_R008_T31TDG_20210102T132923",
           "S2A_MSIL2A_20210102T104441_N0500_R008_T31TDG_20230403T191215")
