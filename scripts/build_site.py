@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from portus_policy import require_public_safe  # noqa: E402
 from meteo_version import LAST_RELEASE, PRODUCT_VERSION  # noqa: E402
 from nowcast_shared import mountain_coverage  # noqa: E402
+from portinatx_degen import coastal_coverage  # noqa: E402
 
 PORT = ("core", "radar", "series", "atmos", "sat", "mar", "modx", "forense")
 PIR = ("core", "dem", "grid", "series", "extended")
@@ -51,6 +52,11 @@ def validated_export(home: Path, required: tuple[str, ...], max_age_h: float) ->
         if not coverage["usable_points"]:
             raise ValueError("UNKNOWN: " + coverage["reason"])
         report["point_coverage_state"] = coverage["state"]
+    elif required == PORT:
+        coverage = coastal_coverage(parsed["core"])
+        if not coverage["publishable"]:
+            raise ValueError("UNKNOWN: " + coverage["reason"])
+        report["coastal_coverage_state"] = coverage["state"]
     return parsed, report
 
 

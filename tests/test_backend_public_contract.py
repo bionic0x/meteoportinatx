@@ -38,8 +38,10 @@ class PublicBackendContract(unittest.TestCase):
                 "Access-Control-Allow-Origin": ORIGIN,
                 "Access-Control-Expose-Headers": "X-Meteo-Freshness, X-Meteo-Snapshot"}
         with patch("check_backend_public_contract.expected_version", return_value="v"), \
-             patch("check_backend_public_contract.compare_commit", return_value=(True, "OK")):
-            result = probe(fake)
+             patch("check_backend_public_contract.compare_commit", return_value=(True, "OK")), \
+             patch("check_backend_public_contract.last_backend_change", return_value="a"*40) as last:
+            result = probe(fake, ref="b"*40)
+        last.assert_called_once_with(ref="b"*40)
         self.assertTrue(result["contract_ok"])
         self.assertFalse(result["status"]["both_fresh"])
 

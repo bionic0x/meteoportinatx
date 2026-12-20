@@ -35,7 +35,9 @@ class PersistentBackend(unittest.TestCase):
                 "precaution":{"level":"watch","transition":"UP","decision":{"overridden":[{"motivo":owner}]},"exit_conditions":[owner]},
                 "nowcast":{"level":"watch","reasons":[owner]},
                 "outlook":{"level":"watch","reasons":[owner]},
-                "channels":[{"name":"manual","kind":"obs","level":2,"available":True,"local":True,"evidence":[owner]}],
+                "channels":[{"name":"manual","kind":"obs","level":2,"available":True,"local":True,"evidence":[owner]},
+                            {"name":"radar","kind":"obs","level":0,"available":True,"local":False,
+                             "data_time":issued}],
                 "history":[{"id":"NWC-20261018T120000Z","level":"watch","nowcast":"watch","evidence":owner}],
                 "governance":{"dissent":[{"text":owner}],"overrides":{"D1":{"motivo":owner}},
                               "anomalies":[{"text":owner}],"predictions":[{"claim":owner}],
@@ -131,6 +133,23 @@ class PersistentBackend(unittest.TestCase):
             self.store.publish("portinatx",self.app)
         with self.assertRaises(FileNotFoundError):
             self.store.read_public("portinatx","core")
+
+    def test_zero_coastal_coverage_keeps_previous_snapshot_and_official_axis(self):
+        core = self.fixture("portinatx")
+        first = self.store.publish("portinatx", self.app)
+        core["channels"] = []
+        (self.app / "core.json").write_text(json.dumps(core))
+        with self.assertRaisesRegex(ValueError, "NO_VALIDATED_CHANNEL"):
+            self.store.publish("portinatx", self.app)
+        self.assertEqual(self.store.read_public("portinatx", "core")[2]["sha256"], first["sha256"])
+        core["official"]["verificado"] = True
+        core["sources"].append({"name": "aemet_cap", "status": "ok", "kind": "institutional"})
+        core["issued"] = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+        (self.app / "core.json").write_text(json.dumps(core))
+        self.store.publish("portinatx", self.app)
+        public = json.loads(self.store.read_public("portinatx", "core")[0])
+        self.assertTrue(public["coastal_coverage"]["official_verified"])
+        self.assertEqual(public["coastal_coverage"]["state"], "UNKNOWN")
 
     def test_timezone_naive_disallowed(self):
         self.fixture("pirineo",issued="2026-11-10T12:00:00")

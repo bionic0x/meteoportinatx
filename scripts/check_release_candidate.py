@@ -10,6 +10,7 @@ from urllib.error import URLError
 from check_backend_public_contract import get as backend_get
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from nowcast_shared import fresh, mountain_coverage
+from portinatx_degen import coastal_coverage
 
 PAGES = "https://bionic0x.github.io/meteoportinatx/"
 MAX_BYTES = 16 * 1024 * 1024
@@ -55,11 +56,14 @@ def verify(expected, manifest, pg=pages_get, bg=backend_get):
     for domain in ("portinatx", "pirineo"):
         try:
             core = json.loads(pg(domain + "/api/core.json"))
-            usable = (any(isinstance(s, dict) and s.get("status") == "ok"
-                          for s in core.get("sources", [])) if domain == "portinatx"
-                      else bool(mountain_coverage(core)["usable_points"]))
-            if domain == "pirineo":
-                result["mountain_point_coverage"] = mountain_coverage(core)
+            if domain == "portinatx":
+                coverage = coastal_coverage(core)
+                result["coastal_coverage"] = coverage
+                usable = coverage["publishable"]
+            else:
+                coverage = mountain_coverage(core)
+                result["mountain_point_coverage"] = coverage
+                usable = bool(coverage["usable_points"])
             result["cores"][domain] = bool(usable and fresh(core.get("issued")))
         except (OSError, URLError, ValueError, TypeError, KeyError, AttributeError):
             result["cores"][domain] = False

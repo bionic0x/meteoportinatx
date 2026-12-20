@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Read-only public Render API contract: bounded diagnostics, no provider acquisition."""
+import argparse
 import json
 import os
 import urllib.request
@@ -51,12 +52,12 @@ def status_summary(doc, expected):
             "durable_state": doc.get("durable_state") is True}
 
 
-def probe(getter=get):
+def probe(getter=get, *, ref="HEAD"):
     expected = expected_version()
     try:
         health, _ = getter("/healthz")
         version_ok, _ = compare(health, expected)
-        commit_ok, _ = compare_commit(health, last_backend_change())
+        commit_ok, _ = compare_commit(health, last_backend_change(ref=ref))
         status, headers = getter("/v1/status")
         summary = status_summary(status, expected)
         result = {"schema": "backend-public-contract/1", "health_ok": health.get("status") == "ok",
@@ -69,6 +70,9 @@ def probe(getter=get):
 
 
 if __name__ == "__main__":
-    result = probe()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ref", default="HEAD")
+    args = parser.parse_args()
+    result = probe(ref=args.ref)
     print(json.dumps(result, sort_keys=True, allow_nan=False))
     raise SystemExit(0 if result["contract_ok"] else 1)

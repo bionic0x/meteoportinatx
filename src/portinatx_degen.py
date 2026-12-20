@@ -2437,6 +2437,94 @@ def channel_age_limit(name: str) -> float | None:
     return lim["modelo"] if name.startswith("modelo") else None
 
 
+def coastal_coverage(core: dict) -> dict:
+    """Audit the existing detector support, separately from official warnings.
+
+    A successful transport, static relief or historical context is not a
+    meteorological observation. No new hazard thresholds or network access.
+    """
+    sources = {}
+    for row in core.get("sources") or []:
+        if isinstance(row, dict) and isinstance(row.get("name"), str):
+            name = row["name"]
+            sources[name] = row if name not in sources else {}
+    channels = {}
+    for row in core.get("channels") or []:
+        if isinstance(row, dict) and isinstance(row.get("name"), str):
+            name = row["name"]
+            channels[name] = row if name not in channels else {}
+    specs = {
+        "lluvia_observada": ("obs", ("aemet_obs", "wu_pws", "metar")),
+        "pluviometros": ("obs", ("meteoclimatic",)),
+        "radar": ("obs", ("radar",)),
+        "rayos": ("obs", ("rayos_mtg_li",)),
+        "frente_racha": ("obs", ("aemet_obs", "wu_pws", "metar")),
+        "ensemble_ecmwf": ("ensemble", ("openmeteo_ens",)),
+        "mar_bahia": ("model", ("marine",)),
+        "trayectoria_nucleo": ("model", ("model_grid",)),
+        **{"modelo_" + m: ("model", ("openmeteo_det",)) for m in CFG["det_models"]},
+    }
+    # Held PORTUS channels intentionally do not justify publication.
+    def stamp(value):
+        if not isinstance(value, str):
+            return None
+        try:
+            t = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            return t if t.tzinfo is not None else None
+        except ValueError:
+            return None
+
+    def successful(names):
+        return {name for name in names if sources.get(name, {}).get("status") == "ok"
+                and sources[name].get("kind") != "context"}
+
+    issued = stamp(core.get("issued"))
+    report, supported, obs = {}, set(), set()
+    for name, (kind, dependencies) in specs.items():
+        row = channels.get(name, {})
+        age_limit = channel_age_limit(name)
+        t = stamp(row.get("data_time"))
+        age = (issued - t).total_seconds() / 60 if issued is not None and t is not None else None
+        candidates = successful(dependencies)
+        if not candidates:
+            reason = "NO_SUCCESSFUL_SOURCE"
+        elif row.get("available") is not True or row.get("kind") != kind:
+            reason = "NO_VALIDATED_CHANNEL"
+        elif age is None or age_limit is None:
+            reason = "NO_VERIFIABLE_TIME"
+        elif not -10 <= age <= age_limit:
+            reason = "STALE_OR_FUTURE"
+        else:
+            reason = None
+            supported.update(candidates)
+            if kind == "obs":
+                obs.add(name)
+        report[name] = {"state": "SUPPORTED" if reason is None else "UNKNOWN",
+                        "reason": reason}
+    # Composite channels do not identify which underlying provider supplied
+    # every value. Keep source transport and channel support distinct.
+    official = core.get("official") or {}
+    official_sources = successful(("aemet_cap", "meteoalarm"))
+    official_verified = (isinstance(official, dict) and official.get("verificado") is True
+                         and bool(official_sources))
+    if official_verified:
+        supported.update(official_sources)
+    rain = bool(obs & {"lluvia_observada", "pluviometros", "radar"})
+    sufficient = rain and len(obs) >= CFG["min_obs_channels"]
+    usable = sum(v["state"] == "SUPPORTED" for v in report.values())
+    return {
+        "schema": "meteo-coastal-coverage/1",
+        "state": "VALID" if sufficient else "DEGRADED" if usable else "UNKNOWN",
+        "reason": None if sufficient else "INSUFFICIENT_OBSERVED_COVERAGE" if usable else "NO_VALIDATED_CHANNEL",
+        "observed_channels": len(obs), "rain_observed": rain,
+        "operational_observation_minimum": sufficient,
+        "usable_channels": usable, "supporting_source_count": len(supported),
+        "official_verified": official_verified,
+        "publishable": bool(usable or official_verified),
+        "channels": report,
+    }
+
+
 def _mark_time(ch: Channel, t) -> None:
     """Registra en el canal la hora del dato más reciente realmente usado."""
     tt = parse_time(t) if isinstance(t, str) else t
@@ -4872,6 +4960,7 @@ def build_app(snap: dict, state: dict) -> dict[str, dict]:
         "sources": snap["sources"],
         "history": hist,
     }
+    core["coastal_coverage"] = coastal_coverage(core)
     # ── radar ──
     rg = CFG["radar_grid"]
     radar = {"geometry": {"lat_n": SITE["lat"] + rg["dlat"], "lon_w": SITE["lon"] - rg["dlon"], "step": rg["step"],
