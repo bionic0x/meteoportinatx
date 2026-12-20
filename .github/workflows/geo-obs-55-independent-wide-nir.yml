@@ -1,0 +1,84 @@
+name: GEO-OBS 55 independent NIR pair (protected)
+on:
+  pull_request:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - 'scripts/geo_obs_55_independent_wide_nir.py'
+      - '.github/workflows/geo-obs-55-independent-wide-nir.yml'
+  push:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - '.github/workflows/geo-obs-55-independent-wide-nir.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('geo-obs55-pr-{0}', github.event.pull_request.number) || 'geo-obs-s2-native-contrast' }}
+  cancel-in-progress: false
+jobs:
+  public-contract:
+    if: github.repository == 'bionic0x/meteoportinatx' && (github.event_name != 'push' || (github.event.before == '4336cae34348b29325ce82bb937ca78ea9f78988' && github.run_attempt == 1))
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: boto3==1.40.45 rasterio==1.4.3 numpy==2.3.5 scipy==1.16.3
+          python -m pip check
+          python scripts/geo_obs_55_independent_wide_nir.py --self-test
+      - name: Validate exact frozen catalogue and mask receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_55_independent_wide_nir.py --catalogue-contract
+  protected-read:
+    needs: public-contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.event_name == 'push' && github.event.before == '4336cae34348b29325ce82bb937ca78ea9f78988' && github.run_attempt == 1 && vars.GDRIVE_ARCHIVE == 'activo'
+    environment: cdse-research
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include:
+          - case: T31TCH_01
+            selection: '4622a0525366e9ee1f87721bb424671d9405fca30279157ad511cd3e14823bad'
+          - case: T31TDG_04
+            selection: '208df7e82a3043cef40d032311ab07e09c7bffd956563ca0e5455653e25cf6b5'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: boto3==1.40.45 rasterio==1.4.3 numpy==2.3.5 scipy==1.16.3
+          python -m pip check
+          python scripts/geo_obs_55_independent_wide_nir.py --self-test
+      - name: Verify native parent and acquire two distinct NIR bands
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CDSE_S3_ACCESS_KEY: ${{ secrets.CDSE_S3_ACCESS_KEY }}
+          CDSE_S3_SECRET_KEY: ${{ secrets.CDSE_S3_SECRET_KEY }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_MAX_ATTEMPTS: '1'
+          CASE_ID: ${{ matrix.case }}
+          SELECTION_SHA: ${{ matrix.selection }}
+        run: python scripts/geo_obs_55_independent_wide_nir.py --case "$CASE_ID" --expected-selection-sha "$SELECTION_SHA" --out independent-nir-pair.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-nir-pair-${{ matrix.case }}
+          path: independent-nir-pair.json
+          retention-days: 30
