@@ -1,0 +1,24 @@
+name: GEO-OBS NASA EUMETSAT catalogue offline
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo_obs_satellite_catalogue.py'
+      - 'tests/test_geo_obs_satellite_catalogue.py'
+      - 'docs/GEO-OBS-NASA-EUMETSAT.md'
+      - '.github/workflows/geo-obs-satellite-catalogue.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_geo_obs_satellite_catalogue.py -v
+      - run: python scripts/geo_obs_satellite_catalogue.py nasa --plan
+      - run: python scripts/geo_obs_satellite_catalogue.py eumetsat --collection 0691 --start 2026-12-20T12:00:00Z --end 2026-12-20T13:00:00Z --plan
