@@ -26,6 +26,7 @@ h1,h2,h3{font-family:var(--f-disp);font-weight:600;letter-spacing:.02em;margin:0
 h2{font-size:1.15rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .mono,.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 button,select,input{font:inherit;color:inherit}
+#ski-own-station,#ski-own-level,#ski-own-model,#meta-station,#meta-level{color:var(--ink);background:var(--panel2);border:1px solid #718c98;border-radius:4px;padding:4px}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;padding-block:12px 10px;border-bottom:1px solid var(--line)}
 header h1{font-size:1.7rem;line-height:1}
@@ -1961,7 +1962,38 @@ setInterval(()=>{ if(D.core){ try{renderDiag();}catch(e){console.error(e);} try{
 const PA={index:null,side:null};
 function renderPirineoAtmos(){if(!window.PirineoAtmos)return;const side=$("pa-side").value,p=D.core?.atmosfera_detalle?.[side];if(PA.index===null||PA.side!==side){let best=Infinity,found=0;(p?.time||[]).forEach((t,i)=>{let v=Date.parse(/(?:Z|[+-]\d\d:\d\d)$/.test(t)?t:t+"Z"),d=Math.abs(v-Date.now());if(Number.isFinite(d)&&d<best){best=d;found=i}});PA.index=found;PA.side=side}const result=window.PirineoAtmos.render(D.core,side,PA.index);PA.index=result.index;$("pa-content").innerHTML=result.html;$("pa-hour").max=Math.max(0,result.count-1);$("pa-hour").value=result.index;$("pa-hour").disabled=!result.count;$("pa-time").textContent=result.time||"Sin hora verificable";}
 $("pa-side").addEventListener("change",()=>{PA.index=null;renderPirineoAtmos()});$("pa-hour").addEventListener("input",e=>{PA.index=Number(e.target.value);renderPirineoAtmos()});
-function renderAll(){ const run=f=>{ try{ f(); }catch(e){ console.error(e); } }; run(renderHeader); run(renderExplorer); run(drawMap); run(renderCut); run(renderPoints); run(renderDiag); run(renderExtended); run(renderPirineoAtmos); run(()=>window.PirineoObservatory?.render({core:D.core,series:D.series,extended:D.extended,model:S.model,k:S.k})); run(renderAxes); run(renderVigCharts); run(renderRoads); run(renderSki); run(skiGovRow); }
+// Only overflowing regions need a new keyboard stop. Preserve author-supplied names.
+function syncScrollableRegions(){
+  const english=document.documentElement.lang.toLowerCase().startsWith("en");
+  for(const el of document.querySelectorAll(".tbl,.chart,#ch-cut,#live-cut")){
+    if(!el.getClientRects().length)continue;
+    const style=getComputedStyle(el);
+    const scroll=(/auto|scroll/.test(style.overflowX)&&el.scrollWidth>el.clientWidth+1)
+      ||(/auto|scroll/.test(style.overflowY)&&el.scrollHeight>el.clientHeight+1);
+    if(!scroll){
+      if(el.dataset.scrollFocus==="1" && document.activeElement!==el){
+        el.removeAttribute("tabindex");delete el.dataset.scrollFocus;
+        if(el.dataset.scrollName==="1"){
+          el.removeAttribute("role");el.removeAttribute("aria-label");delete el.dataset.scrollName;
+        }
+      }
+      continue;
+    }
+    if(!el.hasAttribute("tabindex")){el.tabIndex=0;el.dataset.scrollFocus="1";}
+    if(!el.hasAttribute("aria-label")&&!el.hasAttribute("aria-labelledby")){
+      const heading=el.previousElementSibling?.matches("h2,h3")?el.previousElementSibling:
+        el.closest("article,section")?.querySelector("h2,h3");
+      const svgLabel=el.querySelector("svg[aria-label]")?.getAttribute("aria-label");
+      const label=svgLabel||heading?.textContent?.trim()||(english?"Data":"Datos");
+      el.setAttribute("role","region");
+      el.setAttribute("aria-label",label+(english?" · scrollable":" · desplazable"));
+      el.dataset.scrollName="1";
+    }
+  }
+}
+window.addEventListener("resize",syncScrollableRegions);
+
+function renderAll(){ const run=f=>{ try{ f(); }catch(e){ console.error(e); } }; run(renderHeader); run(renderExplorer); run(drawMap); run(renderCut); run(renderPoints); run(renderDiag); run(renderExtended); run(renderPirineoAtmos); run(()=>window.PirineoObservatory?.render({core:D.core,series:D.series,extended:D.extended,model:S.model,k:S.k})); run(renderAxes); run(renderVigCharts); run(renderRoads); run(renderSki); run(skiGovRow); syncScrollableRegions(); }
 window.addEventListener("resize", ()=>{ if(S.tab==="vigilancia") drawMap(); });
 
 /* ── botón Actualizar y publicar (tarea en la nube) ── */

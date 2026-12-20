@@ -50,11 +50,12 @@ const widths=[320,390,1280],results=[],errors=[];
   }
  }finally{await browser.close();}
  const tabs=results.flatMap(r=>r.tabs);
+ const targeted=results.flatMap(r=>r.tabs.flatMap(t=>(t.violations||[]).filter(v=>['scrollable-region-focusable','color-contrast'].includes(v.id)).map(v=>({domain:r.domain,width:r.width,tab:t.tab,id:v.id,nodes:v.nodes}))));
  const report={schema:'meteo-populated-tabs/1',fixture:receipt,expected:66,measured:tabs.filter(t=>t.state==='MEASURED').length,
   violation_instances:tabs.reduce((n,t)=>n+(t.violations||[]).length,0),overflow_cases:tabs.filter(t=>t.geometry?.overflow).length,
-  page_errors:results.reduce((n,r)=>n+r.errors.length,0),errors,results,note:'Public data replay, not all providers available; no accessibility certification.'};
+  page_errors:results.reduce((n,r)=>n+r.errors.length,0),targeted_gate:{state:targeted.length?'FAIL':'PASS',failures:targeted},errors,results,note:'Public data replay, not all providers available; no accessibility certification.'};
  fs.writeFileSync(out,JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify({expected:report.expected,measured:report.measured,violation_instances:report.violation_instances,
-   overflow_cases:report.overflow_cases,page_errors:report.page_errors,errors}));
- if(report.measured!==report.expected||report.page_errors)process.exitCode=2;
+   overflow_cases:report.overflow_cases,page_errors:report.page_errors,targeted_gate:report.targeted_gate,errors}));
+ if(report.measured!==report.expected||report.page_errors||report.overflow_cases||targeted.length)process.exitCode=2;
 })().catch(e=>{console.error(e);process.exit(1)});
