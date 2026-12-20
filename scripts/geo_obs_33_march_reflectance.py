@@ -111,7 +111,7 @@ def run(private,expected):
     http=HTTP();out={"schema":"geo-obs33-march-reflectance/1","case":CASE,"source_receipt_sha256":RECEIPT_SHA,"physical_validation":False,"ledger_eligible":False,"full_fallback":False,"assets":{}}
     try:
         c=source();p=exact(http,PRODUCT,"T31TCH","03")
-        assert all(p[k]==c["parent"][k] for k in ("id","name","s3_path","case"))
+        assert all(canonical(p[k])==canonical(c["parent"][k]) for k in ("id","name","s3_path","case"))
         out["selection_sha256"]=sha(canonical({k:p[k] for k in ("id","name","s3_path","case")}));out["status"]="CATALOGUE_VERIFIED"
         if private:
             assert expected==out["selection_sha256"]
