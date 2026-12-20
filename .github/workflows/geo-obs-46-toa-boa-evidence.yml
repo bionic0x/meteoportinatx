@@ -1,0 +1,85 @@
+name: GEO-OBS 46 TOA BOA evidence gate
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'docs/datos/geo-obs/alpha-evidence-toa-boa-20261220.json'
+      - '.github/workflows/geo-obs-46-toa-boa-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  receipt-gate:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-46-toa-boa-evidence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify actual TOA recovery and unchanged gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import hashlib,io,json,subprocess,zipfile
+          from pathlib import Path
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          canon=lambda d:json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+          s=json.loads(Path("docs/datos/geo-obs/alpha-evidence-toa-boa-20261220.json").read_bytes())
+          prior=json.loads(Path("docs/datos/geo-obs/alpha-evidence-l1c-protected-partial-20261220.json").read_bytes())
+          assert s["streams"]==prior["streams"] and all(s["evidence_refs"][k]==v for k,v in prior["evidence_refs"].items())
+          assert not any(s[k] for k in ("owner_approval","operational","ledger_eligible"))
+          e=s["evidence_refs"]
+          def receipt(p):
+              raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{p['artifact']}/zip"],check=True,stdout=subprocess.PIPE,timeout=30).stdout
+              assert len(raw)==p["zip_bytes"] and sha(raw)==p["zip_sha256"]
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  assert len(z.namelist())==1 and z.testzip() is None
+                  d=json.loads(z.read(z.namelist()[0]))
+              assert d.pop("sha256_receipt")==p["receipt_sha256"]==sha(canon(d))
+              assert not d["physical_validation"] and not d["ledger_eligible"]
+              return d
+          p=e["march_toa_green_swir"];d=receipt(p);old=receipt(e["march_l1c_protected_partial"]);boa=receipt(e["march_b11_recovery"])
+          assert d["status"]=="REAL_NATIVE_TOA_GREEN_SWIR" and not d["snw_exact_reconstruction"] and not d["full_fallback"]
+          assert d["source_failed_receipt_sha256"]==e["march_l1c_protected_partial"]["receipt_sha256"]
+          assert d["exact_parent"]==old["exact_parent"] and d["selection_sha256"]==old["selection_sha256"] and d["radiometry"]==old["radiometry"]
+          assert d["provider_requests"]==p["provider_requests"]==97 and d["provider_bytes"]==p["provider_bytes"] and d["b02_provider_requests"]==p["b02_provider_requests"]==0
+          assert d["b02_window_sha256"]==old["assets"]["B02"]["window_sha256"]
+          assert d["previous_b03_partial_sha256"]==old["assets"]["B03"]["archive"]["sha256"]
+          assert set(d["assets"])=={"B03","B11"}
+          for b,a in d["assets"].items():
+              r=a["archive"];q=p[b]
+              assert a["status"]=="WINDOW_READ" and r["readback_verified"]
+              assert r["sha256"]==q["archive_sha256"] and a["window_sha256"]==q["window_sha256"]
+              assert r["bytes"]==q["archive_bytes"] and r["range_count"]==q["ranges"] and a["spec"][2]*a["spec"][3]==q["cells"]
+          a=d["assets"]["B03"]["archive"];b=old["assets"]["B03"]["archive"]
+          assert a["etag"]==b["etag"] and a["object_size"]==b["object_size"]
+          assert a["prior_reused_bytes"]==b["provider_bytes"]==p["B03"]["prior_bytes"]==4912 and b["range_count"]==p["B03"]["prior_blocks"]==69
+          for n,q in p["statistics"].items():
+              t=d["statistics"][n];b=boa["statistics"][n]
+              assert t["n"]==t["valid"]==b["n"]==b["valid_reflectance"]==q["n"]
+              assert t["fields"]["NDSI_TOA"]["median"]==q["toa_median"] and b["NDSI"]["median"]==q["boa_median"]
+              assert t["NDSI_ge_0_4"]==q["toa_ge_0_4"]==b["ndsi_ge_0_4"]==q["boa_ge_0_4"]==q["n"]
+              assert q["toa_ge_0_5"]<=q["n"] and q["boa_ge_0_5"]<=q["n"]
+          assert not p["gipp_content_verified"] and not p["snw_exact_reconstruction"]
+          print("PASS: verified protected TOA and BOA receipt identity and aggregate closure; local paired replay not rerun here.")
+          PY
+      - name: Evaluate unchanged alpha acceptance
+        run: |
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-toa-boa-20261220.json --out alpha-toa-boa-decision.json
+          python - <<'PY'
+          import json
+          with open("alpha-toa-boa-decision.json") as f:d=json.load(f)
+          assert d["status"]=="NO_GO" and len(d["advertised_stream_blockers"])==9
+          assert not any(d[k] for k in ("owner_approval","operational","ledger_eligible","tag_created","deployment_authorized"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-46-alpha-toa-boa-decision
+          path: alpha-toa-boa-decision.json
+          if-no-files-found: error
+          retention-days: 30

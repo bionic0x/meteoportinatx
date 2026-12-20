@@ -338,6 +338,54 @@ jobs:
         run: |
           python scripts/geo_obs_wfj_dual_spatial.py --self-test
           python scripts/geo_obs_wfj_dual_spatial.py --out wfj-dual-spatial-shadow.json
+      - name: Frozen March cold-content and LWC front support sensitivity
+        if: github.head_ref == 'research/wfj-lwc-front-support' || github.event_name == 'push'
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_lwc_front_support.py --self-test
+          python scripts/geo_obs_wfj_lwc_front_support.py --out wfj-lwc-front-support-shadow.json
+      - name: H11 opt-in unequal-geometry lateral and ice-soil enthalpy pilots
+        if: github.head_ref == 'research/wfj-lateral-ice-soil-enthalpy' || github.event_name == 'push'
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_lateral_ice_soil.py --self-test
+          python scripts/geo_obs_wfj_lateral_ice_soil.py --out wfj-lateral-ice-soil-shadow.json
+      - name: WFJ spring conditional SWE closure and radiation SSA entry shadow
+        if: github.head_ref == 'research/wfj-spring-conditional-replay' || github.event_name == 'push'
+        timeout-minutes: 18
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_spring_conditional.py --self-test
+          python scripts/geo_obs_wfj_spring_conditional.py --out wfj-spring-conditional-shadow.json
+      - name: Frozen spring bounded near-saturation RH sensitivity
+        if: github.head_ref == 'research/wfj-spring-rh-sensitivity' || github.event_name == 'push'
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_spring_rh.py --self-test
+          python scripts/geo_obs_wfj_spring_rh.py --out wfj-spring-rh-shadow.json
+      - name: WFJ coupled soil phase enthalpy and persistent ice tags
+        if: github.head_ref == 'research/wfj-coupled-phase-soil-ice-tags' || github.event_name == 'push'
+        timeout-minutes: 18
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_coupled_phase_soil_tags.py --self-test
+          python scripts/geo_obs_wfj_coupled_phase_soil_tags.py --out wfj-coupled-phase-soil-tags-shadow.json
+      - name: WFJ March30 cold profile preferential entry and observed barriers
+        if: github.head_ref == 'research/wfj-spring-preferential-entry' || github.event_name == 'push'
+        timeout-minutes: 18
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_spring_preferential.py --self-test
+          python scripts/geo_obs_wfj_spring_preferential.py --out wfj-spring-preferential-shadow.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -394,6 +442,12 @@ jobs:
             wfj-march-energy-coupled-shadow.json
             wfj-march-radiation-instruments-shadow.json
             wfj-dual-spatial-shadow.json
+            wfj-lwc-front-support-shadow.json
+            wfj-lateral-ice-soil-shadow.json
+            wfj-spring-conditional-shadow.json
+            wfj-spring-rh-shadow.json
+            wfj-coupled-phase-soil-tags-shadow.json
+            wfj-spring-preferential-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
           retention-days: 30

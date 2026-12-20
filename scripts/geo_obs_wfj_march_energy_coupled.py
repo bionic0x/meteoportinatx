@@ -50,17 +50,21 @@ def temperatures(layers):
                 out[str(height)]=h.diagnose(x)["temperature_c"];break
     return out
 
-def replay(seq,start,initial,params,policy,soil_specification=None):
+def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_step=None,soil_phase=None,remesh_fn=None,thermal_transform=None,diagnostic_fn=None):
     columns=[[dict(x) for x in initial] for _ in range(2)]
     areas=(1-params[0],params[0]);pond=[0.,0.];soil=soil_specification
     if params[-1]!=0:raise ValueError("lateral exchange requires a common geometry operator")
+    route_step=d.step if hydraulic_step is None else hydraulic_step
+    if soil_phase is not None and soil is None:raise ValueError("phase soil requires material specification")
+    merge_fn=g.merge_top if remesh_fn is None else remesh_fn
     base0=seq[0][1]["TSG"];base1=seq[1][1]["TSG"]
     if soil and (base0 is None or base1 is None):raise ValueError("missing initial ground temperature")
     w=(start-seq[0][0]).total_seconds()/1800.
     st=[base0+(base1-base0)*w-273.15]*2 if soil else [0.,0.]
+    if soil_phase is not None:st=[soil_phase.initial(t) for t in st]
     soil0=list(st);m0,e0=d.total(columns,areas,pond)
-    external=[];vapor=[];runoff=[[],[]];ground=[];points=[];elapsed=0.;thermal_steps=hyd_steps=0;events=[]
-    status="COMPLETE";reason=None;end_time=start+timedelta(days=1)
+    external=[];vapor=[];runoff=[[],[]];ground=[];points=[];elapsed=0.;thermal_steps=hyd_steps=0;events=[];lateral_transfer=[];lateral_refrozen=[]
+    status="COMPLETE";reason=None;end_time=start+timedelta(days=1);extra_hydraulic={}
     for (ta,a),(tb,b) in zip(seq,seq[1:]):
         if ta>=end_time:break
         lo=max(ta,start);hi=min(tb,end_time)
@@ -72,10 +76,11 @@ def replay(seq,start,initial,params,policy,soil_specification=None):
         while duration-local>1e-8:
             new=[];remesh=[]
             for col in columns:
-                q,ev=g.merge_top(col);new.append(q);remesh.append(ev)
+                q,ev=merge_fn(col);new.append(q);remesh.append(ev)
             limits=[h.geometry(x)[2] for x in new]
             if any(v is None or v<=0 for v in limits):raise ValueError("thermal stability")
-            gs=[soil_flux(col,t,soil) for col,t in zip(new,st)] if soil else [(0.,math.inf)]*2
+            gs=([soil_phase.flux(col,t) for col,t in zip(new,st)] if soil_phase is not None else
+                [soil_flux(col,t,soil) for col,t in zip(new,st)] if soil else [(0.,math.inf)]*2)
             dt=min(duration-local,MAX_THERMAL_DT,.8*min(limits),min(x[1] for x in gs))
             if dt<1e-5:
                 status="UNKNOWN_THERMAL_STIFFNESS";break
@@ -86,23 +91,36 @@ def replay(seq,start,initial,params,policy,soil_specification=None):
             trial=[h.step(col,met,sw,lw,0.,0.,dt,routing=no_route,ground_flux_w_m2=x[0]) for col,x in zip(new,gs)]
             if any(q["status"]!="COMPLETE" for q in trial):
                 status="THERMAL_REJECTED";reason={"left":ta.isoformat(),"local_seconds":local,"domain_status":[q["status"] for q in trial]};break
-            next_st=[t+dt*(GEOTHERMAL-q[0])/soil["capacity_j_m2_k"] for t,q in zip(st,gs)] if soil else st
-            if soil and any(not -50<=t<=0 for t in next_st):
+            if soil_phase is not None:
+                try:next_st=[soil_phase.advance(t,dt*(GEOTHERMAL-q[0])) for t,q in zip(st,gs)]
+                except ValueError:
+                    status="SOIL_ENTHALPY_DOMAIN_REJECTED";break
+            else:next_st=[t+dt*(GEOTHERMAL-q[0])/soil["capacity_j_m2_k"] for t,q in zip(st,gs)] if soil else st
+            if soil and soil_phase is None and any(not -50<=t<=0 for t in next_st):
                 status="SOIL_FIXED_PHASE_DOMAIN_REJECTED";reason={"trial_temperature_c":next_st};break
             # Atomic macrostep: reject the whole interval if hydraulic subcycling
             # cannot finish; never commit partially advanced columns or soil.
-            current=[q["layers"] for q in trial];pending=list(pond);drains=[0.,0.];used=0.;sub=0
+            current=[q["layers"] for q in trial]
+            if thermal_transform is not None:current=[thermal_transform(a,b) for a,b in zip(new,current)]
+            pending=list(pond);drains=[0.,0.];used=0.;sub=0;local_transfer=[];local_refrozen=[];local_extra={}
             if any(h.diagnose(x)["liquid_kg_m2"]>0 for col in current for x in col):
                 while dt-used>1e-9:
                     limit=c.advective_limit(current,params);ds=min(dt-used,.4*limit)
                     if .4*limit<1e-5 or hyd_steps+sub>=MAX_HYDRAULIC_STEPS:
                         status="UNKNOWN_HYDRAULIC_STEP_BUDGET";break
-                    current,pending,q=d.step(current,pending,params,ds,0.)
+                    current,pending,q=route_step(current,pending,params,ds,0.)
                     drains=[v+w for v,w in zip(drains,q["runoff"])];used+=ds;sub+=1
+                    if hydraulic_step is not None:
+                        local_transfer.append(q["lateral_net_mm"]);local_refrozen.append(q["lateral_refrozen_mm"])
+                        for k,v in q.get("hydraulic_diagnostics",{}).items():
+                            if not math.isfinite(v):raise ValueError("nonfinite hydraulic diagnostic")
+                            local_extra.setdefault(k,[]).append(v)
                 if status!="COMPLETE":break
             for i,ev in enumerate(remesh):
                 events.extend({"elapsed_seconds":elapsed,"domain":i,**v} for v in ev)
             columns=current;pond=pending;st=next_st;thermal_steps+=1;hyd_steps+=sub
+            lateral_transfer.extend(local_transfer);lateral_refrozen.extend(local_refrozen)
+            for k,v in local_extra.items():extra_hydraulic.setdefault(k,[]).extend(v)
             vapor.append(math.fsum(a*q["vapor"] for a,q in zip(areas,trial)))
             external.append(math.fsum(a*q["external_j_m2"] for a,q in zip(areas,trial))-h.LF*math.fsum(drains))
             ground.append(math.fsum(a*q[0]*dt for a,q in zip(areas,gs)))
@@ -120,13 +138,19 @@ def replay(seq,start,initial,params,policy,soil_specification=None):
                 "preferential_front_separate":d.operator(columns[1],.02),
                 "runoff_mm_by_domain":[math.fsum(v) for v in runoff],
                 "domain_depth_m":[math.fsum(x["depth_m"] for x in col) for col in columns],
-                "soil_temperature_c":list(st) if soil else None})
+                "soil_temperature_c":[soil_phase.temperature(v) for v in st] if soil_phase is not None else list(st) if soil else None,
+                **({"extra":diagnostic_fn(columns,areas)} if diagnostic_fn is not None else {})})
     m,e=d.total(columns,areas,pond);rr=math.fsum(math.fsum(x) for x in runoff)
     mr=m-m0-math.fsum(vapor)+rr;er=e-e0-math.fsum(external)
-    soil_change=math.fsum(a*soil["capacity_j_m2_k"]*(t-u) for a,t,u in zip(areas,st,soil0)) if soil else 0.
+    soil_change=(math.fsum(a*(t-u) for a,t,u in zip(areas,st,soil0)) if soil_phase is not None else
+        math.fsum(a*soil["capacity_j_m2_k"]*(t-u) for a,t,u in zip(areas,st,soil0)) if soil else 0.)
     soil_residual=soil_change+math.fsum(ground)-GEOTHERMAL*elapsed if soil else 0.
     if abs(mr)>1e-8 or abs(er)>1e-5 or abs(soil_residual)>1e-5:raise ArithmeticError("coupled conservation")
-    return {"policy":policy,"status":status,"rejection":reason,"elapsed_seconds":elapsed,
+    return {**({"hydraulic_diagnostics":{k:math.fsum(v) for k,v in extra_hydraulic.items()}} if extra_hydraulic else {}),
+        **({"phase_soil_final":[soil_phase.describe(v) for v in st],"phase_soil_initial":[soil_phase.describe(v) for v in soil0]} if soil_phase is not None else {}),
+        **({"lateral_net_matrix_to_preferential_mm":math.fsum(lateral_transfer),
+              "lateral_refrozen_mm":math.fsum(lateral_refrozen)} if hydraulic_step is not None else {}),
+        "policy":policy,"status":status,"rejection":reason,"elapsed_seconds":elapsed,
         "thermal_steps":thermal_steps,"hydraulic_substeps":hyd_steps,"remesh_events":events,
         "runoff_mm_by_domain":[math.fsum(v) for v in runoff],"mass_residual":mr,"energy_residual":er,
         "soil_energy_change_j_m2":soil_change,"ground_energy_to_snow_j_m2":math.fsum(ground),
