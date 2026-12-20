@@ -9,7 +9,7 @@ from pathlib import Path
 from alp_release import digest, inspect, restore
 from alp_refresh import refresh, terrain_inputs
 from archive_store import make_store
-from alp_xema import capture
+from alp_xema import capture, observe_attempts
 
 BASE="844c139670e69383bdf655915e4bcd23c0f4223d99d48f397919abcfb0b3aba8"
 TERRAIN="6ab06507fb5270d2ab3b9ec92c0eadb85a3dfd1944fcdf0106b878fb0ad1e447"
@@ -72,8 +72,10 @@ def execute(store,out):
         obs=tmp/"xema"
         observation={"state":"UNKNOWN","objects":{}}
         try:
-            if capture(obs):
-                observation["state"]="CAPTURED"
+            with observe_attempts() as stats:
+                observation["xema_attempts"]=stats
+                if capture(obs):
+                    observation["state"]="CAPTURED"
         except (urllib.error.URLError,TimeoutError,ValueError,KeyError) as exc:
             observation["error_type"]=type(exc).__name__
         # Persist partial source evidence as well. Storage failures are fatal,

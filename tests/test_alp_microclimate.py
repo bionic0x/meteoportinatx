@@ -54,3 +54,29 @@ class TestAlpMicroclimate(unittest.TestCase):
     def test_unknown_breaks_window(self):
         self.assertEqual(windows(list("abcdefghi"),[True]*4+[False]+[True]*4),
                          [{"start_utc":"a","hours":4},{"start_utc":"f","hours":4}])
+
+    def test_receipt_not_batch_start(self):
+        from alp_microclimate import evaluate_record
+        meta={"inicializacion_estado":"OK","inicializacion_utc":"2026-12-19T18:00Z",
+              "captura_utc":"2026-12-20T02:55Z","descarga_utc":"2026-12-20T03:05Z"}
+        row={"elevation":1500,"utc_offset_seconds":0,"hourly":{"time":[
+             "2026-12-20T03:00","2026-12-20T04:00"]},"hourly_units":{}}
+        rec={"tiempos":meta,"modelo":"test","pista":"perfiles","tipo":"perfil",
+             "original":{"json":row},"puntos":[{"id":"masella","cota_proveedor_m":1500}]}
+        grid={"masella":[{"altitude_bands_m":[2000]}]}
+        station=evaluate_record(rec,grid)["stations"]["masella"]
+        self.assertEqual(station["times_utc"],["2026-12-20T04:00:00+00:00"])
+        evidence=station["quality"]["input_evidence"]
+        self.assertEqual(evidence["hours_excluded_before_receipt"],1)
+        self.assertEqual(evidence["rejections_by_band_m"],{"2000":{"NO_USABLE_COLUMN":1}})
+        for stamp in (None,"2026-12-20T02:00Z"):
+            meta["descarga_utc"]=stamp
+            self.assertIsNone(evaluate_record(rec,grid))
+
+    def test_rejection_reasons(self):
+        from alp_microclimate import rejection_reason
+        pts=[(1400,0,-1,850,"850"),(3000,-10,-11,700,"700")]
+        for z,reason in [(1200,"BELOW_LOWEST_LEVEL"),(2000,"GAP_EXCEEDS_LIMIT"),
+                         (3100,"ABOVE_HIGHEST_LEVEL")]:
+            self.assertIsNone(interpolate(pts,z))
+            self.assertEqual(rejection_reason(pts,z),reason)
