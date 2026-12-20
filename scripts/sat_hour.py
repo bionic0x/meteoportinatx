@@ -9,7 +9,7 @@ ROOT_HASH = "59a86f0db2efcca704eaf72d36571ec8ba82f011c7ad23409ab16e251f4cd7fe"
 
 
 def stamp(value):
-    dt = datetime.fromisoformat(value)
+    dt = datetime.fromisoformat(value.removesuffix("Z") + ("+00:00" if value.endswith("Z") else ""))
     return (dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)).timestamp()
 
 
