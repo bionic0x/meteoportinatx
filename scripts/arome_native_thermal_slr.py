@@ -16,7 +16,19 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"src"))
 from pirineo import kuchera_slr  # noqa: E402
 
 LEVELS=(1000,950,925,900,850,800,750,700,650,600,550,500)
-PACKAGES={"IP1":1200*1024**2,"SP2":200*1024**2}
+PACKAGES={"IP1":1200*1024**2,"SP2":200*1024**2,"SP1":200*1024**2}
+ORIGINALS={"IP1":(548626660,"c86294beb38112745208c41412d9295b9952b5225da2495e36ed721ed14591cb"),
+           "SP2":(50442895,"e4c94c84f4cd6e8f5cea784db1a127ebd5ecb6282b82ff4cf6202cd8e7c425ca")}
+
+
+def original(package,folder):
+    path=folder/f"{package}.grib2"
+    size,expected=ORIGINALS[package]
+    with path.open("rb") as f:
+        digest=__import__("hashlib").file_digest(f,"sha256").hexdigest()
+    if path.stat().st_size!=size or digest!=expected:
+        raise ValueError("archived package identity mismatch")
+    return path,{"bytes":size,"sha256":digest,"url":url(package),"origin":"ARCHIVED_ORIGINAL_17373476432"}
 
 
 def valid(v):
@@ -123,7 +135,7 @@ def decode(path,package,rows):
     return {"selected_fields":selected,"inventory":inventory}
 
 
-def run(out):
+def run(out,archive):
     out.mkdir(parents=True,exist_ok=False)
     report={"schema":"arome-native-thermal-slr/1","cycle":CYCLE,"grid_degrees":.025,
             "snow_grid_degrees":.01,"operational":False,"retrospective":True,
@@ -132,9 +144,13 @@ def run(out):
     for package in PACKAGES:
         rec={"state":"UNKNOWN"};report["packages"][package]=rec
         try:
-            path=out/f"{package}.grib2"
-            time.sleep(2)
-            rec.update(download(package,path))
+            if package in ORIGINALS:
+                path,identity=original(package,archive)
+                rec.update(identity)
+            else:
+                path=out/f"{package}.grib2"
+                time.sleep(2)
+                rec.update(download(package,path))
             local={}
             rec.update(decode(path,package,local))
             # Merge only complete decoded package; exact cell checks across products.
@@ -177,4 +193,6 @@ def run(out):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out",type=Path,required=True)
-    run(p.parse_args().out)
+    p.add_argument("--archive",type=Path,required=True)
+    a=p.parse_args()
+    run(a.out,a.archive)
