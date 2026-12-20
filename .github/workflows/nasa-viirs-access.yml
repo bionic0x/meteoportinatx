@@ -39,33 +39,50 @@ jobs:
           token = os.environ.get("EARTHDATA_TOKEN", "").strip()
           if not token:
               raise SystemExit("Missing EARTHDATA_TOKEN")
+          import re
+          from http.cookies import SimpleCookie
+          origin = "data.lpdaac.earthdatacloud.nasa.gov"
           def probe(auth):
-              headers = {"Range": "bytes=0-7"}
-              if auth:
-                  headers["Authorization"] = "Bearer " + token
-              conn = http.client.HTTPSConnection("data.lpdaac.earthdatacloud.nasa.gov", timeout=20)
-              try:
-                  conn.request("GET", pathlib.Path("granule").read_text(), headers=headers)
-                  r = conn.getresponse()
-                  if r.status in (301,302,303,307,308):
-                      dest = urllib.parse.urlsplit(r.getheader("Location", ""))
-                      if dest.hostname == "urs.earthdata.nasa.gov":
-                          return "login"
-                      if (auth and dest.scheme == "https" and dest.hostname and
-                          dest.hostname.startswith("lp-prod-protected.s3.") and
-                          dest.hostname.endswith(".amazonaws.com") and not dest.port):
-                          # Separate connection, never forward the Earthdata bearer.
-                          with_conn = http.client.HTTPSConnection(dest.hostname, timeout=20)
-                          try:
-                              with_conn.request("GET", dest.path+"?"+dest.query, headers={"Range":"bytes=0-7"})
-                              r = with_conn.getresponse()
-                              return check(r)
-                          finally:
-                              with_conn.close()
-                      return "redirect"
-                  return check(r)
-              finally:
-                  conn.close()
+              url = "https://" + origin + pathlib.Path("granule").read_text()
+              cookies = SimpleCookie()
+              for hop in range(4):
+                  dest = urllib.parse.urlsplit(url)
+                  host = dest.hostname or ""
+                  if dest.scheme != "https" or dest.netloc != host or not host:
+                      return "unsafe destination"
+                  if host == "urs.earthdata.nasa.gov":
+                      return "login"
+                  if host != origin:
+                      if not auth or not re.fullmatch(
+                          r"(?:(?:[a-z0-9-]+[.])?s3(?:[.-][a-z0-9-]+){0,3}[.]amazonaws[.]com|[a-z0-9-]+[.]cloudfront[.]net)", host):
+                          return "unsupported host"
+                      if not dest.query:
+                          return "unsigned storage redirect"
+                  headers = {"Range": "bytes=0-7"}
+                  if auth and hop == 0:
+                      headers["Authorization"] = "Bearer " + token
+                  if host == origin and cookies:
+                      headers["Cookie"] = "; ".join(c.OutputString().split(";")[0] for c in cookies.values())
+                  conn = http.client.HTTPSConnection(host, timeout=20)
+                  try:
+                      target = dest.path + ("?" + dest.query if dest.query else "")
+                      conn.request("GET", target, headers=headers)
+                      r = conn.getresponse()
+                      print("Authenticated" if auth else "Anonymous", hop,
+                            "LPDAAC" if host == origin else "storage", r.status)
+                      if r.status not in (301,302,303,307,308):
+                          return check(r)
+                      if host == origin:
+                          for key, value in r.getheaders():
+                              if key.lower() == "set-cookie":
+                                  cookies.load(value)
+                      location = r.getheader("Location")
+                      if not location:
+                          return "missing location"
+                      url = urllib.parse.urljoin(url, location)
+                  finally:
+                      conn.close()
+              return "redirect limit"
           def check(r):
               if r.status in (401,403):
                   return "denied"
