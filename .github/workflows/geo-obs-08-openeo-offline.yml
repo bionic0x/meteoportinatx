@@ -486,3 +486,38 @@ jobs:
           path: wfj-continuous-${{ matrix.experiment }}-shadow.json
           if-no-files-found: warn
           retention-days: 30
+
+  hydraulic_connectivity_face:
+    if: github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'push' && github.ref == 'refs/heads/release/0.8.0-dev') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/wfj-connectivity-face-flux' && github.base_ref == 'release/0.8.0-dev'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        experiment: [FACE_34, FACE_51, MEMORY_OPEN, MEMORY_CLOSED]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned offline test dependencies
+        run: |
+          python -m pip install --only-binary=:all: numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3 boto3==1.40.45 jsonschema==4.23.0 xarray==2025.10.1 h5py==3.15.1 PyYAML==6.0.2 scipy==1.16.3
+          python -m pip check
+      - name: Conditional face flux and persistent connectivity state
+        timeout-minutes: 26
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_connectivity_face.py --self-test
+          python scripts/geo_obs_wfj_connectivity_face.py --case ${{ matrix.experiment }} --out wfj-connectivity-${{ matrix.experiment }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wfj-connectivity-${{ matrix.experiment }}
+          path: wfj-connectivity-${{ matrix.experiment }}.json
+          if-no-files-found: warn
+          retention-days: 30
