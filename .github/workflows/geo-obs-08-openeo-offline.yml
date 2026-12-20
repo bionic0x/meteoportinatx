@@ -249,6 +249,16 @@ jobs:
           python scripts/geo_obs_wfj_positive.py --self-test
           python scripts/geo_obs_wfj_positive.py --out geo-obs-wfj-positive-conditional.json
           python scripts/geo_obs_wfj_positive.py --snow-present --out geo-obs-wfj-positive-snow-conditional.json
+      - name: WFJ state, stratified SSA and prognostic albedo shadow replay
+        if: github.head_ref == 'research/geo-obs-wfj-state-stratified' || github.event_name == 'push'
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_h11_hydraulic_skin.py --self-test
+          python scripts/geo_obs_h11_stratified_ssa.py
+          python scripts/geo_obs_wfj_state_sensitivity.py --self-test
+          python scripts/geo_obs_wfj_state_sensitivity.py --out wfj-state-ssa-albedo-shadow.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -294,6 +304,7 @@ jobs:
             geo-obs-wfj-frozen/**
             geo-obs-wfj-positive-conditional.json
             geo-obs-wfj-positive-snow-conditional.json
+            wfj-state-ssa-albedo-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
           retention-days: 30
