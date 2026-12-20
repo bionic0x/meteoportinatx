@@ -32,3 +32,11 @@ class Satellite(unittest.TestCase):
             np.array([80, 75, 150, 90, 90]),
         )
         self.assertEqual((r["valid"], r["snow"], r["albedo_median"]), (3, 2, 0.75))
+
+    def test_small_roi_keeps_motion_context(self):
+        y, x = np.indices((60, 60))
+        before = 260.0 - 40 * np.exp(-((y - 30) ** 2 + (x - 30) ** 2) / 24)
+        centers = (y == 30) & (x == 33)
+        after = np.roll(before, 3, axis=1)
+        after[5, 5] = 180
+        self.assertEqual(track(before, after, 600, centers=centers)["dx_px"], 3)
