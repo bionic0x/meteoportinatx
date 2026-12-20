@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 # Full suite is mandatory in the dedicated SAT workflow.
 if os.environ.get("SAT_STRICT") != "1" and any(
-    find_spec(dep) is None for dep in ("numpy", "satpy", "pyresample", "xarray", "eumdac")
+    find_spec(dep) is None for dep in ("numpy", "satpy", "pyresample", "xarray", "eumdac", "h5netcdf")
 ):
     raise unittest.SkipTest("Optional satellite dependencies tested by SAT-02 CI")
 
@@ -78,3 +78,19 @@ class TestFCI(unittest.TestCase):
                 oauth_token()
             os.environ["EUMDAC_PW"] = "fixture"
             self.assertIsInstance(oauth_token(), OAuth2Token)
+
+    def test_scalar_calibration(self):
+        import io
+        from types import SimpleNamespace
+        import h5netcdf
+        from scripts.sat02_fci import cache_scalars
+        with h5netcdf.File(io.BytesIO(), "w") as ds:
+            scalar = ds.create_variable("coefficient", (), float)
+            scalar[()] = 2.5
+            ds.dimensions["x"] = 2
+            vector = ds.create_variable("grid", ("x",), float)
+            handler = SimpleNamespace(file_content={"k": scalar, "x": vector},
+                                      cached_file_content={})
+            cache_scalars(handler)
+            self.assertEqual(handler.cached_file_content["k"].item(), 2.5)
+            self.assertNotIn("x", handler.cached_file_content)
