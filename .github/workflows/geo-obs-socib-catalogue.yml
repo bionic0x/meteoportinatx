@@ -1,0 +1,42 @@
+name: GEO-OBS SOCIB native public catalogue
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'scripts/geo_obs_socib_catalogue_probe.py'
+      - '.github/workflows/geo-obs-socib-catalogue.yml'
+      - 'docs/GEO-OBS-SOCIB-NATIVE.md'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python scripts/geo_obs_socib_catalogue_probe.py --self-test
+  public-catalogue:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'geo-obs-socib-native-catalogue' && github.base_ref == 'release/0.8.0-dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Two bounded public XML catalogue requests only
+        run: python scripts/geo_obs_socib_catalogue_probe.py --out socib-catalogue
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: socib-native-catalogue
+          path: socib-catalogue/
+          if-no-files-found: warn
+          retention-days: 30
