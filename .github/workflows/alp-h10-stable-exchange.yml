@@ -1,0 +1,22 @@
+name: H10 experimental stable exchange contract
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_h10_stable_exchange.py'
+      - 'scripts/geo05_grandvalira_turbulence.py'
+      - 'scripts/geo05_grandvalira_turbulent_interval.py'
+      - 'tests/test_alp_h10_stable_exchange.py'
+      - '.github/workflows/alp-h10-stable-exchange.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_alp_h10_stable_exchange.py -v

@@ -1,0 +1,30 @@
+name: Regional directional Sx asset pilot
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - scripts/regional_grid_directional_sx.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - run: python scripts/regional_grid_directional_sx.py --selftest
+      - run: python scripts/regional_grid_directional_sx.py --out regional-directional-sx
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regional-directional-sx
+          path: regional-directional-sx/
+          if-no-files-found: warn
+          retention-days: 90

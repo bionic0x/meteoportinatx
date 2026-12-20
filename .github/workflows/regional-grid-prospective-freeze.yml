@@ -1,0 +1,47 @@
+name: Regional prospective evidence freeze
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - scripts/regional_grid_prospective_freeze.py
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  freeze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/regional_grid_prospective_freeze.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-ensemble-evidence
+          run-id: 50473643489
+          github-token: ${{ github.token }}
+          path: ensemble
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-terrain-snowpack
+          run-id: 50491855240
+          github-token: ${{ github.token }}
+          path: terrain
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-albedo-evidence
+          run-id: 50492341656
+          github-token: ${{ github.token }}
+          path: albedo
+      - run: python scripts/regional_grid_prospective_freeze.py --ensemble ensemble --terrain terrain --albedo albedo --out regional-prospective-evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regional-prospective-evidence
+          path: regional-prospective-evidence/
+          if-no-files-found: error
+          retention-days: 90

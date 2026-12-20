@@ -16,6 +16,7 @@ from weather_core import wet_bulb_psychro, pressure_hpa_at, complete_day as _com
 import knowledge_base as kb
 from pathlib import Path
 import json
+import math
 import os
 import re
 import statistics
@@ -282,9 +283,21 @@ def _normalize_weights(families, verified_skill=None):
     w = {f: 1 / len(names) for f in names}
     if verified_skill:
         # For a skill weight, require >=30 distinct VALID days in independent evaluation.
-        x = {f: verified_skill[f] for f in names if f in verified_skill and verified_skill[f].get("n_valid_days", 0) >= 30}
-        if len(x) == len(names):
-            inv = {f: 1 / max(0.02, min(1., x[f]["brier"]) + .02) for f in names}
+        if not isinstance(verified_skill, dict):
+            return w
+        inv = {}
+        for family in names:
+            record = verified_skill.get(family)
+            if not isinstance(record, dict):
+                return w
+            days = record.get("n_valid_days")
+            score = record.get("brier")
+            if type(days) is not int or days < 30:
+                return w
+            if type(score) not in (int, float) or not 0 <= score <= 1 or not math.isfinite(score):
+                return w
+            inv[family] = 1 / (score + .02)
+        if len(inv) == len(names):
             tot = sum(inv.values())
             w = {f: inv[f] / tot for f in names}
             # Avoid one family dominating on a limited calibration sample.

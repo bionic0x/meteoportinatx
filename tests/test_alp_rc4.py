@@ -20,9 +20,11 @@ class TestRC4(unittest.TestCase):
 
     def test_complete_qc(self):
         rows,meta=self.fixture()
-        r,_=observations(json.dumps(rows).encode(),meta,datetime(2026,12,17,tzinfo=timezone.utc))
-        self.assertEqual(len(r),2)
+        r,qc=observations(json.dumps(rows).encode(),meta,datetime(2026,12,17,tzinfo=timezone.utc))
+        self.assertEqual(len(r),1)
         self.assertEqual(r["ZD",utc("2026-12-14T09:00Z"),"temperature_c"]["value"],-5)
+        self.assertEqual(qc["TW_BLOCKED_PRESSURE_REFERENCE_UNVERIFIED"],1)
+        self.assertNotIn(("ZD",utc("2026-12-14T09:00Z"),"wet_bulb_c"),r)
 
     def test_qc_missing(self):
         rows,meta=self.fixture()
@@ -105,7 +107,9 @@ class TestRC4(unittest.TestCase):
             (folder/"icon_eu-meta.json").write_bytes(meta)
             (folder/"icon_eu-Z3.json").write_bytes(raw)
             result=match(folder,canonical(rows),obs_meta,asof,published,digest(canonical(receipt)))
-            self.assertEqual({r["variable"] for r in result["pairs"]},{"temperature_c","wet_bulb_c"})
+            self.assertEqual({r["variable"] for r in result["pairs"]},{"temperature_c"})
+            self.assertFalse(result["pressure_reference_verified"])
+            self.assertEqual(result["observed_tw_status"],"BLOCKED_PRESSURE_REFERENCE_UNVERIFIED")
             self.assertTrue(all(r["model"]=="icon_eu" for r in result["pairs"]))
             late=match(folder,canonical(rows),obs_meta,asof,utc("2026-12-14T09:30Z"),
                        digest(canonical(receipt)))
@@ -113,3 +117,20 @@ class TestRC4(unittest.TestCase):
             rows[0].pop("codi_estat")
             rejected=match(folder,canonical(rows),obs_meta,asof,published,digest(canonical(receipt)))
             self.assertEqual(rejected["pairs"],[])
+
+
+    def test_temperature_does_not_depend_on_pressure_or_humidity_metadata(self):
+        rows,meta=self.fixture()
+        meta=json.dumps([m for m in json.loads(meta) if m["codi_variable"]=="32"]).encode()
+        rows=[r for r in rows if r["codi_variable"]=="32"]
+        r,qc=observations(json.dumps(rows).encode(),meta,datetime(2026,12,17,tzinfo=timezone.utc))
+        self.assertEqual(len(r),1)
+        self.assertEqual(qc["TW_BLOCKED_PRESSURE_REFERENCE_UNVERIFIED"],1)
+
+    def test_legacy_tw_pairs_cannot_be_scored(self):
+        with self.assertRaisesRegex(ValueError,"pressure reference unverified"):
+            metrics({"pairs":[{"variable":"wet_bulb_c"}],"pressure_reference_verified":True})
+        out=metrics({"pairs":[]})
+        self.assertEqual(out["wet_bulb_window_contingency"],[])
+        self.assertFalse(out["pressure_reference_verified"])
+        self.assertEqual(out["observed_tw_status"],"BLOCKED_PRESSURE_REFERENCE_UNVERIFIED")

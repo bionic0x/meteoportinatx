@@ -1,0 +1,61 @@
+name: H10 P5 stable exchange sensitivity
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_h10_p5_stability_replay.py'
+      - 'scripts/alp_h10_ifs72_precipitation_snow.py'
+      - 'scripts/alp_h10_stable_exchange.py'
+      - 'tests/test_alp_h10_p5_stability_replay.py'
+      - '.github/workflows/alp-h10-p5-stability.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/alp_h10_p5_stability_replay.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install scipy==1.15.3
+      - run: python -m unittest discover -s tests -p test_alp_h10_p5_stability_replay.py -v
+      - run: python -m unittest discover -s tests -p test_alp_h10_stable_exchange.py -v
+      - run: python -m unittest discover -s tests -p test_alp_h10_ifs72_precipitation_snow.py -v
+      - run: python -m unittest discover -s tests -p test_alp_h10_produced_deposition_coupling.py -v
+  replay:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: alp-h10-p5-stability
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install scipy==1.15.3 eccodes==2.50.1 eccodeslib==2.50.2.38
+      - name: Restore five private originals and execute matched stability experiment
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/alp_h10_p5_stability_replay.py --out "$RUNNER_TEMP/h10-p5"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alp-h10-p5-stability-replay
+          path: ${{ runner.temp }}/h10-p5/
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,0 +1,27 @@
+name: DUST mineral deposition contract
+on:
+  pull_request:
+    paths:
+      - 'scripts/dust_deposition.py'
+      - 'tests/test_dust_deposition.py'
+      - '.github/workflows/dust-contract.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/dust_deposition.py'
+      - 'tests/test_dust_deposition.py'
+      - '.github/workflows/dust-contract.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_dust_deposition.py -v

@@ -1,0 +1,60 @@
+name: GEO-05 Cadí dynamic enthalpy replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo05_cadi_dynamic_enthalpy.py'
+      - 'tests/test_geo05_cadi_dynamic_enthalpy.py'
+      - '.github/workflows/geo05-cadi-dynamic-enthalpy.yml'
+      - 'scripts/geo05_grandvalira_liquid_retention.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline contracts
+        run: python -m unittest discover -s tests -p test_geo05_cadi_dynamic_enthalpy.py -v
+      - name: Restore three exact archived inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/cadi-input" "$RUNNER_TEMP/cadi-output"
+          cd "$RUNNER_TEMP/cadi-input"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17311742819/zip" > geo05-xema-november-warm-screen-50493768033.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17313000472/zip" > geo05-cadi-wind-pressure-50495156008.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17313462549/zip" > geo05-cadi-arco-era5-radiation-50497293960.zip
+      - name: Reproduce local pilot using shared kernel
+        run: |
+          python scripts/geo05_cadi_dynamic_enthalpy.py --root "$RUNNER_TEMP/cadi-input" --out "$RUNNER_TEMP/cadi-output/dynamic.json"
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          d=json.loads((Path(os.environ["RUNNER_TEMP"])/"cadi-output/dynamic.json").read_text())
+          assert d["actual_melt"] is None and d["operational"] is False
+          assert len(d["scenarios"])==144
+          for rho,n in [(100,28),(200,12),(300,0),(400,0)]:
+              v=d["counts_by_density"][str(rho)]
+              assert v["both_melt_boundary"]==n and v["both_complete"]==36-n
+              assert v["mixed_status"]==v["other"]==0
+          q=d["checks"]
+          assert q["max_mass_residual"]<1e-9 and q["max_energy_residual"]<1e-5
+          assert q["max_final_swe_difference_complete"]<.012
+          assert q["max_boundary_midpoint_difference_s"]<=150
+          ref=d["scenarios"]["rho=200;t0=0;alpha=0.8;c=0.002;cap=0.05"]["120s"]
+          assert abs(ref["last_swe_kg_m2"]-3.209952400606573)<1e-8
+          assert abs(ref["drain"]-6.91342434074426)<1e-8
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-cadi-dynamic-enthalpy
+          path: ${{ runner.temp }}/cadi-output/
+          retention-days: 30

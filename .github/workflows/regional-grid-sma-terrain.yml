@@ -1,0 +1,48 @@
+name: Regional SMA prospective terrain audit
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - scripts/regional_grid_sma_terrain.py
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - run: python scripts/regional_grid_sma_terrain.py --selftest
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-sma-stations
+          run-id: 50497903654
+          github-token: ${{ github.token }}
+          path: stations
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-prospective-evidence
+          run-id: 50495417684
+          github-token: ${{ github.token }}
+          path: source
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-sma-06utc
+          run-id: 50497583891
+          github-token: ${{ github.token }}
+          path: aligned
+      - run: python scripts/regional_grid_sma_terrain.py --stations stations --source source --aligned aligned --out regional-sma-terrain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: regional-sma-terrain
+          path: regional-sma-terrain/
+          if-no-files-found: error
+          retention-days: 90

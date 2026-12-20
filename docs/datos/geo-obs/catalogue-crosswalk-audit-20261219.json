@@ -1,0 +1,18 @@
+{
+  "schema": "geo-obs-catalogue-crosswalk-audit/0.1",
+  "ledger_eligible": false,
+  "source_run": 50526050506,
+  "source_artifact": 17325081231,
+  "zip_sha256": "cdfa0025115a9f4372e67008995e0d7c26771c3f1450bf529f65d1e094bf061e",
+  "receipt_sha256": "3a787472f2d240166d3a678aae4b815f86a30801dd69983fc72b14536a1cbf6c",
+  "zip_bytes": 4625,
+  "cohort": 24,
+  "odata_exact": 24,
+  "legacy_exact": 0,
+  "beta_exact": 24,
+  "beta_exact_item_name": 24,
+  "beta_nominal_time_equal": 24,
+  "sar_explicit_parent_references": 0,
+  "interpretation": "Exact identities and nominal dates agree for frozen sample. Legacy empty even without filters; beta works. Product coverage beyond cohort, asset equivalence and exact SAR parent lineage not established.",
+  "archive": "private Library"
+}
