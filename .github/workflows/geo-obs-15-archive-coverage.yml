@@ -1,0 +1,95 @@
+name: GEO-OBS 15 public archive and coverage audit
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'scripts/geo_obs_15_archive_coverage.py'
+      - '.github/workflows/geo-obs-15-archive-coverage.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact-catalogue:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-15-archive-coverage'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/geo_obs_15_archive_coverage.py --mode test
+      - run: python scripts/geo_obs_15_archive_coverage.py --mode catalogue --out archive-catalogue
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo-obs-15-earth-search-originals
+          path: archive-catalogue
+          retention-days: 30
+  coverage:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-15-archive-coverage'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned original coverage and alpha acceptance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_15_archive_coverage.py --mode test
+          python scripts/geo_obs_15_archive_coverage.py --mode coverage --out coverage-audit
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-cloud-20261220.json --out coverage-audit/alpha-decision.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo-obs-15-coverage-alpha
+          path: coverage-audit
+          retention-days: 30
+  sma-readonly:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-15-archive-coverage'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Capture current Catalan bulletin and compare frozen semantic identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/regional_sma_observation_campaign.py --out sma-audit
+          python - <<'PY'
+          import hashlib, io, json, subprocess, zipfile
+          from pathlib import Path
+          raw = subprocess.run(["gh","api","repos/bionic0x/meteoportinatx/actions/artifacts/17323176715/zip"], check=True, stdout=subprocess.PIPE, timeout=30).stdout
+          assert len(raw) == 8759 and hashlib.sha256(raw).hexdigest() == "90acd31d0e8713e7f17f14ef2d1ddfbf7cfd7970fa3ac6121ddb12036637b708"
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              assert z.testzip() is None
+              old = json.loads(z.read("manifest.json"))
+          new = json.loads(Path("sma-audit/manifest.json").read_bytes())
+          def observations(d):
+              return {(r["station_label"],r["valid_from"],r["valid_to"],r["unit"],r["value"]) for r in d["observations"]}
+          a,b = observations(old),observations(new)
+          report = {"old_issue":old["issue_as_printed"],"new_issue":new["issue_as_printed"],
+                    "same_html":old["source_sha256"]==new["source_sha256"],"same_observations":a==b,
+                    "new_rows":len(b-a),"overlap_rows":len(a&b),"old_rows":len(a),"current_rows":len(b),
+                    "admitted":0,"independent_physical_validation":False}
+          Path("sma-audit/dedup.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo-obs-15-sma-original
+          path: sma-audit
+          retention-days: 90
