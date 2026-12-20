@@ -1,24 +1,24 @@
 {
-  "release": "0.6.0",
-  "date": "2026-11-11",
+  "release": "0.7.0",
+  "date": "2026-12-20",
   "product": "MeteoPortinatx Unified",
-  "working_version": "0.7.0-dev",
-  "working_version_note": "Version of the code on main, single source src/meteo_version.py. The -dev suffix means no release is declared: release above is still the last declared one. components describe the code on main, not what Render or Pages serve; deployment fields below are measurements with their own dates and are not changed by this unification.",
+  "working_version": "0.7.1-dev",
+  "working_version_note": "Version of the code on main, single source src/meteo_version.py. The -dev suffix identifies an unpublished working version; release identifies the latest published product tag. Deployment fields are historical measurements, not certification of the current code.",
   "components": {
+    "portinatx_core": "0.7.1-dev",
+    "pirineo_core": "0.7.1-dev",
+    "pirineo_extended": "0.7.1-dev",
+    "unified_application": "0.7.1-dev",
+    "public_api": "0.7.1-dev",
+    "regional_engine": "0.7.1-dev"
+  },
+  "components_at_last_release": {
     "portinatx_core": "0.7.0-dev",
     "pirineo_core": "0.7.0-dev",
     "pirineo_extended": "0.7.0-dev",
     "unified_application": "0.7.0-dev",
     "public_api": "0.7.0-dev",
     "regional_engine": "0.7.0-dev"
-  },
-  "components_at_last_release": {
-    "portinatx_core": "0.6.1",
-    "pirineo_core": "0.6.1",
-    "pirineo_extended": "0.6.1",
-    "unified_application": "0.6.0",
-    "public_api": "0.6.0",
-    "regional_engine": "0.6.0"
   },
   "delivery": "public_site_and_render_verified_2026-12-19_ephemeral_preview",
   "web_deployed": true,
@@ -60,6 +60,11 @@
     "parity_status_2026-12-16": "failure (scheduled runs 2026-12-12, 13, 15, 16)"
   },
   "status_verified_at": "2026-12-19T17:22:42Z",
-  "post_release_changes": "About 100 pull requests merged to main since 0.6.0 (2026-11-11 to 2026-12-07); many add laboratory, shadow or inert modules that are not published. No new release is declared. See docs/ESTADO-PROYECTO-2026-12-07.md.",
-  "public_lightning_policy": "MTG-LI excluded from guaranteed public coverage while EUMETSAT credentials and data-time validation are absent. Missing lightning is UNKNOWN, never evidence of no lightning. Reassess after an authorized end-to-end live check."
+  "post_release_changes": "0.7.1 maintenance in progress: #585 SWE sensitivity tests, #600 A1 publication workflow isolation, #589 effective coastal/mountain/15-day coverage. Exact consolidated deployment and regression remain subject to independent checks. See #500.",
+  "public_lightning_policy": "MTG-LI excluded from guaranteed public coverage while EUMETSAT credentials and data-time validation are absent. Missing lightning is UNKNOWN, never evidence of no lightning. Reassess after an authorized end-to-end live check.",
+  "release_tag": "v0.7.0",
+  "release_commit": "79c9c648741cce05a58d11668847d7a78a7401d3",
+  "release_published_at": "2026-12-20T12:58:19Z",
+  "release_metadata_note": "The immutable published v0.7.0 tag contains pre-release internal version identifiers 0.7.0-dev and LAST_RELEASE=0.6.0; do not rewrite the tag. Metadata reconciled on the next maintenance line.",
+  "operational_release_ready": false
 }

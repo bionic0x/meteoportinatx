@@ -1,5 +1,13 @@
 # Notas de versión
 
+## 0.7.0 · publicada el 20-12-2026
+
+Tag inmutable `v0.7.0`, commit `79c9c648741cce05a58d11668847d7a78a7401d3`. Entrega de software autorizada por el titular (#500), CI unificada y Pages verificadas; paridad Render/Pages verificada en el corte independiente del 19-12. No implica validación predictiva, persistencia recurrente certificada ni sustitución de avisos oficiales. El código etiquetado conservaba los identificadores internos de desarrollo `0.7.0-dev` y última release `0.6.0`; esta discrepancia se corrige en la línea posterior, sin mover el tag.
+
+## 0.7.1-dev · mantenimiento en curso
+
+#585 sensibilidad SWE sintética, #600 aislamiento de seis workflows de publicación, #589 cobertura efectiva costa/montaña/15 días. Sin nueva release declarada ni certificación del despliegue integrado. Los archivos científicos de Releases son evidencia, no versiones de producto. Los cortes siguientes son históricos.
+
 **Idioma / Language:** Español · [English](RELEASE-NOTES.en.md)
 
 > **Estado a 7 de diciembre de 2026.** La última release declarada es la **0.6.0** (11-11-2026); no hay una release nueva. Todo lo que figura bajo «Cambios en `main` tras 0.6.0» está fusionado y, salvo lo marcado como laboratorio, sombra o inerte, publicado en GitHub Pages. Evaluación completa y próximos pasos en [Estado del proyecto](ESTADO-PROYECTO-2026-12-07.md).

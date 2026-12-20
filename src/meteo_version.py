@@ -9,5 +9,5 @@ Las versiones de esquema y contrato (ledger, KB_VERSION, sidecars, paquetes) y l
 de algoritmos de submódulo (orografía, relieve) son independientes y no se leen aquí.
 """
 
-PRODUCT_VERSION = "0.7.0-dev"
-LAST_RELEASE = "0.6.0"
+PRODUCT_VERSION = "0.7.1-dev"
+LAST_RELEASE = "0.7.0"

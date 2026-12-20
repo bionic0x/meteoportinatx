@@ -14,7 +14,7 @@ El tiempo no se comporta igual a ambos lados de una montaña, ni dentro y fuera 
 
 ## Estado del proyecto · 19 de diciembre de 2026
 
-**0.7.0-dev — consolidación de la plataforma, no nueva release.** La última versión declarada sigue siendo 0.6.0. El núcleo operativo y los laboratorios científicos comparten contratos, fuentes, integridad y restauración; no todos sus resultados se publican ni están calibrados.
+**0.7.1-dev — mantenimiento de la plataforma.** La última release publicada es [0.7.0](https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.0), del 20-12-2026; no acredita validación predictiva. El núcleo operativo y los laboratorios científicos comparten contratos, fuentes, integridad y restauración; no todos sus resultados se publican ni están calibrados.
 
 | Hito comprobado | Evidencia |
 |---|---|
@@ -140,7 +140,7 @@ GEO-05 amplía Grandvalira con importador PBF offline ([#420](https://github.com
 
 | Capa | Estado y evidencia |
 |---|---|
-| Código | **0.7.0-dev** en main; última release 0.6.0, sin cambio de etiqueta. Código y servicio publicado tienen cortes distintos. |
+| Código | **0.7.1-dev** en main; última release 0.7.0, tag histórico intacto. Código y servicio publicado tienen cortes distintos. |
 | GitHub Pages | Publicación por snapshots, [50515809596](https://github.com/bionic0x/meteoportinatx/actions/runs/50515809596) completada el 19/12. Publicación de #319 [50518228573](https://github.com/bionic0x/meteoportinatx/actions/runs/50518228573) pendiente al corte. No se garantiza cadencia de seis horas ni vigilancia permanente. |
 | Render Free | LIVE en [3aa1717](https://github.com/bionic0x/meteoportinatx/commit/3aa1717cefc47eb6ffd7865dd72b3d6542001ef8), #450; [paridad 50512846552](https://github.com/bionic0x/meteoportinatx/actions/runs/50512846552) PASS para ese commit. Main ha avanzado posteriormente. |
 | Resiliencia | #318 limita caché y #317 retención; worker de metadatos reducido a uno. #436/#442 reutilizan generaciones Pages íntegras y vigentes sin repetir adquisición; #444/#450 mejoran arranque y admiten parcial explícito sin reemplazar una generación válida por otra incompleta. Plan Free, almacenamiento efímero, autodespliegue desactivado; no SLA. |
