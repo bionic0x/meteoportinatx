@@ -10,9 +10,11 @@ import geo_obs_satellite_catalogue as c
 
 
 def nasa(hits=1, version="003"):
-    return {"hits": hits, "items": [{"meta": {"concept-id": "G123-TEST", "revision-id": 1},
-        "umm": {"CollectionReference": {"ShortName": "ATL24", "Version": version},
-                "GranuleUR": "ATL24_SYNTHETIC", "TemporalExtent": {}}}]}
+    return {"hits": hits, "items": [{"meta": {"concept-id": "G123-TEST", "revision-id": 1, "collection-concept-id": c.ATL24_COLLECTION},
+        "umm": {"CollectionReference": {"EntryTitle": c.ATL24_TITLE},
+                "DataGranule": {"Identifiers": [{"IdentifierType": "ProducerGranuleId",
+                    "Identifier": f"ATL24_20200124051216_04350606_007_01_{version}_01.h5"}]},
+                "GranuleUR": f"ATL24_20200124051216_04350606_007_01_{version}_01.h5_test", "TemporalExtent": {}}}]}
 
 
 class CatalogueTests(unittest.TestCase):
@@ -44,8 +46,22 @@ class CatalogueTests(unittest.TestCase):
             c.plan("eumetsat", "0691", "2026-12-20T00:00:00Z", "2026-12-21T00:00:00Z")
 
     def test_eum_candidates(self):
-        raw = b'{"type":"FeatureCollection","totalResults":2,"features":[{"type":"Feature","id":"SYNTHETIC","properties":{"date":"2026-12-20T12:00:00Z"}}]}'
-        self.assertEqual(c.inspect(raw, "eumetsat")["state"], "PARTIAL_CATALOGUE_CANDIDATES")
+        start, end = "2026-12-20T12:00:00Z", "2026-12-20T13:00:00Z"
+        data = {"type":"FeatureCollection","totalResults":2,"startIndex":0,
+                "queries":{"request":[{"eo:parentIdentifier":"EO:EUM:DAT:0691",
+                                      "time:start":start,"time:end":end}]},
+                "features":[{"type":"Feature","id":"SYNTHETIC","properties":{
+                    "identifier":"SYNTHETIC","parentIdentifier":"EO:EUM:DAT:0691",
+                    "date":"2026-12-20T11:50:03Z/2026-12-20T12:00:03Z",
+                    "updated":"2026-12-20T12:00:46.694Z"}}]}
+        result = c.inspect(json.dumps(data).encode(), "eumetsat", "0691", start, end)
+        self.assertEqual(result["state"], "PARTIAL_CATALOGUE_CANDIDATES")
+        self.assertAlmostEqual(result["candidates"][0]["publication_lag_seconds"], 43.694)
+        with self.assertRaises(ValueError):
+            c.inspect(json.dumps(data).encode(), "eumetsat", "0662", start, end)
+        data["features"][0]["properties"]["date"] = "2026-12-20T10:00:00Z/2026-12-20T10:10:00Z"
+        with self.assertRaises(ValueError):
+            c.inspect(json.dumps(data).encode(), "eumetsat", "0691", start, end)
 
     def test_receipt_failure_and_raw_preservation(self):
         with tempfile.TemporaryDirectory() as d:

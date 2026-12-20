@@ -2,12 +2,16 @@
 import argparse
 import hashlib
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 BOX = (1.42, 39.06, 1.64, 39.22)
+ATL24_COLLECTION = "C4312123631-NSIDC_CPRD"
+ATL24_TITLE = "ATLAS/ICESat-2 L3A Along Track Coastal and Nearshore Bathymetry V003"
+ATL24_NAME = re.compile(r"ATL24_\d{14}_\d{8}_\d{3}_\d{2}_003_\d{2}\.h5")
 CMR = "https://cmr.earthdata.nasa.gov/search/granules.umm_json"
 EUM = "https://api.eumetsat.int/data/search-products/2.0.0/os"
 COLLECTIONS = {
@@ -83,7 +87,7 @@ def unique_object(pairs):
     return out
 
 
-def inspect(raw, provider):
+def inspect(raw, provider, collection=None, start=None, end=None):
     def invalid_constant(_):
         raise ValueError("nonfinite JSON")
     data = json.loads(raw, object_pairs_hook=unique_object, parse_constant=invalid_constant)
@@ -93,25 +97,48 @@ def inspect(raw, provider):
         for row in rows:
             u, m = row["umm"], row["meta"]
             c = u["CollectionReference"]
-            if c["ShortName"] != "ATL24" or c["Version"] != "003":
+            if m["collection-concept-id"] != ATL24_COLLECTION or c["EntryTitle"] != ATL24_TITLE:
                 raise ValueError("wrong collection/version")
+            names = [x["Identifier"] for x in u["DataGranule"]["Identifiers"]
+                     if x["IdentifierType"] == "ProducerGranuleId"]
+            if len(names) != 1 or not ATL24_NAME.fullmatch(names[0]):
+                raise ValueError("wrong native product name")
+            if not u["GranuleUR"].startswith(names[0]):
+                raise ValueError("granule identity mismatch")
             ident = m["concept-id"]
             if not isinstance(ident, str) or not ident.startswith("G") or not u["GranuleUR"]:
                 raise ValueError("missing granule identity")
             candidates.append({"id": ident, "granule_ur": u["GranuleUR"],
+                               "producer_id": names[0],
                                "revision_id": m.get("revision-id"),
                                "temporal_extent": u.get("TemporalExtent")})
     elif provider == "eumetsat":
         if data.get("type") != "FeatureCollection":
             raise ValueError("unexpected search response")
+        if collection not in COLLECTIONS:
+            raise ValueError("expected collection required")
+        expected = "EO:EUM:DAT:" + collection
+        q = data["queries"]["request"]
+        if (len(q) != 1 or q[0]["eo:parentIdentifier"] != expected
+                or q[0]["time:start"] != start or q[0]["time:end"] != end
+                or data["startIndex"] != 0):
+            raise ValueError("unexpected query identity")
         hits, rows = data["totalResults"], data["features"]
         candidates = []
         for row in rows:
             if row.get("type") != "Feature":
                 raise ValueError("invalid feature")
             ident = row["id"]
-            candidates.append({"id": ident, "sensing_date": row.get("properties", {}).get("date"),
-                               "updated": row.get("properties", {}).get("updated")})
+            props = row["properties"]
+            if props["parentIdentifier"] != expected or props["identifier"] != ident:
+                raise ValueError("wrong product identity")
+            a, b = map(utc, props["date"].split("/"))
+            published = utc(props["updated"])
+            if not a < b or not (a < utc(end) and b > utc(start)) or published < b:
+                raise ValueError("unexpected temporal support")
+            candidates.append({"id": ident, "sensing_date": props["date"],
+                               "updated": props["updated"],
+                               "publication_lag_seconds": (published-b).total_seconds()})
     else:
         raise ValueError("unknown provider")
     if type(hits) is not int or hits < 0 or not isinstance(rows, list) or len(rows) > LIMIT:
@@ -145,7 +172,7 @@ def run(out, provider, collection=None, start=None, end=None, fetch=get):
             raise ValueError("invalid metadata bytes")
         (out / "catalogue-original.json").write_bytes(raw)
         report.update(raw_sha256=sha(raw), raw_bytes=len(raw))
-        report.update(inspect(raw, provider))
+        report.update(inspect(raw, provider, collection, start, end))
     except Exception as exc:
         # No raw errors, URLs with tokens, or credential material in logs.
         report["error_type"] = type(exc).__name__
