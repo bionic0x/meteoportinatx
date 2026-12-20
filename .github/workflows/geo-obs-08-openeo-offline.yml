@@ -259,6 +259,21 @@ jobs:
           python scripts/geo_obs_h11_stratified_ssa.py
           python scripts/geo_obs_wfj_state_sensitivity.py --self-test
           python scripts/geo_obs_wfj_state_sensitivity.py --out wfj-state-ssa-albedo-shadow.json
+      - name: Frozen WFJ skin rejection forensic audit
+        if: github.head_ref == 'research/wfj-instrument-support-skin-audit' || github.event_name == 'push'
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_skin_failure_audit.py --self-test
+          python scripts/geo_obs_wfj_skin_failure_audit.py --out wfj-skin-failure-audit.json
+          python scripts/geo_obs_wfj_complementary_capture.py --self-test
+      - name: Frozen complementary originals and mixed boundary shadow replay
+        if: github.head_ref == 'research/wfj-instrument-support-skin-audit' || github.event_name == 'push'
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_wfj_mixed_boundary_shadow.py --out wfj-mixed-boundary-shadow.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -305,6 +320,8 @@ jobs:
             geo-obs-wfj-positive-conditional.json
             geo-obs-wfj-positive-snow-conditional.json
             wfj-state-ssa-albedo-shadow.json
+            wfj-skin-failure-audit.json
+            wfj-mixed-boundary-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
           retention-days: 30
