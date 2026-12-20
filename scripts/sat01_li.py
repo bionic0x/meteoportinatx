@@ -54,10 +54,18 @@ def decode(ds):
     return [start, end, rows]
 
 
+def oauth_token():
+    from eumdac.token import Creds, OAuth2Token
+    user, password = os.getenv("EUMDAC_USER"), os.getenv("EUMDAC_PW")
+    if not user or not password:
+        raise RuntimeError("Missing EUMDAC_USER or EUMDAC_PW")
+    return OAuth2Token().set_credentials(Creds(user=user, pw=password))
+
+
 def fetch(now, records):
     import eumdac
     from netCDF4 import Dataset
-    token = eumdac.AccessToken((os.environ["EUMETSAT_KEY"], os.environ["EUMETSAT_SECRET"]))
+    token = oauth_token()
     collection = eumdac.DataStore(token).get_collection(COLLECTION)
     errors = 0
     for product in collection.search(dtstart=utc(now-5400), dtend=utc(now)):
