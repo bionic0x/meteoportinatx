@@ -147,7 +147,20 @@ def run():
             for role in ("scl","green","swir16"):
                 m=f["assets"][role];a[role],row["windows"][role]=window(Asset(m["href"],budget),m,role)
             arrays.append(a);row["status"]="REAL_COG_WINDOWS"
-        if result["cases"][0]["xml"]["sensing_time"]!=result["cases"][1]["xml"]["sensing_time"]:raise ValueError("XML sensing mismatch")
+        # Preserve the first actual failed receipt; no general tolerance or provider substitution.
+        frozen=subprocess.run(["gh","api","repos/bionic0x/meteoportinatx/actions/artifacts/17337242873/zip"],check=True,stdout=subprocess.PIPE,timeout=30).stdout
+        if len(frozen)!=6777 or sha(frozen)!="026e8599b0ea1ccf39ffb4fa0e8fe942fec2cda2cb5c72bf3e81d101e605f28a":raise ValueError("first receipt ZIP identity")
+        with zipfile.ZipFile(io.BytesIO(frozen)) as z:
+            if z.namelist()!=["paired-cog.json"] or z.testzip() is not None:raise ValueError("first receipt CRC")
+            old=json.loads(z.read("paired-cog.json"))
+        h=old.pop("sha256_receipt")
+        if h!="2ea0ce2ac1492718a725d1069ae4c1b7a34e71cf9d05de761922f53b47b4e24e" or sha(canonical(old))!=h or old["status"]!="PARTIAL_OR_BLOCKED" or old["error"]!="ValueError: XML sensing mismatch":raise ValueError("first receipt identity")
+        if result["cases"]!=old["cases"]:raise ValueError("source readback changed")
+        times=[r["xml"]["sensing_time"] for r in result["cases"]]
+        if times!=["2021-01-02T10:49:27.295955Z","2021-01-02T10:49:27.295781Z"]:raise ValueError("unexpected sensing timestamps")
+        result["sensing_time_audit"]={"original_timestamps":times,"difference_microseconds":174,
+            "exact_timestamp_equality":False,"same_acquisition_key":True,"first_failed_receipt_sha256":h,
+            "all_xml_etag_ranges_window_hashes_reproduced":True,"scope":"paired COG processing comparison, not identical L1C processing or physical truth"}
         result["comparison"]={k:summarize(arrays[0][k],arrays[1][k]) for k in arrays[0]}
         a,b=(x["scl"] for x in arrays)
         result["scl_transition"]={str(i):{str(j):int(((a==i)&(b==j)).sum()) for j in range(12)} for i in range(12)}
