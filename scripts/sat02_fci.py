@@ -125,9 +125,17 @@ def process(product, directory):
                 regions={k: extract(scene, box) for k, box in BOXES.items()})
 
 
+def oauth_token():
+    from eumdac.token import Creds, OAuth2Token
+    user, password = os.getenv("EUMDAC_USER"), os.getenv("EUMDAC_PW")
+    if not user or not password:
+        raise RuntimeError("Missing EUMDAC_USER or EUMDAC_PW")
+    return OAuth2Token().set_credentials(Creds(user=user, pw=password))
+
+
 def run():
     import eumdac
-    token = eumdac.AccessToken((os.environ["EUMETSAT_KEY"], os.environ["EUMETSAT_SECRET"]))
+    token = oauth_token()
     collection = eumdac.DataStore(token).get_collection("EO:EUM:DAT:0662")
     now = datetime.now(timezone.utc)
     product = max(collection.search(dtstart=now-timedelta(hours=1), dtend=now),
