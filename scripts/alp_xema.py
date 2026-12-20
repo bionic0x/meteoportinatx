@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """RC3: preserve public XEMA measured rows and QC; no fabricated station pairing."""
 import argparse
+from contextlib import contextmanager
+from contextvars import ContextVar
 import hashlib
 import json
 import math
@@ -16,9 +18,28 @@ STATIONS={"DP":{"name":"Das - Aeròdrom","lat":42.38603,"lon":1.86639,"elevation
 LIMIT=5000
 
 
+_attempts = ContextVar("alp_xema_attempts", default=None)
+
+
+@contextmanager
+def observe_attempts():
+    """Private local count, separate from the Open-Meteo quota."""
+    stats = {"scope":"XEMA urlopen calls only","hours_utc":{},"global_budget_verified":False}
+    token = _attempts.set(stats)
+    try:
+        yield stats
+    finally:
+        _attempts.reset(token)
+
+
 def fetch(dataset,params):
     url=BASE+dataset+".json?"+urllib.parse.urlencode(params)
     req=urllib.request.Request(url,headers={"User-Agent":"MeteoPortinatx-ALP/RC3 research","Accept":"application/json"})
+    stats = _attempts.get()
+    if stats is not None:
+        hour = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H")
+        buckets = stats["hours_utc"]
+        buckets[hour] = buckets.get(hour,0)+1
     with urllib.request.urlopen(req,timeout=60) as res:
         if urllib.parse.urlsplit(res.geturl()).hostname!="analisi.transparenciacatalunya.cat":
             raise ValueError("unexpected source host")
