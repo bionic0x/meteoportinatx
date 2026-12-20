@@ -1,0 +1,35 @@
+# LI private archive and advisory cache policy
+
+Refs #501, #682. Experimental, no production or ledger promotion. Private
+snapshot of exact catalogue bytes, replay receipt and any bounded original
+native archives. Valid native inputs must agree with the canonical replay,
+MD5, SHA-256 and length. Missing products remain missing; a failed original
+can be retained without changing its UNKNOWN status. A stale missing
+status blocks capture when its file is now present. Hashes check consistency,
+not authenticity. Deterministic ZIP, manifest, CRC and bounded entry names,
+exclusive publication via hard link on the same filesystem. No overwrite,
+network, automatic expiry, deletion, or recurring job. No claim of
+filesystem durability across power loss (no fsync).
+
+Usage:
+    python src/geo_obs_li_archive.py capture /private/catalogue.md /private/replay.json /private/native /private/snapshot.zip
+    python src/geo_obs_li_archive.py verify /private/snapshot.zip
+
+Actual local replay on cycle 0073, exact original decoder blob
+971ed052df16c51394c390f79a3a500f5f313a2e: 1/7 decoded, receipt
+97426d65427316996ad5bac839c02d3cb6b193cab1a716b4494cff8cc6bb8f22.
+Private Drive snapshot 369003 bytes SHA256
+789591ae959348c8418659766e48703e09697e737c66706146b1fa7708eab82f.
+Independent download, byte equality, verification, native member recovery
+and identical complete replay dictionary PASS. Five local synthetic tests
+PASS. Source bytes and credentials are not committed. Snapshot verification
+is not an independent provider authentication or a recurrent backup proof.
+
+Advisory design: 90 minute hot-cache eligibility, FCI 30 min CALM / 10 min
+ALERT or UNKNOWN, LI 10 min, archive 60 min. 20 min experimental freshness
+threshold for a complete inventory, not a sensor coverage guarantee.
+PARTIAL takes precedence over age and exposes age separately. A caller
+must supply UTC-aware timestamps and observed counts/regime. Unknown is
+not calm. No eviction permitted without verified archive, but no eviction
+or scheduler is implemented here. FCI and radar fusion, complete LI
+sequence and actual recurring restoration remain pending.
