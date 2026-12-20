@@ -41,6 +41,11 @@ jobs:
           assert sum(i['path'] in original for i in stack['files'])==4
           for i in stack['files']:
               assert original.get(i['path'])==i['previous_git_blob']
+          # #386: two exact successor blobs, not a mutable allowlist. Retain the original manifests.
+          prospective_transition={
+              '.github/workflows/geo-obs-e2-synthetic.yml':('76261203680b9199dcd129b1f1802459218be2a9','0e55aad3610faea9d326d40e0eb15d124ef2b2bd'),
+              'docs/GEO-OBS-01.md':('55cd0c1728b4f3d779c51175dd73069f9231d031','ba21b1fcdb370e53924cc19d12dc25c73e531dea'),
+          }
           for item in [*manifest['files'],*stack['files']]:
               p=Path(item['path'])
               raw=p.read_bytes()
@@ -54,6 +59,14 @@ jobs:
                   after=b'        run: |\n          python3 -m pip install --only-binary=:all: jsonschema==4.23.0 shapely==2.0.7 pyproj==3.7.1\n'
                   assert historic.count(before)==1 and raw==historic.replace(before,after), str(p)
                   yaml.safe_load(raw)
+              elif item['path'] in prospective_transition:
+                  previous,updated=prospective_transition[item['path']]
+                  assert expected==previous and actual==updated, str(p)
+                  historic=subprocess.check_output(['git','cat-file','blob',previous])
+                  assert hashlib.sha1(b'blob '+str(len(historic)).encode()+b'\0'+historic).hexdigest()==previous
+                  assert subprocess.check_output(['git','rev-parse','4336cae34348b29325ce82bb937ca78ea9f78988:'+item['path']]).decode().strip()==updated
+                  if p.suffix=='.yml':
+                      yaml.safe_load(raw)
               else:
                   assert actual==expected, str(p)
               if p.suffix=='.json':

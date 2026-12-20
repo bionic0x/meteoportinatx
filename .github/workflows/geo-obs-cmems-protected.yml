@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   public-contract:
-    if: github.repository == 'bionic0x/meteoportinatx' && (github.event_name != 'push' || (github.event.before == '2c5272d958e128bdccade7535eff9762e70d88b0' && github.run_attempt == 1))
+    if: github.repository == 'bionic0x/meteoportinatx' && (github.event_name != 'push' || (github.event.before == '8b2926ca1f2c7ed620cec512d7c8d1b2f367e04f' && github.run_attempt == 1))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -47,7 +47,7 @@ jobs:
           PY
   protected-read:
     needs: public-contract
-    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.event_name == 'push' && github.event.before == '2c5272d958e128bdccade7535eff9762e70d88b0' && github.run_attempt == 1
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.event_name == 'push' && github.event.before == '8b2926ca1f2c7ed620cec512d7c8d1b2f367e04f' && github.run_attempt == 1
     environment: cmems-research
     runs-on: ubuntu-latest
     timeout-minutes: 20
