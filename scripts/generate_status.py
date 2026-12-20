@@ -23,6 +23,7 @@ def render(status):
         "", "## Código y release", "", "| Campo | Valor |", "|---|---|",
         f"| Versión de trabajo | `{status['working_version']}` |",
         f"| Última release declarada | `{status['release']}` |",
+        "| Preparación operativa | " + ("Declarada en metadatos" if status.get("operational_release_ready") is True else "NO GO / no acreditada") + " |",
         f"| Validación científica | {claim('scientific_skill_calibrated')} |",
         "| Disco forense duradero | " + ("Declarado en metadatos" if status["forensic_state_durable"] is True else "No acreditado") + " |",
         "", "## Componentes", "", "| Componente | Versión de código |", "|---|---|",

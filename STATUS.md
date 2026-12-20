@@ -6,8 +6,9 @@
 
 | Campo | Valor |
 |---|---|
-| Versión de trabajo | `0.7.0-dev` |
-| Última release declarada | `0.6.0` |
+| Versión de trabajo | `0.7.1-dev` |
+| Última release declarada | `0.7.0` |
+| Preparación operativa | NO GO / no acreditada |
 | Validación científica | No acreditada |
 | Disco forense duradero | No acreditado |
 
@@ -15,12 +16,12 @@
 
 | Componente | Versión de código |
 |---|---|
-| pirineo_core | `0.7.0-dev` |
-| pirineo_extended | `0.7.0-dev` |
-| portinatx_core | `0.7.0-dev` |
-| public_api | `0.7.0-dev` |
-| regional_engine | `0.7.0-dev` |
-| unified_application | `0.7.0-dev` |
+| pirineo_core | `0.7.1-dev` |
+| pirineo_extended | `0.7.1-dev` |
+| portinatx_core | `0.7.1-dev` |
+| public_api | `0.7.1-dev` |
+| regional_engine | `0.7.1-dev` |
+| unified_application | `0.7.1-dev` |
 
 ## Últimas mediciones registradas (históricas)
 
