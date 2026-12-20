@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: |
-          python -m pip install --only-binary=:all: copernicusmarine==2.4.1
+          python -m pip install --only-binary=:all: copernicusmarine==2.5.3
           python -m pip check
           python scripts/geo_obs_61_cmems_native_lineage.py --self-test
         env:
@@ -45,7 +45,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: |
-          python -m pip install --only-binary=:all: copernicusmarine==2.4.1
+          python -m pip install --only-binary=:all: copernicusmarine==2.5.3
           python -m pip check
       - name: Restore ARCO, list and compare exact daily originals within bounded budget
         env:

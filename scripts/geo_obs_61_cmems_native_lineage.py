@@ -14,6 +14,7 @@ import tempfile
 import zipfile
 import numpy as np
 from archive_store import GDriveStore
+from cmems_toolbox_guard import require_toolbox
 from geo_obs_cmems_protected import canon,sha,seal
 from geo_obs_cmems_sst_probe import SST, ANOM, DAY, VERSION
 from geo_obs_cmems_sst_replay import replay
@@ -107,6 +108,7 @@ def run():
     logging.disable(logging.CRITICAL)
     with open(os.devnull,"w") as sink,contextlib.redirect_stdout(sink),contextlib.redirect_stderr(sink):
         try:
+            report["acquisition_client"]=require_toolbox()
             import copernicusmarine as cm
             import xarray as xr
             if cm.login(username=u,password=pw,check_credentials_valid=True) is not True:
@@ -171,7 +173,7 @@ def selftest():
     print("Native temporal parity synthetic tests PASS")
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--self-test",action="store_true");p.add_argument("--out",type=Path);a=p.parse_args()
-    if a.self_test:selftest();public_source()
+    if a.self_test:require_toolbox();selftest();public_source()
     else:
         if not a.out:p.error("--out required")
         d=seal(run())
