@@ -1,0 +1,68 @@
+name: GEO-OBS 61 native CMEMS temporal lineage
+on:
+  pull_request:
+    branches: [geo-obs-01-contract-probe]
+    paths: ['scripts/geo_obs_61_cmems_native_lineage.py', '.github/workflows/geo-obs-61-cmems-native-lineage.yml']
+  push:
+    branches: [geo-obs-01-contract-probe]
+    paths: ['.github/workflows/geo-obs-61-cmems-native-lineage.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('cmems61-pr-{0}', github.event.pull_request.number) || 'geo-obs-cmems-native' }}
+  cancel-in-progress: false
+jobs:
+  public-contract:
+    if: github.repository == 'bionic0x/meteoportinatx' && (github.event_name != 'push' || (github.event.before == '0a35502061472c7e06c81a01a0bd4c493ee85d2a' && github.run_attempt == 1))
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: copernicusmarine==2.4.1
+          python -m pip check
+          python scripts/geo_obs_61_cmems_native_lineage.py --self-test
+        env:
+          GH_TOKEN: ${{ github.token }}
+  protected-read:
+    needs: public-contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.event_name == 'push' && github.event.before == '0a35502061472c7e06c81a01a0bd4c493ee85d2a' && github.run_attempt == 1
+    environment: cmems-research
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: copernicusmarine==2.4.1
+          python -m pip check
+      - name: Restore ARCO, list and compare exact daily originals within bounded budget
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COPERNICUSMARINE_SERVICE_USERNAME: ${{ secrets.COPERNICUSMARINE_SERVICE_USERNAME }}
+          COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          ARCHIVE_ENABLED: ${{ vars.GDRIVE_ARCHIVE }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: python scripts/geo_obs_61_cmems_native_lineage.py --out cmems-native-lineage.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cmems-native-lineage-status
+          path: cmems-native-lineage.json
+          if-no-files-found: warn
+          retention-days: 30
