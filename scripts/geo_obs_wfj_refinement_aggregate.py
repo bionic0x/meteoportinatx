@@ -22,11 +22,18 @@ def crossing(run, threshold):
     return None
 
 
+def complete_24h(run):
+    elapsed=run.get("elapsed_seconds")
+    return (run.get("status")=="COMPLETE" and type(elapsed) in (int,float)
+            and math.isfinite(elapsed)
+            and math.isclose(elapsed,86400.,rel_tol=0.,abs_tol=1e-6))
+
+
 def comparison(a,b,runs):
     if a not in runs or b not in runs:
         return {"a":a,"b":b,"status":"UNKNOWN_MISSING_RECEIPT"}
     x,y=runs[a],runs[b]
-    if any(r["status"]!="COMPLETE" or r.get("elapsed_seconds")!=86400 for r in (x,y)):
+    if not all(complete_24h(r) for r in (x,y)):
         return {"a":a,"b":b,"status":"UNKNOWN_INCOMPLETE_TRAJECTORY"}
     u,v=(math.fsum(r["runoff_mm_by_domain"]) for r in (x,y))
     crossings=[]

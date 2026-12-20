@@ -45,3 +45,6 @@ python scripts/geo_obs_cmems_sst_probe.py --authenticated --out cmems-sst-202612
 ```
 
 Marine credentials are not CDSE S3 credentials. See https://help.marine.copernicus.eu/en/articles/4220332-how-to-register-for-copernicus-marine-service and https://help.marine.copernicus.eu/en/articles/8185007-copernicus-marine-toolbox-credentials-configuration . PUM: https://documentation.marine.copernicus.eu/PUM/CMEMS-SST-PUM-010-004-012.pdf . Use private folder for receipt and subset files. PORTUS remains quarantined; no operational claims.
+
+## Acquisition security migration (20 Dec 2026)
+Historical catalogue and local pilot instructions above identify their original 2.4.1 client. For future authorized SST/anomaly field acquisition install `copernicusmarine==2.5.3`; the new guard requires exact 2.5.3 and semver>=3.2.0. #628 tested installed 2.5.3/semver 3.2.2. Current SST acquisition now requires two exact-variable dry-run receipts with status 001, <=2 MiB estimated file each and <=16 MB aggregate estimated transfer (not a hard bandwidth cap), then exact status 000 and actual file cap. No retries, out path outside repository. Keep original day/version/part/catalogue references; no change to earlier receipts. No provider auth or live acquisition validated yet.

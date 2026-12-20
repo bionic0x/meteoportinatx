@@ -10,6 +10,8 @@ import os
 from pathlib import Path
 import re
 
+from cmems_toolbox_guard import require_toolbox
+
 BOX = (1.25, 38.95, 1.80, 39.40)  # Existing GEO-OBS-02 envelope, lon/lat.
 PHY = "MEDSEA_ANALYSISFORECAST_PHY_006_013"
 WAV = "MEDSEA_ANALYSISFORECAST_WAV_006_017"
@@ -95,15 +97,15 @@ def read_plan(plan, catalogues):
     return start
 
 
-def dry_gate(response, variables):
+def dry_gate(response, variables, *, max_file=MAX_FILE, max_transfer=MAX_ESTIMATED_MB):
     status = getattr(response.status, "value", response.status)
     if status != "001" or set(response.variables or []) != set(variables):
         raise ValueError("dry run did not confirm exact variable request")
     sizes = [response.file_size, response.data_transfer_size]
-    if any(not isinstance(x, (int, float)) or not math.isfinite(x) or x <= 0
+    if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or x <= 0
            for x in sizes):
         raise ValueError("unavailable size estimate")
-    if sizes[0] > MAX_FILE / 1e6 or sizes[1] > MAX_ESTIMATED_MB:
+    if sizes[0] > max_file / 1e6 or sizes[1] > max_transfer:
         raise ValueError("estimated size cap")
     return {"estimated_file_mb": sizes[0], "estimated_transfer_mb": sizes[1]}
 
@@ -212,11 +214,9 @@ def run(plan, catalogues, out):
             row["reason"] = "MISSING_MARINE_CREDENTIALS"
         return report
     try:
-        from importlib.metadata import version
+        report["acquisition_client"] = require_toolbox()
         import copernicusmarine
         import xarray as xr
-        if version("copernicusmarine") != "2.4.1":
-            raise ValueError("client version mismatch")
     except (ImportError, ValueError):
         for row in report["streams"].values():
             row["reason"] = "CLIENT_UNAVAILABLE_OR_WRONG_VERSION"
