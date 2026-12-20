@@ -41,6 +41,15 @@ def entries(names):
     return [result[i] for i in sorted(result)]
 
 
+def cache_scalars(handler):
+    """Satpy 0.60 slices scalars with [:], which h5netcdf rejects."""
+    import h5netcdf
+    import xarray as xr
+    for name, var in handler.file_content.items():
+        if isinstance(var, h5netcdf.Variable) and var.shape == ():
+            handler.cached_file_content[name] = xr.DataArray(var[()], dims=(), name=name)
+
+
 def read(paths):
     import fsspec
     import hdf5plugin
@@ -58,6 +67,9 @@ def read(paths):
             fs.put_file(path, key)
         files.append(FSFile(key, fs=fs))
     scene = Scene(reader="fci_l1c_nc", filenames=files)
+    for handlers in scene._readers["fci_l1c_nc"].file_handlers.values():
+        for handler in handlers:
+            cache_scalars(handler)
     scene.load(CHANNELS, calibration="brightness_temperature", resolution=2000, pad_data=False)
     if any(scene[c].attrs.get("units") != "K" for c in CHANNELS):
         raise ValueError("Expected Kelvin")
