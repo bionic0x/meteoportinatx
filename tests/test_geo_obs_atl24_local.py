@@ -3,13 +3,17 @@ import tempfile
 import unittest
 from pathlib import Path
 import sys
-import h5py
-import numpy as np
+import importlib.util
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-import geo_obs_atl24_local as a
+HAS_SATELLITE_LIBS = all(importlib.util.find_spec(x) is not None for x in ["h5py","numpy"])
+if HAS_SATELLITE_LIBS:
+    import h5py
+    import numpy as np
+    import geo_obs_atl24_local as a
 
 
+@unittest.skipUnless(HAS_SATELLITE_LIBS, "optional satellite libraries; required in dedicated satellite CI")
 class LocalATL24(unittest.TestCase):
     def make_file(self, path, bad_shape=False):
         with h5py.File(path,"w") as f:

@@ -20,6 +20,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install h5py==3.15.1 numpy==2.3.5
+      - run: python -c 'import h5py, numpy'
       - run: python -m unittest discover -s tests -p test_geo_obs_atl24_local.py -v
   eumdac-package:
     runs-on: ubuntu-latest
