@@ -1,114 +1,36 @@
-name: Snow validation
+name: SAT hourly LI and FCI
 on:
   push:
     branches: ['check/sat-earthdata-20261220-1649']
     paths: ['.github/workflows/sat-access-once.yml']
-permissions: {}
+permissions:
+  contents: read
+concurrency:
+  group: sat-hour-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  snow:
+  checkpoint:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 18
     steps:
-      - run: pip install -q h5py numpy pyhdf
-      - env:
-          SNOW_DAY: '2026-01-15'
-          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
-        run: |
-          python - <<'PY'
-          """SAT-04/05, native h18v04 grids. QA-filtered, no spatial upsampling."""
-          import os, json, urllib.request, urllib.parse, http.client, io, re
-          import h5py
-          def download(name, day="2026-01-15"):
-              q=urllib.parse.urlencode(dict(short_name=name,temporal=day+"T00:00:00Z,"+day+"T23:59:59Z",point="1.9,42.5",page_size=5))
-              data=json.load(urllib.request.urlopen("https://cmr.earthdata.nasa.gov/search/granules.json?"+q,timeout=30))["feed"]["entry"]
-              host="data.nsidc.earthdatacloud.nasa.gov"
-              path=next(u.path for g in data for l in g["links"] if (u:=urllib.parse.urlsplit(l["href"])).netloc==host and u.scheme=="https" and u.path.endswith(".h5" if name=="VNP10A1" else ".hdf") and name in u.path and "h18v04" in u.path)
-              c=http.client.HTTPSConnection(host,timeout=45)
-              c.request("GET",path,headers={"Authorization":"Bearer "+os.environ["EARTHDATA_TOKEN"].strip()})
-              r=c.getresponse()
-              if r.status in (301,302,303,307,308):
-                  u=urllib.parse.urlsplit(r.getheader("Location"))
-                  if u.scheme!="https" or not re.fullmatch(r"(?:[a-z0-9-]+\.cloudfront\.net|(?:nsidc-cumulus-prod-protected\.)?s3[.-]us-west-2\.amazonaws\.com)",u.netloc):
-                      raise ValueError("unapproved redirect")
-                  c.close()
-                  c=http.client.HTTPSConnection(u.netloc,timeout=45)
-                  c.request("GET",u.path+"?"+u.query)
-                  r=c.getresponse()
-              if r.status!=200:
-                  raise ValueError("download unavailable")
-              raw=r.read(128*1024**2+1)
-              if len(raw)>128*1024**2 or not raw.startswith((b"\x89HDF",b"\x0e\x03\x13\x01")):
-                  raise ValueError("unexpected file")
-              return raw,os.path.basename(path)
-          
-          
-          import datetime
-          import hashlib
-          import tempfile
-          import numpy as np
-          
-          
-          def crop(n):
-              # Sinusoidal h18v04 spans x/R 0..10 degrees, latitude 50..40.
-              i, j = np.mgrid[int(.72*n):int(.79*n), int(.09*n):int(.18*n)]
-              lat = 50-(i+.5)*10/n
-              lon = (j+.5)*10/n/np.cos(np.deg2rad(lat))
-              return (i.min(), j.min(), (lat>=42.2)&(lat<=42.7)&(lon>=1.4)&(lon<=2.3))
-          
-          
-          def summarize(ndsi, qa, mask, albedo=None):
-              valid = mask & (qa >= 0) & (qa <= 1) & (ndsi >= 0) & (ndsi <= 100)
-              snow = valid & (ndsi > 0)
-              out = dict(pixels=int(mask.sum()), valid=int(valid.sum()), snow=int(snow.sum()),
-                         snow_fraction=float(snow.sum()/valid.sum()) if valid.any() else None)
-              if albedo is not None:
-                  good = snow & (albedo >= 1) & (albedo <= 100)
-                  out.update(albedo_count=int(good.sum()), albedo_median=float(np.median(albedo[good])/100)
-                             if good.any() else None)
-              return out
-          
-          
-          def process(name,day):
-              raw,title=download(name,day)
-              viirs=name=="VNP10A1"
-              if (".002." if viirs else ".061.") not in title:
-                  raise ValueError("unexpected version")
-              n=3000 if viirs else 2400
-              i,j,mask=crop(n)
-              region=np.s_[i:i+mask.shape[0],j:j+mask.shape[1]]
-              if viirs:
-                  with h5py.File(io.BytesIO(raw)) as f:
-                      g=f["HDFEOS/GRIDS/VIIRS_Grid_IMG_2D/Data Fields"]
-                      out=summarize(g["NDSI_Snow_Cover"][region],g["Basic_QA"][region],mask)
-              else:
-                  from pyhdf.SD import SD, SDC
-                  with tempfile.NamedTemporaryFile(suffix=".hdf") as tmp:
-                      tmp.write(raw)
-                      tmp.flush()
-                      ds=SD(tmp.name,SDC.READ)
-                      try:
-                          fields=ds.datasets()
-                          alb=next(k for k in ("Snow_Albedo_Daily_Tile","Snow_Albedo_Daily_Tile_500m") if k in fields)
-                          vals=[ds.select(k).get(start=(int(i),int(j)),count=mask.shape)
-                                for k in ("NDSI_Snow_Cover","NDSI_Snow_Cover_Basic_QA",alb)]
-                          out=summarize(vals[0],vals[1],mask,vals[2])
-                      finally:
-                          ds.end()
-              return dict(out,source=title,sha256=hashlib.sha256(raw).hexdigest(),day=day)
-          
-          
-          if __name__=="__main__":
-              day=datetime.date.fromisoformat(os.environ["SNOW_DAY"]).isoformat()
-              result={}
-              for name in ("VNP10A1","MOD10A1","MYD10A1"):
-                  try:
-                      result[name]=process(name,day)
-                      print("SAT",name,json.dumps(result[name]))
-                  except Exception as exc:
-                      print("snow_error",name,type(exc).__name__)
-              if len(result)!=3:
-                  raise SystemExit(1)
-              with open("sat-snow.json","w") as f:
-                  json.dump(result,f,allow_nan=False)
-          
-          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: 9aeb3c6558825a8b38a9ffa1b36f3eb84aae8b62
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p test_sat_hour.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q eumdac==4.0.0 satpy==0.60.0 netCDF4 h5netcdf h5py hdf5plugin jsonschema
+      - name: Observe LI and FCI
+        env:
+          EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
+          EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
+        run: python scripts/sat_hour.py collect
+      - name: Verify private Drive checkpoint
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/sat_hour.py archive
