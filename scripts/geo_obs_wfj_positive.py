@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from alp_h10_atmosphere_snow import advance as h10
-from alp_surface_energy import CI, LF, Pack
+from alp_surface_energy import CI, Pack
 from geo_obs_h11_hydraulic_skin import step as h11, skin
 from geo_obs_h11_mass_exchange import COEFFICIENT, totals
 from geo_obs_spatial_operator import canonical, sha
@@ -133,7 +133,7 @@ def replay(rows, alt):
         runoff = []
         h11_status = h10_status = "COMPLETE"
         points = []
-        for (t,a),(end,b) in zip(rows, rows[1:]):
+        for (_,a),(end,b) in zip(rows, rows[1:]):
             try:
                 fa,fb = forcing(a,alt),forcing(b,alt)
                 if b["PSUM"] < 0:
@@ -191,6 +191,9 @@ def replay(rows, alt):
 
 
 def run(raw):
+    notes=raw.split(b"[DATA]",1)[0].decode("utf-8-sig")
+    if "Version: 7" not in notes or "time zone UTC+1" not in notes or "LYSI     : snow lysimeter, measured snowpack runoff (mm w.e.)" not in notes:
+        raise ValueError("source semantic header")
     head, fields, rows=observations(raw)
     if len(rows)!=365664 or rows[0][0].isoformat(timespec="minutes")!="1996-09-01T01:00" or rows[-1][0].isoformat(timespec="minutes")!="2017-07-11T00:30":
         raise ValueError("source inventory")
@@ -206,8 +209,8 @@ def run(raw):
         t=rows[i][0]
         year=season(t)
         inv.append({"first_positive_utc":utc(t),"last_positive_utc":utc(rows[g[-1]][0]),
-                    "positive_samples":len(g),"raw_peak":max(rows[j][1]["LYSI"] for j in g),
-                    "raw_sum_not_certified_interval_amount":math.fsum(rows[j][1]["LYSI"] for j in g)})
+                    "positive_samples":len(g),"header_normalized_peak":max(rows[j][1]["LYSI"] for j in g),
+                    "header_normalized_sum_not_certified_interval_amount":math.fsum(rows[j][1]["LYSI"] for j in g)})
         if year in selected:
             continue
         w=rows[max(0,i-3):i+4]
@@ -228,6 +231,7 @@ def run(raw):
                 "common":len(common),"h11_vs_obs_available":metric([(v["h11"],v["obs"]) for v in all_points if v["h11"] is not None and v["obs"] is not None]),
                 "common_metrics":{k:metric([(v[k],v["obs"]) for v in common]) for k in ("h11","h10","persistence")}}
     return {"schema":"geo-obs-wfj-positive-conditional/0.1","source_sha256":sha(raw),"source_archive_sha256":ZIP_SHA,
+            "source_field_notes":[line for line in notes.splitlines() if any(k in line for k in ("LYSI","SWE_M","TSS","OSWR","ISWR","units_"))],
             "support":support_qc(rows,fields),"lysimeter":"UTC+1 corrected; source mm w.e.; exact half-hour accumulation endpoints UNKNOWN",
             "episodes":inv,"selection_rejections":dict(rejected),"selected_windows":list(selected.values()),"scores":scores,
             "limitations":["Positive sample runs are event candidates, not independently certified accumulation intervals. Source raw sums are NOT scored drainage.",
