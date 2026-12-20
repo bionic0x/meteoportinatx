@@ -37,6 +37,16 @@ def summarize(core, extended):
                     or sum(r.get("reason") == "RATE_LIMITED" and r.get("http_status") == 429 for r in rows) != counts["rate_limited"]
                     or sum(r.get("reason") == "QUOTA_BACKOFF" for r in rows) != counts["deferred"]):
                 return unavailable
+            # New producer counts are optional on historical snapshots.
+            if "received" in row or "zero_support" in row:
+                received, zero = row["received"], row["zero_support"]
+                if (type(received) is not int or type(zero) is not int
+                        or received != counts["available"] + zero
+                        or received > counts["requested"]
+                        or received != sum(r.get("transport_state") == "RECEIVED" for r in rows)
+                        or zero != sum(r.get("reason") == "NO_VALID_POINT_DAYS" for r in rows)):
+                    return unavailable
+                counts.update(received=received, zero_support=zero)
             counts["other_unavailable"] = (counts["requested"] - counts["available"]
                                            - counts["rate_limited"] - counts["deferred"])
             scopes[kind] = counts
