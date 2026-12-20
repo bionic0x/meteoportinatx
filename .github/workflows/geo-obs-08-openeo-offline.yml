@@ -239,6 +239,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/geo_obs_wfj_replay.py --frozen --out geo-obs-wfj-frozen
+      - name: WFJ positive-runoff episodes, common support and SSA strata
+        if: github.head_ref == 'research/geo-obs-wfj-positive-ssa' || github.event_name == 'push'
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_h11_stratified_ssa.py
+          python scripts/geo_obs_wfj_positive.py --self-test
+          python scripts/geo_obs_wfj_positive.py --out geo-obs-wfj-positive-conditional.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -282,6 +291,7 @@ jobs:
             geo-obs-wfj-mod/**
             geo-obs-wfj-followup/**
             geo-obs-wfj-frozen/**
+            geo-obs-wfj-positive-conditional.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
           retention-days: 30
