@@ -12,6 +12,8 @@ on:
       - 'scripts/geo_obs_atmosphere_retry.py'
       - 'scripts/geo_obs_atmosphere_ensemble.py'
       - 'scripts/geo_obs_atmosphere_prospective.py'
+      - 'scripts/geo_obs_atmosphere_recurrent.py'
+      - 'docs/datos/geo-obs/prospective-requests/*.json'
       - 'scripts/geo_obs_arome_cloud_control.py'
       - 'scripts/geo_obs_semantic_validator.py'
       - 'tests/test_geo_obs_spatial_extractor.py'
@@ -65,6 +67,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 2
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -81,6 +85,24 @@ jobs:
           python scripts/geo_obs_atmosphere_ensemble.py --self-test
           python scripts/geo_obs_atmosphere_prospective.py --self-test --manifest docs/datos/geo-obs/observability-atmosphere-prospective-20261219.json
           python scripts/geo_obs_arome_cloud_control.py --self-test
+          python scripts/geo_obs_atmosphere_recurrent.py --self-test
+      - name: Identify immutable daily prospective request
+        id: request
+        run: python scripts/geo_obs_atmosphere_recurrent.py --inspect-event "$GITHUB_EVENT_PATH"
+      - name: Capture next-day cloud forecasts
+        if: steps.request.outputs.day != ''
+        timeout-minutes: 4
+        env:
+          DAY: ${{ steps.request.outputs.day }}
+        run: python scripts/geo_obs_atmosphere_recurrent.py --day "$DAY" --out prospective-cloud-evidence
+      - name: Preserve daily prospective evidence
+        if: always() && steps.request.outputs.day != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-atmosphere-prospective-${{ steps.request.outputs.day }}
+          path: prospective-cloud-evidence/
+          if-no-files-found: warn
+          retention-days: 30
       - name: TCD bounded public catalogue
         timeout-minutes: 3
         run: |
@@ -94,27 +116,3 @@ jobs:
           path: tcd-evidence/
           if-no-files-found: warn
           retention-days: 30
-      - name: First prospective cloud capture before target UTC day
-        if: github.event.before == '7521b6414373b8cccdfc5875682eba893a7ce023'
-        timeout-minutes: 4
-        run: python scripts/geo_obs_atmosphere_prospective.py --manifest docs/datos/geo-obs/observability-atmosphere-prospective-20261219.json --day 2026-12-20 --out prospective-cloud-evidence
-      - name: Preserve prospective evidence
-        if: always() && github.event.before == '7521b6414373b8cccdfc5875682eba893a7ce023'
-        uses: actions/upload-artifact@v4
-        with:
-          name: geo-obs-atmosphere-prospective-20261220
-          path: prospective-cloud-evidence/
-          if-no-files-found: warn
-          retention-days: 30
-      - name: Separate AROME standard three-case control
-        if: always() && github.event.before == '7521b6414373b8cccdfc5875682eba893a7ce023'
-        timeout-minutes: 2
-        run: python scripts/geo_obs_arome_cloud_control.py --out arome-cloud-control
-      - name: Preserve AROME control evidence
-        if: always() && github.event.before == '7521b6414373b8cccdfc5875682eba893a7ce023'
-        uses: actions/upload-artifact@v4
-        with:
-          name: geo-obs-arome-cloud-control
-          path: arome-cloud-control/
-          if-no-files-found: warn
-          retention-days: 7
