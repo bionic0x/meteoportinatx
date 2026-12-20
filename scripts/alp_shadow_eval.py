@@ -106,15 +106,33 @@ def evaluate(samples, fit):
         adj = adjustments.get(group(row))
         m3 = base(row)+adj if finite(base(row)) and finite(adj) else None
         results[key] = dict(row,M3=m3)
-    def score(names):
-        rows = [r for r in results.values() if finite(r["target"]) and all(finite(r[k]) for k in names)]
+    def score(names, population=None):
+        population = results.values() if population is None else population
+        rows = [r for r in population if finite(r["target"]) and all(finite(r[k]) for k in names)]
         metrics = {}
         for k in names:
             errors = [r[k]-r["target"] for r in rows]
             metrics[k] = (dict(mae=mean(map(abs,errors)), bias=mean(errors),
                                rmse=sqrt(mean(x*x for x in errors))) if errors else None)
         return dict(n=len(rows),metrics=metrics)
-    return dict(expected=len(results), baseline=score(["M0","M1"]),
+    def support(rows):
+        # Coverage uses all eligible forecasts, errors only validated observations.
+        return dict(expected=len(rows),observed=sum(finite(r["target"]) for r in rows),
+                    available={k:sum(finite(r[k]) for r in rows)
+                               for k in ("M0","M1","M2","M2_1650","M3")},
+                    strict_and_shadow=score(["M0","M1","M2","M2_1650"],rows),
+                    recovered=score(["M0","M1","M2_1650"],
+                                    [r for r in rows if not finite(r["M2"])]),
+                    rejected_baseline=score(["M0","M1"],
+                                            [r for r in rows if not finite(r["M2_1650"])]),
+                    complete=score(["M0","M1","M2","M2_1650","M3"],rows))
+    strata = defaultdict(list)
+    for r in results.values():
+        strata[group(r)].append(r)
+    return dict(common_support=support(list(results.values())),
+                station_period={station+"_"+period:support(rows)
+                                for (station,period),rows in sorted(strata.items())},
+                expected=len(results), baseline=score(["M0","M1"]),
                 strict=score(["M0","M1","M2"]),shadow=score(["M0","M1","M2_1650"]),
                 all_methods=score(["M0","M1","M2_1650","M3"]),
                 das=score_das(results),observed_tw="UNKNOWN_PRESSURE_REFERENCE",
