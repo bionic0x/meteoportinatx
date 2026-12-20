@@ -23,7 +23,7 @@ jobs:
       - run: python -m unittest discover -s tests -p test_arome_native_snow_series.py -v
   capture:
     needs: contracts
-    if: (github.event.action == 'opened' || (github.event.action == 'synchronize' && github.event.before == 'f37c769f03cc65f857edd5842a927913ccf5e3b3')) && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-snow-series'
+    if: github.event.action == 'opened' && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-snow-series'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
