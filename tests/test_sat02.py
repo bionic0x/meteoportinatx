@@ -1,5 +1,13 @@
+import os
 import unittest
+from importlib.util import find_spec
 from datetime import datetime, timezone
+
+# Full suite is mandatory in the dedicated SAT workflow.
+if os.environ.get("SAT_STRICT") != "1" and any(
+    find_spec(dep) is None for dep in ("numpy", "satpy", "pyresample", "xarray", "eumdac")
+):
+    raise unittest.SkipTest("Optional satellite dependencies tested by SAT-02 CI")
 
 import numpy as np
 from pyresample import AreaDefinition
