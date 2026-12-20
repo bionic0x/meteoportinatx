@@ -49,9 +49,10 @@ jobs:
                       dest = urllib.parse.urlsplit(r.getheader("Location", ""))
                       if dest.hostname == "urs.earthdata.nasa.gov":
                           return "login"
-                      if (auth and dest.scheme == "https" and dest.hostname and
-                          (dest.hostname.startswith("lp-prod-protected.s3.") or dest.hostname in ("lp-prod-protected.s3.amazonaws.com","s3.us-west-2.amazonaws.com","s3.amazonaws.com")) and
-                          dest.hostname.endswith(".amazonaws.com") and not dest.port):
+                      if (auth and dest.scheme == "https" and dest.hostname and not dest.port
+                          and (dest.hostname == "d1nklfio7vscoe.cloudfront.net" or
+                               (dest.hostname.startswith("lp-prod-protected.s3.") and
+                                dest.hostname.endswith(".amazonaws.com")))):
                           # Separate connection, never forward the Earthdata bearer.
                           with_conn = http.client.HTTPSConnection(dest.hostname, timeout=20)
                           try:
@@ -80,4 +81,13 @@ jobs:
           if result != "HDF5":
               raise SystemExit("Access unconfirmed: "+result)
           print("PASS authenticated VIIRS VNP09GA HDF5 signature")
+          PY
+      - name: Snow catalogue
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request,urllib.parse
+          for name in ['VNP10A1','MOD10A1','MYD10A1']:
+              q=urllib.parse.urlencode(dict(short_name=name,temporal='2026-01-15T00:00:00Z,2026-01-15T23:59:59Z',point='1.9,42.5',page_size=5))
+              d=json.load(urllib.request.urlopen('https://cmr.earthdata.nasa.gov/search/granules.json?'+q))['feed']['entry']
+              print("snow",name,[(g['title'][:85],[urllib.parse.urlsplit(l['href']).netloc for l in g['links'] if l['href'].lower().endswith(('.hdf','.h5'))][:2]) for g in d[:3]])
           PY
