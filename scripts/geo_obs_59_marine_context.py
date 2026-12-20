@@ -136,7 +136,44 @@ def temporal_metadata(sst, anomaly, nominal, as_of):
     return "GLOBAL_ATTRIBUTES_CONSISTENT_NOT_PUBLICATION_VERIFIED"
 
 
-def context(root,receipt_sha,as_of):
+# Exact supplemental offline replay of the original daily files; not a generic
+# waiver for bad ARCO attributes. Verified again on 2026-12-20 15:33:06 UTC.
+NATIVE_PARITY_BYTES="c426e66e5ec439b9e9f1d8b0ee4078decf9c461801dc1a53305e5f9022f5d7a8"
+NATIVE_PARITY_CANON="1c3e08e0a10f9660d9f8942837e0f05022bdb84805c90f0ec9ae3b5d06f032f1"
+NATIVE_PARITY_ARCO="7a12697e8bca1a9fd57a643b705aef555dcb134fa007847e174d291c984dc344"
+NATIVE_PARITY_RECHECK=dt.datetime(2026,12,20,15,33,6,tzinfo=dt.timezone.utc)
+
+def pinned_native_parity(raw,receipt_sha,nominal,as_of):
+    if (receipt_sha!=NATIVE_PARITY_ARCO or nominal!=dt.datetime(2026,12,18,tzinfo=dt.timezone.utc)
+        or as_of<NATIVE_PARITY_RECHECK or len(raw)!=3347 or sha(raw)!=NATIVE_PARITY_BYTES):
+        return False
+    try:
+        d=json.loads(raw)
+        if d.pop("sha256_receipt")!=NATIVE_PARITY_CANON or sha(canonical(d))!=NATIVE_PARITY_CANON:
+            return False
+        if (d["schema"]!="geo-obs63-native-replay/1" or d["status"]!="NATIVE_TEMPORAL_PARITY_VERIFIED"
+            or d["original_arco_receipt_sha256"]!=receipt_sha or d["original_run"]!=50640373046
+            or d["original_conclusion"]!="failure" or d["original_run_reclassified"] is not False
+            or any(d[k] is not False for k in ("physical_validation","publication_time_verified","ledger_eligible","operational","public_redistribution"))):
+            return False
+        expected={"sst.nc":{"analysed_sst","analysis_error","mask"},"anomaly.nc":{"sst_anomaly"}}
+        if set(d["streams"])!=set(expected):return False
+        for name,fields in expected.items():
+            a=d["streams"][name]
+            if (not a["all_match"] or a["native_temporal"]["coherent"] is not True
+                or a["max_axis_delta_deg"]!=[0.,0.] or set(a["fields"])!=fields
+                or a["native"]["readback_verified"] is not True
+                or dt.datetime.fromisoformat(a["nominal_time"])!=nominal):
+                return False
+            for v in a["fields"].values():
+                if (v["match"] is not True or v["cells"]!=3564 or v["raw_equal_cells"]!=3564
+                    or v["validity_mismatch"]!=0 or v["different_cells"]!=0 or v["max_abs_difference"]!=0.):
+                    return False
+        return True
+    except (KeyError,ValueError,TypeError):
+        return False
+
+def context(root,receipt_sha,as_of,native_parity=None):
     # Actual values enter the private shadow only via exact original replay.
     now=dt.datetime.fromisoformat(as_of.replace("Z","+00:00"))
     if now.utcoffset()!=dt.timedelta(0):
@@ -153,9 +190,15 @@ def context(root,receipt_sha,as_of):
     with xr.open_dataset(root/"sst.nc") as a,xr.open_dataset(root/"anomaly.nc") as b:
         temporal=temporal_metadata(a.attrs,b.attrs,t,now)
     coherent=temporal=="GLOBAL_ATTRIBUTES_CONSISTENT_NOT_PUBLICATION_VERIFIED"
+    parity=False
+    if not coherent and native_parity is not None:
+        # External private proof, never fetched or trusted by filename alone.
+        if native_parity.is_file() and not native_parity.is_symlink() and native_parity.stat().st_size==3347:
+            parity=pinned_native_parity(native_parity.read_bytes(),receipt_sha,t,now)
+    coherent=coherent or parity
     fresh=age<=72 and coherent
     status="HOLD_TEMPORAL_PROVENANCE" if not coherent else ("PRIVATE_SHADOW_CONTEXT" if fresh else "STALE")
-    return {"schema":"geo-obs59-marine-context/1","status":status,"temporal_metadata_status":temporal,"publication_time_verified":False,"as_of_utc":as_of,"nominal_time":d["nominal_time"],"age_hours":age,"freshness_limit_hours":72,"freshness_basis":"NOMINAL_ANALYSIS_TIME_NOT_PUBLICATION_TIME","sst_c":d["sst_mean_c"] if fresh else None,"sst_anomaly_k":d["sst_anomaly_mean_k"] if fresh else None,"mean_cell_analysis_error_k":d["mean_analysis_error_k"] if fresh else None,"area_mean_uncertainty_k":None,"native_grid_cells":d["grid_cells"],"valid_cells":d["sst_valid_cells"],"joint_cells":d["sst_anomaly_joint_valid_cells"],"source_receipt_sha256":receipt_sha,"publication":"NONE","operational":False,"physical_validation":False,"ledger_eligible":False,"forecast_weight_change":False,"portus_reactivated":False}
+    return {"schema":"geo-obs59-marine-context/1","status":status,"temporal_metadata_status":temporal,"native_parity_receipt_sha256":NATIVE_PARITY_CANON if parity else None,"temporal_provenance_basis":"PINNED_NATIVE_PARITY_CAPTURE_ONLY" if parity else temporal,"native_parity_recheck_utc":NATIVE_PARITY_RECHECK.isoformat() if parity else None,"publication_time_verified":False,"as_of_utc":as_of,"nominal_time":d["nominal_time"],"age_hours":age,"freshness_limit_hours":72,"freshness_basis":"NOMINAL_ANALYSIS_TIME_NOT_PUBLICATION_TIME","sst_c":d["sst_mean_c"] if fresh else None,"sst_anomaly_k":d["sst_anomaly_mean_k"] if fresh else None,"mean_cell_analysis_error_k":d["mean_analysis_error_k"] if fresh else None,"area_mean_uncertainty_k":None,"native_grid_cells":d["grid_cells"],"valid_cells":d["sst_valid_cells"],"joint_cells":d["sst_anomaly_joint_valid_cells"],"source_receipt_sha256":receipt_sha,"publication":"NONE","operational":False,"physical_validation":False,"ledger_eligible":False,"forecast_weight_change":False,"portus_reactivated":False}
 
 def selftest(spec):
     import xarray as xr
@@ -186,7 +229,11 @@ def selftest(spec):
     stale_an={k:v.replace("2026-12","2026-11").replace("202612","202611") for k,v in an.items()}
     assert temporal_metadata(stale_sst,stale_an,nominal,now)=="GLOBAL_ATTRIBUTES_DISAGREE_WITH_DECODED_TIME_COORDINATE"
     assert temporal_metadata({},an,nominal,now)=="TEMPORAL_METADATA_UNKNOWN"
-    print("PASS frozen catalogue, synthetic current zero, common-depth profile and temporal provenance rejection; no real marine field read")
+    assert not pinned_native_parity(b"{}",NATIVE_PARITY_ARCO,nominal,NATIVE_PARITY_RECHECK)
+    assert not pinned_native_parity(b"x"*3347,NATIVE_PARITY_ARCO,nominal,NATIVE_PARITY_RECHECK)
+    assert not pinned_native_parity(b"x"*3347,"0"*64,nominal,NATIVE_PARITY_RECHECK)
+    assert not pinned_native_parity(b"x"*3347,NATIVE_PARITY_ARCO,nominal,NATIVE_PARITY_RECHECK-dt.timedelta(seconds=1))
+    print("PASS frozen catalogue, synthetic fields and fail-closed native parity input; no real marine field read")
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
@@ -195,11 +242,12 @@ if __name__=="__main__":
     p.add_argument("--private-root",type=Path)
     p.add_argument("--receipt-sha256")
     p.add_argument("--as-of")
+    p.add_argument("--native-parity",type=Path)
     p.add_argument("--out",type=Path,required=True)
     a=p.parse_args()
     if a.private_root:
         if not a.receipt_sha256 or not a.as_of or a.self_test:p.error("private replay SHA and UTC as-of required")
-        d=context(a.private_root,a.receipt_sha256,a.as_of)
+        d=context(a.private_root,a.receipt_sha256,a.as_of,a.native_parity)
     else:
         raw=a.catalogue_zip.read_bytes() if a.catalogue_zip else subprocess.check_output(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{ART}/zip"],timeout=30)
         d=contract(raw)
