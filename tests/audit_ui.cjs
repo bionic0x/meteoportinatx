@@ -85,11 +85,13 @@ const widths=[320,390,1280];
    finally{await ctx.close();}
   }
  }finally{await browser.close();}
+ const targetedFailures=results.flatMap(r=>(r.violations||[]).filter(v=>['color-contrast','scrollable-region-focusable'].includes(v.id)).map(v=>({file:r.file,width:r.width,id:v.id,nodes:v.nodes})));
  const report={schema:'meteo-ui-audit/1',chrome:browser.version(),fixture:'synthetic portinatx; other pages empty/offline',
               results,expected_cases:widths.length*pages.length,measured_cases:results.filter(x=>x.audit_state==='MEASURED').length,
-              note:'Violations and p95 are diagnostic, not release acceptance or full accessibility certification.'};
+              targeted_gate:{state:targetedFailures.length?'FAIL':'PASS',failures:targetedFailures},
+              note:'Targeted contrast and keyboard-scroll gate; other violations and p95 are diagnostic, not full accessibility certification.'};
  fs.writeFileSync(out,JSON.stringify(report,null,2)+'\n');
- console.log(JSON.stringify({expected:report.expected_cases,measured:report.measured_cases,
+ console.log(JSON.stringify({expected:report.expected_cases,measured:report.measured_cases,targeted_gate:report.targeted_gate,
   rows:results.map(r=>({file:r.file,width:r.width,state:r.audit_state,overflow:r.geometry?.overflow,violations:r.violations?.length,errors:r.errors.length,redraw:r.chart_redraw,failure:r.failure}))}));
- if(report.measured_cases!==report.expected_cases)process.exitCode=2;
+ if(report.measured_cases!==report.expected_cases||targetedFailures.length)process.exitCode=2;
 })().catch(e=>{console.error(e);process.exit(1)});
