@@ -9,6 +9,15 @@ from archive_store import GDriveStore
 from arome_original_preserve import PATH, SIZE, SHA, verify
 
 
+def sha256_file(path):
+    """Stream the full file on Python 3.10+ without loading it into memory."""
+    h=hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def restore(store, target):
     if target.exists():
         raise FileExistsError("restore target already exists")
@@ -20,8 +29,7 @@ def restore(store, target):
     with target.open("xb") as f:
         f.write(data)
     del data
-    with target.open("rb") as f:
-        digest=hashlib.file_digest(f,"sha256").hexdigest()
+    digest=sha256_file(target)
     if digest!=SHA or target.stat().st_size!=SIZE:
         raise ValueError("restored file differs")
     return {"source":"private_drive_only","github_fallback":False,"restored_zip_bytes":SIZE,

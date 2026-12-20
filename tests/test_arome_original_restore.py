@@ -31,3 +31,10 @@ class DriveOnlyRestore(unittest.TestCase):
             self.assertFalse(receipt["github_fallback"])
             with self.assertRaises(FileExistsError):
                 a.restore(store,target)
+
+    def test_streaming_digest_crosses_chunk_boundary(self):
+        raw=b"a"*(1024*1024)+b"tail"
+        with tempfile.TemporaryDirectory() as d:
+            target=Path(d)/"original.zip"
+            target.write_bytes(raw)
+            self.assertEqual(a.sha256_file(target),hashlib.sha256(raw).hexdigest())

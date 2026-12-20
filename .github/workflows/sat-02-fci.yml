@@ -1,0 +1,47 @@
+name: SAT-02 FCI manual
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/sat-02-fci.yml'
+      - 'scripts/sat02_*.py'
+      - 'tests/test_sat02.py'
+      - 'schemas/sat02.json'
+  workflow_dispatch:
+    inputs:
+      live:
+        type: boolean
+        description: Probe EUMETSAT after local tests
+        default: false
+      unstable:
+        type: boolean
+        description: NWP instability flag
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: sat-fci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install satpy==0.60.0 eumdac==4.0.0 netCDF4 h5netcdf h5py hdf5plugin
+      - run: SAT_STRICT=1 python -m unittest discover -s tests -p test_sat02.py -v
+      - if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.live
+        env:
+          EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
+          EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
+          UNSTABLE: ${{ inputs.unstable }}
+        run: |
+          python scripts/sat02_fci.py
+          echo '~~~json' >> "$GITHUB_STEP_SUMMARY"
+          cat sat02.json >> "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+          echo '~~~' >> "$GITHUB_STEP_SUMMARY"
