@@ -2,7 +2,6 @@
 """Private shadow marine context and frozen MEDSEA profile contract. No provider requests."""
 import argparse
 import datetime as dt
-import hashlib
 import io
 import json
 import math
@@ -11,7 +10,7 @@ import zipfile
 from pathlib import Path
 import numpy as np
 from geo_obs_cmems_sst_replay import replay, canonical, sha
-from geo_obs_cmems_sst_probe import BOX, DAY
+from geo_obs_cmems_sst_probe import BOX
 from geo_obs_marine_phy_wav_probe import inspect as inspect_surface
 
 ART=17314376413
@@ -115,6 +114,28 @@ def profile(ds,spec):
         rows.append({"valid_time":str(day),"potential_temperature_c":values,"finite_cells_by_depth":eligible[i].sum(axis=(1,2)).tolist()})
     return {"status":"DIAGNOSTIC_READ" if fixed.any() else "UNKNOWN","depth_m":spec["depth_m"],"grid_cells":int(fixed.size),"common_full_depth_time_cells":int(fixed.sum()),"fixed_cell_indices_yx":np.argwhere(fixed).tolist(),"series":rows,"mask_status":"FINITE_MODEL_SUPPORT_NOT_VERIFIED_WET_MASK","forecast_initialization_utc":None,"forecast_class":"ANALYSIS_OR_FORECAST_UNRESOLVED","heat_content_j_m2":None,"heat_content_reason":"NO_NATIVE_LAYER_INTERFACES_OR_DENSITY","physical_validation":False,"ledger_eligible":False}
 
+def temporal_metadata(sst, anomaly, nominal, as_of):
+    """Conservative provenance check, not a proof of provider publication time."""
+    def stamp(v):
+        return dt.datetime.strptime(v, "%Y%m%dT%H%M%SZ").replace(tzinfo=dt.timezone.utc)
+    def split_stamp(date, time):
+        return dt.datetime.fromisoformat(date+"T"+time+"+00:00")
+    try:
+        intervals=[
+            (stamp(sst["time_coverage_start"]), stamp(sst["time_coverage_end"]), stamp(sst["date_created"])),
+            (split_stamp(anomaly["start_date"],anomaly["start_time"]),
+             split_stamp(anomaly["stop_date"],anomaly["stop_time"]),stamp(anomaly["date_created"])),
+        ]
+        if (stamp(sst["start_time"]),stamp(sst["stop_time"]))!=intervals[0][:2]:
+            return "GLOBAL_ATTRIBUTES_INCONSISTENT"
+        for start,end,created in intervals:
+            if not start<=nominal<=end<=created<=as_of or end-start>dt.timedelta(days=1):
+                return "GLOBAL_ATTRIBUTES_DISAGREE_WITH_DECODED_TIME_COORDINATE"
+    except (KeyError,ValueError,TypeError):
+        return "TEMPORAL_METADATA_UNKNOWN"
+    return "GLOBAL_ATTRIBUTES_CONSISTENT_NOT_PUBLICATION_VERIFIED"
+
+
 def context(root,receipt_sha,as_of):
     # Actual values enter the private shadow only via exact original replay.
     now=dt.datetime.fromisoformat(as_of.replace("Z","+00:00"))
@@ -128,8 +149,13 @@ def context(root,receipt_sha,as_of):
     d=r["diagnostic"]
     # Research policy: 72h from nominal analysis time; not a provider SLA or
     # prospective forecast proof. Historic receipts are retained; stale values null.
-    fresh=age<=72
-    return {"schema":"geo-obs59-marine-context/1","status":"PRIVATE_SHADOW_CONTEXT" if fresh else "STALE","as_of_utc":as_of,"nominal_time":d["nominal_time"],"age_hours":age,"freshness_limit_hours":72,"freshness_basis":"NOMINAL_ANALYSIS_TIME_NOT_PUBLICATION_TIME","sst_c":d["sst_mean_c"] if fresh else None,"sst_anomaly_k":d["sst_anomaly_mean_k"] if fresh else None,"mean_cell_analysis_error_k":d["mean_analysis_error_k"] if fresh else None,"area_mean_uncertainty_k":None,"native_grid_cells":d["grid_cells"],"valid_cells":d["sst_valid_cells"],"joint_cells":d["sst_anomaly_joint_valid_cells"],"source_receipt_sha256":receipt_sha,"publication":"NONE","operational":False,"physical_validation":False,"ledger_eligible":False,"forecast_weight_change":False,"portus_reactivated":False}
+    import xarray as xr
+    with xr.open_dataset(root/"sst.nc") as a,xr.open_dataset(root/"anomaly.nc") as b:
+        temporal=temporal_metadata(a.attrs,b.attrs,t,now)
+    coherent=temporal=="GLOBAL_ATTRIBUTES_CONSISTENT_NOT_PUBLICATION_VERIFIED"
+    fresh=age<=72 and coherent
+    status="HOLD_TEMPORAL_PROVENANCE" if not coherent else ("PRIVATE_SHADOW_CONTEXT" if fresh else "STALE")
+    return {"schema":"geo-obs59-marine-context/1","status":status,"temporal_metadata_status":temporal,"publication_time_verified":False,"as_of_utc":as_of,"nominal_time":d["nominal_time"],"age_hours":age,"freshness_limit_hours":72,"freshness_basis":"NOMINAL_ANALYSIS_TIME_NOT_PUBLICATION_TIME","sst_c":d["sst_mean_c"] if fresh else None,"sst_anomaly_k":d["sst_anomaly_mean_k"] if fresh else None,"mean_cell_analysis_error_k":d["mean_analysis_error_k"] if fresh else None,"area_mean_uncertainty_k":None,"native_grid_cells":d["grid_cells"],"valid_cells":d["sst_valid_cells"],"joint_cells":d["sst_anomaly_joint_valid_cells"],"source_receipt_sha256":receipt_sha,"publication":"NONE","operational":False,"physical_validation":False,"ledger_eligible":False,"forecast_weight_change":False,"portus_reactivated":False}
 
 def selftest(spec):
     import xarray as xr
@@ -141,7 +167,7 @@ def selftest(spec):
     ds=xr.Dataset({"thetao":(("time","depth","latitude","longitude"),a,{"units":"degrees_C"})},coords={"time":times,"depth":("depth",p["depth_m"],{"units":"m","positive":"down"}),"latitude":p["latitude"],"longitude":p["longitude"]})
     r=profile(ds,p)
     assert r["common_full_depth_time_cells"]==153 and np.allclose(r["series"][0]["potential_temperature_c"],[17.]*24,rtol=0,atol=1e-12) and r["heat_content_j_m2"] is None
-    assert profile(ds.assign(thetao=ds.thetao*float("nan")),p)["status"]=="UNKNOWN"
+    assert profile(ds.assign(thetao=ds.thetao.copy(data=np.full(shape,np.nan))),p)["status"]=="UNKNOWN"
     for bad in (ds.isel(depth=slice(1,None)),ds.assign_coords(depth=ds.depth+0.1)):
         try:profile(bad,p)
         except ValueError:pass
@@ -151,7 +177,16 @@ def selftest(spec):
     a=np.zeros((72,11,14))
     ds=xr.Dataset({"uo":(("time","latitude","longitude"),a,{"units":"m s-1"}),"vo":(("time","latitude","longitude"),a,{"units":"m s-1"})},coords={"time":times,"latitude":c["latitude"],"longitude":c["longitude"]})
     assert current(ds,c)["mean_vector_speed_m_s"]==[0.]*72
-    print("PASS frozen catalogue, synthetic current zero and common-depth profile; no real marine field read")
+    nominal=dt.datetime(2026,12,18,tzinfo=dt.timezone.utc)
+    now=nominal+dt.timedelta(days=2)
+    sst={"time_coverage_start":"20261217T190000Z","time_coverage_end":"20261218T070000Z","start_time":"20261217T190000Z","stop_time":"20261218T070000Z","date_created":"20261218T125626Z"}
+    an={"start_date":"2026-12-17","start_time":"21:00:00","stop_date":"2026-12-18","stop_time":"06:00:00","date_created":"20261218T125731Z"}
+    assert temporal_metadata(sst,an,nominal,now)=="GLOBAL_ATTRIBUTES_CONSISTENT_NOT_PUBLICATION_VERIFIED"
+    stale_sst={k:v.replace("202612","202611") for k,v in sst.items()}
+    stale_an={k:v.replace("2026-12","2026-11").replace("202612","202611") for k,v in an.items()}
+    assert temporal_metadata(stale_sst,stale_an,nominal,now)=="GLOBAL_ATTRIBUTES_DISAGREE_WITH_DECODED_TIME_COORDINATE"
+    assert temporal_metadata({},an,nominal,now)=="TEMPORAL_METADATA_UNKNOWN"
+    print("PASS frozen catalogue, synthetic current zero, common-depth profile and temporal provenance rejection; no real marine field read")
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
