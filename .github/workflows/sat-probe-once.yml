@@ -1,0 +1,65 @@
+name: SAT one-off live check
+on:
+  push:
+    branches: ['check/sat-live-20261220-1622']
+    paths: ['.github/workflows/sat-probe-once.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4669e51daa04a545957ba20f9924f542f40547ec
+          persist-credentials: false
+          path: li
+      - uses: actions/checkout@v4
+        with:
+          ref: eb8dab1a2b5bfa52923182e1385bb36acbdb8399
+          persist-credentials: false
+          path: fci
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q eumdac==4.0.0 satpy==0.60.0 netCDF4 h5netcdf h5py hdf5plugin jsonschema
+      - run: |
+          (cd li && python -m unittest discover -s tests -p test_sat01.py)
+          (cd fci && python -m unittest discover -s tests -p test_sat02.py)
+      - name: OAuth and data probes
+        env:
+          EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
+          EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
+        run: |
+          python -u - <<'PY'
+          import contextlib,os,sys,logging,json,datetime as dt
+          logging.disable(logging.CRITICAL)
+          sys.path[:0]=['li/scripts','fci/scripts']
+          import sat01_li as li,sat02_fci as fci,eumdac
+          with open(os.devnull,'w') as sink:
+              def check(label,fn):
+                  try:
+                      with contextlib.redirect_stderr(sink),contextlib.redirect_stdout(sink):
+                          result=fn()
+                      print(label,'OK',result)
+                      return True
+                  except (Exception,SystemExit) as e:
+                      import traceback
+                      print(label,'FAIL',type(e).__name__,[(os.path.basename(f.filename),f.lineno) for f in traceback.extract_tb(e.__traceback__)[-5:]])
+                      return False
+              if not check('OAuth',lambda:bool(li.oauth_token().auth)):
+                  sys.exit(1)
+              root=os.getcwd()
+              ok=True
+              for name,module in [('fci',fci),('li',li)]:
+                  os.chdir(os.path.join(root,name))
+                  ok &= check(name,module.run)
+                  if name=='fci' and os.path.exists('sat02.json'):
+                      d=json.load(open('sat02.json'))
+                      print('FCI',d['through'],d['downloaded'],d['regions'])
+                  if name=='li' and os.path.exists('sat01.json'):
+                      d=json.load(open('sat01.json'))
+                      print('LI',d['state'],d['through'],d['errors'],d['counts'])
+              sys.exit(int(not ok))
+          PY
