@@ -1,3 +1,4 @@
+# Exact deployed-base smoke for the post-#639 consolidation; no provider acquisition.
 name: Shared Pirineo origin smoke
 on:
   workflow_dispatch:
