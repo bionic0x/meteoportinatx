@@ -43,9 +43,12 @@ def entries(names):
 
 def read(paths):
     import fsspec
-    import hdf5plugin  # registers the FCI filter with h5py
+    import hdf5plugin
+    import h5py
     from satpy import Scene
     from satpy.readers.core.remote import FSFile
+    if not h5py.h5z.filter_avail(hdf5plugin.FciDecomp.filter_id):
+        raise RuntimeError("HDF5 FCIDECOMP filter unavailable")
     # In-memory filesystem routes Satpy through h5netcdf and h5py.
     fs = fsspec.filesystem("memory")
     files = []
