@@ -1,0 +1,279 @@
+name: SAT DANA
+on:
+  push:
+    branches: [sat/oauth2-probe-20261220]
+    paths: [.github/workflows/sat-dana.yml]
+permissions: {}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/env"
+          echo "$RUNNER_TEMP/env/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/env/bin/pip" install -q eumdac==4.0.0 netCDF4
+      - name: NASA
+        id: nasa
+        continue-on-error: true
+        env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os,requests
+          from urllib.parse import urlparse
+          t=os.environ['EARTHDATA_TOKEN'].strip()
+          assert t
+          r=requests.get('https://cmr.earthdata.nasa.gov/search/granules.json',params={'short_name':'VNP02MOD','temporal':'2026-10-18T00:00:00Z,2026-10-19T00:00:00Z','page_size':5},timeout=30)
+          links=[l['href'] for e in r.json()['feed']['entry'] for l in e['links'] if l['href'].endswith('.nc') and urlparse(l['href']).hostname in ('ladsweb.modaps.eosdis.nasa.gov','data.laadsdaac.earthdatacloud.nasa.gov') and l['href'].startswith('https://')]
+          print('NASA candidates',len(links))
+          for url in dict.fromkeys(links[:3]):
+              def check(token):
+                  headers={'Range':'bytes=0-63'}
+                  if token: headers['Authorization']='Bearer '+token
+                  with requests.get(url,headers=headers,stream=True,timeout=45,allow_redirects=False) as res:
+                      return res.status_code,res.raw.read(8).startswith(b'\x89HDF')
+              a,b=check(None),check(t)
+              print(urlparse(url).hostname,a,b)
+              if not a[1] and b[1]: break
+          else: raise SystemExit(1)
+          PY
+      - name: OAuth
+        env:
+          EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
+          EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
+        run: eumdac auth -y </dev/null >/dev/null 2>&1
+      - name: LI
+        id: li
+        continue-on-error: true
+        run: |
+          cat > sat.py <<'PY'
+          """Experimental MTG LI transport coverage and cumulative flash counts."""
+          import gzip
+          import json
+          import math
+          import os
+          import re
+          import tempfile
+          import zipfile
+          from datetime import datetime, timezone
+          from pathlib import Path
+          
+          COLLECTION = "EO:EUM:DAT:0691"
+          CENTRES = {"portinatx": (39.11, 1.52), "pirineo": (42.5, 1.9)}
+          RADII = (10, 30, 60, 120, 250)
+          CACHE = Path("sat-li/buffer.json.gz")
+          
+          
+          def distance(a, b, x, y):
+              a, b, x, y = map(math.radians, (a, b, x, y))
+              h = math.sin((a-x)/2)**2 + math.cos(a)*math.cos(x)*math.sin((b-y)/2)**2
+              return 12742 * math.asin(math.sqrt(min(1, h)))
+          
+          
+          def utc(t):
+              return datetime.fromtimestamp(t, timezone.utc)
+          
+          
+          def epoch(s):
+              d = datetime.fromisoformat(s.replace("Z", "+00:00"))
+              if d.tzinfo is None:
+                  raise ValueError("Missing UTC offset")
+              return d.timestamp()
+          
+          
+          def decode(ds):
+              import numpy as np
+              from netCDF4 import num2date
+              start, end = map(epoch, (ds.time_coverage_start, ds.time_coverage_end))
+              if not 0 < end-start <= 605:
+                  raise ValueError("Invalid coverage")
+              v = ds.variables["flash_time"]
+              cols = [ds.variables[k][:] for k in ("flash_id", "flash_time", "latitude", "longitude")]
+              if any(np.ma.is_masked(c) for c in cols):
+                  raise ValueError("Missing flash fields")
+              rows = []
+              mask=(cols[2]>36)&(cols[2]<42)&(cols[3]>-2)&(cols[3]<5)
+              for fid, raw, lat, lon in zip(*(c[mask] for c in cols), strict=True):
+                  dt = num2date(raw, v.units, calendar=getattr(v, "calendar", "standard"),
+                                only_use_cftime_datetimes=False, only_use_python_datetimes=True)
+                  t = dt.replace(tzinfo=timezone.utc).timestamp()
+                  if not (-90 <= lat <= 90 and -180 <= lon <= 180 and start-60 <= t <= end):
+                      raise ValueError("Invalid flash")
+                  if any(distance(*p, lat, lon) <= 250 for p in CENTRES.values()):
+                      rows.append([int(fid), t, float(lat), float(lon)])
+              return [start, end, rows]
+          
+          
+          
+          import eumdac
+          from eumdac.token import OAuth2Token
+          from netCDF4 import Dataset
+          token=OAuth2Token()
+          store=eumdac.DataStore(token)
+          def products(c,a,b):
+              return store.get_collection('EO:EUM:DAT:'+c).search(dtstart=utc(a),dtend=utc(b))
+          def parse(p):
+              with p.open() as f:
+                  data=f.read(128*1024**2+1)
+              import io
+              blocks=[]
+              with zipfile.ZipFile(io.BytesIO(data)) as z:
+                  for i in z.infolist():
+                      if 'BODY' in i.filename and i.filename.endswith('.nc'):
+                          assert i.file_size<67108864
+                          with Dataset('li',memory=z.read(i)) as ds:
+                              if not blocks: print('fields',list(ds.variables)[:20],ds.ncattrs()[:12])
+                              blocks.append(decode(ds))
+              assert blocks
+              return blocks
+          a=epoch('2026-10-18T16:01:00Z')
+          if os.getenv('MODE')=='li':
+              p=next(iter(products('0691',a,a+60)))
+              blocks=parse(p)
+              print('LI',len(blocks),sum(len(b[2]) for b in blocks))
+          
+          """Manual FCI pilot. Only individual FDHSI entries, no full disk download."""
+          import json
+          import os
+          import re
+          import tempfile
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+          
+          import numpy as np
+          
+          BOXES = {"portinatx": (-1.6, 36.7, 4.6, 41.5), "pirineo": (1.4, 42.2, 2.3, 42.7)}
+          CHANNELS = ["ir_105", "wv_63"]
+          
+          
+          def cadence(now, li, unstable, last_activity):
+              if unstable or last_activity is not None and 0 <= now-last_activity <= 3600:
+                  return 10
+              if not li or li.get("state") != "FRESH" or not li.get("through"):
+                  return 10
+              age = now - datetime.fromisoformat(li["through"]).timestamp()
+              if not 0 <= age <= 600:
+                  return 10
+              for name in BOXES:
+                  counts = li["counts"][name]["30"]
+                  if counts is None or counts["250"] != 0:
+                      return 10
+              return 30
+          
+          
+          def entries(names):
+              result = {}
+              for name in names:
+                  m = re.search(r"FDHSI-.*-BODY-.*_(\d{4})[.]nc$", name)
+                  if m:
+                      i = int(m[1])
+                      if i in result:
+                          raise ValueError("Ambiguous chunk")
+                      result[i] = name
+              if not result:
+                  raise ValueError("No FDHSI BODY entries")
+              return [result[i] for i in sorted(result)]
+          
+          
+          def read(paths):
+              from satpy import Scene
+              scene = Scene(reader="fci_l1c_nc", filenames=paths)
+              scene.load(CHANNELS, calibration="brightness_temperature", resolution=2000, pad_data=False)
+              if any(scene[c].attrs.get("units") != "K" for c in CHANNELS):
+                  raise ValueError("Expected Kelvin")
+              if scene["ir_105"].attrs["area"] != scene["wv_63"].attrs["area"]:
+                  raise ValueError("Channel grids differ")
+              return scene
+          
+          
+          def bounds(area, box):
+              left, bottom, right, top = box
+              lon, lat = np.meshgrid(np.linspace(left, right, 33), np.linspace(bottom, top, 33))
+              x, y = area.get_array_coordinates_from_lonlat(lon, lat)
+              if not (np.isfinite(x).all() and np.isfinite(y).all()):
+                  raise ValueError("Outside projection")
+              return int(np.floor(x.min())), int(np.floor(y.min())), int(np.ceil(x.max())), int(np.ceil(y.max()))
+          
+          
+          def select(names, get_area):
+              # The seed affects only request order. Each interval comes from the actual grid.
+              first = round(0.85 * (len(names)-1))
+              intervals = {}
+              for i in sorted(range(len(names)), key=lambda j: abs(j-first)):
+                  if len(intervals) >= 8:
+                      break
+                  area = get_area(names[i])
+                  _, ymin, _, ymax = bounds(area, (-1.6, 36.7, 4.6, 42.7))
+                  if ymax >= 0 and ymin < area.height:
+                      intervals[i] = (ymin, ymax, area.height)
+                  else:
+                      intervals[i] = None
+                  hits = [j for j in sorted(intervals) if intervals[j] is not None]
+                  if (hits and hits[-1]-hits[0]+1 == len(hits)
+                          and any(intervals[j][0] >= 0 for j in hits)
+                          and any(intervals[j][1] < intervals[j][2] for j in hits)):
+                      return [names[j] for j in hits]
+              raise ValueError("Incomplete coverage within eight probes")
+          
+          
+          def stats(ir, wv):
+              ir, wv = np.asarray(ir, dtype=float), np.asarray(wv, dtype=float)
+              if ir.shape != wv.shape:
+                  raise ValueError("Shape mismatch")
+              valid = np.isfinite(ir) & np.isfinite(wv) & (ir > 0) & (wv > 0)
+              if not valid.any():
+                  raise ValueError("Missing brightness temperatures")
+              return dict(valid_fraction=float(valid.mean()), min_ir_105_k=float(ir[valid].min()),
+                          max_btd_k=float((wv[valid]-ir[valid]).max()), cooling_k_10min=None)
+          
+          
+          def extract(scene, box):
+              area = scene["ir_105"].attrs["area"]
+              x0, y0, x1, y1 = bounds(area, box)
+              if x0 < 0 or y0 < 0 or x1 >= area.width or y1 >= area.height:
+                  raise ValueError("Incomplete geographic coverage")
+              region = (slice(y0, y1+1), slice(x0, x1+1))
+              lon, lat = area.get_lonlats(data_slice=region)
+              west, south, east, north = box
+              mask = (lon >= west) & (lon <= east) & (lat >= south) & (lat <= north)
+              return stats(*(scene[c][region].values[mask] for c in CHANNELS))
+          
+          
+          def process(product, directory):
+              paths = {}
+          
+              def probe(name):
+                  target = directory / Path(name).name
+                  with product.open(entry=name) as src, target.open("xb") as dst:
+                      while block := src.read(1024**2):
+                          if dst.tell()+len(block) > 256*1024**2:
+                              raise ValueError("Chunk too large")
+                          dst.write(block)
+                  paths[name] = str(target)
+                  return read([str(target)])["ir_105"].attrs["area"]
+          
+              selected = select(entries(product.entries), probe)
+              scene = read([paths[n] for n in selected])
+              return dict(product=str(product), through=product.sensing_end.isoformat(),
+                          downloaded=len(paths), selected=selected,
+                          regions={k: extract(scene, box) for k, box in BOXES.items()})
+          
+          
+          
+          if os.getenv('MODE')=='fci':
+              p=next(iter(products('0662',a,a+60)))
+              print('entries',len(p.entries),p.entries[:2])
+              with tempfile.TemporaryDirectory() as tmp:
+                  print(process(p,Path(tmp)))
+          
+          PY
+          MODE=li python -u sat.py
+      - name: FCI
+        run: |
+          pip install -q satpy==0.60.0 h5netcdf h5py hdf5plugin
+          MODE=fci python -u sat.py
+      - if: always()
+        run: |
+          rm -f "$HOME/.eumdac/tokens"
+          test "${{ steps.nasa.outcome }}-${{ steps.li.outcome }}" = success-success
