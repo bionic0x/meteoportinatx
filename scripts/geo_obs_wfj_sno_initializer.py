@@ -148,14 +148,14 @@ def series(files,name,width):
         "cadences_seconds":dict(collections.Counter(str((b[0]-a[0]).total_seconds()) for a,b in zip(out,out[1:]))),
         "timezone":"UNKNOWN_IN_FILE_AND_README","sha256":sha(files[name])}
 
-def replay(seq,initial,dt,phase):
+def replay(seq,initial,dt,phase,*,forcing_fn=forcing):
     layers=[dict(l) for l in initial];m0,e0=totals(layers)
     external=[];mass_flux=[];runoff=[];points=[];status="COMPLETE";elapsed=0
     lim_min=math.inf
     for (_,a),(end,b) in zip(seq,seq[1:]):
         if not valid(a) or not valid(b):
             status="FORCING_REJECTED";break
-        fa,fb=forcing(a,2540.),forcing(b,2540.)
+        fa,fb=forcing_fn(a,2540.),forcing_fn(b,2540.)
         for off in range(0,1800,dt):
             _,_,lim=geometry(layers)
             lim_min=min(lim_min,lim)
