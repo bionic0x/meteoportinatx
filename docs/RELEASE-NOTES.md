@@ -4,7 +4,16 @@
 
 Tag inmutable `v0.7.0`, commit `79c9c648741cce05a58d11668847d7a78a7401d3`. Entrega de software autorizada por el titular (#500), CI unificada y Pages verificadas; paridad Render/Pages verificada en el corte independiente del 19-12. No implica validación predictiva, persistencia recurrente certificada ni sustitución de avisos oficiales. El código etiquetado conservaba los identificadores internos de desarrollo `0.7.0-dev` y última release `0.6.0`; esta discrepancia se corrige en la línea posterior, sin mover el tag.
 
-## 0.7.1 · candidato de mantenimiento
+## 0.7.2 · candidato ALP
+
+- #618: corte temporal de recibos, XEMA escalonado, disponibilidad IFS, M2/M3 y bulbo húmedo experimentales.
+- #619/#639: evidencia nativa AROME, robustez de ingestión y transporte, UI y referencias inmutables de acciones.
+
+No activa automáticamente adquisiciones ni modelos experimentales. Requiere CI, despliegues y tag exactos; sin certificación predictiva.
+
+## 0.7.1 · publicada el 20-12-2026
+
+Tag inmutable `v0.7.1`, commit `29b9485a94456125815a0656adcde094422c8332`, publicado 14:23:09 UTC. El texto de aceptación siguiente es histórico.
 
 - #585: 12 pruebas sintéticas SWE ±20 %, no calibración.
 - #600: seis workflows de publicación aislados de PR.
