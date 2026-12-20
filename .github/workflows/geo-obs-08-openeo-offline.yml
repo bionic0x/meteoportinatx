@@ -371,7 +371,7 @@ jobs:
           python scripts/geo_obs_wfj_spring_rh.py --self-test
           python scripts/geo_obs_wfj_spring_rh.py --out wfj-spring-rh-shadow.json
       - name: WFJ coupled soil phase enthalpy and persistent ice tags
-        if: github.head_ref == 'research/wfj-coupled-phase-soil-ice-tags' || github.event_name == 'push'
+        if: github.head_ref == 'research/wfj-coupled-phase-soil-ice-tags' || github.head_ref == 'research/wfj-continuous-hydraulic-memory' || github.event_name == 'push'
         timeout-minutes: 18
         env:
           GH_TOKEN: ${{ github.token }}
@@ -379,7 +379,7 @@ jobs:
           python scripts/geo_obs_wfj_coupled_phase_soil_tags.py --self-test
           python scripts/geo_obs_wfj_coupled_phase_soil_tags.py --out wfj-coupled-phase-soil-tags-shadow.json
       - name: WFJ March30 cold profile preferential entry and observed barriers
-        if: github.head_ref == 'research/wfj-spring-preferential-entry' || github.event_name == 'push'
+        if: github.head_ref == 'research/wfj-spring-preferential-entry' || github.head_ref == 'research/wfj-continuous-hydraulic-memory' || github.event_name == 'push'
         timeout-minutes: 18
         env:
           GH_TOKEN: ${{ github.token }}
@@ -449,5 +449,40 @@ jobs:
             wfj-coupled-phase-soil-tags-shadow.json
             wfj-spring-preferential-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  hydraulic_memory:
+    if: github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'push' && github.ref == 'refs/heads/release/0.8.0-dev') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/wfj-continuous-hydraulic-memory' && github.base_ref == 'release/0.8.0-dev'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        experiment: [memory, sensitivity, april]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned offline test dependencies
+        run: |
+          python -m pip install --only-binary=:all: numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3 boto3==1.40.45 jsonschema==4.23.0 xarray==2025.10.1 h5py==3.15.1 PyYAML==6.0.2 scipy==1.16.3
+          python -m pip check
+      - name: Frozen hydraulic memory and independent episode experiment
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_continuous_memory.py --self-test
+          python scripts/geo_obs_wfj_continuous_memory.py --experiment ${{ matrix.experiment }} --out wfj-continuous-${{ matrix.experiment }}-shadow.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wfj-continuous-${{ matrix.experiment }}-shadow
+          path: wfj-continuous-${{ matrix.experiment }}-shadow.json
           if-no-files-found: warn
           retention-days: 30
