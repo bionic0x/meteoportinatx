@@ -3,7 +3,6 @@
 import argparse
 import io
 import json
-import math
 import subprocess
 import zipfile
 from pathlib import Path
