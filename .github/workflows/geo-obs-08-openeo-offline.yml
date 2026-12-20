@@ -290,6 +290,14 @@ jobs:
         run: |
           python scripts/geo_obs_wfj_sno_nocturnal_shadow.py --self-test
           python scripts/geo_obs_wfj_sno_nocturnal_shadow.py --out wfj-sno-nocturnal-shadow.json
+      - name: Frozen WFJ geometry failure and conservative ground sensitivity
+        if: github.head_ref == 'research/wfj-sno-rain-geometry-ground' || github.event_name == 'push'
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_sno_geometry_ground.py --self-test
+          python scripts/geo_obs_wfj_sno_geometry_ground.py --out wfj-sno-geometry-ground-shadow.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -340,6 +348,7 @@ jobs:
             wfj-mixed-boundary-shadow.json
             wfj-sno-initializer-shadow.json
             wfj-sno-nocturnal-shadow.json
+            wfj-sno-geometry-ground-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
           retention-days: 30
