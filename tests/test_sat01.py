@@ -63,3 +63,35 @@ class TestLI(unittest.TestCase):
             a, b, rows = decode(ds)
             self.assertEqual(rows[0][:2], [8, a+1.5])
             self.assertEqual(b-a, 10)
+
+    def test_zip_cache_and_rejection(self):
+        import io
+        import os
+        import zipfile
+        from unittest.mock import patch, MagicMock
+        from scripts.sat01_li import fetch
+        from netCDF4 import Dataset
+        import eumdac
+        ds = Dataset("sample", "w", memory=16384)
+        ds.time_coverage_start = "2026-12-20T00:00:00Z"
+        ds.time_coverage_end = "2026-12-20T00:00:10Z"
+        ds.createDimension("flashes", 1)
+        for name, value in dict(flash_id=8, flash_time=1, latitude=39.11, longitude=1.52).items():
+            ds.createVariable(name, "f8", ("flashes",))[:] = value
+        ds.variables["flash_time"].units = "seconds since 2026-12-20 00:00:00"
+        payload = bytes(ds.close())
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as archive:
+            archive.writestr("MTI1+LI-2-LFL-BODY.nc", payload)
+        good, bad = MagicMock(), MagicMock()
+        good.open.return_value = io.BytesIO(buf.getvalue())
+        bad.open.return_value = io.BytesIO(b"broken")
+        records = {}
+        with patch.dict(os.environ, EUMETSAT_KEY="test", EUMETSAT_SECRET="test"), patch.object(
+                eumdac, "AccessToken"), patch.object(eumdac, "DataStore") as store:
+            store.return_value.get_collection.return_value.search.return_value = [good, bad]
+            self.assertEqual(fetch(1800000000, records), 1)
+            self.assertEqual(records[str(good)][0][2][0][0], 8)
+            self.assertNotIn(str(bad), records)
+            fetch(1800000000, records)
+            good.open.assert_called_once()
