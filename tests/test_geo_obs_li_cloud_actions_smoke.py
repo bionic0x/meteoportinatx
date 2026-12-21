@@ -1,5 +1,4 @@
 """Offline exact-stage rehearsal and namespace isolation tests."""
-import copy
 import sys
 import tempfile
 import unittest
