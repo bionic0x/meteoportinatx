@@ -132,6 +132,7 @@ def checkpoint(store,db,parent,prepare=None):
     anchor=(generation,digest(marker))
     # Persist exact intended successor independently BEFORE remote marker publication.
     if prepare is not None:
+        put_checked(store,object_key(anchor[1]),marker,archive.MAX_META)
         prepare(parent,anchor)
     require(head(store)==parent,'checkpoint parent changed before publication')
     put_checked(store,marker_path(generation),marker,archive.MAX_META)
