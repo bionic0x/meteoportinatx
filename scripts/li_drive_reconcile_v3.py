@@ -124,6 +124,8 @@ def reconcile(drive, parent, capture, archive, execute=False):
             return report
         item = drive.make_folder(parent,capture.name)
     folder_id = check_item(item,parent,capture.name,True)
+    again = drive.find(parent,capture.name)
+    require(again and again['id']==folder_id,'capture folder not uniquely visible')
     report['capture_folder_id']=folder_id
     entries=[('snapshot.zip',local,'application/zip',archive.MAX_TOTAL),
              ('hourly-receipt.json',raw,'application/json',archive.MAX_META)]
