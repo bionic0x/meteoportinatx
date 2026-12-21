@@ -106,10 +106,39 @@ def uniform68():
     return doc
 
 
+def adapted51():
+    aid=17371742959
+    raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{aid}/zip"],
+                       check=True,capture_output=True,timeout=90).stdout
+    if len(raw)!=15401 or hashlib.sha256(raw).hexdigest()!="389e925248a439a9c5f127f22f4a163e809d93c07bb6d2d1afee2bf43b42ac3d":
+        raise ValueError("adapted 51 ZIP identity")
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        if z.testzip() is not None or len(z.namelist())!=len(set(z.namelist())):
+            raise ValueError("adapted 51 CRC")
+        doc=json.loads(z.read("wfj-initial-mesh-ADAPTIVE_INITIAL_51.json"))
+    pin="af0e2028e964bbd6bc9fd623cad381c70cc7c3203187c36e8253c7f7c16f6c41"
+    if doc.pop("sha256_receipt")!=pin or digest(doc)!=pin:
+        raise ValueError("adapted 51 receipt identity")
+    if doc["case"]!="ADAPTIVE_INITIAL_51" or any(doc[k] is not False for k in ("physical_validation","operational","ledger_eligible")):
+        raise ValueError("adapted 51 scope")
+    return doc
+
+
+def seed_mesh(layers,seeded):
+    if seeded:
+        from geo_obs_wfj_adaptive_mesh import adapt_initial
+        layers,report=adapt_initial(layers,51)
+    else:
+        report=None
+    # Each initial cell is a root. Coarsening across initial interfaces is
+    # deliberately forbidden, including sibling cells of the native profile.
+    return layers,[[(i,) for i in range(len(layers))] for _ in range(2)],report
+
+
 def run(case):
     import geo_obs_wfj_continuous_memory as m
     from geo_obs_wfj_adaptive_mesh import original_reference
-    if case not in ("CONTROL_17","DYNAMIC_68"):
+    if case not in ("CONTROL_17","DYNAMIC_68","SEEDED_CONTROL_51","SEEDED_DYNAMIC_68"):
         raise ValueError("unknown case")
     ref51=original_reference();ref68=uniform68()
     _,files=m.s.original(None);raw=m.s.source(None)
@@ -128,7 +157,21 @@ def run(case):
         or ref68["reference_receipt_sha256"]!="e987a4e06aa3cdc3ff6af1de438f25782c1e354bf6710eeaf2d2537d2849d2c4"
         or any(tuple(r[k] for k in ("fraction","dt_max","cfl","start_utc","end_requested_utc"))!=(.1,15.,.2,m.s.utc(start),m.s.utc(end)) for r in (old51,old68))):
         raise ValueError("reference forcing or parameter support")
-    lineages=[[(i,) for i in range(len(layers))] for _ in range(2)]
+    seeded=case.startswith("SEEDED_")
+    dynamic=case in ("DYNAMIC_68","SEEDED_DYNAMIC_68")
+    layers,lineages,seed_report=seed_mesh(layers,seeded)
+    references=[("MESH_51",old51),("MESH_68",old68)]
+    if seeded:
+        reference=adapted51()
+        old=reference["result"]
+        if (reference["source_sha256"]!=m.sha(raw) or reference["forcing_audit"]!=audit
+                or reference["reference_receipt_sha256"]!="e987a4e06aa3cdc3ff6af1de438f25782c1e354bf6710eeaf2d2537d2849d2c4"
+                or old["initial_layer_count"]!=51
+                or tuple(old[k] for k in ("fraction","dt_max","cfl","start_utc","end_requested_utc"))!=(.1,15.,.2,m.s.utc(start),m.s.utc(end))
+                or old["initial_mesh_sha256"]!=m.sha(m.canonical(layers))
+                or reference["initial_mesh"]!=seed_report):
+            raise ValueError("seed mesh reference identity")
+        references.append(("ADAPTIVE_INITIAL_51",old))
     memories=[initial_memory(layers) for _ in range(2)]
     ends=sorted(set([t for t,_ in seq if start<t<end]+[end]))
     checkpoint=None;elapsed=0.;steps=0;runoff=[0.,0.];points=[];events=[];receipts=[]
@@ -139,7 +182,7 @@ def run(case):
         if q["status"]!="COMPLETE" or steps+q["hydraulic_substeps"]>m.BUDGET:
             status="UNKNOWN_INCOMPLETE_OR_GLOBAL_BUDGET";reason=q["status"];break
         try:
-            next_state,next_ids,next_memory,changes=boundary(q,lineages,memories,seconds,m.s.utc(hi),adaptive=case=="DYNAMIC_68",final=hi==end)
+            next_state,next_ids,next_memory,changes=boundary(q,lineages,memories,seconds,m.s.utc(hi),adaptive=dynamic,final=hi==end)
         except (ValueError,ArithmeticError) as exc:
             status="UNKNOWN_MEMORY_OR_TOPOLOGY";reason=str(exc);break
         for pt in q["points"]:
@@ -163,8 +206,9 @@ def run(case):
     return {"schema":"wfj-native-boundary-adaptation/1","case":case,"source_sha256":m.sha(raw),
             "reference_51_artifact":17370318093,"reference_68_artifact":REF68[0],
             "forcing_audit":audit,"controls":CONTROLS,"aging_hypothesis":AGING,
-            "result":result,"comparisons":[comparison(k,case,{k:v,case:result}) for k,v in (("MESH_51",old51),("MESH_68",old68))],
-            "runtime_mesh_coupled":case=="DYNAMIC_68","ssa_hysteresis_feedback":False,
+            **({"seed_mesh":seed_report,"seed_reference_artifact":17371742959} if seeded else {}),
+            "result":result,"comparisons":[comparison(k,case,{k:v,case:result}) for k,v in references],
+            "runtime_mesh_coupled":dynamic,"ssa_hysteresis_feedback":False,
             "physical_validation":False,"operational":False,"ledger_eligible":False,
             "limitations":["Native interval adaptation only; legacy topology change blocks the run.",
                            "Passive SSA history, prescribed coefficients, no phase-surface-area source model.",
@@ -173,7 +217,7 @@ def run(case):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--case",choices=("CONTROL_17","DYNAMIC_68"),required=True)
+    p.add_argument("--case",choices=("CONTROL_17","DYNAMIC_68","SEEDED_CONTROL_51","SEEDED_DYNAMIC_68"),required=True)
     p.add_argument("--out",type=Path,required=True)
     a=p.parse_args();out=run(a.case);out["sha256_receipt"]=digest(out)
     with a.out.open("x",encoding="utf-8") as f:json.dump(out,f,allow_nan=False);f.write("\n")
