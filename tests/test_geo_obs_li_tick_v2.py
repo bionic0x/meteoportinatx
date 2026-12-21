@@ -95,4 +95,39 @@ class Preview(unittest.TestCase):
             raw=plistlib.dumps(cfg); new=plistlib.loads(ap.preview(raw));self.assertEqual(new['StartCalendarInterval'],cfg['StartCalendarInterval']);self.assertEqual(new['Umask'],63);self.assertEqual(plistlib.loads(raw),cfg);self.assertIn('--execute',new['ProgramArguments'])
             with self.assertRaises(ValueError):ap.preview(raw,base/'private')
 
+
+class TickV21(unittest.TestCase):
+    def test_persistent_queue_retains_old_gap_and_rotates(self):
+        import sqlite3
+        import li_tick_v21 as w
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/'queue.sqlite3'
+            db=sqlite3.connect(path); w.init(db)
+            a,b,c=row(5,'MISSING_NO_RECEIPT'),row(6,'MISSING_NO_RECEIPT'),row(7,v.COMPLETE)
+            w.remember(db,[a,b,c])
+            w.mark_attempt(db,a,{'state':'CHILD_EXITED','exit_code':2},NOW)
+            db.close()
+            db=sqlite3.connect(path)
+            w.remember(db,[b,c])
+            self.assertEqual(w.due_hours(db,NOW,c['query_start']),[b['query_start']])
+            self.assertIn(a['query_start'],w.due_hours(db,NOW+v.timedelta(minutes=16),c['query_start']))
+            w.remember(db,[row(5,v.COMPLETE)])
+            self.assertNotIn(a['query_start'],w.due_hours(db,NOW+v.timedelta(hours=8),c['query_start']))
+            db.close()
+
+    def test_deferred_distinct_from_failed_and_degraded(self):
+        import li_tick_v21 as w
+        self.assertEqual(w.classify(row(7,'MISSING_NO_RECEIPT'),[dict(role='LATEST',state='DEFERRED_NEAR_NEXT_TICK')]),'LATEST_DEFERRED')
+        self.assertEqual(w.classify(row(7,v.COMPLETE),[dict(role='BACKFILL',state='CHILD_EXITED',exit_code=2,verified_complete=False)]),'DEGRADED')
+        self.assertEqual(w.classify(row(7,v.COMPLETE),[dict(role='BACKFILL',state='CHILD_EXITED',exit_code=0,verified_complete=False)]),'DEGRADED')
+        self.assertEqual(w.classify(row(7,v.COMPLETE),[dict(role='BACKFILL',state='CHILD_EXITED',exit_code=0,verified_complete=True)]),'LATEST_LOCAL_COMPLETE')
+
+    def test_deferred_not_charged_as_retry(self):
+        import sqlite3
+        import li_tick_v21 as w
+        with sqlite3.connect(':memory:') as db:
+            w.init(db); a=row(5,'MISSING_NO_RECEIPT');w.remember(db,[a])
+            w.mark_attempt(db,a,{'state':'DEFERRED_NEAR_NEXT_TICK'},NOW)
+            self.assertEqual(db.execute('SELECT tries,due FROM hours').fetchone(),(0,0.0))
+
 if __name__=='__main__':unittest.main()
