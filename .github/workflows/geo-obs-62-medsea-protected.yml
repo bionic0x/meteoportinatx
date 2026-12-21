@@ -2,7 +2,7 @@ name: GEO-OBS 62 MEDSEA protected currents and profile
 on:
   pull_request:
     branches: [geo-obs-01-contract-probe]
-    paths: ['scripts/geo_obs_62_medsea_protected.py', '.github/workflows/geo-obs-62-medsea-protected.yml', 'scripts/geo_obs_59_marine_context.py', 'scripts/cmems_toolbox_guard.py']
+    paths: ['scripts/geo_obs_62_medsea_protected.py', '.github/workflows/geo-obs-62-medsea-protected.yml', 'scripts/geo_obs_59_marine_context.py', 'scripts/cmems_toolbox_guard.py', 'scripts/geo_obs_medsea_terms_seed.py']
   push:
     branches: [geo-obs-01-contract-probe]
     paths: ['.github/workflows/geo-obs-62-medsea-protected.yml']
@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   public-contract:
-    if: github.repository == 'bionic0x/meteoportinatx' && (github.event_name != 'push' || (github.event.before == 'd45ed55be21166a4eb196a791c25aa87c8aeddde' && github.run_attempt == 1))
+    if: github.repository == 'bionic0x/meteoportinatx' && (github.event_name != 'push' || (github.event.before == '7f94c580d84690736fbe1b02715f4602e2d3f1ae' && github.run_attempt == 1))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -30,11 +30,12 @@ jobs:
           python -m pip install --only-binary=:all: copernicusmarine==2.5.3
           python -m pip check
           python scripts/geo_obs_62_medsea_protected.py --self-test
+          python scripts/geo_obs_medsea_terms_seed.py --self-test
         env:
           GH_TOKEN: ${{ github.token }}
   protected-read:
     needs: public-contract
-    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.event_name == 'push' && github.event.before == 'd45ed55be21166a4eb196a791c25aa87c8aeddde' && github.run_attempt == 1
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.event_name == 'push' && github.event.before == '7f94c580d84690736fbe1b02715f4602e2d3f1ae' && github.run_attempt == 1
     environment: cmems-research
     runs-on: ubuntu-latest
     timeout-minutes: 20
