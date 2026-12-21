@@ -30,3 +30,39 @@ Separate MARINE Sigma0, HYDRO RTC and ALP RTC diagnostics. Use VV/VH and terrain
 
 ## Gates
 operational=false, ledger_eligible=false. Original receipts and main preserved. Full authenticated acquisition, dual SNAP execution, independent truth labels, orbital readback and recurring cloud restore remain pending.
+
+## Five-date retrospective replay — 2026-12-21
+
+Scope: five descending Sentinel-1C acquisitions (20260924, 20261006, 20261018, 20261030, 20261111), relative orbit 37. This section records a numerical replay against archived originals; it supersedes the earlier pending dual-execution/orbital-readback status, not the original receipts.
+
+- Five precise orbit ZIPs opened and CRC checked, 9,361 state vectors each (46,805 total); SHA-256 recomputed. The two control hashes match the newly archived checksum manifest; the three October hashes match the acquisition receipt. This does not certify the orbit file internally selected by every SNAP execution.
+- Ten dual-pol GeoTIFFs have a common 565 x 529 EPSG:32631 grid (10 m spacing, affine origin 369405 / 4333405). DIMAP tag 65000 identifies VH, VV, elevation, local incidence angle and layover/shadow flag; never assume band order for other products. All six available October VV-only arrays are exactly equal to their corresponding dual VV and auxiliary arrays.
+- Common validity: finite bands, positive VV and VH, incidence strictly between 0 and 90 degrees, zero terrain flag, intersection across five dates and both chains: 297,572/298,885 cells. Nearest-neighbor alignment of the experimental SAR07 100 m coastal consensus mask: 83,980 candidate land, 86,354 candidate sea, 31,715 indeterminate, 95,523 without coastal support.
+- Pixelwise event minus median of four controls in dB: RD sea VV +12.0818, VH +6.4296, VV/VH ratio +4.6830; RTC land VV +0.8857, VH +1.0266, ratio -0.1211. Median of ratios and ratio of medians are not interchangeable. This is not a flood label.
+- RTC terrestrial dual +/-3 dB anomaly and four-control range <=2 dB in both polarizations: 2,039 eligible land cells, 4 dark, 50 bright. At range <=4 dB: 32,599 eligible, 71 dark, 856 bright. At <=6 dB: 69,974 eligible, 126 dark, 2,049 bright. Do not select thresholds on the event alone. No independently labeled skill estimate.
+
+### Geometry and marine support
+
+Interpolate ECEF positions of the archived POEORB state vectors at the subset first-line UTC time, transform the ground points (ellipsoidal height zero) into ECEF, then project the ground-to-satellite vector onto east/north/up. The single first-line time is an approximation, not a pixelwise zero-Doppler solution. Event first line 05:53:08.539997 UTC; median sea look bearing ground-to-satellite 97.0165 deg, ellipsoidal incidence 44.5225 deg, SNAP local incidence 44.4998 deg. Across all dates median ellipsoidal incidence spans 44.5189–44.5225 deg.
+
+Native nearest-cell mapping with linear temporal interpolation of wind components and Hs at each subset first-line time, no missing-value filling. The 86,354 sea cells map to only four 0.125-degree wind cells. Wind valid at all sea cells, wave Hs valid on 33,272/86,354 (38.53%); scatterometer observation-count field has no valid values on this mapped support. Not independent observations and not a resolved cala forecast.
+
+Date | median wind (m/s) | median Hs (m)
+--- | ---: | ---:
+20260924 | 0.6792 | 0.1732
+20261006 | 1.0877 | 0.5944
+20261018 | 6.6103 | 0.9483
+20261030 | 1.1027 | 0.3439
+20261111 | 4.4810 | 0.3221
+
+CF time coordinates: all ten files contain the expected 48 hourly samples in 2026; global metadata are inconsistent: all five wave files bulletin_date=2025-10-20, all five wind files time_coverage_start/end=2020-07-01T00:00:00. Preserve the originals; do not silently rewrite metadata. Provider provenance unresolved.
+
+Next GMF: compare observed linear Sigma0 VV with CMOD7 (stress-equivalent 10 m wind) using ellipsoidal incidence and explicit radar/wind relative-direction convention. Reference https://scatterometer.knmi.nl/cmod7/ ; Sentinel-1 CMOD5.N comparison https://scatterometer.knmi.nl/cmod5/. CMOD7 table not yet retrieved or validated. Do not fit a substitute and call it CMOD7; do not apply CMOD to Gamma0 RTC or VH. Compare on matched native meteorological support and aggregate linear radar power before conversion to dB. Model residual cannot establish a causal mechanism or an observation of marine winds.
+
+### Vertical datum guard
+
+GLO-30 native tile reprojected bilinearly onto the RD grid: SNAP elevation minus GLO-30 median 49.1150 m over 298,885 cells; P05/P95 49.0385/49.2065 m. Over 86,354 candidate sea cells with GLO-30 exactly zero, SNAP elevation median 49.1160 m. Over 83,980 land candidates median offset 49.1298 m. This is compatible with a geoid/ellipsoid conversion but does not identify the exact vertical reference or certify conversion. No hydrological height or drainage inference from SNAP elevation. Preserve source DSM, verify geoid transformation and compare independent DTM.
+
+### Status
+
+Experimental only: operational=false, ledger_eligible=false, independent_hydrological_validation=false, noise_floor_verified=false, datum_verified=false, recurring_restore_verified=false, cmod7_executed=false. Full original VH remote readback remains pending. ALP-SAR requires a separate snow-specific validation design; do not transfer the flood thresholds. No deployment or main modification.
