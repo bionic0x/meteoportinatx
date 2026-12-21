@@ -2,7 +2,24 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from arome_m2h import interpolate
+from arome_m2h import interpolate, fixed_surface_code
+from unittest.mock import Mock
+
+
+class SurfaceCode(unittest.TestCase):
+    def test_numeric_code_not_concept_label(self):
+        e=Mock()
+        e.codes_get.return_value='sfc'
+        e.codes_get_long.return_value=103
+        self.assertEqual(fixed_surface_code(e,42),103)
+        e.codes_get_long.assert_called_once_with(42,'typeOfFirstFixedSurface')
+        e.codes_get.assert_not_called()
+
+    def test_other_codes_not_normalized(self):
+        e=Mock()
+        for code in (1,100,105,255):
+            e.codes_get_long.return_value=code
+            self.assertNotEqual(fixed_surface_code(e,42),103)
 
 
 class HeightInterpolation(unittest.TestCase):
