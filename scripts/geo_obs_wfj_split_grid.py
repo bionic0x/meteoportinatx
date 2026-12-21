@@ -4,7 +4,8 @@ import math
 import sys
 from datetime import datetime
 from pathlib import Path
-import geo_obs_wfj_continuous_memory as m
+from alp_h11_layer_enthalpy import diagnose
+from geo_obs_wfj_mesh import refine
 
 CASES = {"BASE": (1, 1), **{f"{name}_{17*n}": pair for n in (2, 3)
          for name, pair in [("THERM", (n, 1)), ("HYD", (1, n)), ("FULL", (n, n))]}}
@@ -23,7 +24,7 @@ class Exchange:
         if src == dst:
             return col
         if src == 1:
-            out = m.sp.refine(col, dst)
+            out = refine(col, dst)
         else:
             out = []
             for i in range(0, len(col), src):
@@ -33,8 +34,8 @@ class Exchange:
                     merged[key] = math.fsum(x[key] for x in block)
                 k = "conductivity_w_m_k"
                 merged[k] = merged["depth_m"]/math.fsum(x["depth_m"]/x[k] for x in block)
-                liquid = math.fsum(m.diagnose(x)["liquid_kg_m2"] for x in block)
-                self.phase_abs += abs(m.diagnose(merged)["liquid_kg_m2"] - liquid)
+                liquid = math.fsum(diagnose(x)["liquid_kg_m2"] for x in block)
+                self.phase_abs += abs(diagnose(merged)["liquid_kg_m2"] - liquid)
                 out.append(merged)
         for key, tol in zip(KEYS, (1e-10, 1e-9, 1e-6)):
             delta = abs(math.fsum(x[key] for x in col)-math.fsum(x[key] for x in out))
@@ -49,6 +50,7 @@ class Exchange:
 
 
 def run(case):
+    import geo_obs_wfj_continuous_memory as m
     t, h = CASES[case]
     profiles = m.p.frozen()
     state = next(x for x in profiles["profiles"] if x["date"] == "20170330")["states"][0]

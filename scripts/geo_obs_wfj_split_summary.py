@@ -2,7 +2,8 @@
 import json
 import math
 from pathlib import Path
-from geo_obs_wfj_split_grid import CASES, m
+from geo_obs_wfj_split_grid import CASES
+from geo_obs_spatial_operator import canonical, sha
 
 
 def summary(root):
@@ -13,7 +14,7 @@ def summary(root):
         if not path.exists():
             continue
         row = json.loads(path.read_text())
-        if row.pop("sha256_receipt") != m.sha(m.canonical(row)) or row["case"] != case:
+        if row.pop("sha256_receipt") != sha(canonical(row)) or row["case"] != case:
             raise ValueError("receipt mismatch")
         profiles.add(row["profile"])
         if row["eligible"] is True:
