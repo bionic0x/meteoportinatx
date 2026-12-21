@@ -1,0 +1,96 @@
+name: AROME WCS key2 pressure witness
+on:
+  push:
+    branches:
+      - audit/arome-wcs-key2-20261221
+    paths:
+      - '.github/workflows/arome-wcs-key2-pressure.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/audit/arome-wcs-key2-20261221' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Fetch pressure with no checkout
+        env:
+          MF_KEY: ${{ secrets.METEOFRANCE_API_KEY_2 }}
+        shell: bash
+        run: |
+          python3 -I - <<'PY'
+          import os, json, hashlib, datetime, pathlib, urllib.request, urllib.error, urllib.parse
+          key=os.environ.pop("MF_KEY","").strip()
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"arome-wcs-key2-pressure"
+          out.mkdir(exist_ok=False)
+          BASE="https://public-api.meteofrance.fr/public/arome/1.0/wcs/"
+          SUFFIX="___2026-12-20T12.00.00Z"
+          FIELDS={"surface":"PRESSURE__GROUND_OR_WATER_SURFACE","p2":"PRESSURE__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND"}
+          MAX=4*1024*1024
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def digest(raw):return hashlib.sha256(raw).hexdigest()
+          def framing(raw):
+              if len(raw)<20 or raw[:4]!=b"GRIB" or raw[-4:]!=b"7777":return None
+              edition=raw[7]
+              n=int.from_bytes(raw[8:16],"big") if edition==2 else int.from_bytes(raw[4:7],"big") if edition==1 else 0
+              return edition if n==len(raw) else None
+          def collect(grid,name,field):
+              cid=field+SUFFIX
+              params=[("service","WCS"),("version","2.0.1"),("coverageid",cid),("subset","time(0)")]
+              if name=="p2":params.append(("subset","height(2)"))
+              params.extend([("subset","lat(42.25,42.50)"),("subset","long(1.65,1.95)"),("format","application/wmo-grib")])
+              url=BASE+"MF-NWP-HIGHRES-AROME-"+grid+"-FRANCE-WCS/GetCoverage?"+urllib.parse.urlencode(params)
+              row={"grid":grid,"field":name,"coverage_id":cid,"url":url,"utc":datetime.datetime.now(datetime.timezone.utc).isoformat()}
+              if not key:return {**row,"state":"MISSING_SECRET"}
+              try:
+                  req=urllib.request.Request(url,headers={"apikey":key,"Accept":"application/octet-stream","User-Agent":"MeteoPortinatx WCS field audit/1"})
+                  with opener.open(req,timeout=60) as res:
+                      raw=res.read(MAX+1)
+                      row.update({"http_status":res.status,"content_type":res.headers.get("Content-Type"),"bytes":len(raw)})
+                  if not raw or len(raw)>MAX:return {**row,"state":"INVALID_SIZE"}
+                  if key.encode() in raw or urllib.parse.quote(key,safe="").encode() in raw:return {**row,"state":"REDACTED_SECRET_ECHO"}
+                  edition=framing(raw)
+                  if edition is None:return {**row,"state":"INVALID_GRIB_FRAMING"}
+                  name=grid+"-"+name+".grib"
+                  (out/name).write_bytes(raw)
+                  return {**row,"state":"GRIB_CAPTURED","file":name,"edition":edition,"sha256":digest(raw)}
+              except urllib.error.HTTPError as e:return {**row,"state":"HTTP_ERROR","http_status":e.code}
+              except (urllib.error.URLError,TimeoutError,ValueError,OSError) as e:return {**row,"state":"ERROR","error_type":type(e).__name__}
+          # Confirm exact P2 axis from official DescribeCoverage before retrieval.
+          import xml.etree.ElementTree as ET
+          rows=[collect(grid,"surface",FIELDS["surface"]) for grid in ("001","0025")]
+          if key and all(r.get("http_status")==200 for r in rows):
+              cid=FIELDS["p2"]+SUFFIX
+              url=BASE+"MF-NWP-HIGHRES-AROME-0025-FRANCE-WCS/DescribeCoverage?"+urllib.parse.urlencode({"service":"WCS","version":"2.0.1","coverageID":cid})
+              try:
+                  req=urllib.request.Request(url,headers={"apikey":key,"Accept":"application/xml"})
+                  with opener.open(req,timeout=45) as res: raw=res.read(MAX+1)
+                  if len(raw)>MAX or key.encode() in raw or urllib.parse.quote(key,safe="").encode() in raw or b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():raise ValueError("invalid description")
+                  root=ET.fromstring(raw);ns="{http://www.opengis.net/wcs/2.0}"
+                  if root.tag!=ns+"CoverageDescriptions" or {x.text.strip() for x in root.findall(".//"+ns+"CoverageId") if x.text}!={cid}:raise ValueError("description identity")
+                  axes={}
+                  for a in root.iter():
+                      if a.tag.split("}")[-1]=="GeneralGridAxis":
+                          p={c.tag.split("}")[-1]:c.text or "" for c in a}
+                          axes[p.get("gridAxesSpanned","")]=p.get("coefficients","").split()
+                  (out/"0025-p2-description.xml").write_bytes(raw)
+                  description={"bytes":len(raw),"sha256":digest(raw),"height2":"2" in axes.get("height",[]),"lead0":"0" in axes.get("time",[])}
+                  if description["height2"] and description["lead0"]:rows.append(collect("0025","p2",FIELDS["p2"]))
+                  else:rows.append({"grid":"0025","field":"p2","state":"NOT_ADVERTISED"})
+              except (urllib.error.HTTPError,urllib.error.URLError,TimeoutError,ValueError,ET.ParseError,OSError) as exc:rows.append({"grid":"0025","field":"p2","state":"DESCRIPTION_ERROR","error_type":type(exc).__name__})
+          else: rows.append({"grid":"0025","field":"p2","state":"NOT_ATTEMPTED"})
+          d={"schema":"arome-wcs-key2-pressure/1","p2_description":locals().get("description"),"catalogue_artifact":17444698612,"catalogue_zip_sha256":"607c5dce1e83c098de9a91c4c03de56cdaea9bfa1fb97b07032ca87016e7d865","catalogue_receipt_sha256":"530382b1e80b4da811aecc91ce35e55056bf3f3da17f6e6ec3be60c89023254b","cycle":"2026-12-20T12:00:00Z","lead_h":0,"bbox_lonlat":[1.65,42.25,1.95,42.5],"expected":3,"captured":sum(r["state"]=="GRIB_CAPTURED" for r in rows),"rows":rows,"physical_metadata_verified":False,"scientific_skill_verified":False}
+          raw=(json.dumps(d,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+          (out/"receipt.json").write_bytes(raw)
+          print(json.dumps({"captured":d["captured"],"fields":[{k:r[k] for k in ("grid","field","state","http_status","edition","bytes") if k in r} for r in rows],"receipt_sha256":digest(raw)}))
+          if d["captured"]<2:raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: arome-wcs-key2-pressure
+          path: ${{ runner.temp }}/arome-wcs-key2-pressure/
+          if-no-files-found: warn
+          retention-days: 7
