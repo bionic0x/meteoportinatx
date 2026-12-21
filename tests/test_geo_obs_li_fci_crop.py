@@ -5,12 +5,16 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-import numpy as np
+import importlib.util
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-import li_fci_crop as f
+HAS_LIBS = all(importlib.util.find_spec(x) is not None for x in ('numpy','h5py','pyproj'))
+if HAS_LIBS:
+    import numpy as np
+    import li_fci_crop as f
 
 
+@unittest.skipUnless(HAS_LIBS,'optional scientific libraries; required in dedicated CI')
 class Crop(unittest.TestCase):
     def setUp(self):
         self.archive=Mock()
