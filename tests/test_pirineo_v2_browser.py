@@ -169,10 +169,11 @@ const files = {'/pirineo/pirineo_asi.js':'lab/v07/asi.js','/pirineo/': 'src/piri
   assert.equal(await page.locator('[data-view][aria-pressed="true"]').count(), 1);
   // Spanish weekday "mar" means martes in a formatted date, not sea.
   // Exclude only the date token; retain the marine vocabulary assertion.
-  const withoutTuesdayDate = text => text.replace(/\bmar(?=\s+\d{1,2},\s+\d{2}:\d{2}\b)/gi, 'martes');
+  const withoutTuesdayDate = text => text.replace(/\bmar(?=\s+\d{1,2},\s+\d{2}:\d{2}\b|,\s+\d{1,2}\s+(?:ene|feb|mar|abr|may|jun|jul|ago|sept?|oct|nov|dic)\b)/gi, 'martes');
   const marineTerms = /\bMar\b|PORTUS|boya/i;
   assert.doesNotMatch(withoutTuesdayDate('nieve de lun 21, 00:00 a mar 22, 00:00'), marineTerms);
-  for(const sample of ['Mar', 'Estado del mar', 'PORTUS', 'boya', 'mar 22, 00:00 · boya']) {
+  assert.doesNotMatch(withoutTuesdayDate('Masellalun, 21 dic, mar, 22 dic-4.0'), marineTerms);
+  for(const sample of ['Mar', 'Estado del mar', 'PORTUS', 'boya', 'mar 22, 00:00 · boya', 'mar, 22 dic · PORTUS', 'mar, 22 metros']) {
     assert.match(withoutTuesdayDate(sample), marineTerms);
   }
   assert.doesNotMatch(withoutTuesdayDate(await page.locator('#tab-esqui').textContent()), marineTerms);
