@@ -1,0 +1,44 @@
+name: Workflow security inventory candidate
+on:
+  pull_request:
+    branches: [release/0.8.0-dev]
+    paths:
+      - 'scripts/workflow_security_inventory.py'
+      - 'tests/test_workflow_security_inventory.py'
+      - '.github/workflows/workflow-security-inventory.yml'
+      - '.github/workflows/archive.yml'
+      - '.github/workflows/archive-verify.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install PyYAML==6.0.2
+      - run: python -m unittest discover -s tests -p test_workflow_security_inventory.py -v
+      - name: Inventory candidate tree
+        run: python scripts/workflow_security_inventory.py --root . --out "$RUNNER_TEMP/development.json"
+      - name: Checkout frozen main for read-only comparison
+        uses: actions/checkout@v4
+        with:
+          ref: 599b99461db6ba9aa142e2c6f46b8ab40327b1a3
+          path: main-audit
+          persist-credentials: false
+      - name: Inventory frozen main
+        run: python scripts/workflow_security_inventory.py --root main-audit --out "$RUNNER_TEMP/main.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workflow-security-inventory
+          path: |
+            ${{ runner.temp }}/main.json
+            ${{ runner.temp }}/development.json
+          if-no-files-found: warn
+          retention-days: 30
