@@ -1,0 +1,9 @@
+# A1 durable historical input (#259)
+
+The original Actions artifact 17108367275 (run 50040162781) expires on 2027-01-16. Its two package assets already exist in release `archivo-a1-climatologia-2026-12` and in the reviewed candidate release. Both release inventories report the exact original manifest SHA-256 `5a595313f187c5e1c92a04341712a807211519f5b1857b679165663d9f3967fa` and TAR SHA-256 `00177e46884d99e92b5479ce29c3544993dfd72383e04405aa12afe68ffb404a`. The original outer ZIP is additionally archived privately in the designated project Drive folder, SHA-256 `03501360b0b98ef17d52094341ce0a39d9027f031c38ac78bf95fe1cb87e4bcc` verified by Drive metadata. No private file ID is needed in this public repository.
+
+The candidate changes only historical input acquisition: pinned release tag, exact two names, mandatory SHA-256 checks before existing scientific verification. No latest fallback, no new provider credentials, no new public release or asset publication, no permission widening, no operational approval. A1 remains BLOCKED_SOURCE_VERSION. Preserve original run and existing release assets. Both workflow changes require review before main publication.
+
+## 3-hour derivative and dispatch-only parity
+
+The third original fixed input run 50114425653 (artifact 17143922918) has a private permanent ZIP copy, SHA-256 `a0959ca64561238c9d76c3166bd62e2b53ff278a91209d1e6977b16693e5d026`, verified by Drive metadata. The existing 3h release reports the exact pinned table SHA-256 `98b8d8e32f85486261c3836628bd82d5bfd16121bc28906a24b9f07ae7178158`. Replace the expiring artifact with that explicit release asset, verify before rename and existing publication validation. All three candidate workflows now mirror the current main dispatch-only guards; no PR trigger is reintroduced when reviewed for eventual integration. No new public assets or changes to main.
