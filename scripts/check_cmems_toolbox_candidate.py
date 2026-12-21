@@ -11,22 +11,23 @@ from unittest.mock import patch
 from packaging.version import Version
 
 import geo_obs_marine_phy_wav_probe as probe
+from cmems_toolbox_guard import require_toolbox
 
 
 def subset_keywords():
     root = Path(__file__).parent
     phy = ast.parse((root / "geo_obs_marine_phy_wav_probe.py").read_text())
     sst = ast.parse((root / "geo_obs_cmems_sst_probe.py").read_text())
-    phy_keys = set()
-    for node in ast.walk(phy):
-        if (isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "kwargs"
-                                               for t in node.targets)
-                and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Name)
-                and node.value.func.id == "dict"):
-            phy_keys.update(k.arg for k in node.value.keywords)
-    sst_keys = {k.arg for node in ast.walk(sst) if isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Attribute) and node.func.attr == "subset"
-                for k in node.keywords}
+    def keys(tree):
+        result = set()
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "kwargs"
+                                                   for t in node.targets)
+                    and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Name)
+                    and node.value.func.id == "dict"):
+                result.update(k.arg for k in node.value.keywords)
+        return result
+    phy_keys, sst_keys = keys(phy), keys(sst)
     if not phy_keys or not sst_keys or None in phy_keys | sst_keys:
         raise ValueError("could not identify exact acquisition argument contract")
     return phy_keys | sst_keys | {"dry_run"}
@@ -41,6 +42,8 @@ def check():
     semver = importlib.metadata.version("semver")
     if version != "2.5.3" or Version(semver) < Version("3.2.0"):
         raise ValueError("candidate package/dependency version mismatch")
+    if require_toolbox() != {"toolbox": version, "semver": semver}:
+        raise ValueError("acquisition guard mismatch")
     with patch("socket.socket.connect", reject_network), patch("socket.socket.connect_ex", reject_network), patch("socket.getaddrinfo", reject_network):
         import copernicusmarine as cm
 
@@ -78,7 +81,7 @@ def check():
     return {"toolbox": version, "semver": semver, "subset_keyword_count": len(keys),
             "candidate_response_contract": "PASS_SYNTHETIC_ACTUAL_CLASS",
             "describe_cli_help": "PASS", "authenticated_acquisition": "NOT_TESTED",
-            "catalogue_schema_live": "NOT_TESTED", "production_pin_changed": False,
+            "catalogue_schema_live": "NOT_TESTED", "production_pin_changed": False, "research_acquisition_pin": version,
             "operational": False, "ledger_eligible": False}
 
 

@@ -1,9 +1,11 @@
 name: WFJ split-grid shadow
 on:
   pull_request:
-    branches: [research/wfj-continuous-hydraulic-memory]
+    branches: [release/0.8.0-dev]
     paths:
       - scripts/geo_obs_wfj_split*.py
+      - scripts/geo_obs_wfj_mesh.py
+      - scripts/geo_obs_wfj_dual_spatial.py
       - scripts/geo_obs_wfj_march_energy_coupled.py
       - tests/test_wfj_split_grid.py
       - .github/workflows/wfj-split-grid.yml
@@ -12,6 +14,7 @@ permissions:
   actions: read
 jobs:
   replay:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/wfj-split-grid-501-phase29'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -37,7 +40,7 @@ jobs:
           if-no-files-found: error
   summary:
     needs: replay
-    if: always()
+    if: always() && needs.replay.result != 'skipped' && github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/wfj-split-grid-501-phase29'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
