@@ -1419,24 +1419,111 @@ def _cached(name: str, ttl_min: float, fn, max_age_min: float = 360):
         raise
 
 
+
+def pages_dem_signature() -> str:
+    """Fingerprint only the public terrain inputs and their derivation."""
+    import hashlib
+    import inspect
+    funcs = (_tile_xy, _xy_latlon, terrarium_elev, _compact_tile, src_dem,
+             _box_mean, dem_at, fine_elev, snap_peak, resolve_pois,
+             pd.png_decode, pd._png_decode, pd.haversine_km)
+    return hashlib.sha256(json.dumps(
+        ["pages-dem-v2", BOX, DEM_STEP, DEM_ZOOM, POIS,
+         [inspect.getsource(fn) for fn in funcs]],
+        sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+
+
+def _pages_dem_digest(payload):
+    import hashlib
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                                     allow_nan=False).encode()).hexdigest()
+
+
+def seal_pages_dem(dem, pois, sig):
+    payload = {"sig": sig, "pois": pois,
+               "dem": {k: v for k, v in dem.items() if k != "_tiles"}}
+    return {**payload, "sha256": _pages_dem_digest(payload)}
+
+
+def verify_pages_dem(c, sig):
+    if set(c) != {"sig", "pois", "dem", "sha256"} or c["sig"] != sig:
+        raise ValueError("DEM schema or signature")
+    payload = {k: c[k] for k in ("sig", "pois", "dem")}
+    if c["sha256"] != _pages_dem_digest(payload):
+        raise ValueError("DEM checksum")
+    d, pois = c["dem"], c["pois"]
+    nlat = round((BOX["lat_n"]-BOX["lat_s"])/DEM_STEP)+1
+    nlon = round((BOX["lon_e"]-BOX["lon_w"])/DEM_STEP)+1
+    if set(d) != {"lat_n","lon_w","step","nlat","nlon","rows","fuente"}:
+        raise ValueError("DEM fields")
+    if (d["lat_n"], d["lon_w"], d["step"], d["nlat"], d["nlon"]) != (
+            BOX["lat_n"], BOX["lon_w"], DEM_STEP, nlat, nlon):
+        raise ValueError("DEM geometry")
+    if not isinstance(d["fuente"], str) or not d["fuente"].startswith(f"Terrarium z{DEM_ZOOM} "):
+        raise ValueError("DEM source")
+    if len(d["rows"]) != nlat or any(len(row) != nlon or any(
+            type(z) is not int or not 0 <= z <= 9000 for z in row) for row in d["rows"]):
+        raise ValueError("DEM grid")
+    if len(pois) != len(POIS):
+        raise ValueError("DEM POI count")
+    for p, (pid, name, la, lo, kind, zone, ref) in zip(pois, POIS):
+        if set(p) != {"id","nombre","lat","lon","tipo","zona","alt_ref","alt_dem","desvio_m"}:
+            raise ValueError("DEM POI fields")
+        if (p["id"],p["nombre"],p["tipo"],p["zona"],p["alt_ref"]) != (pid,name,kind,zone,ref):
+            raise ValueError("DEM POI identity")
+        if not all(math.isfinite(p[k]) for k in ("lat","lon")) or abs(p["lat"]-la) > .03 or abs(p["lon"]-lo) > .03:
+            raise ValueError("DEM POI coordinates")
+        if p["alt_dem"] is not None and (type(p["alt_dem"]) is not int or not -500 <= p["alt_dem"] <= 9000):
+            raise ValueError("DEM POI altitude")
+    return d, pois
+
+
+def _write_pages_dem(path, payload):
+    import tempfile
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as f:
+        tmp = Path(f.name)
+        try:
+            json.dump(payload, f, allow_nan=False)
+            f.flush()
+            os.fsync(f.fileno())
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
+    try:
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def build(dem: dict | None = None) -> dict:
     srcs = {}
     SOURCE_AGE_MIN.clear()
     import hashlib
     sig = hashlib.sha256(json.dumps([BOX, DEM_STEP, DEM_ZOOM, POIS]).encode()).hexdigest()[:12]
-    fdem = HOME / "cache" / "dem.json"
+    pages_cache = os.environ.get("METEO_PAGES_DEM_CACHE") == "1"
+    if pages_cache:
+        sig = pages_dem_signature()
+    fdem = HOME / "cache" / ("dem-pages-v2.json" if pages_cache else "dem.json")
     pois = None
     if dem is None:
         try:
             c = json.loads(fdem.read_text())
-            dem, pois = c["dem"], (c["pois"] if c.get("sig") == sig else None)
+            if pages_cache:
+                dem, pois = verify_pages_dem(c, sig)
+            else:
+                dem, pois = c["dem"], (c["pois"] if c.get("sig") == sig else None)
         except Exception:
-            dem = None
+            dem, pois = None, None
     if dem is None or pois is None:
         dem = acq.call('dem', src_dem) if dem is None or "_tiles" not in dem or not dem["_tiles"] else dem
         pois = resolve_pois(dem)                   # con las teselas de 76 m
         fdem.parent.mkdir(parents=True, exist_ok=True)
-        fdem.write_text(json.dumps({"sig": sig, "pois": pois, "dem": {k: v for k, v in dem.items() if k != "_tiles"}}))
+        if pages_cache:
+            payload = seal_pages_dem(dem, pois, sig)
+            verify_pages_dem(payload, sig)
+            _write_pages_dem(fdem, payload)
+        else:
+            fdem.write_text(json.dumps({"sig": sig, "pois": pois, "dem": {k: v for k, v in dem.items() if k != "_tiles"}}))
     pmap = {p["id"]: p for p in pois}
     points, grid, prof_raw = None, None, None
     for name, fn in (("puntos", lambda: src_points_om(pois)), ("malla", src_grid_om), ("perfil", src_profile_om)):
