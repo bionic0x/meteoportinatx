@@ -1428,8 +1428,8 @@ def pages_dem_signature() -> str:
              _box_mean, dem_at, fine_elev, snap_peak, resolve_pois,
              pd.png_decode, pd._png_decode, pd.haversine_km)
     return hashlib.sha256(json.dumps(
-        ["pages-dem-v2", BOX, DEM_STEP, DEM_ZOOM, POIS,
-         [inspect.getsource(fn) for fn in funcs]],
+        ["pages-dem-v3", BOX, DEM_STEP, DEM_ZOOM, POIS,
+         [inspect.getsource(fn) for fn in funcs + (pages_tile_roster, pack_pages_tiles, restore_pages_tiles)]],
         sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
 
 
@@ -1439,16 +1439,64 @@ def _pages_dem_digest(payload):
                                      allow_nan=False).encode()).hexdigest()
 
 
+def pages_tile_roster():
+    x0,y0=_tile_xy(BOX["lat_n"],BOX["lon_w"],DEM_ZOOM)
+    x1,y1=_tile_xy(BOX["lat_s"],BOX["lon_e"],DEM_ZOOM)
+    return {(x,y) for x in range(int(x0),int(x1)+1) for y in range(int(y0),int(y1)+1)}
+
+
+def pack_pages_tiles(tiles):
+    """Retain the exact 1/256-m Terrarium samples, not a resampled lattice."""
+    import zlib
+    if set(tiles)!=pages_tile_roster():
+        raise ValueError("fine DEM tile roster")
+    out={}
+    for (x,y),(w,values) in sorted(tiles.items()):
+        if w!=256 or len(values)!=65536:
+            raise ValueError("fine DEM tile dimensions")
+        ints=[]
+        for v in values:
+            if not math.isfinite(v) or not -32768<=v<32768 or v*256!=int(v*256):
+                raise ValueError("fine DEM sample")
+            ints.append(int(v*256))
+        raw=struct.pack("<65536i",*ints)
+        out[f"{x}/{y}"]=base64.b64encode(zlib.compress(raw,6)).decode("ascii")
+    return out
+
+
+def restore_pages_tiles(encoded):
+    import zlib
+    from array import array
+    if not isinstance(encoded,dict) or set(encoded)!={f"{x}/{y}" for x,y in pages_tile_roster()}:
+        raise ValueError("fine DEM encoded roster")
+    out={}
+    for (x,y) in sorted(pages_tile_roster()):
+        value=encoded[f"{x}/{y}"]
+        if not isinstance(value,str) or len(value)>360000:
+            raise ValueError("fine DEM encoded size")
+        compressed=base64.b64decode(value,validate=True)
+        dec=zlib.decompressobj()
+        raw=dec.decompress(compressed,262145)
+        if len(raw)!=262144 or not dec.eof or dec.unused_data or dec.unconsumed_tail:
+            raise ValueError("fine DEM decompression bound")
+        ints=struct.unpack("<65536i",raw)
+        if any(not -8388608<=v<8388608 for v in ints):
+            raise ValueError("fine DEM value range")
+        out[x,y]=(256,array("d",(v/256 for v in ints)))
+    return out
+
+
 def seal_pages_dem(dem, pois, sig):
     payload = {"sig": sig, "pois": pois,
-               "dem": {k: v for k, v in dem.items() if k != "_tiles"}}
+               "dem": {k: v for k, v in dem.items() if k != "_tiles"},
+               "fine_tiles": pack_pages_tiles(dem["_tiles"])}
     return {**payload, "sha256": _pages_dem_digest(payload)}
 
 
 def verify_pages_dem(c, sig):
-    if set(c) != {"sig", "pois", "dem", "sha256"} or c["sig"] != sig:
+    if set(c) != {"sig", "pois", "dem", "fine_tiles", "sha256"} or c["sig"] != sig:
         raise ValueError("DEM schema or signature")
-    payload = {k: c[k] for k in ("sig", "pois", "dem")}
+    payload = {k: c[k] for k in ("sig", "pois", "dem", "fine_tiles")}
     if c["sha256"] != _pages_dem_digest(payload):
         raise ValueError("DEM checksum")
     d, pois = c["dem"], c["pois"]
@@ -1475,7 +1523,7 @@ def verify_pages_dem(c, sig):
             raise ValueError("DEM POI coordinates")
         if p["alt_dem"] is not None and (type(p["alt_dem"]) is not int or not -500 <= p["alt_dem"] <= 9000):
             raise ValueError("DEM POI altitude")
-    return d, pois
+    return {**d,"_tiles":restore_pages_tiles(c["fine_tiles"])}, pois
 
 
 def _write_pages_dem(path, payload):
@@ -1503,7 +1551,7 @@ def build(dem: dict | None = None) -> dict:
     pages_cache = os.environ.get("METEO_PAGES_DEM_CACHE") == "1"
     if pages_cache:
         sig = pages_dem_signature()
-    fdem = HOME / "cache" / ("dem-pages-v2.json" if pages_cache else "dem.json")
+    fdem = HOME / "cache" / ("dem-pages-v3.json" if pages_cache else "dem.json")
     pois = None
     if dem is None:
         try:
