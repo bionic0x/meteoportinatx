@@ -9,6 +9,7 @@ Navegación generada. No es estado en vivo ni un despliegue nuevo.
 - [Evidencia científica](../SCIENCE.md)
 - [Operaciones y hoja de ruta](../OPERATIONS.md)
 - [Catálogo y madurez](CATALOG.md)
+- [Recibos registrados](RECEIPTS.md)
 - [Arquitectura](ARQUITECTURA-UNIFICADA.md)
 - [Catálogo de fuentes](CATALOGO-FUENTES.md)
 - [Notas de versión](RELEASE-NOTES.md)

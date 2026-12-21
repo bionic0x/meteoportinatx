@@ -9,6 +9,7 @@ Generated navigation. No live status or new deployment.
 - [Scientific evidence](../SCIENCE.en.md)
 - [Operations and roadmap](../OPERATIONS.en.md)
 - [Catalogue and maturity](CATALOG.en.md)
+- [Recorded receipts](RECEIPTS.en.md)
 - [Architecture](ARQUITECTURA-UNIFICADA.en.md)
 - [Source catalogue](CATALOGO-FUENTES.en.md)
 - [Release notes](RELEASE-NOTES.en.md)
