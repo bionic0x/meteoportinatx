@@ -28,6 +28,7 @@ from ledger_a1_scoring import score as score_a1
 import a1_references as refs
 import a1_episodes as episodes
 import a1_ensemble_matching as ensemble
+from a1_mf_match_storage import write_matches, read_matches
 
 UTC = timezone.utc
 KIND = "A1_EXPERIMENTAL_MF_MATCH"
@@ -324,7 +325,7 @@ def validate(root):
     for name in ("observations.json","matches.json"):
         check_snapshot(root,name,idx["sha256"][name])
     obs=archive.read(root/"observations.json")
-    match=archive.read(root/"matches.json")
+    match=read_matches(root,idx["sha256"],archive.MAX_JSON)
     if obs["kind"]!="A1_MF_SOURCE_SUBSET" or match["kind"]!="A1_EXPERIMENTAL_MATCH_SNAPSHOT" or match["campaign_started"]:
         raise ValueError("invalid payload")
     index=observation_index(obs)
@@ -380,7 +381,7 @@ def capture(repo,token,cid,code_sha,out):
             matches=matching([],obs)
             matches.update(counts={"FORECAST_ARCHIVE_UNAVAILABLE":1},error_type=type(exc).__name__)
         dump_snapshot(root,"observations.json",obs)
-        dump_snapshot(root,"matches.json",matches)
+        match_names=write_matches(root,matches,archive.MAX_JSON)
         dump_snapshot(root,"scores.json",score_a1(matches))
         revision=refs.audit(repo,token,obs,now)
         dump_snapshot(root,"revision-audit.json",revision)
@@ -395,7 +396,7 @@ def capture(repo,token,cid,code_sha,out):
             blob=json.dumps(ensemble_report,sort_keys=True,allow_nan=False,separators=(",",":")).encode()
         (root/"ensemble-matches.json").write_bytes(blob)
         idx={"kind":KIND,"capture_id":cid,"captura_utc":p.iso(now),"code_commit":code_sha,
-             "campaign_started":False,"sha256":{n:p.sha256((root/n).read_bytes()) for n in ("observations.json","matches.json","scores.json","revision-audit.json","episode-audit.json","ensemble-matches.json")}}
+             "campaign_started":False,"sha256":{n:p.sha256((root/n).read_bytes()) for n in ("observations.json",*match_names,"scores.json","revision-audit.json","episode-audit.json","ensemble-matches.json")}}
         archive.dump(root/"indice"/f"{cid}.json",idx)
         summary=validate(root)
         tar,man=arc.empaquetar(root,out)
