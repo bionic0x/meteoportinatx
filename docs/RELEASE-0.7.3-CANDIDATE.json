@@ -120,5 +120,40 @@
     "dana_pr": 691,
     "strict_parity": "NOT_ESTABLISHED",
     "owner_publication_authorized": false
+  },
+  "frozen_development_acceptance": {
+    "sha": "22595e6136bb17b08e8cb3647d3e3d4547f47109",
+    "ci": {
+      "run_id": 50767390667,
+      "attempt": 2,
+      "conclusion": "success"
+    },
+    "pages": {
+      "run_id": 50767390540,
+      "conclusion": "success"
+    },
+    "render": {
+      "deploy_id": "dep-dckf9njncjis73cs1sm0",
+      "state": "live"
+    },
+    "strict_probe": {
+      "pr": 713,
+      "run_id": 50775736945,
+      "artifact_id": 17427175492,
+      "conclusion": "success",
+      "source_manifest_sha256": "1bbde975487082e31078e8817fc1bf2dc2914eb50704c80443c8f9afb68bcfcc",
+      "entries": 1839,
+      "render_exact": true,
+      "pages_exact": true,
+      "source_list_exact": true,
+      "backend_contract": true
+    },
+    "previous_probe": {
+      "run_id": 50775279978,
+      "conclusion": "failure",
+      "cause": "shallow checkout omitted required ancestry history",
+      "strict_origin_check": "success"
+    },
+    "scope": "Development cut only; stable main must repeat exact CI/Pages/Render/parity and preflight; no publication authorization."
   }
 }
