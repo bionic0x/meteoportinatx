@@ -1,0 +1,33 @@
+name: MEDSEA TEOS-10 pinned public dependency
+on:
+  push:
+    branches: [research/medsea-teos10-wheel-20261221]
+    paths:
+      - scripts/geo_obs_77_medsea_teos10_terms.py
+      - .github/workflows/geo-obs-77-teos10-wheel.yml
+permissions:
+  contents: read
+jobs:
+  public-wheel-and-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Fetch and hash exact public wheel
+        run: |
+          mkdir -p public-wheel
+          python -m pip download --only-binary=:all: --no-deps --dest public-wheel gsw==3.6.20
+          echo '8f19d4b9349f86afcaace8f167abc77ff7297685e70a55920bf7f2ce07a4af90  public-wheel/gsw-3.6.20-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl' | sha256sum -c -
+          python -m pip install 'numpy>=2,<3' public-wheel/gsw-3.6.20-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
+          python scripts/geo_obs_77_medsea_teos10_terms.py --self-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gsw-3.6.20-cp313-verified-public-wheel
+          path: public-wheel/gsw-3.6.20-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
+          if-no-files-found: error
+          retention-days: 7
