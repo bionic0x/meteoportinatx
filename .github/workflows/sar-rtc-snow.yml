@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -q numpy h5py pyhdf rasterio shapely requests
+      - run: python -m pip install -q numpy h5py pyhdf rasterio shapely requests netCDF4
       - run: python -m unittest discover -s tests -p test_sat_snow_pairs.py -v
       - name: Native grids
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/sat/sar-rtc-support-20261221'
@@ -42,9 +42,16 @@ jobs:
           original=http.client.HTTPSConnection.getresponse
           def response(self,*args,**kwargs):
            r=original(self,*args,**kwargs)
-           print('HTTP',r.status)
+           print('HTTP',self.host,r.status)
+           if r.status==206 and r.getheader('Content-Range','').startswith('bytes 0-'):r.status=200
            return r
           http.client.HTTPSConnection.getresponse=response
+          raw_request=http.client.HTTPSConnection.request
+          def send(self,method,url,*args,**kwargs):
+           if self.host=='data.nsidc.earthdatacloud.nasa.gov' and attempt:
+            kwargs['headers']['Range']='bytes=0-'
+           return raw_request(self,method,url,*args,**kwargs)
+          http.client.HTTPSConnection.request=send
           opt=[]
           i,j=1728,216
           sz=(168,216)
@@ -53,13 +60,13 @@ jobs:
           lat=50-(y+i+.5)/240
           lon=(x+j+.5)/240/np.cos(np.radians(lat))
           for name,h in H.items():
-           for attempt in range(2):
+           for attempt in range(3):
             try:
              m,(a,q,_),(i,j)=process(name,day,include_arrays=True)
              break
             except Exception as exc:
              print(name,type(exc).__name__)
-             time.sleep(3)
+             time.sleep(4)
            else:
             opt=[]
             break
@@ -75,6 +82,7 @@ jobs:
            ok=(a>=0)&(a<=100)&(q>=0)&(q<=1)
            opt.append([np.where(avg(ok,t,crs)>.999,avg(a>=th,t,crs),np.nan) for th in [1,40]])
           http.client.HTTPSConnection.getresponse=original
+          http.client.HTTPSConnection.request=raw_request
           os.environ.pop('EARTHDATA_TOKEN',None)
           bounds=(1.39,42.23,2.25,42.71)
           def read(url):
@@ -82,11 +90,82 @@ jobs:
             w=from_bounds(*transform_bounds('EPSG:4326',ds.crs,*bounds),ds.transform).round_offsets().round_lengths().intersection(Window(0,0,ds.width,ds.height))
             a=ds.read(1,window=w,masked=True).astype('float32').filled(np.nan)
             return avg(np.where(a>0,a,np.nan),ds.window_transform(w),ds.crs)
-          dem=np.full(sz,np.nan)
-          for e in [1,2]:
-           key=f'Copernicus_DSM_COG_10_N42_00_E00{e}_00_DEM'
-           try: dem=np.fmax(dem,read(f'https://copernicus-dem-30m.s3.amazonaws.com/{key}/{key}.tif'))
-           except Exception as exc: print("DEM",type(exc).__name__)
+          import xml.etree.ElementTree as ET, netCDF4 as nc,hashlib,datetime as dt
+          root='https://thredds.socib.es/thredds/'
+          out=Path('snow-results')
+          out.mkdir(exist_ok=True)
+          obs={}
+          for inst in ['aml002','ysi001','ysi002','termist001','termist002']:
+           try:
+            typ='temperature_recorder' if inst.startswith('term') else 'multiparameter_probe'
+            prefix=f'mooring/{typ}/buoy_canaldeibiza-scb_{inst}/L1/'
+            def catalog(sub):
+             r=requests.get(root+'catalog/'+prefix+sub+'catalog.xml',timeout=15)
+             r.raise_for_status()
+             return ET.fromstring(r.content)
+            cat=catalog('')
+            years=sorted(e.get('name','').strip('/') for e in cat.iter() if e.get('name','').strip('/').isdigit())
+            paths=lambda c:sorted(e.get('urlPath') for e in c.iter() if e.get('urlPath','').endswith('.nc'))
+            print('SOCIB',inst,years[-2:],paths(cat)[-1:])
+            files=paths(catalog('2026/')) if '2026' in years else paths(cat)
+            candidates=[x for x in files if '2026-12' in x or '202612' in x] or files[-1:]
+            for f in candidates[-1:]:
+             assert f.startswith(prefix)
+             with requests.get(root+'fileServer/'+f,timeout=25,stream=True) as resp:
+              resp.raise_for_status()
+              buf=resp.raw.read(8000001)
+             assert len(buf)<=8000000
+             with nc.Dataset('mem',memory=buf) as ds:
+              tv=ds['time']
+              dates=nc.num2date(tv[:],tv.units)
+              ix=[i for i,t in enumerate(dates) if '2026-12-18'<=str(t)<'2026-12-21']
+              print('OBS',inst,str(dates[-1]),len(ix),list(ds.variables)[:30])
+              rec=dict(file=f,sha256=hashlib.sha256(buf).hexdigest(),last=str(dates[-1]),matched=len(ix),fields={})
+              if not ix: ix=list(range(max(0,len(dates)-3),len(dates)))
+              rec['times']=[str(dates[i]) for i in ix]
+              for key,v in ds.variables.items():
+               if any(q in key.lower() for q in ['temp','sal','psal','lat','lon','depth','pres','cond']) and v.dtype.kind in 'fiu':
+                vals=np.ma.asarray(v[ix] if v.ndim and v.dimensions[0]==tv.dimensions[0] else v[:],dtype=float)
+                vals=np.ma.masked_invalid(vals)
+                if vals.size<100000:rec['fields'][key]=dict(values=vals.tolist(),units=str(getattr(v,'units','')),flags=str(getattr(v,'flag_meanings','')))
+              obs[inst]=rec
+           except Exception as exc:print('SOCIB error',inst,type(exc).__name__)
+          (out/'socib.json').write_text(json.dumps(obs,allow_nan=False))
+          from rasterio.merge import merge
+          from rasterio.io import MemoryFile
+          from contextlib import ExitStack
+          with ExitStack() as stack:
+           tiles=[]
+           for e in [1,2]:
+            key=f'Copernicus_DSM_COG_10_N42_00_E00{e}_00_DEM'
+            tiles.append(stack.enter_context(rio.open(f'https://copernicus-dem-30m.s3.amazonaws.com/{key}/{key}.tif')))
+           data,gt=merge(tiles,bounds=(1.34,42.22,2.29,42.73),dtype='float32',nodata=np.nan)
+          hgt=data[0].astype(float)
+          dem=avg(hgt,gt,'EPSG:4326')
+          # Bound ascending west-looking line of sight from ground, three heading scenarios.
+          dxm=gt.a*111320*np.cos(np.deg2rad(42.5))
+          shadow=np.zeros_like(hgt,bool)
+          fold=shadow.copy()
+          for shift in [0,.2,.4]:
+           offset=np.rint(np.arange(hgt.shape[1])*shift*dxm/(-gt.e*111320)).astype(int)
+           yy=np.arange(hgt.shape[0])[:,None]+offset
+           xx=np.arange(hgt.shape[1])
+           yy=yy%hgt.shape[0]
+           elev=hgt[yy,xx]
+           dist=xx*dxm*np.hypot(1,shift)
+           for bad,surf in [(shadow,elev+dist/np.tan(np.deg2rad(46))),(fold,dist*np.tan(np.deg2rad(29))-elev)]:
+            horizon=np.maximum.accumulate(surf,axis=1)
+            flagged=horizon>surf+1e-6
+            # Remove wrap effects by limiting comparisons to the same unwrapped scan line.
+            for row in np.where(yy[:,-1]<yy[:,0])[0]:
+             cut=np.argmin(yy[row])
+             seg=surf[row,cut:]
+             flagged[row,cut:]=np.maximum.accumulate(seg)>seg+1e-6
+            bad[yy,xx]|=flagged
+          sh=avg(shadow,gt,'EPSG:4326')
+          fo=avg(fold,gt,'EPSG:4326')
+          safe=(avg(shadow|fold|~np.isfinite(hgt),gt,'EPSG:4326')<.01)&np.isfinite(dem)
+          print('geometry',safe.sum(),np.nanmax(sh),np.nanmax(fo))
           dy,dx=np.gradient(dem,k/240)
           s=np.hypot(dx,dy)
           north=dy/np.where(s>.087,s,np.nan)
@@ -100,14 +179,15 @@ jobs:
             for idx,th in enumerate([1,40] if opt else [None]):
              a,b2,v=[x[idx] for x in opt] if opt else [np.full(sz,np.nan)]*3
              for band,mask in [('all',area),('low',dem<1500),('mid',(dem>=1500)&(dem<2000)),('high',dem>=2000),('N',north>.5),('S',north<-.5)]:
-              z=area&mask&np.isfinite(a+b2)
+              z=area&mask&safe&np.isfinite(a+b2+v)
               row=dict(region=reg,threshold=th,band=band,n=int(z.sum()),different=int((z&(a!=b2)).sum()))
-              row['radar']={}
+              row.update(total=int((area&mask).sum()),usable=int((area&mask&safe).sum()),shadow=int((area&mask&(sh>=.01)).sum()),fold=int((area&mask&(fo>=.01)).sum()),radar={})
               for pol,rr in rad.items():
-               vv=rr[area&mask&np.isfinite(rr)]
+               vv=rr[area&mask&safe&np.isfinite(rr)]
                row['radar'][pol]=[len(vv),float(np.median(vv)) if len(vv) else None]
               for label,flag in [('terra',(a==1)&(b2==0)),('aqua',(a==0)&(b2==1)),('both',(a==1)&(b2==1)),('none',(a==0)&(b2==0))]:
                sel=z&flag
+               if len(rad)==2: sel &= np.isfinite(rad["vv"]+rad["vh"])
                r=dict(n=int(sel.sum()))
                for key2,val in dict(viirs=v,**rad).items():
                 d=val[sel&np.isfinite(val)]
@@ -164,7 +244,7 @@ jobs:
           store=GDriveStore()
           data=json.dumps([json.loads(f.read_text()) for f in sorted(Path('snow-results').glob('*.json'))],sort_keys=True).encode()
           digest=hashlib.sha256(data).hexdigest()
-          path='sat/snow/rtc/'+digest+'.json'
+          path='sat/snow/geometry/'+digest+'.json'
           if not store.stat(path): store.put(path,data)
           assert store.get(path)==data
           print('ALP verified',digest)
