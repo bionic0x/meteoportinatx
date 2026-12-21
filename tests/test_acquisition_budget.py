@@ -48,6 +48,15 @@ class Budget(unittest.TestCase):
             a.model("ensemble","secret-query",lambda x:x)
         self.assertFalse(self.log.exists())
 
+    def test_parent_deadline_in_worker(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from contextvars import copy_context
+        with a.span('meta_15d', 1):
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                left = pool.submit(copy_context().run, a.remaining).result()
+                self.assertLessEqual(left, 1)
+                self.assertGreater(left, 0)
+
     def test_disabled_no_change(self):
         with patch.dict(os.environ,{"METEO_ACQUISITION_BUDGET":"0"}):
             self.assertEqual(a.call("unknown",lambda: 7),7)

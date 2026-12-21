@@ -1,0 +1,26 @@
+name: Mountain acquisition budgets offline
+on:
+  pull_request:
+    paths:
+      - 'src/acquisition_budget.py'
+      - 'src/pirineo.py'
+      - 'src/pirineo_meta.py'
+      - 'src/nowcast.py'
+      - 'tests/test_acquisition_budget.py'
+      - 'scripts/acquisition_summary.py'
+      - '.github/workflows/pages-acquisition-offline.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_acquisition_budget.py -v
+      - run: python -m unittest discover -s tests -p test_pirineo_meta.py -v
