@@ -174,7 +174,9 @@ def qualify(store,root,run_id,meta,head,history,replay=scientific_replay):
 
 def evaluate(store,root,ids,start,end,head,now,metadata,history,qualifier=qualify):
     require(end-start==timedelta(hours=LIMIT) and now>=end+DEADLINE,'24-hour mature interval required')
-    require(gap.utc_hour(start)==start and gap.utc_hour(end)==end,'UTC hour bounds')
+    require(isinstance(start,datetime) and isinstance(end,datetime),'datetime bounds required')
+    require(gap.utc_hour(start.isoformat())==start and gap.utc_hour(end.isoformat())==end,
+            'UTC hour bounds')
     require(re.fullmatch(r'[0-9a-f]{40}',head) and 1<=len(ids)<=MAX_RUNS
             and len(set(ids))==len(ids),'explicit head and unique run ids')
     windows={(start+i*gap.HOUR).isoformat():[] for i in range(LIMIT)}
