@@ -1,7 +1,7 @@
 name: ALP S1C fixed orbital reference witness
 on:
-  push:
-    branches: ['research/alp-s1c-reference-tracks-20261221']
+  pull_request:
+    branches: ['release/0.8.0-dev']
     paths: ['.github/workflows/alp-s1c-reference-witness.yml']
 permissions:
   contents: read
@@ -10,13 +10,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   references:
-    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/research/alp-s1c-reference-tracks-20261221' && github.run_attempt == 1
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/alp-s1c-reference-tracks-20261221' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
