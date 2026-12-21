@@ -1,6 +1,5 @@
 import hashlib
 import importlib.util
-import io
 import sys
 import tempfile
 import unittest
@@ -38,8 +37,10 @@ class NativeGeometry(unittest.TestCase):
             for key in v.sparse.WARNINGS:h.create_dataset(key,data=np.zeros(20,dtype='i1'))
             h.create_dataset('auxiliary_dataset_status',data=[0,0])
         with h5py.File(root/tn,'w') as h:
-            h.attrs.update(type=kind,source='LI',time_coverage_start=start,time_coverage_end=end,
+            h.attrs.update(type=kind,data_source='LI',component1='CHK',component2='TRAIL',
+                           time_coverage_start=start,time_coverage_end=end,
                            count_in_repeat_cycle='0002',processed_count_in_repeat_cycle='0002')
+            h.attrs['source']=h5py.Empty('S1')
             h.create_dataset('available_body_chunks',data=[bn if not wrong_trail else 'different.nc'],
                              dtype=h5py.string_dtype())
         raw={n:(root/n).read_bytes() for n in (bn,tn)}
@@ -47,11 +48,16 @@ class NativeGeometry(unittest.TestCase):
         for n,b in raw.items():
             md5='0'*32 if wrong_md5 else hashlib.md5(b,usedforsecurity=False).hexdigest()
             manifest+=f'<dataObject><path>{n}</path><size>{len(b)}</size><checksum algorithm="md5">{md5}</checksum></dataObject>'
+        if kind=='AFA':
+            jpg='AFA-QCK-IMAGE-synthetic.jpg';png='quicklooks/AFA-QCK-IMAGE-synthetic.png'
+            manifest+=f'<dataObject><fileType>Browse</fileType><format>JPEG</format><size>3</size><path>{jpg}</path></dataObject>'
+            manifest+='<dataObject><fileType>Other</fileType><format>FILESYSTEM</format><size>3</size><path>quicklooks</path></dataObject>'
         manifest+='</dataSection></informationPackage>'
         path=root/(kind+'.zip')
         with zipfile.ZipFile(path,'w') as z:
             for n,b in raw.items():z.writestr(n,b)
             z.writestr('manifest.xml',manifest);z.writestr('EOPMetadata.xml','<fixture/>')
+            if kind=='AFA':z.writestr(jpg,b'jpg');z.writestr(png,b'png')
         return path,v.sha(path.read_bytes())
 
     def test_exact_native_pair_and_unresolved_limb(self):
