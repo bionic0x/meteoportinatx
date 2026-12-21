@@ -12,7 +12,7 @@ from arome_hp2_vertical_witness import read_sp2
 from arome_xema_native_m2 import STATIONS, valid
 from arome_xema_multicell import distance
 
-URL="https://meteofrance-pnt.s3.rbx.io.cloud.ovh.net/pnt/"+CYCLE+"/arome/001/SP2/arome__001__SP2__00H__"+CYCLE+".grib2"
+URL="https://meteofrance-pnt.s3.rbx.io.cloud.ovh.net/pnt/"+CYCLE+"/arome/001/SP3/arome__001__SP3__00H__"+CYCLE+".grib2"
 LIMIT=180*1024**2
 
 def fetch(path):
@@ -43,7 +43,7 @@ def compare(path,out,points):
                 meta={k:e.codes_get(g,k) for k in ("centre","dataDate","dataTime","validityDate","validityTime","endStep","stepType","gridType","units","generatingProcessIdentifier","iDirectionIncrementInDegrees","jDirectionIncrementInDegrees","md5GridSection")}
                 if (meta["centre"]!="lfpw" or meta["dataDate"]!=20261220 or meta["dataTime"]!=1200 or meta["validityDate"]!=20261220 or meta["validityTime"]!=1200 or meta["endStep"]!=0 or meta["stepType"]!="instant" or meta["gridType"]!="regular_ll" or meta["units"] not in ("m","gpm") or any(abs(meta[k]-.01)>1e-8 for k in ("iDirectionIncrementInDegrees","jDirectionIncrementInDegrees")) or e.codes_get_long(g,"typeOfFirstFixedSurface")!=1):
                     raise ValueError("terrain metadata")
-                raw=e.codes_get_message(g);name="SP2-001-orography.grib2"
+                raw=e.codes_get_message(g);name="SP3-001-orography.grib2"
                 if fields:raise ValueError("duplicate orography")
                 (out/name).write_bytes(raw)
                 rows=[]
@@ -62,7 +62,7 @@ def compare(path,out,points):
 def replay(out):
     sp2,points=read_sp2();out.mkdir(parents=True,exist_ok=False)
     with tempfile.TemporaryDirectory() as t:
-        p=Path(t)/"SP2.grib2";source=fetch(p);fields,inventory=compare(p,out,points)
+        p=Path(t)/"SP3.grib2";source=fetch(p);fields,inventory=compare(p,out,points)
     d={"schema":"arome-native-grid-terrain-contrast/1","cycle":CYCLE,"source":source,"coarse_field_sha256":sp2["field_sha256"],"fields":fields,"inventory":inventory,"complete":len(fields)==1,"calibrated":False,"scientific_skill_verified":False,"note":"Nearest native cells and exported surface orography only; resolution is not an independent model skill experiment, no vertical datum or forecast adjustment."}
     raw=json.dumps(d,sort_keys=True,indent=2,allow_nan=False)+"\n";(out/"receipt.json").write_text(raw)
     print(json.dumps({"complete":d["complete"],"rows":fields[0]["rows"] if fields else [],"receipt_sha256":sha256(raw.encode()).hexdigest()}))
