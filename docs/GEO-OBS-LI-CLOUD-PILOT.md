@@ -20,3 +20,13 @@ Local CLI: `python scripts/li_cloud_store.py --backend local --store-root PRIVAT
 6. Only after successful restore and recurrence checks, transfer primary ownership to a dedicated cloud worker, preserve V1/V2.1 rollback, and certify 24 h then 7 days with Mac off. No billing change in this pilot.
 
 No schedule added. The offline workflow exercises Linux and local storage using synthetic data, not a real Drive or EUMETSAT request.
+
+## CLOUD-02: explicit EUMDAC 4.0 OAuth2 SDK pilot
+
+`li_cloud_acquire.py` is separate from the Mac CLI acquisition path. It accepts one explicit mature UTC hour and a private existing root outside Git. Default is read-only preview. With `--execute`, use the pinned EUMDAC 4.0.0 SDK, owner-authorized `EUMDAC_USER` and `EUMDAC_PW` supplied by the isolated runtime secret manager, never as command arguments. The username/password method follows the provider's EUMDAC 4 OAuth2 migration example. Do not copy the existing Mac token file. This is a candidate authentication path, not a proven unattended refresh lifecycle. Confirm the provider's permitted authentication and token policy in the real isolated runtime; prefer a separately scoped machine credential if available.
+
+The SDK transport streams only exact validated catalogue product IDs, rejects oversized downloads while reading, verifies MD5, publishes exclusive same-filesystem links and then delegates to the original hourly decoder and restore checks. A job-level hard timeout is still required: the stream deadline cannot interrupt a blocked socket or SDK call. No credentials in public PR jobs, caches, artifacts, output or diagnostics. Suppress SDK logging and emit only sanitized failure types. Before live use, ensure the runtime's HOME, temp and token cache directories are private, and that no provider logs or tokens become artifacts.
+
+Example in a trusted, explicitly authorized private runtime after gates pass: `python scripts/li_cloud_acquire.py --root PRIVATE_ROOT --start-utc 2026-12-19T12:00:00Z --execute`. Choose a historical hour known not to overlap the live Mac owner and still available from the provider. The example date is not a guarantee of retention. First run without --execute. A successful one-hour receipt does not imply continuous auth renewal, remote persistence or operational promotion.
+
+The dedicated offline CI installs EUMDAC 4.0.0, checks API signatures without invoking authentication, and runs mocked stream/checksum/deadline/idempotency tests. Actual token issuance, download, Drive access, and independent remote restore are still live acceptance gates.
