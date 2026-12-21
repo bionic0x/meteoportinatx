@@ -89,3 +89,49 @@ Status: cmod7_executed=true (retrospective experimental replay), operational=fal
 OSI SAF PenWP Top Level Design v4.0.02 (August 2022), section 3.3, defines relative direction zero for wind flowing toward the antenna. Source: https://nwp-saf.eumetsat.int/site/download/documentation/scatterometer/penwp/NWPSAF-KN-DS-001_PenWP_TopLevelDesign_v4.0.pdf . For east/north flow-to vectors and ground-to-satellite bearing this supports scenario A. Scenario B remains sensitivity only. The original KNMI plotting script specifies table axes and order, but does not state the azimuth sign itself. An independent end-to-end Sentinel-1/CMOD7 reference case is still required.
 
 Local numerical gate: 9/9 unittest cases passed using NumPy 2.3.5 and SciPy 1.17.0, including the archived original KNMI table (SHA-256 pinned). Eight synthetic/offline tests cover nodes, trilinear interpolation, out-of-bounds/NaN, invalid table, angle folding, linear aggregation, empty support and wrong hash. The ninth is an opt-in real-table test using CMOD7_ARCHIVE; it is skipped when the original archive is absent. Reference linear powers directly read from binary table at (speed, relative direction, incidence): (8,0,45) 0.02297244593501091; (8,90,45) 0.007423591334372759; (8,180,45) 0.019438112154603004. No provider program executed. These tests are numerical, not independent geophysical validation; the full five-date replay has not been rerun in this follow-up.
+
+## Parallel MARINE / HYDRO / ALP sprint — 2026-12-21
+
+This numerical replay used the ten existing dual-pol rasters, original coastal candidate mask, five orbit ZIPs, original KNMI tables and five CMEMS wind NetCDF files. The independently recalculated common support is 297572 cells, including 86354 candidate sea cells. The data are retrospective experimental inputs, not operational validation.
+
+### MARINE: common-support CMOD5.N / CMOD7 comparison
+
+CMOD5.N coefficients and formulation: KNMI/ECMWF, https://scatterometer.knmi.nl/cmod5/ and https://www.ecmwf.int/en/elibrary/74795-cmod5n-c-band-geophysical-model-function-equivalent-neutral-wind . The comparative calculation deliberately uses the same stress-equivalent wind as CMOD7, as a proxy for equivalent neutral wind. That proxy is not a certified neutral-wind conversion. Use RD Sigma0 VV, not RTC Gamma0 or VH. Cubic-spline ECEF orbit positions at the subset first-line time, WGS84 ellipsoidal ground height zero, convention A, nearest native wind cell and time interpolation, linear power means then dB. The repeated geometry calculation yields median incidence 44.515925–44.519350 degrees (slightly different from earlier documented geometry estimates; no material change to aggregates).
+
+Date | observed dB | CMOD7 dB | CMOD5.N dB
+--- | ---: | ---: | ---:
+20260924 | -26.244439 | -32.125866 | -32.285639
+20261006 | -26.719165 | -29.246495 | -28.624021
+20261018 | -14.551472 | -18.438486 | -18.697331
+20261030 | -27.552148 | -29.913436 | -29.878035
+20261111 | -23.976143 | -21.992843 | -22.370864
+
+Event increment against median four control date aggregates: observed +11.930330 dB, CMOD7 +11.141480 dB, CMOD5.N +10.553697 dB. Raw event residual +3.887013/+4.145858 dB, event residual after subtracting median control-only bias +1.442705/+2.030487 dB, respectively. Neither model independently validated. Only four native wind cells per acquisition.
+
+CMOD7 sensitivity: perturb speed by -1/0/+1 m/s and the folded relative angle by -15/0/+15 degrees (design scenarios, not a probability distribution). Reapply the fold at boundaries, no extrapolation. For the event all 86354 cells remain valid in all nine scenarios; modeled dB matrix rows speed, columns angle:
+- [-20.285891, -19.680776, -19.408246]
+- [-19.116786, -18.438486, -18.135337]
+- [-18.031629, -17.289296, -16.959923]
+At some controls the -1 m/s perturbation removes support: minimum valid cells 0/33272/86354/33272/86354 in chronological order. Do not compare unequal supports without explicitly reporting coverage. Both wind-component SDD fields lack jointly valid mapped values on all five dates. No probabilistic confidence interval. Archived EMODnet coastal lines are not bathymetric depths. EMODnet 2024 DTM is approximately 115 m nominal; distinguish LAT/MSL, source quality and high-resolution bathymetry. See https://emodnet.ec.europa.eu/en/bathymetry . Independent PORTUS/ASCAT validation still pending.
+
+### HYDRO: geoid diagnostic and causal timing
+
+GLO30 input SHA-256 fc55a7492d1eddfd4f2775f601bd246deff55c297a4b59e14837eb1ebd70b137; event dual RD SHA-256 5b401e4ed2612169298f2e1908e94fefdfd7df5f83cb745b6446e8e7046be82a; local PROJ EGM96 15 arcminute GTX SHA-256 c02a6eb70a7a78efebe5adf3ade626eb75390e170bb8b3f36136a2c28f5326a0. Bilinear GLO30 warp to RD grid; pixel centers transformed to lon/lat and local N96 evaluated with PROJ vgridshift multiplier +1. Median N96 49.103689 m; range 49.048600–49.157596 m. Residual e = SNAP elevation minus warped GLO30 minus N96.
+
+Domain | n | median e (m) | P05/P95 (m) | RMSE (m)
+--- | ---: | ---: | --- | ---:
+all | 298885 | 0.020793 | -0.091163 / 0.076343 | 0.764616
+GLO30 exactly zero | 179095 | 0.021923 | 0.014559 / 0.034421 | 0.047929
+GLO30 > 0 | 119786 | 0.011513 | -0.169149 / 0.136537 | 1.206369
+
+Strong evidence of EGM96-like correction, not proof of implementation identity. Copernicus GLO30 orthometric heights are EGM2008, so correct WGS84 ellipsoidal height uses N2008. Provider: https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM.html . Independent EGM2008 grid not retrieved (network DNS unavailable); compare official PROJ grid us_nga_egm08_25.tif from https://cdn.proj.org/ . Before changing SNAP graphs, test external ellipsoidal DEM with automatic geoid correction disabled and independently verify geolocation, terrain flags and radiometry. No blanket 49 m subtraction, no flood elevations from DSM.
+
+ERA5 surface archive SHA-256 ff051b6c95eb0b091f093bd460a81d5ca4bdbbc10a0d12fcfa242bf05d92a541. ZIP contains instantaneous and accumulated NetCDF; 96 hourly valid times 17–20 October, expver 0005 (ERA5T). Nearest 0.25-degree cell at 39.0N, 1.5E. Event SAR subset first line 05:53 UTC; use only completed hourly precipitation periods ending 05:00 UTC, never 06:00 UTC or later. Sum tp in meters times 1000, no ERA5-Land deaccumulation assumption. 1/3/6/12/24 hour totals 0.531197/3.143311/3.796577/4.417896/4.662037 mm. Coarse meteorological context, not local rain gauge measurements. Prior 72 h incomplete; soil moisture absent in original variables; no hydrological truth labels. M3/M4 remain unvalidated; missing data must be UNKNOWN. Source on ERA5 hourly accumulation: https://confluence.ecmwf.int/pages/viewpage.action?pageId=177485882 .
+
+### ALP: preselection protocol
+
+scripts/alp_sar_catalog.py creates an immutable timestamped catalog receipt, preserves raw paginated responses and checksums, and groups non-COG dual-pol IW GRDH candidates by platform, relative orbit, pass and slice. Window 2026-10-01 to 2026-12-22 exclusive, regional candidate AOIs Cerdanya (1.78,42.24,2.15,42.55) and Andorra (1.40,42.40,1.80,42.68). Intersection only, not verified complete coverage. Verify footprint overlap, incidence, IPF and actual snow evidence before selecting scenes. Live catalog not retrieved in this environment; no actual snow-state assignments. Query documentation https://documentation.dataspace.copernicus.eu/APIs/OData.html .
+
+Freeze reference candidates before examining radar anomalies: snow-free, dry snow, melting wet snow, refreeze (requires observed thermal history, not radar sign alone); unknown if insufficient evidence. Use snow-free/dry references from same geometry, separate ascending/descending. Sensitivity -2/-2.5/-3 dB, not operational thresholds. Compare optical snow coverage from NASA VIIRS VNP10A1 (375 m), MODIS MOD10A1 (500 m snow cover/albedo), QC and actual overpass/age; SWS/WDS CLMS 60 m comparison is algorithm intercomparison, not independent truth because derived from S1. Station temperature/snow observations and withheld H10/H11 simulations on identical temporal support, elevation/aspect strata and spatial blocks. SAR wet snow is not a direct measurement of SWE/LWC/drainage or refreeze. No imagery acquired in this sprint.
+
+Status: CMOD5.N comparative replay executed, CMOD7 repeated, EGM96 diagnostic executed, EGM2008/datum certification pending, ERA5 antecedent context extracted, ALP catalog planner implemented not live executed, independent marine/hydrological validation and recurring restore pending. operational=false; ledger_eligible=false. No original receipts rewritten or main/deployment changed.
