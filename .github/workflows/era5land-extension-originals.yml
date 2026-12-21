@@ -1,0 +1,98 @@
+name: ERA5-Land exact extension originals and common December support
+on:
+  push:
+    branches: [audit/era5land-extension-20261221]
+    paths: ['.github/workflows/era5land-extension-originals.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: era5land-extension-fixed
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/audit/era5land-extension-20261221' && github.run_attempt == 1 && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 599b99461db6ba9aa142e2c6f46b8ab40327b1a3
+          persist-credentials: false
+      - run: python3 -m pip install cdsapi
+      - name: Recover immutable source roster
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/bionic0x/meteoportinatx/actions/artifacts/17455291618/zip > "$RUNNER_TEMP/extension-source.zip"
+          echo "f796877b5537fd17076ca70f4fd675a316f3de882304d2d5c002a50873875a3a  $RUNNER_TEMP/extension-source.zip" | sha256sum -c -
+      - name: Restore or acquire eleven remaining exact requests, no Baqueira repeat
+        env:
+          CDSAPI_URL: https://cds.climate.copernicus.eu/api
+          CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: 1D7toYWSe_ta-45Y8OCv1SN2RvDLopO1w
+        run: |
+          PYTHONPATH=scripts python3 -u - <<'PY'
+          import contextlib,datetime,hashlib,json,os,pathlib,re,zipfile
+          import cdsapi
+          import archive_store as archive
+          import sidecar_era5land_pirineo as sc
+          root=pathlib.Path(os.environ["RUNNER_TEMP"]);out=root/"extension-original-receipts";out.mkdir()
+          with zipfile.ZipFile(root/"extension-source.zip") as z:
+              if z.testzip() is not None or len(z.namelist())!=2 or set(z.namelist())!={"receipt.json","extension.json"}:raise ValueError("archive roster")
+              rec,ex=z.read("receipt.json"),z.read("extension.json")
+              if hashlib.sha256(rec).hexdigest()!="80cfd992aa9a4d136d584672bc242e5d5fb85835ba9ff518857b5ab4f83dcd0b" or hashlib.sha256(ex).hexdigest()!="36600a3421b2030a77b7c155aedab236e93db24b6097feb220184f09068e9f73":raise ValueError("source members")
+              source=json.loads(rec);tables=json.loads(ex)["values"]["points"]
+          ids={"pal_arinsal","ax3d_esqui","ascou_esqui","mijanes_esqui","camurac_esqui","puyvalador_esqui","cerler","boi_taull","espot","port_aine","tavascan","baqueira"}
+          if source["captured"]!=12 or len(source["rows"])!=12 or {r["id"] for r in source["rows"]}!=ids or set(tables)!=ids:raise ValueError("source roster")
+          report={"schema":"era5land-extension-originals/1","source_artifact":17455291618,"expected":11,"rows":[],"operational":False,"legacy_34_points_reconciled":False}
+          for r in source["rows"]:
+              pid=r["id"]
+              if pid=="baqueira":continue
+              h=r["sha256"];n=r["bytes"];req=r["request"]
+              if not re.fullmatch("[0-9a-f]{64}",h) or not 0<n<20_000_000 or r["state"]!="CAPTURED" or req!={"variable":["total_precipitation"],"date":"1991-01-01/2021-01-01","location":{"longitude":r["lon"],"latitude":r["lat"]},"data_format":"csv"}:raise ValueError("request")
+              row={"id":pid,"prior_sha256":h,"prior_bytes":n,"state":"UNKNOWN","archive_verified":False}
+              try:
+                  with (root/"private-provider.log").open("a") as log,contextlib.redirect_stdout(log),contextlib.redirect_stderr(log):
+                      store=archive.GDriveStore(state_dir=root/"private-sessions")
+                      name=f"era5land-{pid}-1991-2020-{h}.download";target=root/(pid+".download")
+                      if store.stat(name):
+                          raw=store.get(name)
+                          if len(raw)!=n or hashlib.sha256(raw).hexdigest()!=h:raise ValueError("existing original identity")
+                          target.write_bytes(raw);row["source"]="EXISTING_DRIVE"
+                      else:
+                          if not os.environ.get("CDSAPI_KEY"):raise PermissionError("missing CDS")
+                          cdsapi.Client(timeout=60,retry_max=1,quiet=True).retrieve(sc.DATASET,req).download(str(target))
+                          if target.stat().st_size>20_000_000:raise ValueError("size bound")
+                          raw=target.read_bytes();row["source"]="NEW_CDS_ACQUISITION"
+                      actual=hashlib.sha256(raw).hexdigest();row.update({"sha256":actual,"bytes":len(raw),"exact_original_match":actual==h and len(raw)==n})
+                      name=f"era5land-{pid}-1991-2020-{actual}.download"
+                      store.put(name,raw);st=store.stat(name)
+                      if st["sha256"]!=actual or st["size"]!=len(raw) or store.get(name)!=raw:raise ValueError("readback")
+                      row.update({"archive_verified":True,"drive_file_id":st["id"]})
+                      if not row["exact_original_match"]:raise ValueError("new source differs from pinned acquisition")
+                      parsed=sc.read_series_file(target);mode=sc.detect_accumulation(parsed["series"])
+                      if mode=="indeterminate":raise ValueError("accumulation")
+                      d={day:v for day,v in sc.daily_totals_mm(parsed["series"],mode).items() if 1991<=day.year<=2020}
+                      if len(d)!=10958 or min(d)!=datetime.date(1991,1,1) or max(d)!=datetime.date(2020,12,31):raise ValueError("calendar")
+                      full=sc.monthly_tables(d)
+                      if full!=tables[pid]["months"]:raise ValueError("prior derived tables differ")
+                      common={day:v for day,v in d.items() if day<datetime.date(2020,12,31)}
+                      row.update({"state":"REPLAYED","last_day_mm":d[datetime.date(2020,12,31)],"december_full":full["12"],"december_common_legacy":sc.monthly_tables(common)["12"],"all_months_match":True})
+              except Exception as e:row["error_type"]=type(e).__name__
+              report["rows"].append(row);report["replayed"]=sum(x["state"]=="REPLAYED" for x in report["rows"])
+              (out/"receipt.json").write_text(json.dumps(report,indent=2,sort_keys=True,allow_nan=False)+"\n")
+              print(json.dumps({"id":pid,"state":row["state"],"archived":row["archive_verified"],"replayed":report["replayed"]}))
+              if row["state"]!="REPLAYED":break
+          if report["replayed"]!=11:raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: era5land-extension-original-receipts
+          path: ${{ runner.temp }}/extension-original-receipts/
+          retention-days: 7
+          if-no-files-found: warn
