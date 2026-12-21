@@ -15,3 +15,9 @@ Desde scripts, sat_bands.py precisa EARTHDATA_TOKEN, h5py, pyhdf, rasterio, nump
 Para sat_optical.py, generar optical-targets.json con los nombres de dominio OSM como claves y las dos escenas de cada línea OBS SRC en orden cronológico por dominio. Excluir las estaciones puntuales. La combinación de bandas de Liang adaptada a Sentinel-2 es un indicador de sensibilidad sin corrección topográfica ni BRDF. No usarlo como albedo MODIS. La reflectancia utiliza escala y desplazamiento de cada activo Earth Search.
 
 sat_h10_surface.py solo estima la componente de onda corta de H10 con soporte regional y fecha coincidentes. Los mínimos de píxeles, cobertura y concordancia entre Terra y Aqua son decisiones de investigación. No usar para corregir pistas, inferir polvo ni extrapolar en el tiempo.
+
+## Control independiente
+
+En el muestreo del 19 de octubre los campos delta_longitude y delta_latitude sumados literalmente en grados producen discrepancias superiores a 40 km con la intersección WGS84. La versión esférica y WGS84 difieren menos de 10 m en la muestra. Conservar ambos diagnósticos. No aplicar dos veces el paralaje. Interpretación de los desplazamientos del proveedor pendiente de resolución. Los resultados de LI son hipótesis geométricas y no deben disparar alertas. sat_ray_check.compare marca discrepancias mayores de 2 km, un umbral de investigación.
+
+sat_modis_resorts.py calcula las medianas de Terra y Aqua en la misma intersección de píxeles de nieve y con albedo válido dentro de cada polígono. El contraste energético usa 100 W/m² de radiación incidente como unidad de comparación. No representa una simulación validada del manto.

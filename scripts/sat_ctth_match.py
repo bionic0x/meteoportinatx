@@ -22,7 +22,7 @@ def parse(lines,pairs):
         heights[stamp]={}
         for i,both in enumerate(readings):
             # East-positive geographic x maps to negative FCI scan angle.
-            h,k,status,processing,method=both[0]
+            h,k,status,processing,method=both[0][:5]
             if (h is not None and 0<h<=20000 and k is not None and 150<=k<=340
                     and None not in [status,processing,method]):
                 heights[stamp][str(i)]=h/1000

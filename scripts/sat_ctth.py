@@ -13,7 +13,7 @@ def sample(z, positions, diagnostics=False):
     if getattr(z['cloud_top_height'],'unit',None) not in ('metres','m'):
         raise ValueError('unknown height units')
     axes=[z[k][:] for k in ('x','y')]
-    names=['cloud_top_height','cloud_top_temperature','quality_status','quality_overall_processing','quality_method']
+    names=['cloud_top_height','cloud_top_temperature','quality_status','quality_overall_processing','quality_method','delta_longitude','delta_latitude']
     if diagnostics:
         for k in names+['x','y','delta_latitude','delta_longitude','product_quality']:
             print('OBS ATTR',k,str(z[k].__dict__).replace(chr(10),' ')[:1250])

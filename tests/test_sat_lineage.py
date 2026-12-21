@@ -40,3 +40,15 @@ class Lineage(unittest.TestCase):
         self.assertEqual(parse([line],data)[self.a]['0'],11.847)
         with self.assertRaises(ValueError):
             parse([line,line],data)
+
+    def test_ray(self):
+        from scripts.sat_ray_check import ray,compare
+        self.assertAlmostEqual(ray(1.52,39.11,0)[1],39.11)
+        self.assertAlmostEqual(ray(0,0,12)[1],0)
+        obs=compare(1.483,39.286,11.847,-.01,-.49)
+        self.assertLess(obs["sphere_km"],.02)
+        self.assertGreater(obs["native_km"],40)
+        self.assertEqual(obs["flag"],"disagreement")
+        self.assertFalse(obs["operational"])
+        with self.assertRaises(ValueError):
+            ray(180,0,12)
