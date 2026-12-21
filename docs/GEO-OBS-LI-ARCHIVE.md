@@ -60,6 +60,10 @@ The private SQLite journal remembers observed rolling-window gaps across restart
 
 Before installing any new agent: verify code artifact SHA256, test manual execution with the owner environment and a private Drive destination, independently read back the remote bytes, repeat through wake/restart, and establish 24 h recurrence with original receipts. Keep operational, ledger and cloud-persistence promotion flags false. This PR does not install a scheduler, modify main or grant credentials.
 
+### Reversible macOS agent migration candidate
+
+The code-only package also includes `li_agent_v21.py`. Default invocation is read-only preview; give the existing, separately mounted private Drive folder with `--drive-dir`. Review the original and proposed arguments and SHA-256. Only after the offline and unified gates pass, use the same command with `--activate` during minutes 15–50 of a local hour, while the original agent is idle. The installer checks the original schedule/label and environment, holds both acquisition locks during the switch, preserves the original plist bytes in a private `.plist.v1-original` backup, and reuses the same label and minute-8 schedule. It does not force a new acquisition, run a second agent, or change sleep settings. A failed bootstrap attempts restoration of the previous plist and job; if launchd itself is unavailable, inspect the backup and job status manually. `--rollback` restores V1 with the same idle guards. A registered job is not evidence of recurring execution. Require 24 consecutive mature UTC windows with independently read-back archives and timestamped scheduler receipts before promotion; missing or deferred windows remain explicit. macOS launchd calls are mocked in Linux CI; the actual switch is owner-local and must be verified separately.
+
 
 ## V3 Drive API reconciliation (experimental, stacked on V2.1)
 

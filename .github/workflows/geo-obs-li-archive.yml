@@ -8,6 +8,7 @@ on:
       - 'scripts/li_gap_recovery.py'
       - 'scripts/li_tick_v2.py'
       - 'scripts/li_tick_v21.py'
+      - 'scripts/li_agent_v21.py'
       - 'scripts/li_drive_reconcile_v3.py'
       - 'tests/test_geo_obs_li_drive_v3.py'
       - 'scripts/li_agent_preview.py'
@@ -44,12 +45,24 @@ jobs:
       - run: python -m unittest discover -s tests -p test_geo_obs_li_gap_recovery.py -v
       - run: python -m unittest discover -s tests -p test_geo_obs_li_tick_v2.py -v
       - run: python scripts/li_tick_v21.py --help
+      - run: python scripts/li_agent_v21.py --help
       - run: python -m unittest discover -s tests -p test_geo_obs_li_drive_v3.py -v
       - run: python scripts/li_drive_reconcile_v3.py --help
       - uses: actions/upload-artifact@v4
         with:
           name: LI-autonomous-v21-candidate
           path: |
+            scripts/li_tick_v21.py
+            scripts/li_agent_v21.py
+            scripts/li_tick_v2.py
+            scripts/li_gap_recovery.py
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LI-drive-v3-candidate
+          path: |
+            scripts/li_drive_reconcile_v3.py
             scripts/li_tick_v21.py
             scripts/li_tick_v2.py
             scripts/li_gap_recovery.py
