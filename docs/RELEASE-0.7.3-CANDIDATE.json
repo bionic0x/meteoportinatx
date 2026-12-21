@@ -34,7 +34,7 @@
     "scientific_promotion",
     "provider_weight_changes"
   ],
-  "note": "Dated preparation and integration checkpoints. NEXUS merged; no version bump, publication or operational/scientific promotion. Recheck exact current SHA and postmerge CI.",
+  "note": "Development preparation only; this branch proposes 0.7.3-dev, not a stable candidate or published release. Preserve immutable 0.7.2 publication evidence. Recheck exact refs, CI and public origins.",
   "integration_checkpoint": {
     "date": "2026-12-21",
     "pr": 658,
@@ -62,13 +62,42 @@
     "repair_browser_regression",
     "reconcile_exact_nexus_tree",
     "unified_ci_success",
-    "merge_nexus"
+    "merge_nexus",
+    "portal_integration"
   ],
   "pending_gates": [
     "postmerge_exact_ci",
-    "portal_integration",
+    "development_version_ci",
     "new_candidate_metadata_review",
     "exact_publication_acceptance",
     "owner_publication_authorization"
-  ]
+  ],
+  "development_checkpoint": {
+    "date": "2026-12-21",
+    "base": "ea61de964d2826c915cc704e17e02ebfacf0db8b",
+    "proposed_working_version": "0.7.3-dev",
+    "last_published": "0.7.2",
+    "verified_nexus_postmerge": {
+      "sha": "12fedb5c75c250ebe8fc2136bd328de00aaa6622",
+      "ci": 50700842403,
+      "conclusion": "success"
+    },
+    "portal": {
+      "pr": 699,
+      "sha": "6667e3ce4670b3626c5918526b70524650fd1bd5",
+      "ci": 50701453614,
+      "pages": 50701453693,
+      "conclusion": "success"
+    },
+    "receipt_integration": {
+      "pr": 700,
+      "sha": "ea61de964d2826c915cc704e17e02ebfacf0db8b",
+      "review_ci": 50701331827,
+      "conclusion": "success"
+    },
+    "combined_base_ci": {
+      "run_id": 50757985614,
+      "conclusion": "NOT_ESTABLISHED_AT_CHECKPOINT"
+    }
+  }
 }

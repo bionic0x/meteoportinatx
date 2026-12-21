@@ -2,15 +2,15 @@
   "release": "0.7.2",
   "date": "2026-12-20",
   "product": "MeteoPortinatx Unified",
-  "working_version": "0.7.2",
-  "working_version_note": "Software v0.7.2 publication verified independently of technical acceptance. Deployment measurements are historical; no operational or scientific promotion.",
+  "working_version": "0.7.3-dev",
+  "working_version_note": "Development version after NEXUS, public portal and evidence catalogue integration. Last published release remains v0.7.2; historical deployment and acceptance fields are unchanged. No operational or scientific promotion.",
   "components": {
-    "portinatx_core": "0.7.2",
-    "pirineo_core": "0.7.2",
-    "pirineo_extended": "0.7.2",
-    "unified_application": "0.7.2",
-    "public_api": "0.7.2",
-    "regional_engine": "0.7.2"
+    "portinatx_core": "0.7.3-dev",
+    "pirineo_core": "0.7.3-dev",
+    "pirineo_extended": "0.7.3-dev",
+    "unified_application": "0.7.3-dev",
+    "public_api": "0.7.3-dev",
+    "regional_engine": "0.7.3-dev"
   },
   "components_at_last_release": {
     "portinatx_core": "0.7.2",

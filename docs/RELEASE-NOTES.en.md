@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.7.3-dev · development preparation (21 December 2026)
+
+NEXUS #658, public documentation portal #699 and typed replay/restoration receipts #700 integrated. Working identifier only; last published stable release remains v0.7.2. No new tag, no claim of exact live parity, predictive calibration or recurrent durability. See [preparation checkpoint](RELEASE-0.7.3-CANDIDATE.json).
+
 ## 0.7.0 · published 2026-12-20
 
 Immutable tag `v0.7.0`, commit `79c9c648741cce05a58d11668847d7a78a7401d3`. Owner-authorized software delivery (#500), unified CI and Pages verified; Render/Pages parity verified at the independent 2026-12-19 checkpoint. This does not establish predictive validation, certified recurrent persistence, or replacement of official warnings. Tagged code retained internal development identifier `0.7.0-dev` and last-release identifier `0.6.0`; the discrepancy is reconciled on the next maintenance line without moving the tag.
