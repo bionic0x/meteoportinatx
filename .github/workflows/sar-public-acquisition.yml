@@ -1,0 +1,53 @@
+name: SAR bounded public acquisition
+on:
+  push:
+    branches:
+      - research/sar-core-dual-pol-20261221
+    paths:
+      - scripts/sar_public_inputs.py
+      - .github/workflows/sar-public-acquisition.yml
+permissions:
+  contents: read
+jobs:
+  public-inputs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Acquire bounded public inputs
+        run: |
+          python -m pip install requests==2.32.5
+          python scripts/sar_public_inputs.py --out sar-public-inputs
+      - name: Archive original public responses
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sar-public-inputs
+          path: sar-public-inputs/
+          retention-days: 7
+          if-no-files-found: warn
+  full-coast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Recover original full-resolution coastline package
+        run: |
+          mkdir coast
+          python -m pip download --only-binary=:all: --no-deps basemap-data-hires==2.0.0 -d coast
+          cd coast
+          sha256sum *.whl > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sar-gshhs-full-source
+          path: coast/
+          retention-days: 7
+          if-no-files-found: error
