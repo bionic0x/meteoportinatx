@@ -50,16 +50,29 @@ class RuntimeTests(unittest.TestCase):
             rt.run_cycle(self.store,self.state,self.anchors,EPOCH,lambda:NOW,acquire)
         acquire.assert_not_called()
 
-    def test_remote_ahead_after_anchor_failure(self):
+    def test_remote_ahead_without_intent_blocks(self):
         acquire=Mock()
         with patch.object(rt.AnchorJournal,'append',side_effect=OSError('disk error')):
             with self.assertRaises(OSError):
                 rt.run_cycle(self.store,self.state,self.anchors,EPOCH,lambda:NOW,acquire)
         self.assertEqual(q.head(self.store)[0],1)
         self.assertEqual(rt.AnchorJournal(self.anchors).history(),(0,None))
+        # Simulate lost independent intent; remote listing is not trusted.
+        for path in (self.state/'checkpoint-intents').iterdir():path.unlink()
         with self.assertRaises(ValueError):
             rt.run_cycle(self.store,self.state,self.anchors,EPOCH,lambda:NOW,acquire)
         acquire.assert_not_called()
+
+    def test_automatic_recovery_of_independent_intent(self):
+        acquire=Mock(return_value=None)
+        with patch.object(rt.AnchorJournal,'append',side_effect=OSError('disk error')):
+            with self.assertRaises(OSError):
+                rt.run_cycle(self.store,self.state,self.anchors,EPOCH,lambda:NOW,acquire)
+        acquire.assert_not_called()
+        result=rt.run_cycle(self.store,self.state,self.anchors,EPOCH,lambda:NOW,acquire)
+        self.assertEqual(result['state'],'LATEST_INCOMPLETE')
+        self.assertEqual(result['anchor'][0],2)
+        acquire.assert_called_once()
 
     def test_explicit_recovery_of_one_attested_successor(self):
         acquire=Mock()
