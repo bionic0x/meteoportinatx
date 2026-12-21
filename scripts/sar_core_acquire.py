@@ -172,10 +172,18 @@ def main():
     orbits = archive_orbits(args.snap, args.out/"POEORB")
     (args.out/"orbit_receipt.json").write_text(json.dumps(orbits, indent=2)+"\n")
     rows = acquire_vh(args.base, rows)
+    for row in rows:
+        path = args.base / "SAR_VV" / row["name"] / row["path"]
+        require(verified(path, row["size"], row["md5"]), "Final VH readback failed")
+        row["sha256"] = digest(path)
+        row["manifest_data_objects_verified"] = 13
     report = dict(schema="sar-core-acquisition-v1", operational=False,
                   ledger_eligible=False, orbits=orbits, vh=rows,
-                  manifest_data_objects_verified=13, complete_safe_certified=False)
+                  complete_safe_certified=False)
     (args.out/"acquisition_receipt.json").write_text(json.dumps(report,indent=2)+"\n")
+    files = sorted(p for p in args.out.rglob("*") if p.is_file())
+    (args.out/"SHA256SUMS").write_text("".join(
+        digest(p) + "  " + p.relative_to(args.out).as_posix() + "\n" for p in files))
     print("SAR_CORE_ACQUISITION_COMPLETE")
 
 if __name__ == "__main__":
