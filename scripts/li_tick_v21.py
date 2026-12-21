@@ -6,7 +6,6 @@ import os
 import sqlite3
 import sys
 import uuid
-from datetime import timedelta
 from importlib.metadata import version
 from pathlib import Path
 
