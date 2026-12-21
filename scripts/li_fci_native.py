@@ -156,7 +156,12 @@ def restore(drive,root,run_id,archive,reader=crop.source.read):
             with path.open('xb') as f:
                 f.write(data)
             paths.append(str(path))
-        replay=crop.arrays_from_scene(reader(paths))
+        scene=reader(paths)
+        if 'native_halo_geometry' in doc['crop']['source']:
+            import li_fci_halo_select as selector
+            v3.require(selector.validate_scene(scene)==doc['crop']['source']['native_halo_geometry'],
+                       'native halo geometry replay differs')
+        replay=crop.arrays_from_scene(scene)
         exact_arrays(raw,replay)
         v3.require(crop.summarize(replay)==doc['crop']['source']['regions'],'replay summary differs')
     return summary('FCI_SELECTED_NATIVE_INDEPENDENT_REPLAY_PASS',rows,True)
@@ -172,9 +177,10 @@ def main():
     parser.add_argument('mode',choices=('write','restore'))
     parser.add_argument('--run-id',required=True)
     parser.add_argument('--execute',action='store_true')
+    parser.add_argument('--full-halo',action='store_true',help='require complete native halo before writing')
     a=parser.parse_args()
-    if a.execute!=(a.mode=='write'):
-        parser.error('write requires execute; restore forbids it')
+    if a.execute!=(a.mode=='write') or (a.full_halo and a.mode!='write'):
+        parser.error('write requires execute; restore forbids execute and full-halo')
     try:
         from requests import Session
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
@@ -189,7 +195,11 @@ def main():
                 collection=eumdac.DataStore(crop.source.oauth_token()).get_collection('EO:EUM:DAT:0662')
                 product=crop.select_product(collection,datetime.now(timezone.utc))
                 with tempfile.TemporaryDirectory(prefix='private-fci-native-') as tmp:
-                    raw,meta=crop.acquire(product,Path(tmp))
+                    if a.full_halo:
+                        import li_fci_halo_select as selector
+                        raw,meta=crop.acquire(product,Path(tmp),selector.select,selector.validate_scene)
+                    else:
+                        raw,meta=crop.acquire(product,Path(tmp))
                     result=persist(NativeDrive(trial.CreateSession(store,session),root,namespace(a.run_id)),
                                    root,a.run_id,raw,meta,Path(tmp),archive)
             else:
