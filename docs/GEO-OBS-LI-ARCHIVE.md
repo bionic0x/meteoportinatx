@@ -290,3 +290,36 @@ certified physical exposure. Local exposure, flash density, physical
 deduplication and lightning jump remain unverified/null. Original bytes and
 decoder unchanged; new private diagnostic receipt only. No live acquisition,
 credential access, scheduling or ledger promotion.
+
+
+## V3 two-sigma lightning-jump reference kernel (research only)
+
+    python scripts/li_v3_lightning_jump.py PRIVATE_CELL_REPORT --out NEW_PRIVATE_RECEIPT
+
+Reference calculation follows the seven two-minute bins (14 min spin-up),
+five previous rate differences, sample standard deviation (ddof=1),
+current flash rate >10/min and current rate change >2 sigma convention
+described in https://doi.org/10.1175/JAMC-D-22-0144.1 and
+https://pmc.ncbi.nlm.nih.gov/articles/PMC5749929/ . It computes individual
+candidate bins, not storm alert persistence or hazard decisions. Zero
+baseline variance above activation yields UNKNOWN rather than infinity.
+The current derivative is not part of its reference distribution.
+
+The future li-cell-flash-bins-v1 input contract requires a stable tracked
+cell ID, contiguous UTC-aligned two-minute bins, full native and clear
+reported-quality seconds, physical flash counts, explicit per-bin
+exposure/deduplication/tail/cell-assignment assertions, and evidence
+SHA256. Input canonical receipt hash is checked, but assertions and
+evidence hashes are not authentication of real scientific provenance.
+The reference kernel explicitly marks source_evidence_authenticated false.
+Raw li-event-time-diagnostic-v1 receipts are rejected as unqualified,
+including apparent zero-count bins. No real exposure producer is available
+here, so no operational or ledger promotion. Separate synthetic tests
+exercise math, gates and missingness. No physical density or local all-clear.
+
+AF (EO:EUM:DAT:0686) is an event-variation proxy, not an absolute flash
+count. AFA (0687) maps optical flash extent; a flash may contribute to
+multiple grid pixels. Do not sum those pixels as unique flashes or treat
+missing/zero sparse fields as valid exposure. Need independently validated
+time-varying instrumental validity and cell assignment, before joining
+those products with LFL and FCI. See EUMETSAT collection descriptions.
