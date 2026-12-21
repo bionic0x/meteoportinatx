@@ -94,15 +94,22 @@ def probe(out, timeout=15):
             request = urllib.request.Request(url, headers={"User-Agent": "MeteoPortinatx metadata research/0.1"})
             with opener.open(request, timeout=timeout) as response:
                 row["http_status"] = response.status
-                if response.geturl() != url or response.status != 200:
-                    raise ValueError("unexpected response")
+                row["response_url_exact"] = response.geturl() == url
+                row["content_type"] = response.headers.get_content_type()
+                if not row["response_url_exact"] or response.status != 200:
+                    row["reason"] = "RESPONSE_IDENTITY_MISMATCH"
+                    continue
                 raw = response.read(CAP + 1)
+            row["bounded_bytes_read"] = len(raw)
             if len(raw) > CAP:
-                raise ValueError("metadata cap")
+                row["reason"] = "METADATA_CAP_EXCEEDED"
+                continue
             name = source + ".xml"
             (out / name).write_bytes(raw)
             row.update(asset=name, bytes=len(raw), sha256=sha(raw))
+            row["validation_stage"] = "XML_PARSE"
             row["candidates"] = parse(raw, source)
+            row["validation_stage"] = "NATIVE_PATH_CHECK"
             row["status"] = "NATIVE_CANDIDATES" if row["candidates"] else "UNKNOWN"
             if not row["candidates"]:
                 row["reason"] = "NO_EXACT_MONTHLY_NATIVE_PATHS"
@@ -113,7 +120,11 @@ def probe(out, timeout=15):
                        transport_error_type=type(e.reason).__name__)
         except TimeoutError:
             row.update(reason="TIMEOUT", transport_error_type="TimeoutError")
-        except (OSError, ValueError, ET.ParseError) as e:
+        except ET.ParseError:
+            row.update(reason="XML_PARSE_ERROR")
+        except ValueError:
+            row.update(reason="CATALOGUE_VALIDATION_REJECTED" if row.get("validation_stage") == "XML_PARSE" else "TRANSPORT_VALIDATION_REJECTED")
+        except OSError as e:
             row.update(reason=type(e).__name__)
         finally:
             row["request_finished_at_utc"] = utc_now()
@@ -168,6 +179,32 @@ def self_test():
                 self.assertTrue(all(x["reason"] == "TIMEOUT" and not x["candidates"]
                                     for x in r["streams"].values()))
                 self.assertFalse(r["operational"])
+
+        def test_response_identity_and_cap_diagnostics(self):
+            import tempfile
+            from unittest.mock import patch, MagicMock
+            with tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp)/"trial"
+                responses = []
+                for source in SOURCES:
+                    response = MagicMock()
+                    response.__enter__.return_value = response
+                    response.status = 200
+                    response.headers.get_content_type.return_value = "application/xml"
+                    url = ROOT + SOURCES[source][0] + MONTH + "catalog.xml"
+                    response.geturl.return_value = url if source == "wmop" else url + "?changed"
+                    response.read.return_value = b"x" * (CAP+1)
+                    responses.append(response)
+                with patch("urllib.request.build_opener") as factory:
+                    factory.return_value.open.side_effect = responses
+                    self.assertEqual(probe(out, 40), 2)
+                r = json.loads((out/"receipt.json").read_bytes())
+                self.assertEqual(r["streams"]["wmop"]["reason"], "METADATA_CAP_EXCEEDED")
+                self.assertEqual(r["streams"]["wmop"]["bounded_bytes_read"], CAP+1)
+                self.assertEqual(r["streams"]["sapo"]["reason"], "RESPONSE_IDENTITY_MISMATCH")
+                responses[1].read.assert_not_called()
+                self.assertEqual(sorted(x.name for x in out.iterdir()), ["receipt.json"])
+                self.assertEqual(r["gate"], "UNKNOWN")
 
         def test_fail_closed(self):
             p = "operational_models/oceanographical/hydrodynamics/model_run_aggregation/wmop_surface/files/2026/12/"
