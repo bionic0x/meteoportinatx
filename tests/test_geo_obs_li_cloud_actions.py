@@ -129,6 +129,40 @@ class ActionsTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.run_tick(provider,END+timedelta(hours=1))
         provider.assert_called_once()
 
+    def test_expired_trial_settles_hour_intent_without_acquisition(self):
+        put=self.store.put
+        provider=Mock(side_effect=self.fixture_acquire)
+        def fail(key,raw):
+            if key.startswith(cloud.PREFIX+'/hours/'):raise OSError('runner vanished')
+            return put(key,raw)
+        with patch.object(self.store,'put',side_effect=fail):
+            with self.assertRaises(OSError):self.run_tick(provider)
+        with self.assertRaises(ValueError):self.run_tick(provider,END+timedelta(days=1))
+        self.assertIsNotNone(self.backend.state['hour'])
+        with patch.object(a.acquisition,'run',side_effect=AssertionError('acquisition forbidden')):
+            report=a.settle_existing(self.store,self.backend,self.root,EPOCH,END)
+            self.assertEqual(report['state'],'EXISTING_INTENTS_SETTLED')
+            self.assertEqual(report['verified_hours'],1)
+            self.assertFalse(report['operational'])
+            self.assertIsNone(self.backend.state['hour'])
+            self.assertIsNone(self.backend.state['checkpoint'])
+            self.assertEqual(self.backend.state['anchor'][0],2)
+            before=self.backend.read()
+            self.assertEqual(a.settle_existing(self.store,self.backend,self.root,EPOCH,END),report)
+            self.assertEqual(self.backend.read(),before)
+        provider.assert_called_once()
+
+    def test_recovery_only_never_creates_trial_or_changes_trial_identity(self):
+        before=self.backend.read()
+        with self.assertRaises(ValueError):
+            a.settle_existing(self.store,self.backend,self.root,EPOCH,END)
+        self.assertEqual(self.backend.read(),before)
+        a.Journal(self.backend).update(trial='a'*64)
+        before=self.backend.read()
+        with self.assertRaises(ValueError):
+            a.settle_existing(self.store,self.backend,self.root,EPOCH,END)
+        self.assertEqual(self.backend.read(),before)
+
     def test_preview_no_network(self):
         with patch.object(a,'GDriveStore',side_effect=AssertionError('network')),patch.object(
                 sys,'argv',['li_cloud_actions']):
