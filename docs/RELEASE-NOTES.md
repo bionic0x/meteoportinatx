@@ -1,5 +1,9 @@
 # Notas de versión
 
+## 0.7.3 · preparación del candidato estable (21-12-2026)
+
+Metadatos en revisión. Integrados NEXUS, portal bilingüe, recibos estructurados, contrato de replay DANA, contrato de restauración A1 de inventario fijo y preservación de originales nativos. Adquisición histórica DANA y repetición a 24 h no certificadas. Última publicación estable v0.7.2. Sin tag nuevo ni aceptación acreditada. Consultar [protocolo de aceptación](RELEASE-0.7.3-ACCEPTANCE.md).
+
 ## 0.7.3-dev · preparación de desarrollo (21-12-2026)
 
 Integrados NEXUS #658, portal documental #699 y recibos estructurados de replay/restauración #700. Identificador de trabajo únicamente; la última release estable publicada sigue siendo v0.7.2. Sin tag nuevo ni acreditación de paridad en vivo, calibración predictiva o persistencia recurrente. Consultar [corte preparatorio](RELEASE-0.7.3-CANDIDATE.json).

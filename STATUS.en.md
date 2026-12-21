@@ -8,13 +8,9 @@
 
 | Field | Value |
 |---|---|
-| Working version | `0.7.3-dev` |
-| Last declared release | `0.7.2` |
+| Working version | `0.7.3` |
+| Prepared candidate | `0.7.3` |
 | Last published release according to metadata | `0.7.2` |
-| Published tag | `v0.7.2` |
-| Tagged commit | `ad1fc1009f1561ef16279a3200d123de96227e20` |
-| Published (UTC) | `2026-12-20T23:26:54Z` |
-| Independent exact acceptance | Not established |
 | Operational readiness | NO GO / not established |
 | Scientific validation | Not established |
 | Durable forensic disk | Not established |
@@ -23,12 +19,12 @@
 
 | Component | Code version |
 |---|---|
-| pirineo_core | `0.7.3-dev` |
-| pirineo_extended | `0.7.3-dev` |
-| portinatx_core | `0.7.3-dev` |
-| public_api | `0.7.3-dev` |
-| regional_engine | `0.7.3-dev` |
-| unified_application | `0.7.3-dev` |
+| pirineo_core | `0.7.3` |
+| pirineo_extended | `0.7.3` |
+| portinatx_core | `0.7.3` |
+| public_api | `0.7.3` |
+| regional_engine | `0.7.3` |
+| unified_application | `0.7.3` |
 
 ## Last recorded measurements (historical)
 
