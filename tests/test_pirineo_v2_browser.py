@@ -169,8 +169,11 @@ const files = {'/pirineo/pirineo_asi.js':'lab/v07/asi.js','/pirineo/': 'src/piri
   assert.equal(await page.locator('[data-view][aria-pressed="true"]').count(), 1);
   // Spanish weekday abbreviation mar (martes) is not a marine feature.
   const marineTerms = /\bMar\b|PORTUS|boya/i;
-  const withoutWeekdayDates = text => text.replace(/\bmar\.?\s+(?=\d{1,2}\b)/gi, '');
+  const withoutWeekdayDates = text => text.replace(/\bmar\.?[,]?\s+(?=\d{1,2}\b)/gi, '');
   assert.doesNotMatch(withoutWeekdayDates('a mar 22, 00:00'), marineTerms);
+  assert.doesNotMatch(withoutWeekdayDates('lun, 21 dic, mar, 22 dic'), marineTerms);
+  assert.match(withoutWeekdayDates('Mar, oleaje y viento'), marineTerms);
+  assert.match(withoutWeekdayDates('mar, 22 dic · PORTUS'), marineTerms);
   assert.match(withoutWeekdayDates('Mar · PORTUS · boya'), marineTerms);
   assert.doesNotMatch(withoutWeekdayDates(await page.locator('#tab-esqui').textContent()), marineTerms);
   assert.equal(await page.locator('#ax-pre').getAttribute('class'), 'card axis l-diag');
