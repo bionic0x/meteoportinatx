@@ -2,10 +2,6 @@ name: GEO-OBS joint hourly LI and FCI candidate
 on:
   schedule:
     - cron: '8 * * * *'
-  pull_request:
-    types: [synchronize]
-    paths:
-      - '.github/workflows/geo-obs-joint-hourly-candidate.yml'
 permissions:
   contents: read
   actions: read
@@ -14,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   prepare:
-    if: (github.event_name == 'schedule' && github.ref == 'refs/heads/main' && vars.GEO_OBS_NATIVE_RECURRENCE == 'activo' && github.run_attempt == 1) || (github.event_name == 'pull_request' && github.event.pull_request.number == 720 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'geo-obs-li-v3-drive-reconciliation' && github.event.before == '19df2bfcb22f8e0cec28354bb81b95dc465341ab' && github.run_attempt == 1)
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event_name == 'schedule' && github.ref == 'refs/heads/main' && vars.GEO_OBS_NATIVE_RECURRENCE == 'activo' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -23,12 +19,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 19df2bfcb22f8e0cec28354bb81b95dc465341ab
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -q requests numpy
+      - run: python -m pip install -q requests numpy h5py pyproj
       - run: python -m unittest discover -s tests -p test_geo_obs_li_joint.py -v
       - name: Establish target UTC interval from authenticated run metadata
         id: slot
@@ -40,12 +36,13 @@ jobs:
           python -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["state"]=="JOINT_WINDOW_PREPARED"; print("start="+r["query_start"]); print("end="+r["query_end"])' "$RUNNER_TEMP/slot.json" >> "$GITHUB_OUTPUT"
   li:
     needs: prepare
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event_name == 'schedule' && github.ref == 'refs/heads/main' && vars.GEO_OBS_NATIVE_RECURRENCE == 'activo' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 19df2bfcb22f8e0cec28354bb81b95dc465341ab
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -67,12 +64,13 @@ jobs:
           python -c 'import json,sys; assert json.load(open(sys.argv[1]))["complete_capture_written"] is True' "$RUNNER_TEMP/li.json"
   fci:
     needs: prepare
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event_name == 'schedule' && github.ref == 'refs/heads/main' && vars.GEO_OBS_NATIVE_RECURRENCE == 'activo' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 19df2bfcb22f8e0cec28354bb81b95dc465341ab
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -90,12 +88,13 @@ jobs:
         run: python -B scripts/li_fci_crop.py write --run-id "$GITHUB_RUN_ID" --target-utc "$END" --execute
   joint-evidence:
     needs: [prepare, li, fci]
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event_name == 'schedule' && github.ref == 'refs/heads/main' && vars.GEO_OBS_NATIVE_RECURRENCE == 'activo' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 19df2bfcb22f8e0cec28354bb81b95dc465341ab
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -111,12 +110,13 @@ jobs:
         run: python -B scripts/li_v3_joint.py publish --run-id "$GITHUB_RUN_ID" --execute
   independent-readback:
     needs: joint-evidence
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event_name == 'schedule' && github.ref == 'refs/heads/main' && vars.GEO_OBS_NATIVE_RECURRENCE == 'activo' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 19df2bfcb22f8e0cec28354bb81b95dc465341ab
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
