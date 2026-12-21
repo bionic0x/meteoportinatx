@@ -1,9 +1,5 @@
 name: A1 climatology blocked candidate durable publication
 on:
-  pull_request:
-    paths:
-      - 'scripts/a1_climatology_publish.py'
-      - '.github/workflows/a1-climatology-publish.yml'
   workflow_dispatch:
 permissions:
   contents: read

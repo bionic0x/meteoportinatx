@@ -1,10 +1,5 @@
 name: A1 historical candidate preservation and strict coverage review
 on:
-  pull_request:
-    paths:
-      - 'scripts/a1_climatology_review.py'
-      - 'tests/test_a1_climatology_review.py'
-      - '.github/workflows/a1-climatology-review.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   review:
-    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/a1-climatology-durable-version-audit' && github.event.pull_request.user.login == github.repository_owner && github.actor == github.repository_owner) }}
+    if: ${{ github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
