@@ -49,6 +49,7 @@ jobs:
       PORTINATX_HOME: './portinatx_state'
       PIRINEO_HOME: './portinatx_state/pirineo'
       PIRINEO_EXTENDED: '1'
+      METEO_PAGES_DEM_CACHE: '1'
       METEO_PUBLIC_BUILD: '1'   # permisos de fuentes: solo ámbito «publico»
       # Optional local sidecars; none are downloaded by this deployment.
       METEO_SIDECAR_DIR: ${{ github.workspace }}/data/sidecar
@@ -69,11 +70,15 @@ jobs:
         env:
           METEO_REQUEST_PHASE: build-validation
         run: python scripts/build.py
+      - name: Compute public terrain semantic cache key
+        id: dem-key
+        run: |
+          echo "sig=$(python -c 'import sys; sys.path.insert(0,"src"); import pirineo; print(pirineo.pages_dem_signature())')" >> "$GITHUB_OUTPUT"
       - name: Restore only the non-sensitive terrain DEM cache
         uses: actions/cache@v4
         with:
-          path: ${{ github.workspace }}/portinatx_state/pirineo/cache/dem.json
-          key: pirineo-dem-terrain-v1-${{ hashFiles('src/pirineo.py') }}
+          path: ${{ github.workspace }}/portinatx_state/pirineo/cache/dem-pages-v3.json
+          key: pirineo-dem-terrain-v3-${{ steps.dem-key.outputs.sig }}
       - name: Restore only the non-sensitive bathymetry cache (#253)
         # Public EMODnet seabed grid, almost static. EMODnet answers intermittent HTTP 502:
         # with the last good grid, the engine serves it labelled «caché N min» (TTL 30 days)
@@ -111,6 +116,7 @@ jobs:
         id: mountain
         env:
           METEO_REQUEST_PHASE: mountain
+          METEO_ATMOS_BATCH: '1'
           METEO_ACQUISITION_BUDGET: '1'
           METEO_ACQUISITION_LOG: ${{ runner.temp }}/mountain-acquisition.jsonl
         timeout-minutes: 16
