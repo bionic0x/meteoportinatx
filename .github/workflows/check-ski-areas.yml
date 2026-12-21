@@ -1,0 +1,242 @@
+name: SAT ski-areas
+on:
+  push:
+    branches: ['check/sat-hour-live-20261221']
+    paths: ['.github/workflows/check-ski-areas.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a9ce8235aa897a8cef9816e5e9342655f37c75c2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q numpy rasterio requests pyproj shapely==2.1.2
+      - run: |
+          cat > scripts/sat_bands.py <<'PY'
+          """Native h18v04 common pixels and MODIS snow albedo in terrain bands."""
+          import json
+          import numpy as np
+          
+          SITES = {"Masella": (42.34972, 1.90056), "La Molina": (42.336787, 1.941682),
+                   "Grau Roig": (42.532427, 1.700215)}
+          BANDS = (0,1500,1800,2100,2400,4000)
+          
+          
+          def coords(n, origin, shape, dy=0, dx=0):
+              i,j = np.indices(shape)
+              lat = 50-(i+origin[0]+.5+dy)*10/n
+              lon = (j+origin[1]+.5+dx)*10/n/np.cos(np.deg2rad(lat))
+              return lat,lon
+          
+          
+          def surface():
+              import requests
+              from rasterio.io import MemoryFile
+              tiles = {}
+              for east in (1,2):
+                  k = f"Copernicus_DSM_COG_10_N42_00_E{east:03}_00_DEM"
+                  r = requests.get(f"https://copernicus-dem-30m.s3.amazonaws.com/{k}/{k}.tif",timeout=90)
+                  r.raise_for_status()
+                  with MemoryFile(r.content) as mem, mem.open() as ds:
+                      tiles[east] = ds.read(1,masked=True).astype(float).filled(np.nan), ~ds.transform
+              return tiles
+          
+          
+          def terrain(tiles, n, origin, shape):
+              total = np.zeros(shape)
+              count = np.zeros(shape,int)
+              for dy in (-.4,-.2,0,.2,.4):
+                  for dx in (-.4,-.2,0,.2,.4):
+                      lat,lon = coords(n,origin,shape,dy,dx)
+                      for arr,inv in tiles.values():
+                          x,y = inv*(lon,lat)
+                          inside = (x>=0)&(y>=0)&(x<arr.shape[1])&(y<arr.shape[0])
+                          vals = arr[y[inside].astype(int),x[inside].astype(int)]
+                          total[inside] += np.nan_to_num(vals)
+                          count[inside] += np.isfinite(vals)
+              return np.divide(total,count,out=np.full(shape,np.nan),where=count>=20)
+          
+          
+          def masks(n, origin, roi, z):
+              lat,lon = coords(n,origin,roi.shape)
+              yield "total",roi & np.isfinite(z)
+              for a,b in zip(BANDS,BANDS[1:]):
+                  yield str(a),roi & (z>=a) & (z<b)
+              for name,(y,x) in SITES.items():
+                  d = np.hypot((lat-y)*111.2,(lon-x)*111.2*np.cos(np.deg2rad(y)))
+                  yield name,roi & (d<=1.5) & np.isfinite(z)
+          
+          
+          def common(region, arrays):
+              valid = region.copy()
+              for ndsi,qa,_ in arrays:
+                  if qa.shape!=region.shape or ndsi.shape!=region.shape:
+                      raise ValueError('grid mismatch')
+                  valid &= (ndsi>=0)&(ndsi<=100)&np.isin(qa,[0,1])
+              return [int(region.sum()),int(valid.sum()),
+                      [int(np.count_nonzero(valid & (v[0]>0))) for v in arrays] if valid.any() else None]
+          
+          
+          def albedo(region, values):
+              n,q,a=values
+              good=region & (n>0)&(n<=100)&np.isin(q,[0,1])&(a>=1)&(a<=100)
+              return [int(region.sum()),int(good.sum()),float(np.median(a[good])/100) if good.any() else None]
+          
+          
+          def run():
+              from sat_snow import process,crop
+              tiles=surface()
+              for n in (3000,2400):
+                  i,j,roi=crop(n)
+                  origin=(int(i),int(j))
+                  z=terrain(tiles,n,origin,roi.shape)
+                  if np.isfinite(z[roi]).mean()<.99:
+                      raise ValueError('DEM coverage')
+                  zones=dict(masks(n,origin,roi,z))
+                  dates=[f'2026-12-{d}' for d in range(13,20)] if n==3000 else [
+                      '2026-01-15','2026-02-01','2026-02-15','2026-03-15','2026-04-15',
+                      '2026-11-25','2026-12-01','2026-12-15','2026-12-17']
+                  for sensor in (['VJ110A1'] if n==3000 else ['MOD10A1','MYD10A1']):
+                      records={}
+                      for day in dates:
+                          try:
+                              meta,vals,loc=process(sensor,day,include_arrays=True)
+                          except Exception as e:
+                              print('OBS GAP',sensor,day,type(e).__name__)
+                              continue
+                          if loc!=origin: raise ValueError('grid origin')
+                          records[day]=vals
+                          print('OBS META',meta['source'],meta['sha256'])
+                          if n==2400:
+                              print('OBS ALB',sensor,day,json.dumps({k:albedo(m,vals) for k,m in zones.items()}))
+                      if n==3000:
+                          for days in [[a,b] for a,b in zip(dates,dates[1:])]+[dates,[dates[0],dates[-1]],dates[:3]]:
+                              if all(d in records for d in days):
+                                  print('OBS PAIR',','.join(days),json.dumps({k:common(m,[records[d] for d in days]) for k,m in zones.items()}))
+          
+          
+          if __name__=='__main__':
+              run()
+          PY
+      - run: |
+          cd scripts
+          python -u - <<'PY'
+          """Pair S2 SCL by native tile across OSM ski areas and XEMA ground sites."""
+          import json,requests
+          from pathlib import Path
+          import numpy as np
+          from shapely.geometry import shape,Point
+          from shapely.ops import unary_union,transform
+          from shapely import contains_xy
+          from pyproj import Transformer
+          from rasterio.io import MemoryFile
+          from rasterio.windows import Window
+          from sat_bands import BANDS,surface
+          from collections import defaultdict
+          
+          STATIONS={'Z9':(42.29265,1.71498),'Z3':(42.46605,1.7785),'DG':(42.39848,2.15517),
+                    'ZD':(42.32213,1.89716),'ZC':(42.42102,2.24593)}
+          DATES=['2026-12-15','2026-12-20']
+          
+          
+          def ground():
+              for day in DATES+['2026-12-14','2026-02-15']:
+                  query=f"codi_variable='38' AND codi_estacio in ('Z9','Z3','DG','ZD','ZC') AND data_lectura between '{day}T08:00:00' and '{day}T15:00:00'"
+                  r=requests.get('https://analisi.transparenciacatalunya.cat/resource/nzvn-apee.json',params={'$where':query},timeout=35)
+                  r.raise_for_status()
+                  readings=defaultdict(list)
+                  for row in r.json():
+                      v=row.get('valor_lectura')
+                      if v is not None and float(v)>=0:
+                          readings[row['codi_estacio']+'_'+row.get('codi_estat','unknown')].append(float(v))
+                  print('OBS XEMA',day,json.dumps({k:[len(v),float(np.median(v))] for k,v in readings.items()}))
+          
+          
+          def fetch(s):
+              url=s['assets']['scl']['href']
+              if not url.startswith(('https://sentinel-cogs.s3.us-west-2.amazonaws.com/','https://sentinel-cogs.s3.amazonaws.com/')):
+                  raise ValueError('host')
+              r=requests.get(url,timeout=60)
+              r.raise_for_status()
+              return MemoryFile(r.content)
+          
+          
+          def pair(site,polygon,tiles,scenes):
+              geo=polygon.bounds
+              options={}
+              for s in scenes:
+                  d=s['properties']['datetime'][:10]
+                  if d not in DATES or not shape(s['geometry']).covers(polygon):continue
+                  tile=s['id'].split('_')[1]
+                  options.setdefault(tile,{})[d]=s
+              choices=sorted(k for k in options if len(options[k])==2)
+              if not choices: raise ValueError('no covering tile')
+              chosen=options[choices[0]]
+              frames=[]
+              for day in DATES:
+                  s=chosen[day]
+                  with fetch(s) as mem, mem.open() as src:
+                      project=Transformer.from_crs(4326,src.crs,always_xy=True).transform
+                      p=transform(project,polygon)
+                      left,bottom,right,top=p.bounds
+                      i,j=src.index(left,top)
+                      b,r=src.index(right,bottom)
+                      if min(i,j)<0 or b>=src.height or r>=src.width: raise ValueError('outside')
+                      win=Window(j,i,r-j+1,b-i+1)
+                      t=src.window_transform(win)
+                      sig=(str(src.crs),tuple(t),win.width,win.height)
+                      if frames and sig!=prior: raise ValueError('grid mismatch')
+                      prior=sig
+                      frames.append(src.read(1,window=win))
+                      print('OBS SRC',site,day,s['id'])
+              first,second=frames
+              y,x=np.indices(first.shape)
+              east,north=t*(x+.5,y+.5)
+              inside=contains_xy(p,east,north)
+              lo,la=Transformer.from_crs(prior[0],4326,always_xy=True).transform(east,north)
+              z=np.full(first.shape,np.nan)
+              for arr,inv in tiles.values():
+                  a,b=inv*(lo,la)
+                  ok=(a>=0)&(b>=0)&(a<arr.shape[1])&(b<arr.shape[0])
+                  z[ok]=arr[b[ok].astype(int),a[ok].astype(int)]
+              common=inside & np.isin(first,[4,5,11]) & np.isin(second,[4,5,11])
+              result={}
+              for l,h in [(0,4000),*zip(BANDS,BANDS[1:])]:
+                  zone=inside&(z>=l)&(z<h)
+                  valid=zone&common
+                  result[f'{l}-{h}']=[int(w.sum()) for w in [zone,valid,valid&(first==11),valid&(second==11)]]
+              print('OBS OSM',site,json.dumps(result))
+          
+          
+          def run():
+              ground()
+              tiles=surface()
+              scenes=[]
+              for d in DATES:
+                  q={'collections':'sentinel-2-l2a','bbox':'1.4,42.2,2.3,42.7','datetime':d+'T00:00:00Z/'+d+'T23:59:59Z','limit':100}
+                  r=requests.get('https://earth-search.aws.element84.com/v1/search',params=q,timeout=40)
+                  r.raise_for_status()
+                  scenes.extend(r.json()['features'])
+              sites={}
+              for path in Path('../docs/datos/innivacion/osm').glob('*.geojson'):
+                  polys=[shape(f['geometry']).buffer(0) for f in json.loads(path.read_text())['features']
+                         if f['geometry']['type'] in ('Polygon','MultiPolygon')]
+                  if polys:sites[path.stem]=unary_union(polys)
+              for code,(lat,lon) in STATIONS.items():
+                  x,y=Transformer.from_crs(4326,32631,always_xy=True).transform(lon,lat)
+                  sites[code]=transform(Transformer.from_crs(32631,4326,always_xy=True).transform,Point(x,y).buffer(150))
+              for k,p in sites.items():
+                  try:pair(k,p,tiles,scenes)
+                  except Exception as e: print('OBS OMIT',k,type(e).__name__)
+          
+          
+          if __name__=='__main__':
+              run()
+          PY
