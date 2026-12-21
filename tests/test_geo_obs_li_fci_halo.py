@@ -27,6 +27,21 @@ class Halo(unittest.TestCase):
         b=h.decode(h.crop.encode(a))
         self.assertEqual(h.summarize(a),h.summarize(b))
 
+    def test_partial_domain_preserved(self):
+        a=self.arrays()
+        for k in h.KEYS:
+            del a['portinatx_'+k]
+        b=h.decode(h.crop.encode(a))
+        s=h.summarize(b)
+        self.assertEqual(s['portinatx']['state'],'UNKNOWN_NATIVE_MARGIN')
+        self.assertEqual(s['pirineo']['state'],'NATIVE_HALO_COMPLETE')
+
+    def test_missing_field_refused(self):
+        a=self.arrays()
+        del a['portinatx_ir']
+        with self.assertRaises(ValueError):
+            h.summarize(a)
+
     def test_edge_refusal(self):
         a=self.arrays()
         for k in h.KEYS:

@@ -34,8 +34,9 @@ def extract(scene):
     for region,box in crop.source.BOXES.items():
         x0,y0,x1,y1=crop.source.bounds(area,box)
         x0,y0,x1,y1=x0-HALO,y0-HALO,x1+HALO,y1+HALO
-        v3.require(0<=x0<=x1<area.width and 0<=y0<=y1<area.height and
-                   (x1-x0+1)*(y1-y0+1)<=MAX_CELLS,'full native halo unavailable')
+        if not (0<=x0<=x1<area.width and 0<=y0<=y1<area.height):
+            continue  # Geometric absence only; never pad or downgrade an integrity failure.
+        v3.require((x1-x0+1)*(y1-y0+1)<=MAX_CELLS,'halo cell cap')
         sl=(slice(y0,y1+1),slice(x0,x1+1))
         lon,lat=area.get_lonlats(data_slice=sl)
         w,s,e,n=box
@@ -48,9 +49,13 @@ def extract(scene):
 
 
 def summarize(arrays):
-    v3.require(set(arrays)=={r+'_'+k for r in crop.source.BOXES for k in KEYS},'halo fields')
+    present={r for r in crop.source.BOXES if r+'_roi' in arrays}
+    v3.require(bool(present) and set(arrays)=={r+'_'+k for r in present for k in KEYS},'halo fields')
     result={}
     for region,box in crop.source.BOXES.items():
+        if region not in present:
+            result[region]=dict(state='UNKNOWN_NATIVE_MARGIN',motion_verified=False)
+            continue
         lon,lat,ir,wv,roi=(arrays[region+'_'+k] for k in KEYS)
         v3.require(lon.ndim==2 and 0<lon.size<=MAX_CELLS and
                    all(x.shape==lon.shape for x in (lat,ir,wv,roi)) and
@@ -64,17 +69,19 @@ def summarize(arrays):
                    'insufficient actual ROI margin')
         valid=np.isfinite(ir)&np.isfinite(wv)&(ir>0)&(wv>0)
         v3.require(valid[roi].mean()>=.95,'insufficient ROI coverage')
-        result[region]=dict(rows=lon.shape[0],cols=lon.shape[1],roi_pixels=int(roi.sum()),
+        result[region]=dict(state='NATIVE_HALO_COMPLETE',rows=lon.shape[0],cols=lon.shape[1],roi_pixels=int(roi.sum()),
                             halo_pixels=int((~roi).sum()),valid_fraction=float(valid.mean()))
     return result
 
 
 def decode(raw):
     v3.require(0<len(raw)<=crop.MAX_CROP,'halo byte cap')
-    expected={r+'_'+k+'.npy' for r in crop.source.BOXES for k in KEYS}
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         infos=z.infolist()
-        v3.require(len(infos)==len(expected) and {i.filename for i in infos}==expected and
+        names={i.filename for i in infos}
+        present={r for r in crop.source.BOXES if r+'_roi.npy' in names}
+        expected={r+'_'+k+'.npy' for r in present for k in KEYS}
+        v3.require(bool(present) and len(infos)==len(expected) and names==expected and
                    all(i.file_size<=MAX_CELLS*8+1024 for i in infos) and
                    z.testzip() is None,'halo ZIP layout')
     with np.load(io.BytesIO(raw),allow_pickle=False) as data:
@@ -102,6 +109,8 @@ def original(drive,root,source_run,archive):
         arrays=extract(scene)
         with np.load(io.BytesIO(raw),allow_pickle=False) as saved:
             for region in crop.source.BOXES:
+                if region+'_roi' not in arrays:
+                    continue
                 mask=arrays[region+'_roi']
                 for k in crop.FIELDS:
                     v3.require(np.array_equal(arrays[region+'_'+k][mask],saved[region+'_'+k],equal_nan=True),
@@ -158,7 +167,10 @@ def main():
                 receipt=archive.strict_json(read.read(trial.verified_child(read,folder,'receipt.json'),trial.CAP))
                 verify(receipt,raw,a.run_id,a.source_run,doc,arrays,archive)
                 state='FCI_NATIVE_HALO_INDEPENDENT_REPLAY_PASS'
-        result=dict(state=state,regions=receipt['regions'],crop_bytes=len(raw),
+        complete=sum(r['state']=='NATIVE_HALO_COMPLETE' for r in receipt['regions'].values())
+        if complete!=len(crop.source.BOXES):
+            state='FCI_NATIVE_HALO_PARTIAL_PERSISTED' if a.mode=='write' else 'FCI_NATIVE_HALO_PARTIAL_INDEPENDENT_REPLAY_PASS'
+        result=dict(state=state,complete_regions=complete,regions=receipt['regions'],crop_bytes=len(raw),
                     motion_verified=False,operational=False)
     except Exception as exc:
         result=dict(state='UNKNOWN',error_type=type(exc).__name__,motion_verified=False,operational=False)

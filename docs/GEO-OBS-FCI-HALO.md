@@ -1,3 +1,5 @@
 # FCI native halo research
 
 Separate derived format with a rectangular native grid, geographic ROI mask, IR/WV in Kelvin, and 17 actual native pixels beyond every ROI edge. No interpolation, padding with fabricated pixels, or replacement of old crop schema. Restores original private NetCDF, verifies original calibrated crop, derives halo, persists new separate private object and independently repeats exact array replay. If original selected chunks lack the full halo, return UNKNOWN rather than extrapolate. Single-scene evidence is not motion validation. A consecutive independent halo pair is still required. No operational or scheduled certification.
+
+Per-domain geometric abstention: if actual native bounds do not contain the requested rectangle, that domain is UNKNOWN_NATIVE_MARGIN and its arrays are omitted. At least one complete domain required; any other integrity failure still aborts. Recompute the same selection on readback. A partial archive is never a full-domain PASS. Previous real crop at 14:49:23 UTC has only 15 native rows south of coastal ROI, versus required 17; mountain has sufficient y margin. No new provider acquisition.
