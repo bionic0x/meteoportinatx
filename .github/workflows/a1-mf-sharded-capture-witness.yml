@@ -1,0 +1,31 @@
+name: A1 MF sharded capture witness
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - '.github/workflows/a1-mf-sharded-capture-witness.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'fix/a1-mf-lossless-shards-20261221' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m unittest discover -s tests -p test_a1_mf_match_storage.py
+          python3 -m unittest discover -s tests -p test_a1_mf_snapshot_bounds.py
+          python3 -m unittest discover -s tests -p test_a1_mf_matching.py
+      - name: Fresh public MF capture with bounded match shards
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/a1_mf_matching.py capture --repo "$GITHUB_REPOSITORY" --id "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --code-sha "$(git rev-parse HEAD)" --out "$RUNNER_TEMP/a1-mf"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: a1-mf-sharded-capture
+          path: ${{ runner.temp }}/a1-mf/
+          if-no-files-found: error
+          retention-days: 7
