@@ -1,0 +1,53 @@
+name: GEO05 bounded north and west OSM inventory
+on:
+  push:
+    branches: [audit/geo05-osm-west-north-20261221]
+    paths: ['.github/workflows/geo05-osm-north-west.yml']
+permissions:
+  contents: read
+jobs:
+  catalogue:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/audit/geo05-osm-west-north-20261221' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Single bounded public Overpass query; preserve source and names
+        run: |
+          python3 -I - <<'PY'
+          import hashlib,json,os,pathlib,re,urllib.request,urllib.parse,urllib.error,datetime
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"osm-nw"
+          out.mkdir()
+          boxes=[(42.60,1.70,42.82,2.12),(42.60,0.85,42.82,1.05),(42.48,0.47,42.70,0.69)]
+          patterns={"ax":r"\bax[ -]+(?:3|trois)[ -]+domaines\b","ascou":r"ascou","mijanes":r"mijan[eèé]s|donezan","camurac":r"camurac","baqueira":r"baqueira|beret","cerler":r"cerler"}
+          q="[out:json][timeout:120];("+''.join(f'{k}{str(b).replace(" ","")};' for b in boxes for k in ('way["landuse"="winter_sports"]','relation["landuse"="winter_sports"]','way["piste:type"="downhill"]','node["man_made"="snow_cannon"]','way["man_made"="snow_cannon"]','way["aerialway"]'))+");out tags geom;"
+          report={"schema":"geo05-osm-north-west-catalogue/1","query":q,"boxes_s_w_n_e":boxes,"licence":"ODbL","attribution":"© OpenStreetMap contributors","state":"UNKNOWN","official_inventory":False,"physical_assignment":False}
+          try:
+              req=urllib.request.Request("https://overpass-api.de/api/interpreter",data=urllib.parse.urlencode({"data":q}).encode(),headers={"User-Agent":"MeteoPortinatx bounded research/1"})
+              with urllib.request.urlopen(req,timeout=150) as r: raw=r.read(30_000_001)
+              if len(raw)>30_000_000: raise ValueError("size")
+              d=json.loads(raw)
+              if d.get("remark") or not isinstance(d.get("elements"),list): raise ValueError("partial response")
+              (out/"overpass-original.json").write_bytes(raw)
+              candidates={k:[] for k in patterns}
+              for e in d["elements"]:
+                  tags=e.get("tags",{})
+                  if tags.get("landuse")!="winter_sports":continue
+                  names=' '.join(v for k,v in tags.items() if k=="name" or k.startswith("name:")).lower()
+                  pts=[p for p in e.get("geometry",[]) if p] or [p for m in e.get("members",[]) for p in m.get("geometry",[]) if p]
+                  bbox=[min(p["lon"] for p in pts),min(p["lat"] for p in pts),max(p["lon"] for p in pts),max(p["lat"] for p in pts)] if pts else None
+                  for k,pat in patterns.items():
+                      if re.search(pat,names):candidates[k].append({"id":f'{e["type"]}/{e["id"]}',"name":tags.get("name"),"bbox_lonlat":bbox,"geometry_vertices":len(pts),"topology_verified":False})
+              report.update({"state":"CATALOGUE_CAPTURED","sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw),"elements":len(d["elements"]),"boundary_candidates":candidates,"source_timestamp":d.get("osm3s",{}).get("timestamp_osm_base")})
+          except urllib.error.HTTPError as e:report.update({"http_status":e.code})
+          except Exception as e:report.update({"error_type":type(e).__name__})
+          (out/"receipt.json").write_text(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+"\n")
+          print(json.dumps({k:v for k,v in report.items() if k!="query"}))
+          if report["state"]!="CATALOGUE_CAPTURED":raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: geo05-osm-north-west
+          path: ${{ runner.temp }}/osm-nw/
+          retention-days: 7
+          if-no-files-found: warn
