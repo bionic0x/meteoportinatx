@@ -1,0 +1,499 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-12-21",
+  "classification": "editorial_snapshot_not_live",
+  "tracks": [
+    {
+      "id": "observatory",
+      "label": {
+        "es": "Observatorio público",
+        "en": "Public observatory"
+      },
+      "stage": "published_service",
+      "evidence": [
+        "historical_deployment"
+      ],
+      "scope": {
+        "es": "Snapshots públicos; verificación técnica histórica, no disponibilidad permanente.",
+        "en": "Public snapshots; historical technical checks, not continuous availability."
+      },
+      "next_gate": {
+        "es": "Paridad exacta y frescura de cada candidato.",
+        "en": "Exact candidate parity and freshness."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/issues/500"
+      ]
+    },
+    {
+      "id": "alp",
+      "label": {
+        "es": "ALP RC4 / H10.6",
+        "en": "ALP RC4 / H10.6"
+      },
+      "stage": "candidate",
+      "evidence": [
+        "synthetic",
+        "retrospective_replay",
+        "archive_restore"
+      ],
+      "scope": {
+        "es": "Replay de perfiles y control sintético; sin validación predictiva instrumental.",
+        "en": "Profile replay and synthetic control; no instrumental predictive validation."
+      },
+      "next_gate": {
+        "es": "QC maduro, soporte común y testigo temporal independiente.",
+        "en": "Mature QC, common support and independent time witness."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/pull/651",
+        "https://github.com/bionic0x/meteoportinatx/issues/399",
+        "https://github.com/bionic0x/meteoportinatx/issues/480"
+      ]
+    },
+    {
+      "id": "nexus",
+      "label": {
+        "es": "NEXUS",
+        "en": "NEXUS"
+      },
+      "stage": "candidate",
+      "evidence": [
+        "contract",
+        "retrospective_replay"
+      ],
+      "scope": {
+        "es": "Ocho archivos NEXUS integrados en main; replay ALP de 240 h, sin calibración ni cambios de pesos.",
+        "en": "Eight NEXUS files merged into main; 240 h ALP replay, without calibration or weight changes."
+      },
+      "next_gate": {
+        "es": "Validación instrumental y aceptación exacta del candidato.",
+        "en": "Instrumental validation and exact candidate acceptance."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/pull/658"
+      ]
+    },
+    {
+      "id": "sepi",
+      "label": {
+        "es": "SEPI / GEO-05",
+        "en": "SEPI / GEO-05"
+      },
+      "stage": "research",
+      "evidence": [
+        "contract",
+        "retrospective_replay"
+      ],
+      "scope": {
+        "es": "Climatología, orografía y diagnóstico experimental.",
+        "en": "Climatology, terrain and experimental diagnosis."
+      },
+      "next_gate": {
+        "es": "Validación independiente por dominio y variable.",
+        "en": "Independent validation per domain and variable."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/issues/501"
+      ]
+    },
+    {
+      "id": "geo_obs",
+      "label": {
+        "es": "GEO-OBS",
+        "en": "GEO-OBS"
+      },
+      "stage": "research",
+      "evidence": [
+        "contract",
+        "native_transport",
+        "archive_restore"
+      ],
+      "scope": {
+        "es": "Pilotos nativos y restauración privada; sin promoción del alfa público.",
+        "en": "Native pilots and private restoration; no public alpha promotion."
+      },
+      "next_gate": {
+        "es": "Soporte espacial, permisos, QA y recurrencia.",
+        "en": "Spatial support, permissions, QA and recurrence."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/issues/501",
+        "https://github.com/bionic0x/meteoportinatx/pull/674"
+      ]
+    },
+    {
+      "id": "h11",
+      "label": {
+        "es": "H11 / WFJ",
+        "en": "H11 / WFJ"
+      },
+      "stage": "research",
+      "evidence": [
+        "synthetic",
+        "retrospective_replay"
+      ],
+      "scope": {
+        "es": "Operador conservativo aislado y auditoría física; sin acoplamiento certificado.",
+        "en": "Isolated conservative operator and physical audit; no certified coupling."
+      },
+      "next_gate": {
+        "es": "Convergencia temporal y espacial; SSA/LWC y observaciones independientes.",
+        "en": "Temporal and spatial convergence; SSA/LWC and independent observations."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/pull/648",
+        "https://github.com/bionic0x/meteoportinatx/pull/660",
+        "https://github.com/bionic0x/meteoportinatx/pull/672"
+      ]
+    },
+    {
+      "id": "sat",
+      "label": {
+        "es": "MTG-LI / FCI / VIIRS / ATL24",
+        "en": "MTG-LI / FCI / VIIRS / ATL24"
+      },
+      "stage": "manual_pilot",
+      "evidence": [
+        "contract",
+        "synthetic"
+      ],
+      "scope": {
+        "es": "LI, FCI, verificador VIIRS y pilotos SAT-03/04/05 integrados; consultar recibo de una escena nativa. Sin cobertura operativa demostrada.",
+        "en": "LI, FCI, VIIRS verifier and SAT-03/04/05 pilots integrated; see one native-scene receipt. No demonstrated operational coverage."
+      },
+      "next_gate": {
+        "es": "Adquisición autorizada, QC, latencia, cobertura y restore.",
+        "en": "Authorized acquisition, QC, latency, coverage and restore."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/pull/652",
+        "https://github.com/bionic0x/meteoportinatx/pull/654",
+        "https://github.com/bionic0x/meteoportinatx/pull/669",
+        "https://github.com/bionic0x/meteoportinatx/pull/676",
+        "https://github.com/bionic0x/meteoportinatx/pull/673",
+        "https://github.com/bionic0x/meteoportinatx/pull/681"
+      ]
+    },
+    {
+      "id": "marine",
+      "label": {
+        "es": "Marine Intelligence / PORTUS",
+        "en": "Marine Intelligence / PORTUS"
+      },
+      "stage": "restricted_research",
+      "evidence": [
+        "contract",
+        "native_transport"
+      ],
+      "scope": {
+        "es": "Investigación privada; PORTUS permanece en cuarentena.",
+        "en": "Private research; PORTUS remains quarantined."
+      },
+      "next_gate": {
+        "es": "Permiso por producto, soporte nativo y validación; no reactivación implícita.",
+        "en": "Product permissions, native support and validation; no implied reactivation."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/issues/501",
+        "https://github.com/bionic0x/meteoportinatx/pull/662",
+        "https://github.com/bionic0x/meteoportinatx/pull/674"
+      ]
+    },
+    {
+      "id": "ledger",
+      "label": {
+        "es": "Forecast Ledger / A1",
+        "en": "Forecast Ledger / A1"
+      },
+      "stage": "research",
+      "evidence": [
+        "synthetic",
+        "experimental_matches",
+        "archive_restore"
+      ],
+      "scope": {
+        "es": "Pares experimentales y restauración de archivos; no ledger oficial calibrado.",
+        "en": "Experimental pairs and archive restoration; no calibrated official ledger."
+      },
+      "next_gate": {
+        "es": "Serie prospectiva, independencia, calibración y recurrencia.",
+        "en": "Prospective series, independence, calibration and recurrence."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/issues/500",
+        "https://github.com/bionic0x/meteoportinatx/issues/257"
+      ]
+    }
+  ],
+  "receipt_cutoff": "2026-12-21",
+  "receipts": [
+    {
+      "id": "pages_072",
+      "track": "observatory",
+      "kind": "archive_metadata",
+      "run": {
+        "id": 50694502731,
+        "workflow_id": 413245405,
+        "head_sha": "ad1fc1009f1561ef16279a3200d123de96227e20",
+        "event": "push",
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      "artifact": {
+        "id": 17394367299,
+        "bytes": 1997826,
+        "sha256": "a03733fa8c8f2aa6ae30393ebff00a605b0809c521cbb700d9131e51e2f5e2f3",
+        "drive_sha256": "a03733fa8c8f2aa6ae30393ebff00a605b0809c521cbb700d9131e51e2f5e2f3",
+        "manifest_entries": 1800,
+        "manifest_sha256": "012bda2671a648939853560c76975b8def8bf25eb908193fa753b7db5dfaa27b",
+        "crc_verified": true,
+        "independent_restore_verified": true,
+        "restore": {
+          "date": "2026-12-21",
+          "source": "drive_only",
+          "bytes": 1997826,
+          "sha256": "a03733fa8c8f2aa6ae30393ebff00a605b0809c521cbb700d9131e51e2f5e2f3",
+          "crc_verified": true,
+          "tar_entries": 61,
+          "manifest_entries": 1800,
+          "manifest_sha256": "012bda2671a648939853560c76975b8def8bf25eb908193fa753b7db5dfaa27b",
+          "source_commit": "ad1fc1009f1561ef16279a3200d123de96227e20"
+        }
+      },
+      "scope": {
+        "es": "ZIP original leído y cotejado con GitHub y checksum de Drive. No demuestra restauración recurrente ni paridad en vivo.",
+        "en": "Original ZIP read and matched against GitHub and Drive checksum. Does not establish recurrent restoration or live parity."
+      }
+    },
+    {
+      "id": "snow_20260115",
+      "track": "sat",
+      "kind": "native_scene_log",
+      "run": {
+        "id": 50692027360,
+        "workflow_id": 461511320,
+        "head_sha": "45a5391e7f68abe39e2404119d868705cb72f2d2",
+        "event": "push",
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      "observed_day": "2026-01-15",
+      "products": [
+        {
+          "name": "VNP10A1",
+          "source": "VNP10A1.A2026015.h18v04.002.2026016093954.h5",
+          "sha256": "ec291c458f37aee32a04bdfa312199e9883d73371c5b27062909be29ee9fa44f",
+          "pixels": 29880,
+          "valid": 26518,
+          "snow": 17097,
+          "albedo_count": null,
+          "albedo_median": null
+        },
+        {
+          "name": "MOD10A1",
+          "source": "MOD10A1.A2026015.h18v04.061.2026017032245.hdf",
+          "sha256": "27b7dbdb9973d838f9dc946c3d5f14b1fe8f7625e808a6df3df8b4bfa7a4b125",
+          "pixels": 19128,
+          "valid": 0,
+          "snow": 0,
+          "albedo_count": 0,
+          "albedo_median": null
+        },
+        {
+          "name": "MYD10A1",
+          "source": "MYD10A1.A2026015.h18v04.061.2026017031435.hdf",
+          "sha256": "543c993c021f690233255f5192d49efe335ea701682e66001768ee1968052c33",
+          "pixels": 19128,
+          "valid": 1366,
+          "snow": 1208,
+          "albedo_count": 1162,
+          "albedo_median": 0.2
+        }
+      ],
+      "scope": {
+        "es": "Resultados y hashes declarados en el log original; no se han rehashado los productos nativos. Una escena y soportes distintos; no calibración, cobertura regional ni cadencia operativa.",
+        "en": "Results and hashes reported by the original job log; native products were not independently rehashed. One scene and unequal supports; no calibration, regional coverage or operational cadence."
+      }
+    },
+    {
+      "id": "alp_nexus_20261221",
+      "track": "alp",
+      "kind": "archived_model_replay",
+      "run": {
+        "id": 50700031616,
+        "workflow_id": 457684881,
+        "head_sha": "b7da67905b6e7f111ad28755273c73f534eaad70",
+        "event": "pull_request",
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      "artifact": {
+        "id": 17395803524,
+        "bytes": 295349,
+        "sha256": "584c42c9b20420f459e122af779437ed45b117e084daa2731f478052358dbfc4",
+        "drive_sha256": "584c42c9b20420f459e122af779437ed45b117e084daa2731f478052358dbfc4",
+        "crc_verified": true,
+        "members": [
+          {
+            "name": "forecast.json",
+            "bytes": 919435,
+            "sha256": "d899167e12179307130b19e952da71670f05186f490373197bf127975090b9d9"
+          },
+          {
+            "name": "microclimate.json",
+            "bytes": 2131861,
+            "sha256": "37d57ceb0ad928a6c320c5c1d5c4f76b0e489b0e99e4f2b0dbb29b7f7318ff7c"
+          },
+          {
+            "name": "profile-audit.json",
+            "bytes": 32464,
+            "sha256": "66b4832f2247b849db6f9c534cb797bf213f85ec7dac4244a66937b85d34231a"
+          },
+          {
+            "name": "recovery.json",
+            "bytes": 204,
+            "sha256": "e032d1b675478741c936f0801b14be725f8bf7db89fb85291c9ea2dda103863a"
+          }
+        ]
+      },
+      "support": {
+        "hours": 240,
+        "first_hour_utc": "2026-12-21T01:00:00+00:00",
+        "last_hour_utc": "2026-12-31T00:00:00+00:00",
+        "profile_audit_records": 4,
+        "profile_models": 3,
+        "ensemble_groups": 2,
+        "altitude_step_m": 50,
+        "max_vertical_gap_m": 1500,
+        "recovered_capture": "20261221T000525Z",
+        "recovered_files": 17,
+        "calibrated": false,
+        "actual_production": null,
+        "opening_probability": null,
+        "cold_pool_correction": null,
+        "snowline_m": null
+      },
+      "scope": {
+        "es": "Replay de capturas NWP congeladas, ZIP y cuatro miembros rehashados, copia cotejada con Drive. Interpolación vertical experimental; no validación instrumental, producción real, probabilidad de apertura ni condiciones actuales.",
+        "en": "Replay of frozen NWP captures, ZIP and four members rehashed, copy checked against Drive. Experimental vertical interpolation; no instrumental validation, actual production, opening probability or current conditions."
+      }
+    },
+    {
+      "id": "portal_pages_20261221",
+      "track": "observatory",
+      "kind": "archive_metadata",
+      "run": {
+        "id": 50701453693,
+        "workflow_id": 413245405,
+        "head_sha": "6667e3ce4670b3626c5918526b70524650fd1bd5",
+        "event": "push",
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      "artifact": {
+        "id": 17397306051,
+        "bytes": 1978806,
+        "sha256": "6b6272140d1ba31a75ecb046d700df098cd6e5cb5ab502fd4c0ffe061f667fbc",
+        "drive_sha256": "6b6272140d1ba31a75ecb046d700df098cd6e5cb5ab502fd4c0ffe061f667fbc",
+        "manifest_entries": 1822,
+        "manifest_sha256": "478f15afacd8d492cc3e6d2bcddb6b6bea5dd0ae7f1264924ffd17347d189ab4",
+        "crc_verified": true,
+        "independent_restore_verified": false
+      },
+      "scope": {
+        "es": "Pages PASS; ZIP original rehashado y cotejado con Drive, TAR con 65 entradas y portal ES/EN presente. No prueba HTTP independiente ni restauración recurrente.",
+        "en": "Pages PASS; original ZIP rehashed and matched against Drive, 65 TAR entries with ES/EN portal present. No independent HTTP probe or recurrent restoration."
+      }
+    },
+    {
+      "id": "a1_restore_20261221_0046",
+      "track": "ledger",
+      "kind": "a1_restore_log",
+      "run": {
+        "id": 50702875692,
+        "workflow_id": 458506705,
+        "head_sha": "6667e3ce4670b3626c5918526b70524650fd1bd5",
+        "event": "schedule",
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      "job_id": 156456045700,
+      "support": {
+        "checked_at": "2026-12-21T00:46:25.644947+00:00",
+        "source": "gdrive_only",
+        "restored_files": 226,
+        "restored_packages": 5,
+        "pending": 0,
+        "incomplete": [],
+        "manifest_sha256": "306a6a00705f8536f5a057de9eb280003c76c733e23f88e007495945258f223b",
+        "remote_readback_verified": true,
+        "campaign_receipt": false
+      },
+      "scope": {
+        "es": "Restauración programada A1 desde Drive, según log original. Inventario evolutivo; no prueba de restauración del mismo inventario a 24 h ni calibración.",
+        "en": "Scheduled A1 Drive restore, as reported by original job log. Evolving inventory; not a 24-hour same-inventory restore or calibration proof."
+      }
+    },
+    {
+      "id": "a1_restore_20261221_0625",
+      "track": "ledger",
+      "kind": "a1_restore_log",
+      "run": {
+        "id": 50742555555,
+        "workflow_id": 458506705,
+        "head_sha": "6667e3ce4670b3626c5918526b70524650fd1bd5",
+        "event": "schedule",
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      "job_id": 156581597707,
+      "support": {
+        "checked_at": "2026-12-21T06:25:53.638934+00:00",
+        "source": "gdrive_only",
+        "restored_files": 253,
+        "restored_packages": 5,
+        "pending": 0,
+        "incomplete": [],
+        "manifest_sha256": "5cbef1d943426fb12d7ee794637b81a4c6ee9a9fca68e735f78fb3b8d9030633",
+        "remote_readback_verified": true,
+        "campaign_receipt": false
+      },
+      "scope": {
+        "es": "Segundo ciclo A1, inventario distinto. Relectura remota declarada en log; no recibo de campaña ni restauración global acreditada.",
+        "en": "Second A1 cycle, different inventory. Remote readback reported by log; no campaign receipt or verified system-wide restoration."
+      }
+    },
+    {
+      "id": "sat_cycle_20261221_0227",
+      "track": "sat",
+      "kind": "sat_cycle_log",
+      "run": {
+        "id": 50714212683,
+        "workflow_id": 461838505,
+        "head_sha": "6667e3ce4670b3626c5918526b70524650fd1bd5",
+        "event": "schedule",
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      "job_id": 156491462231,
+      "support": {
+        "checked_at": "2026-12-21T02:27:19.440960+00:00",
+        "freshness": "FRESH",
+        "cache_hit": true,
+        "fci_requested_minutes": 30,
+        "fci_due": true,
+        "paired": true,
+        "alignment_reported": -35,
+        "archive_verified": true,
+        "prior_sha256": "afeaa886d82e9f4b40cf91507df650647a2594c1f3281114c1d90953be4b8910",
+        "checkpoint_sha256": "0d6b6c2b20b326856ec13b454c9086aeebceb4a0f4b1a8a3e276cc1e5c0a3289",
+        "continuous_coverage_verified": false
+      },
+      "scope": {
+        "es": "Ciclo LI/FCI FRESH y caché reutilizada, archivo privado verificado según log. Cadencia solicitada, no intervalo sostenido ni validación física. Los hashes no han sido rehashados independientemente.",
+        "en": "LI/FCI FRESH cycle with cache reuse and private archive verification reported by log. Requested cadence, not sustained interval or physical validation. Hashes not independently recomputed."
+      }
+    }
+  ]
+}

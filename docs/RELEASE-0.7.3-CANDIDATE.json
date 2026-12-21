@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "proposed_version": "0.7.3",
+  "state": "PREPARATION_ONLY",
+  "previous_published": {
+    "tag": "v0.7.2",
+    "commit": "ad1fc1009f1561ef16279a3200d123de96227e20"
+  },
+  "review_checkpoint": {
+    "date": "2026-12-21",
+    "pr": 658,
+    "head": "a8c0149b00f01026fe8682b75e1e7744ebe1368e",
+    "base": "20770e8dde7625f2b1258b4076892edc50bd0bca",
+    "tree": "ce51db4d25fd6cc2e38ad4288c6823d36e5123f5",
+    "files": 8,
+    "unified_ci": {
+      "run_id": 50698903251,
+      "conclusion": "failure"
+    }
+  },
+  "required_gates": [
+    "repair_browser_regression",
+    "reconcile_exact_nexus_tree",
+    "unified_ci_success",
+    "merge_nexus",
+    "new_candidate_metadata_review",
+    "exact_publication_acceptance",
+    "owner_publication_authorization"
+  ],
+  "not_authorized": [
+    "new_tag",
+    "deployment",
+    "operational_promotion",
+    "scientific_promotion",
+    "provider_weight_changes"
+  ],
+  "note": "Development preparation only; this branch proposes 0.7.3-dev, not a stable candidate or published release. Preserve immutable 0.7.2 publication evidence. Recheck exact refs, CI and public origins.",
+  "integration_checkpoint": {
+    "date": "2026-12-21",
+    "pr": 658,
+    "head": "b7da67905b6e7f111ad28755273c73f534eaad70",
+    "base": "1506f0852bf37eec042e162441a68a65f8519286",
+    "tree": "fae35082e2fda232917a3a46b3f3019d2396b948",
+    "merged_commit": "12fedb5c75c250ebe8fc2136bd328de00aaa6622",
+    "reviewed_files": 8,
+    "unified_ci": {
+      "run_id": 50700031589,
+      "conclusion": "success"
+    },
+    "dedicated_workflows": [
+      50700031545,
+      50700031549,
+      50700031546,
+      50700031616
+    ],
+    "postmerge_ci": {
+      "run_id": 50700842403,
+      "conclusion": "NOT_ESTABLISHED_AT_CHECKPOINT"
+    }
+  },
+  "completed_gates": [
+    "repair_browser_regression",
+    "reconcile_exact_nexus_tree",
+    "unified_ci_success",
+    "merge_nexus",
+    "portal_integration"
+  ],
+  "pending_gates": [
+    "postmerge_exact_ci",
+    "development_version_ci",
+    "new_candidate_metadata_review",
+    "exact_publication_acceptance",
+    "owner_publication_authorization"
+  ],
+  "development_checkpoint": {
+    "date": "2026-12-21",
+    "base": "ea61de964d2826c915cc704e17e02ebfacf0db8b",
+    "proposed_working_version": "0.7.3-dev",
+    "last_published": "0.7.2",
+    "verified_nexus_postmerge": {
+      "sha": "12fedb5c75c250ebe8fc2136bd328de00aaa6622",
+      "ci": 50700842403,
+      "conclusion": "success"
+    },
+    "portal": {
+      "pr": 699,
+      "sha": "6667e3ce4670b3626c5918526b70524650fd1bd5",
+      "ci": 50701453614,
+      "pages": 50701453693,
+      "conclusion": "success"
+    },
+    "receipt_integration": {
+      "pr": 700,
+      "sha": "ea61de964d2826c915cc704e17e02ebfacf0db8b",
+      "review_ci": 50701331827,
+      "conclusion": "success"
+    },
+    "combined_base_ci": {
+      "run_id": 50757985614,
+      "conclusion": "NOT_ESTABLISHED_AT_CHECKPOINT"
+    }
+  }
+}

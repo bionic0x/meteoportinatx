@@ -118,6 +118,35 @@ def field_state(row, model, key, i, valid_units):
     return "OK"
 
 
+def pressure_gap_reason(row, model, i, points):
+    """Classify an observed 850–700 hPa gap without changing interpolation.
+
+    The archived provider record is not a native GRIB receipt. A gap compatible
+    with the IFS open catalogue is evidence of compatibility, not proof of
+    upstream provenance or a target-specific coverage failure.
+    """
+    for a, b in zip(points, points[1:]):
+        if (a[4], b[4]) != ("850", "700") or b[0] - a[0] <= MAX_GAP:
+            continue
+        states = [
+            field_state(row, model, f"{key}_{p}hPa", i, units)
+            for p in (800, 750)
+            for key, units in (
+                ("geopotential_height", ("m", "gpm")),
+                ("temperature", ("°C", "C")),
+                ("relative_humidity", ("%",)),
+            )
+        ]
+        if any(s in ("UNIT_MISMATCH", "INVALID_LENGTH") for s in states):
+            return "INTERMEDIATE_FIELD_QC_REJECTED"
+        if all(s in ("VARIABLE_ABSENT", "MISSING_OR_NONFINITE") for s in states):
+            if model == "ecmwf_ifs025":
+                return "STRUCTURAL_LEVEL_GAP_COMPATIBLE"
+            return "UNRESOLVED_LEVEL_GAP"
+        return "INTERMEDIATE_LEVEL_UNUSABLE"
+    return None
+
+
 def vertical_evidence(row, model, idx):
     """Aggregated, source-grounded vertical QC; never claims a missing model is valid.
 
@@ -134,12 +163,16 @@ def vertical_evidence(row, model, idx):
                        (f"relative_humidity_{pressure}hPa",("%",))))
     invalid=defaultdict(Counter)
     columns=Counter()
+    pressure_gaps=Counter()
     for i in idx:
         for key,units in fields:
             status=field_state(row,model,key,i,units)
             if status!="OK":
                 invalid[key][status]+=1
         pts=column(row,model,i)
+        reason=pressure_gap_reason(row,model,i,pts)
+        if reason is not None:
+            pressure_gaps[reason]+=1
         if not pts:
             columns["NO_USABLE_COLUMN"]+=1
         elif len(pts)==1:
@@ -149,6 +182,9 @@ def vertical_evidence(row, model, idx):
     return {"inspected_hours":len(idx),
             "model_surface_height_m":row.get("elevation"),
             "columns":dict(sorted(columns.items())),
+            "pressure_gap_reasons":dict(sorted(pressure_gaps.items())),
+            "pressure_gap_basis":"adjacent usable 850/700 hPa archived column; not target-specific or native provenance",
+            "coverage_contract":"ARCHIVED_SFC_PL_STRICT_1500",
             "field_rejections":{key:dict(sorted(c.items())) for key,c in sorted(invalid.items())},
             "qc_basis":"raw archived hourly fields; no model extrapolation"}
 

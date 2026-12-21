@@ -12,22 +12,13 @@ Weather behaves differently on opposite sides of a mountain and inside and outsi
 
 > Decision support, not an official warning service. Official warnings take precedence. Unknown conditions do not mean absence of danger.
 
-## Project status · 20 December 2026
+## Project status
 
-**Latest verified published version: [v0.7.1](https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.1).** The 0.7.2 software candidate is prepared on `main` ([#651](https://github.com/bionic0x/meteoportinatx/pull/651)), pending its exact tag and acceptance. Technical acceptance of a SHA does not establish predictive skill or continuous availability.
+[**Documentation portal**](docs/INDEX.en.md) · [Generated release status](STATUS.en.md) · [Scientific catalogue and maturity](docs/CATALOG.en.md) · [Operational evidence](OPERATIONS.en.md)
 
-| Track | Status and evidence |
-|---|---|
-| Public observatory | Snapshot-based service; check source, time and freshness before use. |
-| 0.7.2 · ALP | Candidate metadata merged. `TAG_AND_ACCEPTANCE_REQUIRED`; no new publication verified. |
-| 0.7.3 · NEXUS | [#658](https://github.com/bionic0x/meteoportinatx/pull/658) open, integration after 0.7.2; no provider activation or weight changes. |
-| 0.8.0 · GEO-OBS / H11 | [Experimental branch](https://github.com/bionic0x/meteoportinatx/tree/release/0.8.0-dev) and [gate #501](https://github.com/bionic0x/meteoportinatx/issues/501). Isolated research; not a release or deployment authorization. |
-| Satellite | MTG LI [#652](https://github.com/bionic0x/meteoportinatx/pull/652) and FCI [#654](https://github.com/bionic0x/meteoportinatx/pull/654) open; NASA VIIRS verifier [#669](https://github.com/bionic0x/meteoportinatx/pull/669) merged into main. No demonstrated operational coverage. |
-| Acceptance | [#500](https://github.com/bionic0x/meteoportinatx/issues/500): technical GO for the certified historical SHA; **operational/predictive NO GO**, `operational_release_ready=false`. |
+Release versions, candidate metadata and recorded deployment measurements are maintained in the generated status view, from a single metadata source. The scientific catalogue records a dated editorial assessment, not live coverage. Technical acceptance does not establish predictive skill.
 
-[The observatory](#the-observatory) · [Tools](#tools-and-research) · [Scientific results](#scientific-laboratory--reproducible-evidence) · [Operational status](#operational-status--20-december-2026) · [Roadmap](#priorities-and-acceptance-gates) · [Installation](#run-locally)
-
-**Release metadata:** [generated STATUS.md](STATUS.md) · [dated operational evidence and maturity](OPERATIONS.en.md) · [scientific evidence index](SCIENCE.en.md). The summary above is a dated editorial snapshot, not an automatic live status.
+[The observatory](#the-observatory) · [Tools](#tools-and-research) · [Scientific results](#scientific-laboratory--reproducible-evidence) · [Operational status](#operational-status) · [Roadmap](#priorities-and-acceptance-gates) · [Installation](#run-locally)
 
 ## The observatory
 
@@ -80,9 +71,9 @@ The new Pyrenees console is the primary entry point defined in the repository si
 
 [**Scientific evidence index (SCIENCE.en.md)**](SCIENCE.en.md) preserves the historical milestones, ALP RC4/H10 experiments, METEOREGIONAL, GEO-OBS, WFJ/H11, native atmospheric comparisons and satellite pilots, including original run and PR references. Numerical conservation and replay do not establish predictive skill.
 
-## Operational status · 20 December 2026
+## Operational status
 
-See [generated STATUS.md](STATUS.md) for release metadata and [OPERATIONS.en.md](OPERATIONS.en.md) for dated deployment measurements, archive recurrence, the maturity matrix and acceptance gates. Operational and predictive readiness remain NO GO; no continuous monitoring or official warning service is guaranteed.
+See [generated STATUS.en.md](STATUS.en.md) for release metadata and [OPERATIONS.en.md](OPERATIONS.en.md) for dated deployment measurements, archive recurrence, the maturity matrix and acceptance gates. Operational and predictive readiness remain NO GO; no continuous monitoring or official warning service is guaranteed.
 
 ## Priorities and acceptance gates
 

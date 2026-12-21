@@ -13,6 +13,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from public_docs import stage_portal
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from portus_policy import require_public_safe  # noqa: E402
@@ -95,6 +97,7 @@ def build_site(port_home: Path, pir_home: Path, target: Path, max_age_h: float =
     staging = Path(tempfile.mkdtemp(prefix="nowcast-site-", dir=str(target.parent)))
     try:
         shutil.copy2(ROOT / "src" / "nowcast_hub.html", staging / "index.html")
+        stage_portal(ROOT, staging)
         for legal_page in ("privacy.html", "terms.html"):
             shutil.copy2(ROOT / "src" / legal_page, staging / legal_page)
         shutil.copy2(ROOT / "src" / "public_fetch.js", staging / "public_fetch.js")

@@ -1,10 +1,18 @@
 # Release notes
 
+## 0.7.3-dev · development preparation (21 December 2026)
+
+NEXUS #658, public documentation portal #699 and typed replay/restoration receipts #700 integrated. Working identifier only; last published stable release remains v0.7.2. No new tag, no claim of exact live parity, predictive calibration or recurrent durability. See [preparation checkpoint](RELEASE-0.7.3-CANDIDATE.json).
+
 ## 0.7.0 · published 2026-12-20
 
 Immutable tag `v0.7.0`, commit `79c9c648741cce05a58d11668847d7a78a7401d3`. Owner-authorized software delivery (#500), unified CI and Pages verified; Render/Pages parity verified at the independent 2026-12-19 checkpoint. This does not establish predictive validation, certified recurrent persistence, or replacement of official warnings. Tagged code retained internal development identifier `0.7.0-dev` and last-release identifier `0.6.0`; the discrepancy is reconciled on the next maintenance line without moving the tag.
 
-## 0.7.2 · prepared ALP candidate
+## 0.7.2 · published 2026-12-20 (UTC)
+
+[Release v0.7.2](https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.2), ID 490503462, published at 23:26:54 UTC; immutable tagged commit `ad1fc1009f1561ef16279a3200d123de96227e20`. Exact unified CI [50694502735](https://github.com/bionic0x/meteoportinatx/actions/runs/50694502735) PASS. Independent exact acceptance is not established at this audit; no operational or scientific promotion. Includes satellite pilot code #652/#654/#669/#676/#681 and documentation #675/#677; code integration is not a guarantee of live data or forecast skill. [STATUS](../STATUS.en.md) is the generated metadata view; [OPERATIONS](../OPERATIONS.en.md) records dated deployment evidence. #678 is post-tag.
+
+### Historical prepared ALP candidate
 
 - #618: receipt cutoff, staged XEMA, IFS availability, experimental M2/M3 and wet bulb.
 - #619/#639: native AROME evidence, ingest and transport robustness, UI and immutable action references.
