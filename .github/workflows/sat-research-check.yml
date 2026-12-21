@@ -1,0 +1,22 @@
+name: SAT scientific checks
+on:
+  pull_request:
+    paths:
+      - 'scripts/sat_*.py'
+      - 'tests/test_sat_*.py'
+      - '.github/workflows/sat-research-check.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install numpy scipy
+      - run: |
+          python3 -m compileall -q scripts/sat_*.py
+          python3 -m unittest discover -s tests -p test_sat_lineage.py
+          python3 -m unittest discover -s tests -p test_sat_cells.py
+          python3 -m unittest discover -s tests -p test_sat_bands.py
