@@ -45,20 +45,30 @@ jobs:
       - run: |
           python3 - <<'PY'
           import requests, re, csv, io
-          q=dict(station='LEIB',data='all',year1=2026,month1=10,day1=19,year2=2026,month2=10,day2=20,tz='Etc/UTC',format='onlycomma',direct='no',report_type=[1,2])
-          try:
-              r=requests.get('https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py',params=q,timeout=40)
-              print('SAT LEIB',r.status_code,len(r.content))
-              for row in csv.DictReader(io.StringIO(r.text)):
-                  if '2026-10-19 01:'<=row['valid']<'2026-10-19 06:':print('SAT METAR',row['valid'],row['metar'])
-          except Exception as e: print('SAT LEIB failed',type(e).__name__)
-          u='https://thredds.socib.es/thredds/catalog/mooring/weather_station/'
-          try:
-              r=requests.get(u+'catalog.xml',timeout=25)
-              names=sorted(set(re.findall(r'href="([\w_-]+)/catalog.xml"',r.text)))
-              print('SAT SOCIB',r.status_code,[n for n in names if re.search('ibiza|eivissa|galfi|portinatx|formentera|santantoni|dragonera',n)])
-              for n in ['buoy_canaldeibiza-scb_met030','station_galfi-scb_met001']:
-                  a=requests.get(u+n+'/L1/2026/catalog.xml',timeout=12)
-                  print('SAT list',n,a.status_code,re.findall('urlPath="([^"]*2026-10.nc)"',a.text))
-          except Exception as e: print('SAT SOCIB failed',type(e).__name__)
+          import netCDF4 as nc,numpy as np,hashlib,json
+          root="https://thredds.socib.es/thredds/"
+          folder="mooring/weather_station/"
+          for site in ("buoy_canaldeibiza-scb_met030","station_galfi-scb_met022","station_galfi-scb_met013"):
+              try:
+                  xml=requests.get(root+"catalog/"+folder+site+"/L1/2026/catalog.xml",timeout=15).text
+                  for name in re.findall('urlPath="([^"]*2026-10.nc)"',xml):
+                      if not name.startswith(folder+site+"/L1/2026/") or ".." in name:continue
+                      r=requests.get(root+"fileServer/"+name,timeout=45)
+                      r.raise_for_status()
+                      print("SAT file",name,hashlib.sha256(r.content).hexdigest())
+                      with nc.Dataset("x",memory=r.content) as f:
+                          print("SAT variables",list(f.variables))
+                          time=f.variables["time"]
+                          dates=nc.num2date(time[:],time.units)
+                          idx=[i for i,t in enumerate(dates) if "2026-10-19 01:00"<=str(t)<"2026-10-19 06:00"]
+                          print("SAT times",len(idx),[str(dates[i]) for i in idx[:3]])
+                          for k,v in f.variables.items():
+                              if k.lower() in ["latitude","longitude","lat","lon"]:
+                                  print("SAT position",k,str(v[:].flatten()[0]))
+                              if not re.search("pres|atmos|wind|rain|precip|wspd|wdir|air.temp|atmp|airt|baro|gust",k,re.I) or "QC" in k:continue
+                              if not idx or len(v.shape)==0 or v.shape[0]!=len(dates):continue
+                              inds=idx[::max(1,len(idx)//30)]
+                              raw=v[inds].reshape(len(inds),-1)[:,0]
+                              print("SAT obs",site,k,getattr(v,"units","?"),json.dumps([[str(dates[j])[11:19],round(float(x),3) if not np.ma.is_masked(x) and np.isfinite(x) else None] for j,x in zip(inds,raw)]))
+              except Exception as e: print("SAT error",type(e).__name__)
           PY
