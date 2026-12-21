@@ -1,0 +1,85 @@
+name: ERA5-Land Baqueira one-point raw recovery and December common support
+on:
+  push:
+    branches: [audit/era5land-extension-20261221]
+    paths: ['.github/workflows/era5land-baqueira-raw-witness.yml']
+permissions:
+  contents: read
+concurrency:
+  group: era5land-extension-fixed
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/audit/era5land-extension-20261221' && github.run_attempt == 1 && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 599b99461db6ba9aa142e2c6f46b8ab40327b1a3
+          persist-credentials: false
+      - run: python3 -m pip install cdsapi
+      - name: One fixed source request; private immutable archive before comparison
+        env:
+          CDSAPI_URL: https://cds.climate.copernicus.eu/api
+          CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: 1D7toYWSe_ta-45Y8OCv1SN2RvDLopO1w
+        run: |
+          set -eu
+          PYTHONPATH=scripts python3 -u - <<'PY'
+          import contextlib,datetime,hashlib,json,os,pathlib
+          import cdsapi
+          import archive_store as archive
+          import sidecar_era5land_pirineo as sc
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          out=root/"era5-raw-receipt";out.mkdir()
+          target=root/"baqueira.download"
+          expected="95388d9a79984382b1d0c6f4b5a2d45ccf84dbeb5b705f551be9a0fec3024b5a"
+          request={"variable":["total_precipitation"],"date":"1991-01-01/2021-01-01","location":{"longitude":0.9344,"latitude":42.6988},"data_format":"csv"}
+          report={"schema":"era5land-baqueira-raw-witness/1","request":request,"prior_sha256":expected,"prior_bytes":1892372,"raw_public":False,"archive_verified":False,"state":"UNKNOWN","operational":False}
+          try:
+              with (root/"private-provider.log").open("w") as log,contextlib.redirect_stdout(log),contextlib.redirect_stderr(log):
+                  store=archive.GDriveStore(state_dir=root/"private-sessions")
+                  oldname="era5land-baqueira-1991-2020-"+expected+".download"
+                  old=store.stat(oldname)
+                  if old:
+                      raw=store.get(oldname)
+                      if len(raw)!=1892372 or hashlib.sha256(raw).hexdigest()!=expected: raise ValueError("existing original identity")
+                      target.write_bytes(raw)
+                      report["source"]="EXISTING_DRIVE"
+                  else:
+                      if not os.environ.get("CDSAPI_KEY"): raise PermissionError("missing CDS credential")
+                      cdsapi.Client(timeout=60,retry_max=1,quiet=True).retrieve(sc.DATASET,request).download(str(target))
+                      if target.stat().st_size>20_000_000: raise ValueError("raw size")
+                      raw=target.read_bytes()
+                      report["source"]="NEW_CDS_ACQUISITION"
+                  h=hashlib.sha256(raw).hexdigest();name="era5land-baqueira-1991-2020-"+h+".download"
+                  report.update({"bytes":len(raw),"sha256":h,"exact_original_match":h==expected and len(raw)==1892372})
+                  store.put(name,raw)
+                  readback=store.get(name)
+                  stat=store.stat(name)
+                  if readback!=raw or stat["sha256"]!=h or stat["size"]!=len(raw): raise ValueError("archive readback")
+                  report.update({"archive_verified":True,"drive_file_id":stat["id"]})
+                  parsed=sc.read_series_file(target)
+                  mode=sc.detect_accumulation(parsed["series"])
+                  if mode=="indeterminate":raise ValueError("accumulation")
+                  daily={d:v for d,v in sc.daily_totals_mm(parsed["series"],mode).items() if 1991<=d.year<=2020}
+                  if len(daily)!=10958 or min(daily)!=datetime.date(1991,1,1) or max(daily)!=datetime.date(2020,12,31):raise ValueError("daily support")
+                  legacy={d:v for d,v in daily.items() if d<datetime.date(2020,12,31)}
+                  report.update({"state":"REPLAYED","n_days":len(daily),"legacy_n_days":len(legacy),"grid_lat":parsed["lat"],"grid_lon":parsed["lon"],"mode":mode,"last_day_mm":daily[datetime.date(2020,12,31)],"december_full":sc.monthly_tables(daily)["12"],"december_common_legacy":sc.monthly_tables(legacy)["12"]})
+          except Exception as e:
+              report.update({"state":"UNKNOWN","error_type":type(e).__name__})
+          (out/"receipt.json").write_text(json.dumps(report,indent=2,sort_keys=True,allow_nan=False)+"\n")
+          print(json.dumps(report,sort_keys=True))
+          if report["state"]!="REPLAYED":raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: era5land-baqueira-raw-receipt
+          path: ${{ runner.temp }}/era5-raw-receipt/
+          retention-days: 7
+          if-no-files-found: warn
