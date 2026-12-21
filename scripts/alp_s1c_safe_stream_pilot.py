@@ -280,6 +280,47 @@ class Tests(unittest.TestCase):
         self.assertTrue(session_url("https://www.googleapis.com/upload/drive/v3/files?upload_id=test"))
         for url in ("http://www.googleapis.com/upload/drive/v3/files","https://www.googleapis.com.evil.invalid/upload/drive/v3/files"):
             with self.assertRaises(ValueError):session_url(url)
+    def test_upload_chunks(self):
+        from unittest.mock import patch
+        import io
+        payload=b"abcdefg"
+        record=stream_digest(io.BytesIO(payload),len(payload))
+        class FakeStore:
+            UPLOAD="unused"
+            def stat(self,rel):return None
+            def _folder(self,parent,create):return "parent"
+            def _auth(self):return {}
+            def _json(self,*a):return 200,{"Location":"https://www.googleapis.com/upload/drive/v3/files?upload_id=test"},b""
+            def __init__(self):self.calls=[]
+            def http(self,method,url,headers,chunk):
+                self.calls.append((headers["Content-Range"],chunk))
+                end=sum(len(c[1]) for c in self.calls)-1
+                if end+1<len(payload):return 308,{"Range":f"bytes=0-{end}"},b""
+                return 200,{},canon({"size":len(payload),"sha256Checksum":record["sha256"]})
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/"test"
+            p.write_bytes(payload)
+            s=FakeStore()
+            with patch(__name__+".BLOCK",3),patch(__name__+".drive_read",return_value=record) as rd:
+                self.assertEqual(upload_file(s,"root/a",p,record),record)
+                rd.assert_called_once_with(s,"root/a",7,record["md5"],record["sha256"])
+            self.assertEqual(s.calls,[("bytes 0-2/7",b"abc"),("bytes 3-5/7",b"def"),("bytes 6-6/7",b"g")])
+    def test_upload_wrong_offset(self):
+        from unittest.mock import patch
+        import io
+        class BadStore:
+            UPLOAD="unused"
+            def stat(self,rel):return None
+            def _folder(self,parent,create):return "parent"
+            def _auth(self):return {}
+            def _json(self,*a):return 200,{"Location":"https://www.googleapis.com/upload/drive/v3/files?upload_id=test"},b""
+            def http(self,*a):return 308,{"Range":"bytes=0-1"},b""
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/"test"
+            p.write_bytes(b"abcdefg")
+            record=stream_digest(io.BytesIO(b"abcdefg"),7)
+            with patch(__name__+".BLOCK",3):
+                with self.assertRaises(ValueError):upload_file(BadStore(),"root/a",p,record)
     def test_catalogue(self):
         row=ROWS[0]
         d=dict(Id=row[0],Name=row[1],ContentLength=row[2],Online=True,S3Path="/eodata/"+s3_prefix(row[1]).rstrip("/"),Checksum=[dict(Algorithm="MD5",Value=row[3])])
