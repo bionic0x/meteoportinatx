@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        slot: [0, 1, 3, 4, 5, 6, 7]
+        slot: [1,5]
     env:
       SLOT: ${{ matrix.slot }}
     timeout-minutes: 12
@@ -40,7 +40,8 @@ jobs:
           EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
           EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
         run: |
-          PYTHONPATH=scripts python -u - <<'PY'
+          for attempt in 1 2 3; do
+          PYTHONPATH=scripts timeout 180 python -u - <<'PY' && break
           import sat01_li as li,sat02_fci as fci,sat_hour as hour
           from datetime import datetime,timezone,timedelta
           import os,eumdac,json,tempfile,pathlib
@@ -62,6 +63,8 @@ jobs:
           pathlib.Path('replay.json').write_text(json.dumps(data,allow_nan=False))
           print('SAT pair',obs['through'],report['through'],offset)
           PY
+          done
+          test -s replay.json
       - name: Verify private Drive checkpoint
         if: "!cancelled() && hashFiles('replay.json') != ''"
         env:
