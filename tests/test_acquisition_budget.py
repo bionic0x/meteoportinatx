@@ -57,6 +57,16 @@ class Budget(unittest.TestCase):
                 self.assertLessEqual(left, 1)
                 self.assertGreater(left, 0)
 
+    def test_portable_package_includes_budget_module(self):
+        import ast
+        build = Path(__file__).resolve().parents[1] / "scripts/build.py"
+        tree = ast.parse(build.read_text(encoding="utf-8"))
+        sources = next(ast.literal_eval(node.value) for node in tree.body
+                       if isinstance(node, ast.Assign) and
+                       any(isinstance(target, ast.Name) and target.id=="SOURCES"
+                           for target in node.targets))
+        self.assertIn("acquisition_budget.py", sources)
+
     def test_disabled_no_change(self):
         with patch.dict(os.environ,{"METEO_ACQUISITION_BUDGET":"0"}):
             self.assertEqual(a.call("unknown",lambda: 7),7)
