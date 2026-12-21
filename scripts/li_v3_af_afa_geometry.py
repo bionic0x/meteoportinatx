@@ -69,7 +69,7 @@ def native_members(path,expected):
                     quick=[n for n in extra if n.startswith('quicklooks/')]
                     require(len(quick)==1 and obj.findtext(NS+'fileType')=='Other' and
                             obj.findtext(NS+'format')=='FILESYSTEM' and
-                            int(obj.findtext(NS+'size'))==len(z.read(quick[0])),'quicklook member identity')
+                            int(obj.findtext(NS+'size'))==sum(len(z.read(n)) for n in extra),'quicklook aggregate identity')
                 else:raise ValueError('unexpected manifest member')
                 auxiliary.add(name);continue
             require(name not in entries and check is not None and
