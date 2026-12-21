@@ -6,7 +6,8 @@ import os
 import re
 import tempfile
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urljoin, urlsplit
+from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import geo_obs_satellite_catalogue as sat
@@ -147,26 +148,78 @@ def discover(product, fetch=sat.get):
                  "provider_checksums": [list(x) for x in sorted(set(advertised))]}, url
 
 
-def download(product, url, token, target):
-    approved_link(product, url)
+class TransportFailure(ValueError):
+    def __init__(self, reason, status=None):
+        super().__init__(reason)
+        self.reason=reason
+        self.status=status
+
+
+def redirect_destination(product, origin, current, location, name):
+    if not location or len(location)>8192:
+        raise TransportFailure("REDIRECT_LOCATION_MISSING_OR_OVERSIZED")
+    dest=urljoin(current,location)
+    p=urlsplit(dest)
+    if p.scheme!="https" or not p.hostname or p.netloc!=p.hostname or p.fragment:
+        raise TransportFailure("REDIRECT_UNSAFE_DESTINATION")
+    if p.hostname=="urs.earthdata.nasa.gov":
+        raise TransportFailure("EARTHDATA_LOGIN_REQUIRED")
+    if p.hostname==origin:
+        if approved_link(product,dest)!=name:
+            raise TransportFailure("REDIRECT_OBJECT_CHANGED")
+        return dest
+    # Signed HTTPS storage URLs are bearer-free; no arbitrary destination and
+    # no forwarding Earthdata Authorization, cookies or referrers.
+    aws=re.fullmatch(r"(?:(?:[a-z0-9-]+\.)?s3(?:[.-][a-z0-9-]+){0,3}\.amazonaws\.com|[a-z0-9-]+\.cloudfront\.net)",p.hostname)
+    keys={k.lower() for k,v in parse_qs(p.query,keep_blank_values=False).items() if v}
+    signed=({"x-amz-signature","x-amz-credential","x-amz-expires","x-amz-date"}<=keys
+            or {"signature","key-pair-id"}<=keys and bool({"policy","expires"}&keys))
+    if not aws or not signed:
+        raise TransportFailure("REDIRECT_STORAGE_NOT_APPROVED_OR_UNSIGNED")
+    return dest
+
+
+def download(product, url, token, target, opener=None):
+    name=approved_link(product,url)
+    origin=urlsplit(url).hostname
     if not token or any(x.isspace() for x in token):
-        raise ValueError("Earthdata token not configured")
-    req = Request(url, headers={"Authorization": "Bearer " + token,
-                               "Accept-Encoding": "identity", "User-Agent": "MeteoPortinatx/0.8"})
-    with build_opener(NoRedirect()).open(req, timeout=60) as res, target.open("xb") as out:
-        if res.status != 200 or res.headers.get("Content-Encoding", "identity") != "identity":
-            raise ValueError("unexpected HTTP response")
-        length = res.headers.get("Content-Length")
-        if length is not None and not 0 < int(length) <= MAX_BYTES:
-            raise ValueError("original exceeds transfer cap")
-        size = 0
-        while block := res.read(1024**2):
-            size += len(block)
-            if size > MAX_BYTES:
-                raise ValueError("transfer cap exceeded")
-            out.write(block)
-        if length is not None and size != int(length):
-            raise ValueError("truncated HTTP response")
+        raise TransportFailure("EARTHDATA_TOKEN_MISSING_OR_INVALID")
+    opener=opener or build_opener(NoRedirect())
+    current=url
+    # Once redirected away from the trusted origin, never attach the bearer again.
+    forwarded=False
+    for hop in range(4):
+        headers={"Accept-Encoding":"identity","User-Agent":"MeteoPortinatx/0.8"}
+        if not forwarded and urlsplit(current).hostname==origin:
+            headers["Authorization"]="Bearer "+token
+        req=Request(current,headers=headers)
+        try:
+            res=opener.open(req,timeout=60)
+        except HTTPError as exc:
+            with exc:
+                if exc.code not in (301,302,303,307,308):
+                    raise TransportFailure("HTTP_DOWNLOAD_REJECTED",exc.code) from None
+                if hop==3:
+                    raise TransportFailure("REDIRECT_LIMIT",exc.code) from None
+                current=redirect_destination(product,origin,current,exc.headers.get("Location"),name)
+                forwarded=forwarded or urlsplit(current).hostname!=origin
+                continue
+        with res,target.open("xb") as out:
+            if res.status!=200 or res.headers.get("Content-Encoding","identity")!="identity":
+                raise TransportFailure("UNEXPECTED_HTTP_RESPONSE",res.status)
+            length=res.headers.get("Content-Length")
+            if length is not None and not 0<int(length)<=MAX_BYTES:
+                raise TransportFailure("TRANSFER_CAP_EXCEEDED")
+            size=0
+            while block:=res.read(1024**2):
+                size+=len(block)
+                if size>MAX_BYTES:
+                    raise TransportFailure("TRANSFER_CAP_EXCEEDED")
+                out.write(block)
+            if length is not None and size!=int(length):
+                raise TransportFailure("TRUNCATED_HTTP_RESPONSE")
+        return
+    raise TransportFailure("REDIRECT_LIMIT")
 
 
 def verify(raw, item):
@@ -190,14 +243,18 @@ def readback(store, path, raw):
         raise ValueError("archive bytes mismatch")
 
 
-def acquire(product, store, token, fetch=sat.get, transfer=download):
+def acquire(product, store, token, fetch=sat.get, transfer=download, progress=None):
     from archive_store import check_quota
+    progress=progress if progress is not None else {}
+    progress['stage']='CATALOGUE'
     metadata, item, url = discover(product, fetch)
     prefix = "providers/nasa/native/v1/" + item["granule_id"] + "/" + public.sha(metadata)
     original, catalogue, receipt = [prefix + "/" + x for x in
                                    (item["name"], "catalogue.json", "receipt.json")]
+    progress['stage']='ARCHIVE_LOOKUP'
     existing = [store.stat(path) for path in (original, catalogue, receipt)]
     if all(x is not None for x in existing):
+        progress['stage']='ARCHIVE_RESTORE'
         raw = store.get(original)
         checked = verify(raw, item)
         readback(store, original, raw)
@@ -209,18 +266,22 @@ def acquire(product, store, token, fetch=sat.get, transfer=download):
         return {"state": "EXISTING_VERIFIED", "receipt": report}
     if any(x is not None for x in existing):
         raise ValueError("partial archive; preserve for reconciliation")
+    progress['stage']='ARCHIVE_QUOTA'
     if check_quota(store.quota(), MAX_BYTES + len(metadata) + RESERVE) is not True:
         raise ValueError("quota unavailable or insufficient")
     with tempfile.TemporaryDirectory() as work:
         path = Path(work) / item["name"]
+        progress['stage']='NATIVE_TRANSFER'
         transfer(product, url, token, path)
         if not 8 <= path.stat().st_size <= MAX_BYTES:
             raise ValueError("invalid size")
         raw = path.read_bytes()
+    progress['stage']='NATIVE_SIGNATURE_CHECKSUM'
     checked = verify(raw, item)
     report = {"schema": "nasa-native-pilot/1", "product": product, "identity": item,
               "native": checked, "catalogue_sha256": public.sha(metadata),
               "operational": False, "ledger_eligible": False}
+    progress['stage']='ARCHIVE_WRITE_READBACK'
     for path, data in ((original, raw), (catalogue, metadata), (receipt, public.encode(report))):
         store.put(path, data)
         readback(store, path, data)
@@ -248,18 +309,30 @@ def main():
         # Public plan prints identity only, never provider download URLs.
         report = {"state": "PLAN_ONLY", "target": TARGETS[args.product]}
     else:
-        if (os.getenv("GITHUB_REPOSITORY") != "bionic0x/meteoportinatx"
-                or os.getenv("GITHUB_REF") != "refs/heads/release/0.8.0-dev"
-                or os.getenv("GITHUB_EVENT_NAME") not in ("push", "workflow_dispatch")
-                or os.getenv("GDRIVE_FOLDER_ID") != ROOT):
-            raise SystemExit("authorized release and archive required")
+        progress={"stage":"AUTHORIZED_CONTEXT_CHECK"}
         try:
+            if (os.getenv("GITHUB_REPOSITORY") != "bionic0x/meteoportinatx"
+                    or os.getenv("GITHUB_REF") != "refs/heads/release/0.8.0-dev"
+                    or os.getenv("GITHUB_EVENT_NAME") not in ("push","workflow_dispatch")
+                    or os.getenv("GDRIVE_FOLDER_ID") != ROOT):
+                raise PermissionError("authorized release and archive required")
+            progress["stage"]="TOKEN_PRESENCE"
+            token=os.environ.get("EARTHDATA_TOKEN","").strip()
+            if not token:
+                raise TransportFailure("EARTHDATA_TOKEN_MISSING_OR_INVALID")
+            progress["stage"]="ARCHIVE_INIT"
             from archive_store import GDriveStore
             with tempfile.TemporaryDirectory() as state:
-                report = acquire(args.product, GDriveStore(state_dir=state),
-                                 os.environ["EARTHDATA_TOKEN"])
+                report=acquire(args.product,GDriveStore(state_dir=state),token,progress=progress)
         except Exception as exc:
-            report = {"state": "UNKNOWN", "error_type": type(exc).__name__}
+            if isinstance(exc,TransportFailure):
+                progress["reason"]=exc.reason
+                if exc.status is not None:
+                    progress["http_status"]=exc.status
+            elif isinstance(exc,HTTPError):
+                progress["http_status"]=exc.code
+            report={"state":"UNKNOWN","product":args.product,"error_type":type(exc).__name__,
+                    "diagnostic":progress,"operational":False}
     args.out.write_bytes(public.encode(report))
     return int(report["state"] == "UNKNOWN")
 

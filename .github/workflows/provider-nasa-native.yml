@@ -63,10 +63,15 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
   authenticated:
-    needs: offline
+    needs: [offline, public-preflight]
     if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/release/0.8.0-dev' && vars.NASA_NATIVE_ACQUIRE == 'activo' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        product: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.product) || '["imerg_late","viirs_snow","modis_albedo","smap_l4"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -81,12 +86,12 @@ jobs:
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
           GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
-          PRODUCT: ${{ inputs.product || 'imerg_late' }}
+          PRODUCT: ${{ matrix.product }}
         run: python scripts/provider_nasa_native.py --execute --product "$PRODUCT" --out "$RUNNER_TEMP/nasa-native-receipt.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: nasa-native-receipt
+          name: nasa-native-receipt-${{ matrix.product }}
           path: ${{ runner.temp }}/nasa-native-receipt.json
           if-no-files-found: warn
           retention-days: 7
