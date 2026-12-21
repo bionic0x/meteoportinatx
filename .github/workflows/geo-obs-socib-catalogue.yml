@@ -32,7 +32,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Two bounded public XML catalogue requests only
-        run: python scripts/geo_obs_socib_catalogue_probe.py --out socib-catalogue --timeout 40
+        run: python scripts/geo_obs_socib_catalogue_probe.py --out socib-catalogue --timeout 40 --metadata-mib 4
       - uses: actions/upload-artifact@v4
         if: always()
         with:
