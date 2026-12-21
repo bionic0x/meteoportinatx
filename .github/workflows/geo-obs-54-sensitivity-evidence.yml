@@ -5,6 +5,10 @@ on:
     paths:
       - 'docs/datos/geo-obs/alpha-evidence-sensitivity-20261220.json'
       - '.github/workflows/geo-obs-54-sensitivity-evidence.yml'
+      - 'scripts/alp_xema_causal_support.py'
+      - 'scripts/geo_obs_7[2356]_*.py'
+      - 'tests/test_geo_obs_pair_provenance.py'
+      - 'tests/test_geo_obs_medsea_layers.py'
 permissions:
   contents: read
   actions: read
@@ -113,3 +117,39 @@ jobs:
           path: alpha-sensitivity-decision.json
           if-no-files-found: error
           retention-days: 30
+
+  offline-native-kernels:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-54-sensitivity-evidence'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install public scientific dependencies and exact verified GSW wheel
+        run: |
+          mkdir -p public-wheel
+          python -m pip download --only-binary=:all: --no-deps --dest public-wheel gsw==3.6.20
+          echo '8f19d4b9349f86afcaace8f167abc77ff7297685e70a55920bf7f2ce07a4af90  public-wheel/gsw-3.6.20-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl' | sha256sum -c -
+          python -m pip install 'numpy==2.2.6' 'xarray==2025.6.1' 'h5py==3.14.0' 'h5netcdf==1.6.1' public-wheel/gsw-3.6.20-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
+          python -m pip check
+      - name: Replay original synthetic contracts without provider access
+        run: |
+          python scripts/alp_xema_causal_support.py --self-test
+          python scripts/geo_obs_75_medsea_vertical_support.py --self-test
+          python scripts/geo_obs_76_medsea_gradients.py --self-test
+          python - <<'PY'
+          import gsw, unittest
+          assert gsw.__version__ == '3.6.20'
+          suite = unittest.TestSuite()
+          for pattern in ('test_geo_obs_pair_provenance.py', 'test_geo_obs_medsea_layers.py'):
+              suite.addTests(unittest.TestLoader().discover('tests', pattern=pattern))
+          assert suite.countTestCases() > 0
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          assert result.wasSuccessful() and not result.skipped
+          PY
