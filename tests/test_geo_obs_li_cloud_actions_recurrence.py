@@ -40,6 +40,19 @@ class RecurrenceTests(unittest.TestCase):
     def test_duplicate_run_ids_rejected(self):
         with self.assertRaises(ValueError):self.evaluate(ids=['1','1'])
 
+    def test_utc_boundaries_reject_naive_offset_and_fractional_hours(self):
+        from datetime import timezone
+        for start in (START.replace(tzinfo=None),
+                      START.astimezone(timezone(timedelta(hours=1))),
+                      START+timedelta(minutes=1)):
+            with self.subTest(start=start):
+                with self.assertRaises((ValueError,TypeError)):
+                    r.evaluate(None,None,['1'],start,start+timedelta(days=1),HEAD,
+                        START+timedelta(days=2),lambda rid:{}, {})
+        with self.assertRaises(ValueError):
+            r.evaluate(None,None,['1'],START,START+timedelta(hours=23),HEAD,
+                START+timedelta(days=2),lambda rid:{}, {})
+
     def test_preview_no_client(self):
         with patch.object(r,'GDriveStore',side_effect=AssertionError('network')),patch.object(
                 sys,'argv',['li_cloud_actions_recurrence']):
