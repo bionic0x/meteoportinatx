@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/ctth_hypotheses.py'
+      - 'scripts/ctth_historical_replay.py'
       - 'tests/test_ctth_hypotheses.py'
       - '.github/workflows/ctth-hypotheses-offline.yml'
 permissions:
