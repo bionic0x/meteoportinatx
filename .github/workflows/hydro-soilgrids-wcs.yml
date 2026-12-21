@@ -1,0 +1,42 @@
+name: HYDRO SoilGrids WCS pilot
+on:
+  pull_request:
+    paths:
+      - 'scripts/hydro_soilgrids_wcs.py'
+      - 'tests/test_hydro_soilgrids_wcs.py'
+      - '.github/workflows/hydro-soilgrids-wcs.yml'
+  workflow_dispatch:
+    inputs:
+      property:
+        type: choice
+        options: [bdod, clay, sand, silt, soc, cfvo]
+        default: bdod
+permissions:
+  contents: read
+concurrency:
+  group: hydro-soilgrids-wcs
+  cancel-in-progress: false
+jobs:
+  public-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.2.6 rasterio==1.4.3 pyproj==3.7.1
+      - run: python -m unittest discover -s tests -p test_hydro_soilgrids_wcs.py -v
+      - name: Fetch one bounded public property profile
+        env:
+          PROPERTY: ${{ inputs.property || 'bdod' }}
+        run: python scripts/hydro_soilgrids_wcs.py --execute --property "$PROPERTY" --out "$RUNNER_TEMP/soilgrids-pilot"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: soilgrids-native-pilot
+          path: ${{ runner.temp }}/soilgrids-pilot/
+          if-no-files-found: warn
+          retention-days: 7

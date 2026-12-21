@@ -1,0 +1,174 @@
+"""Bounded public SoilGrids WCS pilot, not calibrated hydraulic parameters."""
+import argparse
+import hashlib
+import json
+import math
+from pathlib import Path
+from urllib.parse import urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+import xml.etree.ElementTree as ET
+
+BASE = "https://maps.isric.org/mapserv"
+CRS_URI = "http://www.opengis.net/def/crs/EPSG/0/152160"
+IGH = "+proj=igh +lat_0=0 +lon_0=0 +datum=WGS84 +units=m +no_defs"
+# Native IGH envelope enclosing the existing 2x2 km EPSG:25831 ortho pilot.
+AOI_UTM = (370000, 4329000, 372000, 4331000)
+BOUNDS = (877000, 4352500, 880000, 4354750)
+DEPTHS = ((0,5),(5,15),(15,30),(30,60),(60,100),(100,200))
+# raw integer / divisor = conventional units, not hydraulic conductivity.
+PROPERTIES = {"bdod":(100,"kg/dm3",250),"clay":(10,"percent_mass",1000),
+              "sand":(10,"percent_mass",1000),"silt":(10,"percent_mass",1000),
+              "soc":(10,"g/kg",10000),"cfvo":(10,"percent_volume",1000)}
+CAP = 4*1024**2
+DOC = "https://docs.isric.org/globaldata/soilgrids/wcs.html"
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def get(url):
+    p = urlsplit(url)
+    if p.scheme != "https" or p.netloc != "maps.isric.org" or p.path != "/mapserv":
+        raise ValueError("outside approved service")
+    with build_opener(NoRedirect()).open(Request(url, headers={
+            "User-Agent":"MeteoPortinatx-HYDRO/0.8",
+            "Accept-Encoding":"identity"}), timeout=45) as r:
+        if r.status != 200 or r.headers.get("Content-Encoding","identity") != "identity":
+            raise ValueError("unexpected response")
+        raw = r.read(CAP+1)
+        if not raw or len(raw)>CAP:
+            raise ValueError("response size")
+        return raw
+
+
+def url(prop, operation, coverage=None):
+    if prop not in PROPERTIES or operation not in ("GetCapabilities","DescribeCoverage","GetCoverage"):
+        raise ValueError("outside fixed contract")
+    allowed = {f"{prop}_{a}-{b}cm_mean" for a,b in DEPTHS}
+    params = [("map",f"/map/{prop}.map"),("SERVICE","WCS"),
+              ("VERSION","2.0.1"),("REQUEST",operation)]
+    if operation != "GetCapabilities":
+        if coverage not in allowed:
+            raise ValueError("outside approved depth/mean")
+        params.append(("COVERAGEID",coverage))
+    elif coverage is not None:
+        raise ValueError("unexpected coverage")
+    if operation == "GetCoverage":
+        w,s,e,n=BOUNDS
+        params.extend([("FORMAT","GEOTIFF_INT16"),("SUBSET",f"X({w},{e})"),
+                       ("SUBSET",f"Y({s},{n})"),("SUBSETTINGCRS",CRS_URI),("OUTPUTCRS",CRS_URI)])
+    return BASE+"?"+urlencode(params)
+
+
+def metadata_ids(raw):
+    if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
+        raise ValueError("XML declarations forbidden")
+    root=ET.fromstring(raw)
+    if root.tag.split("}")[-1] not in ("Capabilities","CoverageDescriptions"):
+        raise ValueError("not a WCS metadata response")
+    return {e.text.strip() for e in root.iter()
+            if e.tag.split("}")[-1]=="CoverageId" and e.text}
+
+
+def check_bounds():
+    from pyproj import CRS, Transformer
+    projected=Transformer.from_crs("EPSG:25831",CRS.from_proj4(IGH),always_xy=True).transform_bounds(*AOI_UTM,densify_pts=21)
+    rounded=tuple((math.floor(v/250) if i<2 else math.ceil(v/250))*250 for i,v in enumerate(projected))
+    if rounded != BOUNDS:
+        raise ValueError("AOI changed")
+    return projected
+
+
+def raster_summary(raw, prop):
+    import numpy as np
+    import rasterio
+    from rasterio.io import MemoryFile
+    from pyproj import CRS
+    if not raw.startswith((b"II*\x00",b"MM\x00*")):
+        raise ValueError("not a TIFF")
+    divisor,unit,upper=PROPERTIES[prop]
+    with MemoryFile(raw) as mem, mem.open() as ds:
+        if ds.driver!="GTiff" or ds.count!=1 or ds.width*ds.height>256 or not ds.crs:
+            raise ValueError("unexpected raster contract")
+        if not CRS.from_user_input(ds.crs).equals(CRS.from_proj4(IGH),ignore_axis_order=True):
+            raise ValueError("unexpected CRS")
+        if (abs(ds.transform.a-250)>1e-6 or abs(ds.transform.e+250)>1e-6
+                or ds.transform.b!=0 or ds.transform.d!=0):
+            raise ValueError("not native 250 m grid")
+        # No upsampling or silent cropping. Accept only cell-edge differences within one native pixel.
+        if any(abs(a-b)>250.0001 for a,b in zip(ds.bounds,BOUNDS)):
+            raise ValueError("outside requested envelope")
+        if ds.nodata is None and all(f.name=="all_valid" for f in ds.mask_flag_enums[0]):
+            raise ValueError("missing explicit validity mask")
+        v=ds.read(1,masked=True)
+        valid=~np.ma.getmaskarray(v)
+        arr=np.asarray(v.data)[valid]
+        if arr.size==0 or not np.isfinite(arr).all() or (arr<0).any() or (arr>upper).any():
+            raise ValueError("missing or physically invalid native data")
+        return {"shape":[ds.height,ds.width],"bounds":list(ds.bounds),
+                "transform":list(ds.transform)[:6],"valid_cells":int(arr.size),
+                "total_cells":int(v.size),"minimum":float(arr.min()/divisor),
+                "median":float(np.median(arr)/divisor),"maximum":float(arr.max()/divisor),
+                "unit":unit,"raw_divisor":divisor,
+                "mask_sha256":hashlib.sha256(valid.tobytes()).hexdigest(),
+                "sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)}
+
+
+def acquire(prop,out,fetch=get):
+    check_bounds()
+    out.mkdir(parents=True,exist_ok=False)
+    caps=fetch(url(prop,"GetCapabilities"))
+    ids=metadata_ids(caps)
+    wanted=[f"{prop}_{a}-{b}cm_mean" for a,b in DEPTHS]
+    if not set(wanted)<=ids:
+        raise ValueError("coverage inventory incomplete")
+    (out/"capabilities.xml").write_bytes(caps)
+    desc=fetch(url(prop,"DescribeCoverage",wanted[0]))
+    if wanted[0] not in metadata_ids(desc):
+        raise ValueError("coverage description identity mismatch")
+    (out/"description.xml").write_bytes(desc)
+    layers=[]
+    for cov,(a,b) in zip(wanted,DEPTHS):
+        raw=fetch(url(prop,"GetCoverage",cov))
+        layer=raster_summary(raw,prop)
+        layer.update(coverage=cov,depth_cm=[a,b])
+        (out/(cov+".tif")).write_bytes(raw)
+        layers.append(layer)
+    common_grid=len({tuple(x["transform"])+tuple(x["shape"]) for x in layers})==1
+    common_mask=len({x["mask_sha256"] for x in layers})==1
+    return {"schema":"soilgrids-wcs-pilot/1","state":"SIX_NATIVE_COVERAGES_VERIFIED",
+            "property":prop,"aoi_utm":AOI_UTM,"native_bounds":BOUNDS,
+            "layers":layers,"common_grid":common_grid,"common_mask":common_mask,
+            "metadata_sha256":{"capabilities":hashlib.sha256(caps).hexdigest(),
+                               "description":hashlib.sha256(desc).hexdigest()},
+            "hydraulic_parameters_calibrated":False,"operational":False,
+            "depth_extrapolated":False,"documentation":DOC}
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--property",choices=PROPERTIES,default="bdod")
+    parser.add_argument("--out",type=Path,required=True)
+    parser.add_argument("--execute",action="store_true")
+    args=parser.parse_args()
+    args.out.parent.mkdir(parents=True,exist_ok=True)
+    if not args.execute:
+        report={"state":"PLAN_ONLY","property":args.property,
+                "requests":[url(args.property,"GetCoverage",f"{args.property}_{a}-{b}cm_mean")
+                            for a,b in DEPTHS],"operational":False}
+        args.out.mkdir(exist_ok=False)
+    else:
+        try:
+            report=acquire(args.property,args.out)
+        except Exception as exc:
+            args.out.mkdir(exist_ok=True)
+            report={"state":"UNKNOWN","error_type":type(exc).__name__,"operational":False}
+    (args.out/"receipt.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+    print(report["state"])
+    return int(report["state"]=="UNKNOWN")
+
+
+if __name__=="__main__":
+    raise SystemExit(main())
