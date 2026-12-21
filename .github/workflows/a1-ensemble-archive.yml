@@ -1,9 +1,5 @@
 name: A1 ensemble durable archive and remote replay
 on:
-  pull_request:
-    paths:
-      - 'scripts/a1_ensemble_archive.py'
-      - '.github/workflows/a1-ensemble-archive.yml'
   workflow_dispatch:
   schedule:
     - cron: '37 */6 * * *'
@@ -15,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   prepare:
-    if: ${{ github.repository == 'bionic0x/meteoportinatx' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/a1-ensemble-durable-archive' && github.actor == github.repository_owner && github.event.pull_request.user.login == github.repository_owner)) }}
+    if: ${{ github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -34,24 +30,12 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m unittest discover -s tests -p test_ledger_a1_probabilistic.py
-      - name: Recover original first ensemble emission
-        if: github.event_name == 'pull_request'
-        uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 50089040993
-          name: a1-ensemble-50089040993-1
-          path: ${{ runner.temp }}/ensemble
       - name: Capture current ensemble distributions
-        if: github.event_name != 'pull_request'
         run: python scripts/a1_ensemble_probe.py --id "${{ github.run_id }}-${{ github.run_attempt }}" --code-sha "$(git rev-parse HEAD)" --out "$RUNNER_TEMP/ensemble"
       - name: Verify and replay before publication
         id: inspect
-        env:
-          EVENT: ${{ github.event_name }}
         run: |
           CID="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          if [ "$EVENT" = pull_request ]; then CID=50089040993-1; fi
           python scripts/a1_ensemble_archive.py inspect --id "$CID" --dir "$RUNNER_TEMP/ensemble"
       - uses: actions/upload-artifact@v4
         if: always() && steps.inspect.outputs.capture_id != ''
