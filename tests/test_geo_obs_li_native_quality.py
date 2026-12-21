@@ -1,11 +1,15 @@
 import sys
 import unittest
 from pathlib import Path
-import numpy as np
+import importlib.util
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-import li_v3_native_quality as v
+HAS_LIBS = all(importlib.util.find_spec(x) is not None for x in ('h5py','numpy','pyproj'))
+if HAS_LIBS:
+    import numpy as np
+    import li_v3_native_quality as v
 
 
+@unittest.skipUnless(HAS_LIBS,'optional scientific libraries; required in dedicated CI')
 class Truncation(unittest.TestCase):
     def test_both_conventions_are_visible(self):
         r=v.index_hypotheses(np.array([1,3],dtype='u2'),np.array([10,3001,20,3020],dtype='u2'))
