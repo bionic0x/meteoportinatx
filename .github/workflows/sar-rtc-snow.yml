@@ -3,22 +3,140 @@ on:
   push:
     branches: [sat/sar-rtc-support-20261221]
     paths: [.github/workflows/sar-rtc-snow.yml]
-permissions: {}
+permissions:
+  contents: read
 jobs:
-  sample:
+  compare:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
-      - run: |
-          python -m pip install -q requests
-          python -u - <<'PY'
-          import requests
-          for base,coll in [('https://planetarycomputer.microsoft.com/api/stac/v1','sentinel-1-rtc'),('https://earth-search.aws.element84.com/v1','sentinel-1-grd'),('https://stac.dataspace.copernicus.eu/v1','sentinel-1-grd')]:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q numpy h5py pyhdf rasterio shapely requests
+      - run: python -m unittest discover -s tests -p test_sat_snow_pairs.py -v
+      - name: Native grids
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/sat/sar-rtc-support-20261221'
+        env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+        run: |
+          PYTHONPATH=scripts GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR GDAL_HTTP_TIMEOUT=50 PROJ_IGNORE_CELESTIAL_BODY=YES python -u - <<'PY'
+          import os,json,logging,requests,rasterio as rio,numpy as np
+          from pathlib import Path
+          from rasterio.warp import reproject,transform_bounds,Resampling
+          from rasterio.windows import Window,from_bounds
+          from shapely.geometry import shape,box
+          from sat_snow import process
+          from sat_snow_common import BOXES
+          logging.disable(logging.CRITICAL)
+          day='2026-03-15'
+          H={'MOD10A1':'49fc644d233521b63a99070418c2e1c4a4c136b4777a01e3cd40541fafbab2d1','MYD10A1':'157fd3c34e0a5812740f2ab68cba5786d4e98917c0fee3ad79c143f10eb801bb','VNP10A1':'54eb3c8c5a042a85a56c3479d6f826e2c8ef999dee8bef56f827ed90531f1299'}
+          crs='+proj=sinu +R=6371007.181 +units=m +no_defs'
+          k=np.pi*6371007.181/180
+          def avg(a,t,c):
+           return reproject(a.astype('float32'),np.empty(sz,'float32'),src_transform=t,src_crs=c,dst_transform=T,dst_crs=crs,dst_nodata=np.nan,resampling=Resampling.average)[0]
+          opt=[]
+          for name,h in H.items():
+           m,(a,q,_),(i,j)=process(name,day,include_arrays=True)
+           print(name,m['sha256'])
+           assert m['sha256']==h
+           n=300 if name.startswith('V') else 240
+           t=rio.Affine(k/n,0,k*j/n,0,-k/n,k*(50-i/n))
+           if not opt:
+            sz,T=a.shape,t
+            y,x=np.indices(sz)
+            lat=50-(y+i+.5)/n
+            lon=(x+j+.5)/n/np.cos(np.radians(lat))
+           ok=(a>=0)&(a<=100)&(q>=0)&(q<=1)
+           opt.append([np.where(avg(ok,t,crs)>.999,avg(a>=th,t,crs),np.nan) for th in [1,40]])
+          os.environ.pop('EARTHDATA_TOKEN',None)
+          bounds=(1.39,42.23,2.25,42.71)
+          def read(url):
+           with rio.open(url) as ds:
+            w=from_bounds(*transform_bounds('EPSG:4326',ds.crs,*bounds),ds.transform).round_offsets().round_lengths().intersection(Window(0,0,ds.width,ds.height))
+            a=ds.read(1,window=w,masked=True).astype('float32').filled(np.nan)
+            return avg(np.where(a>0,a,np.nan),ds.window_transform(w),ds.crs)
+          dem=np.full(sz,np.nan)
+          for e in [1,2]:
+           key=f'Copernicus_DSM_COG_10_N42_00_E00{e}_00_DEM'
+           dem=np.fmax(dem,read(f'https://copernicus-dem-30m.s3.amazonaws.com/{key}/{key}.tif'))
+          dy,dx=np.gradient(dem,k/240)
+          s=np.hypot(dx,dy)
+          north=dy/np.where(s>.087,s,np.nan)
+          out=Path('snow-results')
+          out.mkdir(exist_ok=True)
+          rad={}; scenes={}; errors=[]
+          def save():
+           rows=[]
+           for reg,(w,b,e,u) in BOXES.items():
+            area=(lat>=b)&(lat<u)&(lon>=w)&(lon<e)
+            for idx,th in enumerate([1,40]):
+             a,b2,v=[x[idx] for x in opt]
+             for band,mask in [('all',area),('low',dem<1500),('mid',(dem>=1500)&(dem<2000)),('high',dem>=2000),('N',north>.5),('S',north<-.5)]:
+              z=area&mask&np.isfinite(a+b2)
+              row=dict(region=reg,threshold=th,band=band,n=int(z.sum()),different=int((z&(a!=b2)).sum()))
+              for label,flag in [('terra',(a==1)&(b2==0)),('aqua',(a==0)&(b2==1)),('both',(a==1)&(b2==1)),('none',(a==0)&(b2==0))]:
+               sel=z&flag
+               r=dict(n=int(sel.sum()))
+               for key2,val in dict(viirs=v,**rad).items():
+                d=val[sel&np.isfinite(val)]
+                r[key2]=[len(d),round(float(np.median(d)),4) if len(d) else None]
+               row[label]=r
+              rows.append(row)
+           (out/'sar.json').write_text(json.dumps(dict(rows=rows,scenes=scenes,errors=errors,hashes=H,boxes=BOXES),allow_nan=False))
+           print('saved',len(rows),list(rad),errors)
+          save()
+          base='https://planetarycomputer.microsoft.com/api'
+          def scene(d):
+           f=requests.get(base+'/stac/v1/search',params=dict(collections='sentinel-1-rtc',bbox='1.42,42.28,2.22,42.68',datetime=d+'T17:35:00Z/'+d+'T18:00:00Z',limit=30),timeout=40).json()['features']
+           item=max((a for a in f if a['id'].startswith('S1C_') and a['properties']['sat:relative_orbit']==132),key=lambda a:shape(a['geometry']).intersection(box(*bounds)).area)
+           scenes[d]=item['id']
+           print(item['id'])
+           return item
+          def power(item,p):
+           url=item['assets'][p]['href']
+           assert url.startswith('https://sentinel1euwestrtc.blob.core.windows.net/sentinel1-grd-rtc/')
+           resp=requests.get(base+'/sas/v1/sign',params={'href':url},timeout=40)
+           print('sign',resp.status_code)
+           signed=resp.json()['href']
+           assert signed.split('?')[0]==url
+           a=read(signed)
+           print(p,np.nanpercentile(a,[10,50,90]))
+           return a
+          target=scene(day)
+          for d in ['2025-08-23','2025-09-04','2025-08-11']:
            try:
-            r=requests.get(base+'/search',params=dict(collections=coll,bbox='1.42,42.28,2.22,42.68',datetime='2026-03-15T17:40:00Z/2026-03-15T17:55:00Z',limit=10),timeout=30)
-            print('SAR',coll,r.status_code)
-            for item in r.json()['features'][:3]:
-             print('SAR',item['id'],[(k,v['href'].split('?')[0][:140]) for k,v in item['assets'].items() if k.lower() in ('vv','vh')],list(item['assets'])[:6])
-           except Exception as e: print('SAR',type(e).__name__)
-          
+            ref=scene(d)
+            break
+           except Exception as exc: errors.append([d,type(exc).__name__])
+          for p in ['vv','vh']:
+           try:
+            rad[p]=10*np.log10(power(target,p)/power(ref,p))
+           except Exception as exc: errors.append([p,type(exc).__name__])
+           save()
+          PY
+      - name: Private readback
+        if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/sat/sar-rtc-support-20261221' && hashFiles('snow-results/*.json') != ''
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import hashlib, os, json
+          from archive_store import GDriveStore
+          from pathlib import Path
+          from sat_hour import ROOT_HASH
+          assert hashlib.sha256(os.environ['GDRIVE_FOLDER_ID'].encode()).hexdigest()==ROOT_HASH
+          store=GDriveStore()
+          data=json.dumps([json.loads(f.read_text()) for f in sorted(Path('snow-results').glob('*.json'))],sort_keys=True).encode()
+          digest=hashlib.sha256(data).hexdigest()
+          path='sat/snow/rtc/'+digest+'.json'
+          if not store.stat(path): store.put(path,data)
+          assert store.get(path)==data
+          print('ALP verified',digest)
           PY
