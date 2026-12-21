@@ -269,3 +269,24 @@ meteorological archives. Existing trial namespaces fail closed on write.
 Do not place private bytes or hashes in CI artifacts/logs. A successful
 synthetic canary is not real LI persistence or recurrence. Keep all global
 promotion flags false.
+
+
+## V3 nominal-event-time series (diagnostic only)
+
+    python scripts/li_v3_event_time.py --snapshot PRIVATE_SNAPSHOT EXTERNAL_SHA256 --start-utc START --end-utc END --bin-seconds 120 --out NEW_PRIVATE_RECEIPT
+
+Repeat --snapshot PATH SHA256 for adjacent verified archives (maximum 26).
+Explicit UTC-aligned half-open bins of 60, 120, 300 or 600 s; interval at most
+24 h. Exact duplicate native product identities and hashes count once;
+different hashes for an identity fail closed. Nominal timestamps assign
+received rows to bins even when delivered in a later native cycle. Report
+strict-own-cycle counts separately, repeated raw IDs without removing them,
+and union of verified native time support (seconds) with clear reported
+quality support. Fully unsupported bins with no received rows are null, not
+zero. A raw zero in a supported bin is not a physical all-clear; point-centre
+counts within 5/10/20/50 km are not pixel coverage or flash extent.
+The last delivery tail may be incomplete, and even interior bins lack
+certified physical exposure. Local exposure, flash density, physical
+deduplication and lightning jump remain unverified/null. Original bytes and
+decoder unchanged; new private diagnostic receipt only. No live acquisition,
+credential access, scheduling or ledger promotion.
