@@ -18,3 +18,10 @@ class Watch(unittest.TestCase):
             w.watch()
             self.assertEqual(tick.call_count, 6)
             self.assertEqual(sleep.call_count, 6)
+
+    def test_automatic_dispatch(self):
+        runs = b'[{"createdAt":"2000-01-01T10:00:00Z","event":"schedule","status":"completed"}]'
+        with patch.object(w.subprocess, "check_output", return_value=runs), \
+             patch.object(w.subprocess, "run") as call:
+            w.tick()
+            self.assertEqual(call.call_args[0][0][-4:], ["--ref","main","-f","adaptive=true"])
