@@ -1,0 +1,3 @@
+# FCI native halo research
+
+Separate derived format with a rectangular native grid, geographic ROI mask, IR/WV in Kelvin, and 17 actual native pixels beyond every ROI edge. No interpolation, padding with fabricated pixels, or replacement of old crop schema. Restores original private NetCDF, verifies original calibrated crop, derives halo, persists new separate private object and independently repeats exact array replay. If original selected chunks lack the full halo, return UNKNOWN rather than extrapolate. Single-scene evidence is not motion validation. A consecutive independent halo pair is still required. No operational or scheduled certification.
