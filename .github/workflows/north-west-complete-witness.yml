@@ -1,0 +1,39 @@
+name: Complete north-west WCS frozen replay
+on:
+  push:
+    branches: [audit/north-west-complete-replay-20261221]
+    paths: ['.github/workflows/north-west-complete-witness.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  witness:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/audit/north-west-complete-replay-20261221' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: c8cac1cb3802b081d4182c8d030f663df3fe8747
+          persist-credentials: false
+      - run: python3 -m pip install eccodes==2.50.1 eccodeslib==2.50.2.38
+      - name: Complete only territorial replay from all three frozen archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/nw-complete"
+          python3 scripts/arome_wcs_north_west_shadow.py --final 17460205794 1517 64a8fc25df18cfd5b28c3ac572130991acb5269bedf3657558ce5b7d8befc4a7 9340f46ca54c1a4082d490815be73f4039872d96a79b7a327bfae11891f9aff9 --out "$RUNNER_TEMP/nw-complete/receipt.json"
+          python3 - "$RUNNER_TEMP/nw-complete/receipt.json" <<'PY'
+          import json,sys
+          d=json.load(open(sys.argv[1]))
+          assert d["fields"]==30 and d["missing"]==[] and len(d["records"])==12
+          assert all(r["qc"]["state"]=="VALID" for r in d["records"])
+          assert d["operational"] is False
+          PY
+          sha256sum "$RUNNER_TEMP/nw-complete/receipt.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: north-west-complete-witness
+          path: ${{ runner.temp }}/nw-complete/receipt.json
+          retention-days: 7
+          if-no-files-found: error
