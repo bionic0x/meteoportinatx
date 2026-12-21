@@ -1,5 +1,0 @@
-# GEO-05 · neutral turbulent flux sensitivity
-
-ES: calor sensible H = rho cp C U10 (Ta − Ts); masa de vapor = rho C U10 (qa − qs); calor latente = masa × Ls bajo cero o Lv a 0°C (convención líquida). C = k²/[ln(10/z0m) ln(2/z0h)], z0h=z0m/10. Densidad de aire húmedo, presión interpolada ALP, humedad desde punto de rocío sobre agua, saturación sobre hielo para Ts<0. Positivo hacia la superficie. Nueve escenarios Ts −10/−5/0 °C y z0m 0.1/1/10 mm; sin inferir temperatura o rugosidad de nieve reales. Ri térmico de diagnóstico mediante viento neutral a 2m: Ri>=0.25 marca condiciones donde neutralidad es especialmente dudosa; no es una corrección validada. Viento de celda a 10m como proxy; no se atribuye una medición local. Cero viento no implica ausencia real de convección.
-
-EN: paired sensitivity on the existing 573 cannon positions ×72 h archived forcing, same anchored ALP kernel with 1500m maximum gap. Explicit missing counts; no imputation, energy integration, melt, operational or skill claim. Private Drive main-only restore, no provider calls, no temporary fallback, no OAuth in PR. Offline contract tests; actual archive replay after integration.

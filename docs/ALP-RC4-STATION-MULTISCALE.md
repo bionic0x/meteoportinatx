@@ -1,3 +1,0 @@
-# ALP RC4 · Multiscale terrain and Sx diagnostic
-
-Stacked on #370. One static hash-pinned GLO-30 tile, original 30 m UTM grid; five square TPI windows (250, 500, 1000, 3000, 5000 m), four Sx sectors using existing GEO-05 geometry. Strict NODATA; compare 1km reconstruction on narrow/wide warp supports with a proposed 0.1m review tolerance. No automatic approval. M2 retains the preregistered 1km scale; wider-scale sign changes motivate new independent hypotheses, not post-hoc parameter selection. Sx is geometric exposure, not measured wind. Real run on internal PR open or manual main only, no schedule or NWP calls. Preserve report after real run. Copernicus DEM GLO-30 © DLR 2010–2014 and Airbus Defence and Space GmbH 2014–2018, provided under Copernicus by EU and ESA.

@@ -1,7 +1,0 @@
-# H10 P5 stable exchange / estabilidad atmosférica
-
-Opt-in stability policy on the shared precipitation and produced-snow simulator after #454. Default neutral behavior and previous receipt schema unchanged. Call #453 exchange after solid deposition and before shared enthalpy advance; use sensible flux and signed vapor mass, not ice-only latent heat. Unsupported regimes stop before consuming the failed step, and partial transfers retain closure. Regime coverage, cap and wind-floor duration, factor and rejection evidence are explicit. No silent neutral fallback.
-
-Nine witnesses x two retention fractions (.02/.05) x two time steps (300/120 s) x two Ri caps (.05/.2) x two wind floors (0/.5 m/s) = 144 trials, with 36 matched neutral controls. All use the same initial pack (100 mm, -5 C), albedo .8, neutral coefficient .002, hypothetical roughness .001 m, non-snow assumed liquid at 0 C, and no produced snow or ground heat. Only full 72h trials are compared. Strict execution gate preserves partial receipts but fails incomplete replay. Trusted main-only push or manual dispatch restores five immutable private archives and redecodes 223 fields; no provider acquisition. Prior independent local sensitivity is not a substitute for this run.
-
-ES: sensibilidad experimental, no calibración de Richardson o rugosidad, no cambio operacional. Se conserva el comportamiento neutro por defecto y el acoplamiento de nieve producida de #454. No se comparan estados finales de horizontes distintos. CI y replay real pendientes.

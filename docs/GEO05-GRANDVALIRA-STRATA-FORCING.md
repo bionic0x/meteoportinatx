@@ -1,7 +1,0 @@
-# GEO-05 — archived pilot forcing / forzamiento del piloto
-
-Reuse #456 deterministic candidates and #323/#326 same-response forcing, with two exact private archive pins. The union of the 17 all-candidate roles and 11 controlled-association roles is deduplicated by OSM ID while retaining all roles. Preserve every candidate/model/hour on the frozen 72-hour axis, including absent responses. Separate anchored profile Tw, experimental Sx/TPI Tw, native 10 m wind and horizontal shortwave radiation, and conditional slope irradiance (0.5 beam fraction, 0.8 ground reflectance). No terrain horizon yet; no extrapolation below surface, no new NWP requests.
-
-ES: el piloto no es una muestra estadísticamente representativa ni un inventario operativo. No se convierte la falta de cobertura en cero horas frías, ni la irradiancia en fusión. Se preserva la atestación limitada del ciclo solicitado. Siguiente paso: cruzar el horizonte orográfico sobre los mismos candidatos y soportes temporales antes del balance energético.
-
-Per-candidate coverage / cobertura por candidato: enforce the complete unique UTC time axis and report independent known Tw, Sx/TPI, wind vector, GHI, slope shortwave and joint support, with explicit vertical rejection counts. Cold sample counts are conditional on known Tw; all-unknown series return null, not zero. Neither cold samples nor joint support are production eligibility or observations.
