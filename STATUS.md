@@ -6,7 +6,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versión de trabajo | `0.7.3` |
+| Versión de trabajo | `0.7.4-dev` |
 | Última release declarada | `0.7.3` |
 | Última release publicada según metadatos | `0.7.3` |
 | Tag publicado | `v0.7.3` |
@@ -21,12 +21,12 @@
 
 | Componente | Versión de código |
 |---|---|
-| pirineo_core | `0.7.3` |
-| pirineo_extended | `0.7.3` |
-| portinatx_core | `0.7.3` |
-| public_api | `0.7.3` |
-| regional_engine | `0.7.3` |
-| unified_application | `0.7.3` |
+| pirineo_core | `0.7.4-dev` |
+| pirineo_extended | `0.7.4-dev` |
+| portinatx_core | `0.7.4-dev` |
+| public_api | `0.7.4-dev` |
+| regional_engine | `0.7.4-dev` |
+| unified_application | `0.7.4-dev` |
 
 ## Últimas mediciones registradas (históricas)
 
