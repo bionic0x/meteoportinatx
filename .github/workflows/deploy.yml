@@ -77,8 +77,8 @@ jobs:
       - name: Restore only the non-sensitive terrain DEM cache
         uses: actions/cache@v4
         with:
-          path: ${{ github.workspace }}/portinatx_state/pirineo/cache/dem-pages-v2.json
-          key: pirineo-dem-terrain-v2-${{ steps.dem-key.outputs.sig }}
+          path: ${{ github.workspace }}/portinatx_state/pirineo/cache/dem-pages-v3.json
+          key: pirineo-dem-terrain-v3-${{ steps.dem-key.outputs.sig }}
       - name: Restore only the non-sensitive bathymetry cache (#253)
         # Public EMODnet seabed grid, almost static. EMODnet answers intermittent HTTP 502:
         # with the last good grid, the engine serves it labelled «caché N min» (TTL 30 days)

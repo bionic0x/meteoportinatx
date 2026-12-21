@@ -39,6 +39,8 @@ class PagesOptimizations(unittest.TestCase):
         pois = [{"id":pid,"nombre":name,"lat":la,"lon":lo,"tipo":kind,"zona":zone,
                  "alt_ref":ref,"alt_dem":1000,"desvio_m":1000-ref}
                 for pid,name,la,lo,kind,zone,ref in p.POIS]
+        from array import array
+        dem["_tiles"] = {xy:(256,array("d",[1000.125])*65536) for xy in p.pages_tile_roster()}
         sig = p.pages_dem_signature()
         c = p.seal_pages_dem(dem,pois,sig)
         self.assertEqual(p.verify_pages_dem(c,sig),(dem,pois))
@@ -48,3 +50,15 @@ class PagesOptimizations(unittest.TestCase):
         dem["rows"][0].pop()
         with self.assertRaises(ValueError):
             p.verify_pages_dem(p.seal_pages_dem(dem,pois,sig),sig)
+
+    def test_exact_fine_tile_roundtrip_and_bounds(self):
+        from array import array
+        xy=(12,13)
+        values=array("d",[1234.125,-0.25,1250.00390625,2500.0])*16384
+        with patch.object(p,"pages_tile_roster",return_value={xy}):
+            encoded=p.pack_pages_tiles({xy:(256,values)})
+            self.assertEqual(p.restore_pages_tiles(encoded)[xy],(256,values))
+            with self.assertRaises(ValueError):
+                p.restore_pages_tiles({})
+            with self.assertRaises(ValueError):
+                p.restore_pages_tiles({"12/13":"A"*360004})
