@@ -1,0 +1,64 @@
+name: Native AEMET and Meteo-France station originals
+on:
+  pull_request:
+    paths:
+      - 'scripts/provider_station_originals.py'
+      - 'tests/test_provider_station_originals.py'
+      - '.github/workflows/provider-station-originals.yml'
+  push:
+    branches: [release/0.8.0-dev]
+    paths:
+      - 'scripts/provider_station_originals.py'
+      - '.github/workflows/provider-station-originals.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [current, alice]
+        default: current
+permissions:
+  contents: read
+concurrency:
+  group: provider-station-originals
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_provider_station_originals.py -v
+  archive:
+    needs: offline
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/release/0.8.0-dev' && vars.DATA_NATIVE_ARCHIVE == 'activo' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Capture and preserve original station bytes
+        env:
+          AEMET_API_KEY: ${{ secrets.AEMET_API_KEY }}
+          METEOFRANCE_API_KEY: ${{ secrets.METEOFRANCE_API_KEY }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          MODE: ${{ inputs.mode || 'current' }}
+        run: python scripts/provider_station_originals.py --mode "$MODE" --out "$RUNNER_TEMP/station-receipt.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: station-originals-receipt
+          path: ${{ runner.temp }}/station-receipt.json
+          if-no-files-found: warn
+          retention-days: 7
