@@ -19,6 +19,10 @@ on:
       - 'scripts/li_v3_restore_evidence.py'
       - 'scripts/li_fci_source.py'
       - 'scripts/li_fci_crop.py'
+      - 'scripts/li_fci_native.py'
+      - 'scripts/li_fci_adaptive.py'
+      - 'tests/test_geo_obs_li_fci_native.py'
+      - 'tests/test_geo_obs_li_fci_adaptive.py'
       - 'scripts/li_v3_recurrence.py'
       - 'scripts/li_v3_joint.py'
       - 'tests/test_geo_obs_li_joint.py'
@@ -90,6 +94,8 @@ jobs:
       - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_queue.py -v
       - run: python -m unittest discover -s tests -p test_geo_obs_li_restore_evidence.py -v
       - run: python -m unittest discover -s tests -p test_geo_obs_li_fci_crop.py -v
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_fci_native.py -v
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_fci_adaptive.py -v
       - run: python -m unittest discover -s tests -p test_geo_obs_li_recurrence.py -v
       - run: python -m unittest discover -s tests -p test_geo_obs_li_joint.py -v
       - run: python -m unittest discover -s tests -p test_geo_obs_li_native_quality.py -v

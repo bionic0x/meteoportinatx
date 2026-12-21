@@ -91,6 +91,23 @@ def decode(raw):
     return summarize(arrays)
 
 
+def arrays_from_scene(scene):
+    area=scene['ir_105'].attrs['area']
+    arrays={}
+    for region,box in source.BOXES.items():
+        x0,y0,x1,y1=source.bounds(area,box)
+        v3.require(0<=x0<=x1<area.width and 0<=y0<=y1<area.height and
+                   (x1-x0+1)*(y1-y0+1)<=MAX_PIXELS,'geographic coverage')
+        region_slice=(slice(y0,y1+1),slice(x0,x1+1))
+        lon,lat=area.get_lonlats(data_slice=region_slice)
+        west,south,east,north=box
+        mask=(lon>=west)&(lon<=east)&(lat>=south)&(lat<=north)
+        for key,data in zip(FIELDS,(lon,lat,scene['ir_105'][region_slice].values,
+                                   scene['wv_63'][region_slice].values)):
+            arrays[region+'_'+key]=np.asarray(data[mask],dtype=np.float64)
+    return arrays
+
+
 def acquire(product,directory):
     paths={}
     hashes={}
@@ -113,19 +130,7 @@ def acquire(product,directory):
         return source.read([str(target)])['ir_105'].attrs['area']
     selected=source.select(source.entries(product.entries),probe)
     scene=source.read([paths[k] for k in selected])
-    area=scene['ir_105'].attrs['area']
-    arrays={}
-    for region,box in source.BOXES.items():
-        x0,y0,x1,y1=source.bounds(area,box)
-        v3.require(0<=x0<=x1<area.width and 0<=y0<=y1<area.height and
-                   (x1-x0+1)*(y1-y0+1)<=MAX_PIXELS,'geographic coverage')
-        region_slice=(slice(y0,y1+1),slice(x0,x1+1))
-        lon,lat=area.get_lonlats(data_slice=region_slice)
-        west,south,east,north=box
-        mask=(lon>=west)&(lon<=east)&(lat>=south)&(lat<=north)
-        for key,data in zip(FIELDS,(lon,lat,scene['ir_105'][region_slice].values,
-                                   scene['wv_63'][region_slice].values)):
-            arrays[region+'_'+key]=np.asarray(data[mask],dtype=np.float64)
+    arrays=arrays_from_scene(scene)
     stats=summarize(arrays)
     v3.require(all(r['valid_fraction']>=.95 for r in stats.values()),'insufficient valid pixels')
     return encode(arrays),dict(product=str(product),sensing_end=product.sensing_end.isoformat(),
