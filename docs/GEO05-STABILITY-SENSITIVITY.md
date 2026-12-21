@@ -1,5 +1,0 @@
-# GEO-05 · paired bulk stability sensitivity
-
-ES: se conserva intacta la salida neutral predeterminada. El modo opcional --stability aplica dos multiplicadores ilustrativos f=(1+5Ri)^-2 para Ri>=0 y f=sqrt(1-16Ri) para Ri<0, solo para Ri térmico aproximado entre -0.2 y 0.2 inclusive. No se afirma que sean una formulación validada para nieve ni una solución Monin–Obukhov. El resto queda excluido (no cero). Comparar medias neutrales y candidatas únicamente sobre la misma máscara por modelo/temperatura/rugosidad. factor_sum en el resumen es la media del multiplicador. El calor latente y la masa de vapor se escalan conjuntamente, manteniendo su convención de fase original. Sin modificar Tw, perfiles, viento, umbrales, predicción ni estado del manto. No interpretar diferencias como mejora de habilidad.
-
-EN: main-only archived replay after integration; no new requests, credentials or schedule. Three unit tests. The original bulk Ri is a mixed-height, thermal-only proxy; strong stratification, low wind and missing Ri remain out of scope. No actual melt or stability-calibrated flux claim.

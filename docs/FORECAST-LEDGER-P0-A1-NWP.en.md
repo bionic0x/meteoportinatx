@@ -1,7 +1,0 @@
-# A1.3a — Experimental station-aligned NWP capture
-
-2026-12-17. All official gates pending. Five MF candidates with full T/RR1 recent coverage and matching sample location; no formal admission, no gusts/snow. Extends NWP-05, reuses its component metadata configuration; no change to operational products.
-
-Request the currently advertised explicit UTC initialization through the [Single Runs API](https://open-meteo.com/en/docs/single-runs-api) for IFS025, ICON-EU and AROME HD; reject missing, stale or future runs. No arbitrary run/time CLI or fallback to stitched live API. Both variants use the identical requested run, point and nearest-cell policy, with elevation=nan vs station elevation. Check units, UTC, unique labels, reported location/elevation, common strictly future windows after both responses. RAW_PROVIDER_GRID is not native output. Requested run is explicit, not independently provider-attested. Provider-reported elevation is not claimed to be native orography. System correction remains UNKNOWN pending station-specific relief. Missing and negative precipitation are excluded. No observation pairs or scoring.
-
-`python scripts/nwp_station_probe.py` produces an aggregate receipt; optional new private directory outside the repo retains original bytes and records for later external backup. CI does not print forecast values or upload raw files. Noncommercial research, Open-Meteo and producing centres attribution. No schedule or campaign start. See the [Spanish protocol](FORECAST-LEDGER-P0-A1-NWP.md).

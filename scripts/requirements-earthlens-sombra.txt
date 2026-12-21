@@ -1,8 +1,0 @@
-# SOLO para .github/workflows/era5-700-earthlens-sombra.yml (prueba en sombra, manual). No es una dependencia del
-# motor, del CI ni de la web. earthlens es GPL-3.0-only: no se importa desde src/ ni entra en scripts/build.py.
-# Solo los dos subpaquetes necesarios: la fachada (earthlens-core) y el backend ECMWF (earthlens-atmosphere).
-earthlens-atmosphere[ecmwf]==0.35.1
-earthlens-core==0.35.1
-ecmwf-datastores-client>=0.4,<1
-netCDF4>=1.7,<2
-numpy>=2,<3
