@@ -323,3 +323,24 @@ multiple grid pixels. Do not sum those pixels as unique flashes or treat
 missing/zero sparse fields as valid exposure. Need independently validated
 time-varying instrumental validity and cell assignment, before joining
 those products with LFL and FCI. See EUMETSAT collection descriptions.
+
+## One-time native LI cloud acquisition and scoped persistence
+
+Use the already authorized EUMDAC_USER/EUMDAC_PW identity with EUMDAC 4.0.0
+and the existing archive OAuth variables. No token transfer from Mac.
+Exactly one latest mature UTC hour. Match the independent catalogue IDs
+and MD5, stream each ZIP with the native byte cap, and reuse the strict
+hourly capture/restore pipeline. A fresh private namespace is create-only.
+Complete native archives and original hourly receipts are written and
+verified via V3; incomplete attempts preserve their original receipt and
+any verified partial snapshot, without claiming native completeness.
+A second job independently restores the archive, verifies marker/receipt
+hash links and reruns the strict scientific replay. No native artifacts,
+credentials or private identifiers in public CI; no cron, installed agent
+change, ledger eligibility or operational promotion.
+
+    python scripts/li_v3_native_persist.py write --run-id RUN_ID --execute
+    python scripts/li_v3_native_persist.py restore --run-id RUN_ID
+
+An incomplete or failed acquisition is not a zero-lightning observation.
+If Drive itself fails, retention of temporary runner files is not guaranteed.
