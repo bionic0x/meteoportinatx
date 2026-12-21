@@ -1,7 +1,7 @@
 name: Frozen development exact origin audit
 on:
   pull_request:
-    types: [opened]
+    types: [opened, synchronize]
     paths:
       - '.github/workflows/frozen-origin-audit.yml'
 permissions:
@@ -15,6 +15,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: '22595e6136bb17b08e8cb3647d3e3d4547f47109'
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
