@@ -1,0 +1,73 @@
+name: GEO-OBS two-scene FCI native motion private pilot
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - '.github/workflows/geo-obs-fci-pair-trial.yml'
+permissions:
+  contents: read
+jobs:
+  pair-write:
+    if: github.event.pull_request.number == 793 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'geo-obs-fci-pair-motion-candidate' && github.event.before == '022b39481afb8b93e174008964089b530ed1d3ae' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 022b39481afb8b93e174008964089b530ed1d3ae
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q satpy==0.60.0 netCDF4 h5netcdf h5py hdf5plugin jsonschema requests numpy pyproj
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_fci_pair.py -v
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_fci_halo_select.py -v
+      - name: Acquire precisely two consecutive FCI scenes, bounded original chunks
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
+          EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
+        run: python -B scripts/li_fci_pair.py write --run-id "$GITHUB_RUN_ID" --execute
+  pair-scientific-replay:
+    needs: pair-write
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 022b39481afb8b93e174008964089b530ed1d3ae
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q satpy==0.60.0 netCDF4 h5netcdf h5py hdf5plugin jsonschema requests numpy pyproj
+      - name: Restore both original scenes, match native grids, persist research evidence
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python -B scripts/li_fci_pair.py publish --run-id "$GITHUB_RUN_ID" --execute
+  pair-independent-readback:
+    needs: pair-scientific-replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 022b39481afb8b93e174008964089b530ed1d3ae
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q satpy==0.60.0 netCDF4 h5netcdf h5py hdf5plugin jsonschema requests numpy pyproj
+      - name: Independently recompute from both original NetCDF sets
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python -B scripts/li_fci_pair.py read --run-id "$GITHUB_RUN_ID"
