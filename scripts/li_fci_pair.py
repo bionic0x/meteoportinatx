@@ -136,11 +136,12 @@ def preflight():
                    'h5py','h5netcdf','hdf5plugin','fsspec','xarray','dask.array',
                    'satpy','satpy.readers.core.remote','pyproj','pyresample'):
         importlib.import_module(module)
+    for module,attributes in (('eumdac.token',('Creds','OAuth2Token')),
+                              ('satpy',('Scene',)),('satpy.readers.core.remote',('FSFile',))):
+        for attr in attributes:
+            v3.require(hasattr(importlib.import_module(module),attr),'runtime interface mismatch')
     import h5py
     import hdf5plugin
-    from eumdac.token import Creds, OAuth2Token
-    from satpy import Scene
-    from satpy.readers.core.remote import FSFile
     v3.require(version('eumdac')=='4.0.0' and version('satpy')=='0.60.0','provider/decoder version')
     v3.require(h5py.h5z.filter_avail(hdf5plugin.FciDecomp.filter_id),'FCIDECOMP filter unavailable')
     return dict(state='FCI_PAIR_PREFLIGHT_PASS',operational=False)
