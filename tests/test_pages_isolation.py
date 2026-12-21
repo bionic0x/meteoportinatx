@@ -27,12 +27,28 @@ class PagesIsolation(unittest.TestCase):
         for forbidden in ("  ax-experimental:", "needs: ax-experimental",
                           "ax-public-", "Stage optional experimental Ax explorer"):
             self.assertNotIn(forbidden, pages)
-        for required in ("export-and-deploy:", "timeout-minutes: 12", "timeout-minutes: 16",
+        for required in ("stage-public-snapshot:", "deploy-verified-snapshot:", "needs: stage-public-snapshot", "timeout-minutes: 12", "timeout-minutes: 16",
                          "export --domain portinatx", "export --domain pirineo",
                          "scripts/build_site.py --max-age-hours 4",
                          "Prohibit state/credentials and validate static output",
                          "Verify published Pirineo files against staged content"):
             self.assertIn(required, pages)
+        stage = pages.split("\n  stage-public-snapshot:\n", 1)[1].split("\n  deploy-verified-snapshot:\n", 1)[0]
+        deploy = pages.split("\n  deploy-verified-snapshot:\n", 1)[1]
+        for marker in ("pages: write", "id-token: write", "actions/deploy-pages@", "actions/upload-pages-artifact@"):
+            self.assertNotIn(marker, stage)
+            self.assertIn(marker, deploy)
+        self.assertIn("scripts/pages_handoff.py seal", stage)
+        self.assertIn("scripts/pages_handoff.py restore", deploy)
+        self.assertIn("github.ref == 'refs/heads/main'", stage)
+        self.assertIn("github.ref == 'refs/heads/main'", deploy)
+        self.assertIn("name: github-pages", stage)
+        self.assertIn("name: github-pages", deploy)
+        self.assertIn("!cancelled()", deploy)
+        self.assertIn("vars.PAGES_VERIFIED_SNAPSHOT_REUSE == 'activo'", deploy)
+        self.assertIn("needs.stage-public-snapshot.outputs.timeout_eligible == 'true'", deploy)
+        self.assertIn('if [ "$rc" = 124 ]', stage)
+        self.assertIn("scripts/pages_prior_snapshot.py", deploy)
         self.assertIn("Build optional shadow explorer", shadow)
         self.assertNotIn("pages: write", shadow)
         self.assertNotIn("deploy-pages", shadow)
