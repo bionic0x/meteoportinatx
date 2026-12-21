@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from alp_microclimate import column,interpolate,dew,windows,field_state
+from alp_microclimate import column,interpolate,dew,windows,field_state,pressure_gap_reason,vertical_evidence
 
 
 class TestAlpMicroclimate(unittest.TestCase):
@@ -17,6 +17,48 @@ class TestAlpMicroclimate(unittest.TestCase):
         self.assertIsNotNone(interpolate(points,2000))
         points[1]=(3001,-10,-12,700,"700")
         self.assertIsNone(interpolate(points,2000))
+
+    def test_structural_gap_is_diagnostic_only(self):
+        points=[(1500,0,-1,850,"850"),(3001,-10,-12,700,"700")]
+        row={"hourly":{"time":[0]},"hourly_units":{}}
+        self.assertEqual(pressure_gap_reason(row,"ecmwf_ifs025",0,points),
+                         "STRUCTURAL_LEVEL_GAP_COMPATIBLE")
+        self.assertEqual(pressure_gap_reason(row,"other",0,points),
+                         "UNRESOLVED_LEVEL_GAP")
+        self.assertIsNone(interpolate(points,2000))
+        points[1]=(3000,-10,-12,700,"700")
+        self.assertIsNone(pressure_gap_reason(row,"ecmwf_ifs025",0,points))
+        self.assertIsNotNone(interpolate(points,2000))
+
+    def test_intermediate_bad_units_not_structural(self):
+        points=[(1500,0,-1,850,"850"),(3100,-10,-12,700,"700")]
+        row={"hourly":{"time":[0],"temperature_800hPa":[270]},
+             "hourly_units":{"temperature_800hPa":"K"}}
+        self.assertEqual(pressure_gap_reason(row,"ecmwf_ifs025",0,points),
+                         "INTERMEDIATE_FIELD_QC_REJECTED")
+
+    def test_partial_intermediate_not_structural(self):
+        points=[(1500,0,-1,850,"850"),(3100,-10,-12,700,"700")]
+        row={"hourly":{"time":[0],"temperature_800hPa":[-4]},
+             "hourly_units":{"temperature_800hPa":"°C"}}
+        self.assertEqual(pressure_gap_reason(row,"ecmwf_ifs025",0,points),
+                         "INTERMEDIATE_LEVEL_UNUSABLE")
+
+    def test_vertical_evidence_counts_catalogue_compatible_gap(self):
+        hourly={"time":[0]}
+        units={}
+        for p,h,t in [(850,1500,0),(700,3100,-10)]:
+            for name,value,unit in [(f"geopotential_height_{p}hPa",h,"m"),
+                                    (f"temperature_{p}hPa",t,"°C"),
+                                    (f"relative_humidity_{p}hPa",80,"%")]:
+                hourly[name]=[value]
+                units[name]=unit
+        row={"elevation":1200,"hourly":hourly,"hourly_units":units}
+        ev=vertical_evidence(row,"ecmwf_ifs025",[0])
+        self.assertEqual(ev["pressure_gap_reasons"],
+                         {"STRUCTURAL_LEVEL_GAP_COMPATIBLE":1})
+        self.assertEqual(ev["coverage_contract"],"ARCHIVED_SFC_PL_STRICT_1500")
+        self.assertIsNone(interpolate(column(row,"ecmwf_ifs025",0),2000))
 
     def test_inversion(self):
         a=interpolate([(1700,-8,-10,830,"surface"),(2100,-2,-4,790,"800")],1900)
