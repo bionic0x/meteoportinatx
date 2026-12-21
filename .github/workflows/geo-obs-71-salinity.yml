@@ -70,7 +70,7 @@ jobs:
         run: python scripts/geo_obs_71_salinity.py
 
   version-202611-public-contract:
-    if: github.repository == 'bionic0x/meteoportinatx' && github.event_name == 'pull_request' && github.head_ref == 'geo-obs/medsea-202611-layer-diagnostics-20261221'
+    if: github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'pull_request' && github.head_ref == 'geo-obs/medsea-202611-layer-diagnostics-20261221') || (github.event_name == 'push' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.event.before == 'fe5a1a0f78b27fc35ce4fa720f5db7d44fae8f0a' && github.run_attempt == 1))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -109,3 +109,33 @@ jobs:
               raise SystemExit("budget gate accepted invalid request")
           print("TEOS-10 mandatory test and 6 budget cases passed")
           PY
+
+  version-202611-protected-read:
+    needs: version-202611-public-contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.event_name == 'push' && github.event.before == 'fe5a1a0f78b27fc35ce4fa720f5db7d44fae8f0a' && github.run_attempt == 1 && vars.GDRIVE_ARCHIVE == 'activo'
+    environment: cmems-research
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: copernicusmarine==2.5.3 gsw==3.6.20 h5netcdf
+          python -m pip check
+      - name: Protected version-pinned temperature and native MLD
+        env:
+          COPERNICUSMARINE_SERVICE_USERNAME: ${{ secrets.COPERNICUSMARINE_SERVICE_USERNAME }}
+          COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          ARCHIVE_ENABLED: ${{ vars.GDRIVE_ARCHIVE }}
+          MEDSEA_TERMS_SHA256: '69346e13c1bc78f3083cfaa9f7527bd73f61297ae2042608c78020e763643899'
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: python scripts/geo_obs_74_medsea_202611_protected.py
