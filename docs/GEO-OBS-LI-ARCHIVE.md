@@ -197,3 +197,25 @@ first validate fresh-process refresh, then read-only restore, then explicitly
 create missing objects in a private test destination. A read or capability
 check never certifies writes. Do not publish private OAuth receipts without
 review; only sanitized aggregate states may be shared.
+
+## Reuse the existing archive OAuth identity first (preferred)
+
+MeteoPortinatx archive_store.py already implements OAuth refresh using
+GDRIVE_CLIENT_ID, GDRIVE_CLIENT_SECRET, GDRIVE_REFRESH_TOKEN and
+GDRIVE_FOLDER_ID. It is configured for the narrower drive.file scope.
+Do not rotate these secrets or request full Drive access unnecessarily.
+
+    python scripts/li_v3_archive_auth.py
+
+Run with the already-authorized environment. A new archive store refreshes
+the token and validates its configured folder using GET only. Reports
+omit destination identifiers, credentials and provider error bodies.
+Configured drive.file visibility is app-specific; an invisible file is
+not proof of absence. V3 accepts --archive-env for single-capture
+read-only reconciliation against that exact configured root. Missing
+visible objects become UNKNOWN_NOT_VISIBLE_OR_MISSING. No writes in
+this mode: mixed Desktop/API folders cannot guarantee unique names
+with drive.file visibility. Establish a dedicated app-owned namespace
+and explicit write policy before adding scoped write support.
+The broader desktop OAuth bootstrap remains optional and requires
+separate owner consent only if full existing-file visibility is needed.

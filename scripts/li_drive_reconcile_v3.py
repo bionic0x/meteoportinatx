@@ -353,14 +353,17 @@ def main():
     parser.add_argument('--queue-limit',type=int,default=1,choices=range(1,7))
     parser.add_argument('--folder-id')
     parser.add_argument('--credentials-file',type=Path,help='explicit owner-private OAuth file; default ADC')
+    parser.add_argument('--archive-env',action='store_true',help='existing archive_store drive.file identity, read-only only')
     parser.add_argument('--journal',type=Path,required=True,help='existing private local directory')
     parser.add_argument('--execute',action='store_true',help='allow creating missing remote objects')
     args=parser.parse_args()
     if args.coverage_root is not None:
-        if args.execute or not args.coverage_start or not args.coverage_end or args.folder_id or args.credentials_file:
+        if args.execute or not args.coverage_start or not args.coverage_end or args.folder_id or args.credentials_file or args.archive_env:
             parser.error('coverage requires paired dates, no folder ID or execute')
     elif not args.folder_id or args.coverage_start or args.coverage_end:
         parser.error('Drive modes require folder ID; coverage dates only for coverage')
+    if args.archive_env and (args.execute or args.credentials_file or args.queue_root is not None):
+        parser.error('archive-env permits single-capture read-only reconciliation only')
     if args.queue_root is not None and not args.execute:
         parser.error('queue sync requires explicit --execute')
     runner=args.runner.expanduser().resolve()
@@ -379,17 +382,30 @@ def main():
     # User-provisioned OAuth credentials or existing ADC; never log tokens.
     scope='https://www.googleapis.com/auth/drive' if args.execute else 'https://www.googleapis.com/auth/drive.readonly'
     try:
-        from google.auth.transport.requests import AuthorizedSession
-        from li_v3_oauth import load_credentials
-        credentials=load_credentials(args.credentials_file,scope)
-        with AuthorizedSession(credentials) as session:
-            if args.queue_root is not None:
-                def certify(report, started):
-                    return save_report(report,journal,archive,write_once,started)
-                report=sync_existing_queue(Drive(session),args.folder_id,args.queue_root.expanduser(),
-                                           archive,certify,args.queue_limit)
-            else:
-                report=reconcile(Drive(session),args.folder_id,args.capture.expanduser(),archive,args.execute)
+        if args.archive_env:
+            import os
+            from requests import Session
+            from archive_store import GDriveStore
+            from li_v3_archive_auth import ArchiveReadSession, archive_root
+            require(args.folder_id==archive_root(os.environ),'archive root mismatch')
+            with Session() as session:
+                report=reconcile(Drive(ArchiveReadSession(GDriveStore(),session)),args.folder_id,
+                                 args.capture.expanduser(),archive,False)
+            if report['state'] in ('MISSING_REMOTE_FOLDER','MISSING_REMOTE_FILES'):
+                report['state']='UNKNOWN_NOT_VISIBLE_OR_MISSING'
+            report['visibility']='APP_VISIBLE_ONLY'
+        else:
+            from google.auth.transport.requests import AuthorizedSession
+            from li_v3_oauth import load_credentials
+            credentials=load_credentials(args.credentials_file,scope)
+            with AuthorizedSession(credentials) as session:
+                if args.queue_root is not None:
+                    def certify(report, started):
+                        return save_report(report,journal,archive,write_once,started)
+                    report=sync_existing_queue(Drive(session),args.folder_id,args.queue_root.expanduser(),
+                                               archive,certify,args.queue_limit)
+                else:
+                    report=reconcile(Drive(session),args.folder_id,args.capture.expanduser(),archive,args.execute)
     except Exception as exc:
         # HTTP errors can include sensitive URLs or credentials; only type is retained.
         report=dict(schema='li-drive-reconciliation-v1',state='UNKNOWN',error_type=type(exc).__name__,
