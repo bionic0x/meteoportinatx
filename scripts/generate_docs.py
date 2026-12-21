@@ -179,6 +179,31 @@ def validate_receipts(data):
                     or any(s[k] is not None for k in ("actual_production", "opening_probability",
                                                        "cold_pool_correction", "snowline_m"))):
                 raise ValueError("invalid or promoted experimental replay")
+        elif receipt["kind"] in ("a1_restore_log", "sat_cycle_log"):
+            from datetime import datetime, timedelta
+            s = receipt["support"]
+            checked = datetime.fromisoformat(s["checked_at"])
+            if (not positive(receipt["job_id"]) or run["event"] != "schedule"
+                    or checked.utcoffset() != timedelta(0)):
+                raise ValueError("invalid scheduled log identity")
+            if receipt["kind"] == "a1_restore_log":
+                if (receipt["track"] != "ledger" or s["source"] != "gdrive_only"
+                        or not positive(s["restored_files"]) or not positive(s["restored_packages"])
+                        or type(s["pending"]) is not int or s["pending"] != 0
+                        or s["incomplete"] != [] or not digest(s["manifest_sha256"])
+                        or s["remote_readback_verified"] is not True
+                        or s["campaign_receipt"] is not False):
+                    raise ValueError("invalid A1 restoration support")
+            elif (receipt["track"] != "sat" or s["freshness"] != "FRESH"
+                  or s["cache_hit"] is not True or s["fci_requested_minutes"] not in (10, 30)
+                  or type(s["fci_requested_minutes"]) is not int
+                  or s["fci_due"] is not True or s["paired"] is not True
+                  or type(s["alignment_reported"]) not in (int, float)
+                  or not -3600 <= s["alignment_reported"] <= 3600
+                  or s["archive_verified"] is not True
+                  or not digest(s["prior_sha256"]) or not digest(s["checkpoint_sha256"])
+                  or s["continuous_coverage_verified"] is not False):
+                raise ValueError("invalid SAT checkpoint support")
         elif receipt["kind"] == "native_scene_log":
             if not day(receipt["observed_day"]) or not receipt["products"]:
                 raise ValueError("missing scene support")
@@ -267,6 +292,27 @@ def render_receipts(data, lang):
             for member in a["members"]:
                 lines.append(f"- {member['name']} · {member['bytes']} B · SHA-256: {member['sha256']}")
             lines += [""]
+        elif row["kind"] == "a1_restore_log":
+            s = row["support"]
+            lines += [
+                f"Job: {row['job_id']} · UTC: {s['checked_at']}", "",
+                (f"Drive-only: {s['restored_files']} files / {s['restored_packages']} packages; pending: 0."
+                 if en else f"Solo Drive: {s['restored_files']} archivos / {s['restored_packages']} paquetes; pendientes: 0."), "",
+                f"Manifest SHA-256: {s['manifest_sha256']}", "",
+                "Campaign receipt: false; system-wide durability: NOT_ESTABLISHED." if en
+                else "Recibo de campaña: false; durabilidad integral: NOT_ESTABLISHED.", "",
+            ]
+        elif row["kind"] == "sat_cycle_log":
+            s = row["support"]
+            lines += [
+                f"Job: {row['job_id']} · UTC: {s['checked_at']}", "",
+                (f"FRESH; cache hit; FCI requested: {s['fci_requested_minutes']} min; paired; alignment (log): {s['alignment_reported']}."
+                 if en else f"FRESH; acierto de caché; FCI solicitado: {s['fci_requested_minutes']} min; emparejado; alineación (log): {s['alignment_reported']}."), "",
+                f"Prior SHA-256: {s['prior_sha256']}", "",
+                f"Checkpoint SHA-256: {s['checkpoint_sha256']}", "",
+                "Private archive verified in log; continuous coverage: NOT_ESTABLISHED." if en
+                else "Archivo privado verificado en log; cobertura continua: NOT_ESTABLISHED.", "",
+            ]
         else:
             lines += [(f"Scene date: {row['observed_day']}" if en else f"Fecha de escena: {row['observed_day']}"),
                       "",
