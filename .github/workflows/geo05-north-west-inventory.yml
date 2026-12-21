@@ -1,0 +1,37 @@
+name: GEO05 north-west frozen inventory
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - 'scripts/geo05_north_west_inventory.py'
+      - '.github/workflows/geo05-north-west-inventory.yml'
+permissions:
+  contents: read
+jobs:
+  witness:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'research/geo05-north-west-inventory-20261221' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m pip install shapely==2.1.2
+      - name: Replay frozen original; no Overpass requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo05_north_west_inventory.py --out "$RUNNER_TEMP/receipt.json"
+          sha256sum "$RUNNER_TEMP/receipt.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: geo05-north-west-inventory
+          path: ${{ runner.temp }}/receipt.json
+          retention-days: 7
+          if-no-files-found: error
