@@ -1,0 +1,86 @@
+name: GEO-OBS 27 targeted evidence gate
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'docs/datos/geo-obs/alpha-evidence-targeted-20261220.json'
+      - '.github/workflows/geo-obs-27-targeted-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  receipt-gate:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-27-targeted-evidence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify failed original receipt, XEMA source and unchanged gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import hashlib,io,json,subprocess,zipfile,collections
+          from pathlib import Path
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          canon=lambda d:json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+          s=json.loads(Path("docs/datos/geo-obs/alpha-evidence-targeted-20261220.json").read_bytes())
+          prior=json.loads(Path("docs/datos/geo-obs/alpha-evidence-independent-20261220.json").read_bytes())
+          assert s["streams"]==prior["streams"] and all(s["evidence_refs"][k]==v for k,v in prior["evidence_refs"].items())
+          assert not any(s[k] for k in ("owner_approval","operational","ledger_eligible"))
+          e=s["evidence_refs"]
+          def receipt(p,member):
+              raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{p['artifact']}/zip"],check=True,stdout=subprocess.PIPE,timeout=30).stdout
+              assert len(raw)==p["zip_bytes"] and sha(raw)==p["zip_sha256"]
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  assert z.namelist()==[member] and z.testzip() is None
+                  d=json.loads(z.read(member))
+              h=d.pop("sha256_receipt")
+              assert h==p["receipt_sha256"]==sha(canon(d))
+              assert d["physical_validation"] is False and d["ledger_eligible"] is False
+              return d
+          p=e["native_offset_failed"];d=receipt(p,"offset-anchor-native.json")
+          assert d["status"]==p["status"]=="PARTIAL_OR_BLOCKED" and d["http_requests"]==p["request_counter"]==182
+          assert d["http_bytes_received"]==p["provider_bytes"] and d["cases"][0]["status"]=="EXACT_PRODUCT_UNAVAILABLE"
+          assert d["cases"][1]["cog_xml_byte_identical"] and all(d["cases"][1]["assets"][k]["status"]=="PARTIAL_OR_BLOCKED" for k in ("green","swir16","scl"))
+          q=e["jp2_local_targeted_replay"]
+          assert q["green_support"]==9000 and q["swir_support"]==q["swir_total"]==2500 and not q["reflectance_resolved"]
+          assert q["swir_offset_sha256"]==q["swir_cog_sha256"]!=q["swir_native_dn_sha256"]
+          assert q["receipt_sha256"]=="84737cf976f27e51324389903060c17de7d90a170b00a97dcae43d2e4390f634"
+          p=e["xema_private_history_b"];x=receipt(p,"xema-seasonal-b.json");assert x["status"]=="REAL_STATION_CONTEXT"
+          assert len(x["sources"])==10 and all(v["private_readback"] for v in x["sources"].values()) and x["private_context"]["readback_verified"]
+          assert sum(v["bytes"] for v in x["sources"].values())+x["private_context"]["bytes"]==p["bytes_verified"]
+          qc=collections.Counter()
+          for c in x["cases"]:
+              assert c["pixel_regime"]=="UNKNOWN"
+              for v in c["station_candidates"]:qc.update(v["audit"]["qc_base_counts"])
+          assert dict(qc)=={"MISSING/SH":p["qc_missing"],"T/SH":p["qc_T"],"V/SH":p["qc_V"]}
+          assert sum(qc.values())==p["selected_rows"]==1728
+          assert sum(c["coverage_status"]=="COMPLETE_STATION_CONTEXT" for c in x["cases"])==1
+          a=e["seasonal_eight_scene_audit"]["aggregate"];q=e["selective_risk"]
+          assert q["raw_errors"]==a["raw"]["fp"]+a["raw"]["fn"] and q["common_errors"]==a["combined"]["fp"]+a["combined"]["fn"]
+          assert q["combined_excluded"]==a["combined"]["excluded"] and q["scl_excluded"]==a["scl"]["excluded"]
+          assert q["lambda_crossover_combined_raw"]==(q["raw_errors"]-q["common_errors"])/q["combined_excluded"]
+          assert q["lambda_crossover_scl_raw"]==(q["raw_errors"]-q["common_errors"])/q["scl_excluded"]
+          print("Original transport and descriptive metrics verified. Local replay hashes pinned, not independently rerun in public CI.")
+          PY
+      - name: Evaluate nine-stream alpha acceptance
+        run: |
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-targeted-20261220.json --out alpha-targeted-decision.json
+          python - <<'PY'
+          import json
+          with open("alpha-targeted-decision.json") as f:d=json.load(f)
+          assert d["status"]=="NO_GO" and len(d["advertised_stream_blockers"])==9
+          assert not any(d[k] for k in ("owner_approval","operational","ledger_eligible","tag_created","deployment_authorized"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-27-alpha-targeted-decision
+          path: alpha-targeted-decision.json
+          if-no-files-found: error
+          retention-days: 30

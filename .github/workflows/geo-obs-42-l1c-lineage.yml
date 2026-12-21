@@ -1,0 +1,77 @@
+name: GEO-OBS 42 L1C lineage evidence gate
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'docs/datos/geo-obs/alpha-evidence-l1c-lineage-20261220.json'
+      - '.github/workflows/geo-obs-42-l1c-lineage.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  receipt-gate:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-42-l1c-lineage-evidence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify catalogue and frozen scene matrices
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import hashlib,io,json,subprocess,zipfile
+          from pathlib import Path
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          canon=lambda d:json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+          s=json.loads(Path("docs/datos/geo-obs/alpha-evidence-l1c-lineage-20261220.json").read_bytes())
+          prior=json.loads(Path("docs/datos/geo-obs/alpha-evidence-horizon-spectral-20261220.json").read_bytes())
+          assert s["streams"]==prior["streams"] and all(s["evidence_refs"][k]==v for k,v in prior["evidence_refs"].items())
+          assert not any(s[k] for k in ("owner_approval","operational","ledger_eligible"))
+          e=s["evidence_refs"]
+          def receipt(p):
+              raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{p['artifact']}/zip"],check=True,stdout=subprocess.PIPE,timeout=30).stdout
+              assert len(raw)==p["zip_bytes"] and sha(raw)==p["zip_sha256"]
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  assert len(z.namelist())==1 and z.testzip() is None
+                  d=json.loads(z.read(z.namelist()[0]))
+              assert d.pop("sha256_receipt")==p["receipt_sha256"]==sha(canon(d))
+              assert not d["physical_validation"] and not d["ledger_eligible"]
+              return d
+          p=e["march_l1c_catalogue"];d=receipt(p)
+          assert d["status"]=="CATALOGUE_CANDIDATES_VERIFIED" and not d["assets"] and not d["full_fallback"]
+          assert len(d["candidates"])==1 and d["candidates"][0]["Id"]==p["candidate_id"] and d["candidates"][0]["Name"]==p["candidate_name"]
+          assert d["expected_tile_id"]==p["expected_tile"] and d["selection_sha256"]==p["selection_sha256"]==sha(canon(d["candidates"]))
+          assert not p["protected_xml_verified"] and not p["toa_acquired"]
+          q=e["cross_scene_mask_lineage"];cases=receipt(e["spring_native"])["cases"]
+          for p in e["selective_risk_12"]["source_artifacts"]:cases+=receipt(p)["cases"]
+          assert len(cases)==q["scenes"]==12 and len({c["parent"]["name"] for c in cases})==12
+          rows=[{"date":c["sensing_time"][:10],"case":c["case"],"fn":c["diagnostic"]["thresholds"]["20"]["scl_and_clear_halo"]["fn"]} for c in cases]
+          assert sorted((r["date"],r["case"],r["fn"]) for r in rows if r["fn"])==sorted((r["date"],r["case"],r["fn"]) for r in q["fn_by_scene"])
+          assert sum(r["fn"] for r in rows)==q["fn_total"]==752
+          assert sum(c["diagnostic"]["thresholds"]["20"]["scl_and_clear_halo"]["support"]+c["diagnostic"]["thresholds"]["20"]["scl_and_clear_halo"]["excluded"] for c in cases)==q["cells"]==30000
+          assert sum(len(c["assets"]) for c in cases)==q["original_files_verified"]==60
+          assert sum(a["bytes"] for c in cases for a in c["assets"].values())==q["original_bytes_verified"]
+          assert q["fn_zero_cld"]<=q["fn_total"] and not q["gipp_content_verified"]
+          print("PASS: L1C catalogue and matrix closure. Local CLD/pixel and XML lineage audit pinned, not independently rerun in public CI.")
+          PY
+      - name: Evaluate unchanged alpha acceptance
+        run: |
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-l1c-lineage-20261220.json --out alpha-lineage-decision.json
+          python - <<'PY'
+          import json
+          with open("alpha-lineage-decision.json") as f:d=json.load(f)
+          assert d["status"]=="NO_GO" and len(d["advertised_stream_blockers"])==9
+          assert not any(d[k] for k in ("owner_approval","operational","ledger_eligible","tag_created","deployment_authorized"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-42-alpha-lineage-decision
+          path: alpha-lineage-decision.json
+          if-no-files-found: error
+          retention-days: 30

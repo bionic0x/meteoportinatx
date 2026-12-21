@@ -1,0 +1,29 @@
+name: H11 dry energy boundary contract
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_h11_dry_boundaries.py'
+      - 'scripts/alp_h11_dry_conduction.py'
+      - 'tests/test_alp_h11_dry_boundaries.py'
+      - '.github/workflows/alp-h11-dry-boundaries.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p 'test_alp_h11_dry_*.py' -v
+      - run: python scripts/alp_h11_dry_boundaries.py --out "$RUNNER_TEMP/h11/dry-boundaries.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alp-h11-dry-boundary-benchmark
+          path: ${{ runner.temp }}/h11/
+          if-no-files-found: error
+          retention-days: 30

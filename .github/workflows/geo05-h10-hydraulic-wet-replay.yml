@@ -1,0 +1,34 @@
+name: GEO-05 H10 coupled hydraulic wet replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo05_h10_hydraulic_wet_replay.py'
+      - 'tests/test_geo05_h10_hydraulic_wet_replay.py'
+      - 'scripts/geo05_water_deposition_ledger.py'
+      - 'scripts/geo05_wet_produced_input.py'
+      - 'scripts/geo05_grandvalira_liquid_retention.py'
+      - 'scripts/alp_resource_constraints.py'
+      - '.github/workflows/geo05-h10-hydraulic-wet-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Coupled synthetic contracts
+        run: python -m unittest discover -s tests -p test_geo05_h10_hydraulic_wet_replay.py -v
+      - name: End-to-end synthetic replay
+        run: python scripts/geo05_h10_hydraulic_wet_replay.py --out "$RUNNER_TEMP/coupled/replay.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo05-h10-hydraulic-wet-replay
+          path: ${{ runner.temp }}/coupled/
+          retention-days: 30

@@ -1,0 +1,92 @@
+name: GEO-OBS 31 independent spring evidence gate
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'docs/datos/geo-obs/alpha-evidence-spring-independent-20261220.json'
+      - '.github/workflows/geo-obs-31-independent-spring-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  receipt-gate:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-31-independent-spring-evidence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recompute protected QC and fixed threshold evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import hashlib,io,json,subprocess,zipfile,collections
+          from pathlib import Path
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          canon=lambda d:json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+          s=json.loads(Path("docs/datos/geo-obs/alpha-evidence-spring-independent-20261220.json").read_bytes())
+          prior=json.loads(Path("docs/datos/geo-obs/alpha-evidence-spring-protected-20261220.json").read_bytes())
+          assert s["streams"]==prior["streams"] and all(s["evidence_refs"][k]==v for k,v in prior["evidence_refs"].items())
+          assert not any(s[k] for k in ("owner_approval","operational","ledger_eligible"))
+          e=s["evidence_refs"]
+          def receipt(p,member):
+              raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{p['artifact']}/zip"],check=True,stdout=subprocess.PIPE,timeout=30).stdout
+              assert len(raw)==p["zip_bytes"] and sha(raw)==p["zip_sha256"]
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  assert z.namelist()==[member] and z.testzip() is None
+                  d=json.loads(z.read(member))
+              h=d.pop("sha256_receipt");assert h==p["receipt_sha256"]==sha(canon(d))
+              assert d["physical_validation"] is False and d["ledger_eligible"] is False
+              return d
+          p=e["xema_spring_independent"];d=receipt(p,"xema-spring.json")
+          assert d["status"]=="REAL_STATION_CONTEXT" and d["native_receipt_sha256"]==e["spring_native"]["receipt_sha256"]
+          assert len(d["sources"])+1==p["originals_verified"] and all(q["private_readback"] for q in d["sources"].values()) and d["private_context"]["readback_verified"]
+          assert sum(q["bytes"] for q in d["sources"].values())+d["private_context"]["bytes"]==p["bytes_verified"]
+          audits=[st["audit"] for c in d["cases"] for st in c["station_candidates"]]
+          qc=collections.Counter()
+          for a in audits:qc.update(a["qc_base_counts"])
+          assert dict(qc)==p["qc"] and sum(a["returned"] for a in audits)==p["observation_rows"]
+          assert sum(len(a["variables"]) for a in audits)==p["variable_summaries_verified"]
+          assert sum(c["coverage_status"]=="COMPLETE_STATION_CONTEXT" for c in d["cases"])==p["complete_cases"]==0 and all(c["pixel_regime"]=="UNKNOWN" for c in d["cases"])
+          p=e["jp2_offset_independent"];d=receipt(e["targeted_jp2_protected"],"targeted-jp2-native.json")
+          assert p["source_receipt_sha256"]==e["targeted_jp2_protected"]["receipt_sha256"] and p["cells"]=={k:v["cells"] for k,v in d["assets"].items()}
+          assert sum(len(v["original_ranges"]) for v in d["assets"].values())+1==p["files_verified"]
+          assert sum(r["length"] for v in d["assets"].values() for r in v["original_ranges"])+d["catalogue_archive"]["bytes"]==p["bytes_verified"]
+          d=receipt(e["spring_native"],"seasonal-native.json");p=e["march_residual"];c=next(c for c in d["cases"] if c["case"]==p["case"])
+          assert c["sensing_time"]==p["sensing_time"] and all(c["diagnostic"]["thresholds"][t]["scl_and_clear_halo"]["fn"]==p["fn"] and c["diagnostic"]["thresholds"][t]["scl_and_clear_halo"]["tp"]==p["tp"] for t in ("10","20","50"))
+          cases=d["cases"][:]
+          for q in e["selective_risk_12"]["source_artifacts"]:cases+=receipt(q,"seasonal-native.json")["cases"]
+          assert len(cases)==len({c["case"] for c in cases})==12
+          p=e["cld_fixed_contrast"];a=[c["diagnostic"]["scl_terrestrial"] for c in cases]
+          assert sum(q["support"] for q in a)==p["scl_support"] and sum(q["fp"]+q["fn"] for q in a)==p["discordances"]
+          for t,q in p["thresholds"].items():
+              b=[c["diagnostic"]["thresholds"][t]["scl_and_clear_halo"] for c in cases]
+              assert sum(x["support"] for x in b)==q["support"] and sum(x["fp"]+x["fn"] for x in b)==p["discordances"]
+              assert sum(x["tp"]+x["tn"] for x in a)-sum(x["tp"]+x["tn"] for x in b)==q["removed_correct"] and q["removed_discordances"]==0
+          p=e["spring_meteo_partial"];d=receipt(p,"spring-meteo.json")
+          assert d["status"]==p["status"]=="PARTIAL_OR_BLOCKED" and d["errors"]=={"mf-catalogue":"AssertionError"}
+          vars=[v for c in d["reanalysis"].values() for m in c.values() for v in m["variables"].values()]
+          assert sum(len(c) for c in d["reanalysis"].values())==p["model_responses"] and len(vars)==p["variables"] and sum(v["valid_24h"] for v in vars)==p["valid_hours"]
+          assert d["bytes_received"]==p["provider_bytes"] and not d["private_archive"] and not d["france"]
+          print("PASS: original receipt transport, QC closure, fixed-threshold contrasts, failed evidence preserved. Local private replay not rerun by public CI.")
+          PY
+      - name: Evaluate unchanged alpha acceptance
+        run: |
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-spring-independent-20261220.json --out alpha-independent-decision.json
+          python - <<'PY'
+          import json
+          with open("alpha-independent-decision.json") as f:d=json.load(f)
+          assert d["status"]=="NO_GO" and len(d["advertised_stream_blockers"])==9
+          assert not any(d[k] for k in ("owner_approval","operational","ledger_eligible","tag_created","deployment_authorized"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-31-alpha-independent-decision
+          path: alpha-independent-decision.json
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,86 @@
+name: GEO-OBS 40 horizon spectral evidence gate
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'docs/datos/geo-obs/alpha-evidence-horizon-spectral-20261220.json'
+      - '.github/workflows/geo-obs-40-horizon-spectral-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  receipt-gate:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-40-horizon-spectral-evidence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify real horizon artifacts and unchanged gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import hashlib,io,json,subprocess,zipfile,math
+          from pathlib import Path
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          canon=lambda d:json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+          s=json.loads(Path("docs/datos/geo-obs/alpha-evidence-horizon-spectral-20261220.json").read_bytes())
+          prior=json.loads(Path("docs/datos/geo-obs/alpha-evidence-b11-final-20261220.json").read_bytes())
+          assert s["streams"]==prior["streams"] and all(s["evidence_refs"][k]==v for k,v in prior["evidence_refs"].items())
+          assert not any(s[k] for k in ("owner_approval","operational","ledger_eligible"))
+          e=s["evidence_refs"]
+          def receipt(p,member):
+              raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{p['artifact']}/zip"],check=True,stdout=subprocess.PIPE,timeout=30).stdout
+              assert len(raw)==p["zip_bytes"] and sha(raw)==p["zip_sha256"]
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  assert z.namelist()==[member] and z.testzip() is None
+                  d=json.loads(z.read(member))
+              assert d.pop("sha256_receipt")==p["receipt_sha256"]==sha(canon(d))
+              assert not d["physical_validation"] and not d["ledger_eligible"]
+              return d
+          old=receipt(e["march_extended_horizon"],"march-extended-horizon.json")
+          p=e["march_bilinear_horizon"];d=receipt(p,"native-bilinear-horizon.json")
+          assert d["prior_horizon_receipt_sha256"]==e["march_extended_horizon"]["receipt_sha256"]
+          for k in ("source_native_receipt_sha256","dem_sha256","extent_m","shape","sensing_time","row_order","column_order","solar_elevation_deg","solar_azimuth_deg"):
+              v=old["source_receipt_sha256"] if k=="source_native_receipt_sha256" else old[k]
+              assert d[k]==v
+          assert d["origin_elevation_m"]["native"]==old["elevation_m"] and d["shape"]==[50,50]
+          for mode,steps in d["rays"].items():
+              for step,rs in steps.items():
+                  prev=None
+                  for radius,v in sorted(rs.items(),key=lambda x:int(x[0])):
+                      hs=v["horizon_deg"];dist=v["argmax_distance_m"];height=v["obstacle_height_m"];origin=d["origin_elevation_m"][mode]
+                      assert len(hs)==len(dist)==len(height)==len(origin)==p["all_cells"]==2500
+                      assert all(x is not None and math.isfinite(x) for x in hs)
+                      assert all(0<x<=int(radius) for x in dist)
+                      assert all(abs(math.degrees(math.atan2(z-o-l*l/(2*6371000.),l))-h)<1e-10 for h,z,o,l in zip(hs,height,origin,dist))
+                      if prev is not None:assert all(a>=b-1e-10 for a,b in zip(hs,prev))
+                      prev=hs
+                      if mode=="native" and step!="5":assert all(abs(a-b)<1e-10 for a,b in zip(hs,old["horizon_deg"][step][radius]))
+                  assert sum(a>b for a,b in zip(prev,d["solar_elevation_deg"]))==p["all_cell_blocked"][mode][step]
+          assert p["local_fn"]+p["local_tp"]==p["local_common_cells"]==1592
+          q=e["march_spectral_diagnostic"];assert q["fn"]==p["local_fn"] and q["tp"]==p["local_tp"] and q["common"]==p["local_common_cells"]
+          assert q["fn_ndsi_ge_0_8"]<=q["fn"] and q["tp_ndsi_ge_0_8"]<=q["tp"]
+          assert not q["physical_validation"] and not q["ledger_eligible"]
+          print("PASS: real public DSM identities, prior replay, sampled geometry closure, preserved alpha gates. Private local mask joins not rerun.")
+          PY
+      - name: Evaluate unchanged alpha acceptance
+        run: |
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-horizon-spectral-20261220.json --out alpha-horizon-decision.json
+          python - <<'PY'
+          import json
+          with open("alpha-horizon-decision.json") as f:d=json.load(f)
+          assert d["status"]=="NO_GO" and len(d["advertised_stream_blockers"])==9
+          assert not any(d[k] for k in ("owner_approval","operational","ledger_eligible","tag_created","deployment_authorized"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-40-alpha-horizon-decision
+          path: alpha-horizon-decision.json
+          if-no-files-found: error
+          retention-days: 30

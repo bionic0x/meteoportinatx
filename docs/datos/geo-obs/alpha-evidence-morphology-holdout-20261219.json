@@ -1,0 +1,302 @@
+{
+  "schema": "geo-obs-alpha-evidence/0.1",
+  "snapshot_id": "20261219-morphology-holdout-real",
+  "operational": false,
+  "ledger_eligible": false,
+  "owner_approval": false,
+  "exact_head_ci_note": "Prior isolated release 74ee85cd scientific postmerge 50547157774 PASS. New candidate requires own CI; no blanket promotion.",
+  "streams": {
+    "STAC_METADATA": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "NOT_APPLICABLE",
+        "units": "NOT_APPLICABLE",
+        "masks_coverage": "NOT_APPLICABLE",
+        "uncertainty": "NOT_APPLICABLE",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "PASS"
+      },
+      "note": "24-item beta/OData metadata identity only; catalogue not raster coverage."
+    },
+    "FSC_TCD_CLD_QA": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PASS",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "Six original aggregate ZIPs; raw per-pixel windows not present, strict QA coverage <50% in all cases."
+    },
+    "SCL_NATIVE": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PASS",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "PASS"
+      },
+      "note": "Exact original openEO.nc replay and native B03/B11/SCL contrast. Native SNW/CLD/XML retrieved in protected 50538656864, private Drive original readback and independent local exact byte/window/mask/CRS replay; 100/100 common cells in 4 ha, all modeled illuminated, 19 SNW>=80 (3 NDSI>=0.4,16 below), 15 SCL11 with SNW=0, 0 CLD>=20. Full inherited quality flags, representativeness, uncertainty, product/output licence and independent snow truth remain pending; keep masks_coverage PARTIAL beyond pilot. Native exact L1C XML and selected TOA codestream replay 100/100 common 20m cells; square 3x3 SNW dilation predicts SCL11 exactly only in 4ha pilot; no independent holdout yet. No promotion of uncertainty, masks or licence. Three predeclared distinct products/windows: 7500/7500 cells, 12 originals restored, 36 matrices reproduced independently. Fixed SNW80 square IoU 0.9585706887622993 vs SCL11; 32 excesses, 48 omissions. Not statistically independent or physical snow truth; no masks/uncertainty/licence promotion."
+    },
+    "NDSI": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PASS",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "PASS"
+      },
+      "note": "Exact original openEO.nc replay and native B03/B11/SCL contrast. Native SNW/CLD/XML retrieved in protected 50538656864, private Drive original readback and independent local exact byte/window/mask/CRS replay; 100/100 common cells in 4 ha, all modeled illuminated, 19 SNW>=80 (3 NDSI>=0.4,16 below), 15 SCL11 with SNW=0, 0 CLD>=20. Full inherited quality flags, representativeness, uncertainty, product/output licence and independent snow truth remain pending; keep masks_coverage PARTIAL beyond pilot. Native exact L1C XML and selected TOA codestream replay 100/100 common 20m cells; square 3x3 SNW dilation predicts SCL11 exactly only in 4ha pilot; no independent holdout yet. No promotion of uncertainty, masks or licence. Three predeclared distinct products/windows: 7500/7500 cells, 12 originals restored, 36 matrices reproduced independently. Fixed SNW80 square IoU 0.9585706887622993 vs SCL11; 32 excesses, 48 omissions. Not statistically independent or physical snow truth; no masks/uncertainty/licence promotion."
+    },
+    "SAR_SWS_WDS": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PASS",
+        "source_identity": "PARTIAL",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PARTIAL",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "PASS",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "0/16 explicit lineage, candidate only."
+    },
+    "CMEMS_SST": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PARTIAL",
+        "source_identity": "PASS",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PARTIAL",
+        "units": "PARTIAL",
+        "masks_coverage": "BLOCKED",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "BLOCKED",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "Catalogue only; local Marine auth and toolbox unavailable. No genuine subsets or producer files."
+    },
+    "H10_H11_SOO": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "PARTIAL",
+        "source_identity": "PARTIAL",
+        "timestamp_geometry": "PARTIAL",
+        "native_support": "PARTIAL",
+        "units": "PASS",
+        "masks_coverage": "PARTIAL",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "BLOCKED",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "Conservative adapters and distributed synthetic scenarios verified; real independent SMA archive 36 new snowfall observations, nine temporal intervals contain the pilot time, zero common-support or target-equivalent observations. No scoring or real distributed forecast. Envalira historical daily data recovered 562 dates, 197 nonblank snow values, 15-Dec absent, ambiguous semantics/QC/interval; no admitted profile. Five original meteorological archives restored directly from private Drive once; no recurrence credit."
+    },
+    "ALBEDO": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "BLOCKED",
+        "source_identity": "BLOCKED",
+        "timestamp_geometry": "BLOCKED",
+        "native_support": "BLOCKED",
+        "units": "PARTIAL",
+        "masks_coverage": "BLOCKED",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "BLOCKED",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "No independent physical radiometry/forward validation."
+    },
+    "LST": {
+      "advertised": true,
+      "gates": {
+        "exact_head_ci": "PARTIAL",
+        "original_archive_readback": "BLOCKED",
+        "source_identity": "BLOCKED",
+        "timestamp_geometry": "BLOCKED",
+        "native_support": "BLOCKED",
+        "units": "PARTIAL",
+        "masks_coverage": "BLOCKED",
+        "uncertainty": "BLOCKED",
+        "licence_review": "BLOCKED",
+        "real_acquisition": "BLOCKED",
+        "independent_raw_replay": "BLOCKED"
+      },
+      "note": "No independent radiometric skin reference."
+    }
+  },
+  "evidence_refs": {
+    "raw_ndsi": {
+      "file_sha256": "d2b3259434196132773fb09626a3b6f5f972d4379ced7ee70b29125e0bca9ce5",
+      "receipt_sha256": "7afc93116fcbbadfe2b605d8683377a3bea4489854ac7c0e73579a1282cb40f6",
+      "private_original_sha256": "f1fd37c96c8ebae9c8afb3e6eba4e8735369f39e6d45139a8c9492a401dd624a",
+      "raw_bytes_in_ci": false
+    },
+    "illumination": {
+      "run": 50537104733,
+      "artifact": 17329705800,
+      "zip_sha256": "f2de78b0b2fa0f6bb72fb3981be4edf5c78ae352d70108e0b92644c1a69d154b",
+      "private_join_receipt_sha256": "8673376346fce998d9fa8245d159abbc400598442cedb5b11adec8e1cf1f43c9"
+    },
+    "l1c_catalogue": {
+      "artifact": 17329707129,
+      "zip_sha256": "2c7ab058f7dabbbd1be1fb01e10adc8875f33e729eb3ae3fd248a44fa23aa965",
+      "candidate_uuid": "c5af6f08-6da0-4f80-bd62-1c3a4bb63265",
+      "explicit_parent": true,
+      "toa_read": true,
+      "explicit_l2a_source_tile": true,
+      "l1c_tile_id": "S2C_OPER_MSI_L1C_TL_2CPS_20261215T112313_A011890_T31TCH_N05.13",
+      "l1c_safe_xml_read": true,
+      "private_lineage_receipt_sha256": "3012e82331a80827506bda98866d8031e28dec854a70ad3007e3b5193ec3fb32"
+    },
+    "independent_sma": {
+      "run": 50532094590,
+      "artifact": 17327600865,
+      "zip_sha256": "2cada106c0f985c445d9a9122a82f6a0fbaaf193bf943b2cc7728b86d04722ac",
+      "receipt_sha256": "1d96751dbc48c14625c805243f482525b673d082e772b374fb9cd18581958096",
+      "observations": 36,
+      "temporal_candidates": 9,
+      "admissible_pairs": 0
+    },
+    "native_qa": {
+      "run": 50538656864,
+      "artifact": 17329379364,
+      "zip_sha256": "57bf1f7a962b268619865a3788d0c2a1b67eaaeb0f3efcd8659f579f3dab5c30",
+      "receipt_sha256": "3ac8579ab223daf9c599514c1a4bbc3a93e6643432185242220e486f366479f7",
+      "receipt_bytes_sha256": "96ed74e58bd7f3e0edbf0490837114cc97ddee6a917d43c55fe6e88bff6234bc",
+      "private_join_receipt_sha256": "865dbaac7a79a6309eacc83a8755a61c969dc43ddb6b4965d146c4e55ba1baad",
+      "private_join_file_sha256": "b40cf9665b6e3b2beef5e9449679bf5c8adc204bf1be0ce49c26e6b94f5be4b6",
+      "native_originals_private_readback": true,
+      "independent_local_raw_replay": true,
+      "joint_cells": 100,
+      "scl11": 34,
+      "snw_ge_80": 19,
+      "ndsi_ge_0_4": 3,
+      "cld_ge_20": 0,
+      "physical_validation": false
+    },
+    "toa_indexed": {
+      "run": 50542210862,
+      "artifact": 17331307659,
+      "zip_bytes": 1772,
+      "zip_sha256": "a6ebbdc785738cc67f83f2ef26cf1ed74c5b38f1f5f20579815245efe9e5eb76",
+      "receipt_bytes_sha256": "74d2f7665c5bee9e28d1bcf0c30c4c900fb80a6fcd353feb46d66bd0494cae3b",
+      "receipt_sha256": "50d59552c416ab61b6fd310888b7d3c44b13b8f42297f9dc27b4cc82b255e9ef",
+      "independent_replay_receipt_sha256": "a936dfeb6f2bd0b5c2d41d0be94cda9941f60563e17cc0a027e11f29d0cb9e0e",
+      "independent_replay_file_sha256": "220bb8f842cd897fc5730117386a7c59223d52d9687006647b93cb918cc1c6d3",
+      "native_valid_cells": {
+        "B03": 400,
+        "B11": 100
+      },
+      "joint_20m_cells": 100,
+      "toa_ndsi_mean": -0.1427887158201448,
+      "boa_ndsi_mean": -0.34993354607295424,
+      "threshold_crossings": {
+        "TOA": 3,
+        "BOA": 3
+      },
+      "full_jp2_hash_verified": false,
+      "physical_validation": false
+    },
+    "morphology": {
+      "receipt_sha256": "0ca0e6f6b1e8cb7778288289d8a04740cc95713a50c793efd9c68eb15d2b0fdf",
+      "file_sha256": "69c009a13154733e659bd9ddfd40129c1f1badc20c75e1f6fb2aadf314a98139",
+      "cells": 100,
+      "square_80": {
+        "tp": 34,
+        "fp": 0,
+        "fn": 0,
+        "tn": 66
+      },
+      "independent_tiles": 0,
+      "physical_validation": false
+    },
+    "envalira_history": {
+      "run": 50542158099,
+      "artifact": 17331786189,
+      "zip_sha256": "04367e9261e94fec1537aa223c9450b361d3341fa5b93c89983c8450951311ce",
+      "independent_receipt_sha256": "48c3e5a8059c20510d9ef5c4d8a8344a53bb77f75d7d66f8b133a54e63fd7b88",
+      "dates": 562,
+      "snow_nonblank": 197,
+      "pilot_snow": null,
+      "admissible_pairs": 0
+    },
+    "drive_restore": {
+      "receipt_sha256": "b5edec99ddbb5cf83ee5d37b5247c02d68748919085a9cac64c30bdc746f54d8",
+      "file_sha256": "02b289ce6ef7effec086eb3301ebcafe56ed1acab8340347f885e299b77ffcb7",
+      "manifest_sha256": "c1d1be92dca2c92a5dc50af5714ed4f0586d49997850ff021f2be177f6cde9a7",
+      "source": "private_drive_archive",
+      "originals_verified": 5,
+      "bytes": 110014091,
+      "recurring_restore_verified": false
+    },
+    "morphology_holdout": {
+      "run": 50547539913,
+      "artifact": 17334000752,
+      "zip_bytes": 3190,
+      "zip_sha256": "e149488b5e95feeb0d674a7dcda2b3ab7e5b4e996f2491e639108cb27c3d58eb",
+      "receipt_sha256": "e7ac6265dc765d88fee9ca06057bb8ee5fadc8014a44e3dc46064a1c87da0e70",
+      "independent_replay_file_sha256": "b3121b54fe57faac1005fa80db2ff6f0de23a889ab5c0bf9018f5d83ca07fa6f",
+      "independent_replay_receipt_sha256": "02247bfdaa1db3ada8825e41f659a1609af3fcff934adf28edda47519d05c6b3",
+      "products": 3,
+      "assets_restored": 12,
+      "cells": 7500,
+      "matrices_reproduced": 36,
+      "threshold": 80,
+      "none": {
+        "tp": 1069,
+        "fp": 0,
+        "fn": 830,
+        "tn": 5601
+      },
+      "cross": {
+        "tp": 1661,
+        "fp": 9,
+        "fn": 238,
+        "tn": 5592
+      },
+      "square": {
+        "tp": 1851,
+        "fp": 32,
+        "fn": 48,
+        "tn": 5569
+      },
+      "physical_validation": false
+    }
+  }
+}

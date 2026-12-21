@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only public Render API contract: bounded diagnostics, no provider acquisition."""
 import json
+import os
 import urllib.request
 from urllib.error import URLError
 
@@ -12,7 +13,7 @@ MAX_BYTES = 1024 * 1024
 
 
 def get(path):
-    req = urllib.request.Request(DEFAULT_BACKEND + path, headers={
+    req = urllib.request.Request((os.environ.get("METEO_BACKEND_URL") or DEFAULT_BACKEND).rstrip("/") + path, headers={
         "Origin": ORIGIN, "User-Agent": "meteoportinatx-public-contract"})
     with urllib.request.urlopen(req, timeout=60) as res:
         body = res.read(MAX_BYTES + 1)
@@ -35,11 +36,15 @@ def status_summary(doc, expected):
     if not isinstance(domains, dict):
         domains = {}
     states = {}
+    valid = True
     for key in ("portinatx", "pirineo"):
         row = domains.get(key)
         state = row.get("data_state") if isinstance(row, dict) else None
-        states[key] = state if state in ("FRESH", "STALE", "UNKNOWN") else "UNKNOWN"
+        known = state in ("FRESH", "STALE", "UNKNOWN")
+        valid = valid and known
+        states[key] = state if known else "UNKNOWN"
     return {"version_ok": doc.get("version") == expected,
+            "states_valid": valid,
             "domains_present": set(states) <= set(domains),
             "data_states": states,
             "both_fresh": all(v == "FRESH" for v in states.values()),
@@ -57,7 +62,7 @@ def probe(getter=get):
         result = {"schema": "backend-public-contract/1", "health_ok": health.get("status") == "ok",
                   "version_ok": version_ok, "commit_ok": commit_ok, "cors_ok": cors_ok(headers),
                   "status": summary}
-        result["contract_ok"] = all(result[k] for k in ("health_ok", "version_ok", "commit_ok", "cors_ok")) and summary["version_ok"] and summary["domains_present"]
+        result["contract_ok"] = all(result[k] for k in ("health_ok", "version_ok", "commit_ok", "cors_ok")) and summary["version_ok"] and summary["domains_present"] and summary["states_valid"]
         return result
     except (URLError, OSError, ValueError, TypeError, KeyError) as exc:
         return {"schema": "backend-public-contract/1", "contract_ok": False, "error_type": type(exc).__name__}

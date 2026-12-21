@@ -1,0 +1,29 @@
+name: Regional residual orography pilot
+on:
+  push:
+    branches: [meteo/regional-grid-5d-evidence]
+    paths:
+      - scripts/regional_grid_residual.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/regional_grid_residual.py --selftest
+      - run: python scripts/regional_grid_residual.py --out regional-residual-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regional-residual-evidence
+          path: regional-residual-evidence/
+          if-no-files-found: warn
+          retention-days: 14

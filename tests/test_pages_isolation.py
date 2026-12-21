@@ -7,6 +7,20 @@ PAGES = ROOT / ".github/workflows/deploy.yml"
 SHADOW = ROOT / ".github/workflows/ax-experimental.yml"
 
 class PagesIsolation(unittest.TestCase):
+    def test_regional_research_does_not_trigger_pages(self):
+        pages = PAGES.read_text(encoding="utf-8")
+        self.assertIn("      - '!scripts/regional_grid_*.py'", pages)
+        self.assertLess(pages.index("      - 'scripts/**'"),
+                        pages.index("      - '!scripts/regional_grid_*.py'"))
+        self.assertIn("      - 'src/**'", pages)
+        self.assertIn("  workflow_dispatch:", pages)
+        self.assertIn("  schedule:", pages)
+        for workflow in (ROOT / ".github/workflows").glob("regional-grid-*.yml"):
+            content = workflow.read_text(encoding="utf-8")
+            self.assertNotIn("pages: write", content, workflow.name)
+            self.assertNotIn("actions/deploy-pages@", content, workflow.name)
+            self.assertNotIn("actions/upload-pages-artifact@", content, workflow.name)
+
     def test_isolation_and_gates(self):
         pages = PAGES.read_text(encoding="utf-8")
         shadow = SHADOW.read_text(encoding="utf-8")

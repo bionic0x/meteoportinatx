@@ -1,0 +1,78 @@
+name: GEO-OBS 36 recovery evidence gate
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'docs/datos/geo-obs/alpha-evidence-recovery-20261220.json'
+      - '.github/workflows/geo-obs-36-recovery-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  receipt-gate:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-36-recovery-evidence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify frozen receipt chain and unchanged stream criteria
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import hashlib,io,json,subprocess,zipfile
+          from pathlib import Path
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          canon=lambda d:json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+          s=json.loads(Path("docs/datos/geo-obs/alpha-evidence-recovery-20261220.json").read_bytes())
+          prior=json.loads(Path("docs/datos/geo-obs/alpha-evidence-meteo-readback-20261220.json").read_bytes())
+          assert s["streams"]==prior["streams"] and all(s["evidence_refs"][k]==v for k,v in prior["evidence_refs"].items())
+          assert not any(s[k] for k in ("owner_approval","operational","ledger_eligible"))
+          e=s["evidence_refs"]
+          def receipt(p,member=None):
+              raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{p['artifact']}/zip"],check=True,stdout=subprocess.PIPE,timeout=30).stdout
+              assert len(raw)==p["zip_bytes"] and sha(raw)==p["zip_sha256"]
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  assert len(z.namelist())==1 and z.testzip() is None
+                  if member:assert z.namelist()==[member]
+                  d=json.loads(z.read(z.namelist()[0]))
+              h=d.pop("sha256_receipt");assert h==p["receipt_sha256"]==sha(canon(d))
+              assert d["physical_validation"] is False and d["ledger_eligible"] is False
+              return d
+          p=e["missing_era5_land_protected"];d=receipt(p);old=receipt(e["spring_meteo_protected_independent"],"spring-meteo.json")
+          assert d["status"]=="REAL_DERIVED_RESPONSE_READBACK" and d["source_receipt_sha256"]==e["spring_meteo_protected_independent"]["receipt_sha256"]
+          assert d["private_archive"] and not d["native_cds"] and d["pixel_regime"]=="UNKNOWN"
+          assert old["errors"]=={"T31TCH_03-era5_land":"URLError"} and set(d["sources"])==set(old["errors"])
+          a=next(iter(d["sources"].values()));assert a["private_readback"] and a["sha256"]==p["original_sha256"] and a["bytes"]==p["original_bytes"]
+          h=sum(v["valid_24h"] for v in d["reanalysis"]["variables"].values())
+          assert h==p["hours"]==72 and h+sum(v["valid_24h"] for c in old["reanalysis"].values() for m in c.values() for v in m["variables"].values())==p["total_hours"]==480
+          assert 1+sum(len(c) for c in old["reanalysis"].values())==p["total_responses"]==8
+          p=e["march_b03_partial"];d=receipt(p,"march-reflectance-native.json")
+          assert d["status"]==p["status"]=="PARTIAL_OR_BLOCKED" and not d["full_fallback"]
+          assert d["provider_requests"]==p["provider_requests"]==180 and d["provider_bytes"]==p["provider_bytes"]
+          assert set(d["assets"])=={"B03"};a=d["assets"]["B03"]
+          assert a["status"]=="WINDOW_READ" and a["archive"]["readback_verified"] and a["archive"]["sha256"]==p["b03_archive_sha256"] and a["window_sha256"]==p["b03_window_sha256"]
+          assert a["spec"][2]*a["spec"][3]==p["b03_cells"]==10000
+          assert not p["ndsi_resolved"] and not p["b11_partial_pinned_in_protected_receipt"]
+          print("PASS: preserved #563 and #564 transport receipts; no B11 or native CDS claim. Local private replay not rerun.")
+          PY
+      - name: Evaluate unchanged alpha acceptance
+        run: |
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-recovery-20261220.json --out alpha-recovery-decision.json
+          python - <<'PY'
+          import json
+          with open("alpha-recovery-decision.json") as f:d=json.load(f)
+          assert d["status"]=="NO_GO" and len(d["advertised_stream_blockers"])==9
+          assert not any(d[k] for k in ("owner_approval","operational","ledger_eligible","tag_created","deployment_authorized"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-36-alpha-recovery-decision
+          path: alpha-recovery-decision.json
+          if-no-files-found: error
+          retention-days: 30

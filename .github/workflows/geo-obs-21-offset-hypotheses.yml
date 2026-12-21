@@ -1,0 +1,36 @@
+name: GEO-OBS 21 paired COG offset hypotheses
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'scripts/geo_obs_21_offset_hypotheses.py'
+      - '.github/workflows/geo-obs-21-offset-hypotheses.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  paired-cog:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-21-offset-hypotheses'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.3.5 tifffile==2025.10.16 imagecodecs==2025.8.2
+          python -m pip check
+          python scripts/geo_obs_21_offset_hypotheses.py --self-test
+      - name: Replay pinned windows and test both offsets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_21_offset_hypotheses.py --out offset-hypotheses.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo-obs-21-offset-hypotheses-receipt
+          path: offset-hypotheses.json
+          retention-days: 30

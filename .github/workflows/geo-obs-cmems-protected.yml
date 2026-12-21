@@ -1,0 +1,84 @@
+name: GEO-OBS CMEMS protected E1b
+on:
+  pull_request:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - 'scripts/geo_obs_cmems_sst_probe.py'
+      - 'scripts/geo_obs_cmems_protected.py'
+      - '.github/workflows/geo-obs-cmems-protected.yml'
+  push:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - '.github/workflows/geo-obs-cmems-protected.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('cmems-pr-{0}', github.event.pull_request.number) || 'geo-obs-cmems-native' }}
+  cancel-in-progress: false
+jobs:
+  public-contract:
+    if: github.repository == 'bionic0x/meteoportinatx' && (github.event_name != 'push' || (github.event.before == '8b2926ca1f2c7ed620cec512d7c8d1b2f367e04f' && github.run_attempt == 1))
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify unchanged original diagnostic and synthetic archive contract
+        run: |
+          test "$(git hash-object scripts/geo_obs_cmems_sst_probe.py)" = e3fcdd1fc85d0d3c98e3f9ba61340b6a66f6de0e
+          python -m pip install --only-binary=:all: copernicusmarine==2.4.1
+          python -m pip check
+          python scripts/geo_obs_cmems_protected.py --self-test
+      - name: Verify original catalogue receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import hashlib,io,subprocess,zipfile
+          b=subprocess.check_output(["gh","api","repos/bionic0x/meteoportinatx/actions/artifacts/17314376413/zip"],timeout=30)
+          assert len(b)==22715 and hashlib.sha256(b).hexdigest()=="0d8f0e94512216de7c43165b59018b423fe157120be4009b139283101538a868"
+          with zipfile.ZipFile(io.BytesIO(b)) as z:
+              assert z.testzip() is None
+          PY
+  protected-read:
+    needs: public-contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.event_name == 'push' && github.event.before == '8b2926ca1f2c7ed620cec512d7c8d1b2f367e04f' && github.run_attempt == 1
+    environment: cmems-research
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          test "$(git hash-object scripts/geo_obs_cmems_sst_probe.py)" = e3fcdd1fc85d0d3c98e3f9ba61340b6a66f6de0e
+          python -m pip install --only-binary=:all: copernicusmarine==2.4.1
+          python -m pip check
+          python scripts/geo_obs_cmems_protected.py --self-test
+      - name: Authenticate, verify private archive, acquire frozen SST and anomaly
+        env:
+          COPERNICUSMARINE_SERVICE_USERNAME: ${{ secrets.COPERNICUSMARINE_SERVICE_USERNAME }}
+          COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          ARCHIVE_ENABLED: ${{ vars.GDRIVE_ARCHIVE }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: python scripts/geo_obs_cmems_protected.py --out cmems-protected-status.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cmems-protected-status
+          path: cmems-protected-status.json
+          if-no-files-found: warn
+          retention-days: 30
