@@ -82,3 +82,53 @@ Artifact: 17397306051 · 1978806 B · SHA-256: 6b6272140d1ba31a75ecb046d700df098
 Manifiesto de origen: 1822 registros; SHA-256: 478f15afacd8d492cc3e6d2bcddb6b6bea5dd0ae7f1264924ffd17347d189ab4
 
 CRC y checksum del proveedor coinciden; restauración independiente: NOT_ESTABLISHED.
+
+## a1_restore_20261221_0046
+
+[Run 50702875692](https://github.com/bionic0x/meteoportinatx/actions/runs/50702875692) · schedule · attempt 1 · success
+
+Commit: 6667e3ce4670b3626c5918526b70524650fd1bd5 · workflow: 458506705
+
+Restauración programada A1 desde Drive, según log original. Inventario evolutivo; no prueba de restauración del mismo inventario a 24 h ni calibración.
+
+Job: 156456045700 · UTC: 2026-12-21T00:46:25.644947+00:00
+
+Solo Drive: 226 archivos / 5 paquetes; pendientes: 0.
+
+Manifest SHA-256: 306a6a00705f8536f5a057de9eb280003c76c733e23f88e007495945258f223b
+
+Recibo de campaña: false; durabilidad integral: NOT_ESTABLISHED.
+
+## a1_restore_20261221_0625
+
+[Run 50742555555](https://github.com/bionic0x/meteoportinatx/actions/runs/50742555555) · schedule · attempt 1 · success
+
+Commit: 6667e3ce4670b3626c5918526b70524650fd1bd5 · workflow: 458506705
+
+Segundo ciclo A1, inventario distinto. Relectura remota declarada en log; no recibo de campaña ni restauración global acreditada.
+
+Job: 156581597707 · UTC: 2026-12-21T06:25:53.638934+00:00
+
+Solo Drive: 253 archivos / 5 paquetes; pendientes: 0.
+
+Manifest SHA-256: 5cbef1d943426fb12d7ee794637b81a4c6ee9a9fca68e735f78fb3b8d9030633
+
+Recibo de campaña: false; durabilidad integral: NOT_ESTABLISHED.
+
+## sat_cycle_20261221_0227
+
+[Run 50714212683](https://github.com/bionic0x/meteoportinatx/actions/runs/50714212683) · schedule · attempt 1 · success
+
+Commit: 6667e3ce4670b3626c5918526b70524650fd1bd5 · workflow: 461838505
+
+Ciclo LI/FCI FRESH y caché reutilizada, archivo privado verificado según log. Cadencia solicitada, no intervalo sostenido ni validación física. Los hashes no han sido rehashados independientemente.
+
+Job: 156491462231 · UTC: 2026-12-21T02:27:19.440960+00:00
+
+FRESH; acierto de caché; FCI solicitado: 30 min; emparejado; alineación (log): -35.
+
+Prior SHA-256: afeaa886d82e9f4b40cf91507df650647a2594c1f3281114c1d90953be4b8910
+
+Checkpoint SHA-256: 0d6b6c2b20b326856ec13b454c9086aeebceb4a0f4b1a8a3e276cc1e5c0a3289
+
+Archivo privado verificado en log; cobertura continua: NOT_ESTABLISHED.

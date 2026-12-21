@@ -405,6 +405,95 @@
         "es": "Pages PASS; ZIP original rehashado y cotejado con Drive, TAR con 65 entradas y portal ES/EN presente. No prueba HTTP independiente ni restauración recurrente.",
         "en": "Pages PASS; original ZIP rehashed and matched against Drive, 65 TAR entries with ES/EN portal present. No independent HTTP probe or recurrent restoration."
       }
+    },
+    {
+      "id": "a1_restore_20261221_0046",
+      "track": "ledger",
+      "kind": "a1_restore_log",
+      "run": {
+        "id": 50702875692,
+        "workflow_id": 458506705,
+        "head_sha": "6667e3ce4670b3626c5918526b70524650fd1bd5",
+        "event": "schedule",
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      "job_id": 156456045700,
+      "support": {
+        "checked_at": "2026-12-21T00:46:25.644947+00:00",
+        "source": "gdrive_only",
+        "restored_files": 226,
+        "restored_packages": 5,
+        "pending": 0,
+        "incomplete": [],
+        "manifest_sha256": "306a6a00705f8536f5a057de9eb280003c76c733e23f88e007495945258f223b",
+        "remote_readback_verified": true,
+        "campaign_receipt": false
+      },
+      "scope": {
+        "es": "Restauración programada A1 desde Drive, según log original. Inventario evolutivo; no prueba de restauración del mismo inventario a 24 h ni calibración.",
+        "en": "Scheduled A1 Drive restore, as reported by original job log. Evolving inventory; not a 24-hour same-inventory restore or calibration proof."
+      }
+    },
+    {
+      "id": "a1_restore_20261221_0625",
+      "track": "ledger",
+      "kind": "a1_restore_log",
+      "run": {
+        "id": 50742555555,
+        "workflow_id": 458506705,
+        "head_sha": "6667e3ce4670b3626c5918526b70524650fd1bd5",
+        "event": "schedule",
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      "job_id": 156581597707,
+      "support": {
+        "checked_at": "2026-12-21T06:25:53.638934+00:00",
+        "source": "gdrive_only",
+        "restored_files": 253,
+        "restored_packages": 5,
+        "pending": 0,
+        "incomplete": [],
+        "manifest_sha256": "5cbef1d943426fb12d7ee794637b81a4c6ee9a9fca68e735f78fb3b8d9030633",
+        "remote_readback_verified": true,
+        "campaign_receipt": false
+      },
+      "scope": {
+        "es": "Segundo ciclo A1, inventario distinto. Relectura remota declarada en log; no recibo de campaña ni restauración global acreditada.",
+        "en": "Second A1 cycle, different inventory. Remote readback reported by log; no campaign receipt or verified system-wide restoration."
+      }
+    },
+    {
+      "id": "sat_cycle_20261221_0227",
+      "track": "sat",
+      "kind": "sat_cycle_log",
+      "run": {
+        "id": 50714212683,
+        "workflow_id": 461838505,
+        "head_sha": "6667e3ce4670b3626c5918526b70524650fd1bd5",
+        "event": "schedule",
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      "job_id": 156491462231,
+      "support": {
+        "checked_at": "2026-12-21T02:27:19.440960+00:00",
+        "freshness": "FRESH",
+        "cache_hit": true,
+        "fci_requested_minutes": 30,
+        "fci_due": true,
+        "paired": true,
+        "alignment_reported": -35,
+        "archive_verified": true,
+        "prior_sha256": "afeaa886d82e9f4b40cf91507df650647a2594c1f3281114c1d90953be4b8910",
+        "checkpoint_sha256": "0d6b6c2b20b326856ec13b454c9086aeebceb4a0f4b1a8a3e276cc1e5c0a3289",
+        "continuous_coverage_verified": false
+      },
+      "scope": {
+        "es": "Ciclo LI/FCI FRESH y caché reutilizada, archivo privado verificado según log. Cadencia solicitada, no intervalo sostenido ni validación física. Los hashes no han sido rehashados independientemente.",
+        "en": "LI/FCI FRESH cycle with cache reuse and private archive verification reported by log. Requested cadence, not sustained interval or physical validation. Hashes not independently recomputed."
+      }
     }
   ]
 }

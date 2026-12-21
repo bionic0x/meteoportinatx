@@ -47,6 +47,19 @@ class PublicDocsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             generate_docs.validate(bad)
 
+    def test_scheduled_receipts_fail_closed(self):
+        for rid, key, value in (
+                ("a1_restore_20261221_0046", "source", "github"),
+                ("a1_restore_20261221_0046", "campaign_receipt", True),
+                ("a1_restore_20261221_0625", "pending", 1),
+                ("sat_cycle_20261221_0227", "continuous_coverage_verified", True),
+                ("sat_cycle_20261221_0227", "checkpoint_sha256", "invalid")):
+            with self.subTest(receipt=rid, key=key):
+                bad = copy.deepcopy(self.data)
+                next(r for r in bad["receipts"] if r["id"] == rid)["support"][key] = value
+                with self.assertRaises(ValueError):
+                    generate_docs.validate(bad)
+
     def test_zero_valid_pixels_are_unknown(self):
         self.assertEqual(generate_docs.receipt_fraction(self.data["receipts"][1]["products"][1]),
                          "UNKNOWN")

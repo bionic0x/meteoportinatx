@@ -98,6 +98,22 @@ def render_portal(data, status, lang, revision):
                         (tr("Calibración", "Calibration"), "NOT_ESTABLISHED"),
                         (tr("Producción real", "Actual production"), "UNKNOWN"),
                         (tr("Probabilidad de apertura", "Opening probability"), "UNKNOWN")])
+        elif row["kind"] == "a1_restore_log":
+            s = row["support"]
+            h += table([tr("Campo", "Field"), tr("Valor", "Value")],
+                       [(tr("Archivos restaurados", "Restored files"), s["restored_files"]),
+                        (tr("Paquetes", "Packages"), s["restored_packages"]),
+                        (tr("Pendientes", "Pending"), s["pending"]),
+                        (tr("Recibo de campaña", "Campaign receipt"), "false"),
+                        (tr("Durabilidad integral", "System-wide durability"), "NOT_ESTABLISHED")])
+        elif row["kind"] == "sat_cycle_log":
+            s = row["support"]
+            h += table([tr("Campo", "Field"), tr("Valor", "Value")],
+                       [(tr("Frescura registrada", "Recorded freshness"), s["freshness"]),
+                        (tr("Caché reutilizada", "Cache reused"), "PASS"),
+                        (tr("FCI solicitado (min)", "Requested FCI (min)"), s["fci_requested_minutes"]),
+                        (tr("Archivo verificado en log", "Archive verified in log"), "PASS"),
+                        (tr("Cobertura continua", "Continuous coverage"), "NOT_ESTABLISHED")])
         else:
             h += "<p>" + esc(row["observed_day"]) + "</p>" + table(
                 [tr("Producto", "Product"), tr("ROI", "ROI"), tr("Válidos", "Valid"),
