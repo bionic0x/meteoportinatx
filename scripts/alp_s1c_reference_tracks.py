@@ -1,5 +1,7 @@
 """Same-track Sentinel-1C reference inventory; no physical dry-snow attribution."""
 import argparse
+import base64
+import tempfile
 import datetime as dt
 import hashlib
 import json
@@ -161,6 +163,15 @@ def run(original,out):
 
 
 class Tests(unittest.TestCase):
+    def test_frozen_original(self):
+        fixture = Path(__file__).resolve().parents[1] / 'tests/fixtures/s1c-march-public-metadata.zip.b64'
+        raw = base64.b64decode(fixture.read_text().strip(), validate=True)
+        self.assertEqual(len(raw), 3846)
+        self.assertEqual(sha(raw), ZIP_SHA)
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / 'frozen.zip'
+            p.write_bytes(raw)
+            self.assertEqual(set(restore(p)), set(ANCHORS))
     def item(self):
         return {"Id":"12345678-1234-1234-1234-123456789abc",
                 "Name":"S1C_IW_GRDH_1SDV_20260303T174607_20260303T174632_006600_00DB20_F033_COG.SAFE",
