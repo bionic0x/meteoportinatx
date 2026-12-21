@@ -130,6 +130,8 @@ def main():
     a.add_argument('--end-utc',type=gap.utc_hour,required=True)
     a=mode.add_parser('auth-probe')
     a.add_argument('--folder-id',required=True)
+    a.add_argument('--credentials-file',type=Path,help='explicit owner-private OAuth file; default ADC')
+    a.add_argument('--force-refresh',action='store_true',help='verify token refresh before read-only probe')
     args=parser.parse_args()
     runner=args.runner.expanduser().resolve()
     sys.path[:0]=[str(runner/'scripts'),str(runner/'src')]
@@ -142,11 +144,14 @@ def main():
         report=audit(args.root.expanduser(),args.start_utc,args.end_utc,now,archive)
     else:
         try:
-            import google.auth
-            from google.auth.transport.requests import AuthorizedSession
-            credentials,_=google.auth.default(scopes=['https://www.googleapis.com/auth/drive'])
+            from google.auth.transport.requests import AuthorizedSession, Request
+            from li_v3_oauth import DRIVE_SCOPE, load_credentials
+            credentials=load_credentials(args.credentials_file,DRIVE_SCOPE)
+            if args.force_refresh:
+                credentials.refresh(Request())
             with AuthorizedSession(credentials) as session:
                 report=probe(v3.Drive(session),args.folder_id)
+                report['refresh_verified']=bool(args.force_refresh)
         except Exception as exc:
             report=dict(schema='li-v3-auth-probe-v1',state='UNKNOWN',error_type=type(exc).__name__,
                         oauth_folder_read_verified=False,direct_write_verified=False,

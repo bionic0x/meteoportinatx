@@ -352,11 +352,12 @@ def main():
     parser.add_argument('--coverage-end',type=gap.utc_hour)
     parser.add_argument('--queue-limit',type=int,default=1,choices=range(1,7))
     parser.add_argument('--folder-id')
+    parser.add_argument('--credentials-file',type=Path,help='explicit owner-private OAuth file; default ADC')
     parser.add_argument('--journal',type=Path,required=True,help='existing private local directory')
     parser.add_argument('--execute',action='store_true',help='allow creating missing remote objects')
     args=parser.parse_args()
     if args.coverage_root is not None:
-        if args.execute or not args.coverage_start or not args.coverage_end or args.folder_id:
+        if args.execute or not args.coverage_start or not args.coverage_end or args.folder_id or args.credentials_file:
             parser.error('coverage requires paired dates, no folder ID or execute')
     elif not args.folder_id or args.coverage_start or args.coverage_end:
         parser.error('Drive modes require folder ID; coverage dates only for coverage')
@@ -375,12 +376,12 @@ def main():
         save_report(report,journal,archive,write_once,started)
         print(json.dumps(report,indent=2,allow_nan=False))
         return 0
-    # User-provisioned Application Default Credentials only; never log tokens.
+    # User-provisioned OAuth credentials or existing ADC; never log tokens.
     scope='https://www.googleapis.com/auth/drive' if args.execute else 'https://www.googleapis.com/auth/drive.readonly'
     try:
-        import google.auth
         from google.auth.transport.requests import AuthorizedSession
-        credentials,_=google.auth.default(scopes=[scope])
+        from li_v3_oauth import load_credentials
+        credentials=load_credentials(args.credentials_file,scope)
         with AuthorizedSession(credentials) as session:
             if args.queue_root is not None:
                 def certify(report, started):

@@ -165,3 +165,35 @@ errors retain only the exception class. Use an isolated authorized runtime.
 After a successful probe, run single-capture V3 read-only, then explicitly
 allow a missing-object create in a dedicated private destination and verify
 both remote originals. Never install a scheduler from this diagnostic.
+
+## Owner-local OAuth bootstrap (V3, no gcloud required)
+
+The connected chat account is not an autonomous runtime credential. Enable
+Google Drive API in an owner-controlled Google Cloud project, configure the
+OAuth consent screen, and create a Desktop application OAuth client. Store
+the downloaded client JSON in a local owner-only directory outside any Git
+checkout or synced Drive folder (directory mode 0700, file mode 0600).
+Use an isolated Python environment with google-auth, google-auth-oauthlib
+and requests. Do not copy client JSON or refresh tokens to Drive or GitHub.
+
+    python scripts/li_v3_oauth.py --client-secrets PRIVATE_CLIENT_JSON --credentials-file PRIVATE_NEW_ADC_JSON --folder-id PRIVATE_FOLDER_ID
+
+The explicit command opens the owner's browser with a loopback callback
+and PKCE. It requests offline authorization, forces refresh, and checks
+the exact folder identity and declared capabilities via GET before publishing
+a new owner-only authorized-user file. It never replaces existing credentials
+and never uploads anything. Full Drive scope is needed by this candidate for
+existing archived objects; it is broader than a single folder. Use only an
+authorized identity and the explicit private destination. For external apps
+in Testing, refresh tokens can expire after seven days; configure appropriate
+publishing/verification or approved personal-use policy before recurrence.
+
+    python scripts/li_v3_audit.py --runner PRIVATE_RUNNER --journal PRIVATE_JOURNAL auth-probe --folder-id PRIVATE_FOLDER_ID --credentials-file PRIVATE_NEW_ADC_JSON --force-refresh
+
+The explicit credentials file avoids reliance on an interactive shell's ADC
+environment. The existing reconciliation command also accepts
+--credentials-file PRIVATE_NEW_ADC_JSON. No changes to the installed agent:
+first validate fresh-process refresh, then read-only restore, then explicitly
+create missing objects in a private test destination. A read or capability
+check never certifies writes. Do not publish private OAuth receipts without
+review; only sanitized aggregate states may be shared.
