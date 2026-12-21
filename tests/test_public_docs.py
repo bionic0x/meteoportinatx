@@ -27,7 +27,23 @@ class PublicDocsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             generate_docs.validate(bad)
         bad = copy.deepcopy(self.data)
-        bad["receipts"][0]["artifact"]["independent_restore_verified"] = True
+        bad["receipts"][0]["artifact"]["restore"]["sha256"] = "0" * 64
+        with self.assertRaises(ValueError):
+            generate_docs.validate(bad)
+        bad = copy.deepcopy(self.data)
+        del bad["receipts"][0]["artifact"]["restore"]
+        with self.assertRaises(ValueError):
+            generate_docs.validate(bad)
+        bad = copy.deepcopy(self.data)
+        bad["receipts"][2]["support"]["calibrated"] = True
+        with self.assertRaises(ValueError):
+            generate_docs.validate(bad)
+        bad = copy.deepcopy(self.data)
+        bad["receipts"][2]["support"]["hours"] = 241
+        with self.assertRaises(ValueError):
+            generate_docs.validate(bad)
+        bad = copy.deepcopy(self.data)
+        bad["receipts"][2]["artifact"]["members"].pop()
         with self.assertRaises(ValueError):
             generate_docs.validate(bad)
 

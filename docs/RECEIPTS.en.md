@@ -16,7 +16,9 @@ Artifact: 17394367299 · 1997826 B · SHA-256: a03733fa8c8f2aa6ae30393ebff00a605
 
 Source manifest: 1800 entries; SHA-256: 012bda2671a648939853560c76975b8def8bf25eb908193fa753b7db5dfaa27b
 
-CRC and provider checksum match; independent restore: NOT_ESTABLISHED.
+CRC and provider checksum match; independent restore: PASS.
+
+Drive-only restore 2026-12-21: 61 TAR entries; source manifest rehashed.
 
 ## snow_20260115
 
@@ -41,3 +43,28 @@ Native identities and hashes from job log:
 - MYD10A1.A2026015.h18v04.061.2026017031435.hdf · SHA-256: 543c993c021f690233255f5192d49efe335ea701682e66001768ee1968052c33
 
 Zero valid pixels means UNKNOWN, not snow absence.
+
+## alp_nexus_20261221
+
+[Run 50700031616](https://github.com/bionic0x/meteoportinatx/actions/runs/50700031616) · pull_request · attempt 1 · success
+
+Commit: b7da67905b6e7f111ad28755273c73f534eaad70 · workflow: 457684881
+
+Replay of frozen NWP captures, ZIP and four members rehashed, copy checked against Drive. Experimental vertical interpolation; no instrumental validation, actual production, opening probability or current conditions.
+
+Artifact: 17395803524 · 295349 B · SHA-256: 584c42c9b20420f459e122af779437ed45b117e084daa2731f478052358dbfc4
+
+Support: 240 hours; 3 profile models; 2 ensemble groups; 4 profile-audit records.
+
+UTC: 2026-12-21T01:00:00+00:00 → 2026-12-31T00:00:00+00:00
+
+Vertical step: 50 m; maximum gap: 1500 m; recovered files: 17.
+
+Calibrated: false; actual production and opening probability: UNKNOWN.
+
+Verified member hashes:
+
+- forecast.json · 919435 B · SHA-256: d899167e12179307130b19e952da71670f05186f490373197bf127975090b9d9
+- microclimate.json · 2131861 B · SHA-256: 37d57ceb0ad928a6c320c5c1d5c4f76b0e489b0e99e4f2b0dbb29b7f7318ff7c
+- profile-audit.json · 32464 B · SHA-256: 66b4832f2247b849db6f9c534cb797bf213f85ec7dac4244a66937b85d34231a
+- recovery.json · 204 B · SHA-256: e032d1b675478741c936f0801b14be725f8bf7db89fb85291c9ea2dda103863a

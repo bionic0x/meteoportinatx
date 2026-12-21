@@ -85,6 +85,19 @@ def render_portal(data, status, lang, revision):
         if row["kind"] == "archive_metadata":
             v = row["artifact"]
             h += "<p>" + esc(f"{v['bytes']} B · SHA-256: {v['sha256']}") + "</p>"
+            h += "<p>" + esc(tr("Restauración independiente: ", "Independent restore: ") +
+                             ("PASS" if v["independent_restore_verified"] else "NOT_ESTABLISHED")) + "</p>"
+        elif row["kind"] == "archived_model_replay":
+            v, s = row["artifact"], row["support"]
+            h += "<p>" + esc(f"{v['bytes']} B · SHA-256: {v['sha256']}") + "</p>"
+            h += table([tr("Campo", "Field"), tr("Valor", "Value")],
+                       [(tr("Horas", "Hours"), s["hours"]),
+                        (tr("Modelos de perfiles", "Profile models"), s["profile_models"]),
+                        (tr("Grupos ensemble", "Ensemble groups"), s["ensemble_groups"]),
+                        (tr("Ficheros recuperados", "Recovered files"), s["recovered_files"]),
+                        (tr("Calibración", "Calibration"), "NOT_ESTABLISHED"),
+                        (tr("Producción real", "Actual production"), "UNKNOWN"),
+                        (tr("Probabilidad de apertura", "Opening probability"), "UNKNOWN")])
         else:
             h += "<p>" + esc(row["observed_day"]) + "</p>" + table(
                 [tr("Producto", "Product"), tr("ROI", "ROI"), tr("Válidos", "Valid"),
