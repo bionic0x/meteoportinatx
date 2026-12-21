@@ -25,7 +25,7 @@ def download(name, day="2026-01-15"):
         for l in g["links"]
         if (u := urllib.parse.urlsplit(l["href"])).netloc == host
         and u.scheme == "https"
-        and u.path.endswith(".h5" if name == "VNP10A1" else ".hdf")
+        and u.path.endswith(".h5" if name in ("VNP10A1", "VJ110A1") else ".hdf")
         and name in u.path
         and "h18v04" in u.path
     )
@@ -95,7 +95,7 @@ def summarize(ndsi, qa, mask, albedo=None):
 
 def process(name, day, *, include_arrays=False):
     raw, title = download(name, day)
-    viirs = name == "VNP10A1"
+    viirs = name in ("VNP10A1", "VJ110A1")
     if (".002." if viirs else ".061.") not in title:
         raise ValueError("unexpected version")
     n = 3000 if viirs else 2400
@@ -104,7 +104,8 @@ def process(name, day, *, include_arrays=False):
     if viirs:
         with h5py.File(io.BytesIO(raw)) as f:
             g = f["HDFEOS/GRIDS/VIIRS_Grid_IMG_2D/Data Fields"]
-            vals = [g["NDSI_Snow_Cover"][region], g["Basic_QA"][region], None]
+            qa = "Basic_QA" if "Basic_QA" in g else "NDSI_Snow_Cover_Basic_QA"
+            vals = [g["NDSI_Snow_Cover"][region], g[qa][region], None]
             out = summarize(vals[0], vals[1], mask)
     else:
         from pyhdf.SD import SD, SDC
@@ -136,13 +137,16 @@ def process(name, day, *, include_arrays=False):
 if __name__ == "__main__":
     day = datetime.date.fromisoformat(os.environ["SNOW_DAY"]).isoformat()
     result = {}
-    for name in ("VNP10A1", "MOD10A1", "MYD10A1"):
+    viirs = os.environ.get("VIIRS_PRODUCT", "VNP10A1")
+    if viirs not in ("VNP10A1", "VJ110A1"):
+        raise SystemExit("Unknown VIIRS product")
+    for name in (viirs, "MOD10A1", "MYD10A1"):
         try:
             result[name] = process(name, day)
             print("SAT", name, json.dumps(result[name]))
         except Exception as exc:
             print("snow_error", name, type(exc).__name__)
-    if len(result) != 3:
-        raise SystemExit(1)
     with open("sat-snow.json", "w") as f:
         json.dump(result, f, allow_nan=False)
+    if len(result) != 3:
+        raise SystemExit(1)
