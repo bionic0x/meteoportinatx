@@ -154,4 +154,63 @@ class TickV21(unittest.TestCase):
                 self.assertEqual(w.sync_pending(root,dest,db,archive,lambda:NOW),[])
                 self.assertEqual(db.execute('SELECT count(*) FROM mirrored').fetchone()[0],1)
 
+
+class AgentV21(unittest.TestCase):
+    def fixture(self, base):
+        import plistlib
+        import li_agent_v21 as a
+        python=base/'python';python.touch()
+        scripts=base/'scripts';scripts.mkdir()
+        original=scripts/'geo_obs_li_hourly.py';original.touch()
+        script=scripts/'li_tick_v21.py';script.touch()
+        root=base/'private';root.mkdir()
+        drive=base/'drive';drive.mkdir()
+        cfg=dict(Label=a.LABEL,StartCalendarInterval={'Minute':8},RunAtLoad=False,
+                 ProgramArguments=[str(python),str(original),str(root),'--live'],Umask=63)
+        return cfg,plistlib.dumps(cfg),script,root,drive
+
+    def test_preview_keeps_original_schedule_and_environment(self):
+        import plistlib
+        import li_agent_v21 as a
+        with tempfile.TemporaryDirectory() as d:
+            cfg,raw,script,root,drive=self.fixture(Path(d))
+            result=plistlib.loads(a.preview(raw,script,drive))
+            self.assertEqual(result['Label'],cfg['Label'])
+            self.assertEqual(result['StartCalendarInterval'],{'Minute':8})
+            self.assertEqual(result['Umask'],63)
+            self.assertFalse(result['RunAtLoad'])
+            self.assertEqual(result['ProgramArguments'][1],str(script))
+            self.assertEqual(plistlib.loads(raw),cfg)
+            with self.assertRaises(ValueError): a.preview(raw,script,root)
+            cfg['KeepAlive']=True
+            with self.assertRaises(ValueError): a.preview(plistlib.dumps(cfg),script,drive)
+
+    def test_idle_guard_refuses_running_and_wrong_minute(self):
+        import li_agent_v21 as a
+        import subprocess
+        t=NOW.replace(minute=20)
+        with patch.object(a,'call',return_value=subprocess.CompletedProcess([],0,'state = running\\npid = 123\\n','')):
+            with self.assertRaises(ValueError): a.assert_idle('gui/501',t)
+        with patch.object(a,'call',return_value=subprocess.CompletedProcess([],0,'state = not running\\n','')):
+            a.assert_idle('gui/501',t)
+            with self.assertRaises(ValueError): a.assert_idle('gui/501',NOW)
+
+    def test_swap_restores_original_when_bootstrap_fails(self):
+        import subprocess
+        import li_agent_v21 as a
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d);cfg,raw,script,root,drive=self.fixture(base)
+            proposed=a.preview(raw,script,drive)
+            path=base/'agent.plist';path.write_bytes(raw)
+            bootstraps=[]
+            def ctl(*args,**kwargs):
+                if args[0]=='bootstrap':
+                    bootstraps.append(path.read_bytes())
+                    if len(bootstraps)==1: raise subprocess.CalledProcessError(1,args)
+                return subprocess.CompletedProcess(args,0,'','')
+            with patch.object(a.sys,'platform','darwin'),patch.object(a,'assert_idle'),patch.object(a,'call',side_effect=ctl):
+                with self.assertRaises(subprocess.CalledProcessError): a.swap(path,raw,proposed,root)
+            self.assertEqual(bootstraps,[proposed,raw])
+            self.assertEqual(path.read_bytes(),raw)
+
 if __name__=='__main__':unittest.main()
