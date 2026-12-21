@@ -53,7 +53,10 @@ def temperatures(layers):
 
 def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_step=None,soil_phase=None,remesh_fn=None,thermal_transform=None,diagnostic_fn=None,
            duration_seconds=None,checkpoint=None,checkpoint_context=None,thermal_dt=None,hydraulic_cfl=None,
-           hydraulic_budget=None,precipitation_snow_fraction=None,rejection_diagnostics=False,phase_boundary_remesh=False):
+           hydraulic_budget=None,precipitation_snow_fraction=None,rejection_diagnostics=False,phase_boundary_remesh=False,
+           mesh_exchange=None):
+    if mesh_exchange is not None and (checkpoint is not None or phase_boundary_remesh or remesh_fn or soil_specification or precipitation_snow_fraction is not None):
+        raise ValueError("mesh experiment: fixed stratigraphy and dry forcing only")
     opt_state=duration_seconds is not None or checkpoint is not None
     if opt_state and (duration_seconds is None or not isinstance(duration_seconds,(int,float)) or not 0<duration_seconds<=7*86400 or not checkpoint_context):
         raise ValueError("explicit restart duration/context required")
@@ -162,6 +165,8 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
             # cannot finish; never commit partially advanced columns or soil.
             current=[q["layers"] for q in trial]
             if thermal_transform is not None:current=[thermal_transform(a,b) for a,b in zip(new,current)]
+            if mesh_exchange is not None:
+                current=mesh_exchange(current,True)
             pending=list(pond);drains=[0.,0.];used=0.;sub=0;local_transfer=[];local_refrozen=[];local_extra={}
             if any(h.diagnose(x)["liquid_kg_m2"]>0 for col in current for x in col):
                 while dt-used>1e-9:
@@ -176,6 +181,8 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
                             if not math.isfinite(v):raise ValueError("nonfinite hydraulic diagnostic")
                             local_extra.setdefault(k,[]).append(v)
                 if status!="COMPLETE":break
+            if mesh_exchange is not None:
+                current=mesh_exchange(current,False)
             for i,ev in enumerate(remesh):
                 events.extend({"elapsed_seconds":elapsed,"domain":i,**v} for v in ev)
             columns=current;pond=pending;st=next_st;thermal_steps+=1;hyd_steps+=sub
