@@ -119,7 +119,7 @@ def head(store):
     return generation,stat['sha256']
 
 
-def checkpoint(store,db,parent):
+def checkpoint(store,db,parent,prepare=None):
     # The caller must enforce one writer for this entire operation.
     require(head(store)==parent,'stale checkpoint parent or conflicting writer')
     if parent[0]:
@@ -129,9 +129,12 @@ def checkpoint(store,db,parent):
     generation=parent[0]+1
     marker=archive.canonical(dict(schema='li-cloud-checkpoint-v1',generation=generation,
         parent_sha256=parent[1],state_sha256=h,operational=False))
+    anchor=(generation,digest(marker))
+    # Persist exact intended successor independently BEFORE remote marker publication.
+    if prepare is not None:
+        prepare(parent,anchor)
     require(head(store)==parent,'checkpoint parent changed before publication')
     put_checked(store,marker_path(generation),marker,archive.MAX_META)
-    anchor=(generation,digest(marker))
     require(head(store)==anchor,'checkpoint head mismatch')
     return anchor
 
