@@ -90,7 +90,7 @@ def decode(raw):
     return arrays
 
 
-def original(drive,root,source_run,archive):
+def original(drive,root,source_run,archive,reader=crop.source.read):
     folder=trial.verified_child(drive,root,native.namespace(source_run),True)
     raw=drive.read(trial.verified_child(drive,folder,'crop.npz'),crop.MAX_CROP)
     doc=archive.strict_json(drive.read(trial.verified_child(drive,folder,'receipt.json'),trial.CAP))
@@ -104,7 +104,7 @@ def original(drive,root,source_run,archive):
             with path.open('xb') as f:
                 f.write(data)
             paths.append(str(path))
-        scene=crop.source.read(paths)
+        scene=reader(paths)
         native.exact_arrays(raw,crop.arrays_from_scene(scene))
         arrays=extract(scene)
         with np.load(io.BytesIO(raw),allow_pickle=False) as saved:
