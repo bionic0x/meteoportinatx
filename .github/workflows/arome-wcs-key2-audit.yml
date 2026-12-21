@@ -1,0 +1,115 @@
+name: AROME WCS key2 isolated catalogue audit
+on:
+  push:
+    branches:
+      - audit/arome-wcs-key2-20261221
+    paths:
+      - '.github/workflows/arome-wcs-key2-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/audit/arome-wcs-key2-20261221' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Query fixed official endpoints without checkout
+        env:
+          MF_KEY: ${{ secrets.METEOFRANCE_API_KEY_2 }}
+        shell: bash
+        run: |
+          python3 -I - <<'PY'
+          import os, json, hashlib, re, datetime, pathlib, urllib.request, urllib.error, urllib.parse, xml.etree.ElementTree as ET
+          key = os.environ.pop("MF_KEY", "").strip()
+          out = pathlib.Path(os.environ["RUNNER_TEMP"]) / "arome-wcs-key2"
+          out.mkdir(exist_ok=False)
+          BASE = "https://public-api.meteofrance.fr/public/arome/1.0/wcs/"
+          SUFFIX = "___2026-12-20T12.00.00Z"
+          FIELDS = (
+              "GEOPOTENTIAL__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND",
+              "GEOPOTENTIAL_HEIGHT__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND",
+              "TEMPERATURE__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND",
+              "GEOMETRIC_HEIGHT__GROUND_OR_WATER_SURFACE",
+              "WET_BULB_TEMPERATURE__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND",
+              "RELATIVE_HUMIDITY__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND",
+          )
+          WCS = "{http://www.opengis.net/wcs/2.0}"
+          MAX = 16 * 1024 * 1024
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect())
+          def digest(raw):
+              return hashlib.sha256(raw).hexdigest()
+          def safe_xml(grid, operation, params, filename):
+              url = BASE + "MF-NWP-HIGHRES-AROME-" + grid + "-FRANCE-WCS/" + operation + "?" + urllib.parse.urlencode(params)
+              row = {"grid":grid,"operation":operation,"url":url,"utc":datetime.datetime.now(datetime.timezone.utc).isoformat()}
+              if not key:
+                  return {**row,"state":"MISSING_SECRET"}, None
+              try:
+                  request = urllib.request.Request(url, headers={"apikey":key,"Accept":"application/xml","User-Agent":"MeteoPortinatx WCS audit/1"})
+                  with opener.open(request,timeout=45) as res:
+                      raw=res.read(MAX+1)
+                      row.update({"http_status":res.status,"content_type":res.headers.get("Content-Type"),"bytes":len(raw)})
+                  if not raw or len(raw)>MAX:
+                      return {**row,"state":"INVALID_SIZE"},None
+                  if key.encode() in raw or urllib.parse.quote(key,safe="").encode() in raw:
+                      return {**row,"state":"REDACTED_SECRET_ECHO"},None
+                  if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
+                      return {**row,"state":"UNSAFE_XML"},None
+                  root=ET.fromstring(raw)
+                  expected=WCS+("Capabilities" if operation=="GetCapabilities" else "CoverageDescriptions")
+                  if root.tag != expected:
+                      return {**row,"state":"UNEXPECTED_XML"},None
+                  (out/filename).write_bytes(raw)
+                  return {**row,"state":"VALID_XML","file":filename,"sha256":digest(raw)},root
+              except urllib.error.HTTPError as e:
+                  return {**row,"http_status":e.code,"state":"HTTP_ERROR"},None
+              except (urllib.error.URLError,TimeoutError,ValueError,ET.ParseError, OSError) as e:
+                  return {**row,"state":"ERROR","error_type":type(e).__name__},None
+          report={"schema":"arome-wcs-key2-catalogue-audit/1","swagger_sha256":"97fa9401db52365d71d194ea739decd02fc53716b6bf0946b26b42098114330b","cycle":"2026-12-20T12:00:00Z","auth_header":"apikey","secret_name":"METEOFRANCE_API_KEY_2","grids":[],"data_downloaded":False,"scientific_skill_verified":False}
+          for grid in ("001","0025"):
+              row,root=safe_xml(grid,"GetCapabilities",{"service":"WCS","version":"2.0.1","language":"eng"},grid+"-capabilities.xml")
+              info={"grid":grid,"catalogue":row,"coverage_count":0,"target_cycle_count":0,"candidate_fields":[],"descriptions":[]}
+              if root is not None:
+                  ids=sorted({x.text.strip() for x in root.findall(".//"+WCS+"CoverageId") if x.text and x.text.strip()})
+                  target=[x for x in ids if x.endswith(SUFFIX)]
+                  # Only strict identifiers and fixed target cycle; never follow URLs in the payload.
+                  info.update(coverage_count=len(ids),target_cycle_count=len(target))
+                  for name in FIELDS:
+                      cid=name+SUFFIX
+                      info["candidate_fields"].append({"field":name,"advertised":cid in target})
+                      if cid not in target: continue
+                      desc,droot=safe_xml(grid,"DescribeCoverage",{"service":"WCS","version":"2.0.1","coverageID":cid},grid+"-"+name.lower()+".xml")
+                      desc["coverage_id"]=cid
+                      if droot is not None:
+                          reported={x.text.strip() for x in droot.findall(".//"+WCS+"CoverageId") if x.text}
+                          desc["identity_verified"]=reported=={cid}
+                          axes={}
+                          for a in droot.iter():
+                              if a.tag.split("}")[-1]!="GeneralGridAxis": continue
+                              parts={c.tag.split("}")[-1]:c.text or "" for c in a}
+                              axis=parts.get("gridAxesSpanned","").strip()
+                              if axis in ("height","time","pressure","long","lat"):
+                                  tokens=parts.get("coefficients","").split()
+                                  # Record numeric coefficients only, never provider arbitrary strings.
+                                  axes[axis]=[float(v) for v in tokens if re.fullmatch(r"[+-]?[0-9]+(?:\.[0-9]+)?",v)][:500]
+                          desc["axis_coefficients"]=axes
+                          desc["height_2_advertised"]=2 in axes.get("height",[])
+                          desc["lead0_advertised"]=0 in axes.get("time",[])
+                      info["descriptions"].append(desc)
+              report["grids"].append(info)
+          report["catalogue_authenticated"]=all(g["catalogue"]["state"]=="VALID_XML" and g["coverage_count"]>0 for g in report["grids"])
+          raw=(json.dumps(report,indent=2,sort_keys=True,allow_nan=False)+"\n").encode()
+          (out/"receipt.json").write_bytes(raw)
+          print(json.dumps({"catalogue_authenticated":report["catalogue_authenticated"],"grids":[{"grid":g["grid"],"state":g["catalogue"]["state"],"http_status":g["catalogue"].get("http_status"),"coverage_count":g["coverage_count"],"target_cycle_count":g["target_cycle_count"],"candidate_fields":g["candidate_fields"],"descriptions":[{"field":d["coverage_id"],"state":d["state"],"identity_verified":d.get("identity_verified"),"height_2":d.get("height_2_advertised"),"lead0":d.get("lead0_advertised")} for d in g["descriptions"]]} for g in report["grids"]],"receipt_sha256":digest(raw)}))
+          if not report["catalogue_authenticated"]:
+              raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: arome-wcs-key2-catalogue
+          path: ${{ runner.temp }}/arome-wcs-key2/
+          if-no-files-found: warn
+          retention-days: 7
