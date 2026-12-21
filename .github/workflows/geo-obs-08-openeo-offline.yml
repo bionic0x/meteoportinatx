@@ -702,6 +702,10 @@ jobs:
     if: github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'push' && github.ref == 'refs/heads/release/0.8.0-dev') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/wfj-chain-rh-single-label' && github.base_ref == 'release/0.8.0-dev'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        rh: ['1.0', '0.999']
     steps:
       - uses: actions/checkout@v4
         with:
@@ -720,11 +724,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python scripts/geo_obs_wfj_chain_rh_extended.py --self-test
-          python scripts/geo_obs_wfj_chain_rh_extended.py --out wfj-chain-rh-resume-shadow.json
+          python scripts/geo_obs_wfj_chain_rh_extended.py --target "${{ matrix.rh }}" --out wfj-chain-rh-resume-shadow-${{ matrix.rh }}.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: wfj-chain-rh-resume-shadow
-          path: wfj-chain-rh-resume-shadow.json
+          name: wfj-chain-rh-resume-shadow-${{ matrix.rh }}
+          path: wfj-chain-rh-resume-shadow-${{ matrix.rh }}.json
           if-no-files-found: warn
           retention-days: 30
