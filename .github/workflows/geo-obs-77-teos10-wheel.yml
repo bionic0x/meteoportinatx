@@ -4,6 +4,8 @@ on:
     branches: [research/medsea-teos10-wheel-20261221]
     paths:
       - scripts/geo_obs_77_medsea_teos10_terms.py
+      - scripts/geo_obs_75_medsea_vertical_support.py
+      - scripts/geo_obs_72_pair_provenance.py
       - .github/workflows/geo-obs-77-teos10-wheel.yml
 permissions:
   contents: read

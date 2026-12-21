@@ -3,6 +3,7 @@ No network or extrapolation; no certification of provider cycle or SP semantics.
 """
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 import unittest
@@ -42,8 +43,9 @@ def terms(sa, ct, p, lat):
 def replay(paths, hashes):
     import h5py
     import gsw
-    checked = support.replay(paths, hashes)
-    with h5py.File(paths[0]) as t, h5py.File(paths[1]) as s:
+    raws = support.snapshots(paths, hashes)
+    checked = support.replay_bytes(raws, hashes)
+    with h5py.File(io.BytesIO(raws[0]), "r") as t, h5py.File(io.BytesIO(raws[1]), "r") as s:
         a, va = support.read_valid(t["thetao"])
         b, vb = support.read_valid(s["so"])
         z = np.asarray(t["depth"][:], float)

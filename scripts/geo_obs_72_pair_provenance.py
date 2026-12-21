@@ -45,11 +45,18 @@ def verify(path, expected):
 
 
 def audit(t_path, s_path, t_sha, s_sha):
+    return audit_bytes(verify(t_path, t_sha), verify(s_path, s_sha), t_sha, s_sha)
+
+
+def audit_bytes(t_raw, s_raw, t_sha, s_sha):
     import io
     import h5py
     import numpy as np
     # Open the exact checked bytes rather than re-opening mutable paths.
-    with h5py.File(io.BytesIO(verify(t_path,t_sha)), "r") as t, h5py.File(io.BytesIO(verify(s_path,s_sha)), "r") as s:
+    for raw, expected in ((t_raw, t_sha), (s_raw, s_sha)):
+        if not isinstance(raw, bytes) or not 0 < len(raw) <= MAX_BYTES or hashlib.sha256(raw).hexdigest() != expected:
+            raise ValueError("archive size or SHA-256 mismatch")
+    with h5py.File(io.BytesIO(t_raw), "r") as t, h5py.File(io.BytesIO(s_raw), "r") as s:
         out = metadata(t.attrs, s.attrs)
         coord_equal = {}
         for name in COORDS:

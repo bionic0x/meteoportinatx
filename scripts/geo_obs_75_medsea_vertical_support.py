@@ -5,11 +5,13 @@ extrapolation, interpolation across missing levels, or public raw arrays.
 """
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 import unittest
 
 import numpy as np
+import geo_obs_72_pair_provenance as provenance
 
 
 def require(ok, message):
@@ -54,8 +56,12 @@ def coverage(depth, valid, native_valid):
 
 
 def verified(path, expected):
-    require(path.is_file() and 0 < path.stat().st_size <= 8 * 1024**2, "file size")
-    require(hashlib.sha256(path.read_bytes()).hexdigest() == expected, "source SHA mismatch")
+    return provenance.verify(path, expected)
+
+
+def snapshots(paths, hashes):
+    require(len(paths) == len(hashes) == 3, "three files and hashes required")
+    return tuple(verified(p, h) for p, h in zip(paths, hashes))
 
 
 def read_valid(dataset):
@@ -69,10 +75,16 @@ def read_valid(dataset):
 
 
 def replay(paths, hashes):
+    return replay_bytes(snapshots(paths, hashes), hashes)
+
+
+def replay_bytes(raws, hashes):
     import h5py
-    for p, h in zip(paths, hashes):
-        verified(p, h)
-    with h5py.File(paths[0]) as t, h5py.File(paths[1]) as s, h5py.File(paths[2]) as m:
+    require(len(raws) == len(hashes) == 3, "three snapshots and hashes required")
+    for raw, expected in zip(raws, hashes):
+        require(isinstance(raw, bytes) and 0 < len(raw) <= provenance.MAX_BYTES
+                and hashlib.sha256(raw).hexdigest() == expected, "source SHA mismatch")
+    with h5py.File(io.BytesIO(raws[0]), "r") as t, h5py.File(io.BytesIO(raws[1]), "r") as s, h5py.File(io.BytesIO(raws[2]), "r") as m:
         for key in ("time", "latitude", "longitude", "depth"):
             require(np.array_equal(t[key][:], s[key][:]), "T/S coordinate mismatch")
             if key != "depth":
