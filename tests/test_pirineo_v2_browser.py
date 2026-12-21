@@ -167,7 +167,14 @@ const files = {'/pirineo/pirineo_asi.js':'lab/v07/asi.js','/pirineo/': 'src/piri
   assert.ok(Math.abs(views.oriental-0.82*Math.cos(42.5*Math.PI/180)/0.52) < 0.12, JSON.stringify(views));
   assert.ok(views.todo > views.central && views.central > views.oriental, JSON.stringify(views));
   assert.equal(await page.locator('[data-view][aria-pressed="true"]').count(), 1);
-  assert.doesNotMatch(await page.locator('#tab-esqui').textContent(), /\bMar\b|PORTUS|boya/i);
+  // Spanish weekday "mar" (martes) in a formatted date is not a marine feature.
+  // Keep the marine vocabulary check over the entire tab, excluding only date tokens.
+  const withoutTuesdayDates = text => text.replace(/\bmar(?=,?\s+\d{1,2}(?:,\s*\d{2}:\d{2}\b|\s+(?:ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\b))/gi, '');
+  const marineWords = /\bMar\b|PORTUS|boya/i;
+  assert.doesNotMatch(withoutTuesdayDates('nieve hasta mar 22, 08:00; mar, 22 dic'), marineWords);
+  for (const label of ['Mar', 'Temperatura del mar', 'PORTUS', 'boya', 'mar 22, 08:00; Mar'])
+    assert.match(withoutTuesdayDates(label), marineWords);
+  assert.doesNotMatch(withoutTuesdayDates(await page.locator('#tab-esqui').textContent()), marineWords);
   assert.equal(await page.locator('#ax-pre').getAttribute('class'), 'card axis l-diag');
   const es = await page.evaluate(() => { const c={avisos:[{evento:'Moderate snow warning',pais:'spain',nivel:'amarillo'},{evento:'Aviso de nevadas',pais:'spain'}]}; spanishWarnings(c); spanishWarnings(c); return c.avisos; });
   assert.equal(es[0].evento, 'Nieve · moderado (original: Moderate snow warning)');   // idempotente, conserva el original
