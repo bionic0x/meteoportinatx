@@ -6,10 +6,13 @@ This is not a distributed lease, and does not permit multiple active hosts.
 import fcntl
 import os
 import re
+import sqlite3
+import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
 import li_cloud_queue as queue
+import li_cloud_worker as worker
 from li_cloud_store import archive, require, digest
 from geo_obs_li_hourly import write_once
 
@@ -78,3 +81,38 @@ class AnchorJournal:
         if anchor[0]:
             queue.load(store,anchor)
         return anchor
+
+
+def run_cycle(store,state_root,anchor_root,epoch,clock,acquire=worker.acquire_one):
+    """Cold-start the logical queue each tick, under one exclusive host lock.
+
+    state_root must be durable private disk, including retained acquisitions.
+    anchor_root is independent of the remote archive, not an ephemeral runner
+    directory. Provisioning and cross-host ownership are caller obligations.
+    """
+    state_root=private_dir(state_root)
+    anchor_root=private_dir(anchor_root)
+    require(state_root!=anchor_root and state_root not in anchor_root.parents
+            and anchor_root not in state_root.parents,'separate state and anchor directories required')
+    with exclusive(state_root):
+        journal=AnchorJournal(anchor_root)
+        anchor=journal.check_remote(store)
+        attempts=state_root/'attempts'
+        attempts.mkdir(mode=0o700,exist_ok=True)
+        private_dir(attempts)
+        with tempfile.TemporaryDirectory(prefix='.queue-',dir=state_root) as tmp:
+            path=Path(tmp)/'queue.sqlite3'
+            if anchor[0]:
+                queue.restore_queue(store,anchor,path)
+            else:
+                fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
+                os.close(fd)
+            db=sqlite3.connect(path)
+            try:
+                queue.init(db)
+                result=worker.tick(db,store,attempts,epoch,anchor,clock,
+                                   journal.append,acquire)
+                require(journal.check_remote(store)==result['anchor'],'final anchor mismatch')
+                return result
+            finally:
+                db.close()
