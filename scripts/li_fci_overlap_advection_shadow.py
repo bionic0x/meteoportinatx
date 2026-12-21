@@ -25,9 +25,10 @@ def translation(a,b,va,vb,max_shift):
     scores=[]
     total=min(int(va.sum()),int(vb.sum()))
     if total==0:return dict(state='UNKNOWN_TRANSLATION',reason='EMPTY_SUPPORT')
-    for dy in range(-max_shift,max_shift+1):
+    ry=min(max_shift,a.shape[0]-1);rx=min(max_shift,a.shape[1]-1)
+    for dy in range(-ry,ry+1):
         ya,yb=slices(a.shape[0],dy)
-        for dx in range(-max_shift,max_shift+1):
+        for dx in range(-rx,rx+1):
             xa,xb=slices(a.shape[1],dx)
             mask=va[ya,xa]&vb[yb,xb]
             n=int(mask.sum())
@@ -43,7 +44,7 @@ def translation(a,b,va,vb,max_shift):
     margin=score-scores[1][0] if len(scores)>1 else None
     d=dict(state='UNKNOWN_TRANSLATION',score=score,margin=margin,support=support,
            candidate_row_shift=dy,candidate_column_shift=dx)
-    if max_shift and max(abs(dy),abs(dx))==max_shift:d['reason']='SEARCH_BOUNDARY'
+    if (ry and abs(dy)==ry) or (rx and abs(dx)==rx):d['reason']='SEARCH_BOUNDARY'
     elif score<MIN_CORRELATION or margin is None or margin<MIN_MARGIN:d['reason']='WEAK_OR_AMBIGUOUS_CORRELATION'
     else:d['state']='SCENE_TRANSLATION_CANDIDATE'
     return d
@@ -89,7 +90,8 @@ def graph(a,b,first,second,common,dy,dx):
 
 def track(first,second,threshold_k=235.,min_pixels=4,max_shift=MAX_SHIFT):
     v1.require(np.isfinite(threshold_k) and 180<=threshold_k<=270 and
-                type(min_pixels) is int and 1<=min_pixels<=1000,'configuration')
+                type(min_pixels) is int and 1<=min_pixels<=1000 and
+                type(max_shift) is int and 0<=max_shift<=MAX_SHIFT,'configuration')
     t0,x,y,a,va,c0=v1.scene(first);t1,x1,y1,b,vb,c1=v1.scene(second)
     dt=(t1-t0).total_seconds()
     v1.require(300<=dt<=900 and np.array_equal(x,x1) and np.array_equal(y,y1)
