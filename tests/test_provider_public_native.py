@@ -37,18 +37,20 @@ def nfetch(url):
     from urllib.parse import parse_qs, urlsplit
     q = parse_qs(urlsplit(url).query)
     if "collections" in url:
-        cid = p.IMERG_COLLECTION if q["short_name"][0] == "GPM_3IMERGHH" else "C123-TEST"
+        cid = {"GPM_3IMERGHH": p.IMERG_COLLECTION,
+               "GPM_3IMERGHHL": p.IMERG_LATE_COLLECTION}.get(q["short_name"][0], "C123-TEST")
         return p.encode({"hits": 1, "items": [{"meta": {"concept-id": cid},
              "umm": {"ShortName": q["short_name"][0], "Version": q["version"][0]}}]})
-    if q["collection_concept_id"][0] == p.IMERG_COLLECTION:
+    cid = q["collection_concept_id"][0]
+    if cid in p.IMERG_COLLECTIONS.values():
         assert "bounding_box" not in q
-        start = datetime(2025, 10, 12, tzinfo=timezone.utc)
+        start = datetime.fromisoformat(q["temporal"][0].split(",")[0].replace("Z", "+00:00"))
         items = []
         for i in range(48):
             a = start + timedelta(minutes=30*i)
             b = a + timedelta(seconds=1799)
             items.append({"meta": {"concept-id": f"G{i+1}-GES_DISC",
-                                   "collection-concept-id": p.IMERG_COLLECTION},
+                                   "collection-concept-id": cid},
                           "umm": {"TemporalExtent": {"RangeDateTime": {
                               "BeginningDateTime": p.iso(a), "EndingDateTime": p.iso(b)}}}})
         return p.encode({"hits": len(items), "items": items})
@@ -90,6 +92,17 @@ class PublicTests(unittest.TestCase):
         self.assertEqual(r["query_scope"], "GLOBAL_TEMPORAL_ONLY")
         self.assertFalse(r["native_coverage_verified"])
 
+    def test_imerg_version_transition(self):
+        final = p.nasa_discover(self.root, "imerg_final", nfetch)
+        late = p.nasa_discover(self.root, "imerg_late", nfetch)
+        self.assertEqual(final["reference_day"], "2025-09-29")
+        self.assertEqual(final["run_class"], "FINAL")
+        self.assertEqual(late["reference_day"], "2025-10-12")
+        self.assertEqual(late["run_class"], "LATE")
+        self.assertEqual(late["scientific_role"], "ALICE_CANDIDATE_NOT_FINAL")
+        self.assertTrue(late["catalogue_daily_support_complete"])
+        self.assertFalse(late["native_coverage_verified"])
+
     def test_imerg_missing_slots(self):
         def fetch(url):
             if "collections" in url:
@@ -102,7 +115,7 @@ class PublicTests(unittest.TestCase):
         result = p.nasa_discover(self.root, "imerg_final", fetch)
         self.assertEqual(result["state"], "IMERG_CATALOGUE_INCOMPLETE")
         self.assertEqual(result["catalogue_slots"], 47)
-        self.assertEqual(result["missing_slots_utc"], ["2025-10-12T23:30:00Z"])
+        self.assertEqual(result["missing_slots_utc"], ["2025-09-29T23:30:00Z"])
 
     def test_ambiguous_collection(self):
         def fetch(url):
@@ -112,7 +125,7 @@ class PublicTests(unittest.TestCase):
     def test_persistence(self):
         r = p.run(self.root, self.end, hours=6, xfetch=xfetch, nfetch=nfetch)
         self.assertFalse(r["operational"])
-        self.assertEqual(len(r["originals"]), 10)
+        self.assertEqual(len(r["originals"]), 12)
         store = Store()
         path = p.persist(store, self.root, r)
         self.assertEqual(store.get(path + "/receipt.json"), p.encode(r))

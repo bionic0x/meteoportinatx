@@ -17,6 +17,7 @@ PRODUCTS = {
     "viirs_snow": ("VNP10A1", "2", "alp"),
     "modis_albedo": ("MCD43A3", "061", "alp"),
     "imerg_final": ("GPM_3IMERGHH", "07", "alice"),
+    "imerg_late": ("GPM_3IMERGHHL", "07", "alice"),
     "smap_l4": ("SPL4SMGP", "008", "alice"),
 }
 DOMAINS = {"alice": (1.0, 38.7, 2.0, 39.5), "alp": (1.1, 42.0, 2.9, 43.1)}
@@ -120,6 +121,8 @@ def page(raw):
 
 
 IMERG_COLLECTION = "C2723754847-GES_DISC"
+IMERG_LATE_COLLECTION = "C2723754845-GES_DISC"
+IMERG_COLLECTIONS = {"imerg_final": IMERG_COLLECTION, "imerg_late": IMERG_LATE_COLLECTION}
 
 
 def imerg_slots(items, day):
@@ -142,6 +145,9 @@ def nasa_discover(root, product, fetch=sat.get):
     name, version, domain = PRODUCTS[product]
     # Historical reference days are fixed to separate discovery from live latency.
     day = "2025-10-12" if domain == "alice" else "2025-03-01"
+    # V07 Final terminates on 2025-09-30; use a positive control before cutoff.
+    if product == "imerg_final":
+        day = "2025-09-29"
     raw = fetch(cmr_url("collections", {"short_name": name, "version": version, "page_size": LIMIT}))
     write_original(root, product + "-collections.json", raw)
     hits, items = page(raw)
@@ -160,8 +166,8 @@ def nasa_discover(root, product, fetch=sat.get):
     cid = matches[0]
     params = {"collection_concept_id": cid,
               "temporal": f"{day}T00:00:00Z,{day}T23:59:59Z", "page_size": LIMIT}
-    if product == "imerg_final":
-        if cid != IMERG_COLLECTION:
+    if product in IMERG_COLLECTIONS:
+        if cid != IMERG_COLLECTIONS[product]:
             raise ValueError("unexpected IMERG collection")
         # Global granules: temporal search, crop on actual native grid later.
     else:
@@ -183,8 +189,10 @@ def nasa_discover(root, product, fetch=sat.get):
     report = {"state": state, "collection": cid, "short_name": name, "version": version,
               "domain": domain, "reference_day": day, "reported_hits": hits,
               "returned": len(ids), "granule_ids": ids, "native_coverage_verified": False}
-    if product == "imerg_final":
+    if product in IMERG_COLLECTIONS:
         report.update(imerg_slots(items, day))
+        report["run_class"] = "FINAL" if product == "imerg_final" else "LATE"
+        report["scientific_role"] = "PRE_CUTOFF_CONTROL" if product == "imerg_final" else "ALICE_CANDIDATE_NOT_FINAL"
         report["query_scope"] = "GLOBAL_TEMPORAL_ONLY"
         report["catalogue_daily_support_complete"] &= hits == len(ids)
         if not report["catalogue_daily_support_complete"]:
@@ -272,7 +280,8 @@ def main():
     # Receipt describes individual outcomes. A probe with no usable source must fail.
     states = [x["state"] for x in report["sources"].values()]
     print(json.dumps({"states": states, "drive_readback_verified": result["drive_readback_verified"]}))
-    imerg_ok = report["sources"]["imerg_final"].get("catalogue_daily_support_complete", False)
+    imerg_ok = all(report["sources"][name].get("catalogue_daily_support_complete", False)
+                   for name in IMERG_COLLECTIONS)
     return int(all(s == "UNKNOWN" for s in states) or
                (args.historical_smoke and not imerg_ok) or
                (args.archive and not result["drive_readback_verified"]))
