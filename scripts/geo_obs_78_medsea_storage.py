@@ -1,10 +1,12 @@
 """MEDSEA storage proxy on fixed native layer support, not a closed heat budget."""
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 import unittest
 import numpy as np
+import geo_obs_72_pair_provenance as provenance
 
 CP0 = 3991.86795711963
 GSW_VERSION = '3.6.20'
@@ -14,8 +16,7 @@ def check(ok, msg):
         raise ValueError(msg)
 
 def verified(path, digest):
-    check(path.is_file() and 0 < path.stat().st_size <= 8*1024**2, 'file size')
-    check(hashlib.sha256(path.read_bytes()).hexdigest() == digest, 'source hash')
+    return provenance.verify(path, digest)
 
 def unpack(ds):
     check('_FillValue' in ds.attrs and 'scale_factor' not in ds.attrs and 'add_offset' not in ds.attrs, 'unpacked fill contract')
@@ -59,8 +60,9 @@ def flux_kernel(interval_a, interval_b, edges):
 def replay(paths,hashes):
     import h5py, gsw
     check(gsw.__version__==GSW_VERSION,'gsw version')
-    for p,h in zip(paths,hashes): verified(p,h)
-    with h5py.File(paths[0]) as t,h5py.File(paths[1]) as s:
+    check(len(paths)==len(hashes)==2,'two files and hashes required')
+    raws=tuple(verified(p,h) for p,h in zip(paths,hashes))
+    with h5py.File(io.BytesIO(raws[0]), 'r') as t,h5py.File(io.BytesIO(raws[1]), 'r') as s:
         for k in ('time','depth','latitude','longitude'):
             check(np.array_equal(t[k][:],s[k][:]),'coordinate mismatch')
             for attr in ('units','calendar'): check(t[k].attrs.get(attr)==s[k].attrs.get(attr),'coordinate metadata')
