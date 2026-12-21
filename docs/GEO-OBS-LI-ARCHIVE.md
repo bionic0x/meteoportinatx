@@ -391,3 +391,9 @@ No database, private receipt or native bytes in public CI artifacts.
 ## Independent restoration evidence
 
 Fresh private li-v3-evidence-BATCH-RUN namespaces retain the complete original hourly receipt, marker and independent strict replay receipt, with a canonical SHA-256 envelope. No original namespace is changed. Publish explicitly using li_v3_restore_evidence.py publish --batch BATCH --run-id RUN --hour-start START --execute. A separate read command (same arguments without --execute) validates the receipt links and current remote marker/original receipt. Content hashes are not third-party digital signatures. Readback does not rerun scientific replay. Historical evidence is not scheduled execution; no operational promotion.
+
+## FCI selective crop and recurrence acceptance
+
+The FCI reader is copied from main blob 50f92fcbf9205e751f0248adf209601d8b140036, without changing production. A one-shot FDHSI pilot downloads at most eight selective entries (512 MiB aggregate cap), retains source entry SHA-256 and exact calibrated IR 10.5/WV 6.3 crop coordinates and arrays for Portinatx and Pirineo, requires at least 95% finite positive paired pixels, and publishes only a private bounded crop archive plus receipt. Independent restoration recomputes crop statistics; this is calibrated-crop replay, NOT native NetCDF redecoding or instrumental QC. No native chunks are retained in this pilot. No alert or operational promotion.
+
+The 24-hour recurrence acceptance helper distinguishes scheduled, on-time, late, duplicate, historical and missing evidence; it never authenticates input scheduler metadata itself. Use trusted scheduler records and independently verified private receipts. Manual backfills cannot qualify. New cron activation requires the default branch and separate operational authorization; no main changes here.
