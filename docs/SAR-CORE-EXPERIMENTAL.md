@@ -66,3 +66,20 @@ GLO-30 native tile reprojected bilinearly onto the RD grid: SNAP elevation minus
 ### Status
 
 Experimental only: operational=false, ledger_eligible=false, independent_hydrological_validation=false, noise_floor_verified=false, datum_verified=false, recurring_restore_verified=false, cmod7_executed=false. Full original VH remote readback remains pending. ALP-SAR requires a separate snow-specific validation design; do not transfer the flood thresholds. No deployment or main modification.
+
+## CMOD7 official lookup replay — 2026-12-21
+
+KNMI archive SHA-256 a3a690c42b28da8a5717f4f85b4ba7f9960c8164911ea8d6dd20eb50489b8c85; archive checksum matches archived manifest and Drive metadata. Both endian tables contain identical 930750 positive finite float32 values; Fortran record markers equal 3723000 bytes. Grid (speed, relative direction, incidence): 0.2–50 m/s / 0.2, 0–180 deg / 2.5, 16–66 deg / 1. Fortran order. Trilinear interpolation in linear Sigma0, no extrapolation. Provider: https://scatterometer.knmi.nl/cmod7/ . No provider code executed.
+
+Replay against five RD and five RTC dual products, DIMAP band names, common finite positive VV/VH, incidence (0,90), zero terrain flags, nearest-neighbor experimental coastal mask. Independently reproduced support 297572 total, 86354 candidate sea and 83980 candidate land. For each sea cell and date: use cubic spline interpolation of archived ECEF orbit positions at subset first-line UTC, ground ellipsoid height zero, local ENU line of sight; interpolate packed CMEMS east/north stress-equivalent wind after decoding fill and scale, from nearest native cell with temporal bracketing. Direction scenario A = folded angle between wind flow-to and ground-to-satellite bearing; scenario B = 180 minus A. The exact upwind/downwind convention still needs independent verification against provider reference test vectors; neither scenario is optimized on the event. All 86354 cells in bounds each date, but only 4 native meteorological cells per date, not independent samples. Aggregate linear observed and modeled Sigma0 over identical support, then take 10log10(mean(power)); do not apply CMOD to Gamma0 or VH.
+
+Date | observed dB | CMOD7 A dB | CMOD7 B dB
+--- | ---: | ---: | ---:
+20260924 | -26.24444 | -32.12587 | -32.12325
+20261006 | -26.71917 | -29.24650 | -29.00160
+20261018 | -14.55147 | -18.43849 | -17.71549
+20261030 | -27.55215 | -29.91344 | -30.00183
+20261111 | -23.97614 | -21.99284 | -22.57628
+
+Event minus median of four control date aggregates: observed +11.93033 dB, modeled +11.14148 dB (A) or +11.78623 dB (B). Difference of increments +0.78885/+0.14410 dB; this is not explained variance. Median control observed-minus-model bias +2.44431/+2.36606 dB, estimated excluding event. Event raw residual +3.88701/+3.16402 dB; after control-only additive bias +1.44270/+0.79796 dB. Control leave-one-date-out residuals A: +3.520,+0.166,-0.166,-4.511 dB; B: +3.596,-0.167,+0.167,-3.850 dB. Event residual is within control LOO error range. Event native cell A residuals +1.484,+4.356,+2.986,+4.212 dB (B +0.754,+3.637,+2.262,+3.488). No causal claim; CMEMS metadata/provenance and independent truth remain unresolved; no direct scatterometer observation count at mapped support. No independent atmospheric validation or coastal operational wind inversion. Five dates are a pilot, not climatology. 
+Status: cmod7_executed=true (retrospective experimental replay), operational=false, ledger_eligible=false, independent_validation=false, datum_verified=false, recurring_restore_verified=false.
