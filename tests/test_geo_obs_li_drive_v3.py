@@ -188,6 +188,29 @@ class Reconcile(unittest.TestCase):
         self.assertEqual(self.queue_sync(db)['state'],'QUEUE_PASS')
         self.assertEqual(self.remote.writes,3)
 
+    def test_queue_oldest_pending_not_starved_by_new_hour(self):
+        db,row=self.queue_fixture()
+        newer='2026-12-20T14:00:00+00:00'
+        db.execute('INSERT INTO hours VALUES (?,1)',(newer,))
+        db.commit()
+        report=self.queue_sync(db)
+        self.assertEqual(report['state'],'QUEUE_PASS')
+        self.assertEqual(report['attempts'][0]['query_start'],row['query_start'])
+        self.assertEqual(db.execute('SELECT start FROM cloud_v3').fetchall(),
+                         [(row['query_start'],)])
+
+    def test_queue_backoff_does_not_block_other_due_hours(self):
+        db,row=self.queue_fixture()
+        self.remote.items['root']['mimeType']='application/zip'
+        self.assertEqual(self.queue_sync(db)['state'],'QUEUE_DEGRADED')
+        newer='2026-12-20T14:00:00+00:00'
+        db.execute('INSERT INTO hours VALUES (?,1)',(newer,))
+        db.commit()
+        report=self.queue_sync(db)
+        self.assertEqual(report['attempts'][0]['query_start'],newer)
+        self.assertEqual(db.execute('SELECT tries FROM cloud_v3 WHERE start=?',
+                                    (row['query_start'],)).fetchone(),(1,))
+
     def test_queue_stale_local_completion(self):
         db,row=self.queue_fixture()
         row['state']='MISSING_NO_RECEIPT'
