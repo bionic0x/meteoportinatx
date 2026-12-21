@@ -195,5 +195,43 @@ class Reconcile(unittest.TestCase):
         self.assertEqual(self.remote.writes,0)
 
 
+    def coverage_rows(self, second_hash='a'*64, include_gap=False):
+        rows=[
+            dict(query_start='2026-12-20T13:00:00+00:00',
+                 query_end='2026-12-20T14:00:00+00:00',state='COVERED_NATIVE_ARCHIVE',
+                 products={'a':'a'*64,'b':'b'*64}),
+            dict(query_start='2026-12-20T14:00:00+00:00',
+                 query_end='2026-12-20T15:00:00+00:00',state='COVERED_NATIVE_ARCHIVE',
+                 products={'a':second_hash,'c':'c'*64})]
+        if include_gap:
+            rows.append(dict(query_start='2026-12-20T15:00:00+00:00',
+                             query_end='2026-12-20T16:00:00+00:00',state='MISSING_NO_RECEIPT'))
+        return rows
+
+    def test_coverage_exact_boundary_overlap(self):
+        r=v.coverage_index(self.coverage_rows())
+        self.assertEqual((r['native_product_slots'],r['unique_nonconflicting_products'],
+                          r['exact_overlap_slots'],r['covered_hours']),(4,3,1,2))
+        self.assertFalse(r['flash_deduplication_verified'])
+        self.assertFalse(r['detection_coverage_verified'])
+
+    def test_coverage_conflicting_native_identity(self):
+        r=v.coverage_index(self.coverage_rows('d'*64))
+        self.assertEqual((r['covered_hours'],r['unknown_hours']),(0,2))
+        self.assertEqual(r['unique_nonconflicting_products'],2)
+        self.assertEqual(r['conflicting_products'][0]['product'],'a')
+        self.assertEqual(r['exact_overlap_slots'],0)
+
+    def test_coverage_gap_not_zero_lightning(self):
+        r=v.coverage_index(self.coverage_rows(include_gap=True))
+        self.assertEqual((r['expected_hours'],r['covered_hours'],r['unknown_hours']),(3,2,1))
+        self.assertAlmostEqual(r['archive_hour_coverage'],2/3)
+        self.assertEqual(r['windows'][2]['state'],'MISSING_NO_RECEIPT')
+
+    def test_coverage_invalid_sha_rejected(self):
+        with self.assertRaises(ValueError):
+            v.coverage_index(self.coverage_rows('invalid'))
+
+
 if __name__=='__main__':
     unittest.main()
