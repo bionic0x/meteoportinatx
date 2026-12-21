@@ -1,0 +1,100 @@
+name: SAT clock
+on:
+  push:
+    branches: [sat/replay-clock-20261221]
+    paths: [.github/workflows/sat-clock.yml]
+permissions: {}
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/env"
+          echo "$RUNNER_TEMP/env/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/env/bin/pip" install -q eumdac==4.0.0 netCDF4 satpy==0.60.0 h5netcdf h5py hdf5plugin
+      - name: OAuth
+        env:
+          EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
+          EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
+        run: eumdac auth -y </dev/null >/dev/null 2>&1
+      - name: Sample
+        run: |
+          python -u - <<'PY'
+          import eumdac, requests, json, zipfile,io,os
+          from pathlib import Path
+          from eumdac.token import OAuth2Token
+          from eumdac.auth import AuthTokens
+          from netCDF4 import Dataset
+          from datetime import datetime,timezone
+          out=Path('out');out.mkdir()
+          db=eumdac.DataStore(OAuth2Token())
+          for code in ['0681','0691','0662']:
+              try:
+                  c=db.get_collection('EO:EUM:DAT:'+code)
+                  a=datetime(2026,10,19,3,41,tzinfo=timezone.utc)
+                  p=next(iter(c.search(dtstart=a,dtend=a.replace(minute=42))))
+                  print('PROBE',code,str(p),[k for k in dir(p) if not k.startswith('_')])
+                  if code=='0681':
+                      print('PROBE',list(p.entries)[:3])
+                      with p.open() as f:raw=f.read(135000000)
+                      if raw[:2]==b'PK':
+                          z=zipfile.ZipFile(io.BytesIO(raw))
+                          raw=z.read(next(x for x in z.namelist() if x.endswith('.nc')))
+                      with Dataset('cth',memory=raw) as ds:
+                          def show(ds):
+                              print('PROBE',ds.path,[(k,v.shape,getattr(v,'units','')) for k,v in ds.variables.items()][:35])
+                              for g in ds.groups.values(): show(g)
+                          show(ds)
+              except Exception as e: print('PROBE',code,type(e).__name__)
+              token=AuthTokens.from_file(Path.home()/'.eumdac/tokens').access_token
+              rows=[]
+              for page in range(1,12):
+                  res=requests.get('https://api.eumetsat.int/data/search-products/2.0.0/os',params={'pi':'EO:EUM:DAT:'+code,'dtstart':'2026-10-16T23:45:00Z','dtend':'2026-10-21T00:15:00Z','format':'json','c':100,'si':1+len(rows)},headers={'Authorization':'Bearer '+token},timeout=60)
+                  if res.status_code!=200:
+                      print('PROBE',code,res.status_code);break
+                  doc=res.json()
+                  for f in doc['features']:
+                      props=f['properties']
+                      if not rows: print('PROBE',code,list(props),[(k,str(v)[:55]) for k,v in props.items() if 'date' in k.lower() or 'time' in k.lower()])
+                      rows.append([f.get('id'),{k:v for k,v in props.items() if isinstance(v,str) and not v.startswith('http') and len(v)<220}])
+                  if not doc['features'] or len(rows)>=doc['totalResults']:break
+              print('PROBE',code,len(rows))
+              (out/(code+'.json')).write_text(json.dumps(rows))
+          PY
+      - name: Archive
+        if: always() && hashFiles('out/*.json') != ''
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+        run: |
+          python - <<'PY'
+          import requests,os,hashlib,io,zipfile,pathlib
+          base='https://www.googleapis.com/drive/v3/files'
+          folder='1D7toYWSe_ta-45Y8OCv1SN2RvDLopO1w'
+          creds={k:os.environ['GDRIVE_'+k.upper()] for k in ('client_id','client_secret','refresh_token')}
+          r=requests.post('https://oauth2.googleapis.com/token',data=dict(creds,grant_type='refresh_token'),timeout=30)
+          r.raise_for_status()
+          s=requests.Session()
+          s.headers['Authorization']='Bearer '+r.json()['access_token']
+          data=io.BytesIO()
+          with zipfile.ZipFile(data,'w',zipfile.ZIP_DEFLATED) as z:
+              for f in sorted(pathlib.Path('out').glob('*.json')):
+                  z.write(f,f.name)
+          assert len(z.namelist())
+          raw=data.getvalue()
+          digest=hashlib.sha256(raw).hexdigest()
+          name='DANA-catalog-clock-'+digest[:12]+'.zip'
+          import json
+          r=s.post('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',files={'metadata':('metadata',json.dumps({'name':name,'parents':[folder]}),'application/json'),'media':(name,raw,'application/zip')},timeout=90)
+          print('Drive',r.status_code)
+          r.raise_for_status()
+          fid=r.json()['id']
+          check=s.get(base+'/'+fid+'?alt=media',timeout=90)
+          assert hashlib.sha256(check.content).hexdigest()==digest
+          print('verified',name,len(raw),digest)
+          PY
+      - if: always()
+        run: |
+          rm -f "$HOME/.eumdac/tokens"
