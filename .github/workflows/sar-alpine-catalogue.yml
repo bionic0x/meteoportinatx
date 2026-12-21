@@ -1,0 +1,27 @@
+name: SAR alpine catalogue
+on:
+  push:
+    branches: [sat/sar-catalogue-20261221]
+    paths: [.github/workflows/sar-alpine-catalogue.yml]
+permissions: {}
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          python - <<'PY'
+          import datetime as dt, json, urllib.request, urllib.parse
+          url='https://catalogue.dataspace.copernicus.eu/odata/v1/Products?'
+          for m in range(1,5):
+              day=dt.date(2026,m,15)
+              polygon="POLYGON((1.42 42.28,2.22 42.28,2.22 42.68,1.42 42.68,1.42 42.28))"
+              q=f"Collection/Name eq 'SENTINEL-1' and contains(Name,'IW_GRDH_1SDV') and ContentDate/Start ge {day-dt.timedelta(days=3)}T00:00:00.000Z and ContentDate/Start lt {day+dt.timedelta(days=4)}T00:00:00.000Z and OData.CSC.Intersects(area=geography'SRID=4326;{polygon}')"
+              args={'$filter':q,'$top':100,'$select':'Id,Name,ContentDate,GeoFootprint,Online','$expand':'Attributes'}
+              with urllib.request.urlopen(url+urllib.parse.urlencode(args),timeout=60) as res:doc=json.load(res)
+              assert not doc.get('@odata.nextLink')
+              print('COUNT',day,len(doc['value']))
+              for x in doc['value']:
+                  a={t['Name']:t['Value'] for t in x['Attributes']}
+                  print('SCENE',json.dumps([str(day),x['Name'],x['Id'],x['Online'],a.get('relativeOrbitNumber'),a.get('orbitDirection'),x['GeoFootprint']],separators=(',',':')))
+          PY
