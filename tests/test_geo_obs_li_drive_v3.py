@@ -1,0 +1,125 @@
+import hashlib
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+import li_drive_reconcile_v3 as v
+
+
+class Archive:
+    MAX_META=4096
+    MAX_TOTAL=4096
+    @staticmethod
+    def read_bounded(p,cap):
+        data=p.read_bytes()
+        v.require(len(data)<=cap,'cap')
+        return data
+
+
+class FakeDrive:
+    def __init__(self):
+        self.items={'root':dict(id='root',name='archive',mimeType=v.FOLDER,parents=[],trashed=False)}
+        self.bytes={}
+        self.writes=0
+        self.reads=0
+    def metadata(self,id):
+        return self.items[id].copy()
+    def find(self,parent,name):
+        matches=[i for i in self.items.values() if parent in i['parents'] and i['name']==name]
+        v.require(len(matches)<=1,'ambiguous')
+        return matches[0].copy() if matches else None
+    def make_folder(self,parent,name):
+        return self.upload(parent,name,b'',v.FOLDER)
+    def upload(self,parent,name,data,mime):
+        self.writes+=1
+        id='id'+str(self.writes)
+        m=dict(id=id,name=name,mimeType=mime,parents=[parent],trashed=False,
+               size=str(len(data)),sha256Checksum=v.digest(data))
+        self.items[id]=m
+        self.bytes[id]=data
+        return m.copy()
+    def read(self,id,cap):
+        self.reads+=1
+        data=self.bytes[id]
+        v.require(len(data)<=cap,'cap')
+        return data
+
+
+class Reconcile(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.capture=Path(self.tmp.name)/('capture-'+'a'*32)
+        self.capture.mkdir()
+        self.snapshot=b'synthetic transport fixture, not a meteorological archive'
+        self.receipt=dict(state='CAPTURE_RESTORED_COMPLETE',
+                          query_start='2026-12-20T13:00:00+00:00',
+                          query_end='2026-12-20T14:00:00+00:00',
+                          snapshot_sha256=v.digest(self.snapshot),receipt_sha256='a'*64)
+        (self.capture/'snapshot.zip').write_bytes(self.snapshot)
+        (self.capture/'hourly-receipt.json').write_text(json.dumps(self.receipt))
+        self.remote=FakeDrive()
+        # Real archive semantics are covered by existing archive tests; mock here isolates transport.
+        a=patch.object(v.gap,'signed_receipt',side_effect=lambda raw,archive:json.loads(raw))
+        b=patch.object(v.gap,'verify_complete',side_effect=lambda path,r,archive:v.digest((path/'snapshot.zip').read_bytes()))
+        a.start();b.start()
+        self.addCleanup(a.stop);self.addCleanup(b.stop)
+    def reconcile(self,execute=False):
+        return v.reconcile(self.remote,'root',self.capture,Archive,execute)
+    def test_default_no_writes(self):
+        self.assertEqual(self.reconcile()['state'],'MISSING_REMOTE_FOLDER')
+        self.assertEqual(self.remote.writes,0)
+    def test_upload_and_independent_readback(self):
+        r=self.reconcile(True)
+        self.assertEqual(r['state'],'REMOTE_BYTE_RESTORE_VERIFIED')
+        self.assertTrue(r['cloud_persistence_verified'])
+        self.assertFalse(r['recurring_restore_verified'])
+        self.assertFalse(r['operational'])
+        self.assertEqual(self.remote.writes,3)
+        self.assertEqual(self.remote.reads,4)
+        self.assertEqual(len(r['files']),2)
+    def test_idempotent(self):
+        self.reconcile(True)
+        r=self.reconcile(True)
+        self.assertEqual(self.remote.writes,3)
+        self.assertTrue(all(x['state']=='EXISTING_VERIFIED' for x in r['files']))
+    def test_conflict_preserved(self):
+        folder=self.remote.make_folder('root',self.capture.name)['id']
+        bad=self.remote.upload(folder,'snapshot.zip',b'conflict','application/zip')['id']
+        with self.assertRaises(ValueError):
+            self.reconcile(True)
+        self.assertEqual(self.remote.bytes[bad],b'conflict')
+        self.assertEqual(self.remote.writes,2)
+    def test_partial_remote_resumes(self):
+        folder=self.remote.make_folder('root',self.capture.name)['id']
+        self.remote.upload(folder,'snapshot.zip',self.snapshot,'application/zip')
+        self.assertEqual(self.reconcile()['state'],'MISSING_REMOTE_FILES')
+        self.assertEqual(self.remote.writes,2)
+        self.assertEqual(self.reconcile(True)['state'],'REMOTE_BYTE_RESTORE_VERIFIED')
+        self.assertEqual(self.remote.writes,3)
+    def test_duplicates_fail_closed(self):
+        self.remote.make_folder('root',self.capture.name)
+        self.remote.make_folder('root',self.capture.name)
+        with self.assertRaises(ValueError):
+            self.reconcile(True)
+        self.assertEqual(self.remote.writes,2)
+    def test_bad_destination(self):
+        self.remote.items['root']['mimeType']='application/zip'
+        with self.assertRaises(ValueError):
+            self.reconcile(True)
+        self.assertEqual(self.remote.writes,0)
+    def test_remote_bytes_disagree_despite_metadata(self):
+        r=self.reconcile(True)
+        id=next(x['id'] for x in r['files'] if x['name']=='snapshot.zip')
+        self.remote.bytes[id]=b'x'*len(self.snapshot)
+        with self.assertRaises(ValueError):
+            self.reconcile()
+        self.assertEqual(self.remote.writes,3)
+
+
+if __name__=='__main__':
+    unittest.main()
