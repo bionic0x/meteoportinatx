@@ -52,7 +52,7 @@ def put_checked(store,key,raw,cap):
     require(readback(store,key,digest(raw),cap)==raw,'readback differs')
 
 
-def publish(store,folder):
+def publish(store,folder,prepare=None):
     folder=archive.private_path(folder)
     require(bool(gap.CAPTURE.fullmatch(folder.name)),'capture directory required')
     receipt=archive.read_bounded(folder/'hourly-receipt.json',archive.MAX_META)
@@ -72,6 +72,10 @@ def publish(store,folder):
     put_checked(store,object_key(digest(receipt)),receipt,archive.MAX_META)
     # Immutable commit marker last. Failed partial transfers cannot count as complete.
     key=marker_key(start,rh)
+    if prepare is not None:
+        hmarker=digest(marker)
+        put_checked(store,object_key(hmarker),marker,archive.MAX_META)
+        prepare(hmarker)
     put_checked(store,key,marker,archive.MAX_META)
     return dict(state='ARCHIVE_READBACK_VERIFIED',marker=key,marker_sha256=digest(marker),
                 snapshot_sha256=h,receipt_sha256=rh,operational=False,
