@@ -50,6 +50,12 @@ def run_info(run_id,session,token):
                 updated_at=utc(obj['updated_at']).isoformat())
 
 
+def require_scheduled_write(meta):
+    """Historical PR receipts remain readable, but new joint evidence is schedule-only."""
+    v3.require(meta['event']=='schedule' and meta['head_branch']=='main' and
+               meta['path']==WORKFLOW and meta['run_attempt']==1,'scheduled main run required')
+
+
 def fixed_metadata(meta):
     return {k:meta[k] for k in ('run_id','event','path','head_sha','head_branch','created_at','run_attempt')}
 
@@ -96,6 +102,7 @@ def validate(doc,meta,hour,archive):
 
 
 def publish(drive,root,meta,hour,archive,restore):
+    require_scheduled_write(meta)
     run_id=meta['run_id']
     records=[]
     def verified(marker,source,replay):
@@ -189,6 +196,7 @@ def main():
         with Session() as metadata:
             if a.mode=='prepare':
                 meta=run_info(a.run_id[0],metadata,token)
+                require_scheduled_write(meta)
                 start,end=hour_for(meta)
                 result=dict(state='JOINT_WINDOW_PREPARED',query_start=start.isoformat(),query_end=end.isoformat(),
                             event=meta['event'])
