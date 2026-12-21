@@ -1,7 +1,9 @@
 import json
+import sqlite3
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -118,6 +120,79 @@ class Reconcile(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.reconcile()
         self.assertEqual(self.remote.writes,3)
+
+    def queue_fixture(self):
+        db=sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        db.execute('CREATE TABLE hours (start TEXT PRIMARY KEY, complete INTEGER)')
+        key=self.receipt['query_start']
+        db.execute('INSERT INTO hours VALUES (?,1)',(key,))
+        db.commit()
+        self.now=datetime(2026,12,21,10,tzinfo=timezone.utc)
+        self.certifications=[]
+        candidate=dict(capture=self.capture.name,archive_verified=True,
+                       snapshot_sha256=self.receipt['snapshot_sha256'],
+                       receipt_sha256=self.receipt['receipt_sha256'])
+        row=dict(state='COMPLETE_LOCAL_ARCHIVE_VERIFIED',query_start=key,
+                 attempts=[candidate])
+        p=patch('li_tick_v21.one',return_value=row)
+        p.start()
+        self.addCleanup(p.stop)
+        return db,row
+
+    def queue_sync(self,db,certify=None):
+        def journal(report,started):
+            self.certifications.append((report.copy(),started))
+            return v.digest(str(len(self.certifications)).encode())
+        return v.sync_queue(self.remote,'root',self.capture.parent,db,Archive,
+                            certify or journal,clock=lambda:self.now)
+
+    def test_queue_ack_after_readback_and_idempotent(self):
+        db,_=self.queue_fixture()
+        report=self.queue_sync(db)
+        self.assertEqual(report['state'],'QUEUE_PASS')
+        self.assertFalse(report['cloud_persistence_verified'])
+        self.assertFalse(report['recurring_restore_verified'])
+        self.assertEqual(db.execute('SELECT state,capture FROM cloud_v3').fetchone(),
+                         ('REMOTE_BYTE_RESTORE_VERIFIED',self.capture.name))
+        self.assertEqual(len(self.certifications),1)
+        self.assertEqual(self.queue_sync(db)['state'],'QUEUE_IDLE')
+        self.assertEqual(self.remote.writes,3)
+
+    def test_queue_failure_backoff_and_retry(self):
+        db,_=self.queue_fixture()
+        self.remote.items['root']['mimeType']='application/zip'
+        self.assertEqual(self.queue_sync(db)['state'],'QUEUE_DEGRADED')
+        self.assertEqual(db.execute('SELECT state,tries FROM cloud_v3').fetchone(),('UNKNOWN',1))
+        self.assertEqual(self.queue_sync(db)['state'],'QUEUE_IDLE')
+        self.now+=timedelta(minutes=16)
+        self.remote.items['root']['mimeType']=v.FOLDER
+        self.assertEqual(self.queue_sync(db)['state'],'QUEUE_PASS')
+        self.assertEqual(db.execute('SELECT tries FROM cloud_v3').fetchone(),(2,))
+
+    def test_queue_conflicting_snapshots_fail_closed(self):
+        db,row=self.queue_fixture()
+        row['attempts'].append(dict(row['attempts'][0],capture='capture-'+'b'*32,
+                                    snapshot_sha256='b'*64))
+        self.assertEqual(self.queue_sync(db)['state'],'QUEUE_DEGRADED')
+        self.assertEqual(self.remote.writes,0)
+
+    def test_queue_no_ack_if_journal_fails(self):
+        db,_=self.queue_fixture()
+        def fail(report,started):
+            raise OSError('synthetic journal failure')
+        with self.assertRaises(OSError):
+            self.queue_sync(db,fail)
+        self.assertEqual(db.execute('SELECT count(*) FROM cloud_v3').fetchone(),(0,))
+        self.assertEqual(self.remote.writes,3)
+        self.assertEqual(self.queue_sync(db)['state'],'QUEUE_PASS')
+        self.assertEqual(self.remote.writes,3)
+
+    def test_queue_stale_local_completion(self):
+        db,row=self.queue_fixture()
+        row['state']='MISSING_NO_RECEIPT'
+        self.assertEqual(self.queue_sync(db)['state'],'QUEUE_DEGRADED')
+        self.assertEqual(self.remote.writes,0)
 
 
 if __name__=='__main__':
