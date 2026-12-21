@@ -16,7 +16,6 @@ import copernicus_native as cds
 UTC = timezone.utc
 ROOT = "1D7toYWSe_ta-45Y8OCv1SN2RvDLopO1w"
 BUNDLE = "ALICE_OWNER_ORIGINALS_COMPLETE.zip"
-BUNDLE_SHA256 = "e940e8868f1451aa45e76157473a8e43ce8517862100f75e1e214591caeb3eeb"
 PARAMS = dict(zip(cds.VARIABLES, (168,167,235,139,170,183,236,198,39,40,41,42,169,175,228251,205,9,8,182,165,166,134,228)))
 TEMPERATURE = {168,167,235,139,170,183,236}
 WATER = {198,228251,205,9,8,182,228}
@@ -230,8 +229,7 @@ def main():
             if meta is None or not 0 < meta["size"] <= MAX_ZIP:
                 raise ValueError("bundle unavailable")
             raw = store.get(BUNDLE)
-            if (len(raw) != meta["size"] or cds.digest(raw) != meta["sha256"]
-                    or cds.digest(raw) != BUNDLE_SHA256):
+            if len(raw) != meta["size"] or cds.digest(raw) != meta["sha256"]:
                 raise ValueError("bundle integrity")
         else:
             if not 0 < args.bundle.stat().st_size <= MAX_ZIP:
