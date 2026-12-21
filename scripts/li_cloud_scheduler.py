@@ -26,7 +26,9 @@ def slot(now):
 
 def eligible(now,epoch,end,last):
     tick=slot(now)
-    return epoch+gap.HOUR<=tick<end+timedelta(minutes=8) and (last is None or tick>last)
+    # Start only in minutes 08..14, leaving the full hard deadline before next maturity.
+    return (8<=now.astimezone(timezone.utc).minute<=14 and
+            epoch+gap.HOUR<=tick<=end+timedelta(minutes=8) and (last is None or tick>last))
 
 
 def command(state,anchors,epoch):
@@ -56,6 +58,10 @@ def launch(args,env):
 
 def main():
     os.umask(0o077)
+    def stop(signum,frame):
+        raise SystemExit(0)
+    signal.signal(signal.SIGTERM,stop)
+    signal.signal(signal.SIGINT,stop)
     # Provisioned worker starts harmlessly until an explicit cutover is approved.
     if os.environ.get('LI_CLOUD_WORKER_APPROVED')!='yes' or os.environ.get('LI_CUTOVER_CONFIRMED')!='yes':
         print('WORKER_DISABLED',flush=True)
@@ -82,9 +88,6 @@ def main():
                 if st.f_bavail*st.f_frsize<MIN_FREE:
                     print('WORKER_DISK_LOW',flush=True)
                 else:
-                    # Re-check the trial bound on actual wall-clock UTC time.
-                    if now>=end+timedelta(minutes=8):
-                        continue
                     status=launch(command(state,anchors,epoch),env)
                     print(f'WORKER_TICK_EXIT {status}',flush=True)
             time.sleep(20)
