@@ -7,6 +7,7 @@ from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import copernicus_native as cds
+import provider_native_inventory as inventory
 
 
 def fake_grib(n):
@@ -43,6 +44,12 @@ class NativeTests(unittest.TestCase):
     def setUp(self):
         self.req = next(cds.plan("alice"))
 
+    def test_registry_never_claims_live(self):
+        report = inventory.inventory(Path(__file__).resolve().parents[1])
+        self.assertEqual(len(report), 9)
+        self.assertTrue(all(not p['operational'] and p['live_status'] == 'UNKNOWN' for p in report.values()))
+        self.assertTrue(all(report['cds']['entrypoints'].values()))
+
     def test_exact_alice_plan(self):
         p = list(cds.plan("alice"))
         self.assertEqual(len(p), 9)
@@ -76,6 +83,10 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(cds.restore(store, self.req), obj)
         self.assertFalse(obj["operational"])
         self.assertEqual(cds.preserve(store, self.req, raw, "other"), obj)
+        # Same message count, different bytes: a valid longer first GRIB1 message.
+        different = b"GRIB" + bytes([0, 0, 16, 1]) + b"ABCD7777" + raw[12:]
+        with self.assertRaises(ValueError):
+            cds.preserve(store, self.req, different, "other")
         original, _ = cds.paths(self.req)
         store.data[original] = fake_grib(2)
         with self.assertRaises(ValueError):

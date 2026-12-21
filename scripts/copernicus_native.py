@@ -131,6 +131,8 @@ def preserve(store, req, raw, remote_id):
     original, record = paths(req)
     existing = restore(store, req)
     if existing is not None:
+        if existing["sha256"] != obj["sha256"] or existing["bytes"] != obj["bytes"]:
+            raise ValueError("different original for existing request; preserve both outside archive")
         return existing
     if check_quota(store.quota(), len(raw) + RESERVE) is not True:
         raise RuntimeError("Drive quota unknown or insufficient")
