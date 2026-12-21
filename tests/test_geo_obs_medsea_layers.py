@@ -50,4 +50,55 @@ class Layers(unittest.TestCase):
         with self.assertRaises(ValueError): m.diagnose(t,s,n.assign_coords(time=[1]))
         with self.assertRaises(ValueError): m.diagnose(t,s,n.assign_attrs(standard_name="not_mld"))
 
+@unittest.skipUnless(all(importlib.util.find_spec(n) for n in ("gsw", "h5py")), "TEOS-10/HDF5 required")
+class ImmutableDownstreamReplay(unittest.TestCase):
+    def exercise(self, module, verifier, count):
+        import hashlib
+        import h5py
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        with TemporaryDirectory() as td:
+            paths = [Path(td) / name for name in ("t.h5", "s.h5", "m.h5")][:count]
+            for path, var, standard, unit, value in zip(
+                    paths, ("thetao", "so", "mlotst"),
+                    ("sea_water_potential_temperature", "sea_water_salinity",
+                     "ocean_mixed_layer_thickness_defined_by_sigma_theta"),
+                    ("degrees_C", "0.001", "m"), (18., 38., 20.)):
+                with h5py.File(path, "w") as f:
+                    for key, coord in (("time", [0., 1440.]), ("latitude", [39.]), ("longitude", [1.])):
+                        ds = f.create_dataset(key, data=coord)
+                        if key == "time":
+                            ds.attrs["units"] = "minutes since 1900-01-01"
+                            ds.attrs["calendar"] = "standard"
+                    if var != "mlotst":
+                        f.create_dataset("depth", data=[1., 10., 25., 50., 98.])
+                    data = np.full((2, 1, 1) if var == "mlotst" else (2, 5, 1, 1), value)
+                    ds = f.create_dataset(var, data=data)
+                    ds.attrs["standard_name"] = standard
+                    ds.attrs["units"] = unit
+                    ds.attrs["_FillValue"] = -9999.
+            hashes = [hashlib.sha256(p.read_bytes()).hexdigest() for p in paths]
+            baseline = module.replay(paths, hashes)
+            original = verifier.verified
+            def swap(path, digest):
+                raw = original(path, digest)
+                path.write_bytes(b"replaced after verification")
+                return raw
+            with patch.object(verifier, "verified", side_effect=swap) as mocked:
+                self.assertEqual(module.replay(paths, hashes), baseline)
+                self.assertEqual(mocked.call_count, count)
+            with self.assertRaises(ValueError):
+                module.replay(paths, hashes)
+            self.assertFalse(baseline["operational"])
+            self.assertFalse(baseline["physical_validation"])
+
+    def test_teos10_snapshot(self):
+        import geo_obs_77_medsea_teos10_terms as terms
+        self.exercise(terms, terms.support, 3)
+
+    def test_storage_snapshot(self):
+        import geo_obs_78_medsea_storage as storage
+        self.exercise(storage, storage, 2)
+
+
 if __name__=="__main__": unittest.main()

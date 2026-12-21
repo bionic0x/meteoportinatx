@@ -15,3 +15,12 @@ Original native HEAD e35bd8299e2391dbf812fa37af75b81492b151ec; experimental base
 ## Immutable-byte hardening
 
 The release candidate reads each bounded input once using the existing provenance verifier. Provenance, vertical-support and gradient calculations open in-memory HDF5 snapshots, not mutable paths. Layers reuse the same temperature/salinity bytes for audit and decoding and a single MLD snapshot for diagnostics/metadata. Added regression replaces all three on-disk files immediately after verification, requires unchanged gradient output and exactly three reads, then rejects the replaced sources on a fresh replay. Original native blobs and prior receipts remain unchanged. This hardening is not a real-data replay or validation of provider semantics. The independent native #827 and #835 downstream replays still need their own snapshot adoption before integration.
+
+## Downstream consolidation, after #830
+
+Reconciled with experimental base 9048f823770736468ba971145f29073a72f75480. Added exact corrected native #827 and #835 kernel blobs (no native workflows):
+
+- `scripts/geo_obs_77_medsea_teos10_terms.py`: `452a983211dcb02c0e873a30db0f8cb4eed45c2e`, source commit `9007b26473171ea9d62dff87933426216037105c`.
+- `scripts/geo_obs_78_medsea_storage.py`: `9beda395c3338104c0f79d8216331c4f511ab51d`, source commit `d278f004246b765a6b9dd896d7495f85cfae35e2`.
+
+Existing #621 offline job now runs both original CLI self-tests plus two separate end-to-end synthetic path-replacement tests for N² decomposition and thermal storage. Their numerical output must remain exactly identical, reads must equal input count, and a fresh replay of replaced bytes must fail closed. No skipped tests permitted in the dedicated job. No claim of actual oceanographic replay, verified cycle, thermal flux closure or physical calibration. #827 and #835 retained until acceptance, exact receipt retention and native scope review. No raw data, provider calls, protected workflow migration or deployment.
