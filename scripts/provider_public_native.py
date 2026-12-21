@@ -119,6 +119,25 @@ def page(raw):
     return hits, items
 
 
+IMERG_COLLECTION = "C2723754847-GES_DISC"
+
+
+def imerg_slots(items, day):
+    start = datetime.fromisoformat(day).replace(tzinfo=timezone.utc)
+    expected = {start + timedelta(minutes=30*i) for i in range(48)}
+    seen = set()
+    for item in items:
+        interval = item["umm"]["TemporalExtent"]["RangeDateTime"]
+        a = utc(datetime.fromisoformat(interval["BeginningDateTime"].replace("Z", "+00:00")))
+        b = utc(datetime.fromisoformat(interval["EndingDateTime"].replace("Z", "+00:00")))
+        if a not in expected or a in seen or not 1799 <= (b-a).total_seconds() <= 1800:
+            raise ValueError("IMERG temporal support or duplicate slot")
+        seen.add(a)
+    return {"expected_slots": 48, "catalogue_slots": len(seen),
+            "missing_slots_utc": [iso(x) for x in sorted(expected-seen)],
+            "catalogue_daily_support_complete": seen == expected}
+
+
 def nasa_discover(root, product, fetch=sat.get):
     name, version, domain = PRODUCTS[product]
     # Historical reference days are fixed to separate discovery from live latency.
@@ -139,9 +158,15 @@ def nasa_discover(root, product, fetch=sat.get):
     if len(matches) != 1:
         return {"state": "COLLECTION_UNRESOLVED", "candidates": matches}
     cid = matches[0]
-    raw = fetch(cmr_url("granules", {"collection_concept_id": cid,
-        "temporal": f"{day}T00:00:00Z,{day}T23:59:59Z",
-        "bounding_box": ",".join(map(str, DOMAINS[domain])), "page_size": LIMIT}))
+    params = {"collection_concept_id": cid,
+              "temporal": f"{day}T00:00:00Z,{day}T23:59:59Z", "page_size": LIMIT}
+    if product == "imerg_final":
+        if cid != IMERG_COLLECTION:
+            raise ValueError("unexpected IMERG collection")
+        # Global granules: temporal search, crop on actual native grid later.
+    else:
+        params["bounding_box"] = ",".join(map(str, DOMAINS[domain]))
+    raw = fetch(cmr_url("granules", params))
     write_original(root, product + "-granules.json", raw)
     hits, items = page(raw)
     ids = []
@@ -155,9 +180,16 @@ def nasa_discover(root, product, fetch=sat.get):
         raise ValueError("duplicate granules")
     state = ("NO_MATCHES" if not hits else "CATALOGUE_CANDIDATES_ONLY" if hits == len(ids)
              else "PARTIAL_GRANULE_PAGE")
-    return {"state": state, "collection": cid, "short_name": name, "version": version,
-            "domain": domain, "reference_day": day, "reported_hits": hits,
-            "returned": len(ids), "granule_ids": ids, "native_coverage_verified": False}
+    report = {"state": state, "collection": cid, "short_name": name, "version": version,
+              "domain": domain, "reference_day": day, "reported_hits": hits,
+              "returned": len(ids), "granule_ids": ids, "native_coverage_verified": False}
+    if product == "imerg_final":
+        report.update(imerg_slots(items, day))
+        report["query_scope"] = "GLOBAL_TEMPORAL_ONLY"
+        report["catalogue_daily_support_complete"] &= hits == len(ids)
+        if not report["catalogue_daily_support_complete"]:
+            report["state"] = "IMERG_CATALOGUE_INCOMPLETE"
+    return report
 
 
 def files_manifest(root):
@@ -240,7 +272,10 @@ def main():
     # Receipt describes individual outcomes. A probe with no usable source must fail.
     states = [x["state"] for x in report["sources"].values()]
     print(json.dumps({"states": states, "drive_readback_verified": result["drive_readback_verified"]}))
-    return int(all(s == "UNKNOWN" for s in states) or (args.archive and not result["drive_readback_verified"]))
+    imerg_ok = report["sources"]["imerg_final"].get("catalogue_daily_support_complete", False)
+    return int(all(s == "UNKNOWN" for s in states) or
+               (args.historical_smoke and not imerg_ok) or
+               (args.archive and not result["drive_readback_verified"]))
 
 
 if __name__ == "__main__":
