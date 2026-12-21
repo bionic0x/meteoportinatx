@@ -125,7 +125,6 @@ def equivalent_igh(actual):
 
 def raster_summary(raw, prop):
     import numpy as np
-    import rasterio
     from rasterio.io import MemoryFile
     if not raw.startswith((b"II*\x00",b"MM\x00*")):
         raise ValueError("not a TIFF")
