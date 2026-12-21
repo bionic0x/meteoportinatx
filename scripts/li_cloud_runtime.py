@@ -3,16 +3,23 @@
 The anchor directory must be on private durable storage independent of Drive.
 This is not a distributed lease, and does not permit multiple active hosts.
 """
+import argparse
 import fcntl
+import json
+import logging
 import os
 import re
 import sqlite3
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
+from datetime import datetime, timezone
 
 import li_cloud_queue as queue
 import li_cloud_worker as worker
+import li_gap_recovery as gap
+from archive_store import GDriveStore
+from li_cloud_drive_preflight import inspect_root
 from li_cloud_store import archive, require, digest
 from geo_obs_li_hourly import write_once
 
@@ -116,3 +123,60 @@ def run_cycle(store,state_root,anchor_root,epoch,clock,acquire=worker.acquire_on
                 return result
             finally:
                 db.close()
+
+
+def recover_anchor(store,state_root,anchor_root,expected):
+    """Explicit operator recovery of exactly one independently attested successor."""
+    state_root=private_dir(state_root)
+    anchor_root=private_dir(anchor_root)
+    require(state_root!=anchor_root and state_root not in anchor_root.parents
+            and anchor_root not in state_root.parents,'separate state and anchor directories required')
+    with exclusive(state_root):
+        journal=AnchorJournal(anchor_root)
+        previous=journal.history()
+        require(expected[0]==previous[0]+1 and queue.head(store)==expected,
+                'exact single successor required')
+        queue.load(store,expected)
+        if previous[0]:
+            queue.load(store,previous)
+        # Reconcile the actual remote archive bytes before accepting the new anchor.
+        with tempfile.TemporaryDirectory(prefix='.recover-',dir=state_root) as tmp:
+            root=Path(tmp)
+            path=root/'queue.sqlite3'
+            queue.restore_queue(store,expected,path)
+            db=sqlite3.connect(path)
+            try:
+                queue.reconcile(db,store,root)
+            finally:
+                db.close()
+        journal.append(expected)
+        return journal.check_remote(store)
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--state-root',type=Path,required=True)
+    p.add_argument('--anchor-root',type=Path,required=True)
+    p.add_argument('--cutover-utc',type=gap.utc_hour,required=True)
+    p.add_argument('--execute',action='store_true')
+    a=p.parse_args()
+    if not a.execute:
+        print(json.dumps(dict(state='PREVIEW_ONLY',operational=False)));return 0
+    os.umask(0o077);logging.disable(logging.CRITICAL)
+    try:
+        require(os.environ.get('LI_CLOUD_WORKER_APPROVED')=='yes','explicit worker approval required')
+        state=private_dir(a.state_root);anchors=private_dir(a.anchor_root)
+        sessions=state/'sessions';sessions.mkdir(mode=0o700,exist_ok=True)
+        store=GDriveStore(state_dir=private_dir(sessions))
+        inspect_root(store,os.environ.get('LI_EXPECTED_DRIVE_ROOT_ID'))
+        result=run_cycle(store,state,anchors,a.cutover_utc,lambda:datetime.now(timezone.utc))
+        # Never publish native receipts or provider diagnostics in public logs.
+        print(json.dumps(dict(state=result['state'],attempts=len(result['attempts']),operational=False)))
+        return 0 if result['state']=='CYCLE_COMPLETE' else 2
+    except BlockingIOError:
+        print(json.dumps(dict(state='LOCK_BUSY',operational=False)));return 3
+    except Exception as exc:
+        print(json.dumps(dict(state='RUNTIME_FAILED',error_type=type(exc).__name__,operational=False)));return 2
+
+
+if __name__=='__main__':raise SystemExit(main())
