@@ -51,7 +51,7 @@ class NativeGeometry(unittest.TestCase):
         if kind=='AFA':
             jpg='AFA-QCK-IMAGE-synthetic.jpg';png='quicklooks/AFA-QCK-IMAGE-synthetic.png'
             manifest+=f'<dataObject><fileType>Browse</fileType><format>JPEG</format><size>3</size><path>{jpg}</path></dataObject>'
-            manifest+='<dataObject><fileType>Other</fileType><format>FILESYSTEM</format><size>3</size><path>quicklooks</path></dataObject>'
+            manifest+='<dataObject><fileType>Other</fileType><format>FILESYSTEM</format><size>6</size><path>quicklooks</path></dataObject>'
         manifest+='</dataSection></informationPackage>'
         path=root/(kind+'.zip')
         with zipfile.ZipFile(path,'w') as z:
