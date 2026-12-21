@@ -108,7 +108,7 @@ jobs:
           fi
   verify:
     needs: tick
-    if: needs.tick.result == 'success' && needs.tick.outputs.tick_sha256 != ''
+    if: needs.tick.result == 'success'
     environment: li-cloud-actions-auto
     runs-on: ubuntu-latest
     timeout-minutes: 10
