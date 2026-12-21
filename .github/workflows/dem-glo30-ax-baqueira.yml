@@ -1,0 +1,94 @@
+name: Copernicus GLO30 Ax and Baqueira immutable DEM pilot
+on:
+  push:
+    branches: [audit/dem-glo30-ax-baqueira-20261221]
+    paths: ['.github/workflows/dem-glo30-ax-baqueira.yml']
+permissions:
+  contents: read
+concurrency:
+  group: dem-glo30-ax-baqueira-fixed
+  cancel-in-progress: false
+jobs:
+  acquire:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/audit/dem-glo30-ax-baqueira-20261221' && github.event_name == 'push' && github.run_attempt == 1 && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 599b99461db6ba9aa142e2c6f46b8ab40327b1a3
+          persist-credentials: false
+      - run: python3 -m pip install rasterio==1.4.3
+      - name: Fetch two public COGs with bounded size, no authentication
+        run: |
+          python3 -I - <<'PY'
+          import hashlib,json,os,pathlib,urllib.request,urllib.error,datetime
+          import rasterio
+          import numpy as np
+          root=pathlib.Path(os.environ["RUNNER_TEMP"]);out=root/"dem-receipt";out.mkdir();rawdir=root/"dem-raw";rawdir.mkdir()
+          report={"schema":"glo30-ax-baqueira-acquisition/1","source":"Copernicus GLO-30 Public AWS 2021 release","source_registry":"https://registry.opendata.aws/copernicus-dem/","attribution":"produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved","vertical_datum_declared":"EGM2008","surface_model":True,"lidar_verified":False,"operational":False,"tiles":[]}
+          for lon in (0,1):
+              name=f"Copernicus_DSM_COG_10_N42_00_E{lon:03d}_00_DEM"
+              url=f"https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/{name}/{name}.tif"
+              row={"tile":name,"url":url,"state":"UNKNOWN","archive_verified":False}
+              try:
+                  p=rawdir/(name+".tif");h=hashlib.sha256();n=0
+                  with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"MeteoPortinatx bounded DEM pilot/1"}),timeout=90) as r,p.open("xb") as f:
+                      if r.status!=200 or r.geturl()!=url:raise ValueError("unexpected response")
+                      row["etag"]=r.headers.get("ETag");row["last_modified"]=r.headers.get("Last-Modified")
+                      while True:
+                          b=r.read(1024*1024)
+                          if not b:break
+                          n+=len(b)
+                          if n>100_000_000:raise ValueError("size bound")
+                          f.write(b);h.update(b)
+                  with rasterio.open(p) as ds:
+                      if ds.count!=1 or not ds.crs or ds.crs.to_epsg()!=4326 or ds.width<2000 or ds.height<3000:raise ValueError("raster contract")
+                      if not (ds.bounds.left<=lon+.001 and ds.bounds.right>=lon+.999 and ds.bounds.bottom<=42.001 and ds.bounds.top>=42.999):raise ValueError("coverage")
+                      if not all(0<abs(x)<=1.5/3600 for x in ds.res):raise ValueError("spacing")
+                      a=ds.read(1,masked=True)
+                      if not a.count() or not np.isfinite(a.compressed()).all():raise ValueError("values")
+                      row.update({"bounds":list(ds.bounds),"shape":[ds.height,ds.width],"resolution_deg":list(ds.res),"crs":str(ds.crs),"transform":list(ds.transform),"nodata":ds.nodata,"dtype":ds.dtypes[0],"finite_cells":int(a.count()),"bytes":n,"sha256":h.hexdigest(),"state":"CAPTURED","filename":p.name})
+              except urllib.error.HTTPError as e:row["http_status"]=e.code
+              except Exception as e:row["error_type"]=type(e).__name__
+              report["tiles"].append(row)
+              (out/"receipt.json").write_text(json.dumps(report,indent=2,sort_keys=True,allow_nan=False)+"\n")
+              if row["state"]!="CAPTURED":break
+          PY
+      - name: Archive exact originals to private Drive and verify readback
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: 1D7toYWSe_ta-45Y8OCv1SN2RvDLopO1w
+        run: |
+          PYTHONPATH=scripts python3 -u - <<'PY'
+          import archive_store as archive
+          import contextlib,hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"]);p=root/"dem-receipt"/"receipt.json"
+          report=json.loads(p.read_bytes())
+          for row in report["tiles"]:
+              if row["state"]!="CAPTURED":continue
+              try:
+                  with (root/"archive-private.log").open("a") as log,contextlib.redirect_stdout(log),contextlib.redirect_stderr(log):
+                      raw=(root/"dem-raw"/row["filename"]).read_bytes()
+                      if len(raw)!=row["bytes"] or hashlib.sha256(raw).hexdigest()!=row["sha256"]:raise ValueError("local identity")
+                      store=archive.GDriveStore(state_dir=root/"private-sessions")
+                      name=row["tile"]+"-"+row["sha256"]+".tif"
+                      store.put(name,raw)
+                      st=store.stat(name)
+                      if st["sha256"]!=row["sha256"] or st["size"]!=len(raw) or store.get(name)!=raw:raise ValueError("readback")
+                      row.update({"archive_verified":True,"drive_file_id":st["id"]})
+              except Exception as e:row["archive_error_type"]=type(e).__name__
+          report["complete"]=len(report["tiles"])==2 and all(r["archive_verified"] for r in report["tiles"])
+          p.write_text(json.dumps(report,indent=2,sort_keys=True,allow_nan=False)+"\n")
+          print(json.dumps({"tiles":len(report["tiles"]),"archived":sum(r["archive_verified"] for r in report["tiles"]),"complete":report["complete"]}))
+          if not report["complete"]:raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: glo30-ax-baqueira-receipt
+          path: ${{ runner.temp }}/dem-receipt/
+          retention-days: 7
+          if-no-files-found: warn
