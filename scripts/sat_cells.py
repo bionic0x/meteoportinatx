@@ -1,8 +1,12 @@
 """Experimental retrospective matches. Never generate an operational warning."""
 import numpy as np
 from scipy.ndimage import minimum_filter
-from sat01_li import distance
-from sat03_motion import correct, track
+if __package__:
+    from .sat01_li import distance
+    from .sat03_motion import correct, track
+else:
+    from sat01_li import distance
+    from sat03_motion import correct, track
 
 
 def candidates(field, lon, lat):
