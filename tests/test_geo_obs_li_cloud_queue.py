@@ -41,7 +41,10 @@ class QueueTests(unittest.TestCase):
                 self.assertEqual(q.rows(restored),q.rows(db))
                 due=q.due_hours(restored,NOW,set())
                 self.assertEqual(due,[(START+timedelta(hours=3)).isoformat(),(START+timedelta(hours=1)).isoformat()])
-                self.assertIn(START.isoformat(),q.due_hours(restored,NOW+timedelta(minutes=16),set()))
+                self.assertEqual(restored.execute('SELECT tries,due FROM cloud_hours WHERE start=?',(START.isoformat(),)).fetchone(),(1,NOW.timestamp()+900))
+                restored.execute('DELETE FROM cloud_hours WHERE start!=?',(START.isoformat(),));restored.commit()
+                self.assertEqual(q.due_hours(restored,NOW,set()),[])
+                self.assertEqual(q.due_hours(restored,NOW+timedelta(minutes=16),set()),[START.isoformat()])
             with self.assertRaises(ValueError):q.restore_queue(store,second,path)
             with self.assertRaises(ValueError):q.checkpoint(store,db,anchor)
 
