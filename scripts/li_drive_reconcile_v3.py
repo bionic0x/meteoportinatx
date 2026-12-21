@@ -273,31 +273,112 @@ def sync_existing_queue(drive, parent, root, archive, certify, limit):
             db.close()
 
 
+
+def coverage_index(rows):
+    """Deduplicate immutable native products, not lightning flashes."""
+    index = {}
+    slots = 0
+    windows = []
+    for row in rows:
+        item = dict(query_start=row['query_start'],query_end=row['query_end'],
+                    state=row['state'],products=sorted(row.get('products', {})))
+        windows.append(item)
+        for product, sha in row.get('products', {}).items():
+            require(gap.HEX.fullmatch(sha), 'invalid native SHA256')
+            hashes = index.setdefault(product,{})
+            hashes.setdefault(sha,[]).append(row['query_start'])
+            slots += 1
+    conflicts = sorted(p for p, hashes in index.items() if len(hashes)!=1)
+    conflict_set = set(conflicts)
+    for window in windows:
+        if conflict_set.intersection(window['products']):
+            window['state']='UNKNOWN_PRODUCT_CONFLICT'
+    covered=sum(w['state']=='COVERED_NATIVE_ARCHIVE' for w in windows)
+    return dict(schema='li-native-coverage-v3', windows=windows,
+                expected_hours=len(windows),covered_hours=covered,
+                unknown_hours=len(windows)-covered,
+                archive_hour_coverage=covered/len(windows) if windows else None,
+                native_product_slots=slots,
+                unique_nonconflicting_products=len(index)-len(conflicts),
+                exact_overlap_slots=slots-sum(len(hashes) for hashes in index.values()),
+                conflicting_products=[dict(product=p, variants=index[p]) for p in conflicts],
+                inventory=index, state='COVERAGE_DIAGNOSTIC_ONLY',
+                flash_deduplication_verified=False, detection_coverage_verified=False,
+                cloud_persistence_verified=False, recurring_restore_verified=False,
+                operational=False,ledger_eligible=False)
+
+
+def coverage_plan(root, start, end, now, archive):
+    root=archive.private_path(root)
+    planned=gap.plan(root,start,end,now,archive)
+    rows=[]
+    for row in planned['windows']:
+        item=dict(query_start=row['query_start'],query_end=row['query_end'],
+                  state=row['state'])
+        candidates=sorted((a for a in row['attempts'] if a.get('archive_verified')),
+                          key=lambda a:a['capture'])
+        if candidates:
+            if len({a['snapshot_sha256'] for a in candidates})!=1:
+                item['state']='UNKNOWN_MULTIPLE_SNAPSHOTS'
+            else:
+                selected=candidates[0]
+                try:
+                    require(gap.CAPTURE.fullmatch(selected['capture']), 'capture identity')
+                    checked=archive.verify(root/selected['capture']/'snapshot.zip')
+                    manifest=checked['manifest']
+                    require(checked['archive_sha256']==selected['snapshot_sha256'] and
+                            manifest['sequence_native_complete'] is True, 'archive changed')
+                    products={name[7:-4]:meta['sha256']
+                              for name,meta in manifest['files'].items()
+                              if name.startswith('native/') and name.endswith('.zip')}
+                    require(len(products)==manifest['decoded_cycles']==manifest['catalogue_cycles'] and
+                            all(archive.PRODUCT.fullmatch(p) for p in products), 'native product inventory')
+                    item.update(state='COVERED_NATIVE_ARCHIVE',products=products)
+                except (ValueError,KeyError,TypeError,OSError) as exc:
+                    item.update(state='UNKNOWN_ARCHIVE_CHANGED',error_type=type(exc).__name__)
+        rows.append(item)
+    return coverage_index(rows)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runner',type=Path,required=True)
     target=parser.add_mutually_exclusive_group(required=True)
     target.add_argument('--capture',type=Path)
     target.add_argument('--queue-root',type=Path,help='existing private V2.1 root; manual only')
+    target.add_argument('--coverage-root',type=Path,help='offline native archive coverage')
+    parser.add_argument('--coverage-start',type=gap.utc_hour)
+    parser.add_argument('--coverage-end',type=gap.utc_hour)
     parser.add_argument('--queue-limit',type=int,default=1,choices=range(1,7))
-    parser.add_argument('--folder-id',required=True)
+    parser.add_argument('--folder-id')
     parser.add_argument('--journal',type=Path,required=True,help='existing private local directory')
     parser.add_argument('--execute',action='store_true',help='allow creating missing remote objects')
     args=parser.parse_args()
+    if args.coverage_root is not None:
+        if args.execute or not args.coverage_start or not args.coverage_end or args.folder_id:
+            parser.error('coverage requires paired dates, no folder ID or execute')
+    elif not args.folder_id or args.coverage_start or args.coverage_end:
+        parser.error('Drive modes require folder ID; coverage dates only for coverage')
     if args.queue_root is not None and not args.execute:
         parser.error('queue sync requires explicit --execute')
     runner=args.runner.expanduser().resolve()
     sys.path[:0]=[str(runner/'scripts'),str(runner/'src')]
     import geo_obs_li_archive as archive
     from geo_obs_li_hourly import write_once
-    import google.auth
-    from google.auth.transport.requests import AuthorizedSession
     journal=archive.private_path(args.journal)
     require(journal.is_dir() and not args.journal.is_symlink(),'private journal required')
     started=datetime.now(timezone.utc).isoformat()
+    if args.coverage_root is not None:
+        report=coverage_plan(args.coverage_root.expanduser(),args.coverage_start,args.coverage_end,
+                             datetime.now(timezone.utc),archive)
+        save_report(report,journal,archive,write_once,started)
+        print(json.dumps(report,indent=2,allow_nan=False))
+        return 0
     # User-provisioned Application Default Credentials only; never log tokens.
     scope='https://www.googleapis.com/auth/drive' if args.execute else 'https://www.googleapis.com/auth/drive.readonly'
     try:
+        import google.auth
+        from google.auth.transport.requests import AuthorizedSession
         credentials,_=google.auth.default(scopes=[scope])
         with AuthorizedSession(credentials) as session:
             if args.queue_root is not None:
