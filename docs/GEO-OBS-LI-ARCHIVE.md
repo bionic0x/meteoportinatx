@@ -369,3 +369,21 @@ https://user.eumetsat.int/s3/eup-strapi-media/MTG_LI_Level_2_data_guide_Appendic
 and public collection description EO:EUM:DAT:0686.
 Eight synthetic structural tests; actual AF/AFA decoding and provider
 exposure evidence remain pending.
+
+## Explicit historical hours and V2.1 cloud acknowledgement
+
+The native candidate accepts --hour-start START_UTC for one mature closed
+hour. The original acquisition receipt records actual execution time, not
+the historical reference time. Independent restore checks the requested
+interval against the signed receipt. No historical run counts as scheduled.
+
+Restore optionally accepts --queue-root PRIVATE_V21_ROOT, an existing
+private V2.1 database with its usual tick lock. A separate cloud_native_v3
+table is keyed by destination and run ID. Only a verified complete
+independent strict replay can write an append-only private acknowledgement
+receipt, before SQLite commit. Repeated run IDs must match their original
+identity and retained certification. Conflicting snapshot hashes for the
+same hour are not counted as certified unique hours. Local hours.complete,
+mirrored and cloud_v3 are untouched. The database is a derived index;
+a fresh runner can reconstruct it by explicitly restoring known run IDs.
+No database, private receipt or native bytes in public CI artifacts.

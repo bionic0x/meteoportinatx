@@ -15,6 +15,8 @@ on:
       - 'scripts/li_v3_archive_auth.py'
       - 'scripts/li_v3_persistence_trial.py'
       - 'scripts/li_v3_native_persist.py'
+      - 'scripts/li_v3_cloud_queue.py'
+      - 'tests/test_geo_obs_li_cloud_queue.py'
       - 'tests/test_geo_obs_li_native_persist.py'
       - 'tests/test_geo_obs_li_v3_persistence_trial.py'
       - 'scripts/li_v3_native_quality.py'
@@ -76,6 +78,7 @@ jobs:
       - run: python scripts/li_v3_persistence_trial.py --help
       - run: python -m unittest discover -s tests -p test_geo_obs_li_native_persist.py -v
       - run: python scripts/li_v3_native_persist.py --help
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_queue.py -v
       - run: python -m unittest discover -s tests -p test_geo_obs_li_native_quality.py -v
       - run: python scripts/li_v3_native_quality.py --help
       - run: python -m unittest discover -s tests -p test_geo_obs_li_event_time.py -v
@@ -104,6 +107,7 @@ jobs:
             scripts/li_v3_archive_auth.py
             scripts/li_v3_persistence_trial.py
             scripts/li_v3_native_persist.py
+            scripts/li_v3_cloud_queue.py
             scripts/li_v3_native_quality.py
             scripts/li_v3_event_time.py
             scripts/li_v3_lightning_jump.py

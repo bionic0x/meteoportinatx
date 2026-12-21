@@ -5,7 +5,7 @@ import json
 import os
 import sys
 import tempfile
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 import li_drive_reconcile_v3 as v3
@@ -47,10 +47,17 @@ def fetch_native(cat,native,collection,sequence):
     return 0
 
 
-def acquire(root,hourly,sequence,collection_factory):
+def acquire(root,hourly,sequence,collection_factory,hour_start=None):
     def download(cat,native):
         return fetch_native(cat,native,collection_factory(),sequence)
-    result=hourly.run(root,live=True,download=download)
+    reference=None
+    if hour_start is not None:
+        gap.interval(hour_start,hour_start+gap.HOUR,datetime.now(timezone.utc))
+        reference=hour_start+gap.HOUR+timedelta(minutes=5)
+    result=hourly.run(root,live=True,download=download,now=reference)
+    if hour_start is not None:
+        v3.require(result.get('query_start')==hour_start.isoformat() and
+                   result.get('query_end')==(hour_start+gap.HOUR).isoformat(),'selected hour mismatch')
     candidates=list(root.glob('capture-*'))
     v3.require(len(candidates)==1,'expected one isolated capture')
     return candidates[0],result
@@ -99,7 +106,7 @@ def write_native(drive,root,run_id,source,archive):
                 operational=False,ledger_eligible=False,recurring_restore_verified=False)
 
 
-def restore_native(drive,root,run_id,archive,restore):
+def restore_native(drive,root,run_id,archive,restore,expected_hour=None,on_verified=None):
     ns=trial.verified_child(drive,root,trial.trial_name(run_id),True)
     marker=archive.strict_json(drive.read(trial.verified_child(drive,ns,'trial.json'),trial.CAP))
     v3.require(set(marker)=={'schema','run_id','source','complete','receipt_sha256','snapshot_sha256'}
@@ -113,14 +120,22 @@ def restore_native(drive,root,run_id,archive,restore):
             r=gap.signed_receipt(archive.read_bounded(local/'hourly-receipt.json',archive.MAX_META),archive)
             v3.require(r['receipt_sha256']==marker['receipt_sha256'] and
                        r['snapshot_sha256']==marker['snapshot_sha256'],'marker/hash mismatch')
+            if expected_hour is not None:
+                v3.require(r['query_start']==expected_hour.isoformat() and
+                           r['query_end']==(expected_hour+gap.HOUR).isoformat(),'restored hour mismatch')
             result=restore.restore_check(local/'snapshot.zip',marker['snapshot_sha256'],stage/'replay-journal')
             v3.require(result['state']=='RESTORED_REPLAY_MATCH','independent strict replay mismatch')
+            if on_verified is not None:
+                on_verified(marker,r,result)
         else:
             folder=trial.verified_child(drive,ns,marker['source'],True)
             r=gap.signed_receipt(drive.read(trial.verified_child(drive,folder,'hourly-receipt.json'),
                                              archive.MAX_META),archive)
             v3.require(r['receipt_sha256']==marker['receipt_sha256'] and
                        r.get('snapshot_sha256')==marker['snapshot_sha256'],'partial receipt mismatch')
+            if expected_hour is not None:
+                v3.require(r['query_start']==expected_hour.isoformat() and
+                           r['query_end']==(expected_hour+gap.HOUR).isoformat(),'restored hour mismatch')
             if marker['snapshot_sha256'] is not None:
                 snapshot=stage/'snapshot.zip'
                 snapshot.write_bytes(drive.read(trial.verified_child(drive,folder,'snapshot.zip'),archive.MAX_TOTAL))
@@ -148,9 +163,13 @@ def main():
     parser.add_argument('mode',choices=('write','restore'))
     parser.add_argument('--run-id',required=True)
     parser.add_argument('--execute',action='store_true')
+    parser.add_argument('--hour-start',type=gap.utc_hour,help='explicit mature UTC hour; historical, not scheduled evidence')
+    parser.add_argument('--queue-root',type=Path,help='existing private V2.1 queue; restore only')
     a=parser.parse_args()
     if a.execute!=(a.mode=='write'):
         parser.error('write requires explicit --execute; restore forbids it')
+    if a.queue_root is not None and a.mode!='restore':
+        parser.error('queue acknowledgement requires independent restore')
     try:
         from requests import Session
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
@@ -164,10 +183,15 @@ def main():
             if a.mode=='write':
                 drive=trial.NewNamespace(trial.CreateSession(store,session),root,trial.trial_name(a.run_id))
                 with tempfile.TemporaryDirectory(prefix='li-v3-native-acquire-') as tmp:
-                    source,_=acquire(Path(tmp),hourly,sequence,provider_collection)
+                    source,_=acquire(Path(tmp),hourly,sequence,provider_collection,a.hour_start)
                     report=write_native(drive,root,a.run_id,source,archive)
             else:
-                report=restore_native(v3.Drive(ArchiveReadSession(store,session)),root,a.run_id,archive,restore)
+                drive=v3.Drive(ArchiveReadSession(store,session))
+                if a.queue_root is None:
+                    report=restore_native(drive,root,a.run_id,archive,restore,a.hour_start)
+                else:
+                    from li_v3_cloud_queue import queue_restore
+                    report=queue_restore(a.queue_root.expanduser(),drive,root,a.run_id,archive,restore,a.hour_start)
     except Exception as exc:
         report=dict(schema=SCHEMA,state='UNKNOWN',error_type=type(exc).__name__,
                     operational=False,ledger_eligible=False,recurring_restore_verified=False)
