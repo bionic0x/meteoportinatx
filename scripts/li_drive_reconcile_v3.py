@@ -175,14 +175,117 @@ def verify_remote(drive,file_id,data,cap):
     require(drive.read(file_id,cap)==data,'remote byte conflict; preserved')
 
 
+
+def save_report(report, journal, archive, write_once, started):
+    report['started_utc']=started
+    report['finished_utc']=datetime.now(timezone.utc).isoformat()
+    report['receipt_sha256']=archive.sha(archive.canonical(report))
+    write_once(journal/(uuid.uuid4().hex+'.json'),archive.canonical(report)+b'\n')
+    return report['receipt_sha256']
+
+
+def sync_queue(drive, parent, root, db, archive, certify, limit=1, clock=None):
+    """Explicit, bounded V2.1 queue consumer. Caller holds the V2.1 tick lock."""
+    import li_tick_v21 as v21
+    clock = clock or (lambda: datetime.now(timezone.utc))
+    safe_id(parent)
+    require(1 <= limit <= 6, 'queue limit must be 1-6')
+    # Separate cloud acknowledgement table: never promote local mirror records.
+    db.execute("""CREATE TABLE IF NOT EXISTS cloud_v3 (
+        destination TEXT NOT NULL, start TEXT NOT NULL,
+        state TEXT NOT NULL, capture TEXT, snapshot TEXT, source_receipt TEXT,
+        certification TEXT NOT NULL, tries INTEGER NOT NULL, due REAL NOT NULL,
+        PRIMARY KEY(destination,start))""")
+    db.commit()
+    keys = list(db.execute("""
+        SELECT h.start, COALESCE(c.tries,0)
+        FROM hours h LEFT JOIN cloud_v3 c
+        ON c.start=h.start AND c.destination=?
+        WHERE h.complete=1 AND (c.state IS NULL OR
+        (c.state!='REMOTE_BYTE_RESTORE_VERIFIED' AND c.due<=?))
+        ORDER BY h.start DESC LIMIT ?""", (parent, clock().timestamp(), limit)))
+    result = dict(schema='li-drive-queue-v3', state='QUEUE_IDLE', attempts=[],
+                  operational=False, ledger_eligible=False,
+                  cloud_persistence_verified=False, recurring_restore_verified=False)
+    for key, tries in keys:
+        started = clock().isoformat()
+        candidate = None
+        try:
+            row = v21.one(root, key, clock(), archive)
+            require(row['state']==v21.COMPLETE and row['query_start']==key,
+                    'queued hour not locally complete')
+            candidates = sorted((a for a in row['attempts'] if a.get('archive_verified')),
+                                key=lambda a:a['capture'])
+            require(bool(candidates), 'no verified candidate')
+            require(len({a['snapshot_sha256'] for a in candidates})==1,
+                    'multiple different verified snapshots; manual selection required')
+            candidate = candidates[0]
+            report = reconcile(drive, parent, root/candidate['capture'], archive, True)
+            require(report['state']=='REMOTE_BYTE_RESTORE_VERIFIED' and
+                    report['cloud_persistence_verified'] is True and
+                    report['query_start']==key and
+                    report['snapshot_sha256']==candidate['snapshot_sha256'] and
+                    report['source_receipt_sha256']==candidate['receipt_sha256'],
+                    'queue identity or certification mismatch')
+        except Exception as exc:
+            report = dict(schema='li-drive-reconciliation-v1',state='UNKNOWN',
+                          destination_id=parent, query_start=key,
+                          error_type=type(exc).__name__, operational=False,
+                          ledger_eligible=False, cloud_persistence_verified=False,
+                          recurring_restore_verified=False)
+        # A durable append-only certification must precede the SQLite acknowledgement.
+        receipt = certify(report, started)
+        require(gap.HEX.fullmatch(receipt), 'invalid certification hash')
+        success = report['state']=='REMOTE_BYTE_RESTORE_VERIFIED'
+        delay = 0 if success else min(21600, 900 * 2 ** min(tries,5))
+        db.execute("""INSERT INTO cloud_v3 VALUES (?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(destination,start) DO UPDATE SET
+            state=excluded.state,capture=excluded.capture,snapshot=excluded.snapshot,
+            source_receipt=excluded.source_receipt,certification=excluded.certification,
+            tries=excluded.tries,due=excluded.due""",
+            (parent,key,report['state'],candidate['capture'] if candidate else None,
+             candidate['snapshot_sha256'] if candidate else None,
+             candidate['receipt_sha256'] if candidate else None,
+             receipt,tries+1,clock().timestamp()+delay))
+        db.commit()
+        result['attempts'].append(dict(query_start=key,state=report['state'],
+                                       certification_sha256=receipt))
+    if keys:
+        result['state']='QUEUE_PASS' if all(
+            a['state']=='REMOTE_BYTE_RESTORE_VERIFIED' for a in result['attempts']) else 'QUEUE_DEGRADED'
+    return result
+
+
+def sync_existing_queue(drive, parent, root, archive, certify, limit):
+    import fcntl
+    import sqlite3
+    root=archive.private_path(root)
+    dbpath=root/'li-v21-queue.sqlite3'
+    lockpath=root/'tick.lock'
+    require(dbpath.is_file() and not dbpath.is_symlink() and
+            not lockpath.is_symlink(), 'existing private V2.1 queue required')
+    with lockpath.open('a') as lock:
+        fcntl.flock(lock.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
+        db=sqlite3.connect(dbpath)
+        try:
+            return sync_queue(drive,parent,root,db,archive,certify,limit)
+        finally:
+            db.close()
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runner',type=Path,required=True)
-    parser.add_argument('--capture',type=Path,required=True)
+    target=parser.add_mutually_exclusive_group(required=True)
+    target.add_argument('--capture',type=Path)
+    target.add_argument('--queue-root',type=Path,help='existing private V2.1 root; manual only')
+    parser.add_argument('--queue-limit',type=int,default=1,choices=range(1,7))
     parser.add_argument('--folder-id',required=True)
     parser.add_argument('--journal',type=Path,required=True,help='existing private local directory')
     parser.add_argument('--execute',action='store_true',help='allow creating missing remote objects')
     args=parser.parse_args()
+    if args.queue_root is not None and not args.execute:
+        parser.error('queue sync requires explicit --execute')
     runner=args.runner.expanduser().resolve()
     sys.path[:0]=[str(runner/'scripts'),str(runner/'src')]
     import geo_obs_li_archive as archive
@@ -197,17 +300,20 @@ def main():
     try:
         credentials,_=google.auth.default(scopes=[scope])
         with AuthorizedSession(credentials) as session:
-            report=reconcile(Drive(session),args.folder_id,args.capture.expanduser(),archive,args.execute)
+            if args.queue_root is not None:
+                def certify(report, started):
+                    return save_report(report,journal,archive,write_once,started)
+                report=sync_existing_queue(Drive(session),args.folder_id,args.queue_root.expanduser(),
+                                           archive,certify,args.queue_limit)
+            else:
+                report=reconcile(Drive(session),args.folder_id,args.capture.expanduser(),archive,args.execute)
     except Exception as exc:
         # HTTP errors can include sensitive URLs or credentials; only type is retained.
         report=dict(schema='li-drive-reconciliation-v1',state='UNKNOWN',error_type=type(exc).__name__,
                     operational=False,ledger_eligible=False,cloud_persistence_verified=False,recurring_restore_verified=False)
-    report['started_utc']=started
-    report['finished_utc']=datetime.now(timezone.utc).isoformat()
-    report['receipt_sha256']=archive.sha(archive.canonical(report))
-    write_once(journal/(uuid.uuid4().hex+'.json'),archive.canonical(report)+b'\n')
+    save_report(report,journal,archive,write_once,started)
     print(json.dumps(report,indent=2,allow_nan=False))
-    return 0 if report['state']=='REMOTE_BYTE_RESTORE_VERIFIED' else 2
+    return 0 if report['state'] in ('REMOTE_BYTE_RESTORE_VERIFIED','QUEUE_PASS','QUEUE_IDLE') else 2
 
 
 if __name__=='__main__':
