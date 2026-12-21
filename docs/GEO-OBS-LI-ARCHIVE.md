@@ -114,3 +114,23 @@ Queue reports deliberately leave global persistence, recurrence, operational
 and ledger flags false. This manual path can hold the existing tick lock
 during network I/O; do not invoke it concurrently with the installed agent
 or near its next acquisition. No live OAuth or production promotion claimed.
+
+## V3 offline native archive coverage (experimental)
+
+    python scripts/li_drive_reconcile_v3.py --runner PRIVATE_RUNNER --coverage-root PRIVATE_V21_ROOT --coverage-start START_UTC --coverage-end END_UTC --journal PRIVATE_JOURNAL
+
+Supply 1–24 mature closed UTC hours; no credentials, Drive destination or
+provider request. The source archive is revalidated and only a new local
+audit receipt is written. For each complete verified hour, index the exact
+native product ID and the SHA-256 from the reverified archive manifest.
+Repeated identical ID/hash pairs across query boundaries count once in the
+unique product inventory; retain every occurrence and original ZIP. Different
+hashes for the same ID mark every affected hour UNKNOWN_PRODUCT_CONFLICT.
+Different verified snapshot hashes for one hour remain ambiguous rather
+than selecting silently. Missing or partial hours remain unknown. Hour
+coverage is the fraction of expected mature query windows with verified
+nonconflicting complete archives, not detection efficiency, spatial coverage,
+continuous sensor uptime or a count of flashes. Distinct product IDs are
+not merged merely because their bytes match. No cross-product flash-event
+deduplication or physical coverage is claimed. No operational, ledger,
+cloud persistence or scheduled restoration promotion.
