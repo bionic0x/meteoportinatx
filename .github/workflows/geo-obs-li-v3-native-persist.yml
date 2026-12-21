@@ -1,0 +1,64 @@
+name: GEO-OBS LI V3 native persistence trial
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - '.github/workflows/geo-obs-li-v3-native-persist.yml'
+permissions:
+  contents: read
+jobs:
+  native-write:
+    if: github.event.pull_request.number == 720 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'geo-obs-li-v3-drive-reconciliation' && github.event.before == '316eae72e660745f8696fe34127e9deae813407a' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      complete: ${{ steps.write.outputs.complete }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 316eae72e660745f8696fe34127e9deae813407a
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install eumdac==4.0.0 requests numpy h5py pyproj
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_native_persist.py -v
+      - name: Acquire one mature UTC window and privately preserve original bytes
+        id: write
+        env:
+          EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
+          EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          set -eu
+          python -B scripts/li_v3_native_persist.py write --run-id "$GITHUB_RUN_ID" --execute > "$RUNNER_TEMP/native-write.json"
+          cat "$RUNNER_TEMP/native-write.json"
+          python -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["state"] in ("NATIVE_WRITE_VERIFIED","NATIVE_INCOMPLETE_PRESERVED"); print("complete="+str(r["complete_capture_written"]).lower())' "$RUNNER_TEMP/native-write.json" >> "$GITHUB_OUTPUT"
+  native-independent-restore:
+    needs: native-write
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 316eae72e660745f8696fe34127e9deae813407a
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install requests numpy h5py pyproj
+      - name: Independent OAuth readback and native scientific replay
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          EXPECTED_COMPLETE: ${{ needs.native-write.outputs.complete }}
+        run: |
+          set -eu
+          python -B scripts/li_v3_native_persist.py restore --run-id "$GITHUB_RUN_ID" > "$RUNNER_TEMP/native-restore.json"
+          cat "$RUNNER_TEMP/native-restore.json"
+          python -c 'import json,os,sys; r=json.load(open(sys.argv[1])); assert str(r["complete_capture_restored"]).lower()==os.environ["EXPECTED_COMPLETE"]; assert r["state"]=="NATIVE_INDEPENDENT_RESTORE_VERIFIED", "Native capture incomplete; preserved, not certified"' "$RUNNER_TEMP/native-restore.json"
