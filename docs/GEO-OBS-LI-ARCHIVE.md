@@ -86,7 +86,7 @@ persistence; original receipt remains untouched. Remote readback is not a
 fresh decoder replay. No global retention or recurrent restore flag is set.
 Transport tests use synthetic bytes and mocked archive checks; actual OAuth,
 Drive permission, HTTP behavior and scheduled recurrence require a live trial.
-V2.1 queue integration and automated bounded scheduling are subsequent work.
+Manual V2.1 queue integration is available; automated bounded scheduling remains subsequent work.
 
 Recurrence acceptance proposal: at least 24 consecutive mature UTC windows
 with unique scheduled execution evidence, complete native archive and verified
@@ -94,3 +94,23 @@ remote readback for each; record missed/late executions independently of
 backfills. Separate strict scientific replay from numeric-equivalence
 diagnostics and byte restoration. Never count multiple manual restores of
 one snapshot as recurrence. Do not promote production or ledger here.
+
+## V3 manual queue drain (experimental)
+
+    python scripts/li_drive_reconcile_v3.py --runner PRIVATE_RUNNER --queue-root PRIVATE_V21_ROOT --folder-id PRIVATE_FOLDER_ID --journal PRIVATE_JOURNAL --queue-limit 1 --execute
+
+Use the existing private V2.1 database and shared tick lock; no scheduler or
+provider acquisition is invoked. One to six eligible complete UTC hours per
+explicit invocation, latest first. Every candidate is reverified locally;
+different verified snapshot hashes for one hour fail closed. Same-hash
+candidates are selected deterministically by capture name, with the selected
+receipt hash independently matched. The cloud_v3 table is separate from the
+local mirrored table, keyed by destination and UTC hour. Acknowledgement
+requires original byte restoration and an append-only certification receipt
+written first. Errors remain UNKNOWN with a 15-minute to six-hour retry
+delay; remote conflicts are never overwritten. A prior acknowledgement is
+not proof of later retention; recurring restoration must be tested separately.
+Queue reports deliberately leave global persistence, recurrence, operational
+and ledger flags false. This manual path can hold the existing tick lock
+during network I/O; do not invoke it concurrently with the installed agent
+or near its next acquisition. No live OAuth or production promotion claimed.
