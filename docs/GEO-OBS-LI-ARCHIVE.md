@@ -1,0 +1,65 @@
+# LI private archive and advisory cache policy
+
+Refs #501, #682. Experimental, no production or ledger promotion. Private
+snapshot of exact catalogue bytes, replay receipt and any bounded original
+native archives. Valid native inputs must agree with the canonical replay,
+MD5, SHA-256 and length. Missing products remain missing; a failed original
+can be retained without changing its UNKNOWN status. A stale missing
+status blocks capture when its file is now present. Hashes check consistency,
+not authenticity. Deterministic ZIP, manifest, CRC and bounded entry names,
+exclusive publication via hard link on the same filesystem. No overwrite,
+network, automatic expiry, deletion, or recurring job. No claim of
+filesystem durability across power loss (no fsync).
+
+Usage:
+    python src/geo_obs_li_archive.py capture /private/catalogue.md /private/replay.json /private/native /private/snapshot.zip
+    python src/geo_obs_li_archive.py verify /private/snapshot.zip
+
+Actual local replay on cycle 0073, exact original decoder blob
+971ed052df16c51394c390f79a3a500f5f313a2e: 1/7 decoded, receipt
+97426d65427316996ad5bac839c02d3cb6b193cab1a716b4494cff8cc6bb8f22.
+Private Drive snapshot 369003 bytes SHA256
+789591ae959348c8418659766e48703e09697e737c66706146b1fa7708eab82f.
+Independent download, byte equality, verification, native member recovery
+and identical complete replay dictionary PASS. Five local synthetic tests
+PASS. Source bytes and credentials are not committed. Snapshot verification
+is not an independent provider authentication or a recurrent backup proof.
+
+Advisory design: 90 minute hot-cache eligibility, FCI 30 min CALM / 10 min
+ALERT or UNKNOWN, LI 10 min, archive 60 min. 20 min experimental freshness
+threshold for a complete inventory, not a sensor coverage guarantee.
+PARTIAL takes precedence over age and exposes age separately. A caller
+must supply UTC-aware timestamps and observed counts/regime. Unknown is
+not calm. No eviction permitted without verified archive, but no eviction
+or scheduler is implemented here. FCI and radar fusion, complete LI
+sequence and actual recurring restoration remain pending.
+
+## Explicit restore attempt
+
+    python scripts/geo_obs_li_restore_check.py /private/snapshot.zip --sha256 EXPECTED_SHA256 --journal /private/restore-journal
+
+Requires an externally retained expected SHA256 and scientific dependencies for real replay. Copies a bounded snapshot into private staging, verifies, restores only approved native members and reruns the LI decoder. Exact whole-receipt comparison, unique append-only attempt records, file and directory fsync on POSIX. Hashes are not authenticity. Two synthetic tests pass locally, and two immediate manual real attempts reproduced the same 1/7 canonical replay; not two hourly runs. No scheduler, network acquisition or external Drive restoration in this command. No source deletion. A scheduler must be installed and observed separately; a repeated check of the same snapshot is not proof of new acquisitions. Missing cycles remain missing. 
+
+## Independent portability diagnostic (not strict restoration)
+
+    python scripts/geo_obs_li_equivalence.py /private/snapshot.zip --sha256 EXPECTED_SHA256 --out /private/new-diagnostic.json
+
+Requires the external archive SHA256, exact native archive manifest and both canonical replay hashes. All fields must match byte-for-byte in canonical JSON except the finite nonnegative float products[i].nearest_all_rows_m in a native diagnostic product. Fixed absolute tolerance 1e-6 m, no relative tolerance, no changes to counts, thresholds, missingness, quality or identities. Strict replay checker unchanged; NUMERIC_EQUIVALENCE_ONLY is never strict restoration or operational promotion. Actual two 7-product snapshots independently replayed using unchanged decoder; 7 and 6 differing distances, maximum 1.0477378964424133e-9 m. Five synthetic tests passed locally. No new acquisition, recurrence or cloud persistence claim.
+
+## Owner-local latest-first autonomy candidate
+
+The existing hourly runner, selective gap recovery, V2 supervisor and macOS plist preview are available as experimental scripts. No scheduled acquisition workflow is introduced. Use the existing owner-local candidate and virtualenv; dry-run is default. Explicit live execution: at most the latest mature UTC hour plus one oldest incomplete hour in a 12-hour default (1–24 configurable) lookback; no backfill if latest is incomplete or a new window matured. Per acquisition process group timeout 240 s, admission guard 60 s before next minute-8 trigger. Original acquisition lock remains authoritative. Local mirror is optional, explicitly selected existing private Drive folder, at most six new complete captures per tick, never overwrite. Verify remote readback separately. Local filesystem operations and sleep can delay execution; no permanent sleep changes, global disk cap or eviction. Interrupted attempts preserved, even without final hourly receipt. Preview prints candidate plist only, never installs. Strict restoration unchanged, no operational/ledger/recurrence promotion.
+
+Tests: 19 offline regression cases (synthetic transport fixtures by default; separate real-archive mirror trial). Independent nine-hour original Drive readback verified 63 product slots, 55 distinct native files, 8 exact boundary overlaps; all nine replays numerically equivalent, 58 distance-only differences max 1.3387762010097504e-9 m. No private originals, hashes of credentials, or live provider access in CI.
+
+## V2.1 candidate: persistent recovery and independent local sync
+
+Keep the original V1 LaunchAgent and existing local runner unchanged. The V2.1 candidate is opt-in. The code-only offline CI artifact contains the V2.1 supervisor and its two V2 helper scripts; extract them together into a separate private local directory. Run it with the original runner's absolute virtualenv interpreter. Execution requires the exact EUMDAC 4.0.0 distribution and executable from that environment; the supervisor prepends its bin directory to the subprocess PATH. No credentials are read or printed. Dependency errors, lock contention, a deferred latest hour and a failed backfill are distinguishable. A zero child exit is insufficient without a verified complete archive. No network request occurs by default.
+
+The private SQLite journal remembers observed rolling-window gaps across restarts. Explicit paired seed dates (1–24 mature closed UTC hours per seed) allow known older gaps to enter the queue. The scheduler still admits at most the latest hour and one historical hour per invocation, with existing time guards. Historical failures rotate with 15-minute exponential backoff capped at six hours. No claims are made about provider retention. A separate local mirror acknowledgement queue tracks verified bytes for each explicit destination, with at most six newly copied captures per pass. It can drain even older completed hours using `--sync-only --execute --drive-dir <private-existing-folder>`; no EUMETSAT acquisition is invoked in sync-only mode. Acknowledgements are local only and do not prove later retention or independent cloud restore. The seed must be repeated if the private queue is lost; raw archives and previous receipts are never removed.
+
+Before installing any new agent: verify code artifact SHA256, test manual execution with the owner environment and a private Drive destination, independently read back the remote bytes, repeat through wake/restart, and establish 24 h recurrence with original receipts. Keep operational, ledger and cloud-persistence promotion flags false. This PR does not install a scheduler, modify main or grant credentials.
+
+### Reversible macOS agent migration candidate
+
+The code-only package also includes `li_agent_v21.py`. Default invocation is read-only preview; give the existing, separately mounted private Drive folder with `--drive-dir`. Review the original and proposed arguments and SHA-256. Only after the offline and unified gates pass, use the same command with `--activate` during minutes 15–50 of a local hour, while the original agent is idle. The installer checks the original schedule/label and environment, holds both acquisition locks during the switch, preserves the original plist bytes in a private `.plist.v1-original` backup, and reuses the same label and minute-8 schedule. It does not force a new acquisition, run a second agent, or change sleep settings. A failed bootstrap attempts restoration of the previous plist and job; if launchd itself is unavailable, inspect the backup and job status manually. `--rollback` restores V1 with the same idle guards. A registered job is not evidence of recurring execution. Require 24 consecutive mature UTC windows with independently read-back archives and timestamped scheduler receipts before promotion; missing or deferred windows remain explicit. macOS launchd calls are mocked in Linux CI; the actual switch is owner-local and must be verified separately.

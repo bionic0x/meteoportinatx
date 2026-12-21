@@ -1,0 +1,47 @@
+name: WFJ positive-runoff adaptive shadow
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'scripts/geo_obs_wfj_positive_adaptive_shadow.py'
+      - '.github/workflows/wfj-positive-adaptive-shadow.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/wfj-positive-adaptive-shadow'
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        cfl: ['0.4', '0.2']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned offline dependencies
+        run: |
+          python -m pip install --only-binary=:all: numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3 boto3==1.40.45 jsonschema==4.23.0 xarray==2025.10.1 h5py==3.15.1 PyYAML==6.0.2 scipy==1.16.3
+          python -m pip check
+      - name: Adaptive routing controls
+        run: python scripts/geo_obs_wfj_positive_adaptive_shadow.py --self-test
+      - name: Exact archived historical windows, no provider calls
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CFL: ${{ matrix.cfl }}
+        run: |
+          mkdir -p wfj-shadow-evidence
+          python scripts/geo_obs_wfj_positive_adaptive_shadow.py --cfl "$CFL" --checkpoint wfj-shadow-evidence/windows.jsonl --out wfj-shadow-evidence/receipt.json
+      - name: Preserve complete or partial derived receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wfj-positive-adaptive-cfl-${{ matrix.cfl }}
+          path: wfj-shadow-evidence/
+          if-no-files-found: warn
+          retention-days: 7

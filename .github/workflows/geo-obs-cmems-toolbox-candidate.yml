@@ -1,0 +1,31 @@
+name: CMEMS Toolbox 2.5.3 candidate compatibility
+on:
+  pull_request:
+    paths:
+      - 'scripts/check_cmems_toolbox_candidate.py'
+      - 'scripts/cmems_toolbox_guard.py'
+      - 'scripts/geo_obs_marine_phy_wav_probe.py'
+      - 'scripts/geo_obs_cmems_sst_probe.py'
+      - 'tests/test_cmems_toolbox_guard.py'
+      - '.github/workflows/geo-obs-cmems-toolbox-candidate.yml'
+      - 'docs/GEO-OBS-CMEMS-TOOLBOX-253.md'
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install copernicusmarine==2.5.3
+      - run: python -m pip check
+      - run: python scripts/check_cmems_toolbox_candidate.py
+      - run: python -m unittest discover -s tests -p test_cmems_toolbox_guard.py -v
+      - run: python -m unittest discover -s tests -p test_geo_obs_marine_phy_wav.py -v
+      - run: python scripts/geo_obs_cmems_sst_probe.py --self-test
+      - run: python scripts/geo_obs_cmems_catalogue_probe.py --self-test
