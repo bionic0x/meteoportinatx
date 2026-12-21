@@ -8,7 +8,7 @@
 
 | Field | Value |
 |---|---|
-| Working version | `0.7.2` |
+| Working version | `0.7.3-dev` |
 | Last declared release | `0.7.2` |
 | Last published release according to metadata | `0.7.2` |
 | Published tag | `v0.7.2` |
@@ -23,12 +23,12 @@
 
 | Component | Code version |
 |---|---|
-| pirineo_core | `0.7.2` |
-| pirineo_extended | `0.7.2` |
-| portinatx_core | `0.7.2` |
-| public_api | `0.7.2` |
-| regional_engine | `0.7.2` |
-| unified_application | `0.7.2` |
+| pirineo_core | `0.7.3-dev` |
+| pirineo_extended | `0.7.3-dev` |
+| portinatx_core | `0.7.3-dev` |
+| public_api | `0.7.3-dev` |
+| regional_engine | `0.7.3-dev` |
+| unified_application | `0.7.3-dev` |
 
 ## Last recorded measurements (historical)
 

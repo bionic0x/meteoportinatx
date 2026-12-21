@@ -57,17 +57,18 @@
         "es": "NEXUS",
         "en": "NEXUS"
       },
-      "stage": "staged",
+      "stage": "candidate",
       "evidence": [
-        "contract"
+        "contract",
+        "retrospective_replay"
       ],
       "scope": {
-        "es": "Integración posterior al candidato actual; sin cambios de pesos.",
-        "en": "Integration after the current candidate; no weight changes."
+        "es": "Ocho archivos NEXUS integrados en main; replay ALP de 240 h, sin calibración ni cambios de pesos.",
+        "en": "Eight NEXUS files merged into main; 240 h ALP replay, without calibration or weight changes."
       },
       "next_gate": {
-        "es": "Reconciliar tras publicación y CI exacta.",
-        "en": "Reconcile after publication and exact CI."
+        "es": "Validación instrumental y aceptación exacta del candidato.",
+        "en": "Instrumental validation and exact candidate acceptance."
       },
       "references": [
         "https://github.com/bionic0x/meteoportinatx/pull/658"
@@ -376,6 +377,33 @@
       "scope": {
         "es": "Replay de capturas NWP congeladas, ZIP y cuatro miembros rehashados, copia cotejada con Drive. Interpolación vertical experimental; no validación instrumental, producción real, probabilidad de apertura ni condiciones actuales.",
         "en": "Replay of frozen NWP captures, ZIP and four members rehashed, copy checked against Drive. Experimental vertical interpolation; no instrumental validation, actual production, opening probability or current conditions."
+      }
+    },
+    {
+      "id": "portal_pages_20261221",
+      "track": "observatory",
+      "kind": "archive_metadata",
+      "run": {
+        "id": 50701453693,
+        "workflow_id": 413245405,
+        "head_sha": "6667e3ce4670b3626c5918526b70524650fd1bd5",
+        "event": "push",
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      "artifact": {
+        "id": 17397306051,
+        "bytes": 1978806,
+        "sha256": "6b6272140d1ba31a75ecb046d700df098cd6e5cb5ab502fd4c0ffe061f667fbc",
+        "drive_sha256": "6b6272140d1ba31a75ecb046d700df098cd6e5cb5ab502fd4c0ffe061f667fbc",
+        "manifest_entries": 1822,
+        "manifest_sha256": "478f15afacd8d492cc3e6d2bcddb6b6bea5dd0ae7f1264924ffd17347d189ab4",
+        "crc_verified": true,
+        "independent_restore_verified": false
+      },
+      "scope": {
+        "es": "Pages PASS; ZIP original rehashado y cotejado con Drive, TAR con 65 entradas y portal ES/EN presente. No prueba HTTP independiente ni restauración recurrente.",
+        "en": "Pages PASS; original ZIP rehashed and matched against Drive, 65 TAR entries with ES/EN portal present. No independent HTTP probe or recurrent restoration."
       }
     }
   ]

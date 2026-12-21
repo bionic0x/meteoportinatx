@@ -68,3 +68,17 @@ Verified member hashes:
 - microclimate.json · 2131861 B · SHA-256: 37d57ceb0ad928a6c320c5c1d5c4f76b0e489b0e99e4f2b0dbb29b7f7318ff7c
 - profile-audit.json · 32464 B · SHA-256: 66b4832f2247b849db6f9c534cb797bf213f85ec7dac4244a66937b85d34231a
 - recovery.json · 204 B · SHA-256: e032d1b675478741c936f0801b14be725f8bf7db89fb85291c9ea2dda103863a
+
+## portal_pages_20261221
+
+[Run 50701453693](https://github.com/bionic0x/meteoportinatx/actions/runs/50701453693) · push · attempt 1 · success
+
+Commit: 6667e3ce4670b3626c5918526b70524650fd1bd5 · workflow: 413245405
+
+Pages PASS; original ZIP rehashed and matched against Drive, 65 TAR entries with ES/EN portal present. No independent HTTP probe or recurrent restoration.
+
+Artifact: 17397306051 · 1978806 B · SHA-256: 6b6272140d1ba31a75ecb046d700df098cd6e5cb5ab502fd4c0ffe061f667fbc
+
+Source manifest: 1822 entries; SHA-256: 478f15afacd8d492cc3e6d2bcddb6b6bea5dd0ae7f1264924ffd17347d189ab4
+
+CRC and provider checksum match; independent restore: NOT_ESTABLISHED.
