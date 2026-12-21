@@ -1,0 +1,5 @@
+# WFJ · Conservative SSA and hysteresis memory remap
+
+Stacked on #660. Explicit memory per native lineage, homogeneous split copies intensive SSA and scanning history, and coarsening is allowed only for thermodynamically homogeneous siblings with identical memory. A distinct history blocks the merge without averaging. Surface area is checked as SSA times diagnosed ice mass, not wet mass. Ice/liquid mass and weighted memory moments are checked alongside the mesh operator's mass, enthalpy, depth and resistance closure. Weighted scanning moments are numerical remap checks, not physical invariants in transport.
+
+No age evolution, flux or clock advancement occurs in the remap. This adapter does not yet execute in the dual-domain integrator. A subsequent accepted-step hook must propagate lineage through snowfall, ablation, legacy top merges and checkpoints, maintain separate domain histories, and recompute stability. Distinct memory, unsupported tags and unsupported topology remain explicitly blocked. Validate restart equivalence and legacy invariance before physical comparisons. No parameters calibrated; no operational or ledger promotion.
