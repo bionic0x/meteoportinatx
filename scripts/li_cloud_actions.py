@@ -287,11 +287,45 @@ def run(store,backend,root,epoch,end,clock,acquire=acquisition.run,acquired=None
     finally:db.close()
 
 
+def settle_existing(store,backend,root,epoch,end):
+    """Repair only pre-existing authenticated intents, even after trial expiry.
+
+    No acquisition, seeding, backfill, trial creation, or scheduler mutation.
+    The same single-writer concurrency contract applies as for a live tick.
+    """
+    root=cloud.archive.private_path(root)
+    cloud.require(root.is_dir() and not any(root.iterdir()),'fresh private scratch required')
+    cloud.require(epoch<end and end-epoch<=timedelta(days=7)
+                  and gap.utc_hour(epoch.isoformat())==epoch
+                  and gap.utc_hour(end.isoformat())==end,'invalid trial bounds')
+    journal=Journal(backend)
+    trial=cloud.digest(cloud.archive.canonical(dict(epoch=epoch.isoformat(),end=end.isoformat())))
+    cloud.require(journal.state['trial']==trial,'existing approved trial required')
+    anchor=recover_checkpoint(store,journal,root)
+    db=sqlite3.connect(':memory:')
+    try:
+        queue.init(db)
+        if anchor[0]:
+            data=queue.load(store,anchor)
+            cloud.require(all(epoch<=gap.utc_hour(r[0])<end for r in data),'queue outside trial')
+            db.executemany('INSERT INTO cloud_hours VALUES(?,?,?,?,?)',data);db.commit()
+        recover_hour(store,db,journal,root)
+        verified=queue.reconcile(db,store,root)
+        cloud.require(journal.state['checkpoint'] is None and journal.state['hour'] is None
+                      and queue.head(store)==tuple(journal.state['anchor']),'unsettled recovery')
+        return dict(state='EXISTING_INTENTS_SETTLED',generation=journal.state['anchor'][0],
+                    verified_hours=len(verified),operational=False,
+                    recurring_restore_verified=False,ledger_eligible=False)
+    finally:db.close()
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--execute',action='store_true')
+    p.add_argument('--recover-only',action='store_true',help='repair existing authenticated intents without acquisition')
     a=p.parse_args()
-    if not a.execute:
+    if a.execute and a.recover_only:p.error('choose acquisition or recovery only')
+    if not (a.execute or a.recover_only):
         print('PREVIEW_ONLY');return 0
     os.umask(0o077);logging.disable(logging.CRITICAL)
     try:
@@ -310,6 +344,13 @@ def main():
             cloud.require(re.fullmatch(r'[0-9]{1,20}',run_id) and re.fullmatch(r'[0-9]{1,10}',attempt)
                           and re.fullmatch(r'[a-f0-9]{40}',commit_sha),'missing Actions provenance')
             backend=GitAnchor(os.environ.get('GH_TOKEN'))
+            if a.recover_only:
+                cloud.require(os.environ.get('GITHUB_REF')=='refs/heads/main'
+                              and os.environ.get('GITHUB_EVENT_NAME')=='workflow_dispatch',
+                              'explicit manual main recovery required')
+                report=settle_existing(store,backend,root,epoch,end)
+                print(report['state'],report['generation'],report['verified_hours'])
+                return 0
             started=datetime.now(timezone.utc).isoformat()
             acquired=[]
             result=run(store,backend,root,epoch,end,lambda:datetime.now(timezone.utc),acquired=acquired)
