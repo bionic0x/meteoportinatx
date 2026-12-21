@@ -27,3 +27,25 @@ The second command is public metadata only. GitHub CI runs these two bounded met
 - Actual bounded subset, exact hashes and independent private restore before E1b; physical and independent instrumental validation separate.
 
 ES: el catálogo no acredita adquisición marina ni habilidad predictiva. No se equipara la fecha del nombre del fichero con el ciclo real. La consulta no reactiva PORTUS ni cambia permisos. Si no responde, UNKNOWN; no se usa el catálogo móvil best como sustituto.
+
+
+## Bounded transport follow-up, 2026-12-21
+
+Original monthly metadata trial 50633975592 and its retry did not yield
+the exact December XML catalogues. Original receipts remain immutable.
+A public THREDDS catalogue for a different WMOP surface hierarchy and the
+IOC ODIS resource record confirm product discovery, not the native
+forecast-run identity or availability for this target month.
+
+The next trial keeps the two original exact URLs, rejects redirects,
+makes no retries, and uses an explicit 40-second socket timeout per
+request (default CLI remains 15 s) within the existing 3-minute workflow
+cap. Records monotonic elapsed time and distinguishes direct/wrapped
+timeouts from HTTP or other URL errors. A timeout is UNKNOWN, not a
+successful empty catalogue. The old 1 MiB cap, native path checks,
+no field access, no latest/best fallback and all promotion limits remain.
+Synthetic regression checks that both timeout forms fail closed.
+
+Public discovery references:
+- https://thredds.socib.es/thredds/catalog/operational_models/oceanographical/hydrodynamics/wmop_surface/catalog.html
+- https://catalogue.odis.org/view/2032
