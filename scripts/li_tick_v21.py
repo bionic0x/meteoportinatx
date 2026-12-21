@@ -32,6 +32,7 @@ def preflight():
 
 def init(db):
     db.execute('CREATE TABLE IF NOT EXISTS hours (start TEXT PRIMARY KEY, complete INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, due REAL NOT NULL DEFAULT 0)')
+    db.execute('CREATE TABLE IF NOT EXISTS mirrored (destination TEXT NOT NULL, start TEXT NOT NULL, capture TEXT NOT NULL, snapshot TEXT NOT NULL, PRIMARY KEY(destination,start))')
     db.commit()
 
 
@@ -82,7 +83,6 @@ def run(root, runner, archive, db, hours, drive=None, seed=None, sync_only=False
     latest=initial['windows'][-1]
     report=dict(schema='li-autonomous-tick-v21',started_utc=now.isoformat(),attempts=[],local_mirror=[],
                 operational=False,ledger_eligible=False,cloud_persistence_verified=False,recurring_restore_verified=False)
-    recovered=[]
     if not sync_only:
         if latest['state']!=COMPLETE:
             outcome=acquire(runner,root,latest,deadline)
@@ -101,7 +101,6 @@ def run(root, runner, archive, db, hours, drive=None, seed=None, sync_only=False
                 verified=one(root,key,clock(),archive)
                 remember(db,[verified])
                 report['attempts'].append(dict(role='BACKFILL',query_start=key,verified_complete=verified['state']==COMPLETE,**outcome))
-                recovered.append(verified)
                 break
     final=v2.choices(root,clock(),archive,hours)
     remember(db,final['windows'])
@@ -110,16 +109,39 @@ def run(root, runner, archive, db, hours, drive=None, seed=None, sync_only=False
     report['total_hours']=len(final['windows'])
     report['pending_tracked_hours']=db.execute('SELECT count(*) FROM hours WHERE complete=0').fetchone()[0]
     if drive is not None and (sync_only or (deadline-clock()).total_seconds()>v2.GUARD):
-        # Also include verified historical rows beyond rolling horizon. Limit each pass to 24.
-        rows={r['query_start']:r for r in final['windows']+recovered}
-        for (key,) in db.execute('SELECT start FROM hours WHERE complete=1 ORDER BY start DESC'):
-            if key in rows:
-                continue
-            if len(rows)>=48:
-                break
-            rows[key]=one(root,key,clock(),archive)
-        report['local_mirror']=v2.mirror(root,drive,[rows[k] for k in sorted(rows)],archive)
+        report['local_mirror']=sync_pending(root,drive,db,archive,clock)
+        report['pending_local_mirrors']=db.execute(
+            'SELECT count(*) FROM hours h WHERE complete=1 AND NOT EXISTS (SELECT 1 FROM mirrored m WHERE m.destination=? AND m.start=h.start)',
+            (str(drive.resolve()),)).fetchone()[0]
     return report
+
+
+def sync_pending(root, drive, db, archive, clock):
+    drive=drive.resolve()
+    # Persist a per-destination acknowledgement only after revalidating the
+    # actual copied bytes. These acknowledgements are NOT cloud readback.
+    keys=[r[0] for r in db.execute(
+        'SELECT h.start FROM hours h WHERE h.complete=1 AND NOT EXISTS (SELECT 1 FROM mirrored m WHERE m.destination=? AND m.start=h.start) ORDER BY h.start LIMIT 24',
+        (str(drive),))]
+    rows=[one(root,key,clock(),archive) for key in keys]
+    remember(db,rows)
+    created=v2.mirror(root,drive,rows,archive)
+    for row in rows:
+        if row['state']!=COMPLETE:
+            continue
+        attempt=next(a for a in row['attempts'] if a.get('archive_verified'))
+        target=drive/attempt['capture']
+        j=target/'hourly-receipt.json'
+        if not j.is_file() or not (target/'snapshot.zip').is_file():
+            continue
+        r=gap.signed_receipt(archive.read_bounded(j,archive.MAX_META),archive)
+        expected=attempt['snapshot_sha256']
+        archive.require(r['receipt_sha256']==attempt['receipt_sha256'] and
+                        gap.verify_complete(target,r,archive)==expected,'local mirror acknowledgement mismatch')
+        db.execute('INSERT OR REPLACE INTO mirrored(destination,start,capture,snapshot) VALUES(?,?,?,?)',
+                   (str(drive),row['query_start'],attempt['capture'],expected))
+    db.commit()
+    return created
 
 
 def main():
