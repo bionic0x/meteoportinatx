@@ -1,0 +1,50 @@
+name: GEO05 native GLO-30 672 candidate shadow
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - 'scripts/geo05_glo30_672_shadow.py'
+      - 'tests/test_geo05_glo30_672_shadow.py'
+      - '.github/workflows/geo05-glo30-672-shadow.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_geo05_glo30_672_shadow.py -v
+  witness:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.action == 'opened' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo05-glo30-672-20261221' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m pip install rasterio==1.4.3 numpy==2.2.6 eccodes==2.50.1 eccodeslib==2.50.2.38
+      - name: Verify exact original DSM copies and frozen inventories
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo05_glo30_672_shadow.py --tile-west "$RUNNER_TEMP/glo30-west.tif" --tile-east "$RUNNER_TEMP/glo30-east.tif" --out "$RUNNER_TEMP/receipt.json" --download
+          sha256sum "$RUNNER_TEMP/receipt.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: geo05-glo30-672-shadow
+          path: ${{ runner.temp }}/receipt.json
+          retention-days: 7
+          if-no-files-found: error
