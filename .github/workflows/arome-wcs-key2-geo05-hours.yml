@@ -1,0 +1,88 @@
+name: AROME WCS GEO05 hourly native wind and cycle samples
+on:
+  push:
+    branches:
+      - audit/arome-wcs-key2-20261221
+    paths:
+      - '.github/workflows/arome-wcs-key2-geo05-hours.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/audit/arome-wcs-key2-20261221' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Require completed successful previous acquisition before starting
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          timeout 1100 gh run watch 50827079186 --repo bionic0x/meteoportinatx --exit-status --interval 20
+          test "$(gh run view 50827079186 --repo bionic0x/meteoportinatx --json headSha --jq .headSha)" = 75ad602807da6df5fbc6e3757c15b64da5c528ae
+      - name: Fetch 33 fixed native fields without checkout
+        env:
+          MF_KEY: ${{ secrets.METEOFRANCE_API_KEY_2 }}
+        shell: bash
+        run: |
+          python3 -I - <<'PY'
+          import os, json, hashlib, datetime, pathlib, urllib.request, urllib.error, urllib.parse, time
+          key=os.environ.pop("MF_KEY","").strip()
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"arome-wcs-key2-geo05-hours"
+          out.mkdir(exist_ok=False)
+          BASE="https://public-api.meteofrance.fr/public/arome/1.0/wcs/"
+          FIELDS={"t2":"TEMPERATURE__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND","tw2":"WET_BULB_TEMPERATURE__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND","rh2":"RELATIVE_HUMIDITY__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND","wind":"WIND_SPEED__SPECIFIC_HEIGHT_LEVEL_ABOVE_GROUND"}
+          MAX=4*1024*1024
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def digest(raw):return hashlib.sha256(raw).hexdigest()
+          def framing(raw):
+              if len(raw)<20 or raw[:4]!=b"GRIB" or raw[-4:]!=b"7777":return None
+              edition=raw[7]
+              n=int.from_bytes(raw[8:16],"big") if edition==2 else int.from_bytes(raw[4:7],"big") if edition==1 else 0
+              return edition if n==len(raw) else None
+          def collect(grid,name,field,height,lead,cycle):
+              cid=field+"___"+cycle.replace(":","." )
+              params=[("service","WCS"),("version","2.0.1"),("coverageid",cid),("subset",f"time({lead*3600})")]
+              if name!="terrain":params.append(("subset",f"height({height})"))
+              params.extend([("subset","lat(42.40,42.70)"),("subset","long(1.55,2.25)"),("format","application/wmo-grib")])
+              url=BASE+"MF-NWP-HIGHRES-AROME-"+grid+"-FRANCE-WCS/GetCoverage?"+urllib.parse.urlencode(params)
+              row={"grid":grid,"field":name,"height_m":height,"lead_h":lead,"cycle":cycle,"coverage_id":cid,"url":url,"utc":datetime.datetime.now(datetime.timezone.utc).isoformat()}
+              if not key:return {**row,"state":"MISSING_SECRET"}
+              try:
+                  req=urllib.request.Request(url,headers={"apikey":key,"Accept":"application/octet-stream","User-Agent":"MeteoPortinatx WCS field audit/1"})
+                  with opener.open(req,timeout=60) as res:
+                      raw=res.read(MAX+1)
+                      row.update({"http_status":res.status,"content_type":res.headers.get("Content-Type"),"bytes":len(raw)})
+                  if not raw or len(raw)>MAX:return {**row,"state":"INVALID_SIZE"}
+                  if key.encode() in raw or urllib.parse.quote(key,safe="").encode() in raw:return {**row,"state":"REDACTED_SECRET_ECHO"}
+                  edition=framing(raw)
+                  if edition is None:return {**row,"state":"INVALID_GRIB_FRAMING"}
+                  name=cycle.replace(":","")+"-"+grid+"-"+name+"-"+str(height)+"-"+str(lead)+".grib"
+                  (out/name).write_bytes(raw)
+                  return {**row,"state":"GRIB_CAPTURED","file":name,"edition":edition,"sha256":digest(raw)}
+              except urllib.error.HTTPError as e:return {**row,"state":"HTTP_ERROR","http_status":e.code}
+              except (urllib.error.URLError,TimeoutError,ValueError,OSError) as e:return {**row,"state":"ERROR","error_type":type(e).__name__}
+          roster=[("001",n,2,l,"2026-12-20T12:00:00Z") for l in range(1,7) for n in ("t2","tw2","rh2")]+[("001","wind",10,l,"2026-12-20T12:00:00Z") for l in range(7)]+[("001",n,10 if n=="wind" else 2,0,c) for c in ("2026-12-18T06:00:00Z","2026-12-19T12:00:00Z") for n in ("t2","tw2","rh2","wind")]
+          rows=[]
+          for g,n,h,l,c in roster:
+              row=collect(g,n,FIELDS[n],h,l,c)
+              rows.append(row)
+              if row.get("http_status") in (401,403,429) or row["state"] in ("MISSING_SECRET","REDACTED_SECRET_ECHO"):break
+              time.sleep(3)
+          d={"schema":"arome-wcs-key2-geo05-hours/1","catalogue_artifact":17444698612,"catalogue_zip_sha256":"607c5dce1e83c098de9a91c4c03de56cdaea9bfa1fb97b07032ca87016e7d865","catalogue_receipt_sha256":"530382b1e80b4da811aecc91ce35e55056bf3f3da17f6e6ec3be60c89023254b","cycles":["2026-12-18T06:00:00Z","2026-12-19T12:00:00Z","2026-12-20T12:00:00Z"],"leads_h":[0,1,2,3,4,5,6],"bbox_lonlat":[1.55,42.4,2.25,42.7],"expected":33,"captured":sum(r["state"]=="GRIB_CAPTURED" for r in rows),"rows":rows,"physical_metadata_verified":False,"scientific_skill_verified":False}
+          raw=(json.dumps(d,sort_keys=True,indent=2,allow_nan=False)+"\n").encode()
+          (out/"receipt.json").write_bytes(raw)
+          print(json.dumps({"captured":d["captured"],"fields":[{k:r[k] for k in ("grid","field","height_m","state","http_status","edition","bytes") if k in r} for r in rows],"receipt_sha256":digest(raw)}))
+          if d["captured"]!=33:raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: arome-wcs-key2-geo05-hours
+          path: ${{ runner.temp }}/arome-wcs-key2-geo05-hours/
+          if-no-files-found: warn
+          retention-days: 7
