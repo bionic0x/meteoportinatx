@@ -1,0 +1,3 @@
+# #259 publication branch hardening candidate
+
+The frozen main inventory flagged Pages publication and radar/gauge data publication for dispatch branch review. The development candidate adds explicit same-repository main event guards and checks out the immutable event SHA without persisting checkout credentials. Existing publication triggers, data branch destination, activation variable, environment and scientific processing are otherwise unchanged. This is a draft stacked on #801; it does not change main, effective permissions, environment rules, secrets or production. The static tests are not proof of repository rulesets. Provider release-branch push authorization is a separate policy decision and remains under #259.
