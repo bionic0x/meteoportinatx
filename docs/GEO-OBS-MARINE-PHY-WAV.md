@@ -26,9 +26,9 @@ The 4.2 km nominal grid represents regional open water, not the cove. Regional a
 
 Prerequisites: legitimately authorized Marine account, separate from CDSE S3; product-specific terms and private acquisition approval reviewed by the owner; private directory outside the repository. No permission changes are made here. Keep exact terms bytes and provenance privately; the plan's terms digest and permission reference are operator attestations, not independent legal verification. Never store credentials in the plan, Git or chat.
 
-Install the same pinned client used by GEO-OBS-02:
+Install the new exact research acquisition client (previous 2.4.1 receipts remain historical):
 ```sh
-python -m pip install copernicusmarine==2.4.1
+python -m pip install copernicusmarine==2.5.3
 python -m unittest discover -s tests -p test_geo_obs_marine_phy_wav.py -v
 ```
 
@@ -56,3 +56,6 @@ ES: el piloto no modifica los permisos ni acredita adquisición. Cada conjunto s
 - E3+: frozen model comparisons, independently authorized SOCIB/instrumental observations, climatology baseline with common years and support; no operational gate changes before approval.
 
 No data acquired and no real provider dry run in this PR. Dedicated CI uses synthetic data only. No scientific or operational promotion.
+
+## Security migration
+#628 actual package candidate passed with Toolbox 2.5.3 and semver 3.2.2, 19 subset arguments, response-class synthetic contract and original regressions (run 50633555424). Current private PHY/WAV and SST acquisition guards require exact 2.5.3 and semver>=3.2.0. No new provider auth, live dry run, licence approval or data acquisition is implied. Historical catalogue and capture receipts remain unchanged. Current migration requires new exact-head tests.

@@ -1,0 +1,31 @@
+name: GEO-OBS LI private archive offline
+on:
+  pull_request:
+    paths:
+      - 'src/geo_obs_li_archive.py'
+      - 'scripts/geo_obs_li_restore_check.py'
+      - 'scripts/geo_obs_li_equivalence.py'
+      - 'tests/test_geo_obs_li_equivalence.py'
+      - 'tests/test_geo_obs_li_restore_check.py'
+      - 'tests/test_geo_obs_li_archive.py'
+      - 'docs/GEO-OBS-LI-ARCHIVE.md'
+      - '.github/workflows/geo-obs-li-archive.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_archive.py -v
+      - run: python src/geo_obs_li_archive.py --help
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_restore_check.py -v
+      - run: python scripts/geo_obs_li_restore_check.py --help
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_equivalence.py -v
+      - run: python scripts/geo_obs_li_equivalence.py --help
