@@ -159,19 +159,17 @@ def restore_queue(store,anchor,dest):
     # Explicit anchor retained outside the remote store; never infer trust
     # from the listing alone. Restore only to a new private SQLite file.
     data=load(store,anchor)
+    require(not Path(dest).is_symlink(),'unsafe restore path')
     dest=archive.private_path(dest)
     require(dest.parent.is_dir() and not dest.exists(),'new private queue path required')
     import os
     fd=os.open(dest,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600);os.close(fd)
+    # Keep failed evidence; caller must use a fresh path.
+    db=sqlite3.connect(dest)
     try:
-        db=sqlite3.connect(dest)
-        try:
-            init(db)
-            db.executemany('INSERT INTO cloud_hours VALUES(?,?,?,?,?)',data);db.commit()
-            require(rows(db)==data,'restored logical rows mismatch')
-        finally:db.close()
-    except Exception:
-        # Keep failed evidence; caller must use a fresh path.
-        raise
+        init(db)
+        db.executemany('INSERT INTO cloud_hours VALUES(?,?,?,?,?)',data);db.commit()
+        require(rows(db)==data,'restored logical rows mismatch')
+    finally:db.close()
     return dict(state='QUEUE_RESTORED_UNRECONCILED',generation=anchor[0],rows=len(data),
                 operational=False,recurring_restore_verified=False)
