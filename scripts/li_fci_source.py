@@ -87,7 +87,7 @@ def bounds(area, box):
     return int(np.floor(x.min())), int(np.floor(y.min())), int(np.ceil(x.max())), int(np.ceil(y.max()))
 
 
-def select(names, get_area):
+def select(names, get_area, coverage_box=(-1.6, 36.7, 4.6, 42.7)):
     # The seed affects only request order. Each interval comes from the actual grid.
     first = round(0.85 * (len(names)-1))
     intervals = {}
@@ -95,7 +95,7 @@ def select(names, get_area):
         if len(intervals) >= 8:
             break
         area = get_area(names[i])
-        _, ymin, _, ymax = bounds(area, (-1.6, 36.7, 4.6, 42.7))
+        _, ymin, _, ymax = bounds(area, coverage_box)
         if ymax >= 0 and ymin < area.height:
             intervals[i] = (ymin, ymax, area.height)
         else:
