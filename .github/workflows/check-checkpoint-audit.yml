@@ -1,0 +1,47 @@
+name: SAT checkpoint-audit
+on:
+  push:
+    branches: ['check/sat-hour-live-20261221']
+    paths: ['.github/workflows/check-checkpoint-audit.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a9ce8235aa897a8cef9816e5e9342655f37c75c2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q requests
+      - env:
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+        run: |
+          cd scripts
+          python -u - <<'PY'
+          import os,hashlib,json
+          from sat_hour import ROOT_HASH
+          from archive_store import GDriveStore
+          assert hashlib.sha256(os.environ['GDRIVE_FOLDER_ID'].encode()).hexdigest()==ROOT_HASH
+          s=GDriveStore()
+          for group in ('hourly','recovered'):
+              folder='sat/'+group+'/2026/12/21'
+              for name in sorted(s.list(folder)):
+                  if not name.endswith('.json') or 'partial' in name: continue
+                  a=json.loads(s.get(folder+'/'+name))
+                  print('OBS ARCHIVE',group,name,a.get('paired'),a.get('captured'),a.get('slot_utc'))
+          folder='sat/snow/common'
+          for name in sorted(s.list(folder))[:10]:
+              if len(name)!=69 or not name.endswith('.json'):continue
+              data=s.get(folder+'/'+name)
+              if hashlib.sha256(data).hexdigest()+'.json'!=name: raise ValueError('digest')
+              for day in json.loads(data):
+                  print('OBS COMMON',name[:10],day['day'],json.dumps(day['regions']))
+          PY
