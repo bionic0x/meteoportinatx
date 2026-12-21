@@ -1,0 +1,41 @@
+name: SAT nasa-status
+on:
+  push:
+    branches: ['check/sat-hour-live-20261221']
+    paths: ['.github/workflows/check-nasa-status.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a9ce8235aa897a8cef9816e5e9342655f37c75c2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q numpy h5py pyhdf
+      - env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+        run: |
+          cd scripts
+          python -u - <<'PY'
+          import sat_snow as ss,http.client,urllib.parse,traceback
+          response=http.client.HTTPSConnection.getresponse
+          def diagnostic(conn):
+              r=response(conn)
+              u=urllib.parse.urlsplit(r.getheader("Location") or "")
+              host=u.hostname or "none"
+              print("OBS STATUS",r.status,host if host.endswith(('.nasa.gov','.amazonaws.com','.cloudfront.net')) else 'other',r.getheader('Content-Type'))
+              return r
+          http.client.HTTPSConnection.getresponse=diagnostic
+          for product,day in [('VJ110A1','2026-12-15'),('MYD10A1','2026-02-01')]:
+              try:
+                  meta,vals,loc=ss.process(product,day,include_arrays=True)
+                  print("OBS OK",meta["valid"],loc)
+              except Exception as e:
+                  print("OBS ISSUE",type(e).__name__,[f.lineno for f in traceback.extract_tb(e.__traceback__)],str(e) if str(e) in ['unapproved redirect','download unavailable','unexpected version','unexpected file'] else 'other')
+          PY
