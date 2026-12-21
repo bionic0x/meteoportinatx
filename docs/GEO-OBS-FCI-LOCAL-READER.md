@@ -1,0 +1,3 @@
+# Local reader diagnostic
+
+Second live trial 50860713166 passed the SDK preflight then failed ValueError in pair acquisition. Satpy logged a failed virtual /sat02 path open; the actual ValueError may be downstream (default engine tries netcdf4 before h5netcdf), so root cause is not certified. Candidate avoids repeated virtual file probing: read only native HDF5 coordinate/projection metadata for strip selection, explicit local h5netcdf engine for calibration, no virtual path. Compare each actual strip extent and grid against existing reader, exact calibrated original crop and halo arrays, and repeated local decode, using only private source 50828230941. No new provider acquisition until this diagnostic passes. Legacy defaults unchanged.

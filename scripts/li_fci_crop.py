@@ -108,7 +108,8 @@ def arrays_from_scene(scene):
     return arrays
 
 
-def acquire(product,directory,selector=source.select,validate_scene=None):
+def acquire(product,directory,selector=source.select,validate_scene=None,
+            area_probe=None,scene_reader=source.read):
     paths={}
     hashes={}
     total=0
@@ -127,9 +128,9 @@ def acquire(product,directory,selector=source.select,validate_scene=None):
         v3.require(count>0,'empty source entry')
         paths[entry]=str(target)
         hashes[entry]=dict(sha256=digest.hexdigest(),bytes=count)
-        return source.read([str(target)])['ir_105'].attrs['area']
+        return area_probe(target) if area_probe is not None else scene_reader([str(target)])['ir_105'].attrs['area']
     selected=selector(source.entries(product.entries),probe)
-    scene=source.read([paths[k] for k in selected])
+    scene=scene_reader([paths[k] for k in selected])
     arrays=arrays_from_scene(scene)
     stats=summarize(arrays)
     v3.require(all(r['valid_fraction']>=.95 for r in stats.values()),'insufficient valid pixels')

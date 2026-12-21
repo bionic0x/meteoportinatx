@@ -29,6 +29,10 @@ class Pair(unittest.TestCase):
         coll.search.return_value=result
         return coll,result
 
+    def test_missing_module_label_only(self):
+        self.assertEqual(p.module_label(ModuleNotFoundError('private exception',name='pkg_resources')),'pkg_resources')
+        self.assertEqual(p.module_label(ModuleNotFoundError('private exception',name='bad/path')),'UNKNOWN')
+
     def test_latest_consecutive(self):
         coll,rows=self.products([25,15,5])
         self.assertEqual(p.pair_products(coll,self.now),rows[1:])

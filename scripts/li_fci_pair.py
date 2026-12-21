@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from itertools import islice
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -12,6 +13,7 @@ import li_fci_crop as crop
 import li_fci_native as native
 import li_fci_halo as halo
 import li_fci_halo_select as selection
+import li_fci_local_reader as local_reader
 import li_fci_multicentre as motion
 import li_drive_reconcile_v3 as v3
 import li_v3_persistence_trial as trial
@@ -56,7 +58,8 @@ def write_pair(collection,session,store,root,run_id,archive):
     summaries=[]
     for rid,product in zip(ids(run_id),products):
         with tempfile.TemporaryDirectory(prefix='private-fci-pair-') as tmp:
-            raw,meta=crop.acquire(product,Path(tmp),selection.select,selection.validate_scene)
+            raw,meta=crop.acquire(product,Path(tmp),selection.select,selection.validate_scene,
+                                  area_probe=local_reader.strip,scene_reader=local_reader.read)
             meta['sensing_end']=crop.scene_end(product).isoformat()
             drive=native.NativeDrive(trial.CreateSession(store,session),root,native.namespace(rid))
             summaries.append(native.persist(drive,root,rid,raw,meta,Path(tmp),archive))
@@ -93,7 +96,7 @@ def envelope(run_id,docs,arrays,archive):
 
 
 def replay(drive,root,run_id,archive):
-    pairs=[halo.original(drive,root,rid,archive) for rid in ids(run_id)]
+    pairs=[halo.original(drive,root,rid,archive,reader=local_reader.read) for rid in ids(run_id)]
     docs,arrays=zip(*pairs)
     return envelope(run_id,docs,arrays,archive)
 
@@ -124,15 +127,45 @@ def read(drive,root,run_id,archive):
     return summary('FCI_PAIR_EVIDENCE_INDEPENDENT_REPLAY_PASS',doc)
 
 
+def preflight():
+    """Import exactly the reviewed runtime stack before any credentials or I/O."""
+    from importlib.metadata import version
+    import importlib
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
+    for module in ('geo_obs_li_archive','requests','eumdac','eumdac.token','numpy',
+                   'h5py','h5netcdf','hdf5plugin','fsspec','xarray','dask.array',
+                   'satpy','satpy.readers.core.remote','pyproj','pyresample'):
+        importlib.import_module(module)
+    import h5py
+    import hdf5plugin
+    from eumdac.token import Creds, OAuth2Token
+    from satpy import Scene
+    from satpy.readers.core.remote import FSFile
+    v3.require(version('eumdac')=='4.0.0' and version('satpy')=='0.60.0','provider/decoder version')
+    v3.require(h5py.h5z.filter_avail(hdf5plugin.FciDecomp.filter_id),'FCIDECOMP filter unavailable')
+    return dict(state='FCI_PAIR_PREFLIGHT_PASS',operational=False)
+
+
+def module_label(exc):
+    name=getattr(exc,'name',None)
+    return name if isinstance(name,str) and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.]{0,100}',name) else 'UNKNOWN'
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('mode',choices=('write','publish','read'))
-    p.add_argument('--run-id',required=True)
+    p.add_argument('mode',choices=('preflight','write','publish','read'))
+    p.add_argument('--run-id')
     p.add_argument('--execute',action='store_true')
     a=p.parse_args()
-    if a.execute!=(a.mode in ('write','publish')):
+    if a.execute!=(a.mode in ('write','publish')) or (a.mode!='preflight' and not a.run_id) or (a.mode=='preflight' and a.run_id is not None):
         p.error('write and publish require execute; read forbids it')
+    stage='PREFLIGHT'
     try:
+        if a.mode=='preflight':
+            print(json.dumps(preflight(),indent=2))
+            return 0
+        preflight()
+        stage='ARCHIVE_SETUP'
         from requests import Session
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
         import geo_obs_li_archive as archive
@@ -143,15 +176,21 @@ def main():
                 import eumdac
                 from importlib.metadata import version
                 v3.require(version('eumdac')=='4.0.0','EUMDAC version')
+                stage='PROVIDER_CATALOGUE'
                 collection=eumdac.DataStore(crop.source.oauth_token()).get_collection('EO:EUM:DAT:0662')
+                stage='PAIR_SELECTION_ACQUISITION_PERSISTENCE'
                 result=write_pair(collection,session,store,root,a.run_id,archive)
             elif a.mode=='publish':
+                stage='PRIVATE_SCIENTIFIC_REPLAY'
                 result=publish(session,store,root,a.run_id,archive)
             else:
+                stage='PRIVATE_READBACK'
                 result=read(v3.Drive(ArchiveReadSession(store,session)),root,a.run_id,archive)
     except Exception as exc:
-        result=dict(state='UNKNOWN',error_type=type(exc).__name__,operational=False,
+        result=dict(state='UNKNOWN',stage=stage,error_type=type(exc).__name__,operational=False,
                     scheduled_execution_verified=False)
+        if isinstance(exc,ModuleNotFoundError):
+            result['missing_module']=module_label(exc)
     print(json.dumps(result,indent=2,allow_nan=False))
     return 2 if result['state']=='UNKNOWN' else 0
 
