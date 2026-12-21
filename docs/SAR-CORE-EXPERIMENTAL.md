@@ -212,3 +212,32 @@ All permissive pixels on 30 Oct, 23 Nov, 5 and 17 Dec carry bit 7; all 47 permis
 Eight additional positive CMR bbox responses (five Terra MOD10A1, three VIIRS VNP10A1) read back; their hashes match original optical v2 manifest 8/8. Select one same-day h18v04 product from each: Terra 6/18/30 Oct and 11/23 Nov; VIIRS 6/18/30 Oct. Total expected 65,826,487 bytes. Acquisition script pins filenames, URLs, IDs and sizes and checks HDF4/HDF5 signatures and local hashes. Not yet executed. December alternatives not present in this inventory; explore additional optical sensors and age-qualified references, never silently substitute dates. Aqua originals stay immutable. No release/main changes.
 
 Status: optical_acquisition_executed=true (Aqua), remote_readback_verified=true, hdf_decoded=true, optical_conservative_coverage=false, snow_state_verified=false, operational=false, ledger_eligible=false.
+
+## Terra/VIIRS readback and first snow-free reference candidate — 2026-12-21
+
+All eight alternative optical products and the receipt independently recovered from Drive. SHA-256 manifest 9/9 exact matches, receipt SHA-256 88c028f20f04573e9b38e1dfbaedb16522a9a945920e7e4b9ccae127fa4abda3. Five MOD10A1 HDF4 decoded with system GDAL, three VNP10A1 HDF5 decoded with h5py. Internal product name, version and day match each filename. MODIS grid 2400 x 2400, 463.3127 m; VIIRS grid 3000 x 3000, 370.6502 m, native sinusoidal sphere R=6371007.181 m; pixel centers from native grid bounds (not a common resampled grid). Same candidate regional boxes and quality gates as Aqua: permissible NDSI snow-cover code 0–100, QA <=2, water bit clear; conservative additionally QA <=1, probable-cloud bit 5 and low-illumination bit 7 clear. VIIRS native field names and flag masks checked from HDF5 attributes.
+
+Date | sensor | Cerdanya permissible/conservative | Andorra permissible/conservative
+--- | --- | ---: | ---:
+20261006 | Terra | 2649/2070 | 2080/1128
+20261018 | Terra | 0/0 | 0/0
+20261030 | Terra | 3896/0 | 4347/0
+20261111 | Terra | 0/0 | 0/0
+20261123 | Terra | 3416/0 | 1863/0
+20261006 | VIIRS | 0/0 | 0/0
+20261018 | VIIRS | 0/0 | 0/0
+20261030 | VIIRS | 7561/7159 | 7420/6905
+
+MODIS denominators 4853/4743; VIIRS denominators 7619/7426. Terra Oct 6 conservative positive NDSI 19/0, NDSI>=40 0/0. VIIRS Oct 30 conservative positive NDSI 1/0, NDSI>=40 0/0. All other conservative counts zero (including prior Aqua). Terra Oct6 granule pointer maps to candidate swath window 09:05–09:10 UTC; VIIRS Oct30 pointer 2 at index 3 maps to 12:54–13:00 UTC. Source-window approximation only, not pixel observation time. No snow wetness inference. Coverage across sensors not summed.
+
+Native VIIRS Oct30 pixel-center heights sampled from archived GLO30 N42E001, SHA-256 dc92fae94fa1e78dedd5da1ec4864763baeeae67d6e11c7d5d3d26d1d2fe2bad, geographic 3600x3600, no nodata declared. Nearest center DSM sample, not average/max footprint elevation; only available tile, no extrapolation. Cerdanya covered 4529/7619, conservative with DEM 4322; Andorra covered 7426/7426, conservative 6905. All these conservative DSM-supported cells have NDSI snow-cover code zero. Stratification:
+
+Elevation m | Cerdanya DEM covered / conservative | Andorra DEM covered / conservative
+--- | ---: | ---:
+<1500 | 2279/2223 | 767/711
+1500–1999 | 1428/1325 | 2088/1873
+2000–2499 | 752/704 | 3520/3319
+2500–2999 | 70/70 | 1049/1001
+3000–3999 | 0/0 | 2/1
+
+Select Oct30 as first **candidate** snow-free radar reference based on independent optical QA and partial elevation support, not radar anomalies. Oct6 secondary candidate. No whole-region snow-free certification; missing N42E002 tile and subpixel topographic/thermal evolution remain relevant. Frozen CDSE ID 4db3ef6a-7da1-4e6e-9142-4414071884f9, S1D_IW_GRDH_1SDV_20261030T174626_20261030T174651_005248_009F87_B5F0.SAFE, catalog ContentLength 1759458367, MD5 5b5a5f16f5860de537ba2f2e198cdc48. SAR at 17:46 UTC, optical about 4h46 earlier. Acquire only this reference first; station/snow history and later winter truth still required. No H10/H11 validation and no operational or release changes. operational=false; ledger_eligible=false; snow_state_verified=false.
