@@ -1,0 +1,48 @@
+name: AROME SP1 exact metadata diagnostic
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - 'scripts/arome_sp1_metadata_probe.py'
+      - 'tests/test_arome_sp1_metadata_probe.py'
+      - '.github/workflows/arome-sp1-metadata-probe.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_arome_sp1_metadata_probe.py -v
+  diagnostic:
+    needs: contract
+    if: github.event.action == 'opened' && github.run_attempt == 1 && github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'research/arome-sp1-metadata-diagnostic-20261221'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m pip install eccodes==2.50.1 eccodeslib==2.50.2.38
+      - name: Inspect exact original fixed SP1 metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/arome_sp1_metadata_probe.py --out "$RUNNER_TEMP/sp1-probe"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: sp1-metadata-probe
+          path: ${{ runner.temp }}/sp1-probe/
+          retention-days: 7
+          if-no-files-found: warn
