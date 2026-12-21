@@ -1,108 +1,122 @@
-name: Archive snapshots to Google Drive (CLOUD-03; simulation by default)
-
-# DATA-PERSIST CLOUD-03 (docs/DATA-PERSIST.md §7). Three modes:
-# - simulacion (manual, default): capture + verify + dry-run push. No credentials, no network to Drive, nothing kept.
-# - prueba (manual): real upload/restore round trip of a tiny object under pruebas/. Needs the four GDRIVE_* secrets.
-# - real: every 6 h, ONLY when the owner sets the repository variable GDRIVE_ARCHIVE=activo after a passing
-#   `prueba`. Pulls the last manifest from Drive to chain, captures, verifies, pushes (data first, manifest last).
-# Secrets never reach logs: archive_store.py prints neither tokens nor error bodies.
+name: LI cloud historical pilot (isolated manual branch)
+# DISPOSABLE BRANCH ONLY. Never merge this file into main.
 on:
-  schedule:
-    - cron: '58 */6 * * *'     # ~35 min after each Pages publication (deploy.yml: 23 */6)
   workflow_dispatch:
     inputs:
       modo:
-        description: 'simulacion | prueba | real'
-        default: simulacion
+        description: 'simulacion = offline preview; prueba = one real historical LI hour'
         type: choice
-        options: [simulacion, prueba, real]
-
+        options: [simulacion, prueba]
+        default: simulacion
 permissions:
   contents: read
-  issues: write          # only for the failure alert issue (no data, no secrets in it)
-
 concurrency:
-  group: archive-gdrive
+  group: geo-obs-li-cloud-pilot
   cancel-in-progress: false
-
+env:
+  LI_START_UTC: '2026-12-19T12:00:00Z'
 jobs:
-  archive:
-    # Schedule runs only once the owner has activated the archive; manual runs always allowed.
-    if: ${{ github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.GDRIVE_ARCHIVE == 'activo') }}
+  preview:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-li-cloud-dispatch' && github.event_name == 'workflow_dispatch' && inputs.modo == 'simulacion'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      MODO: ${{ github.event_name == 'schedule' && 'real' || inputs.modo }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Gate (real needs GDRIVE_ARCHIVE=activo; prueba/real need the four secrets)
+      - run: python -m pip install numpy==2.4.6 h5py==3.16.0 pyproj==3.7.2 eumdac==4.0.0
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_pilot.py -v
+      - run: python scripts/li_cloud_pilot.py --root unused --session-root unused --start-utc "$LI_START_UTC" capture --handoff unused
+  capture:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-li-cloud-dispatch' && github.event_name == 'workflow_dispatch' && inputs.modo == 'prueba'
+    environment: li-cloud-pilot
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    outputs:
+      receipt: ${{ steps.capture.outputs.receipt }}
+      marker: ${{ steps.capture.outputs.marker }}
+      snapshot: ${{ steps.capture.outputs.snapshot }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.4.6 h5py==3.16.0 pyproj==3.7.2 eumdac==4.0.0
+      - name: Acquire and persist private native archives
+        id: capture
         env:
-          ACTIVO: ${{ vars.GDRIVE_ARCHIVE }}
+          LI_CLOUD_PILOT_APPROVED: ${{ vars.LI_CLOUD_PILOT_APPROVED }}
+          LI_EXPECTED_DRIVE_ROOT_ID: ${{ secrets.LI_EXPECTED_DRIVE_ROOT_ID }}
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
           GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
+          EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
         run: |
-          echo "modo=$MODO"
-          if [ "$MODO" = "real" ] && [ "$ACTIVO" != "activo" ]; then
-            echo "GDRIVE_ARCHIVE no es 'activo': falta superar la prueba real; no se transfiere"; exit 1; fi
-          if [ "$MODO" != "simulacion" ]; then
-            for k in GDRIVE_CLIENT_ID GDRIVE_CLIENT_SECRET GDRIVE_REFRESH_TOKEN GDRIVE_FOLDER_ID; do
-              test -n "${!k}" || { echo "falta el secreto $k; no se transfiere"; exit 1; }; done; fi
-      - name: Real upload/restore round trip (modo prueba)
-        if: env.MODO == 'prueba'
-        env:
-          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
-          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
-          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
-          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
-        run: |
-          python scripts/archive_store.py selftest --backend gdrive
-          python scripts/archive_store.py quota --backend gdrive
-      - name: Chain anchor from Drive (last complete snapshot's manifest)
-        if: env.MODO == 'real'
-        env:
-          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
-          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
-          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
-          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
-        run: |
-          last=$(python scripts/archive_store.py latest --backend gdrive)
-          echo "última en Drive: ${last:-ninguna}"
-          if [ -n "$last" ]; then
-            python scripts/archive_store.py pull-manifest --backend gdrive --snapshot "$last" --salida work/snapshots
+          set -eu
+          umask 077
+          for k in LI_EXPECTED_DRIVE_ROOT_ID GDRIVE_CLIENT_ID GDRIVE_CLIENT_SECRET GDRIVE_REFRESH_TOKEN GDRIVE_FOLDER_ID EUMDAC_USER EUMDAC_PW; do
+            test -n "$(printenv "$k")" || { echo "Missing required secret: $k"; exit 1; }
+          done
+          test "$LI_CLOUD_PILOT_APPROVED" = yes || { echo "Owner approval flag missing"; exit 1; }
+          private="$(mktemp -d "$RUNNER_TEMP/li-pilot.XXXXXXXX")"
+          mkdir "$private/home" "$private/capture" "$private/session"
+          export HOME="$private/home"
+          if ! python scripts/li_cloud_pilot.py --execute --root "$private/capture" --session-root "$private/session" --start-utc "$LI_START_UTC" capture --handoff "$private/handoff.json" > "$private/private.log" 2>&1; then
+            echo "CLOUD_CAPTURE_FAILED (private provider diagnostics not exported)"
+            exit 1
           fi
-      - name: Capture snapshot (nivological extract once a day)
-        if: env.MODO != 'prueba'
-        run: |
-          extra=""
-          if [ "$(date -u +%H)" -lt 6 ]; then extra="--nivo"; fi
-          python scripts/archive_snapshot.py --out work/snapshots $extra
-      - name: Verify the new snapshot and its link to the anchor (no upload if broken)
-        if: env.MODO != 'prueba'
-        run: python scripts/archive_verify.py verify --root work/snapshots --ultimas 1
-      - name: Push (data first, manifest last; quota margin 1 GB)
-        if: env.MODO != 'prueba'
+          python - "$private/handoff.json" <<'PY'
+          import json, os, re, sys
+          with open(sys.argv[1]) as f:
+              proof=json.load(f)
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+              for key in ("receipt","marker","snapshot"):
+                  value=proof[key+"_sha256"]
+                  assert re.fullmatch(r"[a-f0-9]{64}",value)
+                  out.write(key+"="+value+"\n")
+          PY
+          echo "CLOUD_CAPTURE_PUBLISHED"
+  verify:
+    needs: capture
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-li-cloud-dispatch' && github.event_name == 'workflow_dispatch' && inputs.modo == 'prueba' && needs.capture.result == 'success'
+    environment: li-cloud-pilot
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.4.6 h5py==3.16.0 pyproj==3.7.2 eumdac==4.0.0
+      - name: Restore and independently replay in a fresh runner
         env:
+          LI_CLOUD_PILOT_APPROVED: ${{ vars.LI_CLOUD_PILOT_APPROVED }}
+          LI_EXPECTED_DRIVE_ROOT_ID: ${{ secrets.LI_EXPECTED_DRIVE_ROOT_ID }}
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
           GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
           GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
           GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          RECEIPT_SHA: ${{ needs.capture.outputs.receipt }}
+          MARKER_SHA: ${{ needs.capture.outputs.marker }}
+          SNAPSHOT_SHA: ${{ needs.capture.outputs.snapshot }}
         run: |
-          snap=$(cd work/snapshots && ls -d */*/*/* | sort | tail -1)
-          backend=$([ "$MODO" = "real" ] && echo gdrive || echo simulacion)
-          python scripts/archive_store.py push --backend "$backend" --root work/snapshots --snapshot "$snap" \
-            | python -c "import json,sys;r=json.load(sys.stdin);print(r['backend'],r['instantanea'],r['bytes'],'B',sorted(set(r['ficheros'].values())))"
-      - name: Failure alert (issue, real mode only; no data or secrets in it)
-        if: failure() && env.MODO == 'real'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          t="Archivo Drive: fallo en la captura o la subida"
-          n=$(gh issue list --state open --search "$t in:title" --json number --jq '.[0].number')
-          if [ -n "$n" ]; then gh issue comment "$n" --body "Nuevo fallo: $RUN_URL"
-          else gh issue create --title "$t" --body "Ejecución fallida: $RUN_URL. Ver docs/DATA-PERSIST.md §7."; fi
+          set -eu
+          umask 077
+          private="$(mktemp -d "$RUNNER_TEMP/li-verify.XXXXXXXX")"
+          mkdir "$private/home" "$private/restore" "$private/session"
+          export HOME="$private/home"
+          if python scripts/li_cloud_pilot.py --execute --root "$private/restore" --session-root "$private/session" --start-utc "$LI_START_UTC" verify --receipt-sha256 "$RECEIPT_SHA" --marker-sha256 "$MARKER_SHA" --snapshot-sha256 "$SNAPSHOT_SHA" > "$private/private.log" 2>&1; then
+            echo "CLOUD_INDEPENDENT_STRICT_REPLAY_PASS"
+          else
+            echo "CLOUD_RESTORE_OR_STRICT_REPLAY_FAILED (private diagnostics not exported)"
+            exit 1
+          fi
