@@ -1,0 +1,87 @@
+name: Saquet official hourly and supplementary archive audit
+on:
+  push:
+    branches: [audit/saquet-observations-20261221]
+    paths: ['.github/workflows/saquet-observation-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/audit/saquet-observations-20261221' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Query exact official catalogue resources and strict station coverage
+        run: |
+          python3 -I - <<'PY'
+          import csv,datetime,gzip,hashlib,io,json,math,os,pathlib,urllib.request,urllib.error,urllib.parse
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"saquet"
+          out.mkdir()
+          base="https://www.data.gouv.fr/api/1/datasets/"
+          slugs=["donnees-climatologiques-de-base-horaires","donnees-climatologiques-de-base-horaires-stations-complementaires"]
+          ids={"09032403","09032001","09023002","09024004","09161003"}
+          start,end="2026112300","2026121900"
+          receipts=[]
+          def get(url,limit):
+              if not url.startswith("https://"): raise ValueError("non HTTPS source")
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"MeteoPortinatx bounded public archive audit/1"}),timeout=60) as r:
+                  b=r.read(limit+1)
+              if len(b)>limit: raise ValueError("size bound")
+              return b
+          for i,slug in enumerate(slugs):
+              rec={"dataset":slug,"state":"UNKNOWN","stations":{}}
+              stop=False
+              try:
+                  metadata=get(base+slug+"/",8_000_000)
+                  (out/f"catalogue-{i}.json").write_bytes(metadata)
+                  d=json.loads(metadata)
+                  rec["catalogue_sha256"]=hashlib.sha256(metadata).hexdigest()
+                  rec["licence"]=d.get("license")
+                  resources=[r for r in d["resources"] if "departement_09" in r.get("title","").lower() and "2025-2026" in r.get("title","")]
+                  if len(resources)!=1: raise ValueError("resource ambiguity or absence")
+                  r=resources[0]
+                  rec.update({"resource_id":r["id"],"source_url":r["url"],"title":r["title"]})
+                  raw=get(r["url"],100_000_000)
+                  rec.update({"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)})
+                  # Source is public open climate data; retain exact selected rows, not a purported complete archive.
+                  f=io.TextIOWrapper(gzip.GzipFile(fileobj=io.BytesIO(raw)),encoding="utf-8-sig")
+                  reader=csv.DictReader(f,delimiter=";")
+                  need={"NUM_POSTE","AAAAMMJJHH","T","QT","U","QU","LAT","LON","ALTI"}
+                  if not need.issubset(reader.fieldnames or []): raise ValueError("schema")
+                  data={k:{} for k in ids}; duplicates={k:set() for k in ids}
+                  latest={k:None for k in ids}
+                  for row in reader:
+                      k=row["NUM_POSTE"].zfill(8);t=row["AAAAMMJJHH"]
+                      if k not in ids: continue
+                      latest[k]=max(latest[k] or t,t)
+                      if not start<=t<end: continue
+                      if t in data[k]: duplicates[k].add(t)
+                      data[k][t]={a:row.get(a) for a in need|{"NOM_USUEL"}}
+                  (out/f"selected-rows-{i}.json").write_text(json.dumps(data,sort_keys=True,allow_nan=False)+"\n")
+                  def valid(row,x):
+                      try:
+                          v=float(row[x])
+                          return row["Q"+x] in ("0","1") and math.isfinite(v) and (x!="U" or 0<v<=100)
+                      except (TypeError,ValueError):return False
+                  for k in sorted(ids):
+                      rows=[v for t,v in data[k].items() if t not in duplicates[k]]
+                      rec["stations"][k]={"rows":len(data[k]),"duplicate_hours":len(duplicates[k]),"strict_T":sum(valid(v,"T") for v in rows),"strict_RH":sum(valid(v,"U") for v in rows),"strict_pairs":sum(valid(v,"T") and valid(v,"U") for v in rows),"latest_archive_hour":latest[k]}
+                  rec["state"]="ARCHIVE_INSPECTED"
+              except urllib.error.HTTPError as e:
+                  rec.update({"http_status":e.code})
+                  stop=e.code in (401,403,429)
+              except Exception as e:
+                  rec.update({"error_type":type(e).__name__})
+              receipts.append(rec)
+              print(json.dumps(rec))
+              if stop: break
+          report={"schema":"saquet-archive-audit/1","start":start,"end_exclusive":end,"receipts":receipts,"hourly_instrumental_skill_verified":False,"original_department_raw_archived":False}
+          (out/"receipt.json").write_text(json.dumps(report,sort_keys=True,indent=2,allow_nan=False)+"\n")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: saquet-observation-audit
+          path: ${{ runner.temp }}/saquet/
+          retention-days: 7
+          if-no-files-found: warn
