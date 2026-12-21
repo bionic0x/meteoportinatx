@@ -18,6 +18,9 @@ def terms(sa, ct, p, lat):
     sa, ct, p = np.broadcast_arrays(sa, ct, p)
     if sa.ndim != 2 or sa.shape[0] != 2 or not all(np.isfinite(x).all() for x in (sa, ct, p)):
         raise ValueError("two finite endpoints required")
+    lat = np.asarray(lat, dtype=float)
+    if lat.shape != (sa.shape[1],) or not np.isfinite(lat).all() or (np.abs(lat)>90).any():
+        raise ValueError("invalid latitude support")
     dp = np.diff(p, axis=0)
     if not (dp > 0).all():
         raise ValueError("pressure must increase")
