@@ -10,8 +10,9 @@ import hydro_soilgrids_wcs as w
 class Tests(unittest.TestCase):
     def test_exact_envelope(self):
         p=parse_qs(urlsplit(w.url("bdod","GetCoverage","bdod_0-5cm_mean")).query)
-        self.assertEqual(p["SUBSET"],["X(877000,880000)","Y(4352500,4354750)"])
+        self.assertEqual(p["SUBSET"],["x(877000,880000)","y(4352500,4354750)"])
         self.assertEqual(p["OUTPUTCRS"],[w.CRS_URI])
+        self.assertEqual(p["FORMAT"],["image/tiff"])
         self.assertEqual(p["COVERAGEID"],["bdod_0-5cm_mean"])
 
     def test_reject_outside_contract(self):
@@ -26,6 +27,16 @@ class Tests(unittest.TestCase):
         for invalid in (b"<ExceptionReport/>",b'<!DOCTYPE x [<!ENTITY z "a">]><x/>'):
             with self.assertRaises(ValueError):
                 w.metadata_ids(invalid)
+
+    def test_description_contract(self):
+        raw=('<CoverageDescriptions><CoverageId>bdod_0-5cm_mean</CoverageId>'
+             '<Envelope srsName="'+w.CRS_URI+'" axisLabels="x y"/>'
+             '<nativeFormat>image/tiff</nativeFormat><offsetVector>250 0</offsetVector>'
+             '<offsetVector>0 -250</offsetVector><uom code="W.m-2.Sr-1"/>'
+             '</CoverageDescriptions>').encode()
+        self.assertEqual(w.validate_description(raw,"bdod_0-5cm_mean"),["W.m-2.Sr-1"])
+        with self.assertRaises(ValueError):
+            w.validate_description(raw.replace(b"x y",b"lat long"),"bdod_0-5cm_mean")
 
     def test_no_html_as_data(self):
         try:

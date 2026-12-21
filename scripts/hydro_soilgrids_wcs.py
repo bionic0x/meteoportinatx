@@ -57,8 +57,8 @@ def url(prop, operation, coverage=None):
         raise ValueError("unexpected coverage")
     if operation == "GetCoverage":
         w,s,e,n=BOUNDS
-        params.extend([("FORMAT","GEOTIFF_INT16"),("SUBSET",f"X({w},{e})"),
-                       ("SUBSET",f"Y({s},{n})"),("SUBSETTINGCRS",CRS_URI),("OUTPUTCRS",CRS_URI)])
+        params.extend([("FORMAT","image/tiff"),("SUBSET",f"x({w},{e})"),
+                       ("SUBSET",f"y({s},{n})"),("SUBSETTINGCRS",CRS_URI),("OUTPUTCRS",CRS_URI)])
     return BASE+"?"+urlencode(params)
 
 
@@ -70,6 +70,25 @@ def metadata_ids(raw):
         raise ValueError("not a WCS metadata response")
     return {e.text.strip() for e in root.iter()
             if e.tag.split("}")[-1]=="CoverageId" and e.text}
+
+
+def validate_description(raw, cov):
+    if cov not in metadata_ids(raw):
+        raise ValueError("coverage description identity mismatch")
+    root=ET.fromstring(raw)
+    envelopes=[e for e in root.iter() if e.tag.split("}")[-1]=="Envelope"]
+    formats={e.text.strip() for e in root.iter() if e.tag.split("}")[-1]=="nativeFormat" and e.text}
+    if not any(e.get("srsName")==CRS_URI and e.get("axisLabels")=="x y" for e in envelopes):
+        raise ValueError("description CRS or axes changed")
+    if "image/tiff" not in formats:
+        raise ValueError("native format changed")
+    vectors=[tuple(map(float,e.text.split())) for e in root.iter()
+             if e.tag.split("}")[-1]=="offsetVector" and e.text]
+    if vectors!=[(250.,0.),(0.,-250.)]:
+        raise ValueError("native grid spacing changed")
+    # RangeType uom is documented separately; retain any mismatch.
+    return sorted({e.get("code") for e in root.iter()
+                   if e.tag.split("}")[-1]=="uom" and e.get("code")})
 
 
 def check_bounds():
@@ -116,31 +135,43 @@ def raster_summary(raw, prop):
                 "sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)}
 
 
-def acquire(prop,out,fetch=get):
+def acquire(prop,out,fetch=get,progress=None):
+    progress=progress if progress is not None else {}
+    progress["stage"]="AOI"
     check_bounds()
     out.mkdir(parents=True,exist_ok=False)
+    progress["stage"]="CAPABILITIES"
     caps=fetch(url(prop,"GetCapabilities"))
+    (out/"capabilities.xml").write_bytes(caps)
     ids=metadata_ids(caps)
     wanted=[f"{prop}_{a}-{b}cm_mean" for a,b in DEPTHS]
     if not set(wanted)<=ids:
         raise ValueError("coverage inventory incomplete")
-    (out/"capabilities.xml").write_bytes(caps)
+    formats={e.text.strip() for e in ET.fromstring(caps).iter()
+             if e.tag.split("}")[-1]=="formatSupported" and e.text}
+    if "image/tiff" not in formats:
+        raise ValueError("TIFF not advertised")
+    progress["stage"]="DESCRIPTION"
     desc=fetch(url(prop,"DescribeCoverage",wanted[0]))
-    if wanted[0] not in metadata_ids(desc):
-        raise ValueError("coverage description identity mismatch")
     (out/"description.xml").write_bytes(desc)
+    description_units=validate_description(desc,wanted[0])
     layers=[]
     for cov,(a,b) in zip(wanted,DEPTHS):
+        progress.update(stage="COVERAGE_TRANSFER",coverage=cov)
         raw=fetch(url(prop,"GetCoverage",cov))
+        response=out/(cov+".response.bin")
+        response.write_bytes(raw)
+        progress["stage"]="RASTER_QC"
         layer=raster_summary(raw,prop)
         layer.update(coverage=cov,depth_cm=[a,b])
-        (out/(cov+".tif")).write_bytes(raw)
+        response.rename(out/(cov+".tif"))
         layers.append(layer)
     common_grid=len({tuple(x["transform"])+tuple(x["shape"]) for x in layers})==1
     common_mask=len({x["mask_sha256"] for x in layers})==1
     return {"schema":"soilgrids-wcs-pilot/1","state":"SIX_NATIVE_COVERAGES_VERIFIED",
             "property":prop,"aoi_utm":AOI_UTM,"native_bounds":BOUNDS,
             "layers":layers,"common_grid":common_grid,"common_mask":common_mask,
+            "description_uom":description_units,"unit_metadata_status":"REVIEW_REQUIRED",
             "metadata_sha256":{"capabilities":hashlib.sha256(caps).hexdigest(),
                                "description":hashlib.sha256(desc).hexdigest()},
             "hydraulic_parameters_calibrated":False,"operational":False,
@@ -160,11 +191,12 @@ def main():
                             for a,b in DEPTHS],"operational":False}
         args.out.mkdir(exist_ok=False)
     else:
+        progress={}
         try:
-            report=acquire(args.property,args.out)
+            report=acquire(args.property,args.out,progress=progress)
         except Exception as exc:
             args.out.mkdir(exist_ok=True)
-            report={"state":"UNKNOWN","error_type":type(exc).__name__,"operational":False}
+            report={"state":"UNKNOWN","error_type":type(exc).__name__,"diagnostic":progress,"operational":False}
     (args.out/"receipt.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
     print(report["state"])
     return int(report["state"]=="UNKNOWN")
