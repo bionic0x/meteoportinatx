@@ -24,3 +24,13 @@ class StatusView(unittest.TestCase):
         bad["working_version"] = "0.0.0"
         with self.assertRaises(ValueError):
             generate_status.render(bad)
+
+    def test_published_acceptance_cannot_be_forged_by_scope_drift(self):
+        if self.status.get("release_preparation", {}).get("state") != "PUBLISHED_ACCEPTED":
+            return
+        for key, value in (("commit", "0"*40), ("source_list_exact", False), ("artifact_sha256", "bad"), ("conclusion", "failure")):
+            with self.subTest(key=key):
+                bad = copy.deepcopy(self.status)
+                bad["publication_verification"]["exact_audit"][key] = value
+                with self.assertRaises(ValueError):
+                    generate_status.render(bad)

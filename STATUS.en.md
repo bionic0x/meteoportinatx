@@ -9,8 +9,12 @@
 | Field | Value |
 |---|---|
 | Working version | `0.7.3` |
-| Prepared candidate | `0.7.3` |
-| Last published release according to metadata | `0.7.2` |
+| Last declared release | `0.7.3` |
+| Last published release according to metadata | `0.7.3` |
+| Published tag | `v0.7.3` |
+| Tagged commit | `a035928c827ead8f91293259d62fc99819d96068` |
+| Published (UTC) | `2026-12-21T10:30:40Z` |
+| Independent exact acceptance | PASS (historical checkpoint) |
 | Operational readiness | NO GO / not established |
 | Scientific validation | Not established |
 | Durable forensic disk | Not established |

@@ -3,7 +3,7 @@
   "date": "2026-12-21",
   "product": "MeteoPortinatx Unified",
   "working_version": "0.7.3",
-  "working_version_note": "Proposed stable software candidate in review only. Last actual published release v0.7.2 remains unchanged; no exact acceptance or publication of 0.7.3. No operational or scientific promotion.",
+  "working_version_note": "v0.7.3 published and independently accepted at the recorded immutable tag. Technical acceptance is not operational readiness, predictive skill, or durability.",
   "components": {
     "portinatx_core": "0.7.3",
     "pirineo_core": "0.7.3",
@@ -63,7 +63,7 @@
   "post_release_changes": "0.7.2 candidate: #619/#639 engineering, native AROME evidence, security pinning, ingest/transport/UI; #618 ALP receipt cutoffs, XEMA staged QC, IFS availability, M2 and M3 shadow. No automatic activation or forecast skill claim.",
   "public_lightning_policy": "MTG-LI excluded from guaranteed public coverage while EUMETSAT credentials and data-time validation are absent. Missing lightning is UNKNOWN, never evidence of no lightning. Reassess after an authorized end-to-end live check.",
   "release_tag": "v0.7.3",
-  "release_metadata_note": "Proposed release identifier, not an existing tag or published release. Requires owner decision and exact preflight.",
+  "release_metadata_note": "Canonical v0.7.3 tag and non-draft GitHub release independently verified. Exact acceptance refers only to the tagged commit at the audit time.",
   "operational_release_ready": false,
   "previous_published_release": {
     "version": "0.7.2",
@@ -80,21 +80,36 @@
     }
   },
   "release_preparation": {
-    "state": "TAG_AND_ACCEPTANCE_REQUIRED",
+    "state": "PUBLISHED_ACCEPTED",
     "prepared_on": "2026-12-21",
-    "note": "Draft stable candidate only. Last actual publication v0.7.2 remains recorded verbatim in publication_verification. No new tag, no exact current origin acceptance, no operational or scientific promotion."
+    "note": "Publication and exact technical acceptance verified on immutable tag. All three readiness flags remain false; historical deployment fields preserved."
   },
   "publication_verification": {
-    "version": "0.7.2",
-    "tag": "v0.7.2",
-    "commit": "ad1fc1009f1561ef16279a3200d123de96227e20",
-    "release_id": 490503462,
-    "published_at": "2026-12-20T23:26:54Z",
-    "url": "https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.2",
+    "version": "0.7.3",
+    "tag": "v0.7.3",
+    "commit": "a035928c827ead8f91293259d62fc99819d96068",
+    "release_id": 491037445,
+    "published_at": "2026-12-21T10:30:40Z",
+    "url": "https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.3",
     "state": "PUBLISHED",
-    "independent_exact_acceptance": "NOT_ESTABLISHED",
-    "source": "GitHub release API and tag comparison",
-    "unified_ci_run": 50694502735
+    "independent_exact_acceptance": "PASS",
+    "source": "GitHub release API and independent exact-origin postpublication audit",
+    "unified_ci_run": 50777117613,
+    "exact_audit": {
+      "run_id": 50781065547,
+      "job_id": 156707300604,
+      "artifact_id": 17427934183,
+      "artifact_bytes": 2282,
+      "artifact_sha256": "12562500862fde91384a2754ca160e35ff1e8f490c307c286bca3be5cb709e6d",
+      "commit": "a035928c827ead8f91293259d62fc99819d96068",
+      "checked_at": "2026-12-21T10:32:10Z",
+      "conclusion": "success",
+      "render_exact": true,
+      "pages_exact": true,
+      "source_list_exact": true,
+      "backend_contract": true,
+      "both_cores_fresh": true
+    }
   },
   "older_published_release": {
     "version": "0.7.1",
@@ -114,5 +129,22 @@
     "state": "PUBLISHED_ACCEPTANCE_PENDING",
     "prepared_on": "2026-12-20",
     "note": "Tag and non-draft GitHub release independently verified. Exact independent acceptance not established in this audit. Preserve v0.7.1 and v0.7.2 tags; do not rerun the absent-tag prepublication gate as a postpublication acceptance."
+  },
+  "previous_publication_verification": {
+    "version": "0.7.2",
+    "tag": "v0.7.2",
+    "commit": "ad1fc1009f1561ef16279a3200d123de96227e20",
+    "release_id": 490503462,
+    "published_at": "2026-12-20T23:26:54Z",
+    "url": "https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.2",
+    "state": "PUBLISHED",
+    "independent_exact_acceptance": "NOT_ESTABLISHED",
+    "source": "GitHub release API and tag comparison",
+    "unified_ci_run": 50694502735
+  },
+  "stable_prepublication_preparation": {
+    "state": "TAG_AND_ACCEPTANCE_REQUIRED",
+    "prepared_on": "2026-12-21",
+    "note": "Draft stable candidate only. Last actual publication v0.7.2 remains recorded verbatim in publication_verification. No new tag, no exact current origin acceptance, no operational or scientific promotion."
   }
 }
