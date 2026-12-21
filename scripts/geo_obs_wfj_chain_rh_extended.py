@@ -46,7 +46,8 @@ def copy_one(seq,target):
     if len(audit)!=1:raise ValueError("exact label required")
     return out,audit
 
-def run(old,profiles,raw):
+def run(old,profiles,raw,targets=TARGETS):
+    if tuple(targets) not in (TARGETS,(1.,),(.999,)):raise ValueError('unsupported target subset')
     if old["source_sha256"]!=sha(raw):raise ValueError("source mismatch")
     _,_,rows=s.observations(raw);seq,original_audit=m.forcing(rows,m.START,q.END,1.)
     state=next(x for x in profiles["profiles"] if x["date"]=="20170328")["states"][0]
@@ -58,7 +59,7 @@ def run(old,profiles,raw):
     schedule,audit=q.phase_schedule(seq,.5,.5)
     if audit!=old["result"]["phase_audit"]:raise ValueError("frozen phase schedule")
     result=[]
-    for target in TARGETS:
+    for target in targets:
         shadow,changed=copy_one(seq,target)
         new_schedule,new_audit=q.phase_schedule(shadow,.5,.5)
         if new_schedule!=schedule or new_audit!=audit:raise ArithmeticError("phase schedule changed")
@@ -96,10 +97,14 @@ def self_test():
 
 def main():
     a=argparse.ArgumentParser();a.add_argument("--out",type=Path);a.add_argument("--previous");a.add_argument("--spring")
-    a.add_argument("--archive");a.add_argument("--self-test",action="store_true");args=a.parse_args()
+    a.add_argument("--archive");a.add_argument("--target",type=float,choices=TARGETS);a.add_argument("--self-test",action="store_true");args=a.parse_args()
     if args.self_test:self_test();return
     if not args.out:a.error("--out required")
-    out=run(prior(args.previous),p.frozen(args.spring),s.source(args.archive))
+    out=run(prior(args.previous),p.frozen(args.spring),s.source(args.archive),TARGETS if args.target is None else (args.target,))
+    if args.target is not None:
+        out["schema"]="geo-obs-wfj-chain-single-rh-sensitivity-part/0.1"
+        out["target_subset"]=[args.target]
+        out["paired_comparison_complete"]=False
     out["sha256_receipt"]=sha(canonical(out))
     with args.out.open("x") as f:json.dump(out,f,allow_nan=False);f.write("\n")
     print("WFJ RH continuation",[{k:v for k,v in x.items() if k!="runs"} for x in out["result"]])
