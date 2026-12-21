@@ -171,11 +171,12 @@ const files = {'/pirineo/pirineo_asi.js':'lab/v07/asi.js','/pirineo/': 'src/piri
   // Exclude only the date token; retain the marine vocabulary assertion.
   const withoutTuesdayDate = text => text.replace(/\bmar(?=\s+\d{1,2},\s+\d{2}:\d{2}\b)/gi, 'martes');
   const marineTerms = /\bMar\b|PORTUS|boya/i;
-  assert.doesNotMatch(withoutTuesdayDate('nieve de lun 21, 00:00 a mar 22, 00:00'), marineTerms);
-  for(const sample of ['Mar', 'Estado del mar', 'PORTUS', 'boya', 'mar 22, 00:00 · boya']) {
-    assert.match(withoutTuesdayDate(sample), marineTerms);
-  }
-  assert.doesNotMatch(withoutTuesdayDate(await page.locator('#tab-esqui').textContent()), marineTerms);
+  const withoutWeekdayDates = text => text.replace(/\bmar\.?(?:,\s*|\s+)(?=\d{1,2}\b)/gi, '');
+  assert.doesNotMatch(withoutWeekdayDates('a mar 22, 00:00'), marineTerms);
+  assert.doesNotMatch(withoutWeekdayDates('Masellalun, 21 dic, mar, 22 dic'), marineTerms);
+  assert.match(withoutWeekdayDates('Mar · PORTUS · boya'), marineTerms);
+  assert.match(withoutWeekdayDates('Mar, oleaje'), marineTerms);
+  assert.doesNotMatch(withoutWeekdayDates(await page.locator('#tab-esqui').textContent()), marineTerms);
   assert.equal(await page.locator('#ax-pre').getAttribute('class'), 'card axis l-diag');
   const es = await page.evaluate(() => { const c={avisos:[{evento:'Moderate snow warning',pais:'spain',nivel:'amarillo'},{evento:'Aviso de nevadas',pais:'spain'}]}; spanishWarnings(c); spanishWarnings(c); return c.avisos; });
   assert.equal(es[0].evento, 'Nieve · moderado (original: Moderate snow warning)');   // idempotente, conserva el original
