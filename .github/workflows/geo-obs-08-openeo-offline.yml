@@ -434,7 +434,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
   audit-wfj-coupled:
-    if: (github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'push' && github.ref == 'refs/heads/release/0.8.0-dev') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'research/geo-obs-08-openeo' || github.base_ref == 'release/0.8.0-dev')))) && (github.head_ref == 'research/wfj-coupled-phase-soil-ice-tags' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci')
+    if: (github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'push' && github.ref == 'refs/heads/release/0.8.0-dev') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'research/geo-obs-08-openeo' || github.base_ref == 'release/0.8.0-dev')))) && (github.head_ref == 'research/wfj-coupled-phase-soil-ice-tags' || github.head_ref == 'research/wfj-continuous-hydraulic-memory' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci')
     runs-on: ubuntu-latest
     timeout-minutes: 22
     steps:
@@ -450,7 +450,7 @@ jobs:
           python -m pip install --only-binary=:all: numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3 boto3==1.40.45 jsonschema==4.23.0 xarray==2025.10.1 h5py==3.15.1 PyYAML==6.0.2 scipy==1.16.3
           python -m pip check
       - name: WFJ coupled soil phase enthalpy and persistent ice tags
-        if: github.head_ref == 'research/wfj-coupled-phase-soil-ice-tags' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
+        if: github.head_ref == 'research/wfj-coupled-phase-soil-ice-tags' || github.head_ref == 'research/wfj-continuous-hydraulic-memory' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 18
         env:
           GH_TOKEN: ${{ github.token }}
@@ -465,7 +465,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
   audit-wfj-preferential:
-    if: (github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'push' && github.ref == 'refs/heads/release/0.8.0-dev') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'research/geo-obs-08-openeo' || github.base_ref == 'release/0.8.0-dev')))) && (github.head_ref == 'research/wfj-spring-preferential-entry' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci')
+    if: (github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'push' && github.ref == 'refs/heads/release/0.8.0-dev') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'research/geo-obs-08-openeo' || github.base_ref == 'release/0.8.0-dev')))) && (github.head_ref == 'research/wfj-spring-preferential-entry' || github.head_ref == 'research/wfj-continuous-hydraulic-memory' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci')
     runs-on: ubuntu-latest
     timeout-minutes: 22
     steps:
@@ -481,7 +481,7 @@ jobs:
           python -m pip install --only-binary=:all: numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3 boto3==1.40.45 jsonschema==4.23.0 xarray==2025.10.1 h5py==3.15.1 PyYAML==6.0.2 scipy==1.16.3
           python -m pip check
       - name: WFJ March30 cold profile preferential entry and observed barriers
-        if: github.head_ref == 'research/wfj-spring-preferential-entry' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
+        if: github.head_ref == 'research/wfj-spring-preferential-entry' || github.head_ref == 'research/wfj-continuous-hydraulic-memory' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 18
         env:
           GH_TOKEN: ${{ github.token }}
@@ -552,7 +552,7 @@ jobs:
           for key,head,filename in (
               ("COUPLED","research/wfj-coupled-phase-soil-ice-tags","wfj-coupled-phase-soil-tags-shadow.json"),
               ("PREFERENTIAL","research/wfj-spring-preferential-entry","wfj-spring-preferential-shadow.json")):
-              required=full or os.environ["HEAD_REF"]==head
+              required=full or os.environ["HEAD_REF"] in (head,"research/wfj-continuous-hydraulic-memory")
               assert os.environ[key]==("success" if required else "skipped"), (key,os.environ[key])
               if required:
                   p=Path("combined")/filename
@@ -562,3 +562,68 @@ jobs:
                   assert hashlib.sha256(json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()).hexdigest()==h
           print("PASS original scientific audit partitions and combined artifact")
           PY
+
+  hydraulic_memory:
+    if: github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'push' && github.ref == 'refs/heads/release/0.8.0-dev') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/wfj-continuous-hydraulic-memory' && github.base_ref == 'release/0.8.0-dev'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        experiment: [memory, april, sensitivity-area_005, sensitivity-area_020, sensitivity-time_fine, sensitivity-mesh_34, sensitivity-mesh_51]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned offline test dependencies
+        run: |
+          python -m pip install --only-binary=:all: numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3 boto3==1.40.45 jsonschema==4.23.0 xarray==2025.10.1 h5py==3.15.1 PyYAML==6.0.2 scipy==1.16.3
+          python -m pip check
+      - name: Frozen hydraulic memory and independent episode experiment
+        timeout-minutes: 40
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_continuous_memory.py --self-test
+          python scripts/geo_obs_wfj_continuous_memory.py --experiment ${{ matrix.experiment }} --out wfj-continuous-${{ matrix.experiment }}-shadow.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wfj-continuous-${{ matrix.experiment }}-shadow
+          path: wfj-continuous-${{ matrix.experiment }}-shadow.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  hydraulic_refinement_summary:
+    needs: hydraulic_memory
+    if: always() && needs.hydraulic_memory.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: wfj-continuous-sensitivity-*-shadow
+          path: sensitivity-receipts
+          merge-multiple: true
+      - name: Aggregate available receipts, without declaring missing scenarios valid
+        run: |
+          python -m unittest discover -s tests -p test_wfj_refinement_aggregate.py -v
+          python scripts/geo_obs_wfj_refinement_aggregate.py --root sensitivity-receipts --out wfj-refinement-summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wfj-refinement-summary
+          path: wfj-refinement-summary.json
+          if-no-files-found: warn
+          retention-days: 30
