@@ -69,6 +69,7 @@ def inspect(raw,kind):
         v3.require(0<len(infos)<=MAX_MEMBERS and len({i.filename for i in infos})==len(infos)
                    and sum(i.file_size for i in infos)<=2*CAP and z.testzip() is None,'ZIP inventory/CRC')
         members=[i for i in infos if not i.is_dir() and i.filename.endswith('.nc')]
+        v3.require(bool(members),'no native NetCDF members')
         rows=[]
         with tempfile.TemporaryDirectory(prefix='private-li-sparse-') as tmp:
             for i,member in enumerate(members):
@@ -137,9 +138,12 @@ def verify(payloads,doc,run_id):
     v3.require(digest==v3.digest(trial.canonical(body)) and doc['schema']==SCHEMA and
                doc['run_id']==run_id and doc['target_utc']==TARGET.isoformat() and
                doc['operational'] is False and doc['ledger_eligible'] is False and
-               doc['local_exposure_verified'] is False,'receipt identity')
+               doc['local_exposure_verified'] is False and
+               doc['provider_checksum_verified'] is False and doc['recurring_restore_verified'] is False and
+               doc['physical_flash_density'] is None and doc['lightning_jump'] is None,'receipt identity')
     a,b=(datetime.fromisoformat(doc[k]) for k in ('sensing_start','sensing_end'))
-    v3.require(a<b<=TARGET and TARGET-b<=timedelta(minutes=10),'pair support')
+    v3.require(a.utcoffset()==timedelta(0) and b.utcoffset()==timedelta(0) and
+               a<b<=TARGET and TARGET-b<=timedelta(minutes=10),'pair support')
     v3.require(set(doc['products'])==set(payloads)==set(COLLECTIONS),'product inventory')
     for k in COLLECTIONS:
         expected=dict(doc['products'][k]);source=expected.pop('product')
@@ -150,6 +154,8 @@ def verify(payloads,doc,run_id):
 
 def persist(drive,root,run_id,payloads,doc):
     verify(payloads,doc,run_id)
+    receipt=trial.canonical(doc)
+    v3.require(len(receipt)<=trial.CAP,'receipt byte cap before creation')
     folder=v3.check_item(drive.make_folder(root,name(run_id)),root,name(run_id),True)
     v3.require(trial.verified_child(drive,root,name(run_id),True)==folder,'folder identity')
     for k in COLLECTIONS:
@@ -158,7 +164,7 @@ def persist(drive,root,run_id,payloads,doc):
         fid=v3.check_item(item,folder,filename)
         v3.require(trial.verified_child(drive,folder,filename)==fid,'object identity')
         v3.verify_remote(drive,fid,raw,CAP)
-    trial.publish(drive,folder,'receipt.json',trial.canonical(doc))
+    trial.publish(drive,folder,'receipt.json',receipt)
 
 
 def restore(drive,root,run_id):
