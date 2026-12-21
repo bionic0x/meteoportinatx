@@ -1,8 +1,8 @@
 name: GEO-OBS 71 MEDSEA paired salinity
 on:
   pull_request:
-    branches: [geo-obs-01-contract-probe]
-    paths: ['scripts/geo_obs_71_salinity.py', 'scripts/geo_obs_62_medsea_protected.py', '.github/workflows/geo-obs-71-salinity.yml', 'scripts/geo_obs_59_marine_context.py', 'scripts/cmems_toolbox_guard.py', 'scripts/geo_obs_medsea_terms_seed.py']
+    branches: [geo-obs-01-contract-probe, geo-obs/medsea-pair-provenance-20261221]
+    paths: ['scripts/geo_obs_73_medsea_layers.py', 'scripts/geo_obs_74_medsea_202611_protected.py', 'tests/test_geo_obs_medsea_layers.py', 'scripts/geo_obs_71_salinity.py', 'scripts/geo_obs_62_medsea_protected.py', '.github/workflows/geo-obs-71-salinity.yml', 'scripts/geo_obs_59_marine_context.py', 'scripts/cmems_toolbox_guard.py', 'scripts/geo_obs_medsea_terms_seed.py']
   push:
     branches: [geo-obs-01-contract-probe]
     paths: ['.github/workflows/geo-obs-71-salinity.yml']
@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   public-contract:
-    if: github.repository == 'bionic0x/meteoportinatx' && (github.event_name != 'push' || (github.event.before == 'da52089dd5a24b733cdd2656dc2e9724b7302ca4' && github.run_attempt == 1))
+    if: github.repository == 'bionic0x/meteoportinatx' && (github.event_name != 'pull_request' || github.base_ref == 'geo-obs-01-contract-probe') && (github.event_name != 'push' || (github.event.before == 'da52089dd5a24b733cdd2656dc2e9724b7302ca4' && github.run_attempt == 1))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -68,3 +68,74 @@ jobs:
           MEDSEA_TERMS_SHA256: '69346e13c1bc78f3083cfaa9f7527bd73f61297ae2042608c78020e763643899'
           AWS_EC2_METADATA_DISABLED: 'true'
         run: python scripts/geo_obs_71_salinity.py
+
+  version-202611-public-contract:
+    if: github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'pull_request' && github.head_ref == 'geo-obs/medsea-202611-layer-diagnostics-20261221') || (github.event_name == 'push' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.event.before == 'fe5a1a0f78b27fc35ce4fa720f5db7d44fae8f0a' && github.run_attempt == 1))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: copernicusmarine==2.5.3 gsw==3.6.20 h5netcdf
+          python -m pip check
+          python -c "import gsw, h5netcdf; assert gsw.__version__ == '3.6.20'"
+          python -m unittest discover -s tests -p test_geo_obs_pair_provenance.py -v
+          python -m unittest discover -s tests -p test_geo_obs_medsea_layers.py -v
+      - name: Mandatory scientific test and aggregate acquisition budget
+        run: |
+          PYTHONPATH=scripts:tests python - <<'PY'
+          import unittest
+          import geo_obs_74_medsea_202611_protected as m
+          from test_geo_obs_medsea_layers import Layers
+          result = unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite([Layers("test_native_cell_teos")]))
+          if not result.wasSuccessful() or result.skipped or result.testsRun != 1:
+              raise SystemExit("mandatory TEOS-10 test did not pass")
+          def est(transfer, file):
+              return {"estimated_transfer_mb": transfer, "estimated_file_mb": file}
+          m.preflight([est(60, 1), est(4, 7)])
+          for bad in ([est(60,1),est(5,1)], [est(1,5),est(1,4)],
+                      [est(float("nan"),1),est(1,1)], [est(-1,1),est(1,1)], [est(1,1)]):
+              try:
+                  m.preflight(bad)
+              except ValueError:
+                  continue
+              raise SystemExit("budget gate accepted invalid request")
+          print("TEOS-10 mandatory test and 6 budget cases passed")
+          PY
+
+  version-202611-protected-read:
+    needs: version-202611-public-contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.event_name == 'push' && github.event.before == 'fe5a1a0f78b27fc35ce4fa720f5db7d44fae8f0a' && github.run_attempt == 1 && vars.GDRIVE_ARCHIVE == 'activo'
+    environment: cmems-research
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: copernicusmarine==2.5.3 gsw==3.6.20 h5netcdf
+          python -m pip check
+      - name: Protected version-pinned temperature and native MLD
+        env:
+          COPERNICUSMARINE_SERVICE_USERNAME: ${{ secrets.COPERNICUSMARINE_SERVICE_USERNAME }}
+          COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          ARCHIVE_ENABLED: ${{ vars.GDRIVE_ARCHIVE }}
+          MEDSEA_TERMS_SHA256: '69346e13c1bc78f3083cfaa9f7527bd73f61297ae2042608c78020e763643899'
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: python scripts/geo_obs_74_medsea_202611_protected.py
