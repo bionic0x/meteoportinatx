@@ -1,0 +1,106 @@
+name: October motion and archive verification
+on:
+  push:
+    branches: ['check/sat-motion-oct19-20261221']
+    paths: ['.github/workflows/oct-motion-check.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 73cfb45a86aca47d62fc70b0bc48864572f4d213
+          persist-credentials: false
+      - env:
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+        run: |
+          cd scripts
+          python - <<'PY'
+          from sat_hour import ROOT_HASH
+          import os,hashlib,json
+          from archive_store import GDriveStore
+          assert hashlib.sha256(os.environ['GDRIVE_FOLDER_ID'].encode()).hexdigest()==ROOT_HASH
+          s=GDriveStore()
+          for group in ('hourly','recovered','replay'):
+              folder='sat/'+group+'/2026/12/21'
+              for name in sorted(s.list(folder)):
+                  if not name.endswith('.json'): continue
+                  a=json.loads(s.get(folder+'/'+name))
+                  print('CHECK',group,name,a.get('paired'),a.get('captured'),a.get('slot_utc'))
+          PY
+  motion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        hour: [4,5,6]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 73cfb45a86aca47d62fc70b0bc48864572f4d213
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q eumdac==4.0.0 satpy==0.60.0 netCDF4 h5netcdf h5py hdf5plugin jsonschema
+      - env:
+          HOUR: ${{ matrix.hour }}
+          EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
+          EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
+        run: |
+          cd scripts
+          python -u - <<'PY'
+          import os,json,tempfile,fsspec,eumdac
+          import numpy as np
+          from pathlib import Path
+          import sat02_fci as f
+          from sat03_motion import track,correct
+          from sat_peak import start,slots,BOX,timedelta,LOCAL
+          h=int(os.environ['HOUR'])
+          c=eumdac.DataStore(f.oauth_token()).get_collection("EO:EUM:DAT:0662")
+          prev=None
+          for hour in ([h-1,h] if h>4 else [h]):
+              t=start(hour)
+              scans=slots(c.search(dtstart=t-timedelta(minutes=11),dtend=t+timedelta(hours=1)),hour)
+              for k in ([5] if hour<h else range(6)):
+                  end,p=scans[k]
+                  for attempt in range(2):
+                      try:
+                          with tempfile.TemporaryDirectory() as tmp:
+                              d=Path(tmp)
+                              info=f.process(p,d)
+                              ir=f.read([str(d/Path(n).name) for n in info["selected"]])["ir_105"]
+                              area=ir.attrs["area"]
+                              l,b,r,u=f.bounds(area,BOX)
+                              assert l>=17 and b>=17 and r+17<area.width and u+17<area.height
+                              region=np.s_[b-17:u+18,l-17:r+18]
+                              lon,lat=area.get_lonlats(data_slice=region)
+                              field=ir[region].values.copy()
+                              mask=(lon>=BOX[0])&(lon<=BOX[2])&(lat>=BOX[1])&(lat<=BOX[3])
+                              match=None
+                              if prev:
+                                  dt=(end-prev[0]).total_seconds()
+                                  assert 570<=dt<=630 and all(np.allclose(a,z,rtol=0,atol=0.0001) for a,z in zip((lon,lat),prev[2:]))
+                                  match=track(prev[1],field,dt,centers=mask)
+                                  if match:
+                                      y,x=match['y'],match['x']
+                                      for name,i,j in [('to',y,x),('from',y-match['dy_px'],x-match['dx_px'])]:
+                                          xy=float(lon[i,j]),float(lat[i,j])
+                                          match[name]={str(v):correct(*xy,v) for v in (0,8,12,16)}
+                                      match['seconds']=dt
+                                  print("PAIR",end.astimezone(LOCAL).isoformat(),json.dumps(match,allow_nan=False),flush=True)
+                              prev=end,field,lon,lat
+                          break
+                      except Exception as e:
+                          print("RETRY",hour,k,type(e).__name__)
+                          if attempt: raise SystemExit(1)
+                      finally:
+                          fs=fsspec.filesystem("memory")
+                          if fs.exists("/sat02"): fs.rm("/sat02",recursive=True)
+          PY
