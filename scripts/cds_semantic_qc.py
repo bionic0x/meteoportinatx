@@ -219,7 +219,8 @@ def audit_bundle(raw, progress=None):
 # Only fixed diagnostic codes are public; never echo exceptions from OAuth or HTTP.
 def read_private_bundle(store, progress):
     progress["stage"] = "DRIVE_LOOKUP"
-    meta = store.stat(BUNDLE)
+    from cds_owner_import import locate_bundle
+    name, meta = locate_bundle(store)
     if meta is None:
         progress["reason"] = "BUNDLE_NOT_VISIBLE"
         raise ValueError("bundle unavailable")
@@ -230,7 +231,7 @@ def read_private_bundle(store, progress):
         progress["reason"] = "DRIVE_CHECKSUM_UNAVAILABLE"
         raise ValueError("bundle integrity")
     progress["stage"] = "DRIVE_DOWNLOAD"
-    raw = store.get(BUNDLE)
+    raw = store.get(name)
     if len(raw) != meta["size"] or cds.digest(raw) != meta["sha256"]:
         progress["reason"] = "BUNDLE_INTEGRITY_MISMATCH"
         raise ValueError("bundle integrity")
