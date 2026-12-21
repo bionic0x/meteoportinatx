@@ -67,6 +67,8 @@ jobs:
     environment: li-cloud-actions-auto
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    outputs:
+      tick_sha256: ${{ steps.acquire.outputs.tick_sha256 }}
     permissions:
       contents: write
     steps:
@@ -78,6 +80,7 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install numpy==2.4.6 h5py==3.16.0 pyproj==3.7.2 eumdac==4.0.0
       - name: Explicit bounded cloud tick
+        id: acquire
         env:
           GH_TOKEN: ${{ github.token }}
           LI_ACTIONS_APPROVED: ${{ vars.LI_ACTIONS_APPROVED }}
@@ -103,3 +106,42 @@ jobs:
             echo "LI_ACTIONS_TICK_BLOCKED (private diagnostics not exported)"
             exit 1
           fi
+  verify:
+    needs: tick
+    if: needs.tick.result == 'success' && needs.tick.outputs.tick_sha256 != ''
+    environment: li-cloud-actions-auto
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.4.6 h5py==3.16.0 pyproj==3.7.2 eumdac==4.0.0
+      - name: Independent scientific replay of fresh captures
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TICK_SHA256: ${{ needs.tick.outputs.tick_sha256 }}
+          LI_ACTIONS_APPROVED: ${{ vars.LI_ACTIONS_APPROVED }}
+          LI_EXPECTED_DRIVE_ROOT_ID: ${{ secrets.LI_EXPECTED_DRIVE_ROOT_ID }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          set -eu
+          umask 077
+          private="$(mktemp -d "$RUNNER_TEMP/li-verify.XXXXXXXX")"
+          export TMPDIR="$private"
+          export HOME="$private"
+          if ! timeout --kill-after=10s 7m python scripts/li_cloud_actions_verify.py --execute > "$private/result.log" 2>&1; then
+            echo "INDEPENDENT_TICK_BLOCKED (private diagnostics not exported)"
+            exit 1
+          fi
+          grep -Eq '^INDEPENDENT_TICK_REPLAY_PASS [012]$' "$private/result.log"
+          echo "INDEPENDENT_TICK_REPLAY_PASS"
