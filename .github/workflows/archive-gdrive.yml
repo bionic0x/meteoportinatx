@@ -1,108 +1,137 @@
-name: Archive snapshots to Google Drive (CLOUD-03; simulation by default)
-
-# DATA-PERSIST CLOUD-03 (docs/DATA-PERSIST.md §7). Three modes:
-# - simulacion (manual, default): capture + verify + dry-run push. No credentials, no network to Drive, nothing kept.
-# - prueba (manual): real upload/restore round trip of a tiny object under pruebas/. Needs the four GDRIVE_* secrets.
-# - real: every 6 h, ONLY when the owner sets the repository variable GDRIVE_ARCHIVE=activo after a passing
-#   `prueba`. Pulls the last manifest from Drive to chain, captures, verifies, pushes (data first, manifest last).
-# Secrets never reach logs: archive_store.py prints neither tokens nor error bodies.
+name: LI Actions cold recovery rehearsal (isolated branch)
+# Disposable manual bridge. Never merge this file into main.
 on:
-  schedule:
-    - cron: '58 */6 * * *'     # ~35 min after each Pages publication (deploy.yml: 23 */6)
   workflow_dispatch:
     inputs:
       modo:
-        description: 'simulacion | prueba | real'
-        default: simulacion
+        description: 'simulacion = offline tests; prueba = one real three-runner storage rehearsal'
         type: choice
-        options: [simulacion, prueba, real]
-
+        options: [simulacion, prueba]
+        default: simulacion
 permissions:
   contents: read
-  issues: write          # only for the failure alert issue (no data, no secrets in it)
-
 concurrency:
-  group: archive-gdrive
+  group: geo-obs-li-cloud-pilot
   cancel-in-progress: false
-
 jobs:
-  archive:
-    # Schedule runs only once the owner has activated the archive; manual runs always allowed.
-    if: ${{ github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.GDRIVE_ARCHIVE == 'activo') }}
+  preview:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-li-actions-smoke' && github.event_name == 'workflow_dispatch' && inputs.modo == 'simulacion'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      MODO: ${{ github.event_name == 'schedule' && 'real' || inputs.modo }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Gate (real needs GDRIVE_ARCHIVE=activo; prueba/real need the four secrets)
-        env:
-          ACTIVO: ${{ vars.GDRIVE_ARCHIVE }}
-          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
-          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
-          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
-          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
-        run: |
-          echo "modo=$MODO"
-          if [ "$MODO" = "real" ] && [ "$ACTIVO" != "activo" ]; then
-            echo "GDRIVE_ARCHIVE no es 'activo': falta superar la prueba real; no se transfiere"; exit 1; fi
-          if [ "$MODO" != "simulacion" ]; then
-            for k in GDRIVE_CLIENT_ID GDRIVE_CLIENT_SECRET GDRIVE_REFRESH_TOKEN GDRIVE_FOLDER_ID; do
-              test -n "${!k}" || { echo "falta el secreto $k; no se transfiere"; exit 1; }; done; fi
-      - name: Real upload/restore round trip (modo prueba)
-        if: env.MODO == 'prueba'
-        env:
-          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
-          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
-          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
-          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
-        run: |
-          python scripts/archive_store.py selftest --backend gdrive
-          python scripts/archive_store.py quota --backend gdrive
-      - name: Chain anchor from Drive (last complete snapshot's manifest)
-        if: env.MODO == 'real'
-        env:
-          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
-          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
-          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
-          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
-        run: |
-          last=$(python scripts/archive_store.py latest --backend gdrive)
-          echo "última en Drive: ${last:-ninguna}"
-          if [ -n "$last" ]; then
-            python scripts/archive_store.py pull-manifest --backend gdrive --snapshot "$last" --salida work/snapshots
-          fi
-      - name: Capture snapshot (nivological extract once a day)
-        if: env.MODO != 'prueba'
-        run: |
-          extra=""
-          if [ "$(date -u +%H)" -lt 6 ]; then extra="--nivo"; fi
-          python scripts/archive_snapshot.py --out work/snapshots $extra
-      - name: Verify the new snapshot and its link to the anchor (no upload if broken)
-        if: env.MODO != 'prueba'
-        run: python scripts/archive_verify.py verify --root work/snapshots --ultimas 1
-      - name: Push (data first, manifest last; quota margin 1 GB)
-        if: env.MODO != 'prueba'
-        env:
-          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
-          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
-          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
-          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
-        run: |
-          snap=$(cd work/snapshots && ls -d */*/*/* | sort | tail -1)
-          backend=$([ "$MODO" = "real" ] && echo gdrive || echo simulacion)
-          python scripts/archive_store.py push --backend "$backend" --root work/snapshots --snapshot "$snap" \
-            | python -c "import json,sys;r=json.load(sys.stdin);print(r['backend'],r['instantanea'],r['bytes'],'B',sorted(set(r['ficheros'].values())))"
-      - name: Failure alert (issue, real mode only; no data or secrets in it)
-        if: failure() && env.MODO == 'real'
+      - run: python -m pip install numpy==2.4.6 h5py==3.16.0 pyproj==3.7.2 eumdac==4.0.0
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_actions_smoke.py -v
+      - run: python scripts/li_cloud_actions_smoke.py prepare
+  prepare:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-li-actions-smoke' && github.event_name == 'workflow_dispatch' && inputs.modo == 'prueba'
+    environment: li-cloud-pilot
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.4.6 h5py==3.16.0 pyproj==3.7.2 eumdac==4.0.0
+      - name: prepare on a fresh runner
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          LI_EXPECTED_DRIVE_ROOT_ID: ${{ secrets.LI_EXPECTED_DRIVE_ROOT_ID }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
         run: |
-          t="Archivo Drive: fallo en la captura o la subida"
-          n=$(gh issue list --state open --search "$t in:title" --json number --jq '.[0].number')
-          if [ -n "$n" ]; then gh issue comment "$n" --body "Nuevo fallo: $RUN_URL"
-          else gh issue create --title "$t" --body "Ejecución fallida: $RUN_URL. Ver docs/DATA-PERSIST.md §7."; fi
+          set -eu
+          umask 077
+          private="$(mktemp -d "$RUNNER_TEMP/li-smoke.XXXXXXXX")"
+          export TMPDIR="$private"
+          export HOME="$private"
+          if ! timeout --kill-after=10s 15m python scripts/li_cloud_actions_smoke.py --execute prepare > "$private/result.log" 2>&1; then
+            echo "SMOKE_STAGE_BLOCKED (private diagnostics not exported)"
+            exit 1
+          fi
+          grep -Fxq 'CHECKPOINT_INTENT_PERSISTED' "$private/result.log"
+          echo 'CHECKPOINT_INTENT_PERSISTED'
+  recover_checkpoint:
+    needs: prepare
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-li-actions-smoke' && github.event_name == 'workflow_dispatch' && inputs.modo == 'prueba'
+    environment: li-cloud-pilot
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.4.6 h5py==3.16.0 pyproj==3.7.2 eumdac==4.0.0
+      - name: recover-checkpoint on a fresh runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LI_EXPECTED_DRIVE_ROOT_ID: ${{ secrets.LI_EXPECTED_DRIVE_ROOT_ID }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          set -eu
+          umask 077
+          private="$(mktemp -d "$RUNNER_TEMP/li-smoke.XXXXXXXX")"
+          export TMPDIR="$private"
+          export HOME="$private"
+          if ! timeout --kill-after=10s 15m python scripts/li_cloud_actions_smoke.py --execute recover-checkpoint > "$private/result.log" 2>&1; then
+            echo "SMOKE_STAGE_BLOCKED (private diagnostics not exported)"
+            exit 1
+          fi
+          grep -Fxq 'COLD_CHECKPOINT_RECOVERED_HOUR_INTENT_PERSISTED' "$private/result.log"
+          echo 'COLD_CHECKPOINT_RECOVERED_HOUR_INTENT_PERSISTED'
+  recover_hour:
+    needs: recover_checkpoint
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-li-actions-smoke' && github.event_name == 'workflow_dispatch' && inputs.modo == 'prueba'
+    environment: li-cloud-pilot
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.4.6 h5py==3.16.0 pyproj==3.7.2 eumdac==4.0.0
+      - name: recover-hour on a fresh runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LI_EXPECTED_DRIVE_ROOT_ID: ${{ secrets.LI_EXPECTED_DRIVE_ROOT_ID }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          set -eu
+          umask 077
+          private="$(mktemp -d "$RUNNER_TEMP/li-smoke.XXXXXXXX")"
+          export TMPDIR="$private"
+          export HOME="$private"
+          if ! timeout --kill-after=10s 15m python scripts/li_cloud_actions_smoke.py --execute recover-hour > "$private/result.log" 2>&1; then
+            echo "SMOKE_STAGE_BLOCKED (private diagnostics not exported)"
+            exit 1
+          fi
+          grep -Fxq 'COLD_HOUR_RECOVERED_STRICT_REPLAY_PASS' "$private/result.log"
+          echo 'COLD_HOUR_RECOVERED_STRICT_REPLAY_PASS'
