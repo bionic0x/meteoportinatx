@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 import cds_owner_import as m
+import cds_owner_handoff as handoff
 import copernicus_native as cds
 
 
@@ -45,6 +46,31 @@ def bundle(stems, corrupt=False):
 
 
 class Tests(unittest.TestCase):
+    def test_handoff_idempotent(self):
+        raw=bundle(m.expected())
+        store=Store()
+        first=handoff.publish(store,raw)
+        self.assertEqual(first["state"],"HANDOFF_CREATED_READBACK_VERIFIED")
+        self.assertEqual(set(store.data),{m.HANDOFF})
+        self.assertEqual(m.locate_bundle(store)[0],m.HANDOFF)
+        self.assertEqual(handoff.publish(store,raw)["state"],"EXISTING_VISIBLE_VERIFIED")
+
+    def test_handoff_prefer_original_and_reject_conflicts(self):
+        raw=bundle(m.expected())
+        store=Store()
+        store.data[m.COMPLETE]=b"other"
+        store.data[m.HANDOFF]=raw
+        with self.assertRaises(ValueError):
+            handoff.publish(store,raw)
+        self.assertEqual(m.locate_bundle(store)[0],m.COMPLETE)
+        self.assertEqual(store.data[m.COMPLETE],b"other")
+
+    def test_handoff_no_partial(self):
+        store=Store()
+        with self.assertRaises(ValueError):
+            handoff.publish(store,bundle(list(m.expected())[:1]))
+        self.assertEqual(store.data,{})
+
     def test_exact_plan(self):
         self.assertEqual(len(m.expected()),9)
         self.assertEqual(sum(cds.count(q) for q in m.expected().values()),71760)
