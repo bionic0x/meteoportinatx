@@ -204,7 +204,7 @@ def sync_queue(drive, parent, root, db, archive, certify, limit=1, clock=None):
         ON c.start=h.start AND c.destination=?
         WHERE h.complete=1 AND (c.state IS NULL OR
         (c.state!='REMOTE_BYTE_RESTORE_VERIFIED' AND c.due<=?))
-        ORDER BY h.start DESC LIMIT ?""", (parent, clock().timestamp(), limit)))
+        ORDER BY h.start ASC LIMIT ?""", (parent, clock().timestamp(), limit)))
     result = dict(schema='li-drive-queue-v3', state='QUEUE_IDLE', attempts=[],
                   operational=False, ledger_eligible=False,
                   cloud_persistence_verified=False, recurring_restore_verified=False)
