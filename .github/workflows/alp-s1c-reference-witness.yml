@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   references:
-    if: github.repository == 'bionic0x/meteoportinatx' && github.event_name == 'push' && github.ref == 'refs/heads/research/alp-s1c-reference-tracks-20261221' && github.event.before == 'd61b2239f028eb21b52263b32cf713a8169775ec' && github.run_attempt == 1
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event_name == 'push' && github.ref == 'refs/heads/research/alp-s1c-reference-tracks-20261221' && github.event.before == 'c83b6d0a7c01186283f892e3f4525c64ee395b19' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -20,7 +20,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install --only-binary=:all: shapely==2.1.2 pyproj==3.7.2
+      - name: Install pinned geometry wheels
+        run: |
+          python -m pip install --only-binary=:all: shapely==2.1.2 pyproj==3.7.2
       - run: python scripts/alp_s1c_reference_tracks.py --self-test
       - name: One bounded public catalogue query
         run: |
