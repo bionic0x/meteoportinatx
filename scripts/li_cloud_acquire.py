@@ -25,10 +25,10 @@ MAX_STREAM_SECONDS=180
 def provider(env):
     # No CLI credentials, no token files copied from the Mac.
     require(version('eumdac')=='4.0.0','EUMDAC 4.0.0 required')
-    import eumdac
     user=env.get('EUMDAC_USER')
     pw=env.get('EUMDAC_PW')
     require(bool(user and pw),'missing EUMDAC credentials')
+    import eumdac
     creds=eumdac.token.Creds(user=user,pw=pw)
     token=eumdac.token.OAuth2Token().set_credentials(creds)
     return eumdac.DataStore(token)
