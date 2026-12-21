@@ -90,6 +90,56 @@ class AnchorJournal:
         return anchor
 
 
+class IntentJournal:
+    """Independent immutable planned checkpoint digests, including failed attempts."""
+    def __init__(self,root):
+        self.root=private_dir(root)
+
+    def path(self,anchor):
+        generation,marker=anchor
+        require(type(generation) is int and 1<=generation<=99999999
+                and isinstance(marker,str) and HEX.fullmatch(marker),'invalid intent anchor')
+        return self.root/f'{generation:08d}-{marker}.json'
+
+    def body(self,parent,anchor):
+        require(anchor[0]==parent[0]+1,'intent successor required')
+        return archive.canonical(dict(schema='li-worker-checkpoint-intent-v1',
+            parent_generation=parent[0],parent_marker_sha256=parent[1],
+            generation=anchor[0],marker_sha256=anchor[1]))
+
+    def prepare(self,parent,anchor):
+        path=self.path(anchor);raw=self.body(parent,anchor)
+        require(not path.is_symlink(),'intent symlink')
+        if not path.exists():
+            write_once(path,raw)
+        require(archive.read_bounded(path,archive.MAX_META)==raw,'intent readback mismatch')
+
+    def verify(self,parent,anchor):
+        path=self.path(anchor)
+        require(path.is_file() and not path.is_symlink(),'independent checkpoint intent missing')
+        require(archive.read_bounded(path,archive.MAX_META)==self.body(parent,anchor),
+                'independent checkpoint intent mismatch')
+
+
+def recover_successor(store,state_root,journal,expected):
+    previous=journal.history()
+    require(expected[0]==previous[0]+1 and queue.head(store)==expected,
+            'exact single successor required')
+    queue.load(store,expected)
+    if previous[0]:
+        queue.load(store,previous)
+    with tempfile.TemporaryDirectory(prefix='.recover-',dir=state_root) as tmp:
+        root=Path(tmp);path=root/'queue.sqlite3'
+        queue.restore_queue(store,expected,path)
+        db=sqlite3.connect(path)
+        try:
+            queue.reconcile(db,store,root)
+        finally:
+            db.close()
+    journal.append(expected)
+    return journal.check_remote(store)
+
+
 def run_cycle(store,state_root,anchor_root,epoch,clock,acquire=worker.acquire_one):
     """Cold-start the logical queue each tick, under one exclusive host lock.
 
@@ -103,7 +153,16 @@ def run_cycle(store,state_root,anchor_root,epoch,clock,acquire=worker.acquire_on
             and anchor_root not in state_root.parents,'separate state and anchor directories required')
     with exclusive(state_root):
         journal=AnchorJournal(anchor_root)
-        anchor=journal.check_remote(store)
+        pending=state_root/'checkpoint-intents'
+        pending.mkdir(mode=0o700,exist_ok=True)
+        intents=IntentJournal(pending)
+        anchor=journal.history();remote=queue.head(store)
+        if remote!=anchor:
+            # Remote listing is not trusted by itself: require exact locally persisted intent.
+            intents.verify(anchor,remote)
+            anchor=recover_successor(store,state_root,journal,remote)
+        else:
+            anchor=journal.check_remote(store)
         attempts=state_root/'attempts'
         attempts.mkdir(mode=0o700,exist_ok=True)
         private_dir(attempts)
@@ -118,7 +177,7 @@ def run_cycle(store,state_root,anchor_root,epoch,clock,acquire=worker.acquire_on
             try:
                 queue.init(db)
                 result=worker.tick(db,store,attempts,epoch,anchor,clock,
-                                   journal.append,acquire)
+                                   journal.append,acquire,prepare_anchor=intents.prepare)
                 require(journal.check_remote(store)==result['anchor'],'final anchor mismatch')
                 return result
             finally:
@@ -133,24 +192,7 @@ def recover_anchor(store,state_root,anchor_root,expected):
             and anchor_root not in state_root.parents,'separate state and anchor directories required')
     with exclusive(state_root):
         journal=AnchorJournal(anchor_root)
-        previous=journal.history()
-        require(expected[0]==previous[0]+1 and queue.head(store)==expected,
-                'exact single successor required')
-        queue.load(store,expected)
-        if previous[0]:
-            queue.load(store,previous)
-        # Reconcile the actual remote archive bytes before accepting the new anchor.
-        with tempfile.TemporaryDirectory(prefix='.recover-',dir=state_root) as tmp:
-            root=Path(tmp)
-            path=root/'queue.sqlite3'
-            queue.restore_queue(store,expected,path)
-            db=sqlite3.connect(path)
-            try:
-                queue.reconcile(db,store,root)
-            finally:
-                db.close()
-        journal.append(expected)
-        return journal.check_remote(store)
+        return recover_successor(store,state_root,journal,expected)
 
 
 def main():
