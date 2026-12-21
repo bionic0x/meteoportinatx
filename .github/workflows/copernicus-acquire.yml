@@ -62,7 +62,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install ecmwf-datastores-client==0.6.0
+      - run: python -m pip install ecmwf-datastores-client==0.6.0 eccodes==2.43.0 eccodeslib==2.43.0 numpy==2.2.6
       - name: Acquire at most one block (push only adopts)
         env:
           CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
@@ -75,7 +75,7 @@ jobs:
         run: |
           set -eu
           test "$GDRIVE_FOLDER_ID" = '1D7toYWSe_ta-45Y8OCv1SN2RvDLopO1w' || { echo "Archive destination mismatch"; exit 1; }
-          python scripts/copernicus_native.py --profile "$PROFILE" --mode "$MODE" --out "$RUNNER_TEMP/cds-receipt.json"
+          python scripts/copernicus_native.py --profile "$PROFILE" --mode "$MODE" --semantic-qc --out "$RUNNER_TEMP/cds-receipt.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
