@@ -18,6 +18,7 @@ SOURCES = {
 }
 MONTH = "2026/12/"
 CAP = 1024 * 1024
+MAX_CAP = 4 * CAP
 NS = "{http://www.unidata.ucar.edu/namespaces/thredds/InvCatalog/v1.0}"
 
 
@@ -38,8 +39,8 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def parse(raw, source):
-    if len(raw) > CAP or re.search(br"<!\s*(DOCTYPE|ENTITY)", raw, re.I):
+def parse(raw, source, cap=CAP):
+    if cap not in (CAP, MAX_CAP) or len(raw) > cap or re.search(br"<!\s*(DOCTYPE|ENTITY)", raw, re.I):
         raise ValueError("unacceptable XML")
     root = ET.fromstring(raw)
     if root.tag != NS + "catalog":
@@ -73,13 +74,15 @@ def parse(raw, source):
     return sorted(candidates.values(), key=lambda x: x["url_path"])
 
 
-def probe(out, timeout=15):
+def probe(out, timeout=15, cap=CAP):
+    if cap not in (CAP, MAX_CAP):
+        raise ValueError('unsupported metadata cap')
     if timeout not in (15, 40):
         raise ValueError('unsupported socket timeout')
     out.mkdir(parents=True, exist_ok=False)
     report = {"schema": "geo-obs-socib-catalogue/0.1",
               "started_at_utc": utc_now(), "month": MONTH, "streams": {},
-              "socket_timeout_seconds": timeout,
+              "socket_timeout_seconds": timeout, "metadata_cap_bytes": cap,
               "data_access": "NOT_ATTEMPTED", "operational": False,
               "ledger_eligible": False, "portus_access": False,
               "licence_review": "PENDING_PRODUCT_TERMS"}
@@ -99,16 +102,16 @@ def probe(out, timeout=15):
                 if not row["response_url_exact"] or response.status != 200:
                     row["reason"] = "RESPONSE_IDENTITY_MISMATCH"
                     continue
-                raw = response.read(CAP + 1)
+                raw = response.read(cap + 1)
             row["bounded_bytes_read"] = len(raw)
-            if len(raw) > CAP:
+            if len(raw) > cap:
                 row["reason"] = "METADATA_CAP_EXCEEDED"
                 continue
             name = source + ".xml"
             (out / name).write_bytes(raw)
             row.update(asset=name, bytes=len(raw), sha256=sha(raw))
             row["validation_stage"] = "XML_PARSE"
-            row["candidates"] = parse(raw, source)
+            row["candidates"] = parse(raw, source, cap)
             row["validation_stage"] = "NATIVE_PATH_CHECK"
             row["status"] = "NATIVE_CANDIDATES" if row["candidates"] else "UNKNOWN"
             if not row["candidates"]:
@@ -206,6 +209,35 @@ def self_test():
                 self.assertEqual(sorted(x.name for x in out.iterdir()), ["receipt.json"])
                 self.assertEqual(r["gate"], "UNKNOWN")
 
+        def test_explicit_four_mib_catalogue_only(self):
+            import tempfile
+            from unittest.mock import patch, MagicMock
+            raw = b"<catalog xmlns='http://www.unidata.ucar.edu/namespaces/thredds/InvCatalog/v1.0'>" + b" "*(CAP+1) + b"</catalog>"
+            self.assertRaises(ValueError, parse, raw, "wmop")
+            self.assertEqual(parse(raw, "wmop", MAX_CAP), [])
+            with tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp)/"trial"
+                responses = []
+                for source in SOURCES:
+                    response = MagicMock()
+                    response.__enter__.return_value = response
+                    response.status = 200
+                    response.headers.get_content_type.return_value = "application/xml"
+                    response.geturl.return_value = ROOT + SOURCES[source][0] + MONTH + "catalog.xml"
+                    response.read.return_value = raw
+                    responses.append(response)
+                with patch("urllib.request.build_opener") as factory:
+                    factory.return_value.open.side_effect = responses
+                    self.assertEqual(probe(out, 40, MAX_CAP), 2)
+                for response in responses:
+                    response.read.assert_called_once_with(MAX_CAP+1)
+                r = json.loads((out/"receipt.json").read_bytes())
+                self.assertEqual(r["metadata_cap_bytes"], MAX_CAP)
+                self.assertEqual(r["data_access"], "NOT_ATTEMPTED")
+                self.assertTrue(all(x["reason"] == "NO_EXACT_MONTHLY_NATIVE_PATHS"
+                                    for x in r["streams"].values()))
+                self.assertTrue(all((out/(source+".xml")).read_bytes()==raw for source in SOURCES))
+
         def test_fail_closed(self):
             p = "operational_models/oceanographical/hydrodynamics/model_run_aggregation/wmop_surface/files/2026/12/"
             f = p + "roms_wmop_surface_20261220.nc"
@@ -225,5 +257,6 @@ if __name__ == "__main__":
     mode.add_argument("--self-test", action="store_true")
     mode.add_argument("--out", type=Path)
     p.add_argument("--timeout", type=int, choices=(15, 40), default=15)
+    p.add_argument("--metadata-mib", type=int, choices=(1, 4), default=1)
     args = p.parse_args()
-    raise SystemExit(self_test() if args.self_test else probe(args.out, args.timeout))
+    raise SystemExit(self_test() if args.self_test else probe(args.out, args.timeout, args.metadata_mib*CAP))
