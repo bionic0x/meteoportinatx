@@ -21,9 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: fcccb8eb2e89ef06bd32340298f8914598f18276
+          ref: 8d08ec77576520433cd06bb365770e3824f24f73
           persist-credentials: false
-      - run: test "$(git rev-parse HEAD)" = "fcccb8eb2e89ef06bd32340298f8914598f18276"
+      - run: test "$(git rev-parse HEAD)" = "8d08ec77576520433cd06bb365770e3824f24f73"
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
@@ -41,9 +41,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: fcccb8eb2e89ef06bd32340298f8914598f18276
+          ref: 8d08ec77576520433cd06bb365770e3824f24f73
           persist-credentials: false
-      - run: test "$(git rev-parse HEAD)" = "fcccb8eb2e89ef06bd32340298f8914598f18276"
+      - run: test "$(git rev-parse HEAD)" = "8d08ec77576520433cd06bb365770e3824f24f73"
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
@@ -81,9 +81,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: fcccb8eb2e89ef06bd32340298f8914598f18276
+          ref: 8d08ec77576520433cd06bb365770e3824f24f73
           persist-credentials: false
-      - run: test "$(git rev-parse HEAD)" = "fcccb8eb2e89ef06bd32340298f8914598f18276"
+      - run: test "$(git rev-parse HEAD)" = "8d08ec77576520433cd06bb365770e3824f24f73"
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
@@ -119,9 +119,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: fcccb8eb2e89ef06bd32340298f8914598f18276
+          ref: 8d08ec77576520433cd06bb365770e3824f24f73
           persist-credentials: false
-      - run: test "$(git rev-parse HEAD)" = "fcccb8eb2e89ef06bd32340298f8914598f18276"
+      - run: test "$(git rev-parse HEAD)" = "8d08ec77576520433cd06bb365770e3824f24f73"
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
