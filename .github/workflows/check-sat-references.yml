@@ -1,0 +1,64 @@
+name: Check SAT continuity and historical references
+on:
+  push:
+    branches: ['check/mtg-peak-20261221']
+    paths: ['.github/workflows/check-sat-references.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1a7da531630da58852172bd872aa060011569012
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for f in sat-hour sat-recover; do
+            gh api --paginate "repos/bionic0x/meteoportinatx/actions/workflows/$f.yml/runs?created=2026-12-21&per_page=100" --jq '.workflow_runs[]|["SAT run",.name,.id,.event,.created_at,.status,.conclusion]|@tsv' || true
+          done
+      - env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          PYTHONPATH=scripts python3 - <<'PY'
+          from sat_hour import *
+          from archive_store import GDriveStore
+          if hashlib.sha256(os.environ['GDRIVE_FOLDER_ID'].encode()).hexdigest()!=ROOT_HASH:raise SystemExit(1)
+          store=GDriveStore()
+          for group in ('hourly','replay','recovered'):
+              d='sat/'+group+'/2026/12/21'
+              for n in store.list(d):
+                  if n.endswith('.json'):
+                      r=json.loads(store.get(d+'/'+n))
+                      print('SAT receipt',group,n[:2],r.get('paired'),r.get('mode'),r.get('offset_seconds'),r['li'].get('through'),r['fci'].get('through'))
+          for d in ('forensics','observations','ledger','snapshots/2026/10','sat/forensics/2026-10'):
+              print('SAT count',d,len(store.list(d)))
+          PY
+      - run: python3 -m pip install -q netCDF4 requests
+      - run: |
+          python3 - <<'PY'
+          import requests, re, csv, io
+          q=dict(station='LEIB',data='all',year1=2026,month1=10,day1=19,year2=2026,month2=10,day2=20,tz='Etc/UTC',format='onlycomma',direct='no',report_type=[1,2])
+          try:
+              r=requests.get('https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py',params=q,timeout=40)
+              print('SAT LEIB',r.status_code,len(r.content))
+              for row in csv.DictReader(io.StringIO(r.text)):
+                  if '2026-10-19 01:'<=row['valid']<'2026-10-19 06:':print('SAT METAR',row['valid'],row['metar'])
+          except Exception as e: print('SAT LEIB failed',type(e).__name__)
+          u='https://thredds.socib.es/thredds/catalog/mooring/weather_station/'
+          try:
+              r=requests.get(u+'catalog.xml',timeout=25)
+              names=sorted(set(re.findall(r'href="([\w_-]+)/catalog.xml"',r.text)))
+              print('SAT SOCIB',r.status_code,[n for n in names if re.search('ibiza|eivissa|galfi|portinatx|formentera|santantoni|dragonera',n)])
+              for n in ['buoy_canaldeibiza-scb_met030','station_galfi-scb_met001']:
+                  a=requests.get(u+n+'/L1/2026/catalog.xml',timeout=12)
+                  print('SAT list',n,a.status_code,re.findall('urlPath="([^"]*2026-10.nc)"',a.text))
+          except Exception as e: print('SAT SOCIB failed',type(e).__name__)
+          PY
