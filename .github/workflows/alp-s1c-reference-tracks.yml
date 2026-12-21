@@ -5,9 +5,9 @@ on:
     paths:
       - 'scripts/alp_s1c_reference_tracks.py'
       - '.github/workflows/alp-s1c-reference-tracks.yml'
+      - 'tests/fixtures/s1c-march-public-metadata.zip.b64'
 permissions:
   contents: read
-  actions: read
 jobs:
   references:
     runs-on: ubuntu-latest
@@ -23,10 +23,8 @@ jobs:
       - run: python scripts/alp_s1c_reference_tracks.py --self-test
       - name: Restore and query fixed catalogue
         if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.ref == 'research/alp-s1c-reference-tracks-20261221' && github.run_attempt == 1
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/bionic0x/meteoportinatx/actions/artifacts/17446145024/zip > frozen.zip
+          base64 --decode tests/fixtures/s1c-march-public-metadata.zip.b64 > frozen.zip
           echo '7ba4bf0777d8aabba2ca24a90b4d72764d710b4eda3fefd3d2bb94a4deff46b4  frozen.zip' | sha256sum -c -
           python scripts/alp_s1c_reference_tracks.py --original frozen.zip --output s1c-references
       - uses: actions/upload-artifact@v4
