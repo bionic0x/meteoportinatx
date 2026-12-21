@@ -1,0 +1,58 @@
+name: GEO-OBS 66 SST pinned native temporal parity
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths: ['scripts/geo_obs_59_marine_context.py', '.github/workflows/geo-obs-66-sst-native-parity.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  parity-contract:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-66-sst-pinned-native-parity'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.3.5 xarray==2025.10.1 scipy==1.16.3 h5py==3.15.1
+          printf '%s\n' 'h5netcdf==1.8.1 --hash=sha256:a76ed7cfc9b8a8908ea7057c4e57e27307acff1049b7f5ed52db6c2247636879' > /tmp/geo-obs66-wheel.txt
+          python -m pip download --only-binary=:all: --no-deps --require-hashes -r /tmp/geo-obs66-wheel.txt -d verified-wheel
+          echo 'a76ed7cfc9b8a8908ea7057c4e57e27307acff1049b7f5ed52db6c2247636879  verified-wheel/h5netcdf-1.8.1-py3-none-any.whl' | sha256sum -c -
+          python -m pip install --no-deps --no-index --require-hashes --find-links verified-wheel -r /tmp/geo-obs66-wheel.txt
+          python - <<'PY'
+          import tempfile
+          from pathlib import Path
+          import xarray as xr
+          import h5netcdf
+          import h5py
+          assert h5netcdf.__version__ == "1.8.1"
+          with tempfile.TemporaryDirectory() as tmp:
+              p=Path(tmp)/"synthetic.nc"
+              xr.Dataset({"v":("x",[1.,2.])}).to_netcdf(p,engine="h5netcdf")
+              with xr.open_dataset(p,engine="h5netcdf") as ds:
+                  assert ds.v.values.tolist()==[1.,2.]
+          print("Synthetic HDF5 NetCDF backend smoke PASS")
+          PY
+          python -m pip check
+          python scripts/geo_obs_cmems_sst_replay.py --self-test
+      - name: Replay frozen metadata and fail-closed parity contract
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_59_marine_context.py --self-test --out medsea-contract.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs66-parity-contract
+          path: medsea-contract.json
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs66-verified-h5netcdf-wheel
+          path: verified-wheel/h5netcdf-1.8.1-py3-none-any.whl
+          if-no-files-found: error
+          retention-days: 7
