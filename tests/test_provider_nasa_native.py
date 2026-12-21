@@ -83,6 +83,22 @@ class NativeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             p.acquire("imerg_late", store, "test", metadata, fail)
 
+    def test_extended_formats(self):
+        modis = "https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/MCD43A3.061/MCD43A3.A2025060.h18v04.061.2025068123456.hdf"
+        smap = "https://data.nsidc.earthdatacloud.nasa.gov/protected/SMAP_L4_SM_gph_20251012T013000_Vv8010_001.h5"
+        name = p.approved_link("modis_albedo", modis)
+        raw = b"\x0e\x03\x13\x01fixture"
+        self.assertEqual(p.verify(raw,{"name":name,"provider_checksums":[]})["format"],"HDF4_SIGNATURE_ONLY")
+        self.assertTrue(p.approved_link("smap_l4", smap).endswith(".h5"))
+        for product,url in (("modis_albedo",modis.replace("h18v04","h19v04")),
+                            ("smap_l4",smap.replace("013000","043000"))):
+            with self.assertRaises(ValueError):
+                p.approved_link(product,url)
+
+    def test_changed_inventory_fails(self):
+        with self.assertRaises(ValueError):
+            p.select_extended("modis_albedo",[],p.TARGETS["modis_albedo"][1],"2025-03-01")
+
     def test_viirs_name(self):
         self.assertEqual(p.approved_link("viirs_snow",
             "https://data.nsidc.earthdatacloud.nasa.gov/protected/VNP10A1.A2025060.h18v04.002.nc"),
