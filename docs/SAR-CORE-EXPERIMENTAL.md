@@ -183,3 +183,32 @@ Receipt SHA-256 6cde878ce5ee61ebf6996399dc2893067f4d05ce7789e491b78ac80bae9783cb
 Executed scripts/sar_ellipsoidal_dem.py logic on archived GLO30 N39E001 source (SHA-256 fc55a7492d1eddfd4f2775f601bd246deff55c297a4b59e14837eb1ebd70b137) and verified NGA EGM2008 grid (SHA-256 4191d471eefebf24091b56dbc604353cb3b8cf8cc70e448bb9ae56a272bef17a). Explicit PROJ vgridshift +1 at original pixel centers, h=H+N. 3600x3600, EPSG:4326 geographic horizontal grid, original affine and AREA_OR_POINT preserved. All 12,960,000 pixels valid, correction 47.899105–49.766466 m, float32 rounding max 0.0000152588 m (numerical precision only). Output GeoTIFF local SHA-256 b0941d7839d3e77c46a7fc43aef8f5ab8c990eec6666392fddc061f8121f508e; no remote archive of this derived tile verified. Reopened and checked identical affine, dimensions and horizontal CRS; all finite. Local negative checks rejected wrong source hash and pre-existing output. 12,627,673 source-zero cells converted to ellipsoidal heights, not treated as nodata. Scene catalog footprint for 18 October Portinatx S1C acquisition bounds (0.999709,38.36869,4.387591,40.28376) versus tile bounds (0.9998611111,39.0001388889,1.9998611111,40.0001388889). Tile cannot satisfy existing graph's terrain-before-subset extent. No corrected SNAP graph run or modified; full-scene DEM mosaic and valid overlap/water handling required. The exact extent of padding and operator semantics remain to be verified against installed SNAP version. No fabricated zero-fill for unknown terrain or ocean.
 
 Status: local candidate tile generated, full_scene_coverage_verified=false, datum_verified=false, optical_acquisition_executed=false, snow_state_verified=false, operational=false, ledger_eligible=false. Original inputs/receipts preserved.
+
+## MYD10A1 acquisition readback and optical QA abstention — 2026-12-21
+
+All seven exact-date Aqua HDF4s downloaded by the user and independently read back from Drive; recomputed manifest 8/8 (seven files plus original receipt). Total 50,384,436 bytes; receipt SHA256 ec0b9e80d4272c38646a3b87cf243b8fd308fb240f2480930119356d113cff1e. No provider checksum independently obtained. All seven files opened using system GDAL HDF4-EOS (the rasterio bundled GDAL lacks HDF4), with seven SDS per file. Internal LOCALGRANULEID, SHORTNAME, VERSIONID and date checked. Native sinusoidal sphere R=6371007.181 m, 2400x2400, 463.3127165279 m pixel spacing, origin x=0 y=5559752.598333. Regional pixel-center masks in geographic coordinates, no category resampling: Cerdanya 4853, Andorra 4743 pixels. Reference: Hall and Riggs (2021), MODIS/Aqua Snow Cover Daily L3 Global 500m SIN Grid, Version 61, h18v04, seven dates October–December 2026, NASA NSIDC DAAC, https://doi.org/10.5067/MODIS/MYD10A1.061, accessed 2026-12-21; user guide https://nsidc.org/sites/default/files/myd10a1-v061-userguide_0.pdf .
+
+Two experimental gates: permissive = cover code 0–100, basic QA 0–2, inland-water bit 0 clear; conservative = cover 0–100, basic QA 0–1, bits 0,5,7 clear (inland water, probably cloudy, low illumination). The conservative gate gives 0 pixels on all dates in both regions; no common valid support across seven dates even for permissive gate. These are investigator-selected gates, not a provider mandate. NDSI>0 and >=40 counts are detection sensitivity, not physical fractional snow cover. Albedo 0–100 only within permissive positive-NDSI pixels, not accepted as reliable with low illumination.
+
+Date | region | cloud | permissive | NDSI>0 | NDSI>=40 | albedo n | albedo median %
+--- | --- | ---: | ---: | ---: | ---: | ---: | ---:
+20261006 | Cerdanya | 4806 | 47 | 47 | 27 | 47 | 32
+20261006 | Andorra | 4743 | 0 | 0 | 0 | 0 | NA
+20261018 | Cerdanya | 4853 | 0 | 0 | 0 | 0 | NA
+20261018 | Andorra | 4743 | 0 | 0 | 0 | 0 | NA
+20261030 | Cerdanya | 345 | 4288 | 1227 | 387 | 1216 | 5
+20261030 | Andorra | 29 | 4079 | 1416 | 429 | 1403 | 4
+20261111 | Cerdanya | 4853 | 0 | 0 | 0 | 0 | NA
+20261111 | Andorra | 4743 | 0 | 0 | 0 | 0 | NA
+20261123 | Cerdanya | 3578 | 1275 | 504 | 2 | 349 | 14
+20261123 | Andorra | 3219 | 1524 | 1074 | 98 | 804 | 24
+20261205 | Cerdanya | 4109 | 744 | 347 | 64 | 308 | 17
+20261205 | Andorra | 4743 | 0 | 0 | 0 | 0 | NA
+20261217 | Cerdanya | 3970 | 883 | 883 | 883 | 647 | 34
+20261217 | Andorra | 4143 | 600 | 600 | 600 | 386 | 26
+
+All permissive pixels on 30 Oct, 23 Nov, 5 and 17 Dec carry bit 7; all 47 permissive pixels on 6 Oct carry bit 5. Granule pointer mapping to GRANULEPOINTERARRAY and time arrays gives single 5-minute swath window for permissive pixels on each available date: 6 Oct 14:15–14:20, 30 Oct 14:40–14:45, 23 Nov 15:05–15:10, 5 Dec 14:30–14:35, 17 Dec 15:30–15:35 UTC. Not pixelwise observation timestamps. Several hours before evening radar. No physical snow-state assignments, no independent H10/H11 validation. No evidence that cloud/no decision means snow-free.
+
+Eight additional positive CMR bbox responses (five Terra MOD10A1, three VIIRS VNP10A1) read back; their hashes match original optical v2 manifest 8/8. Select one same-day h18v04 product from each: Terra 6/18/30 Oct and 11/23 Nov; VIIRS 6/18/30 Oct. Total expected 65,826,487 bytes. Acquisition script pins filenames, URLs, IDs and sizes and checks HDF4/HDF5 signatures and local hashes. Not yet executed. December alternatives not present in this inventory; explore additional optical sensors and age-qualified references, never silently substitute dates. Aqua originals stay immutable. No release/main changes.
+
+Status: optical_acquisition_executed=true (Aqua), remote_readback_verified=true, hdf_decoded=true, optical_conservative_coverage=false, snow_state_verified=false, operational=false, ledger_eligible=false.
