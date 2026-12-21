@@ -1,0 +1,58 @@
+name: ALP S1C reference private XEMA context
+on:
+  pull_request:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - 'scripts/alp_xema_s1c_reference_context.py'
+      - '.github/workflows/alp-xema-s1c-reference-context.yml'
+  push:
+    branches: [geo-obs-01-contract-probe]
+    paths: ['.github/workflows/alp-xema-s1c-reference-context.yml']
+permissions:
+  contents: read
+concurrency:
+  group: alp-xema-s1c-reference-context-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'protected' }}
+  cancel-in-progress: false
+jobs:
+  public-contract:
+    if: github.repository == 'bionic0x/meteoportinatx'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python scripts/alp_xema_causal_support.py --self-test
+          python scripts/alp_xema_s1c_reference_context.py --self-test
+  protected-read:
+    needs: public-contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event_name == 'push' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.run_attempt == 1 && vars.GDRIVE_ARCHIVE == 'activo'
+    environment: cdse-research
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover eight fixed XEMA reference contexts
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          ARCHIVE_ENABLED: ${{ vars.GDRIVE_ARCHIVE }}
+        run: python scripts/alp_xema_s1c_reference_context.py --out reference-context-receipt.json
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('reference-context-receipt.json') != ''
+        with:
+          name: s1c-reference-xema-context-receipt
+          path: reference-context-receipt.json
+          retention-days: 30
