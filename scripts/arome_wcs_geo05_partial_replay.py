@@ -66,7 +66,7 @@ def sample(fields, coords, idx, candidate, cid, grid, cycle, lead, terrain):
             "rh_raw": values["rh2"], "wind_ms": values["wind"], "qc": q,
             "local_gun_forcing_verified": False}
 
-def replay(retry=None):
+def replay(retry=None, final_t2=None):
     f = native.capture(native.TRANS, True)
     p = capture(PARENT, EXPECTED)
     if set(p) != EXPECTED - MISSING:
@@ -76,6 +76,15 @@ def replay(retry=None):
         if set(add) & set(p):
             raise ValueError("duplicate successful field")
         p.update(add)
+    if final_t2:
+        if set(p) != EXPECTED - {("001", "t2", native.CYCLE, 5)}:
+            raise ValueError("retry coverage mismatch")
+        add = capture(final_t2, {("001", "t2", native.CYCLE, 5)})
+        if set(add) & set(p):
+            raise ValueError("duplicate final field")
+        p.update(add)
+        if set(p) != EXPECTED:
+            raise ValueError("complete roster required")
     f.update(p)
     rows, scenarios = [], []
     candidates = native.candidates()
@@ -101,8 +110,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--retry", nargs=4)
+    parser.add_argument("--complete", action="store_true")
     a = parser.parse_args()
     retry = (int(a.retry[0]), int(a.retry[1]), *a.retry[2:]) if a.retry else None
-    d = replay(retry)
+    if a.complete and retry:
+        parser.error("--complete uses fixed original receipts")
+    if a.complete:
+        retry = (17452064772, 4495, "47c4417133248143f17eded993506ec721763d6856c6ee6bf71e09a97c40054c", "968a27f46a7c67d09bc41cb5d141e05307ab259105798912e33cd78cb35f3b1a")
+        final = (17455441196, 5414, "4718ae3fb9539337c98348d6ce3d42689902f3685a0f78db11bfadc718c460d0", "9b2c192deb2317c4878758c5c37f9b1a2dc7d5b8d7c342764c1a6c349fabddf7")
+    else:
+        final = None
+    d = replay(retry, final)
     a.out.write_text(json.dumps(d, sort_keys=True, indent=2, allow_nan=False) + "\n")
     print(json.dumps({"fields": d["source_fields"], "missing": d["missing"], "records": len(d["records"]), "candidates": len(d["scenarios"])}))
