@@ -1,0 +1,33 @@
+name: Pyrenees historical snow sample
+on:
+  push:
+    branches: ['check/sat-cells-20261221']
+    paths: ['.github/workflows/check-pyrenees.yml']
+permissions:
+  contents: read
+jobs:
+  snow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 73cfb45a86aca47d62fc70b0bc48864572f4d213
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q numpy h5py pyhdf
+      - env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+        run: |
+          cd scripts
+          python -u - <<'PY'
+          import json,sat_snow
+          for day in range(13,20):
+              for product in ('VNP10A1','MOD10A1','MYD10A1'):
+                  try:
+                      print('SNOW',json.dumps(sat_snow.process(product,f'2026-12-{day}')))
+                  except Exception as e:
+                      print('GAP',day,product,type(e).__name__)
+          PY
