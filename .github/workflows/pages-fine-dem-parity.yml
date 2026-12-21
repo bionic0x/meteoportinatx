@@ -1,0 +1,36 @@
+name: Pages fine DEM cold warm witness
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - 'scripts/pages_fine_dem_parity.py'
+      - 'src/pirineo.py'
+      - 'tests/test_pages_dem_batch.py'
+      - '.github/workflows/pages-fine-dem-parity.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p test_pages_dem_batch.py -v
+  witness:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.action == 'opened' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'pages-mountain-fine-cache-parity-20261221' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: timeout 360s python3 scripts/pages_fine_dem_parity.py --cache "$RUNNER_TEMP/terrain.json" --out "$RUNNER_TEMP/receipt.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pages-fine-dem-parity
+          path: ${{ runner.temp }}/receipt.json
+          retention-days: 7
+          if-no-files-found: error
