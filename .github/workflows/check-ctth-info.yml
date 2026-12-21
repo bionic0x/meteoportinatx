@@ -1,0 +1,51 @@
+name: SAT ctth-info
+on:
+  push:
+    branches: ['check/sat-hour-live-20261221']
+    paths: ['.github/workflows/check-ctth-info.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a9ce8235aa897a8cef9816e5e9342655f37c75c2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q numpy netCDF4 eumdac==4.0.0
+      - run: |
+          git ls-files | grep -Ei 'sat_snow|ski.resort|dem.*py$|glo30|h10.*py$|snow.*station' |head -60|sed 's/^/OBS /'
+      - env:
+          EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
+          EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
+        run: |
+          cd scripts
+          python -u - <<'PY'
+          import eumdac,sat02_fci as f,datetime as dt
+          from netCDF4 import Dataset
+          ds=eumdac.DataStore(f.oauth_token())
+          for code in ['0681','0684']:
+           try:
+            c=ds.get_collection("EO:EUM:DAT:"+code)
+            t=dt.datetime(2026,10,19,3,41,tzinfo=dt.timezone.utc)
+            products=list(c.search(dtstart=t,dtend=t+dt.timedelta(minutes=1)))
+            print("OBS",code,len(products))
+            if not products:continue
+            p=products[0]
+            print("OBS",str(p),p.sensing_end,len(p.entries))
+            for n in p.entries[:3]: print("OBS",n)
+            n=next(n for n in p.entries if n.endswith(".nc") and 'TRAIL' not in n)
+            with p.open(entry=n) as src: data=src.read(250000000)
+            with Dataset("test",memory=data) as z:
+             print("OBS",list(z.groups),list(z.variables))
+             for k,v in z.variables.items():
+              print("OBS",k,v.shape,getattr(v,"units",""),getattr(v,"flag_meanings",""),getattr(v,"grid_mapping",""))
+              if k in ['x','y']:print('OBS',k,v[0],v[-1])
+              if hasattr(v,'perspective_point_height'):print('OBS',v.__dict__)
+           except Exception as e:print("OBS",code,type(e).__name__)
+          PY
