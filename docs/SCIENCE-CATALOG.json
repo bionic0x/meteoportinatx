@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "as_of": "2026-12-20",
+  "as_of": "2026-12-21",
   "classification": "editorial_snapshot_not_live",
   "tracks": [
     {
@@ -158,8 +158,8 @@
         "synthetic"
       ],
       "scope": {
-        "es": "LI y verificador VIIRS integrados en main; FCI y otros pilotos sin adquisición autenticada demostrada en este corte.",
-        "en": "LI and VIIRS verifier merged into main; FCI and other pilots lack demonstrated authenticated acquisition at this cutoff."
+        "es": "LI, FCI, verificador VIIRS y pilotos SAT-03/04/05 integrados; consultar recibo de una escena nativa. Sin cobertura operativa demostrada.",
+        "en": "LI, FCI, VIIRS verifier and SAT-03/04/05 pilots integrated; see one native-scene receipt. No demonstrated operational coverage."
       },
       "next_gate": {
         "es": "Adquisición autorizada, QC, latencia, cobertura y restore.",
@@ -170,7 +170,8 @@
         "https://github.com/bionic0x/meteoportinatx/pull/654",
         "https://github.com/bionic0x/meteoportinatx/pull/669",
         "https://github.com/bionic0x/meteoportinatx/pull/676",
-        "https://github.com/bionic0x/meteoportinatx/pull/673"
+        "https://github.com/bionic0x/meteoportinatx/pull/673",
+        "https://github.com/bionic0x/meteoportinatx/pull/681"
       ]
     },
     {
@@ -222,6 +223,86 @@
         "https://github.com/bionic0x/meteoportinatx/issues/500",
         "https://github.com/bionic0x/meteoportinatx/issues/257"
       ]
+    }
+  ],
+  "receipt_cutoff": "2026-12-21",
+  "receipts": [
+    {
+      "id": "pages_072",
+      "track": "observatory",
+      "kind": "archive_metadata",
+      "run": {
+        "id": 50694502731,
+        "workflow_id": 413245405,
+        "head_sha": "ad1fc1009f1561ef16279a3200d123de96227e20",
+        "event": "push",
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      "artifact": {
+        "id": 17394367299,
+        "bytes": 1997826,
+        "sha256": "a03733fa8c8f2aa6ae30393ebff00a605b0809c521cbb700d9131e51e2f5e2f3",
+        "drive_sha256": "a03733fa8c8f2aa6ae30393ebff00a605b0809c521cbb700d9131e51e2f5e2f3",
+        "manifest_entries": 1800,
+        "manifest_sha256": "012bda2671a648939853560c76975b8def8bf25eb908193fa753b7db5dfaa27b",
+        "crc_verified": true,
+        "independent_restore_verified": false
+      },
+      "scope": {
+        "es": "ZIP original leído y cotejado con GitHub y checksum de Drive. No demuestra restauración recurrente ni paridad en vivo.",
+        "en": "Original ZIP read and matched against GitHub and Drive checksum. Does not establish recurrent restoration or live parity."
+      }
+    },
+    {
+      "id": "snow_20260115",
+      "track": "sat",
+      "kind": "native_scene_log",
+      "run": {
+        "id": 50692027360,
+        "workflow_id": 461511320,
+        "head_sha": "45a5391e7f68abe39e2404119d868705cb72f2d2",
+        "event": "push",
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      "observed_day": "2026-01-15",
+      "products": [
+        {
+          "name": "VNP10A1",
+          "source": "VNP10A1.A2026015.h18v04.002.2026016093954.h5",
+          "sha256": "ec291c458f37aee32a04bdfa312199e9883d73371c5b27062909be29ee9fa44f",
+          "pixels": 29880,
+          "valid": 26518,
+          "snow": 17097,
+          "albedo_count": null,
+          "albedo_median": null
+        },
+        {
+          "name": "MOD10A1",
+          "source": "MOD10A1.A2026015.h18v04.061.2026017032245.hdf",
+          "sha256": "27b7dbdb9973d838f9dc946c3d5f14b1fe8f7625e808a6df3df8b4bfa7a4b125",
+          "pixels": 19128,
+          "valid": 0,
+          "snow": 0,
+          "albedo_count": 0,
+          "albedo_median": null
+        },
+        {
+          "name": "MYD10A1",
+          "source": "MYD10A1.A2026015.h18v04.061.2026017031435.hdf",
+          "sha256": "543c993c021f690233255f5192d49efe335ea701682e66001768ee1968052c33",
+          "pixels": 19128,
+          "valid": 1366,
+          "snow": 1208,
+          "albedo_count": 1162,
+          "albedo_median": 0.2
+        }
+      ],
+      "scope": {
+        "es": "Resultados y hashes declarados en el log original; no se han rehashado los productos nativos. Una escena y soportes distintos; no calibración, cobertura regional ni cadencia operativa.",
+        "en": "Results and hashes reported by the original job log; native products were not independently rehashed. One scene and unequal supports; no calibration, regional coverage or operational cadence."
+      }
     }
   ]
 }

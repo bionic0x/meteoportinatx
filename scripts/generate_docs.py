@@ -68,7 +68,8 @@ LANGS = ("es", "en")
 CATALOG = "docs/SCIENCE-CATALOG.json"
 PAGES = ("README.md", "README.en.md", "STATUS.md", "STATUS.en.md",
          "SCIENCE.md", "SCIENCE.en.md", "OPERATIONS.md", "OPERATIONS.en.md",
-         "docs/CATALOG.md", "docs/CATALOG.en.md", "docs/INDEX.md", "docs/INDEX.en.md")
+         "docs/CATALOG.md", "docs/CATALOG.en.md", "docs/INDEX.md", "docs/INDEX.en.md",
+         "docs/RECEIPTS.md", "docs/RECEIPTS.en.md")
 
 
 def validate(data):
@@ -97,7 +98,126 @@ def validate(data):
             raise ValueError("invalid reference: " + name)
     if not ids:
         raise ValueError("empty catalogue")
+    return validate_receipts(data)
+
+
+def validate_receipts(data):
+    """Validate recorded support and identity, never promote a maturity stage."""
+    ids = set()
+    tracks = {row["id"] for row in data["tracks"]}
+    def positive(value):
+        return type(value) is int and value > 0
+    def digest(value):
+        return isinstance(value, str) and bool(re.fullmatch(r"[a-f0-9]{64}", value))
+    def day(value):
+        return isinstance(value, str) and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", value))
+    if not day(data.get("receipt_cutoff")):
+        raise ValueError("missing receipt cutoff")
+    for receipt in data["receipts"]:
+        rid = receipt["id"]
+        if (not re.fullmatch(r"[a-z][a-z0-9_]*", rid) or rid in ids
+                or receipt["track"] not in tracks):
+            raise ValueError("invalid or duplicate receipt identity")
+        ids.add(rid)
+        run = receipt["run"]
+        if (not all(positive(run[k]) for k in ("id", "workflow_id", "attempt"))
+                or not re.fullmatch(r"[a-f0-9]{40}", run["head_sha"])
+                or run["event"] not in ("push", "pull_request", "workflow_dispatch", "schedule")
+                or run["conclusion"] != "success"):
+            raise ValueError("invalid recorded run identity")
+        scope = receipt["scope"]
+        if set(scope) != set(LANGS) or any(
+                not isinstance(v, str) or not v.strip() or "|" in v or "\n" in v
+                for v in scope.values()):
+            raise ValueError("invalid bilingual receipt scope")
+        if receipt["kind"] == "archive_metadata":
+            a = receipt["artifact"]
+            if (not all(positive(a[k]) for k in ("id", "bytes", "manifest_entries"))
+                    or not all(digest(a[k]) for k in ("sha256", "drive_sha256", "manifest_sha256"))
+                    or a["sha256"] != a["drive_sha256"]
+                    or a["crc_verified"] is not True
+                    or a["independent_restore_verified"] is not False):
+                raise ValueError("archive receipt mismatch")
+        elif receipt["kind"] == "native_scene_log":
+            if not day(receipt["observed_day"]) or not receipt["products"]:
+                raise ValueError("missing scene support")
+            names = set()
+            for p in receipt["products"]:
+                if (p["name"] in names or not re.fullmatch(r"[A-Z0-9]+", p["name"])
+                        or not re.fullmatch(r"[A-Za-z0-9_.-]+", p["source"])
+                        or not digest(p["sha256"])):
+                    raise ValueError("invalid product identity")
+                names.add(p["name"])
+                if (not positive(p["pixels"])
+                        or any(type(p[k]) is not int for k in ("valid", "snow"))
+                        or not 0 <= p["snow"] <= p["valid"] <= p["pixels"]):
+                    raise ValueError("invalid pixel support")
+                n, median = p["albedo_count"], p["albedo_median"]
+                if n is None:
+                    if median is not None:
+                        raise ValueError("albedo without count")
+                elif (type(n) is not int or not 0 <= n <= p["snow"]
+                      or (n == 0 and median is not None)
+                      or (n > 0 and (type(median) not in (int, float)
+                                     or not 0 <= median <= 1))):
+                    raise ValueError("invalid albedo support")
+        else:
+            raise ValueError("unknown receipt kind")
     return data
+
+
+def receipt_fraction(product):
+    return f"{100 * product['snow'] / product['valid']:.2f}%" if product["valid"] else "UNKNOWN"
+
+
+def render_receipts(data, lang):
+    en = lang == "en"
+    lines = [
+        "# Recorded evidence receipts" if en else "# Recibos de evidencia registrados",
+        "",
+        "[Español](RECEIPTS.md) · **English** · [Index](INDEX.en.md)" if en
+        else "**Español** · [English](RECEIPTS.en.md) · [Índice](INDEX.md)",
+        "",
+        ("> Reviewed cutoff " if en else "> Corte revisado ") + data["receipt_cutoff"] +
+        (". Recorded evidence is not a live check, calibration or automatic promotion." if en
+         else ". La evidencia registrada no es una comprobación en vivo, calibración ni promoción automática."),
+        "",
+    ]
+    for row in data["receipts"]:
+        run = row["run"]
+        url = "https://github.com/bionic0x/meteoportinatx/actions/runs/" + str(run["id"])
+        lines += ["## " + row["id"], "",
+                  f"[Run {run['id']}]({url}) · {run['event']} · attempt {run['attempt']} · {run['conclusion']}",
+                  "", f"Commit: {run['head_sha']} · workflow: {run['workflow_id']}", "",
+                  row["scope"][lang], ""]
+        if row["kind"] == "archive_metadata":
+            a = row["artifact"]
+            lines += [
+                f"Artifact: {a['id']} · {a['bytes']} B · SHA-256: {a['sha256']}",
+                "",
+                (f"Source manifest: {a['manifest_entries']} entries; SHA-256: {a['manifest_sha256']}" if en
+                 else f"Manifiesto de origen: {a['manifest_entries']} registros; SHA-256: {a['manifest_sha256']}"),
+                "",
+                "CRC and provider checksum match; independent restore: NOT_ESTABLISHED." if en
+                else "CRC y checksum del proveedor coinciden; restauración independiente: NOT_ESTABLISHED.", "",
+            ]
+        else:
+            lines += [(f"Scene date: {row['observed_day']}" if en else f"Fecha de escena: {row['observed_day']}"),
+                      "",
+                      "| Product | ROI pixels | Valid | Snow pixels | Snow / valid | Albedo n | Median |" if en
+                      else "| Producto | Píxeles ROI | Válidos | Píxeles nieve | Nieve / válidos | Albedo n | Mediana |",
+                      "|---|---|---|---|---|---|---|"]
+            for p in row["products"]:
+                count = str(p["albedo_count"]) if p["albedo_count"] is not None else "—"
+                median = f"{p['albedo_median']:.2f}" if p["albedo_median"] is not None else "UNKNOWN"
+                lines.append(f"| {p['name']} | {p['pixels']} | {p['valid']} | {p['snow']} | "
+                             f"{receipt_fraction(p)} | {count} | {median} |")
+            lines += ["", "Native identities and hashes from job log:" if en else "Identidades nativas y hashes del log:", ""]
+            for p in row["products"]:
+                lines.append(f"- {p['source']} · SHA-256: {p['sha256']}")
+            lines += ["", "Zero valid pixels means UNKNOWN, not snow absence." if en
+                      else "Cero píxeles válidos significa UNKNOWN, no ausencia de nieve.", ""]
+    return "\n".join(lines)
 
 
 def render_catalog(data, lang):
@@ -138,6 +258,7 @@ def render_index(lang):
         ("Scientific evidence" if en else "Evidencia científica", "../SCIENCE" + suffix + ".md"),
         ("Operations and roadmap" if en else "Operaciones y hoja de ruta", "../OPERATIONS" + suffix + ".md"),
         ("Catalogue and maturity" if en else "Catálogo y madurez", "CATALOG" + suffix + ".md"),
+        ("Recorded receipts" if en else "Recibos registrados", "RECEIPTS" + suffix + ".md"),
         ("Architecture" if en else "Arquitectura", "ARQUITECTURA-UNIFICADA" + suffix + ".md"),
         ("Source catalogue" if en else "Catálogo de fuentes", "CATALOGO-FUENTES" + suffix + ".md"),
         ("Release notes" if en else "Notas de versión", "RELEASE-NOTES" + suffix + ".md"),
@@ -165,6 +286,7 @@ def render_all(data):
         suffix = ".en" if lang == "en" else ""
         result["docs/CATALOG" + suffix + ".md"] = render_catalog(data, lang)
         result["docs/INDEX" + suffix + ".md"] = render_index(lang)
+        result["docs/RECEIPTS" + suffix + ".md"] = render_receipts(data, lang)
     return result
 
 

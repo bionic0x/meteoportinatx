@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "proposed_version": "0.7.3",
+  "state": "PREPARATION_ONLY",
+  "previous_published": {
+    "tag": "v0.7.2",
+    "commit": "ad1fc1009f1561ef16279a3200d123de96227e20"
+  },
+  "review_checkpoint": {
+    "date": "2026-12-21",
+    "pr": 658,
+    "head": "a8c0149b00f01026fe8682b75e1e7744ebe1368e",
+    "base": "20770e8dde7625f2b1258b4076892edc50bd0bca",
+    "tree": "ce51db4d25fd6cc2e38ad4288c6823d36e5123f5",
+    "files": 8,
+    "unified_ci": {
+      "run_id": 50698903251,
+      "conclusion": "failure"
+    }
+  },
+  "required_gates": [
+    "repair_browser_regression",
+    "reconcile_exact_nexus_tree",
+    "unified_ci_success",
+    "merge_nexus",
+    "new_candidate_metadata_review",
+    "exact_publication_acceptance",
+    "owner_publication_authorization"
+  ],
+  "not_authorized": [
+    "new_tag",
+    "deployment",
+    "operational_promotion",
+    "scientific_promotion",
+    "provider_weight_changes"
+  ],
+  "note": "Dated preparation checkpoint only; no version bump or declaration. Recheck exact refs and evidence after #698 and #658."
+}
