@@ -130,4 +130,28 @@ class TickV21(unittest.TestCase):
             w.mark_attempt(db,a,{'state':'DEFERRED_NEAR_NEXT_TICK'},NOW)
             self.assertEqual(db.execute('SELECT tries,due FROM hours').fetchone(),(0,0.0))
 
+
+    def test_sync_queue_acknowledges_existing_verified_bytes(self):
+        import sqlite3
+        import li_tick_v21 as w
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)/'root';dest=Path(d)/'dest';root.mkdir();dest.mkdir()
+            folder=root/('capture-'+'b'*32);folder.mkdir()
+            source=synthetic_snapshot(root,archive);info=archive.verify(source)
+            with zipfile.ZipFile(source) as z: rep=json.loads(z.read('replay.json'))
+            (folder/'snapshot.zip').write_bytes(source.read_bytes())
+            r={k:rep[k] for k in ('query_start','query_end','catalogue_sha256','sequence_native_complete','decoded_cycles','catalogue_cycles','operational','ledger_eligible')}
+            r.update(schema='li-hourly-attempt-v1',state='CAPTURE_RESTORED_COMPLETE',snapshot_sha256=info['archive_sha256'],replay_receipt_sha256=rep['receipt_sha256'])
+            r['receipt_sha256']=archive.sha(archive.canonical(r))
+            (folder/'hourly-receipt.json').write_bytes(archive.canonical(r))
+            rows=v.gap.plan(root,v.gap.utc_hour(rep['query_start']),v.gap.utc_hour(rep['query_end']),NOW,archive)['windows']
+            with sqlite3.connect(':memory:') as db:
+                w.init(db);w.remember(db,rows)
+                self.assertEqual(len(w.sync_pending(root,dest,db,archive,lambda:NOW)),1)
+                self.assertEqual(db.execute('SELECT count(*) FROM mirrored').fetchone()[0],1)
+                self.assertEqual(w.sync_pending(root,dest,db,archive,lambda:NOW),[])
+                db.execute('DELETE FROM mirrored');db.commit()
+                self.assertEqual(w.sync_pending(root,dest,db,archive,lambda:NOW),[])
+                self.assertEqual(db.execute('SELECT count(*) FROM mirrored').fetchone()[0],1)
+
 if __name__=='__main__':unittest.main()
