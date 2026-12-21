@@ -14,7 +14,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from urllib.error import HTTPError
 import xml.etree.ElementTree as ET
 
-from geo05_native_profile_request_plan import BASE, FIELDS, load, plan
+from geo05_native_profile_request_plan import BASE, load, plan
 
 WCS="{http://www.opengis.net/wcs/2.0}"
 GML="{http://www.opengis.net/gml/3.2}"
