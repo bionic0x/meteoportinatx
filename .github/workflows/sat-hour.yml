@@ -4,6 +4,10 @@ on:
     - cron: '7,17,27,37,47,57 * * * *'
   workflow_dispatch:
     inputs:
+      adaptive:
+        type: boolean
+        default: false
+        description: Respect cached FCI cadence for automatic dispatches
       unstable:
         type: boolean
         default: false
@@ -47,6 +51,7 @@ jobs:
       - name: Observe LI and FCI
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
+          SAT_ADAPTIVE: ${{ inputs.adaptive || false }}
           UNSTABLE: ${{ inputs.unstable || false }}
           EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
           EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
