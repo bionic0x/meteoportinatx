@@ -25,6 +25,7 @@ from li_cloud_drive_preflight import inspect_root
 
 REPO='bionic0x/meteoportinatx'
 REF='li-cloud-actions-anchor-v1'
+SMOKE_REF='li-cloud-actions-smoke-anchor-v1'
 API=f'https://api.github.com/repos/{REPO}/contents/anchor.json'
 HEX=re.compile(r'[a-f0-9]{64}')
 GENESIS=dict(schema='li-actions-anchor-v1',revision=0,anchor=[0,None],
@@ -63,12 +64,14 @@ class NoRedirect(HTTPRedirectHandler):
 
 class GitAnchor:
     """Contents API optimistic blob-SHA update; no force pushes or PAT."""
-    def __init__(self,token):
+    def __init__(self,token,ref=REF):
         cloud.require(bool(token),'GitHub job token required')
+        cloud.require(ref in (REF,SMOKE_REF),'unexpected anchor branch')
         self.token=token
+        self.ref=ref
 
     def request(self,method,body=None):
-        url=API+('?ref='+REF if method=='GET' else '')
+        url=API+('?ref='+self.ref if method=='GET' else '')
         raw=None if body is None else cloud.archive.canonical(body)
         req=Request(url,data=raw,method=method,headers={
             'Authorization':'Bearer '+self.token,'Accept':'application/vnd.github+json',
@@ -91,7 +94,7 @@ class GitAnchor:
         raw=cloud.archive.canonical(validate(state))
         cloud.require(len(raw)<=MAX_JOURNAL,'anchor size cap')
         self.request('PUT',dict(message='LI cloud digest checkpoint',
-            branch=REF,sha=sha,content=base64.b64encode(raw).decode('ascii')))
+            branch=self.ref,sha=sha,content=base64.b64encode(raw).decode('ascii')))
         _,actual=self.read()
         cloud.require(actual==state,'anchor CAS readback mismatch')
 
