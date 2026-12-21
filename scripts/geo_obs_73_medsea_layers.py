@@ -14,6 +14,10 @@ DATASETS = {"temperature": ("cmems_mod_med_phy-temp_anfc_4.2km_P1D-m", "thetao")
 DIMS = ("time", "depth", "latitude", "longitude")
 SURFACE_DIMS = ("time", "latitude", "longitude")
 CP0 = 3991.86795711963
+# MEDSEA PUM issue 2.5 (2025-11), section II.3, p.14: 0.01 kg/m3 at 10 m.
+# EAS11/202611 criterion still requires release-specific confirmation.
+MLD_THRESHOLDS = (.01, .02, .03, .05)
+MLD_STANDARD_NAME = 'ocean_mixed_layer_thickness_defined_by_sigma_theta'
 
 
 def bounded_layer(z, q, lo, hi):
@@ -64,8 +68,8 @@ def diagnose(t, s, native=None):
     if native is not None:
         native=native.transpose(*SURFACE_DIMS)
         _,native=xr.align(t.isel(depth=0,drop=True),native,join="exact")
-        if native.attrs.get("units")!="m":
-            raise ValueError("native MLD unit not metres")
+        if native.attrs.get("units")!="m" or native.attrs.get("standard_name")!=MLD_STANDARD_NAME:
+            raise ValueError("native MLD unit or standard_name mismatch")
     lat,lon=np.meshgrid(t.latitude.values,t.longitude.values,indexing="ij")
     rows=[]
     for i in range(len(t.time)):
@@ -87,7 +91,7 @@ def diagnose(t, s, native=None):
         if not all(np.isfinite(v).all() for v in (sa,ct,sigma,n2,pm,q)):
             raise ValueError("nonfinite thermodynamic output")
         def avg(v): return np.average(v,axis=-1,weights=w).tolist()
-        estimates={str(k):np.array([mld(z,v,k) for v in sigma.T]) for k in (.02,.03,.05)}
+        estimates={str(k):np.array([mld(z,v,k) for v in sigma.T]) for k in MLD_THRESHOLDS}
         layers={}
         for low,high in [(float(z[0]),25.),(25.,50.),(50.,float(z[-1])),(0.,25.),(0.,50.),(0.,100.)]:
             values=[bounded_layer(z,v,low,high) for v in q.T]
@@ -105,7 +109,10 @@ def diagnose(t, s, native=None):
                 same_cycle_verified=False,physical_validation=False,operational=False,
                 salinity_assumption="SP PSS-78; provider confirmation required",
                 energy_reference="CT=0; potential enthalpy proxy per volume",
-                native_mld_is_observation=False,gsw_version=gsw.__version__)
+                native_mld_is_observation=False, native_definition_verified_202611=False,
+                mld_reference_depth_m=10., historical_mld_threshold_kg_m3=.01,
+                historical_mld_source="CMEMS-MED-PUM-006-013 issue 2.5 (2025-11), II.3 p.14",
+                gsw_version=gsw.__version__)
 
 
 def replay(t_path,s_path,t_sha,s_sha,native_path=None,native_sha=None):
@@ -119,6 +126,10 @@ def replay(t_path,s_path,t_sha,s_sha,native_path=None,native_sha=None):
             with xr.open_dataset(io.BytesIO(provenance.verify(native_path,native_sha)),engine="h5netcdf") as n:
                 out=diagnose(t.thetao,s.so,n.mlotst)
             out["native_mld_sha256"]=native_sha
+            # Compare labels without treating matching metadata as shared-cycle proof.
+            with xr.open_dataset(io.BytesIO(provenance.verify(native_path,native_sha)),engine="h5netcdf") as n:
+                out["native_mld_temperature_metadata"]=provenance.metadata(t.attrs,n.attrs)
+                out["native_mld_salinity_metadata"]=provenance.metadata(s.attrs,n.attrs)
     out["provenance"]=a
     return out
 
