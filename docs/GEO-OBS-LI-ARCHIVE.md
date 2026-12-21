@@ -248,3 +248,24 @@ detections without valid exposure remains unknown. Physical density and
 lightning jump deliberately null. No operational or ledger promotion.
 
 Reference: https://user.eumetsat.int/resources/user-guides/mtg-li-level-2-data-guide
+
+## Isolated scoped Drive persistence trial
+
+Use the existing archive OAuth identity. Explicitly selected numeric run ID
+creates one new `li-v3-validation-<run-id>` folder under the configured root.
+No update, delete, overwrite, scheduler or production path is permitted.
+The synthetic JSON canary certifies byte transport only. If one of at most
+six app-visible candidate captures is complete and verified, copy its exact
+original ZIP and hourly receipt to the new namespace via V3 reconciliation.
+An app-visible inventory is not proof of global Drive visibility or sensor
+coverage. The trial marker is published last; interrupted objects are retained.
+
+    python scripts/li_v3_persistence_trial.py write --run-id RUN_ID --execute
+    python scripts/li_v3_persistence_trial.py restore --run-id RUN_ID
+
+Run restore in a fresh process/job using a new OAuth refresh; it independently
+checks the canary, marker and, when available, the original and copied
+meteorological archives. Existing trial namespaces fail closed on write.
+Do not place private bytes or hashes in CI artifacts/logs. A successful
+synthetic canary is not real LI persistence or recurrence. Keep all global
+promotion flags false.
