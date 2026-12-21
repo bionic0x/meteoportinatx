@@ -1,0 +1,77 @@
+import sys
+import unittest
+from datetime import timedelta
+from pathlib import Path
+from unittest.mock import Mock
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+import li_v3_joint as j
+
+
+class Joint(unittest.TestCase):
+    def setUp(self):
+        self.hour=j.gap.utc_hour('2026-12-20T14:00:00+00:00')
+        self.stop=self.hour+j.gap.HOUR
+        self.li={'source':{'query_start':self.hour.isoformat(),'query_end':self.stop.isoformat()}}
+        self.fci={'source':{'target_utc':self.stop.isoformat(),
+                            'sensing_end':(self.stop-timedelta(seconds=35)).isoformat()}}
+
+    def test_alignment(self):
+        self.assertEqual(j.alignment(self.li,self.fci,self.hour),-35)
+
+    def test_stale_scene(self):
+        self.fci['source']['sensing_end']=(self.stop-timedelta(seconds=601)).isoformat()
+        with self.assertRaises(ValueError):
+            j.alignment(self.li,self.fci,self.hour)
+
+    def test_future_scene(self):
+        self.fci['source']['sensing_end']=(self.stop+timedelta(seconds=1)).isoformat()
+        with self.assertRaises(ValueError):
+            j.alignment(self.li,self.fci,self.hour)
+
+    def test_target_identity(self):
+        self.fci['source']['target_utc']=self.hour.isoformat()
+        with self.assertRaises(ValueError):
+            j.alignment(self.li,self.fci,self.hour)
+
+    def test_metadata_refuses_foreign_workflow(self):
+        session=Mock()
+        response=session.get.return_value
+        response.status_code=200
+        response.json.return_value=dict(id=123,repository={'full_name':j.REPO},
+                                        path='other.yml',run_attempt=1,event='schedule')
+        with self.assertRaises(ValueError):
+            j.run_info('123',session,None)
+
+    def test_select_preceding_fci(self):
+        a,b=Mock(),Mock()
+        a.sensing_end=self.stop-timedelta(seconds=35)
+        b.sensing_end=self.stop+timedelta(seconds=1)
+        coll=Mock()
+        coll.search.return_value=[a,b]
+        self.assertIs(j.fci.select_product(coll,self.stop+timedelta(minutes=8),self.stop),a)
+
+    def test_recurrence_rejects_late_and_duplicates(self):
+        start=self.hour
+        end=start+timedelta(hours=24)
+        rows=[]
+        for i in range(24):
+            h=start+i*j.gap.HOUR
+            t=h+j.gap.HOUR
+            rows.append(dict(query_start=h.isoformat(),query_end=t.isoformat(),
+                started_utc=t.isoformat(),finished_utc=(t+timedelta(minutes=10)).isoformat(),
+                event='schedule',workflow_path=j.WORKFLOW,head_sha='a'*40,run_attempt=1,
+                run_id=str(i+1),conclusion='success',native_complete=True,
+                independent_restore_verified=True,evidence_readback_verified=True,historical=False))
+        now=end+timedelta(hours=1)
+        good=j.recurrence.evaluate(start,end,now,rows,j.WORKFLOW,'a'*40)
+        self.assertTrue(good['input_acceptance_pass'])
+        self.assertFalse(good['recurring_restore_verified'])
+        rows[0]['finished_utc']=(start+j.gap.HOUR+timedelta(minutes=16)).isoformat()
+        self.assertFalse(j.recurrence.evaluate(start,end,now,rows,j.WORKFLOW,'a'*40)['input_acceptance_pass'])
+        rows[1]['run_id']=rows[0]['run_id']
+        self.assertLess(j.recurrence.evaluate(start,end,now,rows,j.WORKFLOW,'a'*40)['qualified_hours'],24)
+
+
+if __name__=='__main__':
+    unittest.main()

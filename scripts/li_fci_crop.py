@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 import li_fci_source as source
 import li_drive_reconcile_v3 as v3
+import li_gap_recovery as gap
 import li_v3_persistence_trial as trial
 from archive_store import GDriveStore
 from li_v3_archive_auth import ArchiveReadSession, archive_root
@@ -131,6 +132,27 @@ def acquire(product,directory):
                                downloaded=hashes,selected=selected,regions=stats)
 
 
+def scene_end(product):
+    end=product.sensing_end
+    return end.replace(tzinfo=timezone.utc) if end.tzinfo is None else end.astimezone(timezone.utc)
+
+
+def select_product(collection,now,target=None):
+    if target is None:
+        lower,upper=now-timedelta(hours=1),now
+    else:
+        v3.require(target<=now,'future target')
+        lower,upper=target-timedelta(minutes=40),target
+    products=list(collection.search(dtstart=lower,dtend=upper))
+    v3.require(0<len(products)<=12,'FCI catalogue bound')
+    eligible=[p for p in products if lower<=scene_end(p)<=upper]
+    v3.require(bool(eligible),'no eligible FCI scene')
+    selected=max(eligible,key=scene_end)
+    if target is not None:
+        v3.require(0<=(target-scene_end(selected)).total_seconds()<=600,'FCI alignment unavailable')
+    return selected
+
+
 def make_receipt(raw,meta,run_id,archive):
     document=dict(schema=SCHEMA,run_id=run_id,source=meta,crop_sha256=v3.digest(raw),
                   crop_bytes=len(raw),native_chunks_preserved=False,
@@ -193,9 +215,10 @@ def main():
     parser.add_argument('mode',choices=('write','restore'))
     parser.add_argument('--run-id',required=True)
     parser.add_argument('--execute',action='store_true')
+    parser.add_argument('--target-utc',type=gap.utc_hour,help='explicit LI query end; select preceding FCI within 600 s')
     a=parser.parse_args()
-    if a.execute!=(a.mode=='write'):
-        parser.error('write requires execute; restore forbids it')
+    if a.execute!=(a.mode=='write') or (a.target_utc is not None and a.mode!='write'):
+        parser.error('write requires execute; restore forbids execute and target')
     try:
         from requests import Session
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
@@ -209,15 +232,12 @@ def main():
                 v3.require(version('eumdac')=='4.0.0','EUMDAC version')
                 collection=eumdac.DataStore(source.oauth_token()).get_collection('EO:EUM:DAT:0662')
                 now=datetime.now(timezone.utc)
-                products=list(collection.search(dtstart=now-timedelta(hours=1),dtend=now))
-                v3.require(0<len(products)<=12,'FCI catalogue bound')
-                product=max(products,key=lambda x:x.sensing_end)
-                end=product.sensing_end
-                if end.tzinfo is None:
-                    end=end.replace(tzinfo=timezone.utc)
-                v3.require(0<=(now-end).total_seconds()<=3600,'FCI scene time')
+                product=select_product(collection,now,a.target_utc)
                 with tempfile.TemporaryDirectory(prefix='private-fci-') as tmp:
                     raw,meta=acquire(product,Path(tmp))
+                    meta['sensing_end']=scene_end(product).isoformat()
+                    if a.target_utc is not None:
+                        meta['target_utc']=a.target_utc.isoformat()
                     doc=make_receipt(raw,meta,a.run_id,archive)
                     result=persist(CropDrive(trial.CreateSession(store,session),root,name(a.run_id)),
                                    root,a.run_id,raw,doc,archive)
