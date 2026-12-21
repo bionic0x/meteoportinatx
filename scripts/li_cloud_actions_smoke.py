@@ -8,7 +8,7 @@ import logging
 import os
 import sqlite3
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from pathlib import Path
 
 import li_cloud_actions as actions
