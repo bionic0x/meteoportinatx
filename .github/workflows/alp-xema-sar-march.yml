@@ -1,0 +1,30 @@
+name: ALP March XEMA station evidence
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'scripts/alp_xema_sar_march.py'
+      - '.github/workflows/alp-xema-sar-march.yml'
+permissions:
+  contents: read
+jobs:
+  station-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/alp_xema_sar_march.py --self-test
+      - name: Bounded public counts and hashes only
+        if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/alp-xema-sar-march-20261221' && github.run_attempt == 1
+        run: python scripts/alp_xema_sar_march.py --out xema-march-receipt.json
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('xema-march-receipt.json') != ''
+        with:
+          name: xema-march-public-receipt
+          path: xema-march-receipt.json
+          retention-days: 30
