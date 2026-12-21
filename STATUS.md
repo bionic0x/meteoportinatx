@@ -7,8 +7,12 @@
 | Campo | Valor |
 |---|---|
 | Versión de trabajo | `0.7.3` |
-| Candidato preparado | `0.7.3` |
-| Última release publicada según metadatos | `0.7.2` |
+| Última release declarada | `0.7.3` |
+| Última release publicada según metadatos | `0.7.3` |
+| Tag publicado | `v0.7.3` |
+| Commit etiquetado | `a035928c827ead8f91293259d62fc99819d96068` |
+| Publicado (UTC) | `2026-12-21T10:30:40Z` |
+| Aceptación exacta independiente | PASS (corte histórico) |
 | Preparación operativa | NO GO / no acreditada |
 | Validación científica | No acreditada |
 | Disco forense duradero | No acreditado |

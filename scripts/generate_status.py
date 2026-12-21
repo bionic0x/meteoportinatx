@@ -22,7 +22,26 @@ def render(status):
     published = status.get("previous_published_release", {}).get("version") if prepared else status["release"]
     published = published or "UNKNOWN"
     publication = status.get("publication_verification")
-    if status.get("release_preparation", {}).get("state") == "PUBLISHED_ACCEPTANCE_PENDING":
+    publication_state = status.get("release_preparation", {}).get("state")
+    if publication_state == "PUBLISHED_ACCEPTED":
+        a = (publication or {}).get("exact_audit", {})
+        if (not publication or publication.get("state") != "PUBLISHED"
+                or publication.get("version") != status["release"]
+                or publication.get("tag") != "v" + status["release"]
+                or len(publication.get("commit", "")) != 40
+                or any(c not in "0123456789abcdef" for c in publication["commit"])
+                or publication.get("independent_exact_acceptance") != "PASS"
+                or a.get("commit") != publication["commit"]
+                or a.get("conclusion") != "success"
+                or any(a.get(k) is not True for k in ("render_exact", "pages_exact", "source_list_exact",
+                                                      "backend_contract", "both_cores_fresh"))
+                or any(type(a.get(k)) is not int or a[k] <= 0 for k in ("run_id", "job_id", "artifact_id", "artifact_bytes"))
+                or len(a.get("artifact_sha256", "")) != 64
+                or any(c not in "0123456789abcdef" for c in a["artifact_sha256"])
+                or any(status.get(k) is not False for k in ("operational_release_ready", "scientific_skill_calibrated",
+                                                            "forensic_state_durable"))):
+            raise ValueError("published exact acceptance evidence mismatch")
+    if publication_state == "PUBLISHED_ACCEPTANCE_PENDING":
         if (not publication or publication.get("state") != "PUBLISHED"
                 or publication.get("version") != status["release"]
                 or publication.get("tag") != "v" + status["release"]
@@ -43,13 +62,13 @@ def render(status):
         "| Disco forense duradero | " + ("Declarado en metadatos" if status["forensic_state_durable"] is True else "No acreditado") + " |",
         "", "## Componentes", "", "| Componente | Versión de código |", "|---|---|",
     ]
-    if publication and status.get("release_preparation", {}).get("state") == "PUBLISHED_ACCEPTANCE_PENDING":
+    if publication and publication_state in ("PUBLISHED_ACCEPTANCE_PENDING", "PUBLISHED_ACCEPTED"):
         idx = lines.index("| Preparación operativa | NO GO / no acreditada |")
         lines[idx:idx] = [
             f"| Tag publicado | `{publication['tag']}` |",
             f"| Commit etiquetado | `{publication['commit']}` |",
             f"| Publicado (UTC) | `{publication['published_at']}` |",
-            "| Aceptación exacta independiente | No acreditada |",
+            "| Aceptación exacta independiente | " + ("PASS (corte histórico)" if publication_state == "PUBLISHED_ACCEPTED" else "No acreditada") + " |",
         ]
     for key, value in sorted(status["components"].items()):
         lines.append(f"| {key} | `{value}` |")
@@ -73,6 +92,7 @@ def render_en(status):
     ["| Commit etiquetado |", "| Tagged commit |"],
     ["| Publicado (UTC) |", "| Published (UTC) |"],
     ["| Aceptación exacta independiente |", "| Independent exact acceptance |"],
+    ["PASS (corte histórico)", "PASS (historical checkpoint)"],
     [
         "# MeteoPortinatx · STATUS",
         "# MeteoPortinatx · STATUS\n\n[Español](STATUS.md) · **English**"

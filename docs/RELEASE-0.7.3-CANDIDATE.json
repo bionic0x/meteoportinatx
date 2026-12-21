@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "proposed_version": "0.7.3",
-  "state": "STABLE_METADATA_REVIEW_ONLY",
+  "state": "PUBLISHED_ACCEPTED",
   "previous_published": {
     "tag": "v0.7.2",
     "commit": "ad1fc1009f1561ef16279a3200d123de96227e20"
@@ -28,13 +28,12 @@
     "owner_publication_authorization"
   ],
   "not_authorized": [
-    "new_tag",
-    "deployment",
     "operational_promotion",
     "scientific_promotion",
-    "provider_weight_changes"
+    "provider_weight_changes",
+    "tag_mutation"
   ],
-  "note": "Draft stable metadata preparation only; no actual publication of 0.7.3. Prior v0.7.2 publication record retained. Do not merge before explicit owner declaration review and frozen development verification.",
+  "note": "Earlier checkpoints are historical. The immutable v0.7.3 tag was published and independently accepted; all operational/science/durability gates remain distinct.",
   "integration_checkpoint": {
     "date": "2026-12-21",
     "pr": 658,
@@ -66,9 +65,7 @@
     "portal_integration",
     "development_version_ci",
     "merge_dana_contract",
-    "merge_fixed_inventory_contract"
-  ],
-  "pending_gates": [
+    "merge_fixed_inventory_contract",
     "frozen_base_exact_ci",
     "stable_metadata_review",
     "stable_candidate_exact_ci",
@@ -76,8 +73,10 @@
     "stable_candidate_render",
     "strict_origin_manifest",
     "read_only_preflight",
-    "owner_publication_authorization"
+    "owner_publication_authorization",
+    "published_exact_audit"
   ],
+  "pending_gates": [],
   "development_checkpoint": {
     "date": "2026-12-21",
     "base": "ea61de964d2826c915cc704e17e02ebfacf0db8b",
@@ -155,5 +154,33 @@
       "strict_origin_check": "success"
     },
     "scope": "Development cut only; stable main must repeat exact CI/Pages/Render/parity and preflight; no publication authorization."
+  },
+  "publication_checkpoint": {
+    "version": "0.7.3",
+    "tag": "v0.7.3",
+    "commit": "a035928c827ead8f91293259d62fc99819d96068",
+    "release_id": 491037445,
+    "published_at": "2026-12-21T10:30:40Z",
+    "url": "https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.3",
+    "state": "PUBLISHED",
+    "independent_exact_acceptance": "PASS",
+    "source": "GitHub release API and independent exact-origin postpublication audit",
+    "unified_ci_run": 50777117613,
+    "exact_audit": {
+      "run_id": 50781065547,
+      "job_id": 156707300604,
+      "artifact_id": 17427934183,
+      "artifact_bytes": 2282,
+      "artifact_sha256": "12562500862fde91384a2754ca160e35ff1e8f490c307c286bca3be5cb709e6d",
+      "commit": "a035928c827ead8f91293259d62fc99819d96068",
+      "checked_at": "2026-12-21T10:32:10Z",
+      "conclusion": "success",
+      "render_exact": true,
+      "pages_exact": true,
+      "source_list_exact": true,
+      "backend_contract": true,
+      "both_cores_fresh": true
+    },
+    "scope": "Immutable published tag only; exact current main after documentation changes needs its own checks. No science or operational promotion."
   }
 }
