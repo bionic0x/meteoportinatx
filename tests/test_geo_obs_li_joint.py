@@ -1,3 +1,4 @@
+import importlib.util
 import sys
 import unittest
 from datetime import timedelta
@@ -5,9 +6,12 @@ from pathlib import Path
 from unittest.mock import Mock
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-import li_v3_joint as j
+HAS_LIBS = all(importlib.util.find_spec(x) is not None for x in ('numpy','h5py','pyproj'))
+if HAS_LIBS:
+    import li_v3_joint as j
 
 
+@unittest.skipUnless(HAS_LIBS,'optional scientific libraries; required in dedicated CI')
 class Joint(unittest.TestCase):
     def setUp(self):
         self.hour=j.gap.utc_hour('2026-12-20T14:00:00+00:00')
