@@ -127,7 +127,7 @@ class Report(unittest.TestCase):
 
 class Wiring(unittest.TestCase):
     def test_scheduled_acquisition_jobs_count_requests(self):
-        targets = {"deploy": "export-and-deploy", "nwp-capture": "capture", "a1-ensemble-archive": "prepare",
+        targets = {"deploy": "stage-public-snapshot", "nwp-capture": "capture", "a1-ensemble-archive": "prepare",
                    "nwp-station-archive": "capture", "ax-experimental": "ax", "alp-operate": "operation"}
         self.assertEqual({f"{w}.yml" for w in targets}, set(ra.WORKFLOWS))
         for wf, job in targets.items():
