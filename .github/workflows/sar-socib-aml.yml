@@ -1,0 +1,93 @@
+name: SOCIB AML colocations
+on:
+  push:
+    branches: [sat/sar-rtc-support-20261221]
+    paths: [.github/workflows/sar-socib-aml.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q numpy h5py pyhdf rasterio shapely requests netCDF4
+      - run: python -m unittest discover -s tests -p test_sat_snow_pairs.py -v
+      - name: Station observations
+        run: |
+          python -u - <<'PY'
+          import requests,json,hashlib
+          from pathlib import Path
+          out=Path('snow-results')
+          out.mkdir(exist_ok=True)
+          import numpy as np
+          import xml.etree.ElementTree as ET, netCDF4 as nc,hashlib,datetime as dt
+          root='https://thredds.socib.es/thredds/'
+          out=Path('snow-results')
+          out.mkdir(exist_ok=True)
+          obs={}
+          for inst in ['aml002']:
+           try:
+            typ='multiparameter_probe'
+            prefix=f'mooring/{typ}/buoy_canaldeibiza-scb_{inst}/L1/'
+            def catalog(sub):
+             r=requests.get(root+'catalog/'+prefix+sub+'catalog.xml',timeout=15)
+             r.raise_for_status()
+             return ET.fromstring(r.content)
+            cat=catalog('')
+            years=sorted(e.get('name','').strip('/') for e in cat.iter() if e.get('name','').strip('/').isdigit())
+            paths=lambda c:sorted(e.get('urlPath') for e in c.iter() if e.get('urlPath','').endswith('.nc'))
+            print('SOCIB',inst,years[-2:],paths(cat)[-1:])
+            files=paths(catalog('2026/')) if '2026' in years else paths(cat)
+            candidates=[x for x in files if '2026-12' in x or '202612' in x] or files[-1:]
+            for f in candidates[-1:]:
+             assert f.startswith(prefix)
+             with requests.get(root+'fileServer/'+f,timeout=25,stream=True) as resp:
+              resp.raise_for_status()
+              buf=resp.raw.read(8000001)
+             assert len(buf)<=8000000
+             with nc.Dataset('mem',memory=buf) as ds:
+              tv=ds['time']
+              dates=nc.num2date(tv[:],tv.units)
+              ix=[i for i,t in enumerate(dates) if '2026-12-18'<=str(t)<'2026-12-21']
+              print('OBS',inst,str(dates[-1]),len(ix),list(ds.variables)[:30])
+              rec=dict(file=f,sha256=hashlib.sha256(buf).hexdigest(),last=str(dates[-1]),matched=len(ix),fields={})
+              if not ix: ix=list(range(max(0,len(dates)-3),len(dates)))
+              rec['times']=[str(dates[i]) for i in ix]
+              for key,v in ds.variables.items():
+               if any(q in key.lower() for q in ['tem','sal','psal','lat','lon','depth','pres','cond','hm0','wave_height','hs']) and v.dtype.kind in 'fiu':
+                vals=np.ma.asarray(v[ix] if v.ndim and v.dimensions[0]==tv.dimensions[0] else v[:],dtype=float)
+                vals=np.ma.masked_invalid(vals)
+                if vals.size<100000:rec['fields'][key]=dict(values=vals.tolist(),units=str(getattr(v,'units','')),flags=str(getattr(v,'flag_meanings','')),codes=str(getattr(v,'flag_values','')))
+              obs[inst]=rec
+           except Exception as exc:print('SOCIB error',inst,type(exc).__name__)
+          (out/'socib.json').write_text(json.dumps(obs,allow_nan=False))
+          assert obs['aml002']['matched']==72 and 'WTR_TEM' in obs['aml002']['fields']
+          PY
+      - name: Private readback
+        if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/sat/sar-rtc-support-20261221' && hashFiles('snow-results/*.json') != ''
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          import hashlib, os, json
+          from archive_store import GDriveStore
+          from pathlib import Path
+          from sat_hour import ROOT_HASH
+          assert hashlib.sha256(os.environ['GDRIVE_FOLDER_ID'].encode()).hexdigest()==ROOT_HASH
+          store=GDriveStore()
+          data=json.dumps([json.loads(f.read_text()) for f in sorted(Path('snow-results').glob('*.json'))],sort_keys=True).encode()
+          digest=hashlib.sha256(data).hexdigest()
+          path='geo/runs/socib-aml-20261221/'+digest+'.json'
+          if not store.stat(path): store.put(path,data)
+          assert store.get(path)==data
+          print('ALP verified',digest)
+          PY
