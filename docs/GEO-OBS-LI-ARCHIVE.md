@@ -138,3 +138,27 @@ continuous sensor uptime or a count of flashes. Distinct product IDs are
 not merged merely because their bytes match. No cross-product flash-event
 deduplication or physical coverage is claimed. No operational, ledger,
 cloud persistence or scheduled restoration promotion.
+
+## V3 punctuality and authorization diagnostics
+
+    python scripts/li_v3_audit.py --runner PRIVATE_RUNNER --journal PRIVATE_JOURNAL punctuality --root PRIVATE_CAPTURE_ROOT --start-utc START --end-utc END
+
+Offline diagnostic only. Uses mature closed UTC hours and reverified complete
+archives. Reports first successful complete capture and first qualifying live
+completion separately; a live completion by 15 minutes after the window end
+is a punctuality proxy, not scheduler proof. Local replays, partial attempts,
+timeouts, missing hours and conflicting snapshots are separate. A later
+recovery cannot erase earlier failure receipts. No promotion or recurrence
+claim, even if all hours meet the deadline.
+
+    python scripts/li_v3_audit.py --runner PRIVATE_RUNNER --journal PRIVATE_JOURNAL auth-probe --folder-id PRIVATE_FOLDER_ID
+
+Uses existing operator-provisioned Application Default Credentials and the
+same Drive scope as V3 write mode. GET only; checks exact destination identity,
+folder type, trash status and reported capabilities. Read permission and
+reported canAddChildren do not prove a successful upload or refresh recurrence.
+No credentials, personal paths, or private receipts in GitHub. Authentication
+errors retain only the exception class. Use an isolated authorized runtime.
+After a successful probe, run single-capture V3 read-only, then explicitly
+allow a missing-object create in a dedicated private destination and verify
+both remote originals. Never install a scheduler from this diagnostic.
