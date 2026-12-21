@@ -37,7 +37,7 @@ def geometry(layers):
     return diagnostics,g,min(limits) if limits else None
 
 
-def advance(layers,*,surface_flux_w_m2,ground_flux_w_m2,dt_seconds):
+def advance(layers,*,surface_flux_w_m2,ground_flux_w_m2,dt_seconds,rejection_details=False):
     """Explicit enthalpy flux step, positive boundary flux into column.
     Internal exchange uses old temperatures; phase equilibrium per layer.
     No liquid transport, mass change, or geometry update.
@@ -56,8 +56,17 @@ def advance(layers,*,surface_flux_w_m2,ground_flux_w_m2,dt_seconds):
     try:
         diagnostic=[diagnose(x) for x in new]
     except ValueError as exc:
-        return {"status":"UNKNOWN_OUTSIDE_PHASE_DOMAIN","advanced_seconds":0,"layers":None,
-                "reason":str(exc)}
+        failure={"status":"UNKNOWN_OUTSIDE_PHASE_DOMAIN","advanced_seconds":0,"layers":None,
+                 "reason":str(exc)}
+        if rejection_details:
+            invalid=[]
+            for i,layer in enumerate(new):
+                try:
+                    diagnose(layer)
+                except ValueError as err:
+                    invalid.append({"index":i,"reason":str(err),"state":layer})
+            failure["invalid_layers"]=invalid
+        return failure
     changes=[b["enthalpy_j_m2"]-a["enthalpy_j_m2"] for a,b in zip(layers,new)]
     external=dt_seconds*(surface_flux_w_m2+ground_flux_w_m2)
     residual=math.fsum(changes)-external
