@@ -387,3 +387,7 @@ same hour are not counted as certified unique hours. Local hours.complete,
 mirrored and cloud_v3 are untouched. The database is a derived index;
 a fresh runner can reconstruct it by explicitly restoring known run IDs.
 No database, private receipt or native bytes in public CI artifacts.
+
+## Independent restoration evidence
+
+Fresh private li-v3-evidence-BATCH-RUN namespaces retain the complete original hourly receipt, marker and independent strict replay receipt, with a canonical SHA-256 envelope. No original namespace is changed. Publish explicitly using li_v3_restore_evidence.py publish --batch BATCH --run-id RUN --hour-start START --execute. A separate read command (same arguments without --execute) validates the receipt links and current remote marker/original receipt. Content hashes are not third-party digital signatures. Readback does not rerun scientific replay. Historical evidence is not scheduled execution; no operational promotion.
