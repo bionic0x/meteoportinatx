@@ -1,0 +1,47 @@
+name: Mountain provider timing diagnostic
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - 'scripts/pirineo_provider_timing.py'
+      - 'tests/test_pirineo_provider_timing.py'
+      - '.github/workflows/mountain-provider-timing.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p test_pirineo_provider_timing.py -v
+  diagnostic:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'research/pages-provider-timing-20261221' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Cold isolated public-only build, no export or ledger
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/timing"
+          export PIRINEO_HOME="$RUNNER_TEMP/pirineo-private"
+          export PORTINATX_HOME="$RUNNER_TEMP/portinatx-private"
+          unset METEO_LEDGER AEMET_API_KEY METEOFRANCE_API_KEY METEOFRANCE_API_KEY_2
+          set +e
+          timeout 880s python3 scripts/pirineo_provider_timing.py --run --journal "$RUNNER_TEMP/timing/timing.jsonl" >"$RUNNER_TEMP/build-private.log" 2>&1
+          rc=$?
+          set -e
+          printf '{"exit_code":%s,"credentials_used":false,"published":false}\n' "$rc" > "$RUNNER_TEMP/timing/status.json"
+          python3 scripts/pirineo_provider_timing.py --journal "$RUNNER_TEMP/timing/timing.jsonl" > "$RUNNER_TEMP/timing/summary.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mountain-provider-timing
+          path: ${{ runner.temp }}/timing/
+          if-no-files-found: warn
+          retention-days: 7
