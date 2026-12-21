@@ -344,3 +344,28 @@ change, ledger eligibility or operational promotion.
 
 An incomplete or failed acquisition is not a zero-lightning observation.
 If Drive itself fails, retention of temporary runner files is not guaranteed.
+
+
+## V3 sparse AF/AFA candidate (format-level, no spatial exposure)
+
+    python scripts/li_v3_sparse_accumulation.py PRIVATE_NATIVE_NC --sha256 EXTERNAL_SHA --kind AF --out NEW_PRIVATE_RECEIPT
+
+Use AF (0686) or AFA (0687), externally retained SHA256 of the extracted
+native NetCDF member, not the enclosing ZIP. Candidate recognizes documented
+accumulation_start_times, accumulation_offsets, x/y and flash_accumulation
+or accumulated_flash_area arrays, three L1b warning arrays and 1..5568
+grid indices. Requires a bounded file and arrays, monotonic starts and
+zero-based nondecreasing offsets; repeated offsets may represent empty
+slices. This offset interpretation and full dataset schema must be
+confirmed against actual native files. Do not infer the final accumulation
+duration, fill absent sparse pixels as zero, sum AFA as unique flashes or
+treat clear warning flags as a spatial exposure mask. Reports raw
+contributing and positive pixel counts and raw maximum, not physical rates.
+No geolocation, pixel area or native product archive ingestion yet.
+Diagnostic only, no ledger or operational promotion.
+
+Source: EUMETSAT EUM/USC/DOC/23/1387640, 17 November 2023, pp. 55, 69–70,
+https://user.eumetsat.int/s3/eup-strapi-media/MTG_LI_Level_2_data_guide_Appendices_5967c5a472.pdf
+and public collection description EO:EUM:DAT:0686.
+Eight synthetic structural tests; actual AF/AFA decoding and provider
+exposure evidence remain pending.
