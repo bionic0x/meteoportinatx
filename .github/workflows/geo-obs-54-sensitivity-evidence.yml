@@ -155,3 +155,72 @@ jobs:
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           assert result.wasSuccessful() and not result.skipped
           PY
+
+  historical-612-tail:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-54-sensitivity-evidence'
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: coupled-phase-soil-tags
+            script: scripts/geo_obs_wfj_coupled_phase_soil_tags.py
+            blob: 503985a6f5e143d7f1874638152338d0d6a12043
+            output: wfj-coupled-phase-soil-tags-shadow.json
+          - case: spring-preferential
+            script: scripts/geo_obs_wfj_spring_preferential.py
+            blob: cc50d177db9e029f07e9182ca8049c6010698441
+            output: wfj-spring-preferential-shadow.json
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e81ecfe4a9b25efbbacec36434dd890e0b588f22
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify frozen historical checkout and original command identity
+        env:
+          HISTORICAL_SCRIPT: ${{ matrix.script }}
+          HISTORICAL_BLOB: ${{ matrix.blob }}
+        run: |
+          test "$(git rev-parse HEAD)" = 'e81ecfe4a9b25efbbacec36434dd890e0b588f22'
+          test "$(git hash-object .github/workflows/geo-obs-08-openeo-offline.yml)" = '6f4163cb554fd44e73ada928612b88419305d17c'
+          test "$(git hash-object "$HISTORICAL_SCRIPT")" = "$HISTORICAL_BLOB"
+      - name: Pinned historical offline dependencies
+        run: |
+          python -m pip install --only-binary=:all: numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3 boto3==1.40.45 jsonschema==4.23.0 xarray==2025.10.1 h5py==3.15.1 PyYAML==6.0.2 scipy==1.16.3 eccodes==2.50.1 eccodeslib==2.50.2.38
+          python -m pip check
+      - name: Replay one unfinished historical phase (pinned original artifacts)
+        timeout-minutes: 18
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HISTORICAL_SCRIPT: ${{ matrix.script }}
+          HISTORICAL_OUTPUT: ${{ matrix.output }}
+        run: |
+          python "$HISTORICAL_SCRIPT" --self-test
+          python "$HISTORICAL_SCRIPT" --out "$HISTORICAL_OUTPUT"
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          from sys import path
+          path.insert(0,"scripts")
+          from geo_obs_spatial_operator import canonical
+          p=Path(os.environ["HISTORICAL_OUTPUT"])
+          report=json.loads(p.read_bytes())
+          digest=report.pop("sha256_receipt")
+          assert hashlib.sha256(canonical(report)).hexdigest()==digest
+          assert all(report[k] is False for k in ("physical_validation","operational","ledger_eligible"))
+          print("Historical tail exact receipt PASS", digest)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-612-tail-${{ matrix.case }}
+          path: ${{ matrix.output }}
+          if-no-files-found: error
+          retention-days: 30
