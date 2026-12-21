@@ -1,4 +1,8 @@
 import hashlib
+import tempfile
+from urllib.error import HTTPError
+from email.message import Message
+import io
 import sys
 import unittest
 from pathlib import Path
@@ -49,6 +53,38 @@ def transfer(product, url, token, target):
 
 
 class NativeTests(unittest.TestCase):
+    def test_safe_signed_redirect_without_bearer(self):
+        signed="https://s3.us-west-2.amazonaws.com/bucket/file?X-Amz-Signature=a&X-Amz-Credential=b&X-Amz-Expires=60&X-Amz-Date=c"
+        class Response(io.BytesIO):
+            status=200
+            headers={"Content-Length":str(len(RAW))}
+        class Opener:
+            def __init__(self):
+                self.calls=[]
+            def open(self,req,timeout):
+                self.calls.append(req)
+                if len(self.calls)==1:
+                    headers=Message()
+                    headers["Location"]=signed
+                    raise HTTPError(URL,302,"redirect",headers,io.BytesIO(b""))
+                return Response(RAW)
+        op=Opener()
+        with tempfile.TemporaryDirectory() as tmp:
+            out=Path(tmp)/"original.h5"
+            p.download("imerg_late",URL,"test-token",out,opener=op)
+            self.assertEqual(out.read_bytes(),RAW)
+        self.assertEqual(op.calls[0].get_header("Authorization"),"Bearer test-token")
+        self.assertIsNone(op.calls[1].get_header("Authorization"))
+
+    def test_redirect_rejects_login_unsigned_and_foreign(self):
+        host="gpm1.gesdisc.eosdis.nasa.gov"
+        for dest in ("https://urs.earthdata.nasa.gov/login",
+                     "https://s3.us-west-2.amazonaws.com/bucket/file",
+                     "https://evil.example/file?X-Amz-Signature=x",
+                     "http://s3.us-west-2.amazonaws.com/file"):
+            with self.assertRaises(p.TransportFailure):
+                p.redirect_destination("imerg_late",host,URL,dest,URL.rsplit("/",1)[-1])
+
     def test_pinned_identity(self):
         _, item, url = p.discover("imerg_late", metadata)
         self.assertEqual(item["granule_id"], p.TARGETS["imerg_late"][0])
