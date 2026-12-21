@@ -93,7 +93,7 @@ def summarize(ndsi, qa, mask, albedo=None):
     return out
 
 
-def process(name, day):
+def process(name, day, *, include_arrays=False):
     raw, title = download(name, day)
     viirs = name == "VNP10A1"
     if (".002." if viirs else ".061.") not in title:
@@ -104,7 +104,8 @@ def process(name, day):
     if viirs:
         with h5py.File(io.BytesIO(raw)) as f:
             g = f["HDFEOS/GRIDS/VIIRS_Grid_IMG_2D/Data Fields"]
-            out = summarize(g["NDSI_Snow_Cover"][region], g["Basic_QA"][region], mask)
+            vals = [g["NDSI_Snow_Cover"][region], g["Basic_QA"][region], None]
+            out = summarize(vals[0], vals[1], mask)
     else:
         from pyhdf.SD import SD, SDC
 
@@ -126,7 +127,10 @@ def process(name, day):
                 out = summarize(vals[0], vals[1], mask, vals[2])
             finally:
                 ds.end()
-    return dict(out, source=title, sha256=hashlib.sha256(raw).hexdigest(), day=day)
+    result = dict(out, source=title, sha256=hashlib.sha256(raw).hexdigest(), day=day)
+    if include_arrays:
+        return result, vals, (int(i), int(j))
+    return result
 
 
 if __name__ == "__main__":
