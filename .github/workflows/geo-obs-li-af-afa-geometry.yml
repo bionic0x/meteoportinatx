@@ -1,0 +1,24 @@
+name: GEO-OBS AF AFA native geometry offline
+on:
+  pull_request:
+    branches: [release/0.8.0-dev]
+    paths:
+      - 'scripts/li_v3_af_afa_geometry.py'
+      - 'tests/test_geo_obs_li_af_afa_geometry.py'
+      - '.github/workflows/geo-obs-li-af-afa-geometry.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5 h5py==3.15.1 pyproj==3.7.2
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_af_afa_geometry.py -v
+      - run: python scripts/li_v3_af_afa_geometry.py --help

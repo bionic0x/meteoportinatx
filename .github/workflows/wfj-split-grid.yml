@@ -1,0 +1,58 @@
+name: WFJ split-grid shadow
+on:
+  pull_request:
+    branches: [release/0.8.0-dev]
+    paths:
+      - scripts/geo_obs_wfj_split*.py
+      - scripts/geo_obs_wfj_mesh.py
+      - scripts/geo_obs_wfj_dual_spatial.py
+      - scripts/geo_obs_wfj_march_energy_coupled.py
+      - tests/test_wfj_split_grid.py
+      - .github/workflows/wfj-split-grid.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/wfj-split-grid-501-phase29'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [BASE, THERM_34, THERM_51, HYD_34, HYD_51, FULL_34, FULL_51]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.2.6
+      - run: python tests/test_wfj_split_grid.py
+      - run: python scripts/geo_obs_wfj_split_grid.py ${{ matrix.scenario }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: split-${{ matrix.scenario }}
+          path: ${{ matrix.scenario }}.json
+          if-no-files-found: error
+  summary:
+    needs: replay
+    if: always() && needs.replay.result != 'skipped' && github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/wfj-split-grid-501-phase29'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.2.6
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: split-*
+          path: receipts
+          merge-multiple: true
+      - run: python scripts/geo_obs_wfj_split_summary.py

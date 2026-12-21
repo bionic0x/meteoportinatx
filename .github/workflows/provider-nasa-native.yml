@@ -1,0 +1,92 @@
+name: NASA pinned native acquisition pilot
+on:
+  pull_request:
+    paths:
+      - 'scripts/provider_nasa_native.py'
+      - 'tests/test_provider_nasa_native.py'
+      - '.github/workflows/provider-nasa-native.yml'
+  push:
+    branches: [release/0.8.0-dev]
+    paths:
+      - 'scripts/provider_nasa_native.py'
+      - '.github/workflows/provider-nasa-native.yml'
+  workflow_dispatch:
+    inputs:
+      product:
+        type: choice
+        options: [imerg_late, viirs_snow, modis_albedo, smap_l4]
+        default: imerg_late
+permissions:
+  contents: read
+concurrency:
+  group: provider-nasa-native
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_provider_nasa_native.py -v
+      - run: |
+          python scripts/provider_nasa_native.py --product imerg_late --out "$RUNNER_TEMP/imerg-plan.json"
+          python scripts/provider_nasa_native.py --product viirs_snow --out "$RUNNER_TEMP/viirs-plan.json"
+  public-preflight:
+    needs: offline
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        product: [imerg_late, viirs_snow, modis_albedo, smap_l4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate exact native catalogue link without credentials
+        env:
+          PRODUCT: ${{ matrix.product }}
+        run: python scripts/provider_nasa_native.py --product "$PRODUCT" --preflight --out "$RUNNER_TEMP/nasa-preflight.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasa-preflight-${{ matrix.product }}
+          path: ${{ runner.temp }}/nasa-preflight.json
+          if-no-files-found: warn
+          retention-days: 7
+  authenticated:
+    needs: offline
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/release/0.8.0-dev' && vars.NASA_NATIVE_ACQUIRE == 'activo' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Acquire one pinned granule
+        env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          PRODUCT: ${{ inputs.product || 'imerg_late' }}
+        run: python scripts/provider_nasa_native.py --execute --product "$PRODUCT" --out "$RUNNER_TEMP/nasa-native-receipt.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nasa-native-receipt
+          path: ${{ runner.temp }}/nasa-native-receipt.json
+          if-no-files-found: warn
+          retention-days: 7

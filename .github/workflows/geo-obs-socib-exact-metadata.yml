@@ -1,0 +1,50 @@
+name: GEO-OBS SOCIB exact native metadata
+on:
+  pull_request:
+    branches: [release/0.8.0-dev]
+    paths:
+      - 'scripts/geo_obs_socib_exact_metadata.py'
+      - 'tests/test_geo_obs_socib_exact_metadata.py'
+      - '.github/workflows/geo-obs-socib-exact-metadata.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_geo_obs_socib_exact_metadata.py -v
+  public-metadata:
+    needs: offline
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/socib-exact-native-metadata' && github.event.action == 'opened' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover immutable catalogue evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/bionic0x/meteoportinatx/actions/artifacts/17452084350/zip > "$RUNNER_TEMP/catalogue.zip"
+          echo "3268d35501e63a9993c2aafe0524c883123db29bac5f24585784decac3049a9d  $RUNNER_TEMP/catalogue.zip" | sha256sum -c -
+      - name: Four exact DDS DAS metadata requests only
+        run: python scripts/geo_obs_socib_exact_metadata.py --catalogue-zip "$RUNNER_TEMP/catalogue.zip" --out socib-native-metadata
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: socib-exact-native-metadata
+          path: socib-native-metadata
+          if-no-files-found: warn
+          retention-days: 30
