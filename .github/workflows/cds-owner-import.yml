@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/cds_owner_import.py'
+      - 'scripts/cds_owner_handoff.py'
       - 'tests/test_cds_owner_import.py'
       - '.github/workflows/cds-owner-import.yml'
   push:

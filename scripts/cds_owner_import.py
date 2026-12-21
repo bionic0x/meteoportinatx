@@ -14,6 +14,7 @@ import copernicus_native as cds
 
 ROOT = "1D7toYWSe_ta-45Y8OCv1SN2RvDLopO1w"
 COMPLETE = "ALICE_OWNER_ORIGINALS_COMPLETE.zip"
+HANDOFF = "ALICE_OWNER_ORIGINALS_NATIVE_HANDOFF.zip"
 MAX_BUNDLE = 32 * 1024**2
 SOURCE_STATUS = "GRIB_FRAMING_COUNT_AND_HASH_OK_SEMANTIC_QC_PENDING"
 
@@ -63,6 +64,14 @@ def summary(records):
             "missing_blocks": missing, "operational": False, "ledger_eligible": False,
             "remote_job_identity": "NOT_PROVIDED_BY_OWNER_RECEIPT", "cds_requests_performed": 0,
             "native_archive_imported": False, "semantic_qc": "PENDING"}
+
+
+def locate_bundle(store):
+    # Fallback only when the original is not visible; never bypass corruption.
+    meta = store.stat(COMPLETE)
+    if meta is not None:
+        return COMPLETE, meta
+    return HANDOFF, store.stat(HANDOFF)
 
 
 def same_or_absent(store, path, raw):
@@ -132,12 +141,12 @@ def main():
             from archive_store import GDriveStore
             with tempfile.TemporaryDirectory() as state:
                 store = GDriveStore(state_dir=state)
-                meta = store.stat(COMPLETE)
+                name, meta = locate_bundle(store)
                 if meta is None:
                     raise FileNotFoundError("complete input not published")
                 if not 0 < meta["size"] <= MAX_BUNDLE:
                     raise ValueError("invalid input size")
-                raw = store.get(COMPLETE)
+                raw = store.get(name)
                 if len(raw) != meta["size"] or cds.digest(raw) != meta["sha256"]:
                     raise ValueError("bundle readback mismatch")
                 records = inspect_bundle(raw)
