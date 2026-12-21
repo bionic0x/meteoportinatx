@@ -6,6 +6,7 @@ import re
 import sys
 import tempfile
 import uuid
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -334,7 +335,7 @@ def coverage_plan(root, start, end, now, archive):
                     require(len(products)==manifest['decoded_cycles']==manifest['catalogue_cycles'] and
                             all(archive.PRODUCT.fullmatch(p) for p in products), 'native product inventory')
                     item.update(state='COVERED_NATIVE_ARCHIVE',products=products)
-                except (ValueError,KeyError,TypeError,OSError) as exc:
+                except (ValueError,KeyError,TypeError,OSError,zipfile.BadZipFile) as exc:
                     item.update(state='UNKNOWN_ARCHIVE_CHANGED',error_type=type(exc).__name__)
         rows.append(item)
     return coverage_index(rows)
