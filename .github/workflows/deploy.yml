@@ -40,6 +40,7 @@ jobs:
     outputs:
       artifact: ${{ steps.seal.outputs.artifact }}
       digest: ${{ steps.seal.outputs.digest }}
+      timeout_eligible: ${{ steps.mountain.outputs.timeout_eligible }}
     env:
       # #256: contador de peticiones por host (solo host y número); inerte sin METEO_REQUEST_LOG
       METEO_REQUEST_LOG: ${{ github.workspace }}/.request-log.jsonl
@@ -48,6 +49,7 @@ jobs:
       PORTINATX_HOME: './portinatx_state'
       PIRINEO_HOME: './portinatx_state/pirineo'
       PIRINEO_EXTENDED: '1'
+      METEO_PAGES_DEM_CACHE: '1'
       METEO_PUBLIC_BUILD: '1'   # permisos de fuentes: solo ámbito «publico»
       # Optional local sidecars; none are downloaded by this deployment.
       METEO_SIDECAR_DIR: ${{ github.workspace }}/data/sidecar
@@ -68,11 +70,15 @@ jobs:
         env:
           METEO_REQUEST_PHASE: build-validation
         run: python scripts/build.py
+      - name: Compute public terrain semantic cache key
+        id: dem-key
+        run: |
+          echo "sig=$(python -c 'import sys; sys.path.insert(0,"src"); import pirineo; print(pirineo.pages_dem_signature())')" >> "$GITHUB_OUTPUT"
       - name: Restore only the non-sensitive terrain DEM cache
         uses: actions/cache@v4
         with:
-          path: ${{ github.workspace }}/portinatx_state/pirineo/cache/dem.json
-          key: pirineo-dem-terrain-v1-${{ hashFiles('src/pirineo.py') }}
+          path: ${{ github.workspace }}/portinatx_state/pirineo/cache/dem-pages-v3.json
+          key: pirineo-dem-terrain-v3-${{ steps.dem-key.outputs.sig }}
       - name: Restore only the non-sensitive bathymetry cache (#253)
         # Public EMODnet seabed grid, almost static. EMODnet answers intermittent HTTP 502:
         # with the last good grid, the engine serves it labelled «caché N min» (TTL 30 days)
@@ -107,12 +113,19 @@ jobs:
           python -u src/nowcast.py export --domain portinatx
           echo "portinatx_export_elapsed_seconds=$((SECONDS-started))" >> "$GITHUB_STEP_SUMMARY"
       - name: Acquire mountain observations and forecasts (bounded)
+        id: mountain
         env:
           METEO_REQUEST_PHASE: mountain
+          METEO_ATMOS_BATCH: '1'
+          METEO_ACQUISITION_BUDGET: '1'
+          METEO_ACQUISITION_LOG: ${{ runner.temp }}/mountain-acquisition.jsonl
         timeout-minutes: 16
         run: |
           started=$SECONDS
-          python -u src/nowcast.py export --domain pirineo
+          rc=0
+          timeout --signal=TERM --kill-after=10s 14m python -u src/nowcast.py export --domain pirineo || rc=$?
+          if [ "$rc" = 124 ]; then echo 'timeout_eligible=true' >> "$GITHUB_OUTPUT"; fi
+          test "$rc" = 0
           echo "pirineo_export_elapsed_seconds=$((SECONDS-started))" >> "$GITHUB_STEP_SUMMARY"
       - name: Fail closed on missing or stale data and stage static website
         env:
@@ -191,12 +204,15 @@ jobs:
           path: ${{ runner.temp }}/public-site.tar.gz
           if-no-files-found: error
           retention-days: 2
+      - name: Summarize bounded acquisition spans, including interrupted requests
+        if: always()
+        run: python scripts/acquisition_summary.py "$RUNNER_TEMP/mountain-acquisition.jsonl"
       - name: Count HTTP requests by host (#256)
         if: always()
         run: python3 scripts/request_audit.py summarize
 
   deploy-verified-snapshot:
-    if: github.ref == 'refs/heads/main'
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && (needs.stage-public-snapshot.result == 'success' || (needs.stage-public-snapshot.result == 'failure' && needs.stage-public-snapshot.outputs.timeout_eligible == 'true' && vars.PAGES_VERIFIED_SNAPSHOT_REUSE == 'activo')) }}
     needs: stage-public-snapshot
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -204,6 +220,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
+      actions: read
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -217,15 +234,24 @@ jobs:
         with:
           python-version: '3.11'
       - name: Restore only the staged artifact of this run
+        if: needs.stage-public-snapshot.result == 'success'
         uses: actions/download-artifact@v4
         with:
           name: ${{ needs.stage-public-snapshot.outputs.artifact }}
           path: ${{ runner.temp }}/verified-site
       - name: Independently verify digest, source, full inventory and freshness
+        if: needs.stage-public-snapshot.result == 'success'
         env:
           EXPECTED_DIGEST: ${{ needs.stage-public-snapshot.outputs.digest }}
         run: |
           python scripts/pages_handoff.py restore --site site --bundle "$RUNNER_TEMP/verified-site/public-site.tar.gz" --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --digest "$EXPECTED_DIGEST"
+          node scripts/verify_pirineo.cjs
+      - name: Optional bounded prior verified snapshot after acquisition timeout
+        if: needs.stage-public-snapshot.result == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/pages_prior_snapshot.py --site site --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID"
           node scripts/verify_pirineo.cjs
       - name: Configure GitHub Pages (requires Settings → Pages → GitHub Actions)
         uses: actions/configure-pages@v5

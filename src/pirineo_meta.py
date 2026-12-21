@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from email.utils import parsedate_to_datetime
@@ -22,6 +23,7 @@ import re
 import statistics
 import urllib.error
 import urllib.request
+import acquisition_budget as acq
 from openmeteo_transport import model_url, read_bounded, ENSEMBLE_URL, FORECAST_URL
 
 from meteo_version import PRODUCT_VERSION as VERSION  # noqa: E402  (fuente única: src/meteo_version.py)
@@ -692,7 +694,7 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
                                "retry_not_before": deadline.isoformat()}
                 continue
             try:
-                value = fn(model)
+                value = acq.model(kind, model, fn)
                 if kind in ("ensemble", "shadow"):
                     locations, summary = value
                 else:
@@ -734,8 +736,8 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
     # Up to two operational scopes can progress concurrently. Shadow follows
     # operational acquisition, and can never extend the operational backoff.
     with ThreadPoolExecutor(max_workers=min(2, acquisition_workers())) as pool:
-        e = pool.submit(acquire_scope, "ensemble", ENSEMBLES, fetch_one, blocked.get("ensemble"))
-        q = (pool.submit(acquire_scope, "deterministic", DETERMINISTIC, fetch_deterministic,
+        e = pool.submit(copy_context().run, acquire_scope, "ensemble", ENSEMBLES, fetch_one, blocked.get("ensemble"))
+        q = (pool.submit(copy_context().run, acquire_scope, "deterministic", DETERMINISTIC, fetch_deterministic,
                          blocked.get("deterministic")) if include_deterministic else None)
         rows, models, deadline = e.result()
         source_status.update(rows)

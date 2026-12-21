@@ -167,15 +167,16 @@ const files = {'/pirineo/pirineo_asi.js':'lab/v07/asi.js','/pirineo/': 'src/piri
   assert.ok(Math.abs(views.oriental-0.82*Math.cos(42.5*Math.PI/180)/0.52) < 0.12, JSON.stringify(views));
   assert.ok(views.todo > views.central && views.central > views.oriental, JSON.stringify(views));
   assert.equal(await page.locator('[data-view][aria-pressed="true"]').count(), 1);
-  // Spanish weekday "mar" means martes in a formatted date, not sea.
-  // Exclude only the date token; retain the marine vocabulary assertion.
-  const withoutTuesdayDate = text => text.replace(/\bmar(?=\s+\d{1,2},\s+\d{2}:\d{2}\b)/gi, 'martes');
+  // Spanish weekday abbreviation mar (martes) is not a marine feature.
   const marineTerms = /\bMar\b|PORTUS|boya/i;
-  assert.doesNotMatch(withoutTuesdayDate('nieve de lun 21, 00:00 a mar 22, 00:00'), marineTerms);
-  for(const sample of ['Mar', 'Estado del mar', 'PORTUS', 'boya', 'mar 22, 00:00 · boya']) {
-    assert.match(withoutTuesdayDate(sample), marineTerms);
+  const withoutWeekdayDates = text => text.replace(/\bmar\.?,?\s+(?=\d{1,2}\b)/gi, '');
+  for (const date of ['a mar 22, 00:00', 'nieve de lun 21, 00:00 a mar 22, 00:00', 'mar, 22 dic', 'mar. 22 dic', 'mar., 22 dic']) {
+    assert.doesNotMatch(withoutWeekdayDates(date), marineTerms);
   }
-  assert.doesNotMatch(withoutTuesdayDate(await page.locator('#tab-esqui').textContent()), marineTerms);
+  for (const marine of ['Mar', 'Estado del mar', 'PORTUS', 'boya', 'Mar · PORTUS · boya', 'mar, 22 dic · boya', 'mar 22, 00:00 · boya']) {
+    assert.match(withoutWeekdayDates(marine), marineTerms);
+  }
+  assert.doesNotMatch(withoutWeekdayDates(await page.locator('#tab-esqui').textContent()), marineTerms);
   assert.equal(await page.locator('#ax-pre').getAttribute('class'), 'card axis l-diag');
   const es = await page.evaluate(() => { const c={avisos:[{evento:'Moderate snow warning',pais:'spain',nivel:'amarillo'},{evento:'Aviso de nevadas',pais:'spain'}]}; spanishWarnings(c); spanishWarnings(c); return c.avisos; });
   assert.equal(es[0].evento, 'Nieve · moderado (original: Moderate snow warning)');   // idempotente, conserva el original
