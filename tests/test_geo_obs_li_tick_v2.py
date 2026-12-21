@@ -189,9 +189,9 @@ class AgentV21(unittest.TestCase):
         import li_agent_v21 as a
         import subprocess
         t=NOW.replace(minute=20)
-        with patch.object(a,'call',return_value=subprocess.CompletedProcess([],0,'state = running\\npid = 123\\n','')):
+        with patch.object(a,'call',return_value=subprocess.CompletedProcess([],0,'state = running\npid = 123\n','')):
             with self.assertRaises(ValueError): a.assert_idle('gui/501',t)
-        with patch.object(a,'call',return_value=subprocess.CompletedProcess([],0,'state = not running\\n','')):
+        with patch.object(a,'call',return_value=subprocess.CompletedProcess([],0,'state = not running\n','')):
             a.assert_idle('gui/501',t)
             with self.assertRaises(ValueError): a.assert_idle('gui/501',NOW)
 
