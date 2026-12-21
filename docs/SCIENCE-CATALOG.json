@@ -247,7 +247,18 @@
         "manifest_entries": 1800,
         "manifest_sha256": "012bda2671a648939853560c76975b8def8bf25eb908193fa753b7db5dfaa27b",
         "crc_verified": true,
-        "independent_restore_verified": false
+        "independent_restore_verified": true,
+        "restore": {
+          "date": "2026-12-21",
+          "source": "drive_only",
+          "bytes": 1997826,
+          "sha256": "a03733fa8c8f2aa6ae30393ebff00a605b0809c521cbb700d9131e51e2f5e2f3",
+          "crc_verified": true,
+          "tar_entries": 61,
+          "manifest_entries": 1800,
+          "manifest_sha256": "012bda2671a648939853560c76975b8def8bf25eb908193fa753b7db5dfaa27b",
+          "source_commit": "ad1fc1009f1561ef16279a3200d123de96227e20"
+        }
       },
       "scope": {
         "es": "ZIP original leído y cotejado con GitHub y checksum de Drive. No demuestra restauración recurrente ni paridad en vivo.",
@@ -302,6 +313,69 @@
       "scope": {
         "es": "Resultados y hashes declarados en el log original; no se han rehashado los productos nativos. Una escena y soportes distintos; no calibración, cobertura regional ni cadencia operativa.",
         "en": "Results and hashes reported by the original job log; native products were not independently rehashed. One scene and unequal supports; no calibration, regional coverage or operational cadence."
+      }
+    },
+    {
+      "id": "alp_nexus_20261221",
+      "track": "alp",
+      "kind": "archived_model_replay",
+      "run": {
+        "id": 50700031616,
+        "workflow_id": 457684881,
+        "head_sha": "b7da67905b6e7f111ad28755273c73f534eaad70",
+        "event": "pull_request",
+        "attempt": 1,
+        "conclusion": "success"
+      },
+      "artifact": {
+        "id": 17395803524,
+        "bytes": 295349,
+        "sha256": "584c42c9b20420f459e122af779437ed45b117e084daa2731f478052358dbfc4",
+        "drive_sha256": "584c42c9b20420f459e122af779437ed45b117e084daa2731f478052358dbfc4",
+        "crc_verified": true,
+        "members": [
+          {
+            "name": "forecast.json",
+            "bytes": 919435,
+            "sha256": "d899167e12179307130b19e952da71670f05186f490373197bf127975090b9d9"
+          },
+          {
+            "name": "microclimate.json",
+            "bytes": 2131861,
+            "sha256": "37d57ceb0ad928a6c320c5c1d5c4f76b0e489b0e99e4f2b0dbb29b7f7318ff7c"
+          },
+          {
+            "name": "profile-audit.json",
+            "bytes": 32464,
+            "sha256": "66b4832f2247b849db6f9c534cb797bf213f85ec7dac4244a66937b85d34231a"
+          },
+          {
+            "name": "recovery.json",
+            "bytes": 204,
+            "sha256": "e032d1b675478741c936f0801b14be725f8bf7db89fb85291c9ea2dda103863a"
+          }
+        ]
+      },
+      "support": {
+        "hours": 240,
+        "first_hour_utc": "2026-12-21T01:00:00+00:00",
+        "last_hour_utc": "2026-12-31T00:00:00+00:00",
+        "profile_audit_records": 4,
+        "profile_models": 3,
+        "ensemble_groups": 2,
+        "altitude_step_m": 50,
+        "max_vertical_gap_m": 1500,
+        "recovered_capture": "20261221T000525Z",
+        "recovered_files": 17,
+        "calibrated": false,
+        "actual_production": null,
+        "opening_probability": null,
+        "cold_pool_correction": null,
+        "snowline_m": null
+      },
+      "scope": {
+        "es": "Replay de capturas NWP congeladas, ZIP y cuatro miembros rehashados, copia cotejada con Drive. Interpolación vertical experimental; no validación instrumental, producción real, probabilidad de apertura ni condiciones actuales.",
+        "en": "Replay of frozen NWP captures, ZIP and four members rehashed, copy checked against Drive. Experimental vertical interpolation; no instrumental validation, actual production, opening probability or current conditions."
       }
     }
   ]
