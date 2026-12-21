@@ -35,7 +35,7 @@ def acquire_one(store,root,start,now,acquire=acquisition.run):
     return result['receipt_sha256'],result['marker_sha256']
 
 
-def tick(db,store,root,epoch,anchor,clock,persist_anchor,acquire=acquire_one):
+def tick(db,store,root,epoch,anchor,clock,persist_anchor,acquire=acquire_one,prepare_anchor=None):
     root=cloud.archive.private_path(root)
     cloud.require(root.is_dir(),'private scratch required')
     cloud.require(queue.head(store)==anchor,'stale or absent trusted anchor')
@@ -50,7 +50,7 @@ def tick(db,store,root,epoch,anchor,clock,persist_anchor,acquire=acquire_one):
 
     def commit():
         nonlocal anchor
-        anchor=queue.checkpoint(store,db,anchor)
+        anchor=queue.checkpoint(store,db,anchor,prepare=prepare_anchor)
         # Fail closed if independent anchor persistence fails.
         persist_anchor(anchor)
 
