@@ -1,0 +1,5 @@
+# A1 durable historical input (#259)
+
+The original Actions artifact 17108367275 (run 50040162781) expires on 2027-01-16. Its two package assets already exist in release `archivo-a1-climatologia-2026-12` and in the reviewed candidate release. Both release inventories report the exact original manifest SHA-256 `5a595313f187c5e1c92a04341712a807211519f5b1857b679165663d9f3967fa` and TAR SHA-256 `00177e46884d99e92b5479ce29c3544993dfd72383e04405aa12afe68ffb404a`. The original outer ZIP is additionally archived privately in the designated project Drive folder, SHA-256 `03501360b0b98ef17d52094341ce0a39d9027f031c38ac78bf95fe1cb87e4bcc` verified by Drive metadata. No private file ID is needed in this public repository.
+
+The candidate changes only historical input acquisition: pinned release tag, exact two names, mandatory SHA-256 checks before existing scientific verification. No latest fallback, no new provider credentials, no new public release or asset publication, no permission widening, no operational approval. A1 remains BLOCKED_SOURCE_VERSION. Preserve original run and existing release assets. Both workflow changes require review before main publication.
