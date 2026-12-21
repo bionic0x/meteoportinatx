@@ -1,0 +1,37 @@
+name: SAT one hour watch
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/sat-watch.yml'
+      - 'scripts/sat_watch.py'
+      - 'tests/test_sat_watch.py'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p test_sat_watch.py
+  watch:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: sat-watch
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check six cycles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/sat_watch.py --one-hour
