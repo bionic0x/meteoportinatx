@@ -173,6 +173,8 @@ def recover_hour(store,db,journal,root):
     current=db.execute('SELECT receipt,marker FROM cloud_hours WHERE start=?',(start,)).fetchone()
     cloud.require(current in ((None,None),(receipt,h)),'untracked or conflicting hour intent')
     key=cloud.marker_key(start,receipt)
+    prefix,name=key.rsplit('/',1)
+    cloud.require(store.list(prefix) in ([],[name]),'conflicting hour marker inventory')
     cloud.put_checked(store,key,raw,cloud.archive.MAX_META)
     queue.acknowledge(db,store,start,receipt,h,root)
     if current==(None,None):commit(store,db,journal)
