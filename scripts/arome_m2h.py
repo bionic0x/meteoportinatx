@@ -68,6 +68,11 @@ def read_hp2(points,sp2,download=download_original):
     return refs
 
 
+def fixed_surface_code(e, gid):
+    """Read the GRIB2 code as a long, not the ecCodes concept string."""
+    return e.codes_get_long(gid, "typeOfFirstFixedSurface")
+
+
 def decode(path,package,sp2,points,out,rows):
     import eccodes as e
     inventory={};fields=[];seen=set();locations=None
@@ -90,6 +95,8 @@ def decode(path,package,sp2,points,out,rows):
                 seen.add(ident)
                 m={k:e.codes_get(gid,k) for k in ("centre","dataDate","dataTime","validityDate","validityTime","stepType",
                       "stepUnits","gridType","generatingProcessIdentifier","units","typeOfFirstFixedSurface")}
+                m["typeOfFirstFixedSurface_label"]=m["typeOfFirstFixedSurface"]
+                m["typeOfFirstFixedSurface"]=fixed_surface_code(e,gid)
                 when=datetime.fromisoformat(CYCLE.replace("Z","+00:00"))+timedelta(hours=lead)
                 if (m["centre"]!="lfpw" or m["dataDate"]!=20261220 or m["dataTime"]!=1200
                         or m["validityDate"]!=int(when.strftime("%Y%m%d")) or m["validityTime"]!=int(when.strftime("%H%M"))
@@ -164,6 +171,8 @@ def replay(out):
         for package in ("SP1","HP1"):
             path=Path(tmp)/f"{package}.grib2"
             source=fetch(package,path)
+            if package=="SP1" and source["sha256"]!="c40eb22c8e63c1eac1c4e737a9bbd67cab3c20d5eac758abdbdc8836bc6c33aa":
+                raise ValueError("SP1 original source digest changed")
             fields,inventory=decode(path,package,sp2,points,out,rows)
             packages[package]={"source":source,"fields":fields,"inventory":inventory,
                                "full_package_archived":False}
