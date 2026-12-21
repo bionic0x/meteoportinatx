@@ -1,11 +1,15 @@
 import sys
 import unittest
 from pathlib import Path
-import numpy as np
+import importlib.util
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-import li_v3_event_time as v
+HAS_LIBS = all(importlib.util.find_spec(x) is not None for x in ('h5py','numpy','pyproj'))
+if HAS_LIBS:
+    import numpy as np
+    import li_v3_event_time as v
 
 
+@unittest.skipUnless(HAS_LIBS,'optional scientific libraries; required in dedicated CI')
 class EventTime(unittest.TestCase):
     def setUp(self):
         self.start=v.utc('2026-12-20T22:00:00Z')
