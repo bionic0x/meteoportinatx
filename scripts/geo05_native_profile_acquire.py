@@ -155,6 +155,6 @@ if __name__=="__main__":
     a.add_argument("--execute",action="store_true")
     x=a.parse_args()
     if not x.execute:raise SystemExit("explicit --execute required; no network performed")
-    key=os.environ.get("MF_AROME_API_KEY")
-    if not key:raise SystemExit("authorized MF_AROME_API_KEY not available")
+    key=os.environ.get("METEOFRANCE_API_KEY_2")
+    if not key:raise SystemExit("authorized METEOFRANCE_API_KEY_2 not available")
     raise SystemExit(0 if capture(plan(load(x.receipt_zip),x.cycle),x.out,key,x.max_coverages) else 1)
