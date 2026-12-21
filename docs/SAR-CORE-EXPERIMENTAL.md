@@ -135,3 +135,41 @@ scripts/alp_sar_catalog.py creates an immutable timestamped catalog receipt, pre
 Freeze reference candidates before examining radar anomalies: snow-free, dry snow, melting wet snow, refreeze (requires observed thermal history, not radar sign alone); unknown if insufficient evidence. Use snow-free/dry references from same geometry, separate ascending/descending. Sensitivity -2/-2.5/-3 dB, not operational thresholds. Compare optical snow coverage from NASA VIIRS VNP10A1 (375 m), MODIS MOD10A1 (500 m snow cover/albedo), QC and actual overpass/age; SWS/WDS CLMS 60 m comparison is algorithm intercomparison, not independent truth because derived from S1. Station temperature/snow observations and withheld H10/H11 simulations on identical temporal support, elevation/aspect strata and spatial blocks. SAR wet snow is not a direct measurement of SWE/LWC/drainage or refreeze. No imagery acquired in this sprint.
 
 Status: CMOD5.N comparative replay executed, CMOD7 repeated, EGM96 diagnostic executed, EGM2008/datum certification pending, ERA5 antecedent context extracted, ALP catalog planner implemented not live executed, independent marine/hydrological validation and recurring restore pending. operational=false; ledger_eligible=false. No original receipts rewritten or main/deployment changed.
+
+## EGM2008 and ALP catalog readback — 2026-12-21
+
+Actual remote readback of the supplied catalog receipt, both raw catalog pages, planner source and PROJ EGM2008 GeoTIFF. Recomputed all five SHA-256 entries in the two original manifests: 5/5 match. No original file modified.
+
+### Geoid numerical cross-check
+
+EGM2008 grid SHA-256 4191d471eefebf24091b56dbc604353cb3b8cf8cc70e448bb9ae56a272bef17a. Raster 8640 x 4321, 2.5 arcminute geographic point grid, band geoid_undulation in metres; metadata target EPSG:3855. The EGM96 grid and original DEM and SNAP inputs are the same as the earlier diagnostic. Rasterio bilinear warp of GLO30 onto the event RD grid and PROJ vgridshift multiplier +1 at all 298885 pixel centers.
+
+N96 median 49.103689 m; N2008 median 49.571414 m. Pixelwise N2008-N96 median 0.467812 m, min/max 0.430170/0.504122 m, P05/P95 0.436867/0.491558 m.
+
+Domain | n | residual median EGM96 (m) | RMSE EGM96 (m) | residual median EGM2008 (m) | RMSE EGM2008 (m)
+--- | ---: | ---: | ---: | ---: | ---:
+all | 298885 | 0.020793 | 0.764616 | -0.438215 | 0.896773
+GLO30 == 0 | 179095 | 0.021923 | 0.047929 | -0.431751 | 0.435454
+GLO30 > 0 | 119786 | 0.011513 | 1.206369 | -0.472487 | 1.312668
+
+Residual = SNAP elevation minus warped GLO30 minus candidate geoid undulation. Strong numerical support for EGM96-like correction; does not establish exact SNAP internals or certify flood elevation. Correct external DEM candidate must use h = H_EGM2008 + N2008, including sea reference; preserve original native grid and nodata. External DEM must cover full processing extent plus required overlap; a single coastal tile with current subset-after-terrain graphs is not automatically sufficient. Explicit externalDEMApplyEGM=false in each relevant operator, inspect installed operator parameters; test corrected DEM and compare output geometry, masks and VV/VH before promotion. SNAP issue reports describe external DEM parameter problems: https://forum.step.esa.int/t/external-dem-handling-in-snap-consolidated-findings-on-geocoding-terrain-flattening-pixel-alignment-and-vertical-datum/46074 . No corrected SNAP graph executed yet; datum_verified=false.
+
+### ALP catalog geometry gate
+
+Catalog receipt SHA-256 fd7cbee3010dc927838b3e46ffad3fd844abbf9413719114654e773c7688b2eb. Raw page hashes: Cerdanya 16831c2454e498744a2e6a30eeba1eacba24dcfeae882bdcc97ec0d1a70c8d2f; Andorra 399ac219a75177771f635531089e5e366e8ed2e16ae2776c946b2284c7c8b341. Both pages terminal, no nextLink. 38 Cerdanya, 51 Andorra, 51 unique product IDs, all Online=true. Shapely covers() on original GeoFootprint polygons and both AOI boxes leaves 25 products covering both completely (geographic footprint only, not verified usable radar pixels). Group by platform, relative orbit, pass, slice, processorVersion. S1C 110 descending slice22 IPF004.03 n=5; S1C 132 ascending slice6 IPF004.03 n=5; S1D 110 descending slice22 IPF004.03 n=6; S1D 132 ascending slice6 IPF004.03 n=7; two S1C controls IPF004.11 kept separate. Orbit37 and orbit30 groups excluded from full-both-AOI pilot.
+
+Frozen candidate series S1D 132 ascending slice6 IPF004.03:
+
+Date UTC | CDSE product UUID
+--- | ---
+2026-10-06 17:46:27 | 3ecfa438-504f-4861-8f7e-20fba89cb561
+2026-10-18 17:46:27 | b094ff09-6c99-4c89-bb35-11803efe7d65
+2026-10-30 17:46:26 | 4db3ef6a-7da1-4e6e-9142-4414071884f9
+2026-11-11 17:46:26 | d5d12fed-fa2c-4915-9808-d4a519df2b8a
+2026-11-23 17:46:26 | 9c218532-1a84-4687-a076-544f92b6d7ee
+2026-12-05 17:46:25 | eb11b3db-c335-4044-9dea-2bbc07f2e27f
+2026-12-17 17:46:25 | cc95dbec-0015-4bf4-ab0f-193b36e5bc9e
+
+All snow labels UNKNOWN. Selection based on geometry and processor homogeneity, not radar anomaly or weather hindsight. Freeze independent optical QC and station thermal/snow evidence before selecting expensive downloads. NASA CMR metadata search https://cmr.earthdata.nasa.gov/search/site/docs/search/api.html ; VIIRS snow product family https://viirsland.gsfc.nasa.gov/Products/NASA/SnowESDR.html . Daily optical products are not direct snow wetness measurements and may be earlier than evening SAR; check overpass time and cloud QC. No mountain SAR data or independent validation acquired yet.
+
+operational=false; ledger_eligible=false; recurring_restore_verified=false. No deployment.
