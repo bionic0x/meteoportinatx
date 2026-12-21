@@ -50,6 +50,26 @@ class AuditTests(unittest.TestCase):
         self.assertTrue(q.unit_ok(228251,"m"))
         self.assertFalse(q.unit_ok(228,"mm"))
 
+    def test_private_readback_stage(self):
+        class Store:
+            def stat(self, path):
+                return None
+        progress = {}
+        with self.assertRaises(ValueError):
+            q.read_private_bundle(Store(), progress)
+        self.assertEqual(progress, {"stage":"DRIVE_LOOKUP","reason":"BUNDLE_NOT_VISIBLE"})
+
+    def test_private_readback_integrity(self):
+        class Store:
+            def stat(self, path):
+                return {"size": 1, "sha256": q.cds.digest(b"x")}
+            def get(self, path):
+                return b"y"
+        progress = {}
+        with self.assertRaises(ValueError):
+            q.read_private_bundle(Store(), progress)
+        self.assertEqual(progress["reason"], "BUNDLE_INTEGRITY_MISMATCH")
+
     def test_incomplete_bundle_rejected(self):
         buf=io.BytesIO()
         with zipfile.ZipFile(buf,"w") as z:
