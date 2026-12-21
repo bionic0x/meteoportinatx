@@ -1,5 +1,6 @@
 """Bounded NASA native-original pilot; transport evidence only."""
 import argparse
+from datetime import datetime, timedelta, timezone
 import hashlib
 import os
 import re
@@ -15,8 +16,21 @@ import provider_public_native as public
 TARGETS = {
     "imerg_late": ("G3809180587-GES_DISC", "C2723754845-GES_DISC", "2025-10-12"),
     "viirs_snow": ("G3502450010-NSIDC_CPRD", "C3173441659-NSIDC_CPRD", "2025-03-01"),
+    "modis_albedo": (None, "C2278860820-LPCLOUD", "2025-03-01"),
+    "smap_l4": (None, "C3480440870-NSIDC_CPRD", "2025-10-12"),
+}
+# Exact catalogue inventory from run 50837792676; not an authorization to download all.
+CANDIDATES = {
+    "modis_albedo": set(("G3433331942-LPCLOUD G3433395688-LPCLOUD G3434715711-LPCLOUD "
+                         "G3436154917-LPCLOUD G3440253594-LPCLOUD G3440295317-LPCLOUD "
+                         "G3440869681-LPCLOUD G3442122429-LPCLOUD").split()),
+    "smap_l4": set(("G4356509762-NSIDC_CPRD G4356499270-NSIDC_CPRD G4356499184-NSIDC_CPRD "
+                    "G4356499338-NSIDC_CPRD G4356499392-NSIDC_CPRD G4356499316-NSIDC_CPRD "
+                    "G4356499368-NSIDC_CPRD G4356499399-NSIDC_CPRD G4356498928-NSIDC_CPRD").split()),
 }
 HOSTS = {
+    "modis_albedo": {"data.lpdaac.earthdatacloud.nasa.gov"},
+    "smap_l4": {"data.nsidc.earthdatacloud.nasa.gov", "n5eil01u.ecs.nsidc.org"},
     "imerg_late": {"gpm1.gesdisc.eosdis.nasa.gov", "gpm2.gesdisc.eosdis.nasa.gov",
                    "data.gesdisc.earthdata.nasa.gov"},
     "viirs_snow": {"data.nsidc.earthdatacloud.nasa.gov", "n5eil01u.ecs.nsidc.org"},
@@ -36,29 +50,23 @@ def approved_link(product, url):
     name = unquote(p.path.rsplit("/", 1)[-1])
     if (p.scheme != "https" or p.netloc not in HOSTS[product] or p.query or p.fragment
             or not re.fullmatch(r"[A-Za-z0-9._-]{1,240}", name)
-            or not name.lower().endswith((".hdf5", ".h5", ".nc", ".nc4"))):
+            or not name.lower().endswith((".hdf5", ".h5", ".nc", ".nc4", ".hdf"))):
         raise ValueError("unapproved native data URL")
     if product == "imerg_late" and not re.fullmatch(
             r"3B-HHR-L[.].*20251012-S\d{6}-E\d{6}[.].*[.]V07[A-Z]?[.]HDF5", name):
         raise ValueError("unexpected IMERG filename")
     if product == "viirs_snow" and not name.startswith("VNP10A1.A2025060."):
         raise ValueError("unexpected VIIRS date/product")
+    if product == "modis_albedo" and not re.fullmatch(
+            r"MCD43A3\.A2025060\.h18v04\.061\.\d+\.hdf", name):
+        raise ValueError("unexpected MODIS tile/date/version")
+    if product == "smap_l4" and not re.fullmatch(
+            r"SMAP_L4_SM_gph_20251012T013000_Vv\d+_\d+\.h5", name):
+        raise ValueError("unexpected SMAP interval/product")
     return name
 
 
-def discover(product, fetch=sat.get):
-    gid, cid, day = TARGETS[product]
-    raw = fetch(public.cmr_url("granules", {"concept_id": gid, "page_size": 1}))
-    hits, items = public.page(raw)
-    if hits != 1 or len(items) != 1:
-        raise ValueError("pinned granule unresolved")
-    item = items[0]
-    meta, umm = item["meta"], item["umm"]
-    if meta["concept-id"] != gid or meta["collection-concept-id"] != cid:
-        raise ValueError("pinned identity mismatch")
-    tr = umm["TemporalExtent"]["RangeDateTime"]
-    if tr["BeginningDateTime"][:10] != day:
-        raise ValueError("pinned date mismatch")
+def candidate_links(product, umm):
     choices = {}
     for link in umm.get("RelatedUrls", []):
         if link.get("Type") != "GET DATA" or link.get("Subtype") not in (None, "DIRECT DOWNLOAD"):
@@ -68,6 +76,58 @@ def discover(product, fetch=sat.get):
         except ValueError:
             continue
         choices[link["URL"]] = name
+    return choices
+
+
+def select_extended(product, items, cid, day):
+    ids = [row["meta"]["concept-id"] for row in items]
+    if set(ids) != CANDIDATES[product] or len(ids) != len(set(ids)):
+        raise ValueError("catalogue inventory changed; review required")
+    matched = []
+    for row in items:
+        if row["meta"]["collection-concept-id"] != cid:
+            raise ValueError("collection mismatch")
+        if candidate_links(product, row["umm"]):
+            matched.append(row)
+    if len(matched) != 1:
+        raise ValueError("native target unresolved or ambiguous")
+    item = matched[0]
+    tr = item["umm"]["TemporalExtent"]["RangeDateTime"]
+    start = public.utc(datetime.fromisoformat(tr["BeginningDateTime"].replace("Z","+00:00")))
+    end = public.utc(datetime.fromisoformat(tr["EndingDateTime"].replace("Z","+00:00")))
+    target = datetime.fromisoformat(day).replace(tzinfo=timezone.utc)
+    if product == "smap_l4" and (start != target or not 10799 <= (end-start).total_seconds() <= 10800):
+        raise ValueError("SMAP interval support mismatch")
+    if product == "modis_albedo" and not start <= target + timedelta(hours=12) <= end:
+        raise ValueError("MODIS nominal day not covered")
+    return item
+
+
+def discover(product, fetch=sat.get):
+    gid, cid, day = TARGETS[product]
+    if product in CANDIDATES:
+        domain = public.PRODUCTS[product][2]
+        raw = fetch(public.cmr_url("granules", {"collection_concept_id": cid,
+            "temporal": f"{day}T00:00:00Z,{day}T23:59:59Z",
+            "bounding_box": ",".join(map(str,public.DOMAINS[domain])), "page_size": public.LIMIT}))
+        hits, items = public.page(raw)
+        if hits != len(items):
+            raise ValueError("catalogue page incomplete")
+        item = select_extended(product,items,cid,day)
+        gid = item["meta"]["concept-id"]
+    else:
+        raw = fetch(public.cmr_url("granules", {"concept_id": gid, "page_size": 1}))
+        hits, items = public.page(raw)
+        if hits != 1 or len(items) != 1:
+            raise ValueError("pinned granule unresolved")
+        item = items[0]
+    meta, umm = item["meta"], item["umm"]
+    if meta["concept-id"] != gid or meta["collection-concept-id"] != cid:
+        raise ValueError("pinned identity mismatch")
+    tr = umm["TemporalExtent"]["RangeDateTime"]
+    if product not in CANDIDATES and tr["BeginningDateTime"][:10] != day:
+        raise ValueError("pinned date mismatch")
+    choices = candidate_links(product, umm)
     # Do not silently choose between different native objects.
     if len(choices) != 1:
         raise ValueError("native link missing or ambiguous")
@@ -110,14 +170,16 @@ def download(product, url, token, target):
 
 
 def verify(raw, item):
-    if not 8 <= len(raw) <= MAX_BYTES or raw[:8] != b"\x89HDF\r\n\x1a\n":
-        raise ValueError("native HDF5 signature/size failed")
+    hdf4 = item["name"].lower().endswith(".hdf")
+    signature = b"\x0e\x03\x13\x01" if hdf4 else b"\x89HDF\r\n\x1a\n"
+    if not 8 <= len(raw) <= MAX_BYTES or not raw.startswith(signature):
+        raise ValueError("native signature/size failed")
     for alg, value in item["provider_checksums"]:
         if hashlib.new(alg, raw).hexdigest() != value:
             raise ValueError("provider checksum mismatch")
     return {"bytes": len(raw), "sha256": public.sha(raw),
             "provider_checksum_verified": bool(item["provider_checksums"]),
-            "format": "HDF5_SIGNATURE_ONLY", "semantic_qc": "PENDING"}
+            "format": "HDF4_SIGNATURE_ONLY" if hdf4 else "HDF5_SIGNATURE_ONLY", "semantic_qc": "PENDING"}
 
 
 def readback(store, path, raw):
@@ -170,9 +232,19 @@ def main():
     parser.add_argument("--product", choices=TARGETS, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--preflight", action="store_true")
     args = parser.parse_args()
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    if not args.execute:
+    if args.execute and args.preflight:
+        parser.error("choose one mode")
+    if args.preflight:
+        try:
+            _, item, _ = discover(args.product)
+            report = {"state":"CATALOGUE_NATIVE_LINK_VERIFIED", "product":args.product,
+                      "identity":item, "native_download":False,"operational":False}
+        except Exception as exc:
+            report = {"state":"UNKNOWN","product":args.product,"error_type":type(exc).__name__}
+    elif not args.execute:
         # Public plan prints identity only, never provider download URLs.
         report = {"state": "PLAN_ONLY", "target": TARGETS[args.product]}
     else:
