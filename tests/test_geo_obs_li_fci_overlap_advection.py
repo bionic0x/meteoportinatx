@@ -25,8 +25,9 @@ class Overlap(unittest.TestCase):
         a['ir105_bt_k'][:]=rng.uniform(265,300,(40,40))
         a['ir105_bt_k'][14:19,14:19]=230.
         b['ir105_bt_k'][:]=v.shifted(a['ir105_bt_k'],1,2)
-        b['bt_valid'][:1,:]=False
-        b['bt_valid'][:,:2]=False
+        # Newly exposed scene edges contain synthetic warm background.
+        b['ir105_bt_k'][:1,:]=280.
+        b['ir105_bt_k'][:,:2]=280.
         b['ir105_bt_k'][15:20,16:21]-=5.
         r=v.track(a,b,max_shift=4)
         self.assertEqual(r['translation']['state'],'SCENE_TRANSLATION_CANDIDATE')
