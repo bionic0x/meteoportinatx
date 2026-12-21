@@ -105,7 +105,10 @@ one snapshot as recurrence. Do not promote production or ledger here.
 
 Use the existing private V2.1 database and shared tick lock; no scheduler or
 provider acquisition is invoked. One to six eligible complete UTC hours per
-explicit invocation, latest first. Every candidate is reverified locally;
+explicit invocation, oldest eligible first to prevent indefinite starvation of
+historical archives when new acquisitions arrive every hour. Acquisition itself
+remains latest-first. Hours still in backoff do not block other due hours.
+Every candidate is reverified locally;
 different verified snapshot hashes for one hour fail closed. Same-hash
 candidates are selected deterministically by capture name, with the selected
 receipt hash independently matched. The cloud_v3 table is separate from the
