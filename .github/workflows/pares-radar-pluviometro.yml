@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   pares:
-    if: ${{ vars.PARES_RADAR_ACTIVO == 'true' }}
+    if: ${{ github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.PARES_RADAR_ACTIVO == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4          # código de main (el script)
         with:
-          ref: main
+          ref: ${{ github.sha }}
           path: codigo
           persist-credentials: false
       - name: Descargar el core.json publicado
