@@ -296,14 +296,14 @@ def main():
             home=base/'home';home.mkdir(mode=0o700);os.environ['HOME']=str(home)
             store=GDriveStore(state_dir=sessions)
             inspect_root(store,os.environ.get('LI_EXPECTED_DRIVE_ROOT_ID'))
-            backend=GitAnchor(os.environ.get('GH_TOKEN'))
-            started=datetime.now(timezone.utc).isoformat()
-            result=run(store,backend,root,epoch,end,lambda:datetime.now(timezone.utc))
-            _,state=backend.read()
             run_id=os.environ.get('GITHUB_RUN_ID','');attempt=os.environ.get('GITHUB_RUN_ATTEMPT','')
             commit_sha=os.environ.get('GITHUB_SHA','')
             cloud.require(re.fullmatch(r'[0-9]{1,20}',run_id) and re.fullmatch(r'[0-9]{1,10}',attempt)
                           and re.fullmatch(r'[a-f0-9]{40}',commit_sha),'missing Actions provenance')
+            backend=GitAnchor(os.environ.get('GH_TOKEN'))
+            started=datetime.now(timezone.utc).isoformat()
+            result=run(store,backend,root,epoch,end,lambda:datetime.now(timezone.utc))
+            _,state=backend.read()
             receipt=cloud.archive.canonical(dict(schema='li-actions-tick-v1',state=result,
                 started_utc=started,finished_utc=datetime.now(timezone.utc).isoformat(),
                 run_id=run_id,run_attempt=attempt,commit_sha=commit_sha,anchor=state['anchor'],
