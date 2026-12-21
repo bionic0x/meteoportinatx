@@ -49,6 +49,7 @@ def pair(site,polygon,tiles,scenes):
     if not choices: raise ValueError('no covering tile')
     chosen=options[choices[0]]
     frames=[]
+    prior=None
     for day in DATES:
         s=chosen[day]
         with fetch(s) as mem, mem.open() as src:
