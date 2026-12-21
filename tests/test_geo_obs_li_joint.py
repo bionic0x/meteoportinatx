@@ -47,6 +47,36 @@ class Joint(unittest.TestCase):
         with self.assertRaises(ValueError):
             j.run_info('123',session,None)
 
+    def test_scheduled_write_guard_and_historical_read_compatibility(self):
+        meta=dict(event='schedule',head_branch='main',path=j.WORKFLOW,run_attempt=1)
+        j.require_scheduled_write(meta)
+        for key,value in [('event','pull_request'),('event','workflow_dispatch'),
+                          ('head_branch','release/0.8.0-dev'),('run_attempt',2),
+                          ('path','other.yml')]:
+            with self.assertRaises(ValueError):
+                j.require_scheduled_write(dict(meta,**{key:value}))
+        session=Mock()
+        response=session.get.return_value
+        response.status_code=200
+        response.json.return_value=dict(id=123,repository={'full_name':j.REPO},
+            path=j.WORKFLOW,run_attempt=1,event='pull_request',head_sha='a'*40,
+            head_branch='geo-obs-li-v3-drive-reconciliation',
+            created_at=self.stop.isoformat(),updated_at=self.stop.isoformat(),
+            status='completed',conclusion='success')
+        historical=j.run_info('123',session,None)
+        self.assertEqual(historical['event'],'pull_request')
+        with self.assertRaises(ValueError):
+            j.require_scheduled_write(historical)
+
+    def test_workflow_all_live_jobs_schedule_only(self):
+        path=Path(__file__).resolve().parents[1]/j.WORKFLOW
+        source=path.read_text()
+        self.assertNotIn('pull_request',source)
+        self.assertEqual(source.count("github.event_name == 'schedule'"),5)
+        self.assertEqual(source.count("github.ref == 'refs/heads/main'"),5)
+        self.assertEqual(source.count("vars.GEO_OBS_NATIVE_RECURRENCE == 'activo'"),5)
+        self.assertEqual(source.count("ref: ${{ github.sha }}"),5)
+
     def test_select_preceding_fci(self):
         a,b=Mock(),Mock()
         a.sensing_end=self.stop-timedelta(seconds=35)
