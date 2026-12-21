@@ -21,7 +21,7 @@ jobs:
       - run: python -m unittest discover -s tests -p test_arome_grid_orography_001.py -v
   witness:
     needs: contract
-    if: github.event.action == 'opened' && github.run_attempt == 1 && github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'research/arome-grid-orography-001-20261221'
+    if: github.event.action == 'opened' && github.run_attempt == 1 && github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'research/arome-grid-orography-001-sp3-20261221'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
