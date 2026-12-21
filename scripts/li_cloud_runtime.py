@@ -1,0 +1,80 @@
+"""Persistent single-host lock and independent append-only checkpoint anchor.
+
+The anchor directory must be on private durable storage independent of Drive.
+This is not a distributed lease, and does not permit multiple active hosts.
+"""
+import fcntl
+import os
+import re
+from contextlib import contextmanager
+from pathlib import Path
+
+import li_cloud_queue as queue
+from li_cloud_store import archive, require, digest
+from geo_obs_li_hourly import write_once
+
+HEX=re.compile(r'[0-9a-f]{64}')
+NAME=re.compile(r'[0-9]{8}\.json')
+
+
+def private_dir(path):
+    path=Path(path)
+    require(not path.is_symlink(),'symlink directory')
+    path=archive.private_path(path)
+    require(path.is_dir() and path.stat().st_uid==os.getuid()
+            and path.stat().st_mode&0o077==0,'owner-only existing directory required')
+    return path
+
+
+@contextmanager
+def exclusive(root):
+    root=private_dir(root)
+    fd=os.open(root/'worker.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
+    try:
+        fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        yield
+    finally:
+        os.close(fd)
+
+
+class AnchorJournal:
+    def __init__(self,root):
+        self.root=private_dir(root)
+
+    def history(self):
+        names=sorted(p.name for p in self.root.iterdir())
+        require(len(names)<=queue.MAX_ROWS and all(NAME.fullmatch(n) for n in names),
+                'invalid anchor inventory')
+        previous=(0,None)
+        for i,name in enumerate(names,1):
+            require(name==f'{i:08d}.json','anchor gap')
+            path=self.root/name
+            require(not path.is_symlink(),'anchor symlink')
+            raw=archive.read_bounded(path,archive.MAX_META)
+            row=archive.strict_json(raw)
+            require(row.get('schema')=='li-worker-anchor-v1' and row.get('generation')==i
+                    and row.get('parent_marker_sha256')==previous[1]
+                    and isinstance(row.get('marker_sha256'),str) and HEX.fullmatch(row['marker_sha256']),
+                    'anchor chain mismatch')
+            body=dict(row);checksum=body.pop('record_sha256',None)
+            require(checksum==digest(archive.canonical(body)),'anchor record checksum mismatch')
+            previous=(i,row['marker_sha256'])
+        return previous
+
+    def append(self,anchor):
+        previous=self.history()
+        generation,marker=anchor
+        require(type(generation) is int and generation==previous[0]+1
+                and isinstance(marker,str) and HEX.fullmatch(marker),'nonsequential anchor')
+        body=dict(schema='li-worker-anchor-v1',generation=generation,
+                  parent_marker_sha256=previous[1],marker_sha256=marker)
+        body['record_sha256']=digest(archive.canonical(body))
+        write_once(self.root/f'{generation:08d}.json',archive.canonical(body))
+        require(self.history()==anchor,'anchor readback mismatch')
+
+    def check_remote(self,store):
+        anchor=self.history()
+        require(queue.head(store)==anchor,'remote head differs from independent anchor; stop for recovery')
+        if anchor[0]:
+            queue.load(store,anchor)
+        return anchor
