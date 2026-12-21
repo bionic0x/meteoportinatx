@@ -234,7 +234,7 @@ def acquire_one(store,db,journal,root,start,now,acquire=acquisition.run):
         return True
 
 
-def run(store,backend,root,epoch,end,clock,acquire=acquisition.run):
+def run(store,backend,root,epoch,end,clock,acquire=acquisition.run,acquired=None):
     root=cloud.archive.private_path(root)
     cloud.require(root.is_dir() and not any(root.iterdir()),'fresh private scratch required')
     now=clock()
@@ -258,6 +258,11 @@ def run(store,backend,root,epoch,end,clock,acquire=acquisition.run):
         # Clamp the planning clock to the final permitted mature hour.
         planning=lambda:min(clock(),end+timedelta(minutes=5))
         plan=planner.plan(db,epoch,planning(),verified)
+        def record(start,role):
+            if acquired is not None:
+                receipt,marker=db.execute('SELECT receipt,marker FROM cloud_hours WHERE start=?',(start,)).fetchone()
+                check_digest(receipt);check_digest(marker)
+                acquired.append(dict(start=start,role=role,receipt_sha256=receipt,marker_sha256=marker))
         if plan['discovered']:commit(store,db,journal)
         if plan['latest_action']=='WAIT_BACKOFF':return 'LATEST_BACKOFF'
         if plan['latest_action']=='ACQUIRE_LATEST':
@@ -268,6 +273,7 @@ def run(store,backend,root,epoch,end,clock,acquire=acquisition.run):
             if clock()>=end+timedelta(hours=1):return 'TRIAL_EXPIRED'
             if not acquire_one(store,db,journal,root,plan['latest'],clock(),acquire):
                 return 'LATEST_INCOMPLETE'
+            record(plan['latest'],'LATEST')
         verified=queue.reconcile(db,store,root)
         candidate=planner.authorize_backfill(db,epoch,planning(),plan,verified)
         # authorize_backfill can discover rows at rollover; persist those too.
@@ -276,6 +282,7 @@ def run(store,backend,root,epoch,end,clock,acquire=acquisition.run):
         if candidate and clock()<end+timedelta(hours=1):
             if not acquire_one(store,db,journal,root,candidate,clock(),acquire):
                 return 'BACKFILL_INCOMPLETE'
+            record(candidate,'BACKFILL')
         return 'CYCLE_COMPLETE'
     finally:db.close()
 
@@ -304,14 +311,19 @@ def main():
                           and re.fullmatch(r'[a-f0-9]{40}',commit_sha),'missing Actions provenance')
             backend=GitAnchor(os.environ.get('GH_TOKEN'))
             started=datetime.now(timezone.utc).isoformat()
-            result=run(store,backend,root,epoch,end,lambda:datetime.now(timezone.utc))
+            acquired=[]
+            result=run(store,backend,root,epoch,end,lambda:datetime.now(timezone.utc),acquired=acquired)
             _,state=backend.read()
-            receipt=cloud.archive.canonical(dict(schema='li-actions-tick-v1',state=result,
+            receipt=cloud.archive.canonical(dict(schema='li-actions-tick-v2',state=result,
                 started_utc=started,finished_utc=datetime.now(timezone.utc).isoformat(),
                 run_id=run_id,run_attempt=attempt,commit_sha=commit_sha,anchor=state['anchor'],
+                event=os.environ.get('GITHUB_EVENT_NAME'),acquired=acquired,
                 operational=False,recurring_restore_verified=False,ledger_eligible=False))
             h=cloud.digest(receipt)
             cloud.put_checked(store,f'{cloud.PREFIX}/ticks/{run_id}-{attempt}-{h}.json',receipt,cloud.archive.MAX_META)
+            # Only the immutable digest is handed to the independent verifier.
+            if os.environ.get('GITHUB_OUTPUT'):
+                with open(os.environ['GITHUB_OUTPUT'],'a') as out:out.write('tick_sha256='+h+'\n')
         print(result)
         return 0 if result in ('CYCLE_COMPLETE','LATEST_BACKOFF') else 2
     except Exception as exc:
