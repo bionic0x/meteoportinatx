@@ -8,7 +8,7 @@ from pathlib import Path
 import tempfile
 import zipfile
 
-from arome_m2h import CYCLE, STATIONS, MAX_GAP, TOLERANCE, read_hp2, fixed_surface_code
+from arome_m2h import CYCLE, STATIONS, MAX_GAP, read_hp2, fixed_surface_code
 from arome_hp2_vertical_witness import G0, R, read_sp2, fetch_hp2
 from arome_xema_native_m2 import valid
 from arome_xema_multicell import distance
