@@ -6,6 +6,8 @@ on:
       - 'scripts/li_cloud_worker_plan.py'
       - 'scripts/li_cloud_worker.py'
       - 'scripts/li_cloud_runtime.py'
+      - 'scripts/li_cloud_scheduler.py'
+      - 'tests/test_geo_obs_li_cloud_scheduler.py'
       - 'tests/test_geo_obs_li_cloud_runtime.py'
       - 'tests/test_geo_obs_li_cloud_worker.py'
       - 'tests/test_geo_obs_li_cloud_worker_plan.py'
@@ -44,6 +46,7 @@ jobs:
       - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_worker_plan.py -v
       - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_worker.py -v
       - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_runtime.py -v
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_scheduler.py -v
       - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_drive_preflight.py -v
       - run: python scripts/li_cloud_drive_preflight.py
       - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_acquire.py -v
