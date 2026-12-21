@@ -4,6 +4,8 @@ on:
     paths:
       - 'scripts/li_cloud_store.py'
       - 'scripts/li_cloud_worker_plan.py'
+      - 'scripts/li_cloud_worker.py'
+      - 'tests/test_geo_obs_li_cloud_worker.py'
       - 'tests/test_geo_obs_li_cloud_worker_plan.py'
       - 'scripts/li_cloud_pilot.py'
       - 'tests/test_geo_obs_li_cloud_pilot.py'
@@ -38,6 +40,7 @@ jobs:
       - run: python scripts/li_cloud_pilot.py --root unused --session-root unused --start-utc 2026-12-19T12:00:00Z capture --handoff unused
       - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_queue.py -v
       - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_worker_plan.py -v
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_worker.py -v
       - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_drive_preflight.py -v
       - run: python scripts/li_cloud_drive_preflight.py
       - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_acquire.py -v
