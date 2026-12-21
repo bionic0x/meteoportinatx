@@ -43,6 +43,12 @@ Reviewed code baseline: [c2f514e](https://github.com/bionic0x/meteoportinatx/com
 
 At [21527d8](https://github.com/bionic0x/meteoportinatx/commit/21527d8f4ef98b055e0a03e600ddd9c789dfe139), MTG-LI [#652](https://github.com/bionic0x/meteoportinatx/pull/652) is merged into main; FCI [#654](https://github.com/bionic0x/meteoportinatx/pull/654) remains open at this cutoff. CI [50645647552](https://github.com/bionic0x/meteoportinatx/actions/runs/50645647552) and Pages [50645647574](https://github.com/bionic0x/meteoportinatx/actions/runs/50645647574) were not complete at review. Historical deployment parity is not transferred. The [v0.7.1 tag](https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.1) was the last verified tag at this cutoff; the v0.7.2 tag was not found. The [research branch](https://github.com/bionic0x/meteoportinatx/tree/release/0.8.0-dev) remains separate. No operational or predictive promotion.
 
+## Publication reconciliation · 21 December 2026
+
+[GitHub v0.7.2 release](https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.2) (ID 490503462, published 20 Dec at 23:26:54 UTC) points to [ad1fc10](https://github.com/bionic0x/meteoportinatx/commit/ad1fc1009f1561ef16279a3200d123de96227e20). Exact [CI 50694502735](https://github.com/bionic0x/meteoportinatx/actions/runs/50694502735) PASS. [Pages 50694502731](https://github.com/bionic0x/meteoportinatx/actions/runs/50694502731) was running at this check. Render API reported deploy dep-dck6bnrtqb8s7380n37g live for the same tagged SHA, finished 23:34:26 UTC. This is deployment metadata, not an independent public-origin probe or a freshness measurement. No exact three-receipt acceptance established. The prepublication gate requires an absent tag and must not be re-used as postpublication acceptance. Retain the immutable tag and audit the published SHA independently. Operational, scientific and recurrent-restore gates remain open.
+
+Documentation automation [#678](https://github.com/bionic0x/meteoportinatx/pull/678) merged at [5ac4dab](https://github.com/bionic0x/meteoportinatx/commit/5ac4dab731776eaa251516f468f11a23010d0c15), after the tagged release. Its new CI/Pages are separate from the tag's evidence. [#658](https://github.com/bionic0x/meteoportinatx/pull/658) NEXUS remains a separate draft, now retargeted to main.
+
 ## Maturity matrix
 
 [Generated scientific catalogue and maturity](docs/CATALOG.en.md) separates stage, evidence types and the next acceptance gate. The catalogue is a dated editorial snapshot, not a live check or automatic scientific promotion.
@@ -51,7 +57,7 @@ At [21527d8](https://github.com/bionic0x/meteoportinatx/commit/21527d8f4ef98b055
 
 | Priority | Next gate |
 |---|---|
-| P0 · 0.7.2 | Exact-SHA acceptance and tag publication under [#500](https://github.com/bionic0x/meteoportinatx/issues/500); distinguish software release from operational GO. |
+| P0 · 0.7.2 | Independent postpublication exact-SHA acceptance under [#500](https://github.com/bionic0x/meteoportinatx/issues/500); distinguish software release from operational GO. |
 | P0 · Continuity | Restore AROME from Drive on a clean runner (#663); complete recurrence and restoration of the applicable archive (#257), check Pages/Render and candidate manifest. |
 | P0 · RC4 / H10.6 | Recover mature QC observations with independent time witnesses; compare M0–M3 and H9/H10 on common support; resolve pressure and vertical coverage (#399, #261, #480). |
 | P0 · Security | Preserve protections, least privilege, originals and failed receipts; complete audit #259. |

@@ -104,3 +104,7 @@ Merge statuses refer to the indicated branches. Results reported in linked PRs a
 ### VIIRS follow-up
 
 [#676](https://github.com/bionic0x/meteoportinatx/pull/676) is open after access probe [50645254427](https://github.com/bionic0x/meteoportinatx/actions/runs/50645254427). It proposes bounded protected-storage redirects without forwarding the Earthdata bearer to external hosts. Six mock checks are reported; the actual storage route is not yet confirmed. No new authenticated product acquisition is established by this documentation change.
+
+## Satellite code update · 21 December 2026
+
+The preceding evidence is historical. FCI [#654](https://github.com/bionic0x/meteoportinatx/pull/654) and VIIRS redirect handling [#676](https://github.com/bionic0x/meteoportinatx/pull/676) are now merged in main. [#681](https://github.com/bionic0x/meteoportinatx/pull/681), included in the v0.7.2 tag, adds experimental FCI motion/parallax, VIIRS snow and MODIS albedo contracts. These are code milestones; this documentation audit has not independently reproduced a native scene, verified sustained cadence or established scientific calibration. Do not equate QA/missing-data handling with actual coverage.

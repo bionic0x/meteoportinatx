@@ -21,6 +21,16 @@ def render(status):
     label = "Candidato preparado" if prepared else "Última release declarada"
     published = status.get("previous_published_release", {}).get("version") if prepared else status["release"]
     published = published or "UNKNOWN"
+    publication = status.get("publication_verification")
+    if status.get("release_preparation", {}).get("state") == "PUBLISHED_ACCEPTANCE_PENDING":
+        if (not publication or publication.get("state") != "PUBLISHED"
+                or publication.get("version") != status["release"]
+                or publication.get("tag") != "v" + status["release"]
+                or len(publication.get("commit", "")) != 40
+                or any(c not in "0123456789abcdef" for c in publication["commit"])
+                or publication.get("independent_exact_acceptance") != "NOT_ESTABLISHED"
+                or status.get("operational_release_ready") is not False):
+            raise ValueError("published release evidence or acceptance mismatch")
     lines = [
         "# MeteoPortinatx · STATUS", "",
         "> Vista generada desde `RELEASE_STATUS.json`. No es una comprobación en vivo. Los cortes de evidencia no cambian por regenerar este archivo.",
@@ -33,6 +43,14 @@ def render(status):
         "| Disco forense duradero | " + ("Declarado en metadatos" if status["forensic_state_durable"] is True else "No acreditado") + " |",
         "", "## Componentes", "", "| Componente | Versión de código |", "|---|---|",
     ]
+    if publication and status.get("release_preparation", {}).get("state") == "PUBLISHED_ACCEPTANCE_PENDING":
+        idx = lines.index("| Preparación operativa | NO GO / no acreditada |")
+        lines[idx:idx] = [
+            f"| Tag publicado | `{publication['tag']}` |",
+            f"| Commit etiquetado | `{publication['commit']}` |",
+            f"| Publicado (UTC) | `{publication['published_at']}` |",
+            "| Aceptación exacta independiente | No acreditada |",
+        ]
     for key, value in sorted(status["components"].items()):
         lines.append(f"| {key} | `{value}` |")
     lines += ["", "## Últimas mediciones registradas (históricas)", "",
@@ -51,6 +69,10 @@ def render_en(status):
     """Render the same validated metadata; preserve recorded status strings verbatim."""
     lines = render(status).splitlines(keepends=True)
     replacements = [
+    ["| Tag publicado |", "| Published tag |"],
+    ["| Commit etiquetado |", "| Tagged commit |"],
+    ["| Publicado (UTC) |", "| Published (UTC) |"],
+    ["| Aceptación exacta independiente |", "| Independent exact acceptance |"],
     [
         "# MeteoPortinatx · STATUS",
         "# MeteoPortinatx · STATUS\n\n[Español](STATUS.md) · **English**"
