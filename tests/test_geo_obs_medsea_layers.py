@@ -22,6 +22,7 @@ class Layers(unittest.TestCase):
     def test_crossing(self):
         self.assertAlmostEqual(m.mld(np.array([1.,10.,20.,50.]),np.array([27.,27.,27.02,27.08]),.03),25)
         self.assertTrue(np.isnan(m.mld(np.array([1.,10.,50.]),np.array([27.,27.,27.01]),.03)))
+        self.assertAlmostEqual(m.mld(np.array([1.,10.,20.,50.]),np.array([27.,27.,27.02,27.08]),.01),15)
     def test_native_metrics(self):
         r=m.weighted_metrics([10,20,np.nan],[12,16,30],[1,1,1])
         self.assertEqual(r["n"],2); self.assertAlmostEqual(r["bias_m"],1)
@@ -29,18 +30,22 @@ class Layers(unittest.TestCase):
         self.assertIsNone(m.weighted_metrics([np.nan],[5],[1])["bias_m"])
     def test_release_pin(self):
         self.assertEqual(m.VERSION,"202611")
+        self.assertEqual(m.MLD_THRESHOLDS,(.01,.02,.03,.05))
         self.assertEqual(m.DATASETS["temperature"][0],"cmems_mod_med_phy-temp_anfc_4.2km_P1D-m")
     @unittest.skipUnless(importlib.util.find_spec("gsw"),"TEOS-10 requires gsw")
     def test_native_cell_teos(self):
         coords={"time":[0],"depth":[1.,10.,25.,50.,98.],"latitude":[39.],"longitude":[1.]}
         t=xr.DataArray(np.array([18,18,17,15,13.])[None,:,None,None],coords=coords,dims=m.DIMS)
         s=xr.full_like(t,38.)
-        n=xr.DataArray(np.array([[[30.]]]),coords={k:coords[k] for k in m.SURFACE_DIMS},dims=m.SURFACE_DIMS,attrs={"units":"m"})
+        n=xr.DataArray(np.array([[[30.]]]),coords={k:coords[k] for k in m.SURFACE_DIMS},dims=m.SURFACE_DIMS,attrs={"units":"m","standard_name":m.MLD_STANDARD_NAME})
         r=m.diagnose(t,s,n)
         self.assertFalse(r["same_cycle_verified"]); self.assertFalse(r["operational"])
         self.assertEqual(len(r["series"][0]["n2_s2_inverse"]),4)
         self.assertIsNone(r["series"][0]["enthalpy_layers_J_m2"]["0.000000:100.000000"])
         self.assertEqual(r["series"][0]["mld"]["0.03"]["native_comparison"]["n"],1)
+        self.assertEqual(set(r["series"][0]["mld"]),{"0.01","0.02","0.03","0.05"})
+        self.assertFalse(r["native_definition_verified_202611"])
         with self.assertRaises(ValueError): m.diagnose(t,s,n.assign_coords(time=[1]))
+        with self.assertRaises(ValueError): m.diagnose(t,s,n.assign_attrs(standard_name="not_mld"))
 
 if __name__=="__main__": unittest.main()
