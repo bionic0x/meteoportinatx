@@ -20,19 +20,19 @@ def acquire_one(store,root,start,now,acquire=acquisition.run):
     # A previous interrupted publication may already have committed.
     # Do not silently reacquire or trust an unanchored remote listing.
     cloud.require(not store.list(prefix),'existing hour marker needs explicit proof recovery')
-    with tempfile.TemporaryDirectory(prefix='.worker-hour-',dir=root) as tmp:
-        private=Path(tmp)
-        report=acquire(private,hour,now,True)
-        if report.get('state')!='CAPTURE_RESTORED_COMPLETE':
-            return None
-        cloud.require(report.get('acquisition_attempted') is True
-                      and report.get('acquisition_exit_code')==0,'successful acquisition required')
-        window=gap.plan(private,hour,hour+gap.HOUR,now,cloud.archive)['windows'][0]
-        matches=[a for a in window['attempts'] if a.get('archive_verified')
-                 and a.get('receipt_sha256')==report['receipt_sha256']]
-        cloud.require(len(matches)==1,'unique verified capture required')
-        result=cloud.publish(store,private/matches[0]['capture'])
-        return result['receipt_sha256'],result['marker_sha256']
+    # Retain all attempts, including partial data and failed uploads, on private disk.
+    private=Path(tempfile.mkdtemp(prefix='worker-hour-',dir=root))
+    report=acquire(private,hour,now,True)
+    if report.get('state')!='CAPTURE_RESTORED_COMPLETE':
+        return None
+    cloud.require(report.get('acquisition_attempted') is True
+                  and report.get('acquisition_exit_code')==0,'successful acquisition required')
+    window=gap.plan(private,hour,hour+gap.HOUR,now,cloud.archive)['windows'][0]
+    matches=[a for a in window['attempts'] if a.get('archive_verified')
+             and a.get('receipt_sha256')==report['receipt_sha256']]
+    cloud.require(len(matches)==1,'unique verified capture required')
+    result=cloud.publish(store,private/matches[0]['capture'])
+    return result['receipt_sha256'],result['marker_sha256']
 
 
 def tick(db,store,root,epoch,anchor,clock,persist_anchor,acquire=acquire_one):
@@ -74,6 +74,7 @@ def tick(db,store,root,epoch,anchor,clock,persist_anchor,acquire=acquire_one):
     latest=plan['latest']
     if plan['latest_action']=='ACQUIRE_LATEST':
         if planner.plan(db,epoch,clock(),verified)['latest']!=latest:
+            commit()
             return dict(state='REPLAN_REQUIRED',anchor=anchor,attempts=attempts,operational=False)
         if not one(latest,'LATEST'):
             return dict(state='LATEST_INCOMPLETE',anchor=anchor,attempts=attempts,operational=False)
