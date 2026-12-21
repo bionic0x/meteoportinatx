@@ -16,6 +16,7 @@ from urllib.request import Request, build_opener
 
 import li_cloud_actions as actions
 import li_cloud_actions_verify as verifier
+import li_cloud_queue as queue
 import li_cloud_store as cloud
 import li_gap_recovery as gap
 from archive_store import GDriveStore
@@ -86,7 +87,26 @@ def unique_proof(store,folder,run_id):
         store,f'{folder}/{name}',digest,cloud.archive.MAX_META))
 
 
-def qualify(store,root,run_id,meta,head,replay=scientific_replay):
+def anchored_history(store,backend):
+    journal=actions.Journal(backend)
+    anchor=tuple(journal.state['anchor'])
+    require(journal.state['checkpoint'] is None and journal.state['hour'] is None
+            and queue.head(store)==anchor and 0<anchor[0]<=1000,'settled bounded anchor required')
+    history={}
+    generation,digest=anchor
+    while generation:
+        raw=cloud.readback(store,queue.marker_path(generation),digest,cloud.archive.MAX_META)
+        marker=cloud.archive.strict_json(raw)
+        require(marker['schema']=='li-cloud-checkpoint-v1' and marker['generation']==generation
+                and marker['operational'] is False,'checkpoint chain identity')
+        history[generation]=digest
+        digest=marker['parent_sha256'];generation-=1
+        if generation:actions.check_digest(digest)
+    require(digest is None,'invalid genesis parent')
+    return history
+
+
+def qualify(store,root,run_id,meta,head,history,replay=scientific_replay):
     require(str(meta['id'])==run_id and meta['event']=='schedule' and meta['run_attempt']==1
             and meta['head_branch']=='main' and meta['head_sha']==head
             and meta['status']=='completed' and meta['conclusion']=='success','scheduler identity')
@@ -95,6 +115,9 @@ def qualify(store,root,run_id,meta,head,replay=scientific_replay):
     require(tick['schema']=='li-actions-tick-v2' and tick['state']=='CYCLE_COMPLETE'
             and tick['run_id']==run_id and tick['run_attempt']=='1'
             and tick['commit_sha']==head and tick['event']=='schedule','tick identity')
+    actions.check_anchor(tick['anchor'])
+    require(history.get(tick['anchor'][0])==tick['anchor'][1] and tick['anchor'][0]>0,
+            'tick checkpoint not independently anchored')
     require(proof['schema']=='li-actions-independent-tick-v1'
             and proof['tick_sha256']==tick_hash,'independent receipt identity')
     for doc in (tick,proof):
@@ -120,6 +143,9 @@ def qualify(store,root,run_id,meta,head,replay=scientific_replay):
             and all(a[k]==b[k] for k in ('receipt_sha256','marker_sha256')),'wrong hour')
     for k in ('receipt_sha256','marker_sha256','snapshot_sha256'):
         actions.check_digest(b[k])
+    data={r[0]:r for r in queue.load(store,tuple(tick['anchor']))}
+    require(start in data and data[start][3:]==[b['receipt_sha256'],b['marker_sha256']],
+            'historical checkpoint proof mismatch')
     with tempfile.TemporaryDirectory(prefix='recurrence-hour-',dir=root) as tmp:
         dest=Path(tmp)
         restored=cloud.restore(store,start,b['receipt_sha256'],dest,b['marker_sha256'])
@@ -146,7 +172,7 @@ def qualify(store,root,run_id,meta,head,replay=scientific_replay):
     return start, 'ON_TIME' if verifier.utc(meta['verify_completed_at'])<=stop+DEADLINE else 'LATE'
 
 
-def evaluate(store,root,ids,start,end,head,now,metadata,qualifier=qualify):
+def evaluate(store,root,ids,start,end,head,now,metadata,history,qualifier=qualify):
     require(end-start==timedelta(hours=LIMIT) and now>=end+DEADLINE,'24-hour mature interval required')
     require(gap.utc_hour(start)==start and gap.utc_hour(end)==end,'UTC hour bounds')
     require(re.fullmatch(r'[0-9a-f]{40}',head) and 1<=len(ids)<=MAX_RUNS
@@ -157,7 +183,7 @@ def evaluate(store,root,ids,start,end,head,now,metadata,qualifier=qualify):
         try:
             require(re.fullmatch(r'[0-9]{1,20}',run_id),'run id')
             meta=metadata(run_id)
-            key,state=qualifier(store,root,run_id,meta,head)
+            key,state=qualifier(store,root,run_id,meta,head,history)
             require(key in windows and state in ('ON_TIME','LATE'),'outside audit interval')
             windows[key].append(state)
         except Exception:
@@ -192,8 +218,11 @@ def main():
             store=GDriveStore(state_dir=sessions)
             inspect_root(store,os.environ.get('LI_EXPECTED_DRIVE_ROOT_ID'))
             token=os.environ['GH_TOKEN']
+            backend=actions.GitAnchor(token)
+            history=anchored_history(store,backend)
             result=evaluate(store,root,a.run_id,a.start_utc,a.end_utc,a.head_sha,
-                            datetime.now(timezone.utc),lambda rid:final_metadata(rid,token))
+                            datetime.now(timezone.utc),lambda rid:final_metadata(rid,token),history)
+            require(anchored_history(store,backend)==history,'journal advanced during audit')
         # Print counts only; no private proof or native data.
         print('RECURRENCE_AUDIT',result['qualified_hours'],result['on_time_hours'],result['rejected_runs'])
         return 0 if result['recurring_restore_verified'] else 2
