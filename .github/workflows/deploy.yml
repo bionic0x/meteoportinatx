@@ -40,6 +40,7 @@ jobs:
     outputs:
       artifact: ${{ steps.seal.outputs.artifact }}
       digest: ${{ steps.seal.outputs.digest }}
+      timeout_eligible: ${{ steps.mountain.outputs.timeout_eligible }}
     env:
       # #256: contador de peticiones por host (solo host y número); inerte sin METEO_REQUEST_LOG
       METEO_REQUEST_LOG: ${{ github.workspace }}/.request-log.jsonl
@@ -107,6 +108,7 @@ jobs:
           python -u src/nowcast.py export --domain portinatx
           echo "portinatx_export_elapsed_seconds=$((SECONDS-started))" >> "$GITHUB_STEP_SUMMARY"
       - name: Acquire mountain observations and forecasts (bounded)
+        id: mountain
         env:
           METEO_REQUEST_PHASE: mountain
           METEO_ACQUISITION_BUDGET: '1'
@@ -114,7 +116,10 @@ jobs:
         timeout-minutes: 16
         run: |
           started=$SECONDS
-          timeout --signal=TERM --kill-after=10s 14m python -u src/nowcast.py export --domain pirineo
+          rc=0
+          timeout --signal=TERM --kill-after=10s 14m python -u src/nowcast.py export --domain pirineo || rc=$?
+          if [ "$rc" = 124 ]; then echo 'timeout_eligible=true' >> "$GITHUB_OUTPUT"; fi
+          test "$rc" = 0
           echo "pirineo_export_elapsed_seconds=$((SECONDS-started))" >> "$GITHUB_STEP_SUMMARY"
       - name: Fail closed on missing or stale data and stage static website
         env:
@@ -201,7 +206,7 @@ jobs:
         run: python3 scripts/request_audit.py summarize
 
   deploy-verified-snapshot:
-    if: github.ref == 'refs/heads/main'
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && (needs.stage-public-snapshot.result == 'success' || (needs.stage-public-snapshot.result == 'failure' && needs.stage-public-snapshot.outputs.timeout_eligible == 'true' && vars.PAGES_VERIFIED_SNAPSHOT_REUSE == 'activo')) }}
     needs: stage-public-snapshot
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -209,6 +214,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
+      actions: read
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -222,15 +228,24 @@ jobs:
         with:
           python-version: '3.11'
       - name: Restore only the staged artifact of this run
+        if: needs.stage-public-snapshot.result == 'success'
         uses: actions/download-artifact@v4
         with:
           name: ${{ needs.stage-public-snapshot.outputs.artifact }}
           path: ${{ runner.temp }}/verified-site
       - name: Independently verify digest, source, full inventory and freshness
+        if: needs.stage-public-snapshot.result == 'success'
         env:
           EXPECTED_DIGEST: ${{ needs.stage-public-snapshot.outputs.digest }}
         run: |
           python scripts/pages_handoff.py restore --site site --bundle "$RUNNER_TEMP/verified-site/public-site.tar.gz" --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --digest "$EXPECTED_DIGEST"
+          node scripts/verify_pirineo.cjs
+      - name: Optional bounded prior verified snapshot after acquisition timeout
+        if: needs.stage-public-snapshot.result == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/pages_prior_snapshot.py --site site --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID"
           node scripts/verify_pirineo.cjs
       - name: Configure GitHub Pages (requires Settings → Pages → GitHub Actions)
         uses: actions/configure-pages@v5
