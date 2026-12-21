@@ -46,6 +46,26 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             w.raster_summary(b"<html/>","bdod")
 
+    def test_unmasked_density_zero_is_unknown(self):
+        try:
+            import numpy as np
+            from rasterio.io import MemoryFile
+            from rasterio.transform import from_origin
+        except ImportError:
+            self.skipTest("raster dependencies only required for WCS CI")
+        vals=np.zeros((9,12),dtype="int16")
+        vals[3,9]=125
+        with MemoryFile() as mem:
+            with mem.open(driver="GTiff",height=9,width=12,count=1,dtype="int16",
+                          crs=w.IGH,transform=from_origin(877000,4354750,250,250)) as ds:
+                ds.write(vals,1)
+            raw=mem.read()
+        result=w.raster_summary(raw,"bdod")
+        self.assertIsNone(result["valid_cells"])
+        self.assertEqual(result["candidate_cells"],1)
+        self.assertEqual(result["zero_cells"],107)
+        self.assertEqual(result["mask_status"],"UNKNOWN_PROVIDER_MASK")
+
     def test_raster_contract(self):
         try:
             import numpy as np

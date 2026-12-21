@@ -100,18 +100,40 @@ def check_bounds():
     return projected
 
 
+def equivalent_igh(actual):
+    from pyproj import CRS, Transformer
+    a=CRS.from_user_input(actual)
+    b=CRS.from_proj4(IGH)
+    if a.equals(b,ignore_axis_order=True):
+        return True
+    # Provider WKT omits zero-valued origin/offsets. Require the exact projection,
+    # ellipsoid/datum, units and equivalent transforms over the full pilot extent.
+    pa,pb=a.to_dict(),b.to_dict()
+    for params in (pa,pb):
+        for k in ("lat_0","lon_0","x_0","y_0"):
+            params.setdefault(k,0)
+        params.pop("type",None)
+        params.pop("no_defs",None)
+    if pa!=pb:
+        return False
+    ta=Transformer.from_crs(a,"EPSG:4326",always_xy=True)
+    tb=Transformer.from_crs(b,"EPSG:4326",always_xy=True)
+    w,s,e,n=BOUNDS
+    return all(all(abs(x-y)<1e-8 for x,y in zip(ta.transform(i,j),tb.transform(i,j)))
+               for i in (w,(w+e)/2,e) for j in (s,(s+n)/2,n))
+
+
 def raster_summary(raw, prop):
     import numpy as np
     import rasterio
     from rasterio.io import MemoryFile
-    from pyproj import CRS
     if not raw.startswith((b"II*\x00",b"MM\x00*")):
         raise ValueError("not a TIFF")
     divisor,unit,upper=PROPERTIES[prop]
     with MemoryFile(raw) as mem, mem.open() as ds:
         if ds.driver!="GTiff" or ds.count!=1 or ds.width*ds.height>256 or not ds.crs:
             raise ValueError("unexpected raster contract")
-        if not CRS.from_user_input(ds.crs).equals(CRS.from_proj4(IGH),ignore_axis_order=True):
+        if not equivalent_igh(ds.crs):
             raise ValueError("unexpected CRS")
         if (abs(ds.transform.a-250)>1e-6 or abs(ds.transform.e+250)>1e-6
                 or ds.transform.b!=0 or ds.transform.d!=0):
@@ -119,15 +141,22 @@ def raster_summary(raw, prop):
         # No upsampling or silent cropping. Accept only cell-edge differences within one native pixel.
         if any(abs(a-b)>250.0001 for a,b in zip(ds.bounds,BOUNDS)):
             raise ValueError("outside requested envelope")
-        if ds.nodata is None and all(f.name=="all_valid" for f in ds.mask_flag_enums[0]):
-            raise ValueError("missing explicit validity mask")
+        explicit_mask=ds.nodata is not None or any(f.name!="all_valid" for f in ds.mask_flag_enums[0])
         v=ds.read(1,masked=True)
         valid=~np.ma.getmaskarray(v)
-        arr=np.asarray(v.data)[valid]
+        values=np.asarray(v.data)
+        # A zero bulk density is physically inadmissible. Without an explicit
+        # mask, retain positive values as candidates only, not verified support.
+        if prop=="bdod":
+            valid &= values>0
+        arr=values[valid]
         if arr.size==0 or not np.isfinite(arr).all() or (arr<0).any() or (arr>upper).any():
             raise ValueError("missing or physically invalid native data")
         return {"shape":[ds.height,ds.width],"bounds":list(ds.bounds),
-                "transform":list(ds.transform)[:6],"valid_cells":int(arr.size),
+                "transform":list(ds.transform)[:6],"valid_cells":int(arr.size) if explicit_mask else None,
+                "candidate_cells":int(arr.size),"zero_cells":int((values==0).sum()),
+                "mask_status":"EXPLICIT" if explicit_mask else "UNKNOWN_PROVIDER_MASK",
+                "statistics_status":"QC_CANDIDATE" if not explicit_mask else "MASKED_VALUES",
                 "total_cells":int(v.size),"minimum":float(arr.min()/divisor),
                 "median":float(np.median(arr)/divisor),"maximum":float(arr.max()/divisor),
                 "unit":unit,"raw_divisor":divisor,
@@ -168,9 +197,10 @@ def acquire(prop,out,fetch=get,progress=None):
         layers.append(layer)
     common_grid=len({tuple(x["transform"])+tuple(x["shape"]) for x in layers})==1
     common_mask=len({x["mask_sha256"] for x in layers})==1
-    return {"schema":"soilgrids-wcs-pilot/1","state":"SIX_NATIVE_COVERAGES_VERIFIED",
+    return {"schema":"soilgrids-wcs-pilot/1","state":"SIX_NATIVE_COVERAGES_RECEIVED",
             "property":prop,"aoi_utm":AOI_UTM,"native_bounds":BOUNDS,
-            "layers":layers,"common_grid":common_grid,"common_mask":common_mask,
+            "layers":layers,"common_grid":common_grid,
+            "common_mask":common_mask if all(x["mask_status"]=="EXPLICIT" for x in layers) else None,
             "description_uom":description_units,"unit_metadata_status":"REVIEW_REQUIRED",
             "metadata_sha256":{"capabilities":hashlib.sha256(caps).hexdigest(),
                                "description":hashlib.sha256(desc).hexdigest()},
