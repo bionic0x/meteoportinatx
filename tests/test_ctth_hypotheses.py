@@ -45,6 +45,9 @@ class Test(unittest.TestCase):
         self.assertEqual(r["closest_archived_sample"]["sample_sign"],"-1")
         self.assertEqual(r["closest_archived_sample"]["index_offset"],1)
         self.assertGreater(r["disagreement_km"],30)
+        self.assertFalse(r["product_delta_within_height_bound"])
+        self.assertEqual(r["product_delta_check"],"EXCEEDS_SCALAR_BOUND")
+        self.assertGreater(r["product_shift_km"],r["max_geometric_shift_at_20km_km"]+2)
         self.assertIsNone(r["selected_correction"])
 
     def test_archive_digest_and_traversal(self):

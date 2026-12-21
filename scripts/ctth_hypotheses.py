@@ -78,9 +78,18 @@ def hypotheses(sample):
     corrected=(geo["lon"],geo["lat"])
     product=(p[0]+dlon,p[1]+dlat)
     g.xy(*product)
+    max_shift=g.parallax(*p,20000)["shift_m"]/1000
+    product_shift=distance(p,product)
+    # Conservative scalar necessary condition, not a proof of vector compatibility.
+    # Allow 2 km for rounded archived coordinates and sampling uncertainty.
+    compatible=product_shift<=max_shift+2
     return dict(state="HOLD",selected_correction=None,apparent=list(p),
                 ctth_height_geometry=list(corrected),product_delta=list(product),
-                geometry_shift_km=distance(p,corrected),product_shift_km=distance(p,product),
+                geometry_shift_km=distance(p,corrected),product_shift_km=product_shift,
+                max_geometric_shift_at_20km_km=max_shift,
+                product_delta_within_height_bound=compatible,
+                product_delta_check="WITHIN_SCALAR_BOUND_UNVERIFIED" if compatible else "EXCEEDS_SCALAR_BOUND",
+                product_delta_bound_tolerance_km=2,
                 disagreement_km=distance(corrected,product),height_m=height,ctt_k=ctt,
                 quality_status=centre("quality_status"),quality_method=centre("quality_method"),
                 sampling_candidates=diagnostics,closest_archived_sample=best,
