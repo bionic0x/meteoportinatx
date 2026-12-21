@@ -367,7 +367,7 @@ Diagnostic only, no ledger or operational promotion.
 Source: EUMETSAT EUM/USC/DOC/23/1387640, 17 November 2023, pp. 55, 69–70,
 https://user.eumetsat.int/s3/eup-strapi-media/MTG_LI_Level_2_data_guide_Appendices_5967c5a472.pdf
 and public collection description EO:EUM:DAT:0686.
-Eight synthetic structural tests; actual AF/AFA decoding and provider
+Nine synthetic tests (including both HDF5 fixture schemas); actual AF/AFA decoding and provider
 exposure evidence remain pending.
 
 ## Explicit historical hours and V2.1 cloud acknowledgement
