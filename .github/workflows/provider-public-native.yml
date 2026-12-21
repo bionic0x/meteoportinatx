@@ -1,0 +1,75 @@
+name: Native public data capture candidate
+on:
+  pull_request:
+    paths:
+      - 'scripts/provider_public_native.py'
+      - 'tests/test_provider_public_native.py'
+      - '.github/workflows/provider-public-native.yml'
+  push:
+    branches: [release/0.8.0-dev]
+    paths:
+      - 'scripts/provider_public_native.py'
+      - '.github/workflows/provider-public-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: provider-public-native
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_provider_public_native.py -v
+  public-smoke:
+    needs: offline
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python scripts/provider_public_native.py --historical-smoke --out "$RUNNER_TEMP/public-receipt.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: provider-public-native-receipt
+          path: ${{ runner.temp }}/public-receipt.json
+          if-no-files-found: warn
+          retention-days: 7
+  archive:
+    needs: public-smoke
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/release/0.8.0-dev' && vars.DATA_NATIVE_ARCHIVE == 'activo' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Acquire original public responses and verify private archive readback
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/provider_public_native.py --archive --out "$RUNNER_TEMP/archive-receipt.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: provider-public-native-archive-receipt
+          path: ${{ runner.temp }}/archive-receipt.json
+          if-no-files-found: warn
+          retention-days: 7
