@@ -1,0 +1,41 @@
+# Isolated experimental worker. Do not merge this Blueprint into production.
+services:
+  - type: worker
+    name: meteoportinatx-li-cloud-pilot
+    runtime: python
+    region: frankfurt
+    plan: standard
+    numInstances: 1
+    branch: geo-obs-li-cloud-worker
+    autoDeployTrigger: off
+    buildCommand: python -m pip install numpy==2.4.6 h5py==3.16.0 pyproj==3.7.2 eumdac==4.0.0
+    startCommand: python scripts/li_cloud_scheduler.py
+    disk:
+      name: li-private-state
+      mountPath: /var/data
+      sizeGB: 10
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"
+      - key: LI_CLOUD_WORKER_APPROVED
+        value: "no"
+      - key: LI_CUTOVER_CONFIRMED
+        value: "no"
+      - key: LI_CUTOVER_UTC
+        value: "UNSET"
+      - key: LI_TRIAL_END_UTC
+        value: "UNSET"
+      - key: EUMDAC_USER
+        sync: false
+      - key: EUMDAC_PW
+        sync: false
+      - key: GDRIVE_CLIENT_ID
+        sync: false
+      - key: GDRIVE_CLIENT_SECRET
+        sync: false
+      - key: GDRIVE_REFRESH_TOKEN
+        sync: false
+      - key: GDRIVE_FOLDER_ID
+        sync: false
+      - key: LI_EXPECTED_DRIVE_ROOT_ID
+        sync: false
