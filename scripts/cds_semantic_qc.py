@@ -100,12 +100,15 @@ def decode_records(raw):
                 ec.codes_release(gid)
 
 
-def audit_records(records, req):
+def audit_records(records, req, progress=None):
+    progress = progress if progress is not None else {}
     wanted = expected(req)
     seen, units, supports = set(), Counter(), Counter()
     base_land = None
     tp = {}
     for r in records:
+        progress["stage"] = "FIELD_CONTRACT"
+        progress["field_index"] = len(seen) + 1
         param, valid = r["param"],r["valid"]
         k = (valid,param)
         if k not in wanted or k in seen:
@@ -128,6 +131,7 @@ def audit_records(records, req):
             raise ValueError("volumetric water outside physical range")
         if param == 228:
             tp[valid] = r["land"]
+    progress["stage"] = "FIELD_COMPLETENESS"
     if seen != wanted:
         raise ValueError("missing parameter/time")
     unit_conflicts = sum(n for (_,_,ok),n in units.items() if not ok)
@@ -161,13 +165,15 @@ def audit_records(records, req):
             "documentation":DOCUMENTATION}
 
 
-def audit(raw, req):
+def audit(raw, req, progress=None):
     if cds.grib_count(raw) != cds.count(req):
         raise ValueError("GRIB count mismatch")
-    return audit_records(decode_records(raw), req)
+    return audit_records(decode_records(raw), req, progress)
 
 
-def audit_bundle(raw):
+def audit_bundle(raw, progress=None):
+    progress = progress if progress is not None else {}
+    progress["stage"] = "BUNDLE_INVENTORY"
     if not 0 < len(raw) <= MAX_ZIP:
         raise ValueError("bundle size")
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
@@ -188,6 +194,8 @@ def audit_bundle(raw):
         for stem in candidates:
             if not stem.startswith("ALICE_ERA5L_") or "/" in stem or "\\" in stem:
                 raise ValueError("unexpected name")
+            progress["stage"] = "ORIGINAL_IDENTITY"
+            progress["block_index"] = len(results) + 1
             rec = json.loads(z.read(stem+".receipt.json"))
             original = z.read(stem+".grib.bin")
             side = z.read(stem+".grib.sha256.bin").decode().split()[0]
@@ -199,12 +207,36 @@ def audit_bundle(raw):
                     or cds.grib_count(original) != rec["grib_messages"]):
                 raise ValueError("original identity or digest")
             seen.add(rid)
-            result = audit(original,q)
+            progress["stage"] = "ECCODES_DECODE"
+            result = audit(original,q,progress)
             results.append({"block":stem,**result})
         if seen != accepted or sum(x["fields"] for x in results) != 71760:
             raise ValueError("complete canonical inventory required")
         return {"schema":"alice-eccodes-audit/1","blocks":results,"total_fields":sum(x["fields"] for x in results),
                 "operational":False,"ledger_eligible":False,"acquisition_performed":False}
+
+
+# Only fixed diagnostic codes are public; never echo exceptions from OAuth or HTTP.
+def read_private_bundle(store, progress):
+    progress["stage"] = "DRIVE_LOOKUP"
+    from cds_owner_import import locate_bundle
+    name, meta = locate_bundle(store)
+    if meta is None:
+        progress["reason"] = "BUNDLE_NOT_VISIBLE"
+        raise ValueError("bundle unavailable")
+    if not 0 < meta["size"] <= MAX_ZIP:
+        progress["reason"] = "BUNDLE_SIZE_INVALID"
+        raise ValueError("bundle unavailable")
+    if not meta.get("sha256"):
+        progress["reason"] = "DRIVE_CHECKSUM_UNAVAILABLE"
+        raise ValueError("bundle integrity")
+    progress["stage"] = "DRIVE_DOWNLOAD"
+    raw = store.get(name)
+    if len(raw) != meta["size"] or cds.digest(raw) != meta["sha256"]:
+        progress["reason"] = "BUNDLE_INTEGRITY_MISMATCH"
+        raise ValueError("bundle integrity")
+    progress["stage"] = "BUNDLE_VERIFIED"
+    return raw
 
 
 def main():
@@ -216,30 +248,30 @@ def main():
     if bool(args.bundle) == args.drive:
         parser.error("choose exactly one input")
     args.out.parent.mkdir(parents=True,exist_ok=True)
+    progress = {"stage": "AUTHORIZED_CONTEXT_CHECK"}
     try:
         if args.drive:
             if (os.getenv("GITHUB_REPOSITORY") != "bionic0x/meteoportinatx"
                     or os.getenv("GITHUB_REF") != "refs/heads/release/0.8.0-dev"
                     or os.getenv("GITHUB_EVENT_NAME") not in ("push","workflow_dispatch")
                     or os.getenv("GDRIVE_FOLDER_ID") != ROOT):
+                progress["reason"] = "AUTHORIZED_CONTEXT_MISMATCH"
                 raise ValueError("authorized private readback only")
             from archive_store import GDriveStore
+            progress["stage"] = "DRIVE_STORE_INIT"
             store = GDriveStore()
-            meta = store.stat(BUNDLE)
-            if meta is None or not 0 < meta["size"] <= MAX_ZIP:
-                raise ValueError("bundle unavailable")
-            raw = store.get(BUNDLE)
-            if len(raw) != meta["size"] or cds.digest(raw) != meta["sha256"]:
-                raise ValueError("bundle integrity")
+            raw = read_private_bundle(store, progress)
         else:
+            progress["stage"] = "LOCAL_BUNDLE_READ"
             if not 0 < args.bundle.stat().st_size <= MAX_ZIP:
                 raise ValueError("bundle size")
             raw = args.bundle.read_bytes()
-        result = audit_bundle(raw)
+        progress["stage"] = "BUNDLE_INVENTORY"
+        result = audit_bundle(raw, progress)
         result["state"] = "AUDIT_COMPLETE_CONFLICTS_PRESERVED" if any(
             x["state"]=="HEADER_OR_UNIT_CONFLICT" for x in result["blocks"]) else "AUDIT_COMPLETE"
     except Exception as exc:
-        result = {"state":"UNKNOWN","error_type":type(exc).__name__,"operational":False}
+        result = {"state":"UNKNOWN","error_type":type(exc).__name__,"diagnostic":progress,"operational":False}
     args.out.write_bytes(cds.encode(result))
     print(result["state"])
     return int(result["state"]=="UNKNOWN")

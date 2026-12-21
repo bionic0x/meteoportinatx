@@ -169,9 +169,13 @@ const files = {'/pirineo/pirineo_asi.js':'lab/v07/asi.js','/pirineo/': 'src/piri
   assert.equal(await page.locator('[data-view][aria-pressed="true"]').count(), 1);
   // Spanish weekday abbreviation mar (martes) is not a marine feature.
   const marineTerms = /\bMar\b|PORTUS|boya/i;
-  const withoutWeekdayDates = text => text.replace(/\bmar\.?\s+(?=\d{1,2}\b)/gi, '');
-  assert.doesNotMatch(withoutWeekdayDates('a mar 22, 00:00'), marineTerms);
-  assert.match(withoutWeekdayDates('Mar · PORTUS · boya'), marineTerms);
+  const withoutWeekdayDates = text => text.replace(/\bmar\.?,?\s+(?=\d{1,2}\b)/gi, '');
+  for (const date of ['a mar 22, 00:00', 'mar, 22 dic', 'mar. 22 dic', 'mar., 22 dic']) {
+    assert.doesNotMatch(withoutWeekdayDates(date), marineTerms);
+  }
+  for (const marine of ['Mar', 'PORTUS', 'boya', 'Mar · PORTUS · boya', 'mar, 22 dic · boya']) {
+    assert.match(withoutWeekdayDates(marine), marineTerms);
+  }
   assert.doesNotMatch(withoutWeekdayDates(await page.locator('#tab-esqui').textContent()), marineTerms);
   assert.equal(await page.locator('#ax-pre').getAttribute('class'), 'card axis l-diag');
   const es = await page.evaluate(() => { const c={avisos:[{evento:'Moderate snow warning',pais:'spain',nivel:'amarillo'},{evento:'Aviso de nevadas',pais:'spain'}]}; spanishWarnings(c); spanishWarnings(c); return c.avisos; });
