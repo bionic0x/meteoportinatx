@@ -1,0 +1,7 @@
+# WFJ · Physical eligibility, not calibrated selection
+
+Shadow-only contract: frozen model diagnostics with state/forcing identity, chronology, dry/wet or phase regime and explicit support. H10 dry path is eligible only for a valid dry bulk state, no precipitation and no diagnosed melt risk. H11 requires valid layers and supported forcing, including explicit conditional phase. Unknown inputs abstain. Persistence is a separate baseline with a caller-declared maximum age and a prior retrieved observation, never an automatic operational fallback. No weights or winner are selected.
+
+The original #592 frozen spring receipt (artifact 17366710271) is independently read via its existing pinned ZIP/canonical reader. Compare the predeclared state 0 GRAVITY dt30 all-snow scenario on exact common TSS labels, preserving availability and abstentions. Episodes 28/30 March and 4 April 2017 are from one site and use retrospective measured forcing. Neither this audit nor eligibility proves forecast skill or independence. H10 bulk temperature is not a certified radiometric TSS operator. No pooled rank or transfer to new #643 before evidence.
+
+ES: elegibilidad física, no promoción operativa. Se requiere validación prospectiva independiente y separación de episodios y regímenes, comparación de cobertura, error condicionado y abstención. No inferir SWE, albedo o drenaje de TSS. Conservar recibos y rechazos.

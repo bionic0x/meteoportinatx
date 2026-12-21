@@ -54,14 +54,15 @@ def forcing(rows,start,end,target=None):
         "raw_psum_labels_mm":[{"utc":s.utc(t),"value":v["PSUM"]} for t,v in seq],
         "raw_positive_lysi":[{"utc":s.utc(t),"raw_lysi":v["LYSI"]} for t,v in seq if start<t<=end and v["LYSI"] is not None and v["LYSI"]>0]}
 
-def execute(seq,start,end,layers,label,*,fraction=.1,mesh=1,dt=30.,cfl=.4,phase=None,checkpoint=None,case="LATERAL"):
+def execute(seq,start,end,layers,label,*,fraction=.1,mesh=1,dt=30.,cfl=.4,phase=None,checkpoint=None,case="LATERAL",phase_boundary_remesh=False):
     params=list(d.CASES["PREFERENTIAL_ISOLATED"]);params[0]=fraction;params=tuple(params)
     cfg={"case":case,"mesh_factor":mesh,"phase":phase,"overlap_rate_s":p.RATE,"source":"frozen WFJ_MOD v7"}
+    if phase_boundary_remesh:cfg["phase_boundary_remesh"]="SURFACE_ICE_DEPLETION_COARSENING_V1"
     context=sha(canonical(cfg))
     out=e.replay(seq,start,sp.refine(layers,mesh),params,label,
         hydraulic_step=p.router(True,None,1.,[]),diagnostic_fn=p.endpoint,
         duration_seconds=(end-start).total_seconds(),checkpoint=checkpoint,checkpoint_context=context,
-        thermal_dt=dt,hydraulic_cfl=cfl,hydraulic_budget=BUDGET,precipitation_snow_fraction=phase)
+        thermal_dt=dt,hydraulic_cfl=cfl,hydraulic_budget=BUDGET,precipitation_snow_fraction=phase,rejection_diagnostics=True,phase_boundary_remesh=phase_boundary_remesh)
     out.update({"fraction":fraction,"mesh_factor":mesh,"dt_max":dt,"cfl":cfl,"phase":phase,
         "initial_layer_count":len(layers)*mesh,"start_utc":s.utc(start),"end_requested_utc":s.utc(end)})
     print("WFJ memory",label,{k:v for k,v in out.items() if k not in ("points","last_columns","remesh_events","checkpoint")},flush=True)
@@ -106,17 +107,17 @@ def instruments(runs,files,rows):
             "T0_status":"NO_INTERFACE_OPERATOR","gpr_score":None,"runoff_skill":None})
     return {"clock_certified":False,"footprint_certified":False,"no_shift_selected":True,"candidates":out}
 
-def memory(profiles,previous,rows,files):
+def memory(profiles,previous,rows,files,phase_boundary_remesh=False):
     state=next(x for x in profiles["profiles"] if x["date"]=="20170328")["states"][0]
     later=next(x for x in profiles["profiles"] if x["date"]=="20170330")["states"][0]
     seq,audit=forcing(rows,START,END,1.)
     if len(seq)!=150 or any(v["PSUM"]!=0 for _,v in seq):raise ValueError("zero PSUM spinup")
     layers=state["layers"]
-    continuous=execute(seq,START,END,layers,"CONTINUOUS")
-    first=execute([(t,v) for t,v in seq if t<=SPLIT],START,SPLIT,layers,"FIRST_SEGMENT")
+    continuous=execute(seq,START,END,layers,"CONTINUOUS",phase_boundary_remesh=phase_boundary_remesh)
+    first=execute([(t,v) for t,v in seq if t<=SPLIT],START,SPLIT,layers,"FIRST_SEGMENT",phase_boundary_remesh=phase_boundary_remesh)
     second=None;restart={"status":"UNKNOWN_INCOMPLETE_SEGMENT"}
     if first["checkpoint"] is not None:
-        second=execute([(t,v) for t,v in seq if t>=SPLIT],SPLIT,END,layers,"SECOND_SEGMENT",checkpoint=first["checkpoint"])
+        second=execute([(t,v) for t,v in seq if t>=SPLIT],SPLIT,END,layers,"SECOND_SEGMENT",checkpoint=first["checkpoint"],phase_boundary_remesh=phase_boundary_remesh)
     if continuous["checkpoint"] is not None and second is not None and second["checkpoint"] is not None:
         exact=continuous["checkpoint"]==second["checkpoint"]
         runoff_error=abs(sum(continuous["runoff_mm_by_domain"])-sum(first["runoff_mm_by_domain"])-sum(second["runoff_mm_by_domain"]))
@@ -144,7 +145,11 @@ def memory(profiles,previous,rows,files):
         "later_profile_diagnostic":profile_diagnostic,"cold_reinitialization_reference":old,
         "common_tss_vs_cold_restart":common,"nominal_instruments":instruments([continuous,old],files,rows)}
 
-def sensitivity(profiles,previous,rows,files):
+SENSITIVITY_CASES = (("AREA_005",.05,1,30.,.4),("AREA_020",.2,1,30.,.4),
+                     ("TIME_FINE",.1,1,15.,.2),("MESH_34",.1,2,15.,.2),("MESH_51",.1,3,15.,.2))
+SENSITIVITY_EXPERIMENTS = tuple("sensitivity-"+x[0].lower() for x in SENSITIVITY_CASES)
+
+def sensitivity(profiles,previous,rows,files,scenario=None):
     state=next(x for x in profiles["profiles"] if x["date"]=="20170330")["states"][0]
     start=datetime.fromisoformat(state["fixed_utc_plus_one_label"]);end=start+timedelta(days=1)
     seq,audit=forcing(rows,start,end)
@@ -153,9 +158,16 @@ def sensitivity(profiles,previous,rows,files):
     base={"policy":"FROZEN_LATERAL_17","fraction":.1,"mesh_factor":1,"dt_max":30.,"cfl":.4,**{k:v for k,v in old.items() if k!="policy"}}
     runs=[base]
     # Joint time refinement at native mesh; spatial pair at identical dt/CFL.
-    for label,f,mesh,dt,cfl in (("AREA_005",.05,1,30.,.4),("AREA_020",.2,1,30.,.4),
-            ("TIME_FINE",.1,1,15.,.2),("MESH_34",.1,2,15.,.2),("MESH_51",.1,3,15.,.2)):
+    for label,f,mesh,dt,cfl in SENSITIVITY_CASES:
+        if scenario is not None and label != scenario:
+            continue
         runs.append(execute(seq,start,end,state["layers"],label,fraction=f,mesh=mesh,dt=dt,cfl=cfl))
+    if scenario is not None:
+        if len(runs)!=2:
+            raise ValueError("unknown scenario")
+        return {"forcing_audit":audit,"runs":runs,"refinement":[],
+            "scenario":scenario,"status":"INDIVIDUAL_SCENARIO_ONLY",
+            "common_tss":common_tss(runs),"nominal_instruments":instruments(runs,files,rows)}
     comparisons=[]
     for x,y in ((runs[0],runs[3]),(runs[3],runs[4]),(runs[4],runs[5])):
         complete=x["status"]==y["status"]=="COMPLETE"
@@ -186,7 +198,17 @@ def run(experiment,profiles,previous,raw,files):
     for x in profiles["profiles"]:
         if sha(files[x["member"]])!=x["states"][0]["sha256"]:raise ValueError("profile identity")
     _,_,rows=s.observations(raw)
-    result=memory(profiles,previous,rows,files) if experiment=="memory" else sensitivity(profiles,previous,rows,files) if experiment=="sensitivity" else april(profiles,rows,files)
+    if experiment in ("memory","memory-phase-remesh"):
+        result=memory(profiles,previous,rows,files,phase_boundary_remesh=experiment=="memory-phase-remesh")
+        result["restart_acceptance"] = result["restart_equivalence"]["status"]=="EXACT_STATE_RESTART_PASS"
+    elif experiment=="sensitivity":
+        result=sensitivity(profiles,previous,rows,files)
+    elif experiment in SENSITIVITY_EXPERIMENTS:
+        result=sensitivity(profiles,previous,rows,files,experiment.removeprefix("sensitivity-").upper())
+    elif experiment=="april":
+        result=april(profiles,rows,files)
+    else:
+        raise ValueError("unknown experiment")
     return {"schema":"geo-obs-wfj-continuous-hydraulic-memory/0.1","experiment":experiment,"prior_spring_receipt":p.PIN,
         "prior_preferential_receipt":PIN,"source_sha256":sha(raw),"result":result,
         "limitations":["No new calibration. Checkpoint preserves complete columns, liquid/ice enthalpy, pending surface water and soil state, hashed and bound to time/config; no future CAAML assimilation.",
@@ -200,10 +222,17 @@ def self_test():
     assert (SPLIT-START).total_seconds()==180000 and (END-START).total_seconds()==268200
     x={"depth_m":.2,"mass_kg_m2":50.,"enthalpy_j_m2":-105000.,"conductivity_w_m_k":.2}
     assert len(sp.refine([x],3))==3
+    assert len(SENSITIVITY_EXPERIMENTS)==len(set(SENSITIVITY_EXPERIMENTS))==5
+    from unittest.mock import patch
+    with patch.object(e.h,"skin",return_value={"solid_vapor":0.,"liquid_vapor":0.,"skin_c":0.,"net":0.}), patch.object(e.h,"advance",return_value={"status":"UNKNOWN_OUTSIDE_PHASE_DOMAIN","reason":"synthetic phase rejection"}):
+        kwargs={"routing":e.no_route}
+        assert e.h.step([x],{"air_c":0.},0.,0.,0.,0.,1.,**kwargs)=={"status":"UNKNOWN_OUTSIDE_PHASE_DOMAIN"}
+        detail=e.h.step([x],{"air_c":0.},0.,0.,0.,0.,1.,rejection_details=True,**kwargs)
+        assert detail["reason"]=="synthetic phase rejection" and detail["phase_trial_layers"]==[x]
     assert crossing({"points":[{"utc":"2017-03-30T12:00:00+00:00","runoff_mm_by_domain":[0.,.11]}]},.1)=="2017-03-30T12:00:00+00:00"
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument("--out",type=Path);parser.add_argument("--experiment",choices=("memory","sensitivity","april"))
+    parser=argparse.ArgumentParser();parser.add_argument("--out",type=Path);parser.add_argument("--experiment",choices=("memory","memory-phase-remesh","sensitivity","april")+SENSITIVITY_EXPERIMENTS)
     parser.add_argument("--previous");parser.add_argument("--preferential");parser.add_argument("--archive")
     parser.add_argument("--instruments");parser.add_argument("--self-test",action="store_true");a=parser.parse_args()
     if a.self_test:self_test();return
@@ -212,4 +241,8 @@ def main():
     out["sha256_receipt"]=sha(canonical(out))
     with a.out.open("x") as f:json.dump(out,f,allow_nan=False);f.write("\n")
     print("WFJ memory receipt",a.experiment,out["sha256_receipt"])
+    if a.experiment in ("memory","memory-phase-remesh"):
+        print("WFJ explicit restart acceptance",out["result"]["restart_acceptance"],out["result"]["restart_equivalence"]["status"])
+    elif a.experiment in SENSITIVITY_EXPERIMENTS:
+        print("WFJ individual scenario status",out["result"]["scenario"],out["result"]["runs"][-1]["status"])
 if __name__=="__main__":main()

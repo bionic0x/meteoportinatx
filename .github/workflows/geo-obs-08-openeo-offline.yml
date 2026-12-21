@@ -9,7 +9,7 @@ permissions:
   contents: read
   actions: read
 jobs:
-  audit:
+  audit-core:
     if: github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'push' && github.ref == 'refs/heads/release/0.8.0-dev') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'research/geo-obs-08-openeo' || github.base_ref == 'release/0.8.0-dev')))
     runs-on: ubuntu-latest
     timeout-minutes: 24
@@ -82,7 +82,7 @@ jobs:
           python scripts/geo_obs_atmosphere_prospective.py --self-test --manifest docs/datos/geo-obs/observability-atmosphere-prospective-20261219.json
           python scripts/geo_obs_observability_holdout.py --self-test --fsc docs/datos/geo-obs/observability-holdout-20261219.json
       - name: Required SOO and synthetic NetCDF replay
-        if: github.head_ref == 'research/geo-obs-08-spatial-operator' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-spatial-operator' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         run: |
           python scripts/geo_obs_ndsi_scl_audit.py --self-test
           python scripts/geo_obs_cmems_sst_replay.py --self-test
@@ -95,14 +95,14 @@ jobs:
           python scripts/geo_obs_08_evidence_audit.py --self-test
           python scripts/geo_obs_08_evidence_audit.py --out geo-obs-08-frozen-evidence-audit.json
       - name: Replay first prospective cloud archive from pinned original Actions ZIPs
-        if: github.head_ref == 'research/geo-obs-08-prospective-audit' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-prospective-audit' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python scripts/geo_obs_atmosphere_archive_audit.py --self-test
           python scripts/geo_obs_atmosphere_archive_audit.py --out geo-obs-first-capture-replay.json
       - name: Required H10/H11 adapter and frozen mask/alpha audit
-        if: github.head_ref == 'research/geo-obs-08-h10-h11-adapters' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-h10-h11-adapters' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -112,7 +112,7 @@ jobs:
           python scripts/geo_obs_alpha_gate.py --self-test
           python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-cut-20261219.json --out geo-obs-alpha-decision.json
       - name: Required distributed scenario geometry and mask intersection bounds
-        if: github.head_ref == 'research/geo-obs-08-distributed-fields' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-distributed-fields' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -130,7 +130,7 @@ jobs:
         run: |
           python scripts/geo_obs_10_alpha_audit.py --evidence docs/datos/geo-obs/alpha-evidence-toa-restore-20261219.json --out geo-obs-alpha-toa-audit.json
       - name: Native replay dependencies and pinned public DSM
-        if: github.head_ref == 'research/geo-obs-08-native-dem-replay' || github.head_ref == 'research/geo-obs-08-radiative-packing-restore' || github.head_ref == 'research/geo-obs-08-sflux-hydraulic-skin' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-native-dem-replay' || github.head_ref == 'research/geo-obs-08-radiative-packing-restore' || github.head_ref == 'research/geo-obs-08-sflux-hydraulic-skin' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 6
         run: |
           python -m pip install --only-binary=:all: eccodes==2.50.1 eccodeslib==2.50.2.38
@@ -140,7 +140,7 @@ jobs:
             curl --fail --silent --show-error --proto '=https' --max-time 150 --max-filesize 200000000 "https://copernicus-dem-30m.s3.amazonaws.com/$tile/$tile.tif" -o "$RUNNER_TEMP/geo-obs-native-dem/$tile.tif"
           done
       - name: Replay native frozen meteorology with pinned DSM; research preview
-        if: github.head_ref == 'research/geo-obs-08-native-dem-replay' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-native-dem-replay' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
@@ -149,7 +149,7 @@ jobs:
           python scripts/geo_obs_native_dem_replay.py --dem "$RUNNER_TEMP/geo-obs-native-dem" --out geo-obs-native-dem-replay.json
           python scripts/geo_obs_research_preview.py --receipt geo-obs-native-dem-replay.json --sha256 "$(sha256sum geo-obs-native-dem-replay.json | cut -d' ' -f1)" --out geo-obs-research-preview.html
       - name: Frozen packing QC, full radiative scenario and restore drill contracts
-        if: github.head_ref == 'research/geo-obs-08-radiative-packing-restore' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-radiative-packing-restore' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 8
         env:
           GH_TOKEN: ${{ github.token }}
@@ -158,7 +158,7 @@ jobs:
           python scripts/geo_obs_atmospheric_packing_audit.py --out geo-obs-packing-audit.json
           python scripts/geo_obs_orographic_radiative_budget.py --dem "$RUNNER_TEMP/geo-obs-native-dem" --out geo-obs-radiative-budget.json
       - name: Frozen slope energy coupling, native component inventory and point-profile contract
-        if: github.head_ref == 'research/geo-obs-08-slope-coupling-observation' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-slope-coupling-observation' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 8
         env:
           GH_TOKEN: ${{ github.token }}
@@ -167,7 +167,7 @@ jobs:
           python scripts/geo_obs_radiation_components.py --out geo-obs-radiation-components.json
           python scripts/geo_obs_profile_init.py --out geo-obs-profile-initialization-audit.json
       - name: H11 conservative open-mass historical replay
-        if: github.head_ref == 'research/geo-obs-08-h11-mass-exchange' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-h11-mass-exchange' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 8
         env:
           GH_TOKEN: ${{ github.token }}
@@ -175,7 +175,7 @@ jobs:
           python scripts/geo_obs_h11_mass_exchange.py --out geo-obs-h11-mass-exchange.json
           python scripts/geo_obs_mass_preview.py --replay geo-obs-h11-mass-exchange.json --out geo-obs-h11-research-preview.html
       - name: Restore immutable current observations and radiation catalogue receipts
-        if: github.head_ref == 'research/geo-obs-08-h11-mass-exchange' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-h11-mass-exchange' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 6
         env:
           GH_TOKEN: ${{ github.token }}
@@ -183,7 +183,7 @@ jobs:
           python scripts/geo_obs_radiation_catalogue_followup.py --frozen --restore geo-obs-current-capture --out geo-obs-radiation-catalogue-followup
           python scripts/geo_obs_mass_preview.py --replay geo-obs-h11-mass-exchange.json --capture geo-obs-current-capture --radiation geo-obs-radiation-catalogue-followup --out geo-obs-h11-research-preview-current.html
       - name: H11 wet phase and conservative liquid routing
-        if: github.head_ref == 'research/geo-obs-08-h11-wet-sflux' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-h11-wet-sflux' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 8
         env:
           GH_TOKEN: ${{ github.token }}
@@ -191,7 +191,7 @@ jobs:
           python scripts/geo_obs_h11_wet_bucket.py --out geo-obs-h11-wet-bucket.json
           python scripts/geo_obs_h11_wet_stress.py --out geo-obs-h11-wet-stress.json
       - name: Frozen exact GFS spectral range replay (no provider calls)
-        if: github.head_ref == 'research/geo-obs-08-h11-wet-sflux' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-h11-wet-sflux' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
@@ -199,7 +199,7 @@ jobs:
           python -m pip install --only-binary=:all: eccodes==2.50.1 eccodeslib==2.50.2.38
           python scripts/geo_obs_gfs_sflux_ranges.py --replay --out geo-obs-gfs-sflux-decode.json
       - name: Gaussian spectral slope SW and conservative finite hydraulic skin replay
-        if: github.head_ref == 'research/geo-obs-08-sflux-hydraulic-skin' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-sflux-hydraulic-skin' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
@@ -207,16 +207,16 @@ jobs:
           python scripts/geo_obs_gfs_gaussian_slope.py --dem "$RUNNER_TEMP/geo-obs-native-dem" --out geo-obs-gfs-gaussian-slope.json
           python scripts/geo_obs_h11_hydraulic_skin.py --out geo-obs-h11-hydraulic-skin.json
       - name: Frozen independent CAAML structural replay (no provider calls)
-        if: github.head_ref == 'research/geo-obs-08-sflux-hydraulic-skin' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-sflux-hydraulic-skin' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/geo_obs_caaml_structural.py --out geo-obs-caaml-structural.json
       - name: Capillary matrix sensitivity and validation gate
-        if: github.head_ref == 'research/geo-obs-08-gfs-ros-validation' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-gfs-ros-validation' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         run: python scripts/geo_obs_h11_capillary.py --out geo-obs-h11-capillary.json
       - name: Frozen GFS companion and EnviDat event reconstruction
-        if: github.head_ref == 'research/geo-obs-08-gfs-ros-validation' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-gfs-ros-validation' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 8
         env:
           GH_TOKEN: ${{ github.token }}
@@ -225,7 +225,7 @@ jobs:
           python scripts/geo_obs_ros_frozen.py --self-test
           python scripts/geo_obs_ros_frozen.py --out geo-obs-ros-frozen
       - name: Same-cycle GFS phase scenarios and original instrumental audit
-        if: github.head_ref == 'research/geo-obs-08-gfs-phase-wfj-instrument' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-gfs-phase-wfj-instrument' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
@@ -234,13 +234,13 @@ jobs:
           python scripts/geo_obs_envidat_instrument_audit.py --out geo-obs-envidat-instrument-audit.json
           python scripts/geo_obs_lwc_uncertainty_recompute.py --out geo-obs-lwc-uncertainty-recompute.json
       - name: Frozen WFJ_MOD v7 independent conditional replay (no provider calls)
-        if: github.head_ref == 'research/geo-obs-08-gfs-phase-wfj-instrument' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-08-gfs-phase-wfj-instrument' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 7
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/geo_obs_wfj_replay.py --frozen --out geo-obs-wfj-frozen
       - name: WFJ positive-runoff episodes, common support and SSA strata
-        if: github.head_ref == 'research/geo-obs-wfj-positive-ssa' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-wfj-positive-ssa' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 8
         env:
           GH_TOKEN: ${{ github.token }}
@@ -250,7 +250,7 @@ jobs:
           python scripts/geo_obs_wfj_positive.py --out geo-obs-wfj-positive-conditional.json
           python scripts/geo_obs_wfj_positive.py --snow-present --out geo-obs-wfj-positive-snow-conditional.json
       - name: WFJ state, stratified SSA and prognostic albedo shadow replay
-        if: github.head_ref == 'research/geo-obs-wfj-state-stratified' || github.event_name == 'push'
+        if: github.head_ref == 'research/geo-obs-wfj-state-stratified' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
@@ -260,7 +260,7 @@ jobs:
           python scripts/geo_obs_wfj_state_sensitivity.py --self-test
           python scripts/geo_obs_wfj_state_sensitivity.py --out wfj-state-ssa-albedo-shadow.json
       - name: Frozen WFJ skin rejection forensic audit
-        if: github.head_ref == 'research/wfj-instrument-support-skin-audit' || github.event_name == 'push'
+        if: github.head_ref == 'research/wfj-instrument-support-skin-audit' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
@@ -269,13 +269,13 @@ jobs:
           python scripts/geo_obs_wfj_skin_failure_audit.py --out wfj-skin-failure-audit.json
           python scripts/geo_obs_wfj_complementary_capture.py --self-test
       - name: Frozen complementary originals and mixed boundary shadow replay
-        if: github.head_ref == 'research/wfj-instrument-support-skin-audit' || github.event_name == 'push'
+        if: github.head_ref == 'research/wfj-instrument-support-skin-audit' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 8
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/geo_obs_wfj_mixed_boundary_shadow.py --out wfj-mixed-boundary-shadow.json
       - name: Frozen WFJ native SNO initialization and nominal instrument support
-        if: github.head_ref == 'research/wfj-sno-stratified-initializer' || github.event_name == 'push'
+        if: github.head_ref == 'research/wfj-sno-stratified-initializer' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 8
         env:
           GH_TOKEN: ${{ github.token }}
@@ -283,7 +283,7 @@ jobs:
           python scripts/geo_obs_wfj_sno_initializer.py --self-test
           python scripts/geo_obs_wfj_sno_initializer.py --out wfj-sno-initializer-shadow.json
       - name: Frozen strict SNO versus nocturnal radiation hypothesis
-        if: github.head_ref == 'research/wfj-sno-stratified-initializer' || github.event_name == 'push'
+        if: github.head_ref == 'research/wfj-sno-stratified-initializer' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 8
         env:
           GH_TOKEN: ${{ github.token }}
@@ -291,7 +291,7 @@ jobs:
           python scripts/geo_obs_wfj_sno_nocturnal_shadow.py --self-test
           python scripts/geo_obs_wfj_sno_nocturnal_shadow.py --out wfj-sno-nocturnal-shadow.json
       - name: Frozen WFJ geometry failure and conservative ground sensitivity
-        if: github.head_ref == 'research/wfj-sno-rain-geometry-ground' || github.event_name == 'push'
+        if: github.head_ref == 'research/wfj-sno-rain-geometry-ground' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 12
         env:
           GH_TOKEN: ${{ github.token }}
@@ -299,7 +299,7 @@ jobs:
           python scripts/geo_obs_wfj_sno_geometry_ground.py --self-test
           python scripts/geo_obs_wfj_sno_geometry_ground.py --out wfj-sno-geometry-ground-shadow.json
       - name: Frozen March CAAML and dual-domain conservative hydraulic pilot
-        if: github.head_ref == 'research/wfj-dual-domain-march' || github.event_name == 'push'
+        if: github.head_ref == 'research/wfj-dual-domain-march' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
@@ -307,7 +307,7 @@ jobs:
           python scripts/geo_obs_wfj_dual_domain_march.py --self-test
           python scripts/geo_obs_wfj_dual_domain_march.py --out wfj-dual-domain-march-shadow.json
       - name: Frozen dual-domain adaptive CFL and arrival-time refinement
-        if: github.head_ref == 'research/wfj-dual-domain-march' || github.event_name == 'push'
+        if: github.head_ref == 'research/wfj-dual-domain-march' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 12
         env:
           GH_TOKEN: ${{ github.token }}
@@ -315,7 +315,7 @@ jobs:
           python scripts/geo_obs_wfj_dual_domain_cfl.py --self-test
           python scripts/geo_obs_wfj_dual_domain_cfl.py --out wfj-dual-domain-cfl-shadow.json
       - name: WFJ March exact-profile atmosphere and isolated-domain energy shadow
-        if: github.head_ref == 'research/wfj-march-energy-coupled' || github.event_name == 'push'
+        if: github.head_ref == 'research/wfj-march-energy-coupled' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 12
         env:
           GH_TOKEN: ${{ github.token }}
@@ -323,7 +323,7 @@ jobs:
           python scripts/geo_obs_wfj_march_energy_coupled.py --self-test
           python scripts/geo_obs_wfj_march_energy_coupled.py --out wfj-march-energy-coupled-shadow.json
       - name: Frozen March radiation sensitivity and nominal instrument support
-        if: github.head_ref == 'research/wfj-march-radiation-instruments' || github.event_name == 'push'
+        if: github.head_ref == 'research/wfj-march-radiation-instruments' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 12
         env:
           GH_TOKEN: ${{ github.token }}
@@ -331,7 +331,7 @@ jobs:
           python scripts/geo_obs_wfj_march_radiation_instruments.py --self-test
           python scripts/geo_obs_wfj_march_radiation_instruments.py --out wfj-march-radiation-instruments-shadow.json
       - name: Frozen dual-domain mesh refinement and unequal-geometry exchange
-        if: github.head_ref == 'research/wfj-dual-spatial-refinement' || github.event_name == 'push'
+        if: github.head_ref == 'research/wfj-dual-spatial-refinement' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 18
         env:
           GH_TOKEN: ${{ github.token }}
@@ -339,7 +339,7 @@ jobs:
           python scripts/geo_obs_wfj_dual_spatial.py --self-test
           python scripts/geo_obs_wfj_dual_spatial.py --out wfj-dual-spatial-shadow.json
       - name: Frozen March cold-content and LWC front support sensitivity
-        if: github.head_ref == 'research/wfj-lwc-front-support' || github.event_name == 'push'
+        if: github.head_ref == 'research/wfj-lwc-front-support' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 12
         env:
           GH_TOKEN: ${{ github.token }}
@@ -347,7 +347,7 @@ jobs:
           python scripts/geo_obs_wfj_lwc_front_support.py --self-test
           python scripts/geo_obs_wfj_lwc_front_support.py --out wfj-lwc-front-support-shadow.json
       - name: H11 opt-in unequal-geometry lateral and ice-soil enthalpy pilots
-        if: github.head_ref == 'research/wfj-lateral-ice-soil-enthalpy' || github.event_name == 'push'
+        if: github.head_ref == 'research/wfj-lateral-ice-soil-enthalpy' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 12
         env:
           GH_TOKEN: ${{ github.token }}
@@ -355,7 +355,7 @@ jobs:
           python scripts/geo_obs_wfj_lateral_ice_soil.py --self-test
           python scripts/geo_obs_wfj_lateral_ice_soil.py --out wfj-lateral-ice-soil-shadow.json
       - name: WFJ spring conditional SWE closure and radiation SSA entry shadow
-        if: github.head_ref == 'research/wfj-spring-conditional-replay' || github.event_name == 'push'
+        if: github.head_ref == 'research/wfj-spring-conditional-replay' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 18
         env:
           GH_TOKEN: ${{ github.token }}
@@ -363,33 +363,17 @@ jobs:
           python scripts/geo_obs_wfj_spring_conditional.py --self-test
           python scripts/geo_obs_wfj_spring_conditional.py --out wfj-spring-conditional-shadow.json
       - name: Frozen spring bounded near-saturation RH sensitivity
-        if: github.head_ref == 'research/wfj-spring-rh-sensitivity' || github.event_name == 'push'
+        if: github.head_ref == 'research/wfj-spring-rh-sensitivity' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         timeout-minutes: 12
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python scripts/geo_obs_wfj_spring_rh.py --self-test
           python scripts/geo_obs_wfj_spring_rh.py --out wfj-spring-rh-shadow.json
-      - name: WFJ coupled soil phase enthalpy and persistent ice tags
-        if: github.head_ref == 'research/wfj-coupled-phase-soil-ice-tags' || github.head_ref == 'research/wfj-continuous-hydraulic-memory' || github.event_name == 'push'
-        timeout-minutes: 18
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python scripts/geo_obs_wfj_coupled_phase_soil_tags.py --self-test
-          python scripts/geo_obs_wfj_coupled_phase_soil_tags.py --out wfj-coupled-phase-soil-tags-shadow.json
-      - name: WFJ March30 cold profile preferential entry and observed barriers
-        if: github.head_ref == 'research/wfj-spring-preferential-entry' || github.head_ref == 'research/wfj-continuous-hydraulic-memory' || github.event_name == 'push'
-        timeout-minutes: 18
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          python scripts/geo_obs_wfj_spring_preferential.py --self-test
-          python scripts/geo_obs_wfj_spring_preferential.py --out wfj-spring-preferential-shadow.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: geo-obs-08-integration-synthetic
+          name: geo-obs-08-part-core
           path: |
             geo-obs-integration-synthetic.json
             geo-obs-08-frozen-evidence-audit.json
@@ -446,20 +430,147 @@ jobs:
             wfj-lateral-ice-soil-shadow.json
             wfj-spring-conditional-shadow.json
             wfj-spring-rh-shadow.json
-            wfj-coupled-phase-soil-tags-shadow.json
-            wfj-spring-preferential-shadow.json
             geo-obs-lwc-uncertainty-recompute.json
           if-no-files-found: warn
           retention-days: 30
+  audit-wfj-coupled:
+    if: (github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'push' && github.ref == 'refs/heads/release/0.8.0-dev') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'research/geo-obs-08-openeo' || github.base_ref == 'release/0.8.0-dev')))) && (github.head_ref == 'research/wfj-coupled-phase-soil-ice-tags' || github.head_ref == 'research/wfj-continuous-hydraulic-memory' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned offline test dependencies
+        run: |
+          python -m pip install --only-binary=:all: numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3 boto3==1.40.45 jsonschema==4.23.0 xarray==2025.10.1 h5py==3.15.1 PyYAML==6.0.2 scipy==1.16.3
+          python -m pip check
+      - name: WFJ coupled soil phase enthalpy and persistent ice tags
+        if: github.head_ref == 'research/wfj-coupled-phase-soil-ice-tags' || github.head_ref == 'research/wfj-continuous-hydraulic-memory' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
+        timeout-minutes: 18
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_coupled_phase_soil_tags.py --self-test
+          python scripts/geo_obs_wfj_coupled_phase_soil_tags.py --out wfj-coupled-phase-soil-tags-shadow.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo-obs-08-part-coupled
+          path: wfj-coupled-phase-soil-tags-shadow.json
+          if-no-files-found: warn
+          retention-days: 30
+  audit-wfj-preferential:
+    if: (github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'push' && github.ref == 'refs/heads/release/0.8.0-dev') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'research/geo-obs-08-openeo' || github.base_ref == 'release/0.8.0-dev')))) && (github.head_ref == 'research/wfj-spring-preferential-entry' || github.head_ref == 'research/wfj-continuous-hydraulic-memory' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned offline test dependencies
+        run: |
+          python -m pip install --only-binary=:all: numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3 boto3==1.40.45 jsonschema==4.23.0 xarray==2025.10.1 h5py==3.15.1 PyYAML==6.0.2 scipy==1.16.3
+          python -m pip check
+      - name: WFJ March30 cold profile preferential entry and observed barriers
+        if: github.head_ref == 'research/wfj-spring-preferential-entry' || github.head_ref == 'research/wfj-continuous-hydraulic-memory' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
+        timeout-minutes: 18
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/geo_obs_wfj_spring_preferential.py --self-test
+          python scripts/geo_obs_wfj_spring_preferential.py --out wfj-spring-preferential-shadow.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo-obs-08-part-preferential
+          path: wfj-spring-preferential-shadow.json
+          if-no-files-found: warn
+          retention-days: 30
+  audit:
+    if: always() && (github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'push' && github.ref == 'refs/heads/release/0.8.0-dev') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'research/geo-obs-08-openeo' || github.base_ref == 'release/0.8.0-dev'))))
+    needs: [audit-core, audit-wfj-coupled, audit-wfj-preferential]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: geo-obs-08-part-*
+          path: partition-parts
+          merge-multiple: false
+      - name: Reassemble original artifact paths without overwriting
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import shutil
+          root=Path("partition-parts")
+          dest=Path("combined")
+          assert root.is_dir()
+          allowed={"geo-obs-08-part-core","geo-obs-08-part-coupled","geo-obs-08-part-preferential"}
+          assert {p.name for p in root.iterdir()} <= allowed
+          for part in sorted(root.iterdir()):
+              assert part.is_dir()
+              for src in sorted(part.rglob("*")):
+                  if not src.is_file():continue
+                  assert not src.is_symlink()
+                  rel=src.relative_to(part)
+                  target=dest/rel
+                  assert not target.exists(), str(rel)
+                  target.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copyfile(src,target)
+          assert dest.is_dir() and any(p.is_file() for p in dest.rglob("*"))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo-obs-08-integration-synthetic
+          path: combined/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Require every scheduled scientific partition and expected receipts
+        if: always()
+        env:
+          CORE: ${{ needs.audit-core.result }}
+          COUPLED: ${{ needs.audit-wfj-coupled.result }}
+          PREFERENTIAL: ${{ needs.audit-wfj-preferential.result }}
+          EVENT: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          assert os.environ["CORE"]=="success"
+          full=os.environ["EVENT"]=="push" or os.environ["HEAD_REF"]=="research/geo-obs-58-partition-wfj-ci"
+          for key,head,filename in (
+              ("COUPLED","research/wfj-coupled-phase-soil-ice-tags","wfj-coupled-phase-soil-tags-shadow.json"),
+              ("PREFERENTIAL","research/wfj-spring-preferential-entry","wfj-spring-preferential-shadow.json")):
+              required=full or os.environ["HEAD_REF"] in (head,"research/wfj-continuous-hydraulic-memory")
+              assert os.environ[key]==("success" if required else "skipped"), (key,os.environ[key])
+              if required:
+                  p=Path("combined")/filename
+                  assert p.is_file()
+                  d=json.loads(p.read_bytes())
+                  h=d.pop("sha256_receipt")
+                  assert hashlib.sha256(json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()).hexdigest()==h
+          print("PASS original scientific audit partitions and combined artifact")
+          PY
 
   hydraulic_memory:
     if: github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'push' && github.ref == 'refs/heads/release/0.8.0-dev') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/wfj-continuous-hydraulic-memory' && github.base_ref == 'release/0.8.0-dev'))
     runs-on: ubuntu-latest
-    timeout-minutes: 24
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        experiment: [memory, sensitivity, april]
+        experiment: [memory, april, sensitivity-area_005, sensitivity-area_020, sensitivity-time_fine, sensitivity-mesh_34, sensitivity-mesh_51]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -473,7 +584,7 @@ jobs:
           python -m pip install --only-binary=:all: numpy==2.3.5 affine==2.4.0 shapely==2.1.2 pyproj==3.7.2 rasterio==1.4.3 boto3==1.40.45 jsonschema==4.23.0 xarray==2025.10.1 h5py==3.15.1 PyYAML==6.0.2 scipy==1.16.3
           python -m pip check
       - name: Frozen hydraulic memory and independent episode experiment
-        timeout-minutes: 20
+        timeout-minutes: 40
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -484,6 +595,36 @@ jobs:
         with:
           name: wfj-continuous-${{ matrix.experiment }}-shadow
           path: wfj-continuous-${{ matrix.experiment }}-shadow.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  hydraulic_refinement_summary:
+    needs: hydraulic_memory
+    if: always() && needs.hydraulic_memory.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: wfj-continuous-sensitivity-*-shadow
+          path: sensitivity-receipts
+          merge-multiple: true
+      - name: Aggregate available receipts, without declaring missing scenarios valid
+        run: |
+          python -m unittest discover -s tests -p test_wfj_refinement_aggregate.py -v
+          python scripts/geo_obs_wfj_refinement_aggregate.py --root sensitivity-receipts --out wfj-refinement-summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wfj-refinement-summary
+          path: wfj-refinement-summary.json
           if-no-files-found: warn
           retention-days: 30
 
