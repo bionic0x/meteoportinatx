@@ -101,6 +101,7 @@ jobs:
               return {"estimated_transfer_mb": transfer, "estimated_file_mb": file}
           m.preflight([est(60.97099236641221, .0557175572519084), est(7.466564885496183, .014977099236641221)])
           m.preflight([est(64, 1), est(8, 7)])
+          m.preflight([est(60, 1), est(4, 7)])
           for bad in ([est(64,1),est(8.001,1)], [est(64.001,1),est(1,1)], [est(1,5),est(1,4)],
                       [est(float("nan"),1),est(1,1)], [est(-1,1),est(1,1)], [est(1,1)]):
               try:
