@@ -38,9 +38,31 @@ jobs:
           k=np.pi*6371007.181/180
           def avg(a,t,c):
            return reproject(a.astype('float32'),np.empty(sz,'float32'),src_transform=t,src_crs=c,dst_transform=T,dst_crs=crs,dst_nodata=np.nan,resampling=Resampling.average)[0]
+          import http.client,time
+          original=http.client.HTTPSConnection.getresponse
+          def response(self,*args,**kwargs):
+           r=original(self,*args,**kwargs)
+           print('HTTP',r.status)
+           return r
+          http.client.HTTPSConnection.getresponse=response
           opt=[]
+          i,j=1728,216
+          sz=(168,216)
+          T=rio.Affine(k/240,0,k*j/240,0,-k/240,k*(50-i/240))
+          y,x=np.indices(sz)
+          lat=50-(y+i+.5)/240
+          lon=(x+j+.5)/240/np.cos(np.radians(lat))
           for name,h in H.items():
-           m,(a,q,_),(i,j)=process(name,day,include_arrays=True)
+           for attempt in range(2):
+            try:
+             m,(a,q,_),(i,j)=process(name,day,include_arrays=True)
+             break
+            except Exception as exc:
+             print(name,type(exc).__name__)
+             time.sleep(3)
+           else:
+            opt=[]
+            break
            print(name,m['sha256'])
            assert m['sha256']==h
            n=300 if name.startswith('V') else 240
@@ -52,6 +74,7 @@ jobs:
             lon=(x+j+.5)/n/np.cos(np.radians(lat))
            ok=(a>=0)&(a<=100)&(q>=0)&(q<=1)
            opt.append([np.where(avg(ok,t,crs)>.999,avg(a>=th,t,crs),np.nan) for th in [1,40]])
+          http.client.HTTPSConnection.getresponse=original
           os.environ.pop('EARTHDATA_TOKEN',None)
           bounds=(1.39,42.23,2.25,42.71)
           def read(url):
@@ -62,7 +85,8 @@ jobs:
           dem=np.full(sz,np.nan)
           for e in [1,2]:
            key=f'Copernicus_DSM_COG_10_N42_00_E00{e}_00_DEM'
-           dem=np.fmax(dem,read(f'https://copernicus-dem-30m.s3.amazonaws.com/{key}/{key}.tif'))
+           try: dem=np.fmax(dem,read(f'https://copernicus-dem-30m.s3.amazonaws.com/{key}/{key}.tif'))
+           except Exception as exc: print("DEM",type(exc).__name__)
           dy,dx=np.gradient(dem,k/240)
           s=np.hypot(dx,dy)
           north=dy/np.where(s>.087,s,np.nan)
@@ -73,11 +97,15 @@ jobs:
            rows=[]
            for reg,(w,b,e,u) in BOXES.items():
             area=(lat>=b)&(lat<u)&(lon>=w)&(lon<e)
-            for idx,th in enumerate([1,40]):
-             a,b2,v=[x[idx] for x in opt]
+            for idx,th in enumerate([1,40] if opt else [None]):
+             a,b2,v=[x[idx] for x in opt] if opt else [np.full(sz,np.nan)]*3
              for band,mask in [('all',area),('low',dem<1500),('mid',(dem>=1500)&(dem<2000)),('high',dem>=2000),('N',north>.5),('S',north<-.5)]:
               z=area&mask&np.isfinite(a+b2)
               row=dict(region=reg,threshold=th,band=band,n=int(z.sum()),different=int((z&(a!=b2)).sum()))
+              row['radar']={}
+              for pol,rr in rad.items():
+               vv=rr[area&mask&np.isfinite(rr)]
+               row['radar'][pol]=[len(vv),float(np.median(vv)) if len(vv) else None]
               for label,flag in [('terra',(a==1)&(b2==0)),('aqua',(a==0)&(b2==1)),('both',(a==1)&(b2==1)),('none',(a==0)&(b2==0))]:
                sel=z&flag
                r=dict(n=int(sel.sum()))
@@ -86,7 +114,7 @@ jobs:
                 r[key2]=[len(d),round(float(np.median(d)),4) if len(d) else None]
                row[label]=r
               rows.append(row)
-           (out/'sar.json').write_text(json.dumps(dict(rows=rows,scenes=scenes,errors=errors,hashes=H,boxes=BOXES),allow_nan=False))
+           (out/'sar.json').write_text(json.dumps(dict(rows=rows,scenes=scenes,errors=errors,hashes=H if opt else {},boxes=BOXES),allow_nan=False))
            print('saved',len(rows),list(rad),errors)
           save()
           base='https://planetarycomputer.microsoft.com/api'
@@ -107,6 +135,7 @@ jobs:
            print(p,np.nanpercentile(a,[10,50,90]))
            return a
           target=scene(day)
+          print(target['assets']['vv']['href'].split('?')[0][:110])
           for d in ['2025-08-23','2025-09-04','2025-08-11']:
            try:
             ref=scene(d)
