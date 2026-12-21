@@ -13,6 +13,7 @@ import li_fci_crop as crop
 import li_fci_native as native
 import li_fci_halo as halo
 import li_fci_halo_select as selection
+import li_fci_local_reader as local_reader
 import li_fci_multicentre as motion
 import li_drive_reconcile_v3 as v3
 import li_v3_persistence_trial as trial
@@ -57,7 +58,8 @@ def write_pair(collection,session,store,root,run_id,archive):
     summaries=[]
     for rid,product in zip(ids(run_id),products):
         with tempfile.TemporaryDirectory(prefix='private-fci-pair-') as tmp:
-            raw,meta=crop.acquire(product,Path(tmp),selection.select,selection.validate_scene)
+            raw,meta=crop.acquire(product,Path(tmp),selection.select,selection.validate_scene,
+                                  area_probe=local_reader.strip,scene_reader=local_reader.read)
             meta['sensing_end']=crop.scene_end(product).isoformat()
             drive=native.NativeDrive(trial.CreateSession(store,session),root,native.namespace(rid))
             summaries.append(native.persist(drive,root,rid,raw,meta,Path(tmp),archive))
@@ -94,7 +96,7 @@ def envelope(run_id,docs,arrays,archive):
 
 
 def replay(drive,root,run_id,archive):
-    pairs=[halo.original(drive,root,rid,archive) for rid in ids(run_id)]
+    pairs=[halo.original(drive,root,rid,archive,reader=local_reader.read) for rid in ids(run_id)]
     docs,arrays=zip(*pairs)
     return envelope(run_id,docs,arrays,archive)
 
@@ -132,7 +134,7 @@ def preflight():
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
     for module in ('geo_obs_li_archive','requests','eumdac','eumdac.token','numpy',
                    'h5py','h5netcdf','hdf5plugin','fsspec','xarray','dask.array',
-                   'satpy','satpy.readers.core.remote','pyproj'):
+                   'satpy','satpy.readers.core.remote','pyproj','pyresample'):
         importlib.import_module(module)
     import h5py
     import hdf5plugin
