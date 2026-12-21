@@ -1,9 +1,5 @@
 name: A1 climatology blocked candidate durable publication
 on:
-  pull_request:
-    paths:
-      - 'scripts/a1_climatology_publish.py'
-      - '.github/workflows/a1-climatology-publish.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,12 +22,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 50040162781
-          name: a1-climatology-50040162781-1
-          path: ${{ runner.temp }}/clim
+      - name: Recover exact immutable A1 input from verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/clim"
+          gh release download archivo-a1-climatologia-2026-12 --repo bionic0x/meteoportinatx --pattern 'captura-50040162781-1.manifest.json' --pattern 'captura-50040162781-1.tar.gz' --dir "$RUNNER_TEMP/clim"
+          cd "$RUNNER_TEMP/clim"
+          printf '%s\n' '5a595313f187c5e1c92a04341712a807211519f5b1857b679165663d9f3967fa  captura-50040162781-1.manifest.json' '00177e46884d99e92b5479ce29c3544993dfd72383e04405aa12afe68ffb404a  captura-50040162781-1.tar.gz' | sha256sum -c -
       - name: Publish exact verified historical artifact, still blocked
         env:
           GITHUB_TOKEN: ${{ github.token }}
