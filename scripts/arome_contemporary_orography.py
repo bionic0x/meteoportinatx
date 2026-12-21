@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.parse import urlparse
-from statistics import mean
 
 from arome_terrain_discrepancy import read_pin, diagnose
 from arome_xema_multicell import targets
