@@ -59,3 +59,38 @@ Keep the original V1 LaunchAgent and existing local runner unchanged. The V2.1 c
 The private SQLite journal remembers observed rolling-window gaps across restarts. Explicit paired seed dates (1–24 mature closed UTC hours per seed) allow known older gaps to enter the queue. The scheduler still admits at most the latest hour and one historical hour per invocation, with existing time guards. Historical failures rotate with 15-minute exponential backoff capped at six hours. No claims are made about provider retention. A separate local mirror acknowledgement queue tracks verified bytes for each explicit destination, with at most six newly copied captures per pass. It can drain even older completed hours using `--sync-only --execute --drive-dir <private-existing-folder>`; no EUMETSAT acquisition is invoked in sync-only mode. Acknowledgements are local only and do not prove later retention or independent cloud restore. The seed must be repeated if the private queue is lost; raw archives and previous receipts are never removed.
 
 Before installing any new agent: verify code artifact SHA256, test manual execution with the owner environment and a private Drive destination, independently read back the remote bytes, repeat through wake/restart, and establish 24 h recurrence with original receipts. Keep operational, ledger and cloud-persistence promotion flags false. This PR does not install a scheduler, modify main or grant credentials.
+
+
+## V3 Drive API reconciliation (experimental, stacked on V2.1)
+
+Separate single-capture transport CLI: no EUMETSAT request, no Finder, no
+scheduler install. Requires an existing explicitly authorized private Drive
+folder ID, existing private receipt journal, original local complete capture,
+and operator-provisioned Application Default Credentials with the appropriate
+Drive scope. Use a dedicated least-privilege identity where possible; never
+commit tokens, client credentials, private paths or originals. Default mode
+only reads remote objects (writes a local audit receipt); `--execute` permits
+creation of missing folders/files only. A matching existing folder/file must
+be unique; conflicting bytes or duplicate names fail closed. No update, delete,
+or automatic retry of an ambiguous POST. Use a single authorized writer per
+destination; Google Drive does not enforce unique sibling names.
+
+    python scripts/li_drive_reconcile_v3.py --runner PRIVATE_RUNNER --capture PRIVATE_CAPTURE --folder-id PRIVATE_FOLDER_ID --journal PRIVATE_JOURNAL
+
+Append `--execute` only after confirming the destination. Install google-auth
+and requests in an isolated runtime as needed. The two remote originals
+(snapshot and hourly receipt) are read back, checked against original bytes,
+and independently restored to temporary private staging using the existing
+archive verifier. A new append-only local audit receipt records per-capture
+persistence; original receipt remains untouched. Remote readback is not a
+fresh decoder replay. No global retention or recurrent restore flag is set.
+Transport tests use synthetic bytes and mocked archive checks; actual OAuth,
+Drive permission, HTTP behavior and scheduled recurrence require a live trial.
+V2.1 queue integration and automated bounded scheduling are subsequent work.
+
+Recurrence acceptance proposal: at least 24 consecutive mature UTC windows
+with unique scheduled execution evidence, complete native archive and verified
+remote readback for each; record missed/late executions independently of
+backfills. Separate strict scientific replay from numeric-equivalence
+diagnostics and byte restoration. Never count multiple manual restores of
+one snapshot as recurrence. Do not promote production or ledger here.
