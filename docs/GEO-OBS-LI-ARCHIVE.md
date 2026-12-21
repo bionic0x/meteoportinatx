@@ -219,3 +219,32 @@ with drive.file visibility. Establish a dedicated app-owned namespace
 and explicit write policy before adding scoped write support.
 The broader desktop OAuth bootstrap remains optional and requires
 separate owner consent only if full existing-file visibility is needed.
+
+
+## V3 native quality and time-support diagnostic
+
+    python scripts/li_v3_native_quality.py PRIVATE_SNAPSHOT --sha256 EXTERNALLY_RETAINED_SHA --out NEW_PRIVATE_RECEIPT
+
+Read-only on original archives; reuses the unchanged sequence decoder to
+verify native identity, manifest and body chunks. Output is a new exclusive
+receipt. The EUMETSAT MTG LI Level 2 data guide appendices (v1,
+17 November 2023, p. 39, A.6.1.4) define truncated_flashes as indices of
+duration-limited flashes, not corrupt records; flash_filter_confidence is
+inverse (0 high confidence, 1 low). Retain both zero- and one-based index
+hypotheses; 3000 ms is a diagnostic comparison threshold, not a configured
+provider contract. No automatic merging or exclusion of truncated records.
+
+Independent native inspection of two adjacent verified private snapshots:
+14 product slots, 13 unique product identities, one byte-identical overlap,
+226198 flash rows, 122 before native cycle start, zero at/after cycle end,
+53 truncated indices. Under zero-based indexing all 53 durations are
+3000–3101 ms; under one-based indexing none reaches 3000 ms (1–1085 ms).
+All 13 products have clear reported L1b warning flags and auxiliary status.
+No strict-cycle recorded centres within 50 km of Portinatx in this sample.
+These findings do not establish local pixel coverage, flash detection
+efficiency, physical deduplication or an all-clear. Preserve all rows and
+reconstruct event-time support before estimating rates; absence of local
+detections without valid exposure remains unknown. Physical density and
+lightning jump deliberately null. No operational or ledger promotion.
+
+Reference: https://user.eumetsat.int/resources/user-guides/mtg-li-level-2-data-guide
