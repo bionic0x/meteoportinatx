@@ -53,6 +53,26 @@ class Handoff(unittest.TestCase):
                 h.restore(self.dest, self.bundle, self.commit, run, d, self.now)
         self.assertFalse(self.dest.exists())
 
+    def test_wrong_commit_rejected(self):
+        digest = self.seal()
+        with self.assertRaises(ValueError):
+            h.restore(self.dest, self.bundle, 'b' * 40, '123', digest, self.now)
+        self.assertFalse(self.dest.exists())
+
+    def test_mutated_member_with_new_archive_digest(self):
+        self.seal()
+        altered = self.root / 'altered.tar.gz'
+        with tarfile.open(self.bundle, 'r:gz') as old, tarfile.open(altered, 'w:gz') as new:
+            for member in old:
+                data = old.extractfile(member).read()
+                if member.name == 'index.html':
+                    data += b'x'
+                    member.size = len(data)
+                new.addfile(member, io.BytesIO(data))
+        with self.assertRaises(ValueError):
+            h.restore(self.dest, altered, self.commit, '123', h.file_sha(altered), self.now)
+        self.assertFalse(self.dest.exists())
+
     def test_private_file_rejected(self):
         (self.site / "config.env").write_text("synthetic")
         with self.assertRaises(ValueError):

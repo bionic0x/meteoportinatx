@@ -1,0 +1,30 @@
+name: Pages public handoff offline
+on:
+  pull_request:
+    paths:
+      - 'scripts/pages_handoff.py'
+      - 'tests/test_pages_handoff.py'
+      - '.github/workflows/deploy.yml'
+      - '.github/workflows/pages-handoff-offline.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/pages_handoff.py'
+      - 'tests/test_pages_handoff.py'
+      - '.github/workflows/deploy.yml'
+      - '.github/workflows/pages-handoff-offline.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_pages_handoff.py -v
+      - run: python scripts/pages_handoff.py --help

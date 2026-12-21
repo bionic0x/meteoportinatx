@@ -31,7 +31,11 @@ concurrency:
 
 jobs:
   stage-public-snapshot:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Retain the existing environment boundary and any scoped provider credentials.
+    environment:
+      name: github-pages
     timeout-minutes: 40
     outputs:
       artifact: ${{ steps.seal.outputs.artifact }}
@@ -192,6 +196,7 @@ jobs:
         run: python3 scripts/request_audit.py summarize
 
   deploy-verified-snapshot:
+    if: github.ref == 'refs/heads/main'
     needs: stage-public-snapshot
     runs-on: ubuntu-latest
     timeout-minutes: 12
