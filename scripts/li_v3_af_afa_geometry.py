@@ -40,28 +40,45 @@ def native_members(path,expected):
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         infos=z.infolist()
         names=[i.filename for i in infos]
-        require(len(names)==4 and len(set(names))==4 and
+        require(4<=len(names)<=6 and len(set(names))==len(names) and
                 all(i.file_size<=CAP and not i.is_dir() for i in infos) and
                 sum(i.file_size for i in infos)<=2*CAP and z.testzip() is None,'ZIP inventory/CRC')
         bodies=[n for n in names if '-CHK-BODY-' in n and n.endswith('.nc')]
         trails=[n for n in names if '-CHK-TRAIL-' in n and n.endswith('.nc')]
-        require(len(bodies)==len(trails)==1 and set(names)=={'manifest.xml','EOPMetadata.xml',*bodies,*trails},
-                'single body and trailer required')
+        require(len(bodies)==len(trails)==1,'single body and trailer required')
+        required={'manifest.xml','EOPMetadata.xml',*bodies,*trails}
+        require(required<=set(names),'required members')
+        extra=set(names)-required
+        require(not extra or (len(extra)==2 and all(re.fullmatch(r'(?:quicklooks/)?[^/]+-QCK-IMAGE-[^/]+\.(?:jpg|png)',n) for n in extra)
+                and sum(n.startswith('quicklooks/') and n.endswith('.png') for n in extra)==1
+                and sum('/' not in n and n.endswith('.jpg') for n in extra)==1),'unexpected auxiliary members')
         manifest=z.read('manifest.xml')
         require(len(manifest)<=1024**2 and not re.search(br'<!\s*(DOCTYPE|ENTITY)',manifest,re.I),'manifest bounds')
         root=ET.fromstring(manifest)
         require(root.tag==NS+'informationPackage','manifest identity')
-        entries={}
+        entries={};auxiliary=set()
         for obj in root.findall(NS+'dataSection/'+NS+'dataObject'):
             name=obj.findtext(NS+'path')
             check=obj.find(NS+'checksum')
-            require(name not in entries and name in bodies+trails and check is not None and
+            if name not in bodies+trails:
+                require(name not in auxiliary and check is None,'unexpected auxiliary manifest entry')
+                if name in extra and name.endswith('.jpg'):
+                    require(obj.findtext(NS+'fileType')=='Browse' and obj.findtext(NS+'format')=='JPEG' and
+                            int(obj.findtext(NS+'size'))==len(z.read(name)),'browse member identity')
+                elif name=='quicklooks':
+                    quick=[n for n in extra if n.startswith('quicklooks/')]
+                    require(len(quick)==1 and obj.findtext(NS+'fileType')=='Other' and
+                            obj.findtext(NS+'format')=='FILESYSTEM' and
+                            int(obj.findtext(NS+'size'))==len(z.read(quick[0])),'quicklook member identity')
+                else:raise ValueError('unexpected manifest member')
+                auxiliary.add(name);continue
+            require(name not in entries and check is not None and
                     check.attrib.get('algorithm')=='md5','manifest member identity')
             data=z.read(name)
             require(int(obj.findtext(NS+'size'))==len(data) and
                     hashlib.md5(data,usedforsecurity=False).hexdigest()==check.text,'manifest member integrity')
             entries[name]=data
-        require(set(entries)==set(bodies+trails),'manifest completeness')
+        require(set(entries)==set(bodies+trails) and auxiliary==({'quicklooks',*([n for n in extra if n.endswith('.jpg')])} if extra else set()),'manifest completeness')
         return bodies[0],entries[bodies[0]],trails[0],entries[trails[0]]
 
 
@@ -87,7 +104,8 @@ def axis(h,key):
 def decode(path,expected,kind):
     bn,body,tn,trail=native_members(path,expected)
     with h5py.File(io.BytesIO(trail),'r') as h:
-        require(text_attr(h,'type')==kind and text_attr(h,'source')=='LI' and
+        require(text_attr(h,'type')==kind and text_attr(h,'data_source')=='LI' and
+                text_attr(h,'component1')=='CHK' and text_attr(h,'component2')=='TRAIL' and
                 text_attr(h,'count_in_repeat_cycle')=='0002' and
                 text_attr(h,'processed_count_in_repeat_cycle')=='0002','trailer identity')
         d=h['available_body_chunks']
