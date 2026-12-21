@@ -1,8 +1,7 @@
 name: SAT historical gap recovery
 on:
-  push:
-    branches: [sat/recover-gaps-20261221]
-    paths: [.github/workflows/sat-recover.yml]
+  pull_request:
+    paths: [.github/workflows/sat-recover.yml, scripts/sat_recover.py, tests/test_sat_recover.py]
   workflow_dispatch:
   schedule:
     - cron: '39 */3 * * *'
@@ -10,8 +9,16 @@ permissions:
   contents: read
 concurrency: sat-recovery
 jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m unittest discover -s tests -p test_sat_recover.py
   recover:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/sat/recover-gaps-20261221'
+    needs: contract
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
