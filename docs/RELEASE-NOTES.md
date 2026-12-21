@@ -1,5 +1,9 @@
 # Notas de versión
 
+## 0.7.3-dev · preparación de desarrollo (21-12-2026)
+
+Integrados NEXUS #658, portal documental #699 y recibos estructurados de replay/restauración #700. Identificador de trabajo únicamente; la última release estable publicada sigue siendo v0.7.2. Sin tag nuevo ni acreditación de paridad en vivo, calibración predictiva o persistencia recurrente. Consultar [corte preparatorio](RELEASE-0.7.3-CANDIDATE.json).
+
 ## 0.7.0 · publicada el 20-12-2026
 
 Tag inmutable `v0.7.0`, commit `79c9c648741cce05a58d11668847d7a78a7401d3`. Entrega de software autorizada por el titular (#500), CI unificada y Pages verificadas; paridad Render/Pages verificada en el corte independiente del 19-12. No implica validación predictiva, persistencia recurrente certificada ni sustitución de avisos oficiales. El código etiquetado conservaba los identificadores internos de desarrollo `0.7.0-dev` y última release `0.6.0`; esta discrepancia se corrige en la línea posterior, sin mover el tag.
