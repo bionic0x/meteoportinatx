@@ -1,0 +1,47 @@
+name: AROME Das terrain normalized cold contrast preflight
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - 'scripts/arome_das_coldpool_proxy.py'
+      - 'tests/test_arome_das_coldpool_proxy.py'
+      - '.github/workflows/arome-das-coldpool-proxy.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_arome_das_coldpool_proxy.py -v
+  witness:
+    needs: contract
+    if: github.event.action == 'opened' && github.run_attempt == 1 && github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'research/arome-das-coldpool-proxy-20261221'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Replay frozen contrasts before maturity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/arome_das_coldpool_proxy.py --asof 2026-12-21T15:04:00Z --out "$RUNNER_TEMP/das-proxy"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: arome-das-coldpool-proxy
+          path: ${{ runner.temp }}/das-proxy/
+          retention-days: 7
+          if-no-files-found: warn
