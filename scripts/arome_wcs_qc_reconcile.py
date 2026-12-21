@@ -5,7 +5,6 @@ import io
 import json
 import math
 from pathlib import Path
-import tempfile
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 import zipfile
