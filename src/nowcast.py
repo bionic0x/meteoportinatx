@@ -127,8 +127,9 @@ def export(domain: str) -> dict:
         issued = snapshot.get("issued_utc")
     elif domain == "pirineo":
         load_mountain_config()
-        parts = mountain.build()
-        output = mountain.write(parts)
+        with mountain.acq.process():
+            parts = mountain.build()
+            output = mountain.write(parts)
         issued = parts.get("core", {}).get("issued")
     else:
         raise ValueError(f"Unknown domain: {domain}")

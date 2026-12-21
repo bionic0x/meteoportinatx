@@ -109,10 +109,12 @@ jobs:
       - name: Acquire mountain observations and forecasts (bounded)
         env:
           METEO_REQUEST_PHASE: mountain
+          METEO_ACQUISITION_BUDGET: '1'
+          METEO_ACQUISITION_LOG: ${{ runner.temp }}/mountain-acquisition.jsonl
         timeout-minutes: 16
         run: |
           started=$SECONDS
-          python -u src/nowcast.py export --domain pirineo
+          timeout --signal=TERM --kill-after=10s 14m python -u src/nowcast.py export --domain pirineo
           echo "pirineo_export_elapsed_seconds=$((SECONDS-started))" >> "$GITHUB_STEP_SUMMARY"
       - name: Fail closed on missing or stale data and stage static website
         env:
@@ -191,6 +193,9 @@ jobs:
           path: ${{ runner.temp }}/public-site.tar.gz
           if-no-files-found: error
           retention-days: 2
+      - name: Summarize bounded acquisition spans, including interrupted requests
+        if: always()
+        run: python scripts/acquisition_summary.py "$RUNNER_TEMP/mountain-acquisition.jsonl"
       - name: Count HTTP requests by host (#256)
         if: always()
         run: python3 scripts/request_audit.py summarize

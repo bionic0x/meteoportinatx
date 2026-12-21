@@ -22,6 +22,7 @@ import re
 import statistics
 import urllib.error
 import urllib.request
+import acquisition_budget as acq
 from openmeteo_transport import model_url, read_bounded, ENSEMBLE_URL, FORECAST_URL
 
 from meteo_version import PRODUCT_VERSION as VERSION  # noqa: E402  (fuente única: src/meteo_version.py)
@@ -692,7 +693,7 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
                                "retry_not_before": deadline.isoformat()}
                 continue
             try:
-                value = fn(model)
+                value = acq.model(kind, model, fn)
                 if kind in ("ensemble", "shadow"):
                     locations, summary = value
                 else:

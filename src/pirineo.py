@@ -37,6 +37,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import portinatx_degen as pd  # noqa: E402
 import pirineo_meta as meta  # noqa: E402
+import acquisition_budget as acq  # noqa: E402
 from nowcast_shared import mountain_coverage  # noqa: E402
 import knowledge_base as kb  # noqa: E402
 import pirineo_atmos as atmos  # noqa: E402
@@ -1406,7 +1407,7 @@ def _cached(name: str, ttl_min: float, fn, max_age_min: float = 360):
         SOURCE_AGE_MIN[name] = age
         return c["v"], f"caché {age:.0f} min"
     try:
-        v = fn()
+        v = acq.call(name, fn)
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps({"t": pd.now_utc().isoformat(), "v": v}, default=str))
         SOURCE_AGE_MIN[name] = 0.0
@@ -1432,7 +1433,7 @@ def build(dem: dict | None = None) -> dict:
         except Exception:
             dem = None
     if dem is None or pois is None:
-        dem = src_dem() if dem is None or "_tiles" not in dem or not dem["_tiles"] else dem
+        dem = acq.call('dem', src_dem) if dem is None or "_tiles" not in dem or not dem["_tiles"] else dem
         pois = resolve_pois(dem)                   # con las teselas de 76 m
         fdem.parent.mkdir(parents=True, exist_ok=True)
         fdem.write_text(json.dumps({"sig": sig, "pois": pois, "dem": {k: v for k, v in dem.items() if k != "_tiles"}}))
@@ -1452,7 +1453,7 @@ def build(dem: dict | None = None) -> dict:
             srcs[name] = f"error: {type(exc).__name__}: {str(exc)[:120]}"
     if points is None:
         try:
-            points = src_points_metno(pois)
+            points = acq.call('metno_fallback', src_points_metno, pois)
             srcs["puntos"] += " → respaldo MET Norway ok"
         except Exception as exc:
             srcs["puntos"] += f" → respaldo MET Norway falló: {type(exc).__name__}"
@@ -1469,7 +1470,7 @@ def build(dem: dict | None = None) -> dict:
     atribuciones: list[str] = []
     for name, fn in (("meteoclimatic", lambda: src_meteoclimatic(dem)), ("metar", src_metar), ("avisos", src_warnings)):
         try:
-            val = fn()
+            val = acq.call(name, fn)
             srcs[name] = "ok"
             if name == "meteoclimatic":
                 obs = [{**o, "red": "Meteoclimatic"} for o in val]
@@ -1550,7 +1551,7 @@ def build(dem: dict | None = None) -> dict:
     except Exception as exc:
         srcs["meteo_france_base"] = f"error: {type(exc).__name__}"
     try:
-        relieve = relieve_diag(pois, prof, points["puntos"] if points else None)
+        relieve = acq.call('relieve_fino', relieve_diag, pois, prof, points["puntos"] if points else None)
         srcs["relieve_fino"] = relieve["orografia"].get("estado", "UNKNOWN")
     except Exception as exc:          # capa experimental: un fallo no tumba el diagnóstico físico
         relieve = {k: {"estado": "UNKNOWN", "motivo": type(exc).__name__} for k in ("orografia", "cubeta_fria", "exposicion")}
