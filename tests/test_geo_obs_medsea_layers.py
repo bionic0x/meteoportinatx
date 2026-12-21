@@ -3,6 +3,8 @@ import importlib.util
 from pathlib import Path
 import sys
 import unittest
+if not all(importlib.util.find_spec(name) for name in ("numpy", "xarray")):
+    raise unittest.SkipTest("Scientific dependencies absent; mandatory MEDSEA public-contract CI covers this suite")
 import numpy as np
 import xarray as xr
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
