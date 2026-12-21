@@ -1,10 +1,18 @@
 # Notas de versión
 
+## 0.7.3-dev · preparación de desarrollo (21-12-2026)
+
+Integrados NEXUS #658, portal documental #699 y recibos estructurados de replay/restauración #700. Identificador de trabajo únicamente; la última release estable publicada sigue siendo v0.7.2. Sin tag nuevo ni acreditación de paridad en vivo, calibración predictiva o persistencia recurrente. Consultar [corte preparatorio](RELEASE-0.7.3-CANDIDATE.json).
+
 ## 0.7.0 · publicada el 20-12-2026
 
 Tag inmutable `v0.7.0`, commit `79c9c648741cce05a58d11668847d7a78a7401d3`. Entrega de software autorizada por el titular (#500), CI unificada y Pages verificadas; paridad Render/Pages verificada en el corte independiente del 19-12. No implica validación predictiva, persistencia recurrente certificada ni sustitución de avisos oficiales. El código etiquetado conservaba los identificadores internos de desarrollo `0.7.0-dev` y última release `0.6.0`; esta discrepancia se corrige en la línea posterior, sin mover el tag.
 
-## 0.7.2 · candidato ALP
+## 0.7.2 · publicada el 20-12-2026 (UTC)
+
+[Release v0.7.2](https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.2), ID 490503462, publicada a las 23:26:54 UTC; commit etiquetado inmutable `ad1fc1009f1561ef16279a3200d123de96227e20`. CI unificada exacta [50694502735](https://github.com/bionic0x/meteoportinatx/actions/runs/50694502735) PASS. Aceptación exacta independiente no acreditada en esta auditoría; sin promoción operativa ni científica. Incluye código de pilotos satelitales #652/#654/#669/#676/#681 y documentación #675/#677; integración de código no garantiza datos en vivo ni habilidad predictiva. [STATUS](../STATUS.md) es la vista de metadatos generada; [OPERATIONS](../OPERATIONS.md) registra evidencias fechadas de despliegue. #678 es posterior al tag.
+
+### Candidato ALP histórico
 
 - #618: corte temporal de recibos, XEMA escalonado, disponibilidad IFS, M2/M3 y bulbo húmedo experimentales.
 - #619/#639: evidencia nativa AROME, robustez de ingestión y transporte, UI y referencias inmutables de acciones.

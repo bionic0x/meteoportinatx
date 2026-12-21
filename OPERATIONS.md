@@ -39,27 +39,25 @@ Corte revisado de código: [c2f514e](https://github.com/bionic0x/meteoportinatx/
 </details>
 
 
-## Matriz de madurez · 20 de diciembre de 2026
+## Corte adicional de código · 20 de diciembre de 2026
 
-La madurez es una clasificación editorial del alcance demostrado, no una puntuación, certificación ni promoción. Una entrega de software puede publicarse mientras la aceptación predictiva sigue en NO GO.
+En [21527d8](https://github.com/bionic0x/meteoportinatx/commit/21527d8f4ef98b055e0a03e600ddd9c789dfe139), MTG-LI [#652](https://github.com/bionic0x/meteoportinatx/pull/652) está fusionado en main; FCI [#654](https://github.com/bionic0x/meteoportinatx/pull/654) sigue abierto al corte. CI [50645647552](https://github.com/bionic0x/meteoportinatx/actions/runs/50645647552) y Pages [50645647574](https://github.com/bionic0x/meteoportinatx/actions/runs/50645647574) no habían finalizado al revisar. No se transfiere paridad histórica. El [tag v0.7.1](https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.1) era el último comprobado al corte; no se encontró el tag v0.7.2. La [rama experimental](https://github.com/bionic0x/meteoportinatx/tree/release/0.8.0-dev) permanece separada. Sin promoción operativa ni predictiva.
 
-| Línea | Alcance demostrado | Próxima puerta |
-|---|---|---|
-| Observatorio público | Servicio publicado por snapshots; controles técnicos históricos | Paridad y frescura exactas del candidato |
-| 0.7.2 ALP | Candidato de software preparado | Aceptación exacta y tag (#500) |
-| RC4 / H10.6 | Replay retrospectivo y control sintético | Observaciones QC maduras, soporte común y testigo temporal independiente |
-| 0.7.3 NEXUS | Candidato apilado (#658) | Reconciliar tras publicación 0.7.2 |
-| 0.8.0 / GEO-OBS | Investigación aislada y pilotos nativos | Puerta científica y restore recurrente #501 |
-| H11/WFJ | Operadores y replay experimentales | Acoplamiento temporal, convergencia y observación independiente |
-| LI/FCI/VIIRS | Propuestas de piloto manual y verificador de acceso | Adquisición nativa autorizada, QC, frescura y restore |
-| Marine / PORTUS | Investigación privada; PORTUS en cuarentena | Permisos por producto y soporte exacto; sin reactivación implícita |
-| A1 / ledger | Pares experimentales y prueba de archivo | Serie prospectiva oficial, calibración y restore recurrente |
+## Reconciliación de publicación · 21 de diciembre de 2026
+
+La [release v0.7.2 de GitHub](https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.2) (ID 490503462, publicada el 20/12 a las 23:26:54 UTC) apunta a [ad1fc10](https://github.com/bionic0x/meteoportinatx/commit/ad1fc1009f1561ef16279a3200d123de96227e20). [CI exacta 50694502735](https://github.com/bionic0x/meteoportinatx/actions/runs/50694502735) PASS. [Pages 50694502731](https://github.com/bionic0x/meteoportinatx/actions/runs/50694502731) estaba en ejecución al consultar. La API de Render informó del despliegue dep-dck6bnrtqb8s7380n37g live para el mismo SHA etiquetado, finalizado a las 23:34:26 UTC. Son metadatos de despliegue, no una sonda independiente de orígenes públicos ni una medición de frescura. No se acredita aceptación exacta de tres recibos. La puerta de prepublicación exige ausencia de tag y no debe reutilizarse como aceptación posterior. Conservar el tag inmutable y auditar independientemente el SHA publicado. Continúan abiertas las puertas operativa, científica y de restauración recurrente.
+
+La automatización documental [#678](https://github.com/bionic0x/meteoportinatx/pull/678) se fusionó en [5ac4dab](https://github.com/bionic0x/meteoportinatx/commit/5ac4dab731776eaa251516f468f11a23010d0c15), después de la release etiquetada. Su CI/Pages se separa de la evidencia del tag. NEXUS [#658](https://github.com/bionic0x/meteoportinatx/pull/658) sigue como borrador separado, ahora con base main.
+
+## Matriz de madurez
+
+El [catálogo científico y matriz de madurez generados](docs/CATALOG.md) separan fase, tipos de evidencia y siguiente puerta de aceptación. El catálogo es un corte editorial fechado, no una comprobación en vivo ni promoción científica automática.
 
 ## Prioridades y puertas de aceptación
 
 | Prioridad | Próxima puerta |
 |---|---|
-| P0 · 0.7.2 | Aceptación del SHA exacto y publicación del tag según [#500](https://github.com/bionic0x/meteoportinatx/issues/500); no confundir release de software con GO operativo. |
+| P0 · 0.7.2 | Aceptación independiente del SHA etiquetado, posterior a publicación, según [#500](https://github.com/bionic0x/meteoportinatx/issues/500); no confundir release de software con GO operativo. |
 | P0 · Continuidad | Restaurar AROME desde Drive en runner limpio (#663); completar recurrencia y restore del archivo correspondiente (#257), comprobar Pages/Render y manifiesto de la revisión candidata. |
 | P0 · RC4 / H10.6 | Recuperar observaciones maduras con QC y testigo temporal independiente; comparar M0–M3 y H9/H10 sobre soporte común; resolver presión y cobertura vertical (#399, #261, #480). |
 | P0 · Seguridad | Conservar protecciones, permisos mínimos, originales y recibos fallidos; completar auditoría #259. |
