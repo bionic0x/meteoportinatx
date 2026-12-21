@@ -10,6 +10,7 @@ import sys
 import tempfile
 
 import li_fci_crop as crop
+import li_fci_exact_selection as exact
 import li_fci_native as native
 import li_fci_halo as halo
 import li_fci_halo_select as selection
@@ -53,10 +54,12 @@ def pair_products(collection,now):
     return [by_time[a],by_time[b]]
 
 
-def write_pair(collection,session,store,root,run_id,archive):
-    products=pair_products(collection,datetime.now(timezone.utc))
+def write_pair(collection,session,store,root,run_id,archive,requested=None):
+    run_ids=ids(run_id)
+    now=datetime.now(timezone.utc)
+    products=pair_products(collection,now) if requested is None else exact.select(collection,requested,now)
     summaries=[]
-    for rid,product in zip(ids(run_id),products):
+    for rid,product in zip(run_ids,products):
         with tempfile.TemporaryDirectory(prefix='private-fci-pair-') as tmp:
             raw,meta=crop.acquire(product,Path(tmp),selection.select,selection.validate_scene,
                                   area_probe=local_reader.strip,scene_reader=local_reader.read)
@@ -157,11 +160,16 @@ def main():
     p.add_argument('mode',choices=('preflight','write','publish','read'))
     p.add_argument('--run-id')
     p.add_argument('--execute',action='store_true')
+    p.add_argument('--historical-product',action='append',help='exact FDHSI product ID; provide twice in sensing order')
     a=p.parse_args()
     if a.execute!=(a.mode in ('write','publish')) or (a.mode!='preflight' and not a.run_id) or (a.mode=='preflight' and a.run_id is not None):
         p.error('write and publish require execute; read forbids it')
+    if a.historical_product is not None and a.mode!='write':
+        p.error('historical product selection is write-only')
     stage='PREFLIGHT'
     try:
+        if a.historical_product is not None:
+            exact.validate(a.historical_product,datetime.now(timezone.utc))
         if a.mode=='preflight':
             print(json.dumps(preflight(),indent=2))
             return 0
@@ -180,7 +188,7 @@ def main():
                 stage='PROVIDER_CATALOGUE'
                 collection=eumdac.DataStore(crop.source.oauth_token()).get_collection('EO:EUM:DAT:0662')
                 stage='PAIR_SELECTION_ACQUISITION_PERSISTENCE'
-                result=write_pair(collection,session,store,root,a.run_id,archive)
+                result=write_pair(collection,session,store,root,a.run_id,archive,a.historical_product)
             elif a.mode=='publish':
                 stage='PRIVATE_SCIENTIFIC_REPLAY'
                 result=publish(session,store,root,a.run_id,archive)
