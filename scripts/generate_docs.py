@@ -136,8 +136,49 @@ def validate_receipts(data):
                     or not all(digest(a[k]) for k in ("sha256", "drive_sha256", "manifest_sha256"))
                     or a["sha256"] != a["drive_sha256"]
                     or a["crc_verified"] is not True
-                    or a["independent_restore_verified"] is not False):
+                    or type(a["independent_restore_verified"]) is not bool):
                 raise ValueError("archive receipt mismatch")
+            restored = a.get("restore")
+            if a["independent_restore_verified"]:
+                if (not isinstance(restored, dict)
+                        or not day(restored.get("date"))
+                        or restored.get("source") != "drive_only"
+                        or restored.get("bytes") != a["bytes"]
+                        or restored.get("sha256") != a["sha256"]
+                        or restored.get("crc_verified") is not True
+                        or not positive(restored.get("tar_entries"))
+                        or restored.get("manifest_entries") != a["manifest_entries"]
+                        or restored.get("manifest_sha256") != a["manifest_sha256"]
+                        or restored.get("source_commit") != run["head_sha"]):
+                    raise ValueError("independent restoration receipt mismatch")
+            elif restored is not None:
+                raise ValueError("unverified restore cannot carry verified evidence")
+        elif receipt["kind"] == "archived_model_replay":
+            a = receipt["artifact"]
+            if (not all(positive(a[k]) for k in ("id", "bytes"))
+                    or not all(digest(a[k]) for k in ("sha256", "drive_sha256"))
+                    or a["sha256"] != a["drive_sha256"]
+                    or a["crc_verified"] is not True):
+                raise ValueError("replay archive mismatch")
+            members = a["members"]
+            expected = {"forecast.json", "microclimate.json", "profile-audit.json", "recovery.json"}
+            if (len(members) != len(expected) or {m["name"] for m in members} != expected
+                    or any(not positive(m["bytes"]) or not digest(m["sha256"]) for m in members)):
+                raise ValueError("replay member identity mismatch")
+            s = receipt["support"]
+            from datetime import datetime, timedelta
+            first = datetime.fromisoformat(s["first_hour_utc"])
+            last = datetime.fromisoformat(s["last_hour_utc"])
+            if (first.utcoffset() != timedelta(0) or last.utcoffset() != timedelta(0)
+                    or not all(positive(s[k]) for k in ("hours", "profile_audit_records", "profile_models",
+                                                       "ensemble_groups", "altitude_step_m",
+                                                       "max_vertical_gap_m", "recovered_files"))
+                    or last - first != timedelta(hours=s["hours"] - 1)
+                    or not re.fullmatch(r"\d{8}T\d{6}Z", s["recovered_capture"])
+                    or s["calibrated"] is not False
+                    or any(s[k] is not None for k in ("actual_production", "opening_probability",
+                                                       "cold_pool_correction", "snowline_m"))):
+                raise ValueError("invalid or promoted experimental replay")
         elif receipt["kind"] == "native_scene_log":
             if not day(receipt["observed_day"]) or not receipt["products"]:
                 raise ValueError("missing scene support")
@@ -198,9 +239,34 @@ def render_receipts(data, lang):
                 (f"Source manifest: {a['manifest_entries']} entries; SHA-256: {a['manifest_sha256']}" if en
                  else f"Manifiesto de origen: {a['manifest_entries']} registros; SHA-256: {a['manifest_sha256']}"),
                 "",
-                "CRC and provider checksum match; independent restore: NOT_ESTABLISHED." if en
-                else "CRC y checksum del proveedor coinciden; restauración independiente: NOT_ESTABLISHED.", "",
+                ("CRC and provider checksum match; independent restore: PASS." if en
+                 else "CRC y checksum del proveedor coinciden; restauración independiente: PASS.")
+                if a["independent_restore_verified"] else
+                ("CRC and provider checksum match; independent restore: NOT_ESTABLISHED." if en
+                 else "CRC y checksum del proveedor coinciden; restauración independiente: NOT_ESTABLISHED."), "",
             ]
+            if a["independent_restore_verified"]:
+                restored = a["restore"]
+                lines += [(f"Drive-only restore {restored['date']}: {restored['tar_entries']} TAR entries; source manifest rehashed."
+                           if en else f"Restauración solo desde Drive {restored['date']}: {restored['tar_entries']} entradas TAR; manifiesto rehashado."), ""]
+        elif row["kind"] == "archived_model_replay":
+            a, s = row["artifact"], row["support"]
+            lines += [
+                f"Artifact: {a['id']} · {a['bytes']} B · SHA-256: {a['sha256']}", "",
+                (f"Support: {s['hours']} hours; {s['profile_models']} profile models; {s['ensemble_groups']} ensemble groups; {s['profile_audit_records']} profile-audit records."
+                 if en else f"Soporte: {s['hours']} horas; {s['profile_models']} modelos de perfiles; {s['ensemble_groups']} grupos ensemble; {s['profile_audit_records']} registros de auditoría de perfiles."),
+                "",
+                f"UTC: {s['first_hour_utc']} → {s['last_hour_utc']}", "",
+                (f"Vertical step: {s['altitude_step_m']} m; maximum gap: {s['max_vertical_gap_m']} m; recovered files: {s['recovered_files']}."
+                 if en else f"Paso vertical: {s['altitude_step_m']} m; salto máximo: {s['max_vertical_gap_m']} m; ficheros recuperados: {s['recovered_files']}."),
+                "",
+                "Calibrated: false; actual production and opening probability: UNKNOWN." if en
+                else "Calibrado: false; producción real y probabilidad de apertura: UNKNOWN.", "",
+                "Verified member hashes:" if en else "Hashes verificados de los miembros:", "",
+            ]
+            for member in a["members"]:
+                lines.append(f"- {member['name']} · {member['bytes']} B · SHA-256: {member['sha256']}")
+            lines += [""]
         else:
             lines += [(f"Scene date: {row['observed_day']}" if en else f"Fecha de escena: {row['observed_day']}"),
                       "",

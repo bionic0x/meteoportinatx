@@ -34,5 +34,41 @@
     "scientific_promotion",
     "provider_weight_changes"
   ],
-  "note": "Dated preparation checkpoint only; no version bump or declaration. Recheck exact refs and evidence after #698 and #658."
+  "note": "Dated preparation and integration checkpoints. NEXUS merged; no version bump, publication or operational/scientific promotion. Recheck exact current SHA and postmerge CI.",
+  "integration_checkpoint": {
+    "date": "2026-12-21",
+    "pr": 658,
+    "head": "b7da67905b6e7f111ad28755273c73f534eaad70",
+    "base": "1506f0852bf37eec042e162441a68a65f8519286",
+    "tree": "fae35082e2fda232917a3a46b3f3019d2396b948",
+    "merged_commit": "12fedb5c75c250ebe8fc2136bd328de00aaa6622",
+    "reviewed_files": 8,
+    "unified_ci": {
+      "run_id": 50700031589,
+      "conclusion": "success"
+    },
+    "dedicated_workflows": [
+      50700031545,
+      50700031549,
+      50700031546,
+      50700031616
+    ],
+    "postmerge_ci": {
+      "run_id": 50700842403,
+      "conclusion": "NOT_ESTABLISHED_AT_CHECKPOINT"
+    }
+  },
+  "completed_gates": [
+    "repair_browser_regression",
+    "reconcile_exact_nexus_tree",
+    "unified_ci_success",
+    "merge_nexus"
+  ],
+  "pending_gates": [
+    "postmerge_exact_ci",
+    "portal_integration",
+    "new_candidate_metadata_review",
+    "exact_publication_acceptance",
+    "owner_publication_authorization"
+  ]
 }
