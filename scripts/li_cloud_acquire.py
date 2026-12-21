@@ -15,11 +15,17 @@ from datetime import datetime, timedelta, timezone
 
 import li_gap_recovery as gap
 import geo_obs_li_hourly as hourly
-from geo_obs_li_sequence import catalogue, MAX_ZIP, require
+from geo_obs_li_archive import MAX_NATIVE as MAX_ZIP, require
 
 COLLECTION='EO:EUM:DAT:0691'
 CHUNK=256*1024
 MAX_STREAM_SECONDS=180
+
+
+def catalogue(raw):
+    # Native scientific dependencies are loaded only for a real catalogue parse.
+    from geo_obs_li_sequence import catalogue as parse
+    return parse(raw)
 
 
 def provider(env):
