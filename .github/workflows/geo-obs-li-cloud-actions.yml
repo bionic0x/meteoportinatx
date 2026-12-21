@@ -32,7 +32,7 @@ jobs:
       - run: python scripts/li_cloud_actions.py
   tick:
     # No PR trigger, no branch execution with secrets, and no active default.
-    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && vars.LI_ACTIONS_ENABLED == 'yes' && (github.event_name == 'schedule' || inputs.modo == 'tick')
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && vars.LI_ACTIONS_ENABLED == 'yes' && vars.GEO_OBS_NATIVE_RECURRENCE != 'activo' && vars.LI_ACTIONS_APPROVED == 'yes' && vars.LI_CUTOVER_CONFIRMED == 'yes' && (github.event_name == 'schedule' || inputs.modo == 'tick')
     environment: li-cloud-actions-auto
     runs-on: ubuntu-latest
     timeout-minutes: 50
