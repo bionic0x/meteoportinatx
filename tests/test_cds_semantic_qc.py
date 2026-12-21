@@ -1,6 +1,8 @@
 """No data downloads or credentials. Real ecCodes sample in dedicated CI."""
 from datetime import datetime, timedelta, timezone
 import sys
+import io
+import zipfile
 import unittest
 from pathlib import Path
 
@@ -47,6 +49,15 @@ class AuditTests(unittest.TestCase):
         self.assertFalse(q.unit_ok(167,"C"))
         self.assertTrue(q.unit_ok(228251,"m"))
         self.assertFalse(q.unit_ok(228,"mm"))
+
+    def test_incomplete_bundle_rejected(self):
+        buf=io.BytesIO()
+        with zipfile.ZipFile(buf,"w") as z:
+            for i in range(7):
+                for suffix in (".grib.bin",".receipt.json",".grib.sha256.bin"):
+                    z.writestr(f"ALICE_ERA5L_{i}"+suffix,b"x")
+        with self.assertRaises(ValueError):
+            q.audit_bundle(buf.getvalue())
 
     def test_eccodes_library(self):
         try:
