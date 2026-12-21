@@ -28,7 +28,7 @@ REF='li-cloud-actions-anchor-v1'
 API=f'https://api.github.com/repos/{REPO}/contents/anchor.json'
 HEX=re.compile(r'[a-f0-9]{64}')
 GENESIS=dict(schema='li-actions-anchor-v1',revision=0,anchor=[0,None],
-             checkpoint=None,hour=None)
+             checkpoint=None,hour=None,trial=None)
 MAX_JOURNAL=8192
 
 
@@ -52,6 +52,8 @@ def validate(s):
         check_anchor(s['checkpoint'])
         cloud.require(s['checkpoint'][0]==s['anchor'][0]+1,'checkpoint successor mismatch')
     if s['hour'] is not None:check_digest(s['hour'])
+    if s['trial'] is not None:check_digest(s['trial'])
+    else:cloud.require(s['anchor']==[0,None] and s['checkpoint'] is None and s['hour'] is None,'unbound trial')
     return s
 
 
@@ -185,6 +187,11 @@ def preserve_attempt(store,root):
         if not p.is_file():continue
         rel=p.relative_to(root).as_posix()
         if p.name=='hourly.lock':continue
+        # Empty interrupted files are not original products; record their existence.
+        if p.stat().st_size==0:
+            cloud.require(len(files)<64,'attempt file count cap')
+            files[rel]=dict(sha256=cloud.digest(b''),bytes=0,empty=True)
+            continue
         cloud.require(len(files)<64,'attempt file count cap')
         cap=cloud.archive.MAX_TOTAL if p.name=='snapshot.zip' else (
             cloud.archive.MAX_NATIVE if p.suffix=='.zip' else cloud.archive.MAX_META)
@@ -231,6 +238,11 @@ def run(store,backend,root,epoch,end,clock,acquire=acquisition.run):
                   and epoch+gap.HOUR+timedelta(minutes=5)<=now<end+timedelta(hours=1),
                   'trial outside approved time')
     journal=Journal(backend)
+    trial=cloud.digest(cloud.archive.canonical(dict(epoch=epoch.isoformat(),end=end.isoformat())))
+    if journal.state['trial'] is None:
+        cloud.require(queue.head(store)==(0,None),'genesis conflict')
+        journal.update(trial=trial)
+    cloud.require(journal.state['trial']==trial,'trial identity changed; explicit migration required')
     anchor=recover_checkpoint(store,journal,root)
     db=sqlite3.connect(':memory:')
     try:
@@ -245,6 +257,11 @@ def run(store,backend,root,epoch,end,clock,acquire=acquisition.run):
         if plan['discovered']:commit(store,db,journal)
         if plan['latest_action']=='WAIT_BACKOFF':return 'LATEST_BACKOFF'
         if plan['latest_action']=='ACQUIRE_LATEST':
+            current=planner.plan(db,epoch,planning(),verified)
+            if current['latest']!=plan['latest']:
+                commit(store,db,journal)
+                return 'REPLAN_REQUIRED'
+            if clock()>=end+timedelta(hours=1):return 'TRIAL_EXPIRED'
             if not acquire_one(store,db,journal,root,plan['latest'],clock(),acquire):
                 return 'LATEST_INCOMPLETE'
         verified=queue.reconcile(db,store,root)
