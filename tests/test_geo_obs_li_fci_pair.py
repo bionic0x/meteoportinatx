@@ -13,6 +13,12 @@ if HAS_LIBS:
     import li_fci_multicentre as m
 
 
+class NativeReaderSyntax(unittest.TestCase):
+    def test_native_strip_reader_compiles_without_optional_dependencies(self):
+        path = Path(__file__).resolve().parents[1] / 'scripts' / 'li_fci_local_reader.py'
+        compile(path.read_text(encoding='utf-8'), str(path), 'exec')
+
+
 @unittest.skipUnless(HAS_LIBS,'scientific libs in dedicated CI')
 class Pair(unittest.TestCase):
     def setUp(self):
