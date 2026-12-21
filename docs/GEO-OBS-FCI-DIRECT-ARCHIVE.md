@@ -1,0 +1,7 @@
+# Independent standard-compressed native FCI research decoder
+
+Read-only alternate radiance decoding for verified archived IR10.5 and WV6.3 strips using standard HDF5 filters, provider coefficients, native integer indices and SHA256. Unknown compression is rejected, not substituted. Raw quality bits are retained without quality certification. No Satpy replacement, no network, no credentials. Projection and complete-scene geometry must be independently checked by the caller.
+
+Independent prior research replay of two original private strips reproduced all 93,636 archived calibrated values exactly (0 K maximum absolute error) on original native coordinate support. The same replay decoded an expanded Pyrenees rectangle (100 by 151, 7,472 ROI pixels, full 17 pixel halo) with complete paired temperatures. Those raw archives are not in GitHub; the new implementation must independently reproduce the result before certification. Synthetic tests only in CI. One scene is not motion validation. No operational or ledger admission.
+
+Calibration equation source: EUMETSAT FCI L1 PUG, Converting from Effective Radiance to Brightness Temperature for IR Channels; cross-check Satpy reader calibrate_rad_to_bt. No data regridding or arbitrary calibration adjustment.
