@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import time
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -72,10 +73,13 @@ def parse(raw, source):
     return sorted(candidates.values(), key=lambda x: x["url_path"])
 
 
-def probe(out):
+def probe(out, timeout=15):
+    if timeout not in (15, 40):
+        raise ValueError('unsupported socket timeout')
     out.mkdir(parents=True, exist_ok=False)
     report = {"schema": "geo-obs-socib-catalogue/0.1",
               "started_at_utc": utc_now(), "month": MONTH, "streams": {},
+              "socket_timeout_seconds": timeout,
               "data_access": "NOT_ATTEMPTED", "operational": False,
               "ledger_eligible": False, "portus_access": False,
               "licence_review": "PENDING_PRODUCT_TERMS"}
@@ -85,9 +89,10 @@ def probe(out):
         row = {"url": url, "status": "UNKNOWN", "candidates": [],
                "request_started_at_utc": utc_now()}
         report["streams"][source] = row
+        started = time.monotonic()
         try:
             request = urllib.request.Request(url, headers={"User-Agent": "MeteoPortinatx metadata research/0.1"})
-            with opener.open(request, timeout=15) as response:
+            with opener.open(request, timeout=timeout) as response:
                 row["http_status"] = response.status
                 if response.geturl() != url or response.status != 200:
                     raise ValueError("unexpected response")
@@ -103,10 +108,16 @@ def probe(out):
                 row["reason"] = "NO_EXACT_MONTHLY_NATIVE_PATHS"
         except urllib.error.HTTPError as e:
             row.update(reason="HTTP_ERROR", http_status=e.code)
+        except urllib.error.URLError as e:
+            row.update(reason="TIMEOUT" if isinstance(e.reason, TimeoutError) else "URL_ERROR",
+                       transport_error_type=type(e.reason).__name__)
+        except TimeoutError:
+            row.update(reason="TIMEOUT", transport_error_type="TimeoutError")
         except (OSError, ValueError, ET.ParseError) as e:
             row.update(reason=type(e).__name__)
         finally:
             row["request_finished_at_utc"] = utc_now()
+            row["elapsed_monotonic_seconds"] = round(time.monotonic()-started, 6)
     report["finished_at_utc"] = utc_now()
     report["gate"] = "CATALOGUE_CANDIDATES_ONLY" if all(
         r["status"] == "NATIVE_CANDIDATES" for r in report["streams"].values()) else "UNKNOWN"
@@ -138,6 +149,26 @@ def self_test():
             self.assertEqual(r[0]["filename_date_or_cycle_candidate"], "20261220000000")
             self.assertIsNone(r[0]["provider_attested_initialization_utc"])
 
+        def test_timeouts_are_unknown_and_bounded(self):
+            import tempfile
+            from unittest.mock import patch
+            with tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp)/"trial"
+                with patch("urllib.request.build_opener") as factory:
+                    opener = factory.return_value
+                    opener.open.side_effect = [TimeoutError(), urllib.error.URLError(TimeoutError())]
+                    self.assertEqual(probe(out, 40), 2)
+                    self.assertEqual(opener.open.call_count, 2)
+                    self.assertTrue(all(c.kwargs["timeout"] == 40 for c in opener.open.call_args_list))
+                r = json.loads((out/"receipt.json").read_bytes())
+                digest = r.pop("sha256_receipt")
+                self.assertEqual(digest, sha(canonical(r)))
+                self.assertEqual(r["gate"], "UNKNOWN")
+                self.assertEqual(r["data_access"], "NOT_ATTEMPTED")
+                self.assertTrue(all(x["reason"] == "TIMEOUT" and not x["candidates"]
+                                    for x in r["streams"].values()))
+                self.assertFalse(r["operational"])
+
         def test_fail_closed(self):
             p = "operational_models/oceanographical/hydrodynamics/model_run_aggregation/wmop_surface/files/2026/12/"
             f = p + "roms_wmop_surface_20261220.nc"
@@ -156,5 +187,6 @@ if __name__ == "__main__":
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--self-test", action="store_true")
     mode.add_argument("--out", type=Path)
+    p.add_argument("--timeout", type=int, choices=(15, 40), default=15)
     args = p.parse_args()
-    raise SystemExit(self_test() if args.self_test else probe(args.out))
+    raise SystemExit(self_test() if args.self_test else probe(args.out, args.timeout))
