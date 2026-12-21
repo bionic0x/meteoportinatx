@@ -24,20 +24,18 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: meteoportinatx-github-pages
   cancel-in-progress: false
 
 jobs:
-  export-and-deploy:
+  stage-public-snapshot:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      artifact: ${{ steps.seal.outputs.artifact }}
+      digest: ${{ steps.seal.outputs.digest }}
     env:
       # #256: contador de peticiones por host (solo host y número); inerte sin METEO_REQUEST_LOG
       METEO_REQUEST_LOG: ${{ github.workspace }}/.request-log.jsonl
@@ -56,6 +54,8 @@ jobs:
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -173,6 +173,55 @@ jobs:
           print('Two evidence-backed domains; private state excluded')
           PY
           node scripts/verify_pirineo.cjs
+      - name: Seal verified public handoff
+        id: seal
+        run: |
+          set -eu
+          python scripts/pages_handoff.py seal --site site --bundle "$RUNNER_TEMP/public-site.tar.gz" --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID"
+          echo "artifact=verified-public-site-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+          echo "digest=$(sha256sum "$RUNNER_TEMP/public-site.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Upload only verified public site
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.seal.outputs.artifact }}
+          path: ${{ runner.temp }}/public-site.tar.gz
+          if-no-files-found: error
+          retention-days: 2
+      - name: Count HTTP requests by host (#256)
+        if: always()
+        run: python3 scripts/request_audit.py summarize
+
+  deploy-verified-snapshot:
+    needs: stage-public-snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout exact source, not a moving branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore only the staged artifact of this run
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.stage-public-snapshot.outputs.artifact }}
+          path: ${{ runner.temp }}/verified-site
+      - name: Independently verify digest, source, full inventory and freshness
+        env:
+          EXPECTED_DIGEST: ${{ needs.stage-public-snapshot.outputs.digest }}
+        run: |
+          python scripts/pages_handoff.py restore --site site --bundle "$RUNNER_TEMP/verified-site/public-site.tar.gz" --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --digest "$EXPECTED_DIGEST"
+          node scripts/verify_pirineo.cjs
       - name: Configure GitHub Pages (requires Settings → Pages → GitHub Actions)
         uses: actions/configure-pages@v5
       # A re-run reuses the same workflow run_id; artifact names must differ per attempt.
@@ -191,6 +240,3 @@ jobs:
           artifact_name: github-pages-${{ github.run_attempt }}
       - name: Verify published Pirineo files against staged content
         run: node scripts/verify_pirineo.cjs --public
-      - name: Count HTTP requests by host (#256)
-        if: always()
-        run: python3 scripts/request_audit.py summarize
