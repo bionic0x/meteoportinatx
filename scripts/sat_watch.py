@@ -27,7 +27,7 @@ def tick():
         ["gh", "run", "list", "-R", REPO, "-w", WF, "-b", "main", "-L", "30",
          "--json", "createdAt,status,event"], timeout=45)
     if due(json.loads(raw), dt.datetime.now(dt.timezone.utc)):
-        subprocess.run(["gh", "workflow", "run", WF, "-R", REPO, "--ref", "main"],
+        subprocess.run(["gh", "workflow", "run", WF, "-R", REPO, "--ref", "main", "-f", "adaptive=true"],
                        check=True, timeout=45)
         print("Requested", WF, flush=True)
     else:
@@ -49,6 +49,9 @@ def watch():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] != ["--one-hour"]:
-        raise SystemExit("Expected --one-hour")
-    watch()
+    if sys.argv[1:] == ["--once"]:
+        tick()
+    elif sys.argv[1:] == ["--one-hour"]:
+        watch()
+    else:
+        raise SystemExit("Expected --once or --one-hour")
