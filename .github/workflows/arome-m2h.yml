@@ -21,7 +21,7 @@ jobs:
       - run: python -m unittest discover -s tests -p test_arome_m2h.py -v
   replay:
     needs: contracts
-    if: github.event.action == 'opened' && github.run_attempt == 1 && github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'research/arome-m2h-20261221'
+    if: github.event.action == 'opened' && github.run_attempt == 1 && github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'research/arome-m2h-grib2-numeric-20261221'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
