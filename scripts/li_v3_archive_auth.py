@@ -18,7 +18,8 @@ class ArchiveReadSession:
     def request(self, method, url, **kwargs):
         u = urlsplit(url)
         require(method=='GET' and u.scheme=='https' and
-                u.netloc=='www.googleapis.com' and u.path.startswith('/drive/v3/files')
+                u.netloc==urlsplit(API).netloc and
+                (u.path=='/drive/v3/files' or u.path.startswith('/drive/v3/files/'))
                 and not u.fragment and not u.query, 'restricted archive transport')
         require(not kwargs.get('headers'), 'caller headers not supported')
         response = self.session.request(method,url,headers=self.store._auth(),
