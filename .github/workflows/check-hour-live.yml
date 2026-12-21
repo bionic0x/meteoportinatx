@@ -1,0 +1,30 @@
+name: Verify SAT live hour
+on:
+  push:
+    branches: ['check/sat-hour-live-20261221']
+    paths: ['.github/workflows/check-hour-live.yml']
+permissions:
+  contents: read
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 68
+    concurrency: sat-watch
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a9ce8235aa897a8cef9816e5e9342655f37c75c2
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          date -u
+          python3 -u scripts/sat_watch.py --one-hour
+          sleep 600
+      - if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run list -R bionic0x/meteoportinatx -w sat-hour.yml -b main -L 12 --json createdAt,status,event,conclusion,databaseId
