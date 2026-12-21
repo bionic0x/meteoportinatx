@@ -21,46 +21,45 @@ jobs:
       - name: Sample
         run: |
           python -u - <<'PY'
-          import eumdac, requests, json, zipfile,io,os
-          from pathlib import Path
+          import json,io,zipfile,eumdac,hashlib,hdf5plugin
+          import h5py,numpy as np
           from eumdac.token import OAuth2Token
-          from eumdac.auth import AuthTokens
-          from netCDF4 import Dataset
-          from datetime import datetime,timezone
+          from pyproj import Proj
+          from datetime import datetime,timezone,timedelta
+          from pathlib import Path
           out=Path('out');out.mkdir()
-          db=eumdac.DataStore(OAuth2Token())
-          for code in ['0681','0691','0662']:
+          c=eumdac.DataStore(OAuth2Token()).get_collection('EO:EUM:DAT:0681')
+          points={"202610190150": [1.5747894193051415, 39.09854762253941], "202610190200": [1.4244074556542765, 38.83126646975399], "202610190210": [0.8987749687080527, 38.909709739337615], "202610190220": [1.52084742555261, 38.858203445083944], "202610190230": [0.8755471799182107, 38.9629797929831], "202610190240": [0.9925628558433227, 38.77688688170893], "202610190250": [1.4501953927425186, 38.9112182316802], "202610190300": [1.5527349215042305, 39.1787943359353], "202610190310": [1.450810796260278, 38.93787265124931], "202610190320": [1.3554318185152492, 38.96422819634454], "202610190330": [1.7161847431348194, 38.99220373410642], "202610190340": [1.5234288306305603, 38.96479211202032], "202610190350": [1.0706823291147889, 39.15052208004614], "202610190400": [1.0711426904732606, 39.177313658326504], "202610190410": [1.6363527368498134, 39.60991282735852], "202610190420": [1.0725290920153154, 39.25778203557718], "202610190430": [2.1355217872146324, 39.31551137611077], "202610190440": [1.7431767116059074, 39.09920102419216], "202610190450": [1.6710075557708923, 39.098912865722134], "202610190500": [2.0836150864671414, 39.20786434641556], "202610190510": [1.6235934134713874, 39.12549060610221]}
+          for s in ('202610180840','202610180850','202610190810'):points[s]=[1.52,39.11]
+          def vals(v,sel):
+              a=np.asarray(v[sel],float)
+              a=np.where(a==v.attrs.get('_FillValue',-1e20),np.nan,a)
+              return a*v.attrs.get('scale_factor',1)+v.attrs.get('add_offset',0)
+          def clean(v):
+              return {k:str(x)[:500] for k,x in v.attrs.items() if not k.startswith('_') and k!='DIMENSION_LIST'}
+          for s,(lon,lat) in points.items():
               try:
-                  c=db.get_collection('EO:EUM:DAT:'+code)
-                  a=datetime(2026,10,19,3,41,tzinfo=timezone.utc)
-                  p=next(iter(c.search(dtstart=a,dtend=a.replace(minute=42))))
-                  print('PROBE',code,str(p),[k for k in dir(p) if not k.startswith('_')])
-                  if code=='0681':
-                      print('PROBE',list(p.entries)[:3])
-                      with p.open() as f:raw=f.read(135000000)
-                      if raw[:2]==b'PK':
-                          z=zipfile.ZipFile(io.BytesIO(raw))
-                          raw=z.read(next(x for x in z.namelist() if x.endswith('.nc')))
-                      with Dataset('cth',memory=raw) as ds:
-                          def show(ds):
-                              print('PROBE',ds.path,[(k,v.shape,getattr(v,'units','')) for k,v in ds.variables.items()][:35])
-                              for g in ds.groups.values(): show(g)
-                          show(ds)
-              except Exception as e: print('PROBE',code,type(e).__name__)
-              token=AuthTokens.from_file(Path.home()/'.eumdac/tokens').access_token
-              rows=[]
-              for page in range(1,12):
-                  res=requests.get('https://api.eumetsat.int/data/search-products/2.0.0/os',params={'pi':'EO:EUM:DAT:'+code,'dtstart':'2026-10-16T23:45:00Z','dtend':'2026-10-21T00:15:00Z','format':'json','c':100,'si':1+len(rows)},headers={'Authorization':'Bearer '+token},timeout=60)
-                  if res.status_code!=200:
-                      print('PROBE',code,res.status_code);break
-                  doc=res.json()
-                  for f in doc['features']:
-                      props=f['properties']
-                      if not rows: print('PROBE',code,list(props),[(k,str(v)[:55]) for k,v in props.items() if 'date' in k.lower() or 'time' in k.lower()])
-                      rows.append([f.get('id'),{k:v for k,v in props.items() if isinstance(v,str) and not v.startswith('http') and len(v)<220}])
-                  if not doc['features'] or len(rows)>=doc['totalResults']:break
-              print('PROBE',code,len(rows))
-              (out/(code+'.json')).write_text(json.dumps(rows))
+                  a=datetime.strptime(s,'%Y%m%d%H%M').replace(tzinfo=timezone.utc)+timedelta(minutes=1)
+                  p=next(iter(c.search(dtstart=a,dtend=a+timedelta(minutes=1))))
+                  n=next(n for n in p.entries if n.endswith('.nc'))
+                  with p.open(entry=n) as src: data=src.read(256*1024**2)
+                  with h5py.File(io.BytesIO(data),'r') as ds:
+                      keys=['x','y','mtg_geos_projection','cloud_top_height','cloud_top_temperature','quality_status','quality_method','delta_latitude','delta_longitude']
+                      meta={k:clean(ds[k]) for k in keys}
+                      x,y=[vals(ds[k],slice(None)) for k in ('x','y')]
+                      h=35786400
+                      pr=Proj(proj='geos',lon_0=0,h=h,a=6378137,b=6356752.31414,sweep='y')
+                      u,v=pr(lon,lat)
+                      res=dict(product=str(p),source_hash=hashlib.sha256(data).hexdigest(),point=[lon,lat],meta=meta,edges=[x[0],x[-1],y[0],y[-1]],samples={})
+                      for sign in (-1,1):
+                          i,j=int(np.argmin(abs(x-sign*u/h))),int(np.argmin(abs(y-v/h)))
+                          res['samples'][str(sign)]=dict(i=i,j=j,values={k:vals(ds[k],np.s_[j-1:j+2,i-1:i+2]).tolist() for k in keys[3:]})
+                      (out/(s+'.json')).write_text(json.dumps(res).replace('NaN','null'))
+                      print('RESULT',s,res['edges'],i,j)
+              except Exception as e:
+                  print('PROBE',s,type(e).__name__)
+                  if not list(out.iterdir()) and s==list(points)[2]:break
+          assert len(list(out.iterdir()))==len(points)
           PY
       - name: Archive
         if: always() && hashFiles('out/*.json') != ''
@@ -85,7 +84,7 @@ jobs:
           assert len(z.namelist())
           raw=data.getvalue()
           digest=hashlib.sha256(raw).hexdigest()
-          name='DANA-catalog-clock-'+digest[:12]+'.zip'
+          name='DANA-CTTH-pairs-'+digest[:12]+'.zip'
           import json
           r=s.post('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',files={'metadata':('metadata',json.dumps({'name':name,'parents':[folder]}),'application/json'),'media':(name,raw,'application/zip')},timeout=90)
           print('Drive',r.status_code)
