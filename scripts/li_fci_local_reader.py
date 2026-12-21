@@ -50,9 +50,9 @@ def strip(path):
             require(dx==dy and np.array_equal(x,y),'channel native grid differs')
         (x,dx),(y,dy)=channels[0]
         require(abs(dx-2000)<20 and abs(dy-2000)<20,'unsupported native spacing')
-            # Satpy 0.60 FCI calc_area_extent returns y north, then south;
-    # original arrays increase in elevation from the south-west origin.
-    extent=(float(x[0]-dx/2),float(y[-1]+dy/2),float(x[-1]+dx/2),float(y[0]-dy/2))
+        # Satpy 0.60 FCI calc_area_extent returns y north, then south;
+        # original arrays increase in elevation from the south-west origin.
+        extent=(float(x[0]-dx/2),float(y[-1]+dy/2),float(x[-1]+dx/2),float(y[0]-dy/2))
         projection=dict(proj='geos',a=a,rf=rf,h=h,lon_0=lon,sweep=sweep,units='m')
         return AreaDefinition('fci_native_strip','native FCI strip','geos',
                               projection,len(x),len(y),extent)
