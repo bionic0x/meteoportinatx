@@ -27,6 +27,27 @@ class Selection(unittest.TestCase):
         self.assertEqual(s.select(names,probe,bounds),['0','1','2','3'])
         self.assertLessEqual(probe.call_count,8)
 
+    def test_native_inverted_y_selection(self):
+        names=[str(i) for i in range(5)]
+        def area(n):
+            a=self.area(int(n))
+            a.area_extent=(0,(a.index+1)*100,200,a.index*100)
+            a.pixel_size_y=-1
+            return a
+        probe=Mock(side_effect=area)
+        def bounds(a,box):
+            return 50,115-a.index*100,100,285-a.index*100
+        self.assertEqual(s.select(names,probe,bounds),['0','1','2','3'])
+        self.assertLessEqual(probe.call_count,8)
+
+    def test_native_inverted_gap_refused(self):
+        a,b=self.area(1),self.area(2)
+        a.area_extent=(0,200,200,100)
+        b.area_extent=(0,301,200,201)
+        a.pixel_size_y=b.pixel_size_y=-1
+        with self.assertRaises(ValueError):
+            s.covered({1:(a,20,110),2:(b,-10,80)})
+
     def test_exact_native_gap_refused(self):
         a,b=self.area(1),self.area(2)
         b.area_extent=(0,201,200,301)

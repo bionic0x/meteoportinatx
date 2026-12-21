@@ -1,0 +1,8 @@
+# NASA native pilot
+
+Two exact candidates from successful run 50837792676, artifact 17453204369: IMERG Late V07 Alice G3809180587-GES_DISC (one half-hour; exact interval from metadata), VIIRS VNP10A1.2 G3502450010-NSIDC_CPRD (ALP 2025-03-01). No silent replacement of candidates or Final/Late mixing. CMR identity, date and direct data link must match. One original per invocation, 128 MiB cap, no redirects or retries, bearer sent only to exact NASA data hosts. If CMR advertises no acceptable direct URL or auth needs redirect, fail closed rather than forwarding credentials. Local HDF5 signature and optional provider digest verification are not scientific decoding. Private archive readback, catalogue and original hashes; partial writes fail closed. No signed URLs in public receipts. An existing exact catalogue revision is rechecked rather than downloaded again. The pilot cannot certify the full 48 half-hour day, tile coverage, native QC, snow/albedo or regional precipitation. Native decoding, separate fresh-run restoration and recurrence are later gates.
+
+Official API: https://urs.earthdata.nasa.gov/documentation/for_users/data_access/python_user_token_script
+IMERG Late: https://gpm.nasa.gov/node/3322
+
+Authenticated execution is gated by NASA_NATIVE_ACQUIRE=activo on release/0.8.0-dev, EARTHDATA_TOKEN and existing Drive secrets, with owner root verified. Secret existence not assumed. No credentials in PR runs, no main or protection changes, no automatic schedule. If the owner has only local credentials, cloud secret configuration is a separate authorized operation. No automatic retry of unsupported endpoints or quota failures.

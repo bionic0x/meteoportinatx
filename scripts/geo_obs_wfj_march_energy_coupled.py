@@ -53,7 +53,9 @@ def temperatures(layers):
 
 def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_step=None,soil_phase=None,remesh_fn=None,thermal_transform=None,diagnostic_fn=None,
            duration_seconds=None,checkpoint=None,checkpoint_context=None,thermal_dt=None,hydraulic_cfl=None,
-           hydraulic_budget=None,precipitation_snow_fraction=None,rejection_diagnostics=False,phase_boundary_remesh=False):
+           hydraulic_budget=None,precipitation_snow_fraction=None,rejection_diagnostics=False,phase_boundary_remesh=False,precipitation_phase_schedule=None,mesh_exchange=None):
+    if mesh_exchange is not None and (checkpoint is not None or phase_boundary_remesh or remesh_fn or soil_specification or precipitation_snow_fraction is not None or precipitation_phase_schedule is not None):
+        raise ValueError("mesh experiment: fixed stratigraphy and dry forcing only")
     opt_state=duration_seconds is not None or checkpoint is not None
     if opt_state and (duration_seconds is None or not isinstance(duration_seconds,(int,float)) or not 0<duration_seconds<=7*86400 or not checkpoint_context):
         raise ValueError("explicit restart duration/context required")
@@ -66,9 +68,14 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
         raise ValueError("integrator numerical domain")
     if precipitation_snow_fraction is not None and not 0<=precipitation_snow_fraction<=1:
         raise ValueError("conditional precipitation phase")
+    if precipitation_phase_schedule is not None:
+        if not opt_state or precipitation_snow_fraction is not None or phase_boundary_remesh or not isinstance(precipitation_phase_schedule,dict) or any(not isinstance(k,str) or not math.isfinite(v) or not 0<=v<=1 for k,v in precipitation_phase_schedule.items()):
+            raise ValueError("phase schedule domain")
+    has_precip=precipitation_snow_fraction is not None or precipitation_phase_schedule is not None
     config={"parameters":list(params),"thermal_dt":dt_cap,"hydraulic_cfl":cfl,"soil":soil_specification,
             "phase_soil_active":soil_phase is not None,"precipitation_snow_fraction":precipitation_snow_fraction,
             "context":checkpoint_context}
+    if precipitation_phase_schedule is not None:config["phase_schedule_sha256"]=sha(canonical(precipitation_phase_schedule))
     if phase_boundary_remesh:
         config["phase_boundary_remesh"]="SURFACE_ICE_DEPLETION_COARSENING_V1"
     columns=[[dict(x) for x in initial] for _ in range(2)]
@@ -100,7 +107,7 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
     for (ta,a),(tb,b) in zip(seq,seq[1:]):
         if ta>=end_time:break
         lo=max(ta,start);hi=min(tb,end_time)
-        if not s.valid(a) or not s.valid(b) or (precipitation_snow_fraction is None and (a["PSUM"]!=0 or b["PSUM"]!=0)):
+        if not s.valid(a) or not s.valid(b) or (not has_precip and (a["PSUM"]!=0 or b["PSUM"]!=0)):
             status="FORCING_REJECTED";reason={"left":ta.isoformat(),"right":tb.isoformat(),
                 "raw_policy_values":{k:[a.get(k),b.get(k)] for k in ("ISWR","OSWR","TA","RH","VW","ILWR","PSUM")}};break
         fa,fb=n.exact_forcing(a,2540.),n.exact_forcing(b,2540.)
@@ -121,8 +128,12 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
                 met={k:fa[k]+(fb[k]-fa[k])*f for k in fa}
                 sw=a["ISWR"]+(b["ISWR"]-a["ISWR"])*f
                 lw=a["ILWR"]+(b["ILWR"]-a["ILWR"])*f
-                precip=0. if precipitation_snow_fraction is None else b["PSUM"]*dt/1800.
-                snow=0. if precipitation_snow_fraction is None else precip*precipitation_snow_fraction
+                precip=0. if not has_precip else b["PSUM"]*dt/1800.
+                phase=precipitation_snow_fraction
+                if precipitation_phase_schedule is not None and b["PSUM"]>0:
+                    if s.utc(tb) not in precipitation_phase_schedule:raise ValueError("missing phase schedule")
+                    phase=precipitation_phase_schedule[s.utc(tb)]
+                snow=0. if phase is None else precip*phase
                 rain=precip-snow
                 trial=[h.step(col,met,sw,lw,snow,rain,dt,routing=no_route,ground_flux_w_m2=x[0],**({"rejection_details":True} if rejection_diagnostics else {})) for col,x in zip(new,gs)]
                 if not phase_boundary_remesh or all(q["status"]=="COMPLETE" for q in trial):
@@ -162,6 +173,8 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
             # cannot finish; never commit partially advanced columns or soil.
             current=[q["layers"] for q in trial]
             if thermal_transform is not None:current=[thermal_transform(a,b) for a,b in zip(new,current)]
+            if mesh_exchange is not None:
+                current=mesh_exchange(current,True)
             pending=list(pond);drains=[0.,0.];used=0.;sub=0;local_transfer=[];local_refrozen=[];local_extra={}
             if any(h.diagnose(x)["liquid_kg_m2"]>0 for col in current for x in col):
                 while dt-used>1e-9:
@@ -176,13 +189,15 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
                             if not math.isfinite(v):raise ValueError("nonfinite hydraulic diagnostic")
                             local_extra.setdefault(k,[]).append(v)
                 if status!="COMPLETE":break
+            if mesh_exchange is not None:
+                current=mesh_exchange(current,False)
             for i,ev in enumerate(remesh):
                 events.extend({"elapsed_seconds":elapsed,"domain":i,**v} for v in ev)
             columns=current;pond=pending;st=next_st;thermal_steps+=1;hyd_steps+=sub
             lateral_transfer.extend(local_transfer);lateral_refrozen.extend(local_refrozen)
             for k,v in local_extra.items():extra_hydraulic.setdefault(k,[]).extend(v)
             vapor.append(math.fsum(a*q["vapor"] for a,q in zip(areas,trial)))
-            if precipitation_snow_fraction is not None:precip_flux.append(precip)
+            if has_precip:precip_flux.append(precip)
             external.append(math.fsum(a*q["external_j_m2"] for a,q in zip(areas,trial))-h.LF*math.fsum(drains))
             ground.append(math.fsum(a*q[0]*dt for a,q in zip(areas,gs)))
             for i,v in enumerate(drains):runoff[i].append(v)
@@ -203,7 +218,7 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
                 **({"extra":diagnostic_fn(columns,areas)} if diagnostic_fn is not None else {})})
     m,e=d.total(columns,areas,pond);rr=math.fsum(math.fsum(x) for x in runoff)
     mr=m-m0-math.fsum(vapor)+rr;er=e-e0-math.fsum(external)
-    if precipitation_snow_fraction is not None:mr-=math.fsum(precip_flux)
+    if has_precip:mr-=math.fsum(precip_flux)
     if opt_state and status=="COMPLETE" and abs(elapsed-duration_seconds)>1e-6:
         status="UNKNOWN_INCOMPLETE_SUPPORT"
     soil_change=(math.fsum(a*(t-u) for a,t,u in zip(areas,st,soil0)) if soil_phase is not None else

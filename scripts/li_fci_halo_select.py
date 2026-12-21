@@ -12,7 +12,7 @@ def require(ok, message):
 
 
 def compatible(a, b):
-    tolerance = min(a.pixel_size_y, a.pixel_size_x) * 1e-5
+    tolerance = min(abs(a.pixel_size_y), abs(a.pixel_size_x)) * 1e-5
     return (a.crs == b.crs and a.width == b.width and
             abs(a.pixel_size_x-b.pixel_size_x) <= tolerance and
             abs(a.pixel_size_y-b.pixel_size_y) <= tolerance and
@@ -26,12 +26,12 @@ def covered(hits):
     ids=sorted(hits)
     if ids[-1]-ids[0]+1 != len(ids):
         return False
-    ordered=sorted((hits[i][0] for i in ids), key=lambda a:a.area_extent[3], reverse=True)
+    ordered=sorted((hits[i][0] for i in ids), key=lambda a:max(a.area_extent[1],a.area_extent[3]), reverse=True)
     ref=ordered[0]
     require(all(compatible(ref,a) for a in ordered), 'incompatible native grids')
-    tolerance=ref.pixel_size_y*1e-5
+    tolerance=abs(ref.pixel_size_y)*1e-5
     for north,south in zip(ordered,ordered[1:]):
-        require(abs(north.area_extent[1]-south.area_extent[3])<=tolerance,
+        require(abs(min(north.area_extent[1],north.area_extent[3])-max(south.area_extent[1],south.area_extent[3]))<=tolerance,
                 'native chunk gap or overlap')
     # Both ends of the padded geographic union must be inside the actual
     # contiguous strips. The final assembled scene is checked separately.
@@ -51,7 +51,7 @@ def select(names, get_area, bounds=source.bounds):
         area=get_area(names[index])
         require(area.width>0 and area.height>0 and
                 all(math.isfinite(x) for x in area.area_extent) and
-                area.pixel_size_x>0 and area.pixel_size_y>0,'invalid native area')
+                area.pixel_size_x>0 and abs(area.pixel_size_y)>0,'invalid native area')
         if reference is None:
             reference=area
         else:
