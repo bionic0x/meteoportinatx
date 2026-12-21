@@ -157,7 +157,7 @@ def select_remote(client, req, allow_submit):
                 return remote, "EXISTING_ACTIVE"
     if active:
         return None, "QUEUE_BUSY"
-    done = client.get_jobs(limit=100, sortby="-created", status="successful").json["jobs"]
+    done = client.get_jobs(limit=100, sortby="-created", status=["successful"]).json["jobs"]
     for job in done:
         if job.get("processID") == DATASET:
             remote = client.get_remote(job["jobID"])
@@ -168,14 +168,25 @@ def select_remote(client, req, allow_submit):
     return client.submit(DATASET, req), "SUBMITTED"
 
 
-def acquire(client, store, profile, allow_submit=False, max_blocks=1, max_wait=300):
+def acquire(client, store, profile, allow_submit=False, max_blocks=1, max_wait=300, semantic=False):
     from archive_store import check_quota
     reports = []
     attempted = 0
+
+    def semantic_report(req, raw):
+        if not semantic or profile != "alice":
+            return {"state": "NOT_EXECUTED", "operational": False}
+        try:
+            from cds_semantic_qc import audit
+            return audit(raw, req)
+        except Exception as exc:
+            return {"state": "UNKNOWN", "error_type": type(exc).__name__, "operational": False}
+
     for req in plan(profile):
         obj = restore(store, req)
         if obj:
-            reports.append({"status": "VERIFIED_EXISTING", "receipt": obj})
+            reports.append({"status": "VERIFIED_EXISTING", "receipt": obj,
+                            "semantic_qc": semantic_report(req, read_checked(store, paths(req)[0])) if semantic else {"state": "NOT_EXECUTED", "operational": False}})
             continue
         if attempted >= max_blocks:
             break
@@ -200,7 +211,8 @@ def acquire(client, store, profile, allow_submit=False, max_blocks=1, max_wait=3
                 raise ValueError("oversized original")
             raw = target.read_bytes()
             obj = preserve(store, req, raw, remote.request_id)
-        reports.append({"status": "VERIFIED_NEW", "receipt": obj})
+        reports.append({"status": "VERIFIED_NEW", "receipt": obj,
+                        "semantic_qc": semantic_report(req, raw)})
     return reports
 
 
@@ -209,6 +221,7 @@ def main():
     parser.add_argument("--profile", choices=PROFILES, default="alice")
     parser.add_argument("--mode", choices=["plan", "adopt", "acquire"], default="plan")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--semantic-qc", action="store_true")
     args = parser.parse_args()
     args.out.parent.mkdir(parents=True, exist_ok=True)
     requests = list(plan(args.profile))
@@ -220,6 +233,8 @@ def main():
                 or os.environ.get("GITHUB_REF") != "refs/heads/release/0.8.0-dev"
                 or os.environ.get("GITHUB_EVENT_NAME") not in ("push", "workflow_dispatch")):
             raise SystemExit("authenticated execution restricted to trusted release branch")
+        if os.environ.get("GDRIVE_FOLDER_ID") != "1D7toYWSe_ta-45Y8OCv1SN2RvDLopO1w":
+            raise SystemExit("authorized archive required")
         if not os.environ.get("CDSAPI_KEY"):
             raise SystemExit("CDSAPI_KEY unavailable")
         from ecmwf.datastores import Client
@@ -230,7 +245,7 @@ def main():
                 client = Client(url="https://cds.climate.copernicus.eu/api",
                                 key=os.environ["CDSAPI_KEY"], progress=False)
                 result = {"profile": args.profile, "reports": acquire(
-                    client, store, args.profile, allow_submit=args.mode == "acquire")}
+                    client, store, args.profile, allow_submit=args.mode == "acquire", semantic=args.semantic_qc)}
         except Exception as exc:
             # Do not publish provider error bodies or signed download URLs.
             result = {"status": "FAILED", "error_type": type(exc).__name__}

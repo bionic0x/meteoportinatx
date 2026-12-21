@@ -7,6 +7,7 @@ import zipfile
 from datetime import timedelta
 from pathlib import Path
 import ctth_hypotheses as c
+import ctth_catalog_clock as clock_proxy
 
 LIMIT=32*1024**2
 HEX=re.compile(r"[0-9a-f]{64}")
@@ -63,6 +64,8 @@ def replay(pairs,catalog,mtg):
                    catalog_lag_seconds=(updated-b).total_seconds(),
                    archived_source_hash_reference=sample["source_hash"],
                    native_hash_rechecked=False,retrospective_only=True)
+        row["catalog_decision_scenarios"]=[clock_proxy.gate(row,(b+timedelta(minutes=m)).isoformat())
+                                            for m in clock_proxy.DELAYS]
         result.append(row)
     totals={k:{str(r):sum(x["raw_received_centres"][k][str(r)] for x in result) for r in c.RADII}
             for k in ("apparent","ctth_height_geometry","product_delta")}

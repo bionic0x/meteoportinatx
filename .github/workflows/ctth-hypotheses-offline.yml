@@ -4,6 +4,8 @@ on:
     paths:
       - 'scripts/ctth_hypotheses.py'
       - 'scripts/ctth_historical_replay.py'
+      - 'scripts/ctth_catalog_clock.py'
+      - 'tests/test_ctth_catalog_clock.py'
       - 'tests/test_ctth_hypotheses.py'
       - '.github/workflows/ctth-hypotheses-offline.yml'
 permissions:
@@ -21,3 +23,5 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -q pyproj
       - run: python -m unittest discover -s tests -p test_ctth_hypotheses.py -v
+
+      - run: python -m unittest discover -s tests -p test_ctth_catalog_clock.py -v
