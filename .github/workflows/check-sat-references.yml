@@ -65,10 +65,13 @@ jobs:
                           for k,v in f.variables.items():
                               if k.lower() in ["latitude","longitude","lat","lon"]:
                                   print("SAT position",k,str(v[:].flatten()[0]))
-                              if not re.search("pres|atmos|wind|rain|precip|wspd|wdir|air.temp|atmp|airt|baro|gust",k,re.I) or "QC" in k:continue
+                              if not re.search("^AIR_PRE|^WIN_SPE|^RAIN_ACC$|^RAIN_INT$|^AIR_TEM",k,re.I) or "QC" in k:continue
                               if not idx or len(v.shape)==0 or v.shape[0]!=len(dates):continue
-                              inds=idx[::max(1,len(idx)//30)]
+                              inds=idx
                               raw=v[inds].reshape(len(inds),-1)[:,0]
+                              if 'QC_'+k in f.variables:
+                                  qc=f.variables['QC_'+k]
+                                  print("SAT qc",site,k,str(getattr(qc,"flag_meanings","")),str(getattr(qc,"flag_values","")),np.unique(qc[inds],return_counts=True))
                               print("SAT obs",site,k,getattr(v,"units","?"),json.dumps([[str(dates[j])[11:19],round(float(x),3) if not np.ma.is_masked(x) and np.isfinite(x) else None] for j,x in zip(inds,raw)]))
               except Exception as e: print("SAT error",type(e).__name__)
           PY
