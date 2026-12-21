@@ -4,6 +4,8 @@ on:
     paths:
       - 'src/geo_obs_li_archive.py'
       - 'scripts/geo_obs_li_restore_check.py'
+      - 'scripts/geo_obs_li_equivalence.py'
+      - 'tests/test_geo_obs_li_equivalence.py'
       - 'tests/test_geo_obs_li_restore_check.py'
       - 'tests/test_geo_obs_li_archive.py'
       - 'docs/GEO-OBS-LI-ARCHIVE.md'
@@ -25,3 +27,5 @@ jobs:
       - run: python src/geo_obs_li_archive.py --help
       - run: python -m unittest discover -s tests -p test_geo_obs_li_restore_check.py -v
       - run: python scripts/geo_obs_li_restore_check.py --help
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_equivalence.py -v
+      - run: python scripts/geo_obs_li_equivalence.py --help

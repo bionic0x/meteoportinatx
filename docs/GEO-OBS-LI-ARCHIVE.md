@@ -39,3 +39,9 @@ sequence and actual recurring restoration remain pending.
     python scripts/geo_obs_li_restore_check.py /private/snapshot.zip --sha256 EXPECTED_SHA256 --journal /private/restore-journal
 
 Requires an externally retained expected SHA256 and scientific dependencies for real replay. Copies a bounded snapshot into private staging, verifies, restores only approved native members and reruns the LI decoder. Exact whole-receipt comparison, unique append-only attempt records, file and directory fsync on POSIX. Hashes are not authenticity. Two synthetic tests pass locally, and two immediate manual real attempts reproduced the same 1/7 canonical replay; not two hourly runs. No scheduler, network acquisition or external Drive restoration in this command. No source deletion. A scheduler must be installed and observed separately; a repeated check of the same snapshot is not proof of new acquisitions. Missing cycles remain missing. 
+
+## Independent portability diagnostic (not strict restoration)
+
+    python scripts/geo_obs_li_equivalence.py /private/snapshot.zip --sha256 EXPECTED_SHA256 --out /private/new-diagnostic.json
+
+Requires the external archive SHA256, exact native archive manifest and both canonical replay hashes. All fields must match byte-for-byte in canonical JSON except the finite nonnegative float products[i].nearest_all_rows_m in a native diagnostic product. Fixed absolute tolerance 1e-6 m, no relative tolerance, no changes to counts, thresholds, missingness, quality or identities. Strict replay checker unchanged; NUMERIC_EQUIVALENCE_ONLY is never strict restoration or operational promotion. Actual two 7-product snapshots independently replayed using unchanged decoder; 7 and 6 differing distances, maximum 1.0477378964424133e-9 m. Five synthetic tests passed locally. No new acquisition, recurrence or cloud persistence claim.
