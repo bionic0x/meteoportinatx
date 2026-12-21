@@ -4,7 +4,6 @@ from pathlib import Path
 import numpy as np
 import rasterio,requests
 from rasterio.windows import Window
-from rasterio.enums import Resampling
 from shapely.geometry import shape
 from shapely.ops import unary_union,transform
 from shapely import contains_xy
