@@ -1,0 +1,105 @@
+import json
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import provider_public_native as p
+
+
+class Store:
+    def __init__(self):
+        self.data = {}
+
+    def quota(self):
+        return {"libre_bytes": 4_000_000_000}
+
+    def put(self, path, raw):
+        if path in self.data and self.data[path] != raw:
+            raise ValueError("conflict")
+        self.data[path] = raw
+
+    def get(self, path):
+        return self.data[path]
+
+
+def xfetch(dataset, params):
+    if dataset == "4fb2-n3yi":
+        return b'[{"variable":"temperature"}]', "source"
+    label = params["$where"].split("data_lectura >= '")[1].split("'")[0]
+    rows = [{"codi_estacio": s, "codi_variable": "32", "data_lectura": label,
+             "codi_estat": "V", "valor_lectura": 2.3} for s in p.alp_xema.STATIONS]
+    return p.encode(rows), "source"
+
+
+def nfetch(url):
+    from urllib.parse import parse_qs, urlsplit
+    q = parse_qs(urlsplit(url).query)
+    if "collections" in url:
+        return p.encode({"hits": 1, "items": [{"meta": {"concept-id": "C123-TEST"},
+             "umm": {"ShortName": q["short_name"][0], "Version": q["version"][0]}}]})
+    return p.encode({"hits": 1, "items": [{"meta": {"concept-id": "G123-TEST",
+             "collection-concept-id": "C123-TEST"}}]})
+
+
+class PublicTests(unittest.TestCase):
+    def setUp(self):
+        self.end = datetime(2025, 3, 2, tzinfo=timezone.utc)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+
+    def test_windows(self):
+        w = list(p.windows(self.end))
+        self.assertEqual(len(w), 8)
+        self.assertEqual(w[-1][1], self.end)
+        self.assertTrue(all(a[1] == b[0] for a, b in zip(w, w[1:])))
+        with self.assertRaises(ValueError):
+            list(p.windows(self.end, 49))
+
+    def test_xema(self):
+        r = p.xema_capture(self.root, self.end, fetch=xfetch)
+        self.assertEqual(r["station_rows"], {"DP": 8, "Z3": 8, "Z9": 8})
+        self.assertEqual(r["temporal_completeness"], "UNKNOWN")
+        self.assertEqual(len(list(self.root.iterdir())), 9)
+
+    def test_xema_truncation(self):
+        def fetch(dataset, params):
+            return p.encode([{}] * p.alp_xema.LIMIT), "source"
+        with self.assertRaises(ValueError):
+            p.xema_capture(self.root, self.end, fetch=fetch)
+
+    def test_nasa(self):
+        r = p.nasa_discover(self.root, "imerg_final", nfetch)
+        self.assertEqual(r["granule_ids"], ["G123-TEST"])
+        self.assertFalse(r["native_coverage_verified"])
+
+    def test_ambiguous_collection(self):
+        def fetch(url):
+            return b'{"hits":0,"items":[]}'
+        self.assertEqual(p.nasa_discover(self.root, "smap_l4", fetch)["state"], "COLLECTION_UNRESOLVED")
+
+    def test_persistence(self):
+        r = p.run(self.root, self.end, hours=6, xfetch=xfetch, nfetch=nfetch)
+        self.assertFalse(r["operational"])
+        self.assertEqual(len(r["originals"]), 10)
+        store = Store()
+        path = p.persist(store, self.root, r)
+        self.assertEqual(store.get(path + "/receipt.json"), p.encode(r))
+        self.assertEqual(p.persist(store, self.root, r), path)
+        (self.root / "xema-00.json").write_bytes(b"changed")
+        with self.assertRaises(ValueError):
+            p.persist(store, self.root, r)
+
+    def test_isolation(self):
+        def fail(*args):
+            raise OSError("network")
+        r = p.run(self.root, self.end, hours=6, xfetch=fail, nfetch=nfetch)
+        self.assertEqual(r["sources"]["xema"]["state"], "UNKNOWN")
+        self.assertEqual(r["sources"]["viirs_snow"]["state"], "CATALOGUE_CANDIDATES_ONLY")
+
+
+if __name__ == "__main__":
+    unittest.main()
