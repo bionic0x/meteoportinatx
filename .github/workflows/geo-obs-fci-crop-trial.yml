@@ -1,0 +1,53 @@
+name: GEO-OBS FCI private calibrated crop pilot
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - '.github/workflows/geo-obs-fci-crop-trial.yml'
+permissions:
+  contents: read
+jobs:
+  crop-write:
+    if: github.event.pull_request.number == 720 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'geo-obs-li-v3-drive-reconciliation' && github.event.before == 'd12fe6e3774e18ba5909187268e829835c7c2933' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d12fe6e3774e18ba5909187268e829835c7c2933
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q eumdac==4.0.0 satpy==0.60.0 netCDF4 h5netcdf h5py hdf5plugin jsonschema requests numpy pyproj
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_fci_crop.py -v
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_recurrence.py -v
+      - name: Acquire selective FCI data and persist calibrated crop privately
+        env:
+          EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
+          EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python -B scripts/li_fci_crop.py write --run-id "$GITHUB_RUN_ID" --execute
+  crop-independent-restore:
+    needs: crop-write
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d12fe6e3774e18ba5909187268e829835c7c2933
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q requests numpy
+      - name: Fresh runner OAuth readback and calibrated crop replay
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python -B scripts/li_fci_crop.py restore --run-id "$GITHUB_RUN_ID"

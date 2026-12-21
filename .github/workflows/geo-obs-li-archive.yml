@@ -9,6 +9,38 @@ on:
       - 'scripts/li_tick_v2.py'
       - 'scripts/li_tick_v21.py'
       - 'scripts/li_agent_v21.py'
+      - 'scripts/li_drive_reconcile_v3.py'
+      - 'scripts/li_v3_audit.py'
+      - 'scripts/li_v3_oauth.py'
+      - 'scripts/li_v3_archive_auth.py'
+      - 'scripts/li_v3_persistence_trial.py'
+      - 'scripts/li_v3_native_persist.py'
+      - 'scripts/li_v3_cloud_queue.py'
+      - 'scripts/li_v3_restore_evidence.py'
+      - 'scripts/li_fci_source.py'
+      - 'scripts/li_fci_crop.py'
+      - 'scripts/li_v3_recurrence.py'
+      - 'scripts/li_v3_joint.py'
+      - 'tests/test_geo_obs_li_joint.py'
+      - 'tests/test_geo_obs_li_fci_crop.py'
+      - 'tests/test_geo_obs_li_recurrence.py'
+      - 'tests/test_geo_obs_li_restore_evidence.py'
+      - 'tests/test_geo_obs_li_cloud_queue.py'
+      - 'tests/test_geo_obs_li_native_persist.py'
+      - 'tests/test_geo_obs_li_v3_persistence_trial.py'
+      - 'scripts/li_v3_native_quality.py'
+      - 'scripts/li_v3_event_time.py'
+      - 'scripts/li_v3_lightning_jump.py'
+      - 'scripts/li_v3_sparse_accumulation.py'
+      - 'tests/test_geo_obs_li_sparse_accumulation.py'
+      - 'tests/test_geo_obs_li_lightning_jump.py'
+      - 'tests/test_geo_obs_li_event_time.py'
+      - 'tests/test_geo_obs_li_native_quality.py'
+      - 'tests/test_geo_obs_li_v3_archive_auth.py'
+      - 'scripts/archive_store.py'
+      - 'tests/test_geo_obs_li_v3_oauth.py'
+      - 'tests/test_geo_obs_li_v3_audit.py'
+      - 'tests/test_geo_obs_li_drive_v3.py'
       - 'scripts/li_agent_preview.py'
       - 'tests/test_geo_obs_li_hourly.py'
       - 'tests/test_geo_obs_li_gap_recovery.py'
@@ -44,12 +76,60 @@ jobs:
       - run: python -m unittest discover -s tests -p test_geo_obs_li_tick_v2.py -v
       - run: python scripts/li_tick_v21.py --help
       - run: python scripts/li_agent_v21.py --help
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_drive_v3.py -v
+      - run: python scripts/li_drive_reconcile_v3.py --help
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_v3_audit.py -v
+      - run: python scripts/li_v3_audit.py --help
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_v3_oauth.py -v
+      - run: python scripts/li_v3_oauth.py --help
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_v3_archive_auth.py -v
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_v3_persistence_trial.py -v
+      - run: python scripts/li_v3_persistence_trial.py --help
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_native_persist.py -v
+      - run: python scripts/li_v3_native_persist.py --help
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_queue.py -v
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_restore_evidence.py -v
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_fci_crop.py -v
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_recurrence.py -v
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_joint.py -v
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_native_quality.py -v
+      - run: python scripts/li_v3_native_quality.py --help
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_event_time.py -v
+      - run: python scripts/li_v3_event_time.py --help
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_lightning_jump.py -v
+      - run: python scripts/li_v3_lightning_jump.py --help
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_sparse_accumulation.py -v
+      - run: python scripts/li_v3_sparse_accumulation.py --help
       - uses: actions/upload-artifact@v4
         with:
           name: LI-autonomous-v21-candidate
           path: |
             scripts/li_tick_v21.py
             scripts/li_agent_v21.py
+            scripts/li_tick_v2.py
+            scripts/li_gap_recovery.py
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LI-drive-v3-candidate
+          path: |
+            scripts/li_drive_reconcile_v3.py
+            scripts/li_v3_audit.py
+            scripts/li_v3_oauth.py
+            scripts/li_v3_archive_auth.py
+            scripts/li_v3_persistence_trial.py
+            scripts/li_v3_native_persist.py
+            scripts/li_v3_cloud_queue.py
+            scripts/li_v3_restore_evidence.py
+            scripts/li_v3_native_quality.py
+            scripts/li_v3_event_time.py
+            scripts/li_v3_lightning_jump.py
+            scripts/li_v3_sparse_accumulation.py
+            scripts/geo_obs_li_sequence.py
+            src/geo_obs_li_archive.py
+            scripts/archive_store.py
+            scripts/li_tick_v21.py
             scripts/li_tick_v2.py
             scripts/li_gap_recovery.py
           if-no-files-found: error
