@@ -61,6 +61,24 @@ class RuntimeTests(unittest.TestCase):
             rt.run_cycle(self.store,self.state,self.anchors,EPOCH,lambda:NOW,acquire)
         acquire.assert_not_called()
 
+    def test_explicit_recovery_of_one_attested_successor(self):
+        acquire=Mock()
+        with patch.object(rt.AnchorJournal,'append',side_effect=OSError('disk error')):
+            with self.assertRaises(OSError):
+                rt.run_cycle(self.store,self.state,self.anchors,EPOCH,lambda:NOW,acquire)
+        expected=q.head(self.store)
+        with self.assertRaises(ValueError):
+            rt.recover_anchor(self.store,self.state,self.anchors,(1,'0'*64))
+        self.assertEqual(rt.recover_anchor(self.store,self.state,self.anchors,expected),expected)
+        result=rt.run_cycle(self.store,self.state,self.anchors,EPOCH,lambda:NOW,Mock(return_value=None))
+        self.assertEqual(result['state'],'LATEST_INCOMPLETE')
+
+    def test_preview_no_network(self):
+        with patch.object(rt,'GDriveStore',side_effect=AssertionError('unexpected client')),patch.object(
+                sys,'argv',['li_cloud_runtime','--state-root','unused','--anchor-root','unused',
+                            '--cutover-utc','2026-12-21T00:00:00Z']):
+            self.assertEqual(rt.main(),0)
+
     def test_anchor_chain_and_permissions(self):
         journal=rt.AnchorJournal(self.anchors)
         journal.append((1,'a'*64));journal.append((2,'b'*64))
