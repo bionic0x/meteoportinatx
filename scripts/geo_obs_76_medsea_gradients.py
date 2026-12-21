@@ -1,6 +1,7 @@
 """MEDSEA native interface gradients; research only, no extrapolation."""
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 import unittest
@@ -37,8 +38,9 @@ def gradients(z, t, s, valid, latitude):
 
 def replay(paths, hashes):
     import h5py
-    checked = support.replay(paths, hashes)
-    with h5py.File(paths[0]) as t, h5py.File(paths[1]) as s:
+    raws = support.snapshots(paths, hashes)
+    checked = support.replay_bytes(raws, hashes)
+    with h5py.File(io.BytesIO(raws[0]), "r") as t, h5py.File(io.BytesIO(raws[1]), "r") as s:
         a, va = support.read_valid(t['thetao'])
         b, vb = support.read_valid(s['so'])
         rows = gradients(t['depth'][:], a, b, va & vb, t['latitude'][:])
@@ -68,6 +70,40 @@ class Tests(unittest.TestCase):
     def test_no_support(self):
         a=np.ones((1,2,1,1))
         self.assertIsNone(gradients([1.,2.],a,a,np.zeros(a.shape,bool),[40.])[0]['series'][0]['dtheta_ddepth'])
+
+    def test_replay_survives_path_replacement_after_verification(self):
+        import h5py
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        with TemporaryDirectory() as td:
+            paths = [Path(td) / name for name in ("t.h5", "s.h5", "m.h5")]
+            for path, var, standard, unit, value in zip(
+                    paths, ("thetao", "so", "mlotst"),
+                    ("sea_water_potential_temperature", "sea_water_salinity",
+                     "ocean_mixed_layer_thickness_defined_by_sigma_theta"),
+                    ("degrees_C", "0.001", "m"), (18., 38., 20.)):
+                with h5py.File(path, "w") as f:
+                    for key, coord in (("time", [0.]), ("latitude", [39.]), ("longitude", [1.])):
+                        f.create_dataset(key, data=coord)
+                    if var != "mlotst":
+                        f.create_dataset("depth", data=[1., 10., 25., 50., 98.])
+                    data = np.full((1, 1, 1) if var == "mlotst" else (1, 5, 1, 1), value)
+                    ds = f.create_dataset(var, data=data)
+                    ds.attrs["standard_name"] = standard
+                    ds.attrs["units"] = unit
+                    ds.attrs["_FillValue"] = -9999.
+            hashes = [hashlib.sha256(p.read_bytes()).hexdigest() for p in paths]
+            baseline = replay(paths, hashes)
+            original = support.verified
+            def swap(path, digest):
+                raw = original(path, digest)
+                path.write_bytes(b"replaced after verification")
+                return raw
+            with patch.object(support, "verified", side_effect=swap) as mocked:
+                self.assertEqual(replay(paths, hashes), baseline)
+                self.assertEqual(mocked.call_count, 3)
+            with self.assertRaises(ValueError):
+                replay(paths, hashes)
 
     def test_bad_depth(self):
         a=np.ones((1,2,1,1))

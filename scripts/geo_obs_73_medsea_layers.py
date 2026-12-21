@@ -117,19 +117,21 @@ def diagnose(t, s, native=None):
 
 def replay(t_path,s_path,t_sha,s_sha,native_path=None,native_sha=None):
     import io
-    a=provenance.audit(t_path,s_path,t_sha,s_sha)
-    # This cannot promote matching labels to common-cycle certification.
-    with xr.open_dataset(io.BytesIO(provenance.verify(t_path,t_sha)),engine="h5netcdf") as t, xr.open_dataset(io.BytesIO(provenance.verify(s_path,s_sha)),engine="h5netcdf") as s:
+    if (native_path is None) != (native_sha is None):
+        raise ValueError("native file and SHA required together")
+    t_raw, s_raw = provenance.verify(t_path,t_sha), provenance.verify(s_path,s_sha)
+    a=provenance.audit_bytes(t_raw,s_raw,t_sha,s_sha)
+    # Both provenance and numerical decoding consume the same verified snapshot.
+    with xr.open_dataset(io.BytesIO(t_raw),engine="h5netcdf") as t, xr.open_dataset(io.BytesIO(s_raw),engine="h5netcdf") as s:
         if native_path is None:
             out=diagnose(t.thetao,s.so)
         else:
-            with xr.open_dataset(io.BytesIO(provenance.verify(native_path,native_sha)),engine="h5netcdf") as n:
+            n_raw=provenance.verify(native_path,native_sha)
+            with xr.open_dataset(io.BytesIO(n_raw),engine="h5netcdf") as n:
                 out=diagnose(t.thetao,s.so,n.mlotst)
-            out["native_mld_sha256"]=native_sha
-            # Compare labels without treating matching metadata as shared-cycle proof.
-            with xr.open_dataset(io.BytesIO(provenance.verify(native_path,native_sha)),engine="h5netcdf") as n:
                 out["native_mld_temperature_metadata"]=provenance.metadata(t.attrs,n.attrs)
                 out["native_mld_salinity_metadata"]=provenance.metadata(s.attrs,n.attrs)
+            out["native_mld_sha256"]=native_sha
     out["provenance"]=a
     return out
 

@@ -11,3 +11,7 @@ Original native HEAD e35bd8299e2391dbf812fa37af75b81492b151ec; experimental base
 | scripts/geo_obs_76_medsea_gradients.py | 939db549efc7d52701f84850bc3bb83f6de5661b |
 | tests/test_geo_obs_pair_provenance.py | d50e48c8d0ab0e19753070dec50e38eb517e4329 |
 | tests/test_geo_obs_medsea_layers.py | 665a738c1c4a5c3eaa265d1ae96d968cb8d261bf |
+
+## Immutable-byte hardening
+
+The release candidate reads each bounded input once using the existing provenance verifier. Provenance, vertical-support and gradient calculations open in-memory HDF5 snapshots, not mutable paths. Layers reuse the same temperature/salinity bytes for audit and decoding and a single MLD snapshot for diagnostics/metadata. Added regression replaces all three on-disk files immediately after verification, requires unchanged gradient output and exactly three reads, then rejects the replaced sources on a fresh replay. Original native blobs and prior receipts remain unchanged. This hardening is not a real-data replay or validation of provider semantics. The independent native #827 and #835 downstream replays still need their own snapshot adoption before integration.
