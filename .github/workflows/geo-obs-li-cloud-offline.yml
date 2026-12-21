@@ -5,6 +5,8 @@ on:
       - 'scripts/li_cloud_store.py'
       - 'scripts/li_cloud_actions.py'
       - 'scripts/li_cloud_actions_verify.py'
+      - 'scripts/li_cloud_actions_recurrence.py'
+      - 'tests/test_geo_obs_li_cloud_actions_recurrence.py'
       - 'tests/test_geo_obs_li_cloud_actions_verify.py'
       - 'scripts/li_cloud_actions_smoke.py'
       - 'tests/test_geo_obs_li_cloud_actions_smoke.py'
@@ -50,6 +52,8 @@ jobs:
       - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_actions.py -v
       - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_actions_verify.py -v
       - run: python scripts/li_cloud_actions_verify.py
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_actions_recurrence.py -v
+      - run: python scripts/li_cloud_actions_recurrence.py
       - run: python -m unittest discover -s tests -p test_geo_obs_li_cloud_actions_smoke.py -v
       - run: python scripts/li_cloud_actions_smoke.py prepare
       - run: python scripts/li_cloud_actions.py
