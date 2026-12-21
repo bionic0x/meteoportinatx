@@ -8,13 +8,13 @@ permissions:
   contents: read
 jobs:
   halo-write:
-    if: github.event.pull_request.number == 780 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'geo-obs-fci-halo-candidate' && github.event.before == 'f0e301f3fdac7b111edd2105f44d6992a17fbd66' && github.run_attempt == 1
+    if: github.event.pull_request.number == 780 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'geo-obs-fci-halo-candidate' && github.event.before == '17126f9216a89b45f30d79bb91926cde2d447eb4' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f0e301f3fdac7b111edd2105f44d6992a17fbd66
+          ref: 17126f9216a89b45f30d79bb91926cde2d447eb4
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -35,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f0e301f3fdac7b111edd2105f44d6992a17fbd66
+          ref: 17126f9216a89b45f30d79bb91926cde2d447eb4
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
