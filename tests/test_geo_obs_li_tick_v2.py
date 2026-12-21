@@ -1,0 +1,98 @@
+import json
+import os
+import sys
+import tempfile
+import unittest
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+from unittest.mock import patch
+
+runner=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(runner/'scripts'),str(runner/'src')]
+import geo_obs_li_archive as archive
+import li_tick_v2 as v
+
+NOW=datetime(2026,12,21,8,8,10,tzinfo=timezone.utc)
+ROOT=Path('/private')
+
+def row(h,state):
+    start=datetime(2026,12,21,h,tzinfo=timezone.utc)
+    return dict(query_start=start.isoformat(),query_end=(start+v.gap.HOUR).isoformat(),state=state,attempts=[])
+
+def plan(*rows): return {'windows':list(rows),'rejected':[]}
+
+
+def synthetic_snapshot(root, archive):
+    import hashlib
+    name = 'W_XX-EUMETSAT-Darmstadt,IMG+SAT,MTI1+LI-2-LFL--FD--x-x--ARC-x_C_EUMT_20261220121021_L2PF_OPE_20261220120003_20261220121003_N__O_0073_0000'
+    cat=b'synthetic catalogue'; native=b'synthetic native bytes, not a decoded LI product'
+    c=root/'fixture-catalogue'; r=root/'fixture-replay'; f=root/(name+'.zip'); z=root/'fixture.zip'
+    c.write_bytes(cat); f.write_bytes(native)
+    report=dict(catalogue_sha256=archive.sha(cat),catalogue_cycles=1,decoded_cycles=1,sequence_native_complete=True,
+                operational=False,ledger_eligible=False,query_start='2026-12-20T12:00:00+00:00',query_end='2026-12-20T13:00:00+00:00',
+                catalogue_contiguous=True,catalogue_query_covered=True,products=[dict(product=name,state='NATIVE_DIAGNOSTIC_ONLY',sha256=archive.sha(native),md5=hashlib.md5(native).hexdigest(),bytes=len(native))])
+    report['receipt_sha256']=archive.sha(archive.canonical(report));r.write_bytes(archive.canonical(report));archive.capture(c,r,root,z)
+    return z
+
+class Tick(unittest.TestCase):
+    def test_latest_then_oldest(self):
+        a,b,c=row(5,'MISSING_NO_RECEIPT'),row(6,'MISSING_NO_RECEIPT'),row(7,'MISSING_NO_RECEIPT')
+        latest,gap=v.latest_and_gap(plan(a,b,c))
+        self.assertEqual((latest,gap),(c,a))
+
+    def test_dry_run_no_acquisition_or_writes(self):
+        with tempfile.TemporaryDirectory() as d:
+            with patch.object(v,'choices',return_value=plan(row(7,'UNKNOWN_OR_NO_DATA'))):
+                result=v.cycle(Path(d),runner,archive,clock=lambda:NOW,acquire=lambda *args: self.fail('unexpected acquisition'))
+                self.assertFalse(result['executed']);self.assertEqual(list(Path(d).iterdir()),[])
+
+    def test_latest_success_one_backfill(self):
+        a,b=row(6,'MISSING_NO_RECEIPT'),row(7,'MISSING_NO_RECEIPT'); c=row(7,v.COMPLETE)
+        called=[]
+        def acquire(runner,root,row,deadline): called.append(row['query_start']);return {'state':'CHILD_EXITED','exit_code':0}
+        with tempfile.TemporaryDirectory() as d,patch.object(v,'choices',side_effect=[plan(a,b),plan(a,c),plan(row(6,v.COMPLETE),c)]):
+            result=v.cycle(Path(d),runner,archive,execute=True,clock=lambda:NOW,acquire=acquire)
+            self.assertEqual(called,[b['query_start'],a['query_start']]);self.assertEqual(result['state'],'LATEST_LOCAL_COMPLETE');self.assertEqual(len(list((Path(d)/'tick-journal').glob('*.json'))),1)
+
+    def test_failure_blocks_backfill(self):
+        a,b=row(6,'MISSING_NO_RECEIPT'),row(7,'MISSING_NO_RECEIPT');called=[]
+        def acquire(runner,root,row,deadline): called.append(row);return {'state':'CHILD_EXITED','exit_code':2}
+        with tempfile.TemporaryDirectory() as d,patch.object(v,'choices',return_value=plan(a,b)):
+            result=v.cycle(Path(d),runner,archive,execute=True,clock=lambda:NOW,acquire=acquire)
+            self.assertEqual(called,[b]);self.assertEqual(result['state'],'LATEST_INCOMPLETE')
+
+    def test_no_newer_window_displaced(self):
+        a,b,c=row(6,'MISSING_NO_RECEIPT'),row(7,v.COMPLETE),row(8,'MISSING_NO_RECEIPT')
+        with tempfile.TemporaryDirectory() as d,patch.object(v,'choices',side_effect=[plan(a,b),plan(b,c),plan(b,c)]):
+            r=v.cycle(Path(d),runner,archive,execute=True,clock=lambda:NOW,acquire=lambda *args:self.fail('newer hour must not be displaced'))
+            self.assertEqual(r['state'],'LATEST_INCOMPLETE')
+
+    def test_deadline(self):
+        self.assertEqual(v.next_tick(NOW).hour,9)
+        with patch.object(v.subprocess,'Popen',side_effect=AssertionError('unexpected process')):
+            self.assertEqual(v.child(runner,ROOT,row(7,'MISSING_NO_RECEIPT'),NOW+v.timedelta(seconds=100),clock=lambda:NOW)['state'],'DEFERRED_NEAR_NEXT_TICK')
+
+    def test_real_archive_mirror_and_conflict(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)/'root';dest=Path(d)/'dest';root.mkdir();dest.mkdir();folder=root/('capture-'+'a'*32);folder.mkdir();source=Path(os.environ['LI_TEST_ARCHIVE']) if os.environ.get('LI_TEST_ARCHIVE') else synthetic_snapshot(root,archive);info=archive.verify(source)
+            with zipfile.ZipFile(source) as z: rep=json.loads(z.read('replay.json'))
+            (folder/'snapshot.zip').write_bytes(source.read_bytes())
+            r={k:rep[k] for k in ('query_start','query_end','catalogue_sha256','sequence_native_complete','decoded_cycles','catalogue_cycles','operational','ledger_eligible')};r.update(schema='li-hourly-attempt-v1',state='CAPTURE_RESTORED_COMPLETE',snapshot_sha256=info['archive_sha256'],replay_receipt_sha256=rep['receipt_sha256']);r['receipt_sha256']=archive.sha(archive.canonical(r));(folder/'hourly-receipt.json').write_bytes(archive.canonical(r))
+            rows=v.gap.plan(root,v.gap.utc_hour(rep['query_start']),v.gap.utc_hour(rep['query_end']),NOW,archive)['windows'];self.assertEqual(len(v.mirror(root,dest,rows,archive)),1);self.assertEqual(v.mirror(root,dest,rows,archive),[])
+            z=dest/folder.name/'snapshot.zip'; z.write_bytes(b'changed')
+            with self.assertRaises(ValueError): v.mirror(root,dest,rows,archive)
+            self.assertEqual(z.read_bytes(),b'changed')
+
+
+class Preview(unittest.TestCase):
+    def test_preview_preserves_schedule_and_original(self):
+        import plistlib
+        import li_agent_preview as ap
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d); exe=base/'python';exe.touch()
+            cfg={'Label':ap.LABEL,'StartCalendarInterval':{'Minute':8},'RunAtLoad':False,'ProgramArguments':[str(exe),str(base/'scripts/geo_obs_li_hourly.py'),str(base/'private'),'--live'],'Umask':63}
+            raw=plistlib.dumps(cfg); new=plistlib.loads(ap.preview(raw));self.assertEqual(new['StartCalendarInterval'],cfg['StartCalendarInterval']);self.assertEqual(new['Umask'],63);self.assertEqual(plistlib.loads(raw),cfg);self.assertIn('--execute',new['ProgramArguments'])
+            with self.assertRaises(ValueError):ap.preview(raw,base/'private')
+
+if __name__=='__main__':unittest.main()
