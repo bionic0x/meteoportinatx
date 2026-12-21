@@ -1,0 +1,3 @@
+# FCI object-local multiscene research
+
+Fixed 235 K / four-pixel objects, four-connected segmentation, bounded 64 objects and 500,000 pixels, exact native-grid axes and 3–12 consecutive scenes. Each source cold-centre patch is matched locally and reversed; object overlap is evaluated without wraparound. Direct and locally advected topology are separate. Any ambiguous split/merge breaks unique chains. Missing/censored objects do not receive a verified motion. These are experimental proposals, not calibrated physical identity, quality masks or CTH/CTT. No credentials, acquisition, alerts, operational flags or ledger updates. Synthetic tests only until independent native replay with holdouts.
