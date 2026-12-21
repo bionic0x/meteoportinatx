@@ -1,0 +1,227 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-12-20",
+  "classification": "editorial_snapshot_not_live",
+  "tracks": [
+    {
+      "id": "observatory",
+      "label": {
+        "es": "Observatorio público",
+        "en": "Public observatory"
+      },
+      "stage": "published_service",
+      "evidence": [
+        "historical_deployment"
+      ],
+      "scope": {
+        "es": "Snapshots públicos; verificación técnica histórica, no disponibilidad permanente.",
+        "en": "Public snapshots; historical technical checks, not continuous availability."
+      },
+      "next_gate": {
+        "es": "Paridad exacta y frescura de cada candidato.",
+        "en": "Exact candidate parity and freshness."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/issues/500"
+      ]
+    },
+    {
+      "id": "alp",
+      "label": {
+        "es": "ALP RC4 / H10.6",
+        "en": "ALP RC4 / H10.6"
+      },
+      "stage": "candidate",
+      "evidence": [
+        "synthetic",
+        "retrospective_replay",
+        "archive_restore"
+      ],
+      "scope": {
+        "es": "Replay de perfiles y control sintético; sin validación predictiva instrumental.",
+        "en": "Profile replay and synthetic control; no instrumental predictive validation."
+      },
+      "next_gate": {
+        "es": "QC maduro, soporte común y testigo temporal independiente.",
+        "en": "Mature QC, common support and independent time witness."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/pull/651",
+        "https://github.com/bionic0x/meteoportinatx/issues/399",
+        "https://github.com/bionic0x/meteoportinatx/issues/480"
+      ]
+    },
+    {
+      "id": "nexus",
+      "label": {
+        "es": "NEXUS",
+        "en": "NEXUS"
+      },
+      "stage": "staged",
+      "evidence": [
+        "contract"
+      ],
+      "scope": {
+        "es": "Integración posterior al candidato actual; sin cambios de pesos.",
+        "en": "Integration after the current candidate; no weight changes."
+      },
+      "next_gate": {
+        "es": "Reconciliar tras publicación y CI exacta.",
+        "en": "Reconcile after publication and exact CI."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/pull/658"
+      ]
+    },
+    {
+      "id": "sepi",
+      "label": {
+        "es": "SEPI / GEO-05",
+        "en": "SEPI / GEO-05"
+      },
+      "stage": "research",
+      "evidence": [
+        "contract",
+        "retrospective_replay"
+      ],
+      "scope": {
+        "es": "Climatología, orografía y diagnóstico experimental.",
+        "en": "Climatology, terrain and experimental diagnosis."
+      },
+      "next_gate": {
+        "es": "Validación independiente por dominio y variable.",
+        "en": "Independent validation per domain and variable."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/issues/501"
+      ]
+    },
+    {
+      "id": "geo_obs",
+      "label": {
+        "es": "GEO-OBS",
+        "en": "GEO-OBS"
+      },
+      "stage": "research",
+      "evidence": [
+        "contract",
+        "native_transport",
+        "archive_restore"
+      ],
+      "scope": {
+        "es": "Pilotos nativos y restauración privada; sin promoción del alfa público.",
+        "en": "Native pilots and private restoration; no public alpha promotion."
+      },
+      "next_gate": {
+        "es": "Soporte espacial, permisos, QA y recurrencia.",
+        "en": "Spatial support, permissions, QA and recurrence."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/issues/501",
+        "https://github.com/bionic0x/meteoportinatx/pull/674"
+      ]
+    },
+    {
+      "id": "h11",
+      "label": {
+        "es": "H11 / WFJ",
+        "en": "H11 / WFJ"
+      },
+      "stage": "research",
+      "evidence": [
+        "synthetic",
+        "retrospective_replay"
+      ],
+      "scope": {
+        "es": "Operador conservativo aislado y auditoría física; sin acoplamiento certificado.",
+        "en": "Isolated conservative operator and physical audit; no certified coupling."
+      },
+      "next_gate": {
+        "es": "Convergencia temporal y espacial; SSA/LWC y observaciones independientes.",
+        "en": "Temporal and spatial convergence; SSA/LWC and independent observations."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/pull/648",
+        "https://github.com/bionic0x/meteoportinatx/pull/660",
+        "https://github.com/bionic0x/meteoportinatx/pull/672"
+      ]
+    },
+    {
+      "id": "sat",
+      "label": {
+        "es": "MTG-LI / FCI / VIIRS / ATL24",
+        "en": "MTG-LI / FCI / VIIRS / ATL24"
+      },
+      "stage": "manual_pilot",
+      "evidence": [
+        "contract",
+        "synthetic"
+      ],
+      "scope": {
+        "es": "LI y verificador VIIRS integrados en main; FCI y otros pilotos sin adquisición autenticada demostrada en este corte.",
+        "en": "LI and VIIRS verifier merged into main; FCI and other pilots lack demonstrated authenticated acquisition at this cutoff."
+      },
+      "next_gate": {
+        "es": "Adquisición autorizada, QC, latencia, cobertura y restore.",
+        "en": "Authorized acquisition, QC, latency, coverage and restore."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/pull/652",
+        "https://github.com/bionic0x/meteoportinatx/pull/654",
+        "https://github.com/bionic0x/meteoportinatx/pull/669",
+        "https://github.com/bionic0x/meteoportinatx/pull/676",
+        "https://github.com/bionic0x/meteoportinatx/pull/673"
+      ]
+    },
+    {
+      "id": "marine",
+      "label": {
+        "es": "Marine Intelligence / PORTUS",
+        "en": "Marine Intelligence / PORTUS"
+      },
+      "stage": "restricted_research",
+      "evidence": [
+        "contract",
+        "native_transport"
+      ],
+      "scope": {
+        "es": "Investigación privada; PORTUS permanece en cuarentena.",
+        "en": "Private research; PORTUS remains quarantined."
+      },
+      "next_gate": {
+        "es": "Permiso por producto, soporte nativo y validación; no reactivación implícita.",
+        "en": "Product permissions, native support and validation; no implied reactivation."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/issues/501",
+        "https://github.com/bionic0x/meteoportinatx/pull/662",
+        "https://github.com/bionic0x/meteoportinatx/pull/674"
+      ]
+    },
+    {
+      "id": "ledger",
+      "label": {
+        "es": "Forecast Ledger / A1",
+        "en": "Forecast Ledger / A1"
+      },
+      "stage": "research",
+      "evidence": [
+        "synthetic",
+        "experimental_matches",
+        "archive_restore"
+      ],
+      "scope": {
+        "es": "Pares experimentales y restauración de archivos; no ledger oficial calibrado.",
+        "en": "Experimental pairs and archive restoration; no calibrated official ledger."
+      },
+      "next_gate": {
+        "es": "Serie prospectiva, independencia, calibración y recurrencia.",
+        "en": "Prospective series, independence, calibration and recurrence."
+      },
+      "references": [
+        "https://github.com/bionic0x/meteoportinatx/issues/500",
+        "https://github.com/bionic0x/meteoportinatx/issues/257"
+      ]
+    }
+  ]
+}

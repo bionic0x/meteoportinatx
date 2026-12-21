@@ -1,0 +1,5 @@
+# Post-publication exact-origin audit
+
+The original #629 pre-publication gate deliberately rejects a tag that already exists. This separate, read-only manual audit accepts only the immutable canonical vX.Y.Z tag, a published non-prerelease Release object, its exact commit and verified CI/Pages push runs. Main may be ahead, but the release must be an ancestor of the current main. Independently run the same strict live backend contract and exact Render/Pages/source-list/freshness probes from the release checkout. This fresh parity probe replaces the need for a historical push-triggered parity run in this post-publication mode (SAT/docs-only commits do not trigger that workflow). No tag or release writes, no promotion of scientific validation.
+
+A healthy newer deployment cannot certify the older release's simultaneous exact-origin state; report NO_GO if origins advanced. Keep historical successful runs distinct from current live status. Do not move or delete an already-published tag to make a pre-publication gate green. The bare 0.7.2 alias is not accepted as canonical.
