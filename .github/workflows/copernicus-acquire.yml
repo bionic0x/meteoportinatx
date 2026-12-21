@@ -1,0 +1,85 @@
+name: Copernicus native acquisition candidate
+on:
+  pull_request:
+    paths:
+      - 'scripts/copernicus_native.py'
+      - 'tests/test_copernicus_native.py'
+      - 'scripts/provider_native_inventory.py'
+      - '.github/workflows/copernicus-acquire.yml'
+      - 'docs/PROVIDERS-NATIVE.md'
+  push:
+    branches: [release/0.8.0-dev]
+    paths:
+      - 'scripts/copernicus_native.py'
+      - '.github/workflows/copernicus-acquire.yml'
+  workflow_dispatch:
+    inputs:
+      profile:
+        type: choice
+        options: [alice, alp-pilot]
+        default: alice
+      mode:
+        type: choice
+        options: [plan, adopt, acquire]
+        default: plan
+permissions:
+  contents: read
+concurrency:
+  group: copernicus-native-cds
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_copernicus_native.py -v
+      - run: |
+          python scripts/copernicus_native.py --profile alice --out "$RUNNER_TEMP/cds-alice-plan.json"
+          python scripts/copernicus_native.py --profile alp-pilot --out "$RUNNER_TEMP/cds-alp-plan.json"
+          python scripts/provider_native_inventory.py --out "$RUNNER_TEMP/provider-inventory.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: copernicus-native-plans
+          path: |
+            ${{ runner.temp }}/cds-*-plan.json
+            ${{ runner.temp }}/provider-inventory.json
+          retention-days: 7
+  authenticated:
+    needs: offline
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/release/0.8.0-dev' && vars.CDS_NATIVE_ACQUIRE == 'activo' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode != 'plan'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install ecmwf-datastores-client==0.6.0 eccodes==2.43.0 eccodeslib==2.43.0 numpy==2.2.6
+      - name: Acquire at most one block (push only adopts)
+        env:
+          CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          PROFILE: ${{ inputs.profile || 'alice' }}
+          MODE: ${{ inputs.mode || 'adopt' }}
+        run: |
+          set -eu
+          test "$GDRIVE_FOLDER_ID" = '1D7toYWSe_ta-45Y8OCv1SN2RvDLopO1w' || { echo "Archive destination mismatch"; exit 1; }
+          python scripts/copernicus_native.py --profile "$PROFILE" --mode "$MODE" --semantic-qc --out "$RUNNER_TEMP/cds-receipt.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: copernicus-native-receipt
+          path: ${{ runner.temp }}/cds-receipt.json
+          if-no-files-found: warn
+          retention-days: 7

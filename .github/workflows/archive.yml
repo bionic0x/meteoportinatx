@@ -18,11 +18,13 @@ concurrency:
 
 jobs:
   snapshot:
-    if: ${{ vars.ARCHIVE_REPO != '' }}
+    if: ${{ github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.ARCHIVE_REPO != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'

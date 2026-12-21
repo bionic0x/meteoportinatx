@@ -1,0 +1,30 @@
+name: ALP S1C March bounded catalogue
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'scripts/alp_s1c_march_inventory.py'
+      - '.github/workflows/alp-s1c-march-inventory.yml'
+permissions:
+  contents: read
+jobs:
+  catalogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/alp_s1c_march_inventory.py --self-test
+      - name: Fixed public metadata request
+        if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.ref == 'research/alp-s1c-march-inventory-20261221' && github.run_attempt == 1
+        run: python scripts/alp_s1c_march_inventory.py --output s1c-march
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('s1c-march/*') != ''
+        with:
+          name: s1c-march-public-metadata
+          path: s1c-march/
+          retention-days: 30

@@ -33,6 +33,7 @@ concurrency:
 
 jobs:
   export-and-deploy:
+    if: ${{ github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment:
@@ -56,6 +57,9 @@ jobs:
     steps:
       - name: Checkout reviewed source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@v5
         with:

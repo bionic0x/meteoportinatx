@@ -1,0 +1,50 @@
+name: GEO-OBS SOCIB coordinate support
+on:
+  pull_request:
+    branches: [release/0.8.0-dev]
+    paths:
+      - 'scripts/geo_obs_socib_coordinate_support.py'
+      - 'tests/test_geo_obs_socib_coordinate_support.py'
+      - '.github/workflows/geo-obs-socib-coordinate-support.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_geo_obs_socib_coordinate_support.py -v
+  public-coordinates:
+    needs: offline
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/socib-coordinate-support' && github.event.action == 'opened' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover immutable DDS DAS evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/bionic0x/meteoportinatx/actions/artifacts/17455417399/zip > "$RUNNER_TEMP/metadata.zip"
+          echo "94d1f610b3cfc123761d15000b8c245dd6787784faebebe7e94e5a725b2f68c9  $RUNNER_TEMP/metadata.zip" | sha256sum -c -
+      - name: Two bounded coordinate-only DAP2 requests
+        run: python scripts/geo_obs_socib_coordinate_support.py --metadata-zip "$RUNNER_TEMP/metadata.zip" --out socib-coordinate-support
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: socib-coordinate-support
+          path: socib-coordinate-support
+          if-no-files-found: warn
+          retention-days: 30

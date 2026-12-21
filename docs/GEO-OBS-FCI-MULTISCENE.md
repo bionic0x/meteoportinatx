@@ -1,0 +1,5 @@
+# FCI multiscene research / Investigación multiescena
+
+Three to six exactly consecutive ten-minute native-grid scenes (598–602 s tolerance). The sequence-wide validity intersection is frozen, >=95%; adjacent component IDs are checked for consistency. Direct and translated overlap are separate diagnostics; conflicting targets, splits, merges, edge/missing support and competing targets break the track. Only paths with >=3 nodes are reported, without bridging missing scenes. Projected path speed and IR brightness temperature cooling are descriptive only. No CTH/CTT inference, physical identity, hazard, exposure or operational promotion.
+
+Existing V2 thresholds remain experimental, not calibrated; dedicated synthetic tests precede independent real native halo replay. No provider acquisition, credentials, protected branch or public data changes.

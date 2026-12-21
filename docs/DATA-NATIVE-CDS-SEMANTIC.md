@@ -1,0 +1,9 @@
+# CDS semantic audit (Alice)
+Separate immutable-original and physical metadata gates. Install the same pinned ecCodes packages already used by GEO-05. Compare parameter identities, units, grid, masks, exact valid times and header support, using the official ERA5-Land accumulation convention. Report conflict, never reinterpret headers silently. Precipitation differencing is diagnostic, preserves negatives, only uses complete UTC days; no local flood inference. GRIB1 Alice only; ALP snow profile is not promoted by this gate.
+
+The complete private nine-original bundle ALICE_OWNER_ORIGINALS_COMPLETE.zip is in the approved archive root; original data and receipts are not committed. Readback verifies Drive metadata, CRC, individual original hashes, exact request identities, all 71,760 fields, and the Drive-reported archive SHA-256. The seven-block intermediate bundle is retained unchanged. Private audit is gated by existing GDRIVE_ARCHIVE=activo and release branch; no CDS queries. PR runs use synthetic contracts and actual ecCodes sample only. Public output contains audit summaries, not native data, original hashes, or credential material. No new schedule, main changes, or permission changes.
+
+The CDS acquisition result now includes a separate semantic_qc field when --semantic-qc is used; original receipts remain unchanged. Authenticated acquisition retains its existing opt-in gate. A metadata conflict is not automatically a failure to preserve original bytes, nor a scientific pass. No automatic operational eligibility.
+
+## Private replay failure diagnostics
+Run 50880665677 returned only ValueError. Report fixed stage/reason codes, block and field ordinals; never raw provider exceptions or credentials. A missing bundle may reflect drive.file app visibility, not absent owner data. Do not expand OAuth scopes or bypass archive gates.

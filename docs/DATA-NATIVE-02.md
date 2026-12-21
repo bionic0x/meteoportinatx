@@ -1,0 +1,9 @@
+# DATA-NATIVE-02: XEMA + NASA public acquisition
+
+This candidate uses existing XEMA decoding and CMR public transport. It does not expose secrets or original responses in public artifacts. Only private Drive receives original bytes when the owner enables DATA_NATIVE_ARCHIVE=activo on the authorized release branch. The path is content-addressed by receipt; preserve each original first and verify byte-for-byte, receipt last.
+
+XEMA: six-hour half-open source-label windows, up to 48 hours; three known stations DP, Z3, Z9. Keep source QC and reject capped/truncated/duplicate rows. A zero-row or missing-station result is partial/empty, not dry weather. The official dataset describes DATA_LECTURA as interval start; timezone and actual complete support must be independently established before downstream use. Metadata: https://analisi.transparenciacatalunya.cat/Medi-Ambient/Dades-meteorol-giques-de-la-XEMA/nzvn-apee/about_data
+
+NASA CMR: exact short name/version discovery for VNP10A1.2, MCD43A3.061 (ALP), GPM_3IMERGHH.07 and SPL4SMGP.008 (Alice). Fixed historical reference days, spatial intersection only; ambiguous collections and partial pages remain unresolved. No granule download or Earthdata authentication in this PR. No inference of local snow, rainfall or soil moisture from catalogue hits. API: https://cmr.earthdata.nasa.gov/search/site/docs/search/api.html
+
+Offline tests inject synthetic responses. Public smoke uses real network on Actions and publishes only receipt with source IDs/counts and hashes; originals are ephemeral unless archive is explicitly enabled. Archive mode is not periodic and does not change main. Before enabling recurring operation: verify live readback and licence, reconcile timezone, product quality and coverage. Other adapters (AEMET, MF, EUMETSAT, CMEMS, CDSE) remain separate migrations.
