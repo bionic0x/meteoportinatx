@@ -1,7 +1,6 @@
 import sys
 import unittest
 from pathlib import Path
-from datetime import datetime, timezone
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 from sat_dana_sst_provenance import clocks
 
