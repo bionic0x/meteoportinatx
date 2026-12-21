@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.7.3 · stable candidate preparation (21 December 2026)
+
+Draft metadata only. NEXUS, bilingual portal, typed evidence, DANA replay contract, A1 fixed inventory restore contract and native original preservation integrated. Actual DANA acquisition and 24-hour repeat not yet certified. Last published stable v0.7.2. No new tag or acceptance claim. See [acceptance protocol](RELEASE-0.7.3-ACCEPTANCE.md).
+
 ## 0.7.3-dev · development preparation (21 December 2026)
 
 NEXUS #658, public documentation portal #699 and typed replay/restoration receipts #700 integrated. Working identifier only; last published stable release remains v0.7.2. No new tag, no claim of exact live parity, predictive calibration or recurrent durability. See [preparation checkpoint](RELEASE-0.7.3-CANDIDATE.json).
