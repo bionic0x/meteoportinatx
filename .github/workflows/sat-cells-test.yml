@@ -1,0 +1,19 @@
+name: SAT multicell regression
+on:
+  pull_request:
+    paths:
+      - 'scripts/sat_cells*.py'
+      - 'tests/test_sat_cells.py'
+      - 'scripts/sat03_motion.py'
+      - '.github/workflows/sat-cells-test.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install numpy scipy
+      - run: python3 -m unittest discover -s tests -p test_sat_cells.py
