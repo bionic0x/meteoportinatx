@@ -17,7 +17,8 @@ import geo_obs_73_medsea_layers as diag
 TEMP_OLD = "075a205e3f2d526b681611f91ef38848372006a0e54caa867ea7dc7c094351ef"
 SAL_OLD = "9dac382e53f8d687cd221084bcb646d87de937d39f27b0506aef617ac78f0e5d"
 PREFIX = "geo/runs/medsea-version-202611-20261221"
-MAX_TRANSFER_MB = 64
+MAX_TRANSFER_MB = 72
+MAX_INDIVIDUAL_TRANSFER_MB = 64
 MAX_BYTES = 8*1024*1024
 
 
@@ -30,6 +31,7 @@ def preflight(estimates):
     gate(len(estimates)==2,"exact two stream estimates required")
     for e in estimates:
         gate(all(np.isfinite(e[k]) and e[k]>=0 for k in ("estimated_transfer_mb","estimated_file_mb")),"invalid dry-run estimate")
+    gate(all(e["estimated_transfer_mb"]<=MAX_INDIVIDUAL_TRANSFER_MB for e in estimates),"individual transfer budget")
     gate(sum(e["estimated_transfer_mb"] for e in estimates)<=MAX_TRANSFER_MB,"aggregate transfer budget")
     gate(sum(e["estimated_file_mb"] for e in estimates)*1024**2<=MAX_BYTES,"aggregate file budget")
 

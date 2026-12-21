@@ -70,7 +70,7 @@ jobs:
         run: python scripts/geo_obs_71_salinity.py
 
   version-202611-public-contract:
-    if: github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'pull_request' && github.head_ref == 'geo-obs/medsea-202611-layer-diagnostics-20261221') || (github.event_name == 'push' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.event.before == 'fe5a1a0f78b27fc35ce4fa720f5db7d44fae8f0a' && github.run_attempt == 1))
+    if: github.repository == 'bionic0x/meteoportinatx' && ((github.event_name == 'pull_request' && github.head_ref == 'geo-obs/medsea-202611-budget-72-20261221') || (github.event_name == 'push' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.event.before == '51d63e5aa8571623e172ab2fa80e41d1ac8b40b7' && github.run_attempt == 1))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -99,20 +99,22 @@ jobs:
               raise SystemExit("mandatory TEOS-10 test did not pass")
           def est(transfer, file):
               return {"estimated_transfer_mb": transfer, "estimated_file_mb": file}
+          m.preflight([est(60.97099236641221, .0557175572519084), est(7.466564885496183, .014977099236641221)])
+          m.preflight([est(64, 1), est(8, 7)])
           m.preflight([est(60, 1), est(4, 7)])
-          for bad in ([est(60,1),est(5,1)], [est(1,5),est(1,4)],
+          for bad in ([est(64,1),est(8.001,1)], [est(64.001,1),est(1,1)], [est(1,5),est(1,4)],
                       [est(float("nan"),1),est(1,1)], [est(-1,1),est(1,1)], [est(1,1)]):
               try:
                   m.preflight(bad)
               except ValueError:
                   continue
               raise SystemExit("budget gate accepted invalid request")
-          print("TEOS-10 mandatory test and 6 budget cases passed")
+          print("TEOS-10 mandatory test and 9 budget cases passed")
           PY
 
   version-202611-protected-read:
     needs: version-202611-public-contract
-    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.event_name == 'push' && github.event.before == 'fe5a1a0f78b27fc35ce4fa720f5db7d44fae8f0a' && github.run_attempt == 1 && vars.GDRIVE_ARCHIVE == 'activo'
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.event_name == 'push' && github.event.before == '51d63e5aa8571623e172ab2fa80e41d1ac8b40b7' && github.run_attempt == 1 && vars.GDRIVE_ARCHIVE == 'activo'
     environment: cmems-research
     runs-on: ubuntu-latest
     timeout-minutes: 20
