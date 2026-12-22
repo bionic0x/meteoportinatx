@@ -95,6 +95,7 @@ def decode_records(raw):
                        "valid":instant(key("validityDate"),key("validityTime")),
                        "start":int(key("startStep")), "end":int(key("endStep")),
                        "kind":key("stepType"), "coords":coords,
+                       "packing_error":float(key("packingError")),
                        "land":{c:float(v) for c,v,m in zip(coords,values,bitmap) if m}}
             finally:
                 ec.codes_release(gid)
@@ -239,12 +240,47 @@ def read_private_bundle(store, progress):
     return raw
 
 
+def temporal_shadow(raw):
+    """Strict owner archive contract; no alteration of raw audit or operational gate."""
+    from cds_owner_import import inspect_bundle
+    from cds_temporal import collect, increments, precipitation_qc
+    records = inspect_bundle(raw)
+    if len(records) != 9 or sum(cds.count(r[1]) for r in records) != 71760:
+        raise ValueError("complete owner inventory required")
+    source_fingerprint = hashlib.sha256("\n".join(sorted(cds.digest(r[2]) for r in records)).encode("ascii")).hexdigest()
+    if source_fingerprint != "b91c8e8681fdcf9fbfedc2e458978725302b0b3e818881c179f282b814c211a7":
+        raise ValueError("unapproved shadow source identity")
+    cycles, _, cells = collect(r for _, _, data, _, _ in records for r in decode_records(data))
+    available, missing, qc = Counter(), Counter(), Counter()
+    negative, outside, redistributed = 0, 0, 0.
+    for (_, param, _), fields in cycles.items():
+        values = increments(fields)
+        available[param] += sum(x is not None for x in values.values())
+        missing[param] += sum(x is None for x in values.values())
+        if param == 228:
+            outcome = precipitation_qc(fields)
+            qc[outcome["state"]] += 1
+            negative += outcome["negative_count"]
+            outside += outcome["outside_bound"]
+            redistributed += outcome["redistributed_m"]
+    return {"state":"DOCUMENTED_SEMANTICS_RESEARCH_ONLY",
+            "source_sha256":[cds.digest(r[2]) for r in records],
+            "land_points":len(cells),"available_cell_values":dict(available),
+            "missing_cell_values":dict(missing),"qc_cycle_cells":dict(qc),
+            "tp_negative":negative,"tp_outside_packing":outside,
+            "tp_redistributed_m":redistributed,
+            "operational":False,"physical_validation":False,"ledger_eligible":False}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out",type=Path,required=True)
     parser.add_argument("--bundle",type=Path)
     parser.add_argument("--drive",action="store_true")
+    parser.add_argument("--temporal-shadow",action="store_true",help="local research-only derived summary")
     args = parser.parse_args()
+    if args.temporal_shadow and args.drive:
+        parser.error("temporal shadow is local only")
     if bool(args.bundle) == args.drive:
         parser.error("choose exactly one input")
     args.out.parent.mkdir(parents=True,exist_ok=True)
@@ -268,6 +304,10 @@ def main():
             raw = args.bundle.read_bytes()
         progress["stage"] = "BUNDLE_INVENTORY"
         result = audit_bundle(raw, progress)
+        if args.temporal_shadow:
+            if any(x["unit_conflicts"] for x in result["blocks"]):
+                raise ValueError("unit conflict prevents temporal shadow")
+            result["temporal_shadow"] = temporal_shadow(raw)
         result["state"] = "AUDIT_COMPLETE_CONFLICTS_PRESERVED" if any(
             x["state"]=="HEADER_OR_UNIT_CONFLICT" for x in result["blocks"]) else "AUDIT_COMPLETE"
     except Exception as exc:

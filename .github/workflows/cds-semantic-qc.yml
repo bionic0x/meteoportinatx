@@ -5,6 +5,8 @@ on:
       - 'scripts/cds_semantic_qc.py'
       - 'scripts/copernicus_native.py'
       - 'tests/test_cds_semantic_qc.py'
+      - 'scripts/cds_temporal.py'
+      - 'tests/test_cds_temporal.py'
       - '.github/workflows/cds-semantic-qc.yml'
   push:
     branches: [release/0.8.0-dev]
@@ -32,6 +34,7 @@ jobs:
       - run: |
           python -c "import eccodes; print(eccodes.codes_get_api_version())"
           python -m unittest discover -s tests -p test_cds_semantic_qc.py -v
+          python -m unittest discover -s tests -p test_cds_temporal.py -v
   private-readback:
     needs: offline
     if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/release/0.8.0-dev' && vars.GDRIVE_ARCHIVE == 'activo' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
