@@ -1,6 +1,5 @@
 """ALICE-07 supplementary public recovery; exact missing depths and two failed epochs."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 from urllib.parse import parse_qsl,urlsplit,urlunsplit,urlencode
