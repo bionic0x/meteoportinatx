@@ -55,5 +55,21 @@ class NivoExtended(unittest.TestCase):
             bulletin_inventory({"bulletins": [b, b]}, "a"*64, "2026-01-01T12:00:00Z")
 
 
+    def test_external_source_provenance(self):
+        b = dict(bulletinID="test", publicationTime="2026-02-28T16:00:00Z",
+                 validTime=dict(startTime="2026-02-28T16:00:00Z", endTime="2026-03-01T16:00:00Z"),
+                 regions=[{"regionID": "ES-CT-L-01"}], dangerRatings=[{"mainValue": "moderate"}])
+        obj = {"bulletins": [b]}
+        p = {"issuer": "test-provider", "url": "https://example.org/historical.json", "sha256": "a"*64}
+        with self.assertRaises(ValueError):
+            bulletin_inventory(obj, "a"*64, "2026-12-22T13:02:23Z")
+        row = bulletin_inventory(obj, "a"*64, "2026-12-22T13:02:23Z", provenance=p)[0]
+        self.assertIsNone(row["source"])
+        self.assertEqual(row["retrieval_provenance"], p)
+        self.assertEqual(row["temporal_status"], "OUTSIDE_VALIDITY")
+        with self.assertRaises(ValueError):
+            bulletin_inventory(obj, "a"*64, "2026-12-22T13:02:23Z", provenance={**p, "sha256": "b"*64})
+
+
 if __name__ == "__main__":
     unittest.main()

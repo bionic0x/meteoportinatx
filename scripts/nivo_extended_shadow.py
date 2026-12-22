@@ -19,7 +19,7 @@ def digest(s):
     return isinstance(s, str) and len(s) == 64 and all(c in "0123456789abcdef" for c in s)
 
 
-def bulletin_inventory(obj, source_sha, retrieval_utc):
+def bulletin_inventory(obj, source_sha, retrieval_utc, *, provenance=None):
     """CAAMLv6 JSON subset; preserve all source fields, no new danger level."""
     if not digest(source_sha):
         raise ValueError("original hash required")
@@ -36,10 +36,20 @@ def bulletin_inventory(obj, source_sha, retrieval_utc):
         issued = utc(b["publicationTime"])
         if start >= end or issued > captured or issued >= end:
             raise ValueError("invalid bulletin chronology")
-        if not b.get("regions") or not b.get("dangerRatings") or not b.get("source"):
-            raise ValueError("missing issuer/region/rating")
+        if not b.get("regions") or not b.get("dangerRatings"):
+            raise ValueError("missing region/rating")
+        native_source = b.get("source")
+        if not native_source and (
+            not isinstance(provenance, dict)
+            or not provenance.get("issuer")
+            or not isinstance(provenance.get("url"), str)
+            or not provenance["url"].startswith("https://")
+            or provenance.get("sha256") != source_sha
+        ):
+            raise ValueError("missing source provenance")
         out.append({"bulletin_id": ident, "publication_time": b["publicationTime"],
-                    "valid_time": b["validTime"], "source": b["source"],
+                    "valid_time": b["validTime"], "source": native_source,
+                    "retrieval_provenance": provenance,
                     "regions": b["regions"], "danger_ratings": b["dangerRatings"],
                     "avalanche_problems": b.get("avalancheProblems"),
                     "temporal_status": "WITHIN_VALIDITY" if start <= captured < end else "OUTSIDE_VALIDITY",

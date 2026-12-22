@@ -11,3 +11,6 @@ Base ece38f4ed77ae869a58fef1bf478b02d90d0f711; independent of PR #844 until unif
 - NIVO-13: SEPI F04 has 58 winters, 24 strata and archived statistics. Reuse frozen baselines. Experimental grouped percentile operator rejects duplicate annual samples and preserves denominator; not finer resolution or downscaling yet.
 - NIVO-14: reuse Snowmaking Intelligence, ALP resource constraints and GEO05. Wet-bulb perturbation sensitivity retains gaps, does not compute actual production, climate projection or hydraulics.
 - Data acquisition: official MF mirror, single annual 2020 file per channel and Aran XML, bounds 25MB/25MB/2MB, raw SHA and native inventory; no secrets or paid processing. CI test success does not imply provider success. Archive only public licensed originals in project Drive, verify exact readback. AERIS remains pending if no native NetCDF. No release approval.
+
+## Historical CAAML witness
+Aran 2026-03-01 official historical JSON from #846, SHA256 efea30a14bec7997e9d97a4a07fdc0afe1d3b48d7336dc2994d1392d0e0704f4, has no native source member. Preserve it as absent; require separate caller-supplied issuer, HTTPS acquisition URL and exact original SHA for provenance, without pretending that this metadata is part of the native bulletin. Outside-validity remains historical. This is a structural adapter, not schema validation or a live warning.
