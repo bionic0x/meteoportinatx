@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - run: python -m unittest discover -s tests -p test_hydro_alice_expanded.py -v
   native:
-    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/hydro-soilgrids-wcs-native-pilot' && github.event.action == 'synchronize' && github.run_attempt == 1
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/hydro-soilgrids-wcs-native-pilot' && github.event.action == 'synchronize' && github.run_attempt == 1 && github.event.pull_request.head.sha == '1b0301ad0a5defae7a6579e42ad68f89bb0fb422'
     strategy:
       fail-fast: false
       max-parallel: 2

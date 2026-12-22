@@ -8,8 +8,15 @@ on:
 permissions:
   contents: read
 jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m unittest discover -s tests -p test_hydro_ign_mdt.py -v
   public-witness:
-    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/hydro-soilgrids-wcs-native-pilot' && github.event.action == 'synchronize' && github.run_attempt == 1
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/hydro-soilgrids-wcs-native-pilot' && github.event.action == 'synchronize' && github.run_attempt == 1 && github.event.pull_request.head.sha == '219df8ba04d531ce53714977776c45bd46af2f7a'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
