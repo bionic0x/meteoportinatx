@@ -24,7 +24,7 @@ def optics(seq):
         if sw is None or not math.isfinite(sw) or sw < 0:
             raise ValueError("unadmitted incident shortwave")
         if (sw >= 50 and reflected is not None and math.isfinite(reflected)
-                and 0 <= reflected <= sw and v["HS"] is not None and v["HS"] > 5):
+                and 0 <= reflected <= sw and v["HS"] is not None and v["HS"] > .05):
             absorbed = sw-reflected
             counts["observed"] += 1
         else:
@@ -90,8 +90,8 @@ def run(previous, raw, files):
 
 def self_test():
     q = datetime(2017, 3, 30, 12)
-    values, counts = optics([(q, {"ISWR": 100., "OSWR": 70., "HS": 100.}),
-                             (q+timedelta(minutes=30), {"ISWR": 20., "OSWR": 10., "HS": 100.})])
+    values, counts = optics([(q, {"ISWR": 100., "OSWR": 70., "HS": 1.}),
+                             (q+timedelta(minutes=30), {"ISWR": 20., "OSWR": 10., "HS": 1.})])
     assert list(values.values()) == [30., 4.]
     assert counts == {"observed": 1, "fixed_low_light_or_invalid": 1}
     assert factorial({"E0": 1., "E1": 3., "E2": 4., "E3": 8.}) == {
