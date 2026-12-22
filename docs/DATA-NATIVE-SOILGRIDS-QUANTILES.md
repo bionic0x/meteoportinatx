@@ -1,0 +1,3 @@
+# ALICE-05 native soil statistics
+
+Existing 2 km x 2 km pilot only, not delineated basin. Six properties and six depths; means and marginal Q0.05/Q0.5/Q0.95 (ISRIC documented 90% marginal prediction intervals). Maximum 49 serial requests per property, max two jobs, one-time PR opened, no scheduled or protected provider access. Retain all raw metadata and rasters including negative receipts. Quantile ordering checks do not certify provider mask or UOM; zero is valid for several properties and cannot serve as common land mask. Joint distributions, field capacity, effective porosity and Ksat not inferred from marginal quantiles alone. No calibration or operational admission. Source https://docs.isric.org/globaldata/soilgrids/wcs.html.
