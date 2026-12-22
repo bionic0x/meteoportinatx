@@ -1,0 +1,30 @@
+name: NIVO source validation and recovery
+on:
+  pull_request:
+    branches: [release/0.8.0-dev]
+    paths:
+      - scripts/nivo_source_validation.py
+      - tests/test_nivo_source_validation.py
+      - .github/workflows/nivo-source-validation.yml
+permissions:
+  contents: read
+jobs:
+  source-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: python -m unittest discover -s tests -p test_nivo_source_validation.py -v
+      - run: python scripts/nivo_source_validation.py --out nivo-source-receipts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nivo-source-receipts
+          path: nivo-source-receipts/
+          if-no-files-found: warn
+          retention-days: 30
