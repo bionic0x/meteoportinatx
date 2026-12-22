@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Install pinned replay dependency
+        run: python -m pip install --only-binary=:all: numpy==2.3.5
       - name: Optical and factorial synthetic contract
         run: python scripts/geo_obs_wfj_energy_hydraulic_factorial.py --self-test
       - name: Replay existing hash-pinned WFJ artifacts (no external acquisition)
