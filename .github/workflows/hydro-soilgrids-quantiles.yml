@@ -11,6 +11,18 @@ concurrency:
   group: alice-soilgrids-quantiles
   cancel-in-progress: false
 jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.2.6 rasterio==1.4.3 pyproj==3.7.1
+      - run: python -m unittest discover -s tests -p 'test_hydro_soilgrids*.py' -v
   native:
     if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/hydro-soilgrids-wcs-native-pilot' && github.event.action == 'opened' && github.run_attempt == 1
     strategy:

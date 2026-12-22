@@ -23,11 +23,13 @@ def coverage_url(prop, operation, depth, stat):
 
 
 def ordered(low, middle, high, mask):
-    import numpy as np
-    if not (low.shape==middle.shape==high.shape==mask.shape):
-        raise ValueError("grid mismatch")
-    valid=mask & np.isfinite(low) & np.isfinite(middle) & np.isfinite(high)
-    return int(valid.sum()),int((valid & ((low>middle)|(middle>high))).sum())
+    from math import isfinite
+    n=bad=0
+    for lo,md,hi,valid in zip(low,middle,high,mask,strict=True):
+        if valid and all(isfinite(x) for x in (lo,md,hi)):
+            n+=1
+            bad+=int(lo>md or md>hi)
+    return n,bad
 
 
 def acquire(prop, out, fetch=native.get):
@@ -73,7 +75,7 @@ def acquire(prop, out, fetch=native.get):
             common=np.logical_and.reduce([masks[q] for q in STATS])
             if prop=="bdod":
                 common &= np.logical_and.reduce([arrays[q]>0 for q in STATS])
-            n,bad=ordered(arrays["Q0.05"],arrays["Q0.5"],arrays["Q0.95"],common)
+            n,bad=ordered(arrays["Q0.05"].ravel(),arrays["Q0.5"].ravel(),arrays["Q0.95"].ravel(),common.ravel())
             explicit=all(x["mask_status"]=="EXPLICIT" for x in report["layers"][-4:])
             report["quantile_checks"].append({"depth_cm":[a,b],"candidate_common":n,
                  "order_conflicts":bad,"mask_status":"EXPLICIT" if explicit else "UNKNOWN_PROVIDER_MASK"})

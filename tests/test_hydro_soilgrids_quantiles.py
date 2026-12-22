@@ -18,6 +18,6 @@ class Quantiles(unittest.TestCase):
         for depth,stat in [((0,10),"mean"),((0,5),"invalid")]:
             with self.assertRaises(ValueError):q.coverage_url("clay","GetCoverage",depth,stat)
     def test_order(self):
-        import numpy as np
-        a=np.array([1,4,0]);b=np.array([2,3,9]);c=np.array([3,5,0])
-        self.assertEqual(q.ordered(a,b,c,np.array([True,True,False])),(2,1))
+        a=[1,4,0];b=[2,3,9];c=[3,5,0]
+        self.assertEqual(q.ordered(a,b,c,[True,True,False]),(2,1))
+        with self.assertRaises(ValueError):q.ordered(a,b,c,[True])
