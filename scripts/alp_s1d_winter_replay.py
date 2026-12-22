@@ -99,7 +99,9 @@ def inspect(path, mode, mask_path):
                 a = d.read(window=window)
                 b = dict(zip(names, a))
                 m = b["layoverShadowMask"]
-                valid = (np.isfinite(a).all(axis=0) & (d.read_masks(window=window)>0).all(axis=0)
+                continuous = [i+1 for i, n in enumerate(names) if n != "layoverShadowMask"]
+                # Zero is the clear-mask code, not missing solely because a global nodata tag is zero.
+                valid = (np.isfinite(a).all(axis=0) & (d.read_masks(continuous, window=window)>0).all(axis=0)
                          & (b[prefix+"_VV"]>0) & (b[prefix+"_VH"]>0)
                          & (b["localIncidenceAngle"]>0) & (b["localIncidenceAngle"]<90) & (m==0))
                 valid_count += int(valid.sum())
