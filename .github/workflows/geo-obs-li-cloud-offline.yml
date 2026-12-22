@@ -3,6 +3,11 @@ on:
   pull_request:
     paths:
       - 'scripts/li_cloud_store.py'
+      - 'scripts/security259_archive_restore.py'
+      - 'scripts/security259_archive_index.tsv'
+      - 'scripts/security259_recurring_restore.py'
+      - 'tests/test_security259_archive_restore.py'
+      - 'tests/test_security259_recurring_restore.py'
       - 'scripts/li_cloud_actions.py'
       - 'scripts/li_cloud_actions_smoke.py'
       - 'tests/test_geo_obs_li_cloud_actions_smoke.py'
@@ -70,3 +75,7 @@ jobs:
           python scripts/li_tick_v21.py --runner "$GITHUB_WORKSPACE" --root "$root" --hours 24 > "$root/plan.json"
           python -c 'import json,sys; p=json.load(open(sys.argv[1])); assert len(p["windows"])==24 and not p["operational"]; print("COLD_LINUX_PREVIEW_PASS")' "$root/plan.json"
           python scripts/li_cloud_store.py --backend gdrive publish unused
+      - name: Independent seven-slot archive restore contract (offline)
+        run: |
+          python -m unittest discover -s tests -p 'test_security259_*restore.py' -v
+          python scripts/security259_recurring_restore.py --utc-day 2026-12-22
