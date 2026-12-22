@@ -18,28 +18,36 @@ WHEEL_SHA="d38c431e9ab348bfda72bc8cfef6b45814c1e5cec69f4aff0754ebb10fedcf43"
 
 def classic(source, dest, expected):
     abc.require(abc.sha(source)==expected,"Original DEM hash mismatch")
-    abc.require(not dest.exists(),"Destination already exists")
+    partial = dest.with_suffix(".partial.tif")
+    abc.require(not dest.exists() and not partial.exists(),"Destination already exists")
+    # Classic TIFF, uncompressed strips: avoid BigTIFF and floating-point
+    # compression predictor support assumptions in the installed Java reader.
+    from rasterio.windows import Window
     with rasterio.open(source) as a:
         p=a.profile.copy()
-        p.update(BIGTIFF="NO",compress="deflate",predictor=3)
-        with rasterio.open(dest,"w",**p) as b:
+        p.update(BIGTIFF="NO",compress="none",tiled=False,blockysize=64)
+        p.pop("blockxsize",None)
+        with rasterio.open(partial,"w",**p) as b:
             b.update_tags(**a.tags())
-            for _,w in a.block_windows(1):
+            for y in range(0,a.height,256):
+                w=Window(0,y,a.width,min(256,a.height-y))
                 b.write(a.read(1,window=w),1,window=w)
-        with rasterio.open(dest) as b:
+        with rasterio.open(partial) as b:
             abc.require(a.shape==b.shape and a.crs==b.crs and a.transform==b.transform
                         and a.nodata==b.nodata and a.tags()==b.tags(),"Classic TIFF metadata mismatch")
             n=0
-            for _,w in a.block_windows(1):
-                x,y=a.read(1,window=w),b.read(1,window=w)
-                abc.require(x.dtype==y.dtype==np.dtype("float32")
-                            and np.array_equal(x.view("uint32"),y.view("uint32")),"Classic TIFF pixel mismatch")
+            for y in range(0,a.height,256):
+                w=Window(0,y,a.width,min(256,a.height-y))
+                x,yv=a.read(1,window=w),b.read(1,window=w)
+                abc.require(x.dtype==yv.dtype==np.dtype("float32")
+                            and np.isfinite(yv).all() and np.array_equal(x.view("uint32"),yv.view("uint32")),
+                            "Classic TIFF pixel mismatch")
                 n+=x.size
-    with dest.open("rb") as f:
-        abc.require(f.read(4) in (b"II*\x00",b"MM\x00*"),"Not classic TIFF")
+    with partial.open("rb") as f:
+        abc.require(f.read(4) in (b"II*"+bytes([0]),b"MM"+bytes([0])+b"*"),"Not classic TIFF")
+    partial.rename(dest)
     return dict(source_sha256=expected,output_sha256=abc.sha(dest),bytes=dest.stat().st_size,
-                exact_float32_cells=n,classic_tiff=True)
-
+                exact_float32_cells=n,classic_tiff=True,compression="none")
 
 def safe_unpack(archive, directory):
     with zipfile.ZipFile(archive) as z:
