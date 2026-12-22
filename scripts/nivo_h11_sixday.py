@@ -18,9 +18,9 @@ def prepare(seq):
     for t,raw in seq:
         v=dict(raw)
         sw,osw=v["ISWR"],v["OSWR"]
-        if sw is not None and -4<=sw<0 and osw is not None and -4<=osw<=0 and sun(t)<0:
+        if sw is not None and -4<=sw<0 and osw is not None and -4<=osw<=4 and sun(t)<0:
             v["ISWR"]=0.
-            audit.append({"utc":utc(t),"field":"ISWR","raw":sw,"derived":0.,"solar":sun(t)})
+            audit.append({"utc":utc(t),"field":"ISWR","raw":sw,"raw_oswr":osw,"derived":0.,"solar":sun(t),"policy":"below_horizon_both_channels_within_4_Wm2"})
         if v["RH"] is not None and 1<v["RH"]<=1.005:
             audit.append({"utc":utc(t),"field":"RH","raw":v["RH"],"derived":1.})
             v["RH"]=1.
