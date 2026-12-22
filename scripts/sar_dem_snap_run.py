@@ -1,6 +1,5 @@
 """Controlled Mac SNAP replay. Original inputs remain immutable."""
 import argparse
-import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import stat
