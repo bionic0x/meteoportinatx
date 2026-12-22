@@ -46,3 +46,29 @@ jobs:
           path: ${{ runner.temp }}/grid-terrain/
           retention-days: 7
           if-no-files-found: warn
+
+  eccodes-offline-wheel:
+    # Dependency-only witness for independent private GRIB replay. No provider data or credentials.
+    if: github.event.action == 'synchronize' && github.run_attempt == 1 && github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/arome-001-sp3-native-inventory-20261221'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Fetch public ecCodes dependency wheels for private offline verification
+        run: |
+          mkdir -p "$RUNNER_TEMP/eccodes-wheel"
+          python -m pip download --only-binary=:all: --dest "$RUNNER_TEMP/eccodes-wheel" eccodes==2.50.1 eccodeslib==2.50.2.38
+          cd "$RUNNER_TEMP/eccodes-wheel"
+          echo '2fd6c5f86183ca156778fd9a97425a5e6ff0449d0a11edbe70a96417c3a0cc35  eccodes-2.50.1-py3-none-any.whl' | sha256sum -c -
+          echo 'aa79d653f3346a9effa90ee6426931aff6b76bc4b746a6546c9135758b4b7a8c  eccodeslib-2.50.2.38-cp311-cp311-manylinux_2_28_x86_64.whl' | sha256sum -c -
+          sha256sum *.whl > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: eccodes-public-offline-wheels-cp311
+          path: ${{ runner.temp }}/eccodes-wheel/
+          if-no-files-found: error
+          retention-days: 7
