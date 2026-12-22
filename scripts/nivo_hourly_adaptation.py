@@ -7,8 +7,6 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
-import numpy as np
-from netCDF4 import Dataset, num2date
 
 ROOT = "https://thredds-su.ipsl.fr/thredds/fileServer/aeris_thredds/actrisfr_data/665029c8-82b8-4754-9ff4-d558e640b0ba"
 STATIONS = {"66067402": "PUIGMAL-NIVOSE", "66204400": "CANIGOU-NIVOSE"}
@@ -27,6 +25,7 @@ def one(ds, standard_name, aliases, units):
     return candidates[0]
 
 def data(v):
+    import numpy as np
     return np.ma.asarray(v[:], dtype=float).filled(np.nan)
 
 def es(t):
@@ -65,6 +64,8 @@ def summary(samples, planned, threshold, delta):
             "interval_duration_certified":False}
 
 def analyse(path, year):
+    import numpy as np
+    from netCDF4 import Dataset, num2date
     result={}
     with Dataset(path) as ds:
         result["variables"]={k:{"units":getattr(v,"units",None),"standard_name":getattr(v,"standard_name",None),
