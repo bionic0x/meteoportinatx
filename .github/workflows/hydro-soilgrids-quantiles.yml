@@ -1,0 +1,54 @@
+name: ALICE bounded SoilGrids native quantiles
+on:
+  pull_request:
+    paths:
+      - 'scripts/hydro_soilgrids_quantiles.py'
+      - 'tests/test_hydro_soilgrids_quantiles.py'
+      - '.github/workflows/hydro-soilgrids-quantiles.yml'
+permissions:
+  contents: read
+concurrency:
+  group: alice-soilgrids-quantiles
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.2.6 rasterio==1.4.3 pyproj==3.7.1
+      - run: python -m unittest discover -s tests -p 'test_hydro_soilgrids*.py' -v
+  native:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/hydro-soilgrids-wcs-native-pilot' && github.event.action == 'opened' && github.run_attempt == 1
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        property: [bdod, clay, sand, silt, soc, cfvo]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.2.6 rasterio==1.4.3 pyproj==3.7.1
+      - run: python -m unittest discover -s tests -p 'test_hydro_soilgrids*.py' -v
+      - name: Fetch fixed native pilot property, bounded and serial
+        env:
+          PROPERTY: ${{ matrix.property }}
+        run: python scripts/hydro_soilgrids_quantiles.py --execute --property "$PROPERTY" --out "$RUNNER_TEMP/soilgrids"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alice-soilgrids-${{ matrix.property }}
+          path: ${{ runner.temp }}/soilgrids/
+          if-no-files-found: warn
+          retention-days: 7
