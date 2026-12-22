@@ -1,0 +1,45 @@
+name: ALICE expanded bounded public witnesses
+on:
+  pull_request:
+    paths:
+      - 'scripts/hydro_alice_expanded.py'
+      - 'tests/test_hydro_alice_expanded.py'
+      - '.github/workflows/hydro-alice-expanded.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m unittest discover -s tests -p test_hydro_alice_expanded.py -v
+  native:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/hydro-soilgrids-wcs-native-pilot' && github.event.action == 'synchronize' && github.run_attempt == 1 && github.event.pull_request.head.sha == '1b0301ad0a5defae7a6579e42ad68f89bb0fb422'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        target: [bdod, clay, sand, silt, soc, cfvo, wv0010, wv0033, wv1500, '1956', '1984', '1989', '2024']
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==2.2.6 rasterio==1.4.3 pyproj==3.7.1
+      - name: Acquire bounded public witness
+        env:
+          TARGET: ${{ matrix.target }}
+        run: python scripts/hydro_alice_expanded.py --target "$TARGET" --execute --out "$RUNNER_TEMP/witness"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alice-expanded-${{ matrix.target }}
+          path: ${{ runner.temp }}/witness/
+          if-no-files-found: warn
+          retention-days: 7
