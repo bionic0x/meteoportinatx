@@ -1,0 +1,26 @@
+name: GEO-OBS FCI halo selection offline
+on:
+  pull_request:
+    paths:
+      - 'scripts/li_fci_halo_select.py'
+      - 'scripts/li_fci_crop.py'
+      - 'scripts/li_fci_native.py'
+      - 'tests/test_geo_obs_li_fci_halo_select.py'
+      - '.github/workflows/geo-obs-fci-halo-selection-offline.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q numpy h5py pyproj requests
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_fci_halo_select.py -v
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_fci_halo.py -v
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_fci_native.py -v

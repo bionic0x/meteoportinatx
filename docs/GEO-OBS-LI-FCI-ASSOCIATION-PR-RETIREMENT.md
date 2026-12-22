@@ -1,0 +1,3 @@
+# LI–FCI historical authenticated association pilot retirement
+
+Issue #259. Historical `.github/workflows/geo-obs-li-fci-association-trial.yml` at commit 0028c4d0a4961229de6e86aa16dc20984941f5d0 has blob ea42bbf9660c19ece3ec05111fddec241b056996. Remove its active PR trigger by omitting the historical definition from the reconciled tree. Preserve Git history, original runs and private receipts; no data deletion or new authentication. Reconcile onto f609d1581f9d1d6df898910445eeeed520326704 with the four exact association offline/code/test/documentation blobs retained unchanged. No promotion or source acquisition; real association remains unverified.

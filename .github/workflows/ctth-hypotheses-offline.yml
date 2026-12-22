@@ -1,0 +1,27 @@
+name: CTTH three-position research offline
+on:
+  pull_request:
+    paths:
+      - 'scripts/ctth_hypotheses.py'
+      - 'scripts/ctth_historical_replay.py'
+      - 'scripts/ctth_catalog_clock.py'
+      - 'tests/test_ctth_catalog_clock.py'
+      - 'tests/test_ctth_hypotheses.py'
+      - '.github/workflows/ctth-hypotheses-offline.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q pyproj
+      - run: python -m unittest discover -s tests -p test_ctth_hypotheses.py -v
+
+      - run: python -m unittest discover -s tests -p test_ctth_catalog_clock.py -v

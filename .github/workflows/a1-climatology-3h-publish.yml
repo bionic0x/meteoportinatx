@@ -1,9 +1,5 @@
 name: A1 blocked 3h climatology durable publication and replay
 on:
-  pull_request:
-    paths:
-      - 'scripts/a1_climatology_3h_publish.py'
-      - '.github/workflows/a1-climatology-3h-publish.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,12 +22,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 50114425653
-          name: a1-climatology-3h
-          path: ${{ runner.temp }}/clim
+      - name: Recover immutable 3h table from existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/clim"
+          gh release download archivo-a1-climatologia-3h-2026-12 --repo bionic0x/meteoportinatx --pattern 'climatology-3h-98b8d8e32f85486261c3836628bd82d5bfd16121bc28906a24b9f07ae7178158.json' --dir "$RUNNER_TEMP/clim"
+          cd "$RUNNER_TEMP/clim"
+          printf '%s\n' '98b8d8e32f85486261c3836628bd82d5bfd16121bc28906a24b9f07ae7178158  climatology-3h-98b8d8e32f85486261c3836628bd82d5bfd16121bc28906a24b9f07ae7178158.json' | sha256sum -c -
+          mv 'climatology-3h-98b8d8e32f85486261c3836628bd82d5bfd16121bc28906a24b9f07ae7178158.json' climatology-3h.json
       - name: Publish exact blocked 3h table and immutable manifest
         env:
           GITHUB_TOKEN: ${{ github.token }}
