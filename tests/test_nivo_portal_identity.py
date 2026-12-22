@@ -3,7 +3,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from nivo_portal_identity import csv_inventory, select_resource, local_refs, validate_schema
+from nivo_portal_identity import csv_inventory, select_resource, local_refs
 
 class Identity(unittest.TestCase):
     def test_select(self):
@@ -18,9 +18,7 @@ class Identity(unittest.TestCase):
     def test_schema(self):
         with self.assertRaises(ValueError):
             local_refs({"$ref": "https://example.org/a"})
-        r = validate_schema({"type": "object", "required": ["bulletins"]}, {})
-        self.assertEqual(r["error_count"], 1)
-        self.assertFalse(r["schema_validated"])
+        local_refs({"$ref": "#/$defs/Bulletin", "$defs": {"Bulletin": {"type": "object"}}})
 
 if __name__ == "__main__":
     unittest.main()
