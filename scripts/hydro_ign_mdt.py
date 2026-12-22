@@ -8,8 +8,9 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 import xml.etree.ElementTree as ET
 
 BASE="https://servicios.idee.es/wcs-inspire/mdt"
-COVERAGE="Elevacion25831_5"
-BOUNDS=(370750,4327250,373500,4330500)
+COVERAGE="Elevacion25830_5"
+BOUNDS=(889550,4335860,892515,4339295)
+ORIGINAL_UTM31_BOUNDS=(370750,4327250,373500,4330500)
 CAP=32*1024**2
 DOC="https://www.idee.es/csw-codsi-idee/srv/api/records/spaignMDT05"
 
@@ -65,7 +66,7 @@ def check_description(raw):
     for e in envelopes:
         crs=e.get("srsName","")
         a=tuple(e.get("axisLabels","").split())
-        if crs in ("http://www.opengis.net/def/crs/EPSG/0/25831","urn:ogc:def:crs:EPSG::25831","EPSG:25831") and a in (("x","y"),("X","Y"),("E","N")):
+        if crs in ("http://www.opengis.net/def/crs/EPSG/0/25830","urn:ogc:def:crs:EPSG::25830","EPSG:25830") and a in (("x","y"),("X","Y"),("E","N")):
             axes=a
     if axes is None:
         raise ValueError("native CRS/axes not verified")
@@ -81,9 +82,9 @@ def raster(raw):
     if not raw.startswith((b"II*\x00",b"MM\x00*")):
         raise ValueError("not native TIFF")
     with MemoryFile(raw) as m,m.open() as ds:
-        if ds.driver!="GTiff" or ds.count!=1 or not ds.crs or ds.crs.to_epsg()!=25831:
+        if ds.driver!="GTiff" or ds.count!=1 or not ds.crs or ds.crs.to_epsg()!=25830:
             raise ValueError("unexpected raster identity")
-        if ds.width*ds.height>400000 or abs(ds.transform.a-5)>1e-6 or abs(ds.transform.e+5)>1e-6 or ds.transform.b or ds.transform.d:
+        if ds.width*ds.height>420000 or abs(ds.transform.a-5)>1e-6 or abs(ds.transform.e+5)>1e-6 or ds.transform.b or ds.transform.d:
             raise ValueError("grid or cell cap")
         if any(abs(a-b)>5.00001 for a,b in zip(ds.bounds,BOUNDS)):
             raise ValueError("extent mismatch")
@@ -92,14 +93,14 @@ def raster(raw):
         if not len(a) or not np.isfinite(a).all() or a.min()<-100 or a.max()>1000:
             raise ValueError("invalid heights")
         return {"shape":[ds.height,ds.width],"bounds":list(ds.bounds),"transform":list(ds.transform)[:6],
-                "epsg":25831,"valid_cells":int(len(a)),"total_cells":int(v.size),"minimum":float(a.min()),"maximum":float(a.max()),
+                "epsg":25830,"valid_cells":int(len(a)),"total_cells":int(v.size),"minimum":float(a.min()),"maximum":float(a.max()),
                 "nodata":ds.nodata,"explicit_mask":ds.nodata is not None or any(x.name!="all_valid" for x in ds.mask_flag_enums[0]),
                 "vertical_datum_verified":False,"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)}
 
 
 def acquire(out,fetch=get):
     out.mkdir(parents=True,exist_ok=False)
-    report={"schema":"alice-ign-mdt/1","state":"UNKNOWN","coverage":COVERAGE,"requested_bounds":BOUNDS,
+    report={"schema":"alice-ign-mdt/1","state":"UNKNOWN","coverage":COVERAGE,"requested_bounds":BOUNDS,"original_utm31_bounds":ORIGINAL_UTM31_BOUNDS,
             "requests":0,"operational":False,"physical_validation":False,"documentation":DOC}
     def save(name,request):
         report["requests"]+=1
