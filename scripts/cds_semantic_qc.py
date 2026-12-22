@@ -247,6 +247,9 @@ def temporal_shadow(raw):
     records = inspect_bundle(raw)
     if len(records) != 9 or sum(cds.count(r[1]) for r in records) != 71760:
         raise ValueError("complete owner inventory required")
+    source_fingerprint = hashlib.sha256("\n".join(sorted(cds.digest(r[2]) for r in records)).encode("ascii")).hexdigest()
+    if source_fingerprint != "b91c8e8681fdcf9fbfedc2e458978725302b0b3e818881c179f282b814c211a7":
+        raise ValueError("unapproved shadow source identity")
     cycles, _, cells = collect(r for _, _, data, _, _ in records for r in decode_records(data))
     available, missing, qc = Counter(), Counter(), Counter()
     negative, outside, redistributed = 0, 0, 0.
@@ -302,6 +305,8 @@ def main():
         progress["stage"] = "BUNDLE_INVENTORY"
         result = audit_bundle(raw, progress)
         if args.temporal_shadow:
+            if any(x["unit_conflicts"] for x in result["blocks"]):
+                raise ValueError("unit conflict prevents temporal shadow")
             result["temporal_shadow"] = temporal_shadow(raw)
         result["state"] = "AUDIT_COMPLETE_CONFLICTS_PRESERVED" if any(
             x["state"]=="HEADER_OR_UNIT_CONFLICT" for x in result["blocks"]) else "AUDIT_COMPLETE"
