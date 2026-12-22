@@ -1,5 +1,4 @@
 """Research-only H10 bulk-to-skin observation operator, no state feedback."""
-import math
 
 from alp_surface_energy import SIGMA, finite
 from geo05_grandvalira_turbulent_interval import turbulent
