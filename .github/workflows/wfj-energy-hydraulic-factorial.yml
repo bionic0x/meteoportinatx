@@ -1,0 +1,33 @@
+name: WFJ energy hydraulic factorial
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo_obs_wfj_energy_hydraulic_factorial.py'
+      - 'scripts/geo_obs_wfj_march_energy_coupled.py'
+      - '.github/workflows/wfj-energy-hydraulic-factorial.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  frozen-replay:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Optical and factorial synthetic contract
+        run: python scripts/geo_obs_wfj_energy_hydraulic_factorial.py --self-test
+      - name: Replay existing hash-pinned WFJ artifacts (no external acquisition)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_wfj_energy_hydraulic_factorial.py --out "$RUNNER_TEMP/wfj-factorial.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wfj-factorial-aggregate
+          path: ${{ runner.temp }}/wfj-factorial.json
+          retention-days: 7
