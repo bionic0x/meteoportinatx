@@ -37,13 +37,21 @@ def alpha(v, policy):
         return osw/sw
     return .8
 
+def saturated_roundoff(met):
+    """Correct binary floating point overshoot only, not physical supersaturation."""
+    if met["dewpoint_c"]>met["air_c"]:
+        if met["dewpoint_c"]-met["air_c"]>1e-10:
+            raise ValueError("dewpoint exceeds air temperature beyond roundoff")
+        met={**met,"dewpoint_c":met["air_c"]}
+    return met
+
 def replay(seq, initial, policy, ground_flux):
     layers=[dict(l) for l in initial]
     m0,e0=totals(layers)
     external=[]; flux=[]; runoff=[]; points=[]; snapshots={}
     status="COMPLETE"; elapsed=0.; steps=0; smallest=30.
     for (_,a),(end,b) in zip(seq,seq[1:]):
-        fa,fb=forcing(a,2540.),forcing(b,2540.)
+        fa,fb=saturated_roundoff(forcing(a,2540.)),saturated_roundoff(forcing(b,2540.))
         off=0.
         while off<1800-1e-8:
             _,_,lim=geometry(layers)
@@ -51,14 +59,14 @@ def replay(seq, initial, policy, ground_flux):
             if dt<.25 or steps>=150000:
                 status="STEP_BUDGET_OR_STABILITY_LIMIT";break
             f=(off+dt/2)/1800
-            met={k:fa[k]+(fb[k]-fa[k])*f for k in fa}
+            met=saturated_roundoff({k:fa[k]+(fb[k]-fa[k])*f for k in fa})
             sw=a["ISWR"]+(b["ISWR"]-a["ISWR"])*f
             lw=a["ILWR"]+(b["ILWR"]-a["ILWR"])*f
             # Interpolate reflected flux, not an unweighted albedo average.
             rs=alpha(a,policy)*a["ISWR"]*(1-f)+alpha(b,policy)*b["ISWR"]*f
             absorb=1-rs/sw if sw>0 else .2
             q=step(layers,met,sw,lw,b["PSUM"]*dt/1800,0.,dt,
-                   absorptivity=absorb,ground_flux_w_m2=ground_flux)
+                   absorptivity=min(1.,max(0.,absorb)),ground_flux_w_m2=ground_flux)
             if q["status"]!="COMPLETE":
                 status=q["status"];break
             layers=q["layers"];off+=dt;elapsed+=dt;steps+=1;smallest=min(smallest,dt)
