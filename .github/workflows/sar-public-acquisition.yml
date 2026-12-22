@@ -82,3 +82,18 @@ jobs:
           path: coast/
           retention-days: 7
           if-no-files-found: error
+      - name: Build nonredundant transfer archive
+        if: success()
+        run: |
+          mkdir coast-transfer
+          cp coast/*.whl coast/coast_receipt.json coast-transfer/
+          cp coast/SHA256SUMS coast-transfer/EXTRACTED_SHA256SUMS
+          cd coast-transfer
+          sha256sum *.whl *.json EXTRACTED_SHA256SUMS > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sar-gshhs-full-transfer
+          path: coast-transfer/
+          retention-days: 7
+          if-no-files-found: error
