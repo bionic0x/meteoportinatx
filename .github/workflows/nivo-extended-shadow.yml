@@ -1,0 +1,31 @@
+name: NIVO extended shadow and native public evidence
+on:
+  pull_request:
+    branches: [release/0.8.0-dev]
+    paths:
+      - scripts/nivo_extended_shadow.py
+      - scripts/nivo_sepi_native_sample.py
+      - tests/test_nivo_extended_shadow.py
+      - .github/workflows/nivo-extended-shadow.yml
+permissions:
+  contents: read
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: python -m unittest discover -s tests -p test_nivo_extended_shadow.py -v
+      - run: python scripts/nivo_sepi_native_sample.py --out nivo-extended-receipts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nivo-extended-receipts
+          path: nivo-extended-receipts/
+          if-no-files-found: warn
+          retention-days: 30
