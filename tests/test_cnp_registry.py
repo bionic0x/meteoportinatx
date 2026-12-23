@@ -28,8 +28,8 @@ class Registry(unittest.TestCase):
 
     def test_adapter_requests_only_active_stations(self):
         with mock.patch.dict(os.environ, {pi.CNP_PERMISSION_ENV: "1", "METEO_PUBLIC_BUILD": "0"}), \
-             mock.patch.object(pi.pd, "http_get", side_effect=OSError("offline")) as http:
-            pi.src_cnp()
+             mock.patch.object(pi.pd, "http_get", return_value=b"") as http:      # responde, sin datos
+            self.assertEqual(pi.src_cnp(), [])
         urls = [c.args[0] for c in http.call_args_list]
         self.assertEqual(len(urls), len(pi.CNP_STATIONS))
         self.assertFalse(any("pladeberet" in u or "portalet" in u for u in urls))         # pendientes: ninguna petición
