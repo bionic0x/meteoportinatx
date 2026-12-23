@@ -7,6 +7,8 @@ import time
 
 REPO = "bionic0x/meteoportinatx"
 WF = "sat-hour.yml"
+# The job times out at 18 minutes; a run still pending after this is stuck.
+STALE_PENDING = 1800
 
 
 def due(runs, now):
@@ -14,10 +16,13 @@ def due(runs, now):
     if not recent:
         raise ValueError("No verifiable run history")
     for run in recent:
-        if run["status"] != "completed":
-            return False
         then = dt.datetime.fromisoformat(run["createdAt"].replace("Z", "+00:00"))
-        if (now - then).total_seconds() < 570:
+        age = (now - then).total_seconds()
+        if run["status"] != "completed":
+            if age <= STALE_PENDING:
+                return False
+            print("Ignoring stuck run", run["status"], int(age // 60), "min", flush=True)
+        if age < 570:
             return False
     return True
 
