@@ -65,6 +65,10 @@ def observe(module, path, fallback):
         return fallback
 
 
+def should_sample(due, event, adaptive):
+    return due or (event != "schedule" and not adaptive)
+
+
 def collect():
     import sat01_li
     import sat02_fci
@@ -73,7 +77,8 @@ def collect():
     minutes, activity, due = plan(li, state, time.time(), os.getenv("UNSTABLE") == "true")
     state.update(minutes=minutes, activity=activity)
     print("SAT requested FCI minutes", minutes, "due", due)
-    if not due and os.getenv("GITHUB_EVENT_NAME") == "schedule":
+    if not should_sample(due, os.getenv("GITHUB_EVENT_NAME"),
+                         os.getenv("SAT_ADAPTIVE") == "true"):
         save(state)
         return
     fci = observe(sat02_fci, Path("sat02.json"), {})

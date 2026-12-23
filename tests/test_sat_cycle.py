@@ -2,7 +2,7 @@ import json
 import tempfile
 import unittest
 from scripts.archive_store import LocalStore
-from scripts.sat_cycle import archive, hour, plan
+from scripts.sat_cycle import archive, hour, plan, should_sample
 
 
 class Cycle(unittest.TestCase):
@@ -13,6 +13,12 @@ class Cycle(unittest.TestCase):
         self.fci = dict(through=self.li["through"],
                         regions={k:dict(valid_fraction=1) for k in self.li["counts"]})
         self.state = {"last_fci":self.now-600,"minutes":30}
+
+    def test_dispatch_cadence(self):
+        self.assertFalse(should_sample(False, "workflow_dispatch", True))
+        self.assertFalse(should_sample(False, "schedule", False))
+        self.assertTrue(should_sample(False, "workflow_dispatch", False))
+        self.assertTrue(should_sample(True, "workflow_dispatch", True))
 
     def test_calm(self):
         self.assertEqual(plan(self.li,self.state,self.now),(30,None,False))
