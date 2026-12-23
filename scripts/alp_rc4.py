@@ -317,6 +317,7 @@ def main():
     a.add_argument("--out",type=Path,required=True)
     b=sub.add_parser("observations")
     b.add_argument("--out",type=Path,required=True)
+    b.add_argument("--since",help="UTC start of the query; default: the last seven days")
     c=sub.add_parser("match")
     for k in ("forecast","measurements","metadata","out"):
         c.add_argument("--"+k,type=Path,required=True)
@@ -332,7 +333,10 @@ def main():
         print(json.dumps({"models":summary,"receipt_sha256":digest((args.out/"receipt.json").read_bytes()),"skill_verified":False}))
         return 0 if any(v["records"] for m in summary.values() for v in m.values()) else 1
     if args.cmd=="observations":
-        lower=(clock()-timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%S")
+        start=utc(args.since) if args.since else clock()-timedelta(days=7)
+        if start>=clock():
+            raise ValueError("observation start is in the future")
+        lower=start.strftime("%Y-%m-%dT%H:%M:%S")
         # Narrow variable set to avoid silently truncated response.
         args.out.mkdir(parents=True,exist_ok=False)
         rows=[]
