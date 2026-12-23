@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 REPO = "bionic0x/meteoportinatx"
 WORKFLOWS = {
     "ci": (413217871, ".github/workflows/ci.yml"),
+    "macos": (466084472, ".github/workflows/macos-portability.yml"),
     "pages": (413245405, ".github/workflows/deploy.yml"),
     "parity": (414855271, ".github/workflows/backend-parity.yml"),
 }
@@ -105,7 +106,7 @@ def main():
                           "publication_performed":False},sort_keys=True))
         return
     if args.candidate is None or any(getattr(args,k) is None for k in WORKFLOWS):
-        parser.error("--candidate and the three run IDs are required")
+        parser.error("--candidate and the four run IDs are required")
     actual = subprocess.check_output(["git", "-C", str(args.candidate), "rev-parse", "HEAD"],
                                      text=True, timeout=10).strip()
     if actual != args.sha:

@@ -48,11 +48,24 @@ def refs(sha,version):
     return {**published_refs(raw,sha,version),**published_metadata(meta,version)}
 
 
+def required_runs(version,ci,pages,macos=None):
+    """Up to v0.7.3 the CI run contained the macOS job; later releases need its own run."""
+    runs={"ci":ci,"pages":pages}
+    if tuple(map(int,version.split(".")))>(0,7,3):
+        if macos is None:
+            raise ValueError("macOS portability run required after v0.7.3")
+        runs["macos"]=macos
+    elif macos is not None:
+        raise ValueError("macOS evidence up to v0.7.3 is inside the CI run")
+    return runs
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--sha",required=True);p.add_argument("--version",required=True)
     p.add_argument("--candidate",required=True,type=Path)
     p.add_argument("--ci",required=True,type=int);p.add_argument("--pages",required=True,type=int)
+    p.add_argument("--macos",type=int,help="macOS portability run; up to v0.7.3 it was a job of the CI run")
     a=p.parse_args()
     validate_identity(a.sha,a.version)
     identity=refs(a.sha,a.version)
@@ -62,7 +75,8 @@ def main():
     subprocess.run(["git","-C",str(a.candidate),"merge-base","--is-ancestor",a.sha,identity["main_sha"]],
                    check=True,timeout=10)
     validate_version(a.candidate,a.version)
-    runs={k:validate_run(k,v,get_run(v),a.sha) for k,v in (("ci",a.ci),("pages",a.pages))}
+    wanted=required_runs(a.version,a.ci,a.pages,a.macos)
+    runs={k:validate_run(k,v,get_run(v),a.sha) for k,v in wanted.items()}
     # Re-check the canonical publication identity; main may legitimately move.
     after=refs(a.sha,a.version)
     for k in ("tag_object_sha","tag_commit_sha","release_id","published_at"):
