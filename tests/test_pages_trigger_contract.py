@@ -21,8 +21,9 @@ class PagesTriggerContract(unittest.TestCase):
 
     def test_regression_still_runs_on_all_main_pushes(self):
         trigger = (ROOT / ".github/workflows/ci.yml").read_text().split("\npermissions:", 1)[0]
-        self.assertIn("branches: [main]", trigger)
+        self.assertIn("branches: [main, release/0.8.0-dev]", trigger)
         self.assertIn("pull_request:", trigger)
+        self.assertIn("workflow_dispatch:", trigger)
         self.assertNotIn("paths:", trigger)
         self.assertNotIn("paths-ignore:", trigger)
 
