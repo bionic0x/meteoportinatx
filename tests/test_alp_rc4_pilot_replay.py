@@ -4,10 +4,12 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from alp_rc4_pilot_replay import ARTIFACT_SHA, report, restore_forecast
+import alp_rc4
+from alp_rc4_pilot_replay import ARTIFACT_SHA, PUBLISHED, report, restore_forecast
 from alp_rc4 import digest
 
 
@@ -25,6 +27,35 @@ class PilotReplayTests(unittest.TestCase):
         self.assertNotIn("pull_request:", archive)
         self.assertIn("s.restore(doc,", archive)
         self.assertIn("branches: [main]", archive)
+
+    def test_extended_window_queries_from_the_frozen_day(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github/workflows/alp-rc4-pilot-replay.yml").read_text()
+        self.assertIn("cron: '13 13 20-31 12 *'", workflow)
+        self.assertIn("cron: '13 13 1-10 1 *'", workflow)
+        self.assertIn("retention-days: 90", workflow)
+        self.assertIn("now < datetime(2027,1,11,tzinfo=timezone.utc)", workflow)
+        self.assertIn("observations --out xema --since 2026-12-18T00:00:00Z", workflow)
+        self.assertLess(alp_rc4.utc("2026-12-18T00:00:00Z"), PUBLISHED)
+
+    def queried(self, *extra):
+        now = alp_rc4.utc("2027-01-10T13:13:00Z")
+        meta = json.dumps([{"codi_variable": c, "nom_variable": n, "unitat": u}
+                           for c, (n, u) in alp_rc4.CODES.items()]).encode()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(alp_rc4, "clock", return_value=now), \
+             patch.object(alp_rc4, "fetch", side_effect=lambda name, _: (meta if name == "4fb2-n3yi" else b"[]", "")) as fetch, \
+             patch.object(sys, "argv", ["alp_rc4", "observations", "--out", str(Path(tmp) / "x"), *extra]), \
+             patch("builtins.print"):
+            self.assertEqual(alp_rc4.main(), 0)
+        return [c.args[1]["$where"] for c in fetch.call_args_list if c.args[0] == "nzvn-apee"]
+
+    def test_observation_start(self):
+        fixed = self.queried("--since", "2026-12-18T00:00:00Z")
+        self.assertEqual(len(fixed), len(alp_rc4.STATIONS))
+        self.assertTrue(all(w.endswith("data_lectura >= '2026-12-18T00:00:00'") for w in fixed))
+        self.assertTrue(all(w.endswith("data_lectura >= '2027-01-03T13:13:00'") for w in self.queried()))
+        with self.assertRaisesRegex(ValueError, "future"):
+            self.queried("--since", "2027-02-01T00:00:00Z")
 
     def test_hash_and_restore(self):
         with tempfile.TemporaryDirectory() as tmp:

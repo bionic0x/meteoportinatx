@@ -73,3 +73,29 @@ four consecutive period-mean Tw pairs for the same model, station,
 cycle. Raw and vertical variants evaluated on identical windows;
 overlapping windows are dependent and not operational machine tests.
 No invented ensemble probability or observed production.
+
+## Ampliación del plazo del piloto del 18 de diciembre (decisión del titular, 23-12-2026)
+
+**Motivo.** El plazo original terminaba el 25-12 y suponía 48 h de maduración. La API pública XEMA
+validaba (`codi_estat = V`) hasta el 16-12 y dejaba sin validar del 17 al 22-12: unos siete días de
+retraso. La evaluación del 23-12 (run 51420327615) dio cero pares y 460 horas-estación
+sin T válida (las cuatro estaciones, incluidas horas ajenas al pronóstico).
+
+**Cambio.** La evaluación diaria sigue hasta el 10-1-2027 y consulta las observaciones desde el
+18-12-2026 00:00 UTC, en vez de los últimos siete días: con ese retraso, cada hora salía de la
+consulta justo cuando se validaba.
+
+**Lo que no cambia.** Pronóstico congelado y sus SHA-256, estaciones, variantes, exigencia de `V`,
+madurez mínima de 48 h, métricas y bloqueo de Tw. La ampliación se decidió con cero pares, sin haber
+visto ningún error de pronóstico. El resultado sigue siendo descriptivo: no acredita habilidad.
+
+**Resultado definitivo.** El de la última ejecución correcta dentro del plazo. Los de los días
+anteriores son parciales y no deben citarse como resultado del piloto.
+
+**Muestra.** Solo ECMWF en Z3 y Z9 tiene las tres variantes: 71 horas por estación, 142 pares como
+máximo, de un único pronóstico y tres días. DP, ZD y GFS no aportan ninguno.
+
+**Conservación.** El artefacto dura 90 días; el resultado definitivo aún no tiene archivo permanente.
+
+**Límite.** Se desconoce si XEMA validará a tiempo. Si el 10-1 sigue sin haber pares, el resultado
+es UNKNOWN, no un fallo ni un acierto del pronóstico.

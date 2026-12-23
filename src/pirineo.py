@@ -30,6 +30,7 @@ import re
 import struct
 import sys
 import tarfile
+import time
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -1117,23 +1118,64 @@ def source_permission(source: str = "climaynievepirineos", now=None, public: boo
             "valido_hasta": end.isoformat() if end else None}
 
 
+class _StationPages:
+    """Lectura de páginas por estación de un mismo proveedor, con corte si deja de responder.
+    Con el proveedor caído, repetir la espera en cada estación agotaba el plazo de toda la publicación (#248):
+    tras dos fallos seguidos del servidor o de la red, o al agotar el presupuesto, no se consulta el resto.
+    Un 4xx es una respuesta sobre esa página y no indica una caída, salvo 429 (cuota agotada): corta ya (#32).
+    El presupuesto se mira antes de cada petición: no interrumpe una respuesta que llega muy despacio."""
+    MAX_FAILS, BUDGET_S, TIMEOUT_S = 2, 120.0, 10.0
+
+    def __init__(self, provider: str):
+        self.provider, self.start, self.streak, self.failed = provider, time.monotonic(), 0, 0
+
+    def get(self, url: str) -> bytes:
+        if self.streak >= self.MAX_FAILS or time.monotonic() - self.start >= self.BUDGET_S:
+            self.failed += 1
+            raise RuntimeError(f"{self.provider}: consulta interrumpida")
+        try:
+            raw = pd.http_get(url, headers=UA, timeout=self.TIMEOUT_S, retries=1)
+        except Exception as exc:
+            code = getattr(exc.__cause__, "code", None)
+            self.failed += 1
+            if code == 429:
+                self.streak = self.MAX_FAILS
+            else:
+                self.streak = 0 if isinstance(code, int) and 400 <= code < 500 else self.streak + 1
+            raise
+        self.streak = 0
+        return raw
+
+    def result(self, out: list[dict]) -> list[dict]:
+        """Sin ninguna estación leída y con fallos es un error, no «cero estaciones»: así `_cached` conserva la copia anterior."""
+        if self.failed and not out:
+            raise RuntimeError(f"{self.provider}: ninguna estación disponible")
+        return out
+
+
+def _missing_note(name: str, val: list[dict]) -> str:
+    """Estaciones configuradas que no llegaron en la lectura. Breve: la interfaz recorta el estado a 140 caracteres."""
+    missing = {"cnp": len(CNP_STATIONS), "meteociel": len(MCL_STATIONS)}.get(name, 0) - len(val)
+    return f" · {missing} sin datos: desconocido" if missing > 0 else ""
+
+
 def src_cnp() -> list[dict]:
     """ClimayNievePirineos. #9: solo con un permiso vigente en `permisos/cnp.json` (o, en uso local privado,
     CNP_PERMISSION_VERIFIED=1). Sin él: ninguna petición. Las observaciones manuales van por episode_evidence."""
     perm = source_permission()
     if not perm["activo"]:
         raise CommunityPermissionError(perm["motivo"])
-    out, now = [], pd.now_utc()
+    out, now, pages = [], pd.now_utc(), _StationPages("ClimayNievePirineos")
     for sid, (name, la, lo) in CNP_STATIONS.items():
         try:
             path = CNP_TABLA.get(sid, f"{sid}/tabla_{sid}.htm")
-            raw = pd.http_get(f"https://www.climaynievepirineos.com/estaciones/{path}", headers=UA).decode("latin-1")
+            raw = pages.get(f"https://www.climaynievepirineos.com/estaciones/{path}").decode("latin-1")
         except Exception:
             continue
         r = parse_cnp_table(raw, now)
         if r:
             out.append({"id": sid, "red": "ClimayNievePirineos", "nombre": name, "lat": la, "lon": lo, **r})
-    return out
+    return pages.result(out)
 
 
 def _cell(c: str) -> str:
@@ -1190,14 +1232,14 @@ def parse_meteociel_table(html_txt: str, day: datetime) -> list[dict]:
 def src_meteociel() -> list[dict]:
     """Observación horaria de estaciones de Météo-France y del SMA de Andorra a través de meteociel.fr.
     No es una API oficial: se lee la tabla HTML una vez por ciclo y estación, con atribución."""
-    out, now = [], pd.now_utc()
+    out, now, pages = [], pd.now_utc(), _StationPages("Meteociel")
     day = now.astimezone(MADRID)
     for sid, (name, la, lo, alt) in MCL_STATIONS.items():
         rows = []
         for d in (day, day - timedelta(days=1)):     # pasada la medianoche, la tabla de hoy aún puede estar vacía
             try:
-                raw = pd.http_get(f"https://www.meteociel.fr/temps-reel/obs_villes.php?code2={sid}&jour2={d.day}&mois2={d.month - 1}&annee2={d.year}",
-                                  headers=UA).decode("latin-1", "replace")
+                raw = pages.get(f"https://www.meteociel.fr/temps-reel/obs_villes.php?code2={sid}&jour2={d.day}&mois2={d.month - 1}&annee2={d.year}"
+                                ).decode("latin-1", "replace")
             except Exception:
                 break
             rows = parse_meteociel_table(raw, d)
@@ -1215,7 +1257,7 @@ def src_meteociel() -> list[dict]:
                     "edad_min": round((now - t).total_seconds() / 60), "T": last["T"], "HR": last["HR"], "P": last["P"],
                     "viento": last["viento"], "racha_dia": max(gusts) if gusts else None,
                     "lluvia_dia": _r(sum(rain), 1) if rain else None})
-    return out
+    return pages.result(out)
 
 
 # ───────────────────────────────── ensamblado ─────────────────────────────────
@@ -1499,6 +1541,7 @@ def build(dem: dict | None = None) -> dict:
                 # Transparencia: una estación leída cuyo último dato pasa de 24 h no se muestra; se dice cuántas.
                 old = sum(1 for o in val if o.get("edad_min") is None or o["edad_min"] > 24 * 60)
                 srcs[name] = f"{st} · {len(val)} estaciones" + (f" ({old} sin dato en 24 h, no se muestran)" if old else "")
+                srcs[name] += _missing_note(name, val)
             else:
                 srcs[name] = st
         except PermissionError:

@@ -38,8 +38,9 @@ class CnpGate(unittest.TestCase):
         with mock.patch.dict(os.environ, {pi.CNP_PERMISSION_ENV: "1", "METEO_PUBLIC_BUILD": "0",
                                           "METEO_PERMISSIONS_DIR": self.tmp.name}), \
              mock.patch.object(pi.pd, "http_get", side_effect=OSError("offline")) as http:
-            self.assertEqual(pi.src_cnp(), [])
-            self.assertEqual(http.call_count, len(pi.CNP_STATIONS))
+            with self.assertRaisesRegex(RuntimeError, "ninguna estación disponible"):
+                pi.src_cnp()
+            self.assertEqual(http.call_count, pi._StationPages.MAX_FAILS)
 
     def test_parser_is_kept_for_authorized_or_manual_use(self):
         self.assertTrue(callable(pi.parse_cnp_table))
