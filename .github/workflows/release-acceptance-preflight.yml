@@ -14,6 +14,10 @@ on:
         description: 'Exact successful main CI run ID'
         required: true
         type: string
+      macos_run:
+        description: 'Exact successful main macOS portability run ID'
+        required: true
+        type: string
       pages_run:
         description: 'Exact successful main Pages run ID'
         required: true
@@ -34,6 +38,7 @@ jobs:
       CANDIDATE_SHA: ${{ inputs.candidate_sha }}
       VERSION: ${{ inputs.version }}
       CI_RUN: ${{ inputs.ci_run }}
+      MACOS_RUN: ${{ inputs.macos_run }}
       PAGES_RUN: ${{ inputs.pages_run }}
       PARITY_RUN: ${{ inputs.parity_run }}
     steps:
@@ -55,7 +60,7 @@ jobs:
           test "$(git rev-parse origin/main)" = "$CANDIDATE_SHA"
           git worktree add --detach "$RUNNER_TEMP/candidate" "$CANDIDATE_SHA"
           python -m unittest discover -s tests -p test_release_preflight.py -v
-          python scripts/release_preflight.py --sha "$CANDIDATE_SHA" --version "$VERSION" --candidate "$RUNNER_TEMP/candidate" --ci "$CI_RUN" --pages "$PAGES_RUN" --parity "$PARITY_RUN" | tee release-runs.json
+          python scripts/release_preflight.py --sha "$CANDIDATE_SHA" --version "$VERSION" --candidate "$RUNNER_TEMP/candidate" --ci "$CI_RUN" --macos "$MACOS_RUN" --pages "$PAGES_RUN" --parity "$PARITY_RUN" | tee release-runs.json
       - name: Independently verify current public origins
         shell: bash
         run: |

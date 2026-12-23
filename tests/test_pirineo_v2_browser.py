@@ -172,8 +172,8 @@ const files = {'/pirineo/pirineo_asi.js':'lab/v07/asi.js','/pirineo/': 'src/piri
   const withoutTuesdayDate = text => text.replace(/\bmar(?=\s+\d{1,2},\s+\d{2}:\d{2}\b|,\s+\d{1,2}\s+(?:ene|feb|mar|abr|may|jun|jul|ago|sept?|oct|nov|dic)\b)/gi, 'martes');
   const marineTerms = /\bMar\b|PORTUS|boya/i;
   assert.doesNotMatch(withoutTuesdayDate('nieve de lun 21, 00:00 a mar 22, 00:00'), marineTerms);
-  assert.doesNotMatch(withoutTuesdayDate('lun, 21 dic, mar, 22 dic-4.0'), marineTerms);
-  for(const sample of ['mar, 22 dic · Estado del mar', 'Mar', 'Estado del mar', 'PORTUS', 'boya', 'mar 22, 00:00 · boya']) {
+  assert.doesNotMatch(withoutTuesdayDate('Masella lun, 21 dic, mar, 22 dic'), marineTerms);
+  for(const sample of ['Mar', 'Estado del mar', 'PORTUS', 'boya', 'mar 22, 00:00 · boya', 'mar, 22 dic · PORTUS']) {
     assert.match(withoutTuesdayDate(sample), marineTerms);
   }
   assert.doesNotMatch(withoutTuesdayDate(await page.locator('#tab-esqui').textContent()), marineTerms);

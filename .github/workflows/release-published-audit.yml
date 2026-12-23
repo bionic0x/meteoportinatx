@@ -14,6 +14,11 @@ on:
         description: 'Successful exact main CI push run'
         required: true
         type: string
+      macos_run:
+        description: 'Successful exact main macOS portability push run (leave empty up to 0.7.3)'
+        required: false
+        default: ''
+        type: string
       pages_run:
         description: 'Successful exact main Pages push run'
         required: true
@@ -30,6 +35,7 @@ jobs:
       CANDIDATE_SHA: ${{ inputs.candidate_sha }}
       VERSION: ${{ inputs.version }}
       CI_RUN: ${{ inputs.ci_run }}
+      MACOS_RUN: ${{ inputs.macos_run }}
       PAGES_RUN: ${{ inputs.pages_run }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -50,7 +56,7 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/candidate" "$CANDIDATE_SHA"
           python -m unittest discover -s tests -p 'test_release*preflight.py' -v
           python -m unittest discover -s tests -p 'test_release_published_audit.py' -v
-          python scripts/release_published_audit.py --sha "$CANDIDATE_SHA" --version "$VERSION" --candidate "$RUNNER_TEMP/candidate" --ci "$CI_RUN" --pages "$PAGES_RUN" | tee release-published-evidence.json
+          python scripts/release_published_audit.py --sha "$CANDIDATE_SHA" --version "$VERSION" --candidate "$RUNNER_TEMP/candidate" --ci "$CI_RUN" --pages "$PAGES_RUN" ${MACOS_RUN:+--macos "$MACOS_RUN"} | tee release-published-evidence.json
       - name: Independently verify current public origins and backend contract
         shell: bash
         run: |
@@ -65,7 +71,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python scripts/release_published_audit.py --sha "$CANDIDATE_SHA" --version "$VERSION" --candidate "$RUNNER_TEMP/candidate" --ci "$CI_RUN" --pages "$PAGES_RUN" | tee release-published-final.json
+          python scripts/release_published_audit.py --sha "$CANDIDATE_SHA" --version "$VERSION" --candidate "$RUNNER_TEMP/candidate" --ci "$CI_RUN" --pages "$PAGES_RUN" ${MACOS_RUN:+--macos "$MACOS_RUN"} | tee release-published-final.json
           python -c 'import json; a=json.load(open("release-published-evidence.json"))["refs"]; b=json.load(open("release-published-final.json"))["refs"]; assert all(a[k]==b[k] for k in ("tag_object_sha","tag_commit_sha","release_id","published_at"))'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
