@@ -44,6 +44,32 @@ class SnowCoupling(unittest.TestCase):
         self.assertLess(abs(zero["energy_residual_j_m2"]),1e-4)
         with self.assertRaises(ValueError):
             simulate(*args,**kw,snow_temperature_mode="UNKNOWN")
+    def test_precipitation_swe_sensitivity_plus_minus_20_percent(self):
+        # Frozen synthetic cold case; same initial pack, forcing, phase and timestep.
+        # Test mass transfer and closure in H10, not calibrated predictive skill.
+        r,a=self.forcing()
+        for dt in (300,120):
+            for mode in ("omit_non_snow","assume_liquid_at_0c"):
+                results=[]
+                for factor in (.8,1.,1.2):
+                    with self.subTest(dt=dt,mode=mode,factor=factor):
+                        v=simulate(r,a,self.intervals(.25*factor,.05*factor),
+                                   mode=mode,dt=dt)
+                        self.assertTrue(v["complete"])
+                        self.assertEqual(v["elapsed_seconds"],72*3600)
+                        self.assertAlmostEqual(v["totals"]["natural_mass"],6.*factor,places=8)
+                        self.assertAlmostEqual(v["totals"]["rain"]+v["omitted_non_snow_mm"],
+                                               1.2*factor,places=8)
+                        self.assertLess(abs(v["mass_residual_kg_m2"]),1e-7)
+                        self.assertLess(abs(v["energy_residual_j_m2"]),1e-4)
+                        self.assertLess(abs(v["snow_transfer_residual_mm"]),1e-8)
+                        self.assertLess(abs(v["non_snow_transfer_residual_mm"]),1e-8)
+                        results.append(v["snapshots"][-1]["swe"])
+                # Only this cold, fixed-forcing fixture: no global monotonicity claim.
+                self.assertEqual(len(results),3)
+                self.assertLess(results[0],results[1])
+                self.assertLess(results[1],results[2])
+
     def test_negative_rejected(self):
         r,a=self.forcing()
         with self.assertRaises(ValueError):

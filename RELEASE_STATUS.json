@@ -1,24 +1,24 @@
 {
-  "release": "0.6.0",
-  "date": "2026-11-11",
+  "release": "0.7.3",
+  "date": "2026-12-21",
   "product": "MeteoPortinatx Unified",
-  "working_version": "0.7.0-dev",
-  "working_version_note": "Version of the code on main, single source src/meteo_version.py. The -dev suffix means no release is declared: release above is still the last declared one. components describe the code on main, not what Render or Pages serve; deployment fields below are measurements with their own dates and are not changed by this unification.",
+  "working_version": "0.7.3",
+  "working_version_note": "v0.7.3 published and independently accepted at the recorded immutable tag. Technical acceptance is not operational readiness, predictive skill, or durability.",
   "components": {
-    "portinatx_core": "0.7.0-dev",
-    "pirineo_core": "0.7.0-dev",
-    "pirineo_extended": "0.7.0-dev",
-    "unified_application": "0.7.0-dev",
-    "public_api": "0.7.0-dev",
-    "regional_engine": "0.7.0-dev"
+    "portinatx_core": "0.7.3",
+    "pirineo_core": "0.7.3",
+    "pirineo_extended": "0.7.3",
+    "unified_application": "0.7.3",
+    "public_api": "0.7.3",
+    "regional_engine": "0.7.3"
   },
   "components_at_last_release": {
-    "portinatx_core": "0.6.1",
-    "pirineo_core": "0.6.1",
-    "pirineo_extended": "0.6.1",
-    "unified_application": "0.6.0",
-    "public_api": "0.6.0",
-    "regional_engine": "0.6.0"
+    "portinatx_core": "0.7.3",
+    "pirineo_core": "0.7.3",
+    "pirineo_extended": "0.7.3",
+    "unified_application": "0.7.3",
+    "public_api": "0.7.3",
+    "regional_engine": "0.7.3"
   },
   "delivery": "public_site_and_render_verified_2026-12-19_ephemeral_preview",
   "web_deployed": true,
@@ -60,6 +60,91 @@
     "parity_status_2026-12-16": "failure (scheduled runs 2026-12-12, 13, 15, 16)"
   },
   "status_verified_at": "2026-12-19T17:22:42Z",
-  "post_release_changes": "About 100 pull requests merged to main since 0.6.0 (2026-11-11 to 2026-12-07); many add laboratory, shadow or inert modules that are not published. No new release is declared. See docs/ESTADO-PROYECTO-2026-12-07.md.",
-  "public_lightning_policy": "MTG-LI excluded from guaranteed public coverage while EUMETSAT credentials and data-time validation are absent. Missing lightning is UNKNOWN, never evidence of no lightning. Reassess after an authorized end-to-end live check."
+  "post_release_changes": "0.7.2 candidate: #619/#639 engineering, native AROME evidence, security pinning, ingest/transport/UI; #618 ALP receipt cutoffs, XEMA staged QC, IFS availability, M2 and M3 shadow. No automatic activation or forecast skill claim.",
+  "public_lightning_policy": "MTG-LI excluded from guaranteed public coverage while EUMETSAT credentials and data-time validation are absent. Missing lightning is UNKNOWN, never evidence of no lightning. Reassess after an authorized end-to-end live check.",
+  "release_tag": "v0.7.3",
+  "release_metadata_note": "Canonical v0.7.3 tag and non-draft GitHub release independently verified. Exact acceptance refers only to the tagged commit at the audit time.",
+  "operational_release_ready": false,
+  "previous_published_release": {
+    "version": "0.7.2",
+    "tag": "v0.7.2",
+    "commit": "ad1fc1009f1561ef16279a3200d123de96227e20",
+    "published_at": "2026-12-20T23:26:54Z",
+    "components": {
+      "portinatx_core": "0.7.2",
+      "pirineo_core": "0.7.2",
+      "pirineo_extended": "0.7.2",
+      "unified_application": "0.7.2",
+      "public_api": "0.7.2",
+      "regional_engine": "0.7.2"
+    }
+  },
+  "release_preparation": {
+    "state": "PUBLISHED_ACCEPTED",
+    "prepared_on": "2026-12-21",
+    "note": "Publication and exact technical acceptance verified on immutable tag. All three readiness flags remain false; historical deployment fields preserved."
+  },
+  "publication_verification": {
+    "version": "0.7.3",
+    "tag": "v0.7.3",
+    "commit": "a035928c827ead8f91293259d62fc99819d96068",
+    "release_id": 491037445,
+    "published_at": "2026-12-21T10:30:40Z",
+    "url": "https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.3",
+    "state": "PUBLISHED",
+    "independent_exact_acceptance": "PASS",
+    "source": "GitHub release API and independent exact-origin postpublication audit",
+    "unified_ci_run": 50777117613,
+    "exact_audit": {
+      "run_id": 50781065547,
+      "job_id": 156707300604,
+      "artifact_id": 17427934183,
+      "artifact_bytes": 2282,
+      "artifact_sha256": "12562500862fde91384a2754ca160e35ff1e8f490c307c286bca3be5cb709e6d",
+      "commit": "a035928c827ead8f91293259d62fc99819d96068",
+      "checked_at": "2026-12-21T10:32:10Z",
+      "conclusion": "success",
+      "render_exact": true,
+      "pages_exact": true,
+      "source_list_exact": true,
+      "backend_contract": true,
+      "both_cores_fresh": true
+    }
+  },
+  "older_published_release": {
+    "version": "0.7.1",
+    "tag": "v0.7.1",
+    "commit": "29b9485a94456125815a0656adcde094422c8332",
+    "published_at": "2026-12-20T14:23:09Z",
+    "components": {
+      "portinatx_core": "0.7.1",
+      "pirineo_core": "0.7.1",
+      "pirineo_extended": "0.7.1",
+      "unified_application": "0.7.1",
+      "public_api": "0.7.1",
+      "regional_engine": "0.7.1"
+    }
+  },
+  "previous_release_preparation": {
+    "state": "PUBLISHED_ACCEPTANCE_PENDING",
+    "prepared_on": "2026-12-20",
+    "note": "Tag and non-draft GitHub release independently verified. Exact independent acceptance not established in this audit. Preserve v0.7.1 and v0.7.2 tags; do not rerun the absent-tag prepublication gate as a postpublication acceptance."
+  },
+  "previous_publication_verification": {
+    "version": "0.7.2",
+    "tag": "v0.7.2",
+    "commit": "ad1fc1009f1561ef16279a3200d123de96227e20",
+    "release_id": 490503462,
+    "published_at": "2026-12-20T23:26:54Z",
+    "url": "https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.2",
+    "state": "PUBLISHED",
+    "independent_exact_acceptance": "NOT_ESTABLISHED",
+    "source": "GitHub release API and tag comparison",
+    "unified_ci_run": 50694502735
+  },
+  "stable_prepublication_preparation": {
+    "state": "TAG_AND_ACCEPTANCE_REQUIRED",
+    "prepared_on": "2026-12-21",
+    "note": "Draft stable candidate only. Last actual publication v0.7.2 remains recorded verbatim in publication_verification. No new tag, no exact current origin acceptance, no operational or scientific promotion."
+  }
 }

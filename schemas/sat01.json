@@ -1,0 +1,137 @@
+{
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "collection": {
+      "const": "EO:EUM:DAT:0691"
+    },
+    "generated": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "through": {
+      "type": [
+        "null",
+        "string"
+      ],
+      "format": "date-time"
+    },
+    "state": {
+      "enum": [
+        "FRESH",
+        "DELAYED",
+        "PARTIAL",
+        "UNAVAILABLE"
+      ]
+    },
+    "errors": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "portinatx": {
+          "$ref": "#/$defs/windows"
+        },
+        "pirineo": {
+          "$ref": "#/$defs/windows"
+        }
+      },
+      "required": [
+        "portinatx",
+        "pirineo"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "version",
+    "collection",
+    "generated",
+    "through",
+    "state",
+    "errors",
+    "counts"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "windows": {
+      "type": "object",
+      "properties": {
+        "5": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/radii"
+            }
+          ]
+        },
+        "15": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/radii"
+            }
+          ]
+        },
+        "30": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/radii"
+            }
+          ]
+        }
+      },
+      "required": [
+        "5",
+        "15",
+        "30"
+      ],
+      "additionalProperties": false
+    },
+    "radii": {
+      "type": "object",
+      "properties": {
+        "10": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "30": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "60": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "120": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "250": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "10",
+        "30",
+        "60",
+        "120",
+        "250"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

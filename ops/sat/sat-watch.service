@@ -1,0 +1,10 @@
+[Unit]
+Description=Check MeteoPortinatx satellite dispatch freshness
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.local/lib/meteoportinatx/sat_watch.py --once
+Environment=GH_PROMPT_DISABLED=1
+TimeoutStartSec=105
+NoNewPrivileges=yes
+UMask=0077

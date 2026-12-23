@@ -25,7 +25,8 @@ def record(complete):
     return {"pista":"perfiles","tipo":"perfil","modelo":"ecmwf_ifs025",
             "tiempos":{"inicializacion_estado":"OK",
                        "inicializacion_utc":"2026-12-17T00:00:00Z",
-                       "captura_utc":"2026-12-17T07:00:00Z"},
+                       "captura_utc":"2026-12-17T07:00:00Z",
+                       "descarga_utc":"2026-12-17T07:05:00Z"},
             "original":{"json":[point(complete),point(complete)]},
             "puntos":[{"id":"masella","cota_proveedor_m":1600.0},
                       {"id":"la_molina","cota_proveedor_m":1600.0}]}

@@ -225,8 +225,9 @@ def _public_view(domain: str, part: str, original: dict) -> dict:
                 and (pm := _public_sea_pairing(c.get("pareo_modelo"))) else {})}
             for c in (original.get("channels") or []) if isinstance(c, dict)
         ]
+        result["coastal_coverage"] = nowcast.coastal.coastal_coverage(original)
         result["sources"] = [
-            {**_pick(src, {"name", "status", "data_time", "freshness", "age_min", "limit_min"}),
+            {**_pick(src, {"name", "kind", "status", "data_time", "freshness", "age_min", "limit_min"}),
              # Only predefined metric families and finite state labels may be public.
              "metrics_freshness": {k: v for k, v in (src.get("metrics_freshness") or {}).items()
                                    if k in ("wave", "wind", "sea_level")
@@ -317,16 +318,15 @@ class Store:
         issued = parsed["core"].get("issued")
         _utc_issue(issued)
         if domain == "portinatx":
-            # kind=context (sidecar climatológico) es contexto, no una fuente costera utilizable: no puede
-            # sostener la publicación cuando todas las fuentes reales han fallado.
-            usable = sum(x.get("status") == "ok" and x.get("kind") != "context"
-                         for x in parsed["core"].get("sources", []) if isinstance(x, dict))
-            if not usable:
-                raise ValueError("no fresh, usable coastal source")
+            coverage = nowcast.coastal.coastal_coverage(parsed["core"])
+            usable = coverage["supporting_source_count"]
+            if not coverage["publishable"]:
+                raise ValueError("no fresh, usable coastal source: UNKNOWN " + coverage["reason"])
         else:
-            usable = len(parsed["core"].get("puntos", []))
+            coverage = nowcast_shared.mountain_coverage(parsed["core"])
+            usable = coverage["usable_points"]
             if not usable:
-                raise ValueError("no valid mountain point forecasts")
+                raise ValueError("UNKNOWN: " + coverage["reason"])
         projected = {part: json.dumps(_public_view(domain, part, parsed[part]), ensure_ascii=False,
                                       sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
                      for part in PARTS[domain]}
@@ -550,7 +550,8 @@ class Service:
                     if stored_manifest.read_bytes() != manifest_raw:
                         return None
                     return {"domain": "pirineo", "issued": current["issued"],
-                            "sha256": package_hash, "source_count": len(nowcast_shared.read_json(packet.parts["core"])["puntos"]),
+                            "sha256": package_hash, "source_count": nowcast_shared.mountain_coverage(
+                                nowcast_shared.read_json(packet.parts["core"]))["usable_points"],
                             "reused": True}
             # Keep the native collector's cache, quota state and ledger untouched.
             with tempfile.TemporaryDirectory() as folder:

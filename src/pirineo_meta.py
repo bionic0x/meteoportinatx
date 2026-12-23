@@ -21,8 +21,8 @@ import os
 import re
 import statistics
 import urllib.error
-import urllib.parse
 import urllib.request
+from openmeteo_transport import model_url, read_bounded, ENSEMBLE_URL, FORECAST_URL
 
 from meteo_version import PRODUCT_VERSION as VERSION  # noqa: E402  (fuente única: src/meteo_version.py)
 # Fase: mismo umbral de bulbo húmedo que el motor 0–72 h (HIPÓTESIS, ver knowledge_base)
@@ -78,6 +78,8 @@ MAX_FETCH_SECONDS = 22
 
 
 def _as_float(x):
+    if isinstance(x, bool):
+        return None
     try:
         z = float(x)
         if z != z or abs(z) == float("inf"):
@@ -89,11 +91,8 @@ def _as_float(x):
 
 def _get_json(url):
     req = urllib.request.Request(url, headers={"User-Agent": "PirineoNowcast/0.3 (+research; noncommercial)"})
-    with urllib.request.urlopen(req, timeout=MAX_FETCH_SECONDS) as res:
-        raw = res.read(25_000_000 + 1)
-        if len(raw) > 25_000_000:
-            raise ValueError("API payload exceeds size limit")
-        return json.loads(raw)
+    return json.loads(read_bounded(req, 25_000_000, MAX_FETCH_SECONDS, urllib.request.urlopen,
+                                   "API payload exceeds size limit"))
 
 
 def _point_coords():
@@ -108,12 +107,7 @@ def build_url(model, pts=None):
     if model not in ENSEMBLES and model not in SHADOW_ENSEMBLES:
         raise ValueError("unknown ensemble model")
     pts = pts or _point_coords()
-    q = {"latitude": ",".join(str(p["lat"]) for p in pts),
-         "longitude": ",".join(str(p["lon"]) for p in pts),
-         "elevation": ",".join(str(p["elevation"]) for p in pts),
-         "models": model, "hourly": ",".join(FIELDS),
-         "forecast_days": HORIZON, "timezone": "UTC"}
-    return "https://ensemble-api.open-meteo.com/v1/ensemble?" + urllib.parse.urlencode(q)
+    return model_url(ENSEMBLE_URL, model, pts, FIELDS, HORIZON)
 
 
 def build_deterministic_url(model, pts=None):
@@ -121,12 +115,7 @@ def build_deterministic_url(model, pts=None):
     if model not in DETERMINISTIC:
         raise ValueError("unknown deterministic model")
     pts = pts or _point_coords()
-    q = {"latitude": ",".join(str(p["lat"]) for p in pts),
-         "longitude": ",".join(str(p["lon"]) for p in pts),
-         "elevation": ",".join(str(p["elevation"]) for p in pts),
-         "models": model, "hourly": ",".join(FIELDS),
-         "forecast_days": HORIZON, "timezone": "UTC"}
-    return "https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(q)
+    return model_url(FORECAST_URL, model, pts, FIELDS, HORIZON)
 
 
 def parse_deterministic(payload, model, pts=None):
@@ -143,8 +132,11 @@ def parse_deterministic(payload, model, pts=None):
         data = {}
         for var in FIELDS:
             vals = h.get(f"{var}_{model}", h.get(var))
-            if vals is None or len(vals) != len(times):
-                raise ValueError("missing deterministic field: " + var)
+            if vals is None:
+                # A missing optional field cannot erase other measured variables.
+                vals = [None] * len(times)
+            if not isinstance(vals, list) or len(vals) != len(times):
+                raise ValueError("deterministic field/time mismatch: " + var)
             data[var] = vals
         dates = defaultdict(list)
         for k, ts in enumerate(times):
@@ -273,6 +265,56 @@ def family_summaries(parsed, model):
                                "wet_bulb_basis": "fraction of members WITH precipitation (>=0.1 mm/h) whose precipitating hours reach Tw<=0 C; Tw at station pressure; None if <10 such members",
                                "basis": "complete UTC day; raw-member-fraction; uncalibrated; not forecast probability"}
     return ans
+
+
+def daily_support(summary, kind, now, pts=None):
+    """Count usable point-days on the requested UTC calendar, not payload rows.
+
+    Short regional horizons remain partial; no extrapolation or new weights.
+    Conditional wet-bulb support requires precipitating members, not dry votes.
+    """
+    pts = pts or _point_coords()
+    days = [(now.astimezone(UTC).date() + timedelta(days=i)).isoformat() for i in range(HORIZON)]
+    fields = ("snowfall", "precipitation", "wet_bulb")
+    counts = dict.fromkeys(fields, 0)
+    usable = blendable = 0
+
+    def finite(value, nonnegative=False):
+        return (type(value) in (float, int) and math.isfinite(value)
+                and (not nonnegative or value >= 0))
+
+    for point in pts:
+        rows = summary.get(point["id"], {})
+        for day in days:
+            row = rows.get(day, {})
+            if kind in ("ensemble", "shadow"):
+                valid = row.get("valid_members", {})
+                def member_support(key, value):
+                    return (type(valid.get(key)) is int and valid[key] >= 10 and finite(value, True))
+                snow = member_support("snowfall", (row.get("snow_cm") or {}).get("p50"))
+                rain = member_support("precipitation", (row.get("precip_mm") or {}).get("p50"))
+                wet = member_support("wet_bulb", row.get("wet_bulb_le0_fraction"))
+                blendable += int(snow or wet)
+            else:
+                snow = finite(row.get("snow_cm"), True)
+                rain = finite(row.get("precip_mm"), True)
+                wet = finite(row.get("tw_min_c"))
+            for key, ok in zip(fields, (snow, rain, wet)):
+                counts[key] += int(ok)
+            usable += int(snow or rain or wet)
+    expected = len(pts) * len(days)
+    def state(count):
+        return "UNKNOWN" if count == 0 else "VALID" if count == expected else "DEGRADED"
+    return {"schema": "meta-daily-support/1", "expected_point_days": expected,
+            "first_day_utc": days[0], "last_day_utc": days[-1],
+            "usable_point_days": usable, "blendable_point_days": blendable,
+            "state": "UNKNOWN" if not usable else
+                     "VALID" if all(n == expected for n in counts.values()) else "DEGRADED",
+            "fields": {key: {"valid_point_days": n, "expected_point_days": expected,
+                             "state": state(n), "reason": "ZERO_VALID_POINT_DAYS" if n == 0 else
+                             "INCOMPLETE_POINT_DAYS" if n < expected else None}
+                       for key, n in counts.items()},
+            "wet_bulb_basis": "conditional on precipitating members" if kind != "deterministic" else "daily minimum"}
 
 
 def _normalize_weights(families, verified_skill=None):
@@ -653,13 +695,23 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
                 value = fn(model)
                 if kind in ("ensemble", "shadow"):
                     locations, summary = value
-                    results[model] = summary
                 else:
-                    locations = len(value)
-                    results[model] = value
-                rows[model] = {"state": "OK", "locations": locations, "kind": kind,
+                    locations, summary = len(value), value
+                support = daily_support(summary, kind, now, pts)
+                rows[model] = {"state": "OK" if support["usable_point_days"] else "UNKNOWN",
+                               "transport_state": "RECEIVED", "daily_support": support,
+                               "locations": locations, "kind": kind,
                                "family": families[model], "model_run_init": "UNVERIFIED",
                                "source": "Open-Meteo " + ("ensemble" if kind == "shadow" else kind) + " API"}
+                if not support["usable_point_days"]:
+                    rows[model]["reason"] = "NO_VALID_POINT_DAYS"
+                    continue
+                # No dates outside the requested calendar enter the current product.
+                first, last = support["first_day_utc"], support["last_day_utc"]
+                summary = {pid: {day: row for day, row in days.items() if first <= day <= last}
+                           for pid, days in summary.items()}
+                if kind == "deterministic" or support["blendable_point_days"]:
+                    results[model] = summary
             except Exception as exc:
                 row = {"state": "UNKNOWN", "kind": kind, "error": type(exc).__name__ + ": " + str(exc)[:180]}
                 if isinstance(exc, urllib.error.HTTPError):
@@ -699,7 +751,7 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
                                                         backoff.get("ensemble"))
     stations, weights = combine(models, verified_skill)
     # Backward compatibility: status describes the ensemble, not all providers.
-    # This additional health contract describes acquisition, not valid-day coverage or skill.
+    # Distinguish received payloads from available daily support; neither is skill.
     def coverage(kind, requested):
         rows = [source_status[m] for m in requested]
         ok = sum(row["state"] == "OK" for row in rows)
@@ -708,6 +760,8 @@ def run(fetch_json=None, previous=None, indices=None, verified_skill=None, now=N
         state = ("DISABLED" if not rows else "OK" if ok == len(rows) else
                  "PARTIAL" if ok else "UNKNOWN")
         return {"state": state, "requested": len(rows), "available": ok,
+                "received": sum(r.get("transport_state") == "RECEIVED" for r in rows),
+                "zero_support": sum(r.get("reason") == "NO_VALID_POINT_DAYS" for r in rows),
                 "rate_limited": limited, "deferred": deferred, "kind": kind}
     acquisition = {"ensemble": coverage("ensemble", ENSEMBLES),
                    "deterministic": coverage("deterministic", DETERMINISTIC if include_deterministic else ())}

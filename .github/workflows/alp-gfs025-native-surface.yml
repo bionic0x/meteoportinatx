@@ -2,6 +2,8 @@ name: ALP native NOAA GFS025 surface pilot
 on:
   pull_request:
     paths:
+      - 'scripts/gfs025_transport.py'
+      - 'tests/test_gfs025_transport.py'
       - 'scripts/alp_gfs025_native_surface.py'
       - 'tests/test_alp_gfs025_native_surface.py'
       - '.github/workflows/alp-gfs025-native-surface.yml'
@@ -20,6 +22,7 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install eccodes==2.50.1 eccodeslib==2.50.2.38
       - run: python -m unittest discover -s tests -p test_alp_gfs025_native_surface.py -v
+      - run: python -m unittest discover -s tests -p test_gfs025_transport.py -v
   capture:
     needs: contract
     if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.GDRIVE_ARCHIVE == 'activo'

@@ -28,6 +28,7 @@ from ledger_a1_scoring import score as score_a1
 import a1_references as refs
 import a1_episodes as episodes
 import a1_ensemble_matching as ensemble
+from a1_mf_match_storage import SizeBound, write_matches, read_matches
 
 UTC = timezone.utc
 KIND = "A1_EXPERIMENTAL_MF_MATCH"
@@ -62,6 +63,48 @@ def number(value):
 
 def canonical(obj):
     return json.dumps(obj,sort_keys=True,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode()
+
+
+SNAPSHOT_NAMES={"observations.json","matches.json","scores.json","revision-audit.json","episode-audit.json","ensemble-matches.json"}
+
+
+def dump_snapshot(root,name,obj):
+    """Bounded compact encoding of NEW derived snapshots, never rewrite originals."""
+    if name not in SNAPSHOT_NAMES:
+        raise ValueError("unexpected snapshot name")
+    payload=canonical(obj)
+    if len(payload)>archive.MAX_JSON:
+        raise ValueError(f"snapshot {name}: size {len(payload)} exceeds bound {archive.MAX_JSON}")
+    with (Path(root)/name).open("xb") as f:
+        f.write(payload)
+
+
+def check_snapshot(root,name,expected):
+    """Preserve original gate, distinguish missing/size/digest without logging data."""
+    if name not in SNAPSHOT_NAMES:
+        raise ValueError("unexpected snapshot name")
+    path=Path(root)/name
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"snapshot {name}: missing or not regular")
+    size=path.stat().st_size
+    if size>archive.MAX_JSON:
+        raise ValueError(f"snapshot {name}: size {size} exceeds bound {archive.MAX_JSON}")
+    try:
+        archive.check_original(path,expected)
+    except ValueError:
+        raise ValueError(f"snapshot {name}: digest or expected identity mismatch") from None
+
+
+def write_ensemble(root,report,obs,limit=None):
+    """Store every ensemble pair, sharded when needed. Beyond the shard bounds, an explicit
+    UNKNOWN replaces the report so the MF observations are still preserved."""
+    limit=archive.MAX_JSON if limit is None else limit
+    try:
+        return report,write_matches(root,report,limit,"ensemble-matches")
+    except SizeBound:
+        report=ensemble.match([],obs,p.select_stations(),observation_index,match_observation)
+        report.update(status="UNKNOWN_SNAPSHOT_SIZE_LIMIT",counts={"SNAPSHOT_SIZE_LIMIT":1})
+        return report,write_matches(root,report,limit,"ensemble-matches")
 
 
 def subset(raw,ids,start,end):
@@ -292,9 +335,9 @@ def validate(root):
     if idx["kind"]!=KIND or idx["campaign_started"] or idxs[0].stem!=idx["capture_id"]:
         raise ValueError("invalid experimental observation archive")
     for name in ("observations.json","matches.json"):
-        archive.check_original(root/name,idx["sha256"][name])
+        check_snapshot(root,name,idx["sha256"][name])
     obs=archive.read(root/"observations.json")
-    match=archive.read(root/"matches.json")
+    match=read_matches(root,idx["sha256"],archive.MAX_JSON)
     if obs["kind"]!="A1_MF_SOURCE_SUBSET" or match["kind"]!="A1_EXPERIMENTAL_MATCH_SNAPSHOT" or match["campaign_started"]:
         raise ValueError("invalid payload")
     index=observation_index(obs)
@@ -310,21 +353,23 @@ def validate(root):
         if status!="MATCHED_EXPERIMENTAL" or o!=rec["observation"]:
             raise ValueError("observation matching not reproducible")
     if "scores.json" in idx["sha256"]:
-        archive.check_original(root/"scores.json",idx["sha256"]["scores.json"])
+        check_snapshot(root,"scores.json",idx["sha256"]["scores.json"])
         if archive.read(root/"scores.json")!=score_a1(match):
             raise ValueError("score snapshot not reproducible")
     if "revision-audit.json" in idx["sha256"]:
-        archive.check_original(root/"revision-audit.json",idx["sha256"]["revision-audit.json"])
+        check_snapshot(root,"revision-audit.json",idx["sha256"]["revision-audit.json"])
         audit=archive.read(root/"revision-audit.json")
         if audit["status"]=="COMPARED" and refs.revisions(refs.source_observations(audit["source"]),obs)!=audit["report"]:
             raise ValueError("revision audit not reproducible")
     if "episode-audit.json" in idx["sha256"]:
-        archive.check_original(root/"episode-audit.json",idx["sha256"]["episode-audit.json"])
+        check_snapshot(root,"episode-audit.json",idx["sha256"]["episode-audit.json"])
         if archive.read(root/"episode-audit.json")!=episodes.audit(obs,p.select_stations()):
             raise ValueError("episode audit not reproducible")
     if "ensemble-matches.json" in idx["sha256"]:
-        archive.check_original(root/"ensemble-matches.json",idx["sha256"]["ensemble-matches.json"])
-        ensemble.verify(archive.read(root/"ensemble-matches.json"),obs,p.select_stations(),observation_index,match_observation)
+        check_snapshot(root,"ensemble-matches.json",idx["sha256"]["ensemble-matches.json"])
+        ensemble.verify(read_matches(root,idx["sha256"],archive.MAX_JSON,"ensemble-matches"),obs,p.select_stations(),observation_index,match_observation)
+    elif any(n.startswith("ensemble-matches") for n in idx["sha256"]) or any(root.glob("ensemble-matches*")):
+        raise ValueError("ensemble parts without their main file")
     return {"capture_id":idx["capture_id"],"source_rows":sum(len(f["rows"]) for d in obs["sources"].values() for f in d["files"]),
             "departments_captured":sum(d["status"]=="CAPTURED" for d in obs["sources"].values()),
             "unique_forecast_windows":match["unique_forecast_windows"],"matched_windows":len(ids),
@@ -349,23 +394,17 @@ def capture(repo,token,cid,code_sha,out):
         except Exception as exc:
             matches=matching([],obs)
             matches.update(counts={"FORECAST_ARCHIVE_UNAVAILABLE":1},error_type=type(exc).__name__)
-        archive.dump(root/"observations.json",obs)
-        archive.dump(root/"matches.json",matches)
-        archive.dump(root/"scores.json",score_a1(matches))
+        dump_snapshot(root,"observations.json",obs)
+        match_names=write_matches(root,matches,archive.MAX_JSON)
+        dump_snapshot(root,"scores.json",score_a1(matches))
         revision=refs.audit(repo,token,obs,now)
-        archive.dump(root/"revision-audit.json",revision)
+        dump_snapshot(root,"revision-audit.json",revision)
         episode_report=episodes.audit(obs,p.select_stations())
-        archive.dump(root/"episode-audit.json",episode_report)
+        dump_snapshot(root,"episode-audit.json",episode_report)
         ensemble_report=ensemble.audit(repo,token,obs,p.select_stations(),observation_index,match_observation)
-        # Compact serialization keeps complete member vectors without pretty-print expansion.
-        blob=json.dumps(ensemble_report,sort_keys=True,allow_nan=False,separators=(",",":")).encode()
-        if len(blob)>archive.MAX_JSON:
-            ensemble_report=ensemble.match([],obs,p.select_stations(),observation_index,match_observation)
-            ensemble_report.update(status="UNKNOWN_SNAPSHOT_SIZE_LIMIT",counts={"SNAPSHOT_SIZE_LIMIT":1})
-            blob=json.dumps(ensemble_report,sort_keys=True,allow_nan=False,separators=(",",":")).encode()
-        (root/"ensemble-matches.json").write_bytes(blob)
+        ensemble_report,ensemble_names=write_ensemble(root,ensemble_report,obs)
         idx={"kind":KIND,"capture_id":cid,"captura_utc":p.iso(now),"code_commit":code_sha,
-             "campaign_started":False,"sha256":{n:p.sha256((root/n).read_bytes()) for n in ("observations.json","matches.json","scores.json","revision-audit.json","episode-audit.json","ensemble-matches.json")}}
+             "campaign_started":False,"sha256":{n:p.sha256((root/n).read_bytes()) for n in ("observations.json",*match_names,"scores.json","revision-audit.json","episode-audit.json",*ensemble_names)}}
         archive.dump(root/"indice"/f"{cid}.json",idx)
         summary=validate(root)
         tar,man=arc.empaquetar(root,out)
