@@ -2,11 +2,14 @@
 from hashlib import sha256
 import json
 from pathlib import Path
-import re
 
 MAX_PARTS=32
-PART=re.compile(r"matches-part-[0-9]{3}\.json")
+STEMS=("matches","ensemble-matches")
 STORAGE="A1_MATCH_SHARDS/1"
+
+
+class SizeBound(ValueError):
+    """The snapshot does not fit the bounded shards; never raised for invalid data."""
 
 
 def canonical(obj):
@@ -14,44 +17,54 @@ def canonical(obj):
 
 
 def write_new(root,name,b,limit):
-    if len(b)>limit:raise ValueError(f"{name}: size bound")
+    if len(b)>limit:raise SizeBound(f"{name}: size bound")
     with (Path(root)/name).open("xb") as f:f.write(b)
 
 
-def write_matches(root,match,limit):
+def check_stem(stem):
+    if stem not in STEMS:raise ValueError("unexpected match snapshot name")
+    return stem+".json"
+
+
+def part_names(stem,n):
+    return [f"{stem}-part-{i:03}.json" for i in range(n)]
+
+
+def write_matches(root,match,limit,stem="matches"):
+    main=check_stem(stem)
     if not isinstance(match,dict) or not isinstance(match.get("pairs"),list) or "pair_storage" in match:
         raise ValueError("invalid match snapshot")
     raw=canonical(match)
     if len(raw)<=limit:
-        write_new(root,"matches.json",raw,limit)
-        return ["matches.json"]
+        write_new(root,main,raw,limit)
+        return [main]
     # Leave headroom for future metadata; never increase per-file integrity bound.
     cap=min(limit,4_000_000)
     groups=[];parts=[];n=2
     for row in match["pairs"]:
         b=canonical(row)
-        if len(b)+2>cap:raise ValueError("individual match exceeds shard cap")
+        if len(b)+2>cap:raise SizeBound("individual match exceeds shard cap")
         extra=len(b)+bool(parts)
         if n+extra>cap:
             groups.append(parts);parts=[];n=2
         n+=len(b)+bool(parts);parts.append(b)
-        if len(groups)>=MAX_PARTS:raise ValueError("match shard count bound")
+        if len(groups)>=MAX_PARTS:raise SizeBound("match shard count bound")
     if parts:groups.append(parts)
-    if not 1<=len(groups)<=MAX_PARTS:raise ValueError("match shard roster")
-    names=[f"matches-part-{i:03}.json" for i in range(len(groups))]
+    if not 1<=len(groups)<=MAX_PARTS:raise SizeBound("match shard roster")
+    names=part_names(stem,len(groups))
     descriptor={k:v for k,v in match.items() if k!="pairs"}
     descriptor["pair_storage"]={"schema":STORAGE,"pairs_count":len(match["pairs"]),
         "full_canonical_sha256":sha256(raw).hexdigest(),
         "parts":[{"name":name,"count":len(group)} for name,group in zip(names,groups)]}
     meta=canonical(descriptor)
-    if len(meta)>limit:raise ValueError("match descriptor size bound")
+    if len(meta)>limit:raise SizeBound("match descriptor size bound")
     # Validate roster and absence before writing any files.
-    if any((Path(root)/name).exists() or (Path(root)/name).is_symlink() for name in ["matches.json",*names]):
+    if any((Path(root)/name).exists() or (Path(root)/name).is_symlink() for name in [main,*names]):
         raise FileExistsError("match snapshot already exists")
     for name,group in zip(names,groups):
         write_new(root,name,b"["+b",".join(group)+b"]",limit)
-    write_new(root,"matches.json",meta,limit)
-    return ["matches.json",*names]
+    write_new(root,main,meta,limit)
+    return [main,*names]
 
 
 def read_one(root,name,index,limit):
@@ -63,12 +76,12 @@ def read_one(root,name,index,limit):
     return json.loads(b)
 
 
-def read_matches(root,index,limit):
-    root=Path(root)
-    match=read_one(root,"matches.json",index,limit)
+def read_matches(root,index,limit,stem="matches"):
+    main=check_stem(stem);root=Path(root)
+    match=read_one(root,main,index,limit)
     if not isinstance(match,dict):raise ValueError("match snapshot type")
-    actual={p.name for p in root.glob("matches-part-*.json")}
-    indexed={n for n in index if n.startswith("matches-part-")}
+    actual={p.name for p in root.glob(stem+"-part-*.json")}
+    indexed={n for n in index if n.startswith(stem+"-part-")}
     if "pair_storage" not in match:
         if actual or indexed or not isinstance(match.get("pairs"),list):raise ValueError("legacy match roster")
         return match
@@ -77,8 +90,8 @@ def read_matches(root,index,limit):
         raise ValueError("match descriptor schema")
     entries=d["parts"]
     if not isinstance(entries,list) or not 1<=len(entries)<=MAX_PARTS:raise ValueError("match part count")
-    names=[f"matches-part-{i:03}.json" for i in range(len(entries))]
-    if actual!=set(names) or indexed!=set(names) or any(not PART.fullmatch(n) for n in indexed):
+    names=part_names(stem,len(entries))
+    if actual!=set(names) or indexed!=set(names):
         raise ValueError("match shard roster")
     pairs=[]
     for name,entry in zip(names,entries):
