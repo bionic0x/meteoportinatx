@@ -16,4 +16,4 @@ systemctl --user list-timers sat-watch.timer
 journalctl --user -u sat-watch.service
 ```
 
-The check skips recent runs and runs pending for up to 30 minutes. Older pending runs are treated as stuck: they are logged and no longer block new requests. GitHub capacity still limits actual observation times. Do not run a second timer for the same repository. Verify six launch opportunities and inspect paired observation times before relying on cadence. Disable with `systemctl --user disable --now sat-watch.timer`.
+The check skips recent runs and runs pending for up to 30 minutes. Older pending runs are treated as stuck: they are logged and no longer block new requests. A stuck run may still hold the workflow concurrency group, so if `Ignoring stuck run` repeats in the journal, cancel that run by hand. GitHub capacity still limits actual observation times. Do not run a second timer for the same repository. Verify six launch opportunities and inspect paired observation times before relying on cadence. Disable with `systemctl --user disable --now sat-watch.timer`.

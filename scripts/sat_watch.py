@@ -7,7 +7,7 @@ import time
 
 REPO = "bionic0x/meteoportinatx"
 WF = "sat-hour.yml"
-# The job times out at 18 minutes; a run still pending after this is stuck.
+# The job times out at 18 minutes once started; a run pending this long is probably stuck.
 STALE_PENDING = 1800
 
 
