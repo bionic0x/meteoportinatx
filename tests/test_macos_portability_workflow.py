@@ -38,6 +38,12 @@ class MacosPortability(unittest.TestCase):
         self.assertEqual(len({w for w, _ in WORKFLOWS.values()}), len(WORKFLOWS))
         preflight = (WF / "release-acceptance-preflight.yml").read_text(encoding="utf-8")
         self.assertIn('--macos "$MACOS_RUN"', preflight)
+        audit = (WF / "release-published-audit.yml").read_text(encoding="utf-8")
+        self.assertIn("MACOS_RUN: ${{ inputs.macos_run }}", audit)
+        calls = [line for line in audit.splitlines() if "release_published_audit.py --sha" in line]
+        self.assertEqual(len(calls), 2)
+        for line in calls:
+            self.assertIn('${MACOS_RUN:+--macos "$MACOS_RUN"}', line)
 
     def test_published_audit_by_version(self):
         self.assertEqual(required_runs("0.7.3", 1, 2), {"ci": 1, "pages": 2})
