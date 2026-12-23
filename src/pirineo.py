@@ -1119,10 +1119,11 @@ def source_permission(source: str = "climaynievepirineos", now=None, public: boo
 
 
 class _StationPages:
-    """Lectura de páginas por estación de un mismo proveedor, acotada en tiempo.
+    """Lectura de páginas por estación de un mismo proveedor, con corte si deja de responder.
     Con el proveedor caído, repetir la espera en cada estación agotaba el plazo de toda la publicación (#248):
     tras dos fallos seguidos del servidor o de la red, o al agotar el presupuesto, no se consulta el resto.
-    Un 4xx es una respuesta del proveedor sobre esa página: no indica una caída."""
+    Un 4xx es una respuesta sobre esa página y no indica una caída, salvo 429 (cuota agotada): corta ya (#32).
+    El presupuesto se mira antes de cada petición: no interrumpe una respuesta que llega muy despacio."""
     MAX_FAILS, BUDGET_S, TIMEOUT_S = 2, 120.0, 10.0
 
     def __init__(self, provider: str):
@@ -1137,7 +1138,10 @@ class _StationPages:
         except Exception as exc:
             code = getattr(exc.__cause__, "code", None)
             self.failed += 1
-            self.streak = 0 if isinstance(code, int) and 400 <= code < 500 else self.streak + 1
+            if code == 429:
+                self.streak = self.MAX_FAILS
+            else:
+                self.streak = 0 if isinstance(code, int) and 400 <= code < 500 else self.streak + 1
             raise
         self.streak = 0
         return raw
@@ -1147,6 +1151,12 @@ class _StationPages:
         if self.failed and not out:
             raise RuntimeError(f"{self.provider}: ninguna estación disponible")
         return out
+
+
+def _missing_note(name: str, val: list[dict]) -> str:
+    """Estaciones configuradas que no llegaron en la lectura. Breve: la interfaz recorta el estado a 140 caracteres."""
+    missing = {"cnp": len(CNP_STATIONS), "meteociel": len(MCL_STATIONS)}.get(name, 0) - len(val)
+    return f" · {missing} sin datos: desconocido" if missing > 0 else ""
 
 
 def src_cnp() -> list[dict]:
@@ -1531,9 +1541,7 @@ def build(dem: dict | None = None) -> dict:
                 # Transparencia: una estación leída cuyo último dato pasa de 24 h no se muestra; se dice cuántas.
                 old = sum(1 for o in val if o.get("edad_min") is None or o["edad_min"] > 24 * 60)
                 srcs[name] = f"{st} · {len(val)} estaciones" + (f" ({old} sin dato en 24 h, no se muestran)" if old else "")
-                missing = {"cnp": len(CNP_STATIONS), "meteociel": len(MCL_STATIONS)}.get(name, 0) - len(val)
-                if missing > 0:
-                    srcs[name] += f" · {missing} sin respuesta o sin datos (estado desconocido)"
+                srcs[name] += _missing_note(name, val)
             else:
                 srcs[name] = st
         except PermissionError:

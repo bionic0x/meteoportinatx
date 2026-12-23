@@ -59,6 +59,22 @@ class StationPages(unittest.TestCase):
         result, http = self.meteociel([http_error(404)] * (n - 1) + [b"x"])
         self.assertEqual((len(result), http.call_count), (1, n))
 
+    def test_exhausted_quota_stops_at_once(self):
+        result, http = self.meteociel([b"x", http_error(429)] + [b"x"] * 20)
+        self.assertEqual((len(result), http.call_count), (1, 2))
+
+    def test_missing_stations_are_declared(self):
+        n = len(pi.MCL_STATIONS)
+        self.assertEqual(pi._missing_note("meteociel", [{}] * (n - 7)), " · 7 sin datos: desconocido")
+        self.assertEqual(pi._missing_note("cnp", []), f" · {len(pi.CNP_STATIONS)} sin datos: desconocido")
+        self.assertEqual(pi._missing_note("meteociel", [{}] * n), "")
+        self.assertEqual(pi._missing_note("xema", []), "")
+        longest = ("API falló (RuntimeError); caché de 179 min · 10 estaciones (10 sin dato en 24 h, no se muestran)"
+                   + pi._missing_note("cnp", []))
+        self.assertLessEqual(len(longest), 140)
+        # y el estado publicado la incorpora
+        self.assertIn("srcs[name] += _missing_note(name, val)", Path(pi.__file__).read_text(encoding="utf-8"))
+
     def test_time_budget_bounds_a_slow_provider(self):
         clock = iter(range(0, 10_000, 50))
         with mock.patch.object(pi.time, "monotonic", side_effect=lambda: float(next(clock))):
