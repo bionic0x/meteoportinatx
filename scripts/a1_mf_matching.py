@@ -368,6 +368,8 @@ def validate(root):
     if "ensemble-matches.json" in idx["sha256"]:
         check_snapshot(root,"ensemble-matches.json",idx["sha256"]["ensemble-matches.json"])
         ensemble.verify(read_matches(root,idx["sha256"],archive.MAX_JSON,"ensemble-matches"),obs,p.select_stations(),observation_index,match_observation)
+    elif any(n.startswith("ensemble-matches") for n in idx["sha256"]) or any(root.glob("ensemble-matches*")):
+        raise ValueError("ensemble parts without their main file")
     return {"capture_id":idx["capture_id"],"source_rows":sum(len(f["rows"]) for d in obs["sources"].values() for f in d["files"]),
             "departments_captured":sum(d["status"]=="CAPTURED" for d in obs["sources"].values()),
             "unique_forecast_windows":match["unique_forecast_windows"],"matched_windows":len(ids),

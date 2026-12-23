@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 import a1_mf_matching as m  # noqa: E402
@@ -78,6 +79,50 @@ class EnsembleStorage(unittest.TestCase):
     def test_unexpected_name_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:
             with self.assertRaisesRegex(ValueError,"unexpected"):write_matches(td,report(1),1024,"../x")
+
+
+class CapturePackage(unittest.TestCase):
+    """Whole path: capture writes, indexes and validates a package with a sharded ensemble."""
+    LIMIT=6000
+
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.report=report(200);self.verified=[]
+        episode={"hour_counts":{},"closed_clusters":0}
+        obs={**OBS,"kind":"A1_MF_SOURCE_SUBSET"}
+        for target,name,value in (
+                (m,"acquire",lambda now:obs),(m,"remote_forecasts",lambda *a:[]),
+                (m.refs,"audit",lambda *a:{"status":"UNKNOWN"}),(m.episodes,"audit",lambda *a:episode),
+                (m.ensemble,"audit",lambda *a:self.report),
+                (m.ensemble,"verify",lambda r,*a:self.verified.append(r)),
+                (m.archive,"MAX_JSON",self.LIMIT),(m.archive,"outvar",lambda *a:None)):
+            q=patch.object(target,name,value);q.start();self.addCleanup(q.stop)
+
+    def restored(self):
+        out=Path(self.tmp.name)/"out"
+        with patch("builtins.print"):
+            m.capture("owner/repo",None,"1-1","a"*40,out)
+        man=json.loads((out/"captura-1-1.manifest.json").read_bytes())
+        dest=Path(self.tmp.name)/"restored"
+        result=m.arc.extraer((out/"captura-1-1.tar.gz").read_bytes(),man,dest)
+        self.assertEqual(result["nuevos"],len(man["ficheros"]))
+        return dest,man
+
+    def test_restored_package_verifies_every_pair(self):
+        dest,man=self.restored()
+        parts=list(dest.glob(STEM+"-part-*.json"))
+        self.assertGreater(len(parts),1)
+        index=json.loads((dest/"indice"/"1-1.json").read_bytes())["sha256"]
+        self.assertTrue({f.name for f in parts}<=set(index))
+        self.verified.clear()
+        self.assertEqual(m.validate(dest),man["summary"])
+        self.assertEqual(self.verified,[self.report])
+
+    def test_parts_without_main_file_are_rejected(self):
+        dest,_=self.restored()
+        path=dest/"indice"/"1-1.json";index=json.loads(path.read_bytes())
+        del index["sha256"][STEM+".json"];path.write_text(json.dumps(index))
+        with self.assertRaisesRegex(ValueError,"without their main file"):m.validate(dest)
 
 
 if __name__=="__main__":
