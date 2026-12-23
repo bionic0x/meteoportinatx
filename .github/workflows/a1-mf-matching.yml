@@ -33,6 +33,7 @@ jobs:
           python -m unittest discover -s tests -p test_a1_references.py
           python -m unittest discover -s tests -p test_a1_climatology_episodes.py
           python -m unittest discover -s tests -p test_a1_ensemble_matching.py
+          python -m unittest discover -s tests -p test_a1_ensemble_storage.py
       - name: Read MF HOR and restore frozen NWP, archive rolling matches
         id: pack
         env:
