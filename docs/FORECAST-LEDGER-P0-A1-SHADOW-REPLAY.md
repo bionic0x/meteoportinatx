@@ -24,5 +24,9 @@ shadow predictions before validity, and a separate authorization gate.
 
     python scripts/a1_shadow_replay.py --training /private/train/matches.json --evaluation /private/eval/matches.json --training-published-at UTC_TIMESTAMP
 
+Si `matches.json` está fragmentado (`matches-part-NNN.json`), debe leerse dentro
+del paquete restaurado completo, con su carpeta `indice/`. / A sharded
+`matches.json` must stay inside its complete restored package, with `indice/`.
+
 Use only original restored verified packages, not reconstructed historical
 predictions. No automatic scheduling or deployment integration.
