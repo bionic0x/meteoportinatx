@@ -388,7 +388,7 @@ def http_get(url: str, *, timeout: float = 25.0, headers: dict | None = None,
                 break
             if attempt < retries:
                 time.sleep(3.0 * (attempt + 1))
-    raise RuntimeError(f"GET falló ({url.split('?')[0]}): {last}")
+    raise RuntimeError(f"GET falló ({url.split('?')[0]}): {last}") from last
 
 
 def get_json(url: str, **kw) -> Any:
