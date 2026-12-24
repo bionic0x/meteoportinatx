@@ -1,0 +1,204 @@
+{
+  "authorization_reference": null,
+  "authorized": false,
+  "frozen_utc": "2026-12-24T00:26:30Z",
+  "schema": "nasa-surface-pilot/1",
+  "selection": {
+    "collections": {
+      "MCD43A2": "C2343116525-LPCLOUD",
+      "MCD43A3": "C2278860820-LPCLOUD",
+      "VNP21": "C2545314550-LPCLOUD"
+    },
+    "dates": [
+      {
+        "granules": {
+          "MCD43A2": {
+            "catalogue_size": 20.0963,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2462466116-LPCLOUD",
+            "name": "MCD43A2.A2014032.h18v04.061.2021248121323.hdf",
+            "temporal_extent": {
+              "BeginningDateTime": "2014-01-24T00:00:00.000Z",
+              "EndingDateTime": "2014-02-08T23:59:59.999Z"
+            }
+          },
+          "MCD43A3": {
+            "catalogue_size": 91.2242,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2336860649-LPCLOUD",
+            "name": "MCD43A3.A2014032.h18v04.061.2021248121323.hdf",
+            "temporal_extent": {
+              "BeginningDateTime": "2014-01-24T00:00:00.000Z",
+              "EndingDateTime": "2014-02-08T23:59:59.999Z"
+            }
+          },
+          "VNP21": {
+            "catalogue_size": 84.7490501403809,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2840795456-LPCLOUD",
+            "name": "VNP21.A2014032.1206.002.2024019032318.nc",
+            "temporal_extent": {
+              "BeginningDateTime": "2014-02-01T12:06:00.000Z",
+              "EndingDateTime": "2014-02-01T12:12:00.000Z"
+            }
+          }
+        },
+        "nominal_date": "2014-02-01"
+      },
+      {
+        "granules": {
+          "MCD43A2": {
+            "catalogue_size": 20.6381,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2466451608-LPCLOUD",
+            "name": "MCD43A2.A2015032.h18v04.061.2021318134029.hdf",
+            "temporal_extent": {
+              "BeginningDateTime": "2015-01-24T00:00:00.000Z",
+              "EndingDateTime": "2015-02-08T23:59:59.999Z"
+            }
+          },
+          "MCD43A3": {
+            "catalogue_size": 87.3107,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2340050650-LPCLOUD",
+            "name": "MCD43A3.A2015032.h18v04.061.2021318134029.hdf",
+            "temporal_extent": {
+              "BeginningDateTime": "2015-01-24T00:00:00.000Z",
+              "EndingDateTime": "2015-02-08T23:59:59.999Z"
+            }
+          },
+          "VNP21": {
+            "catalogue_size": 87.4531764984131,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2901663547-LPCLOUD",
+            "name": "VNP21.A2015032.1306.002.2024065093526.nc",
+            "temporal_extent": {
+              "BeginningDateTime": "2015-02-01T13:06:00.000Z",
+              "EndingDateTime": "2015-02-01T13:12:00.000Z"
+            }
+          }
+        },
+        "nominal_date": "2015-02-01"
+      },
+      {
+        "granules": {
+          "MCD43A2": {
+            "catalogue_size": 19.3887,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2467240222-LPCLOUD",
+            "name": "MCD43A2.A2016032.h18v04.061.2021344014031.hdf",
+            "temporal_extent": {
+              "BeginningDateTime": "2016-01-24T00:00:00.000Z",
+              "EndingDateTime": "2016-02-08T23:59:59.999Z"
+            }
+          },
+          "MCD43A3": {
+            "catalogue_size": 93.9364,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2344146949-LPCLOUD",
+            "name": "MCD43A3.A2016032.h18v04.061.2021344014031.hdf",
+            "temporal_extent": {
+              "BeginningDateTime": "2016-01-24T00:00:00.000Z",
+              "EndingDateTime": "2016-02-08T23:59:59.999Z"
+            }
+          },
+          "VNP21": {
+            "catalogue_size": 83.5048198699951,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2723534656-LPCLOUD",
+            "name": "VNP21.A2016032.1218.002.2023181071140.nc",
+            "temporal_extent": {
+              "BeginningDateTime": "2016-02-01T12:18:00.000Z",
+              "EndingDateTime": "2016-02-01T12:24:00.000Z"
+            }
+          }
+        },
+        "nominal_date": "2016-02-01"
+      },
+      {
+        "granules": {
+          "MCD43A2": {
+            "catalogue_size": 19.8347,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2465814550-LPCLOUD",
+            "name": "MCD43A2.A2017032.h18v04.061.2021265051448.hdf",
+            "temporal_extent": {
+              "BeginningDateTime": "2017-01-24T00:00:00.000Z",
+              "EndingDateTime": "2017-02-08T23:59:59.999Z"
+            }
+          },
+          "MCD43A3": {
+            "catalogue_size": 86.8313,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2337326206-LPCLOUD",
+            "name": "MCD43A3.A2017032.h18v04.061.2021265051448.hdf",
+            "temporal_extent": {
+              "BeginningDateTime": "2017-01-24T00:00:00.000Z",
+              "EndingDateTime": "2017-02-08T23:59:59.999Z"
+            }
+          },
+          "VNP21": {
+            "catalogue_size": 84.5794019699097,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2838292947-LPCLOUD",
+            "name": "VNP21.A2017032.1254.002.2024017162145.nc",
+            "temporal_extent": {
+              "BeginningDateTime": "2017-02-01T12:54:00.000Z",
+              "EndingDateTime": "2017-02-01T13:00:00.000Z"
+            }
+          }
+        },
+        "nominal_date": "2017-02-01"
+      }
+    ],
+    "domains": {
+      "font-romeu": [
+        42.505,
+        2.035
+      ],
+      "formigueres": [
+        42.6147,
+        2.1044
+      ],
+      "grandvalira": [
+        42.5423,
+        1.7334
+      ],
+      "la-molina": [
+        42.34,
+        1.94
+      ],
+      "les-angles": [
+        42.5784,
+        2.0748
+      ],
+      "masella": [
+        42.35,
+        1.9
+      ],
+      "ordino-arcalis": [
+        42.629,
+        1.506
+      ],
+      "pal-arinsal": [
+        42.572,
+        1.4845
+      ],
+      "porte-puymorens": [
+        42.548,
+        1.835
+      ],
+      "weissfluhjoch": [
+        46.82962,
+        9.80934
+      ]
+    },
+    "rule": {
+      "min_fraction": 0.5,
+      "min_native_pixels": 4,
+      "radius_m": 1500,
+      "reference_domain": "weissfluhjoch"
+    }
+  },
+  "selection_sha256": "cba326b61c88e89e25306fa8e6e635c673b2983eafa050f6e116bcf5731b9920"
+}
