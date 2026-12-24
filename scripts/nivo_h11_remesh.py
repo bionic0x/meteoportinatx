@@ -59,12 +59,9 @@ def remesh(layers):
     out = [dict(x) for x in layers]
     if len(out) > 1 and out[0]["depth_m"] < TOP_MIN_M and dissimilarity(*out[:2]) < math.inf:
         out[:2] = [merge(*out[:2])]
-    while out[0]["depth_m"] > TOP_MAX_M:
+    while out[0]["depth_m"] > TOP_MAX_M and len(out) < 100:
         half = {**out[0], **{k: out[0][k]/2 for k in ("mass_kg_m2", "depth_m", "enthalpy_j_m2")}}
         out[:1] = [half, dict(half)]
-        # A deep initial cell needs several halvings; the budget is enforced below.
-        if len(out) >= 100:
-            break
     while len(out) > MAX_LAYERS:
         cost, i = min((dissimilarity(out[i], out[i+1]), i) for i in range(PROTECTED_TOP, len(out)-1))
         if cost == math.inf:
@@ -123,7 +120,7 @@ def replay(seq, initial, policy, variant):
         off = 0.
         while off < 1800-1e-8:
             limit = surface_limit(layers) if meshed else geometry(layers)[2]
-            dt = min(30., 1800-off, limit*.9)
+            dt = min(30., 1800-off, math.inf if limit is None else limit*.9)
             if dt < .25 or steps >= 400000:
                 status = "STEP_BUDGET_OR_STABILITY_LIMIT"
                 break
@@ -248,6 +245,13 @@ def legacy_reproduced(runs):
     return set(got) == set(ARCHIVED_RMSE) and all(abs(got[k]-v) < 1e-9 for k, v in ARCHIVED_RMSE.items())
 
 
+def same_manual_support(runs):
+    """Interior errors are comparable only if every variant used the same manual points."""
+    seen = {tuple((m["file"], m["snapshot_h"], f, q, m[f][q]["n"]) for m in r.get("manual", ())
+                  for f in ("depth", "height") for q in ("temperature", "density")) for r in runs}
+    return len(seen) == 1 and seen != {()}
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--archive", required=True)
@@ -267,9 +271,10 @@ def main():
     with ProcessPoolExecutor() as pool:
         runs = list(pool.map(job, [(seq, initial, policy, variant, manuals)
                                    for variant in VARIANTS for policy in ARCHIVED_RMSE]))
-    ok = legacy_reproduced(runs)
+    ok, support = legacy_reproduced(runs), same_manual_support(runs)
     report = {"schema": "nivo-h11-remesh/1", "initial_state": info, "source_sha256": h.sha(raw),
               "profile_zip_sha256": h.ZIP, "qc_adjustments": len(audit), "legacy_reproduced": ok,
+              "same_manual_support": support,
               "manual_profiles": manuals, "runs": runs, "operational": False, "physical_validation": False,
               "ledger_eligible": False,
               "limitations": ["One episode already seen in earlier runs: development contrast, not independent validation.",
@@ -282,8 +287,8 @@ def main():
     print("MANUAL", json.dumps([{k: m[k] for k in ("file", "utc_label", "depth_m")} for m in manuals]))
     for r in runs:
         print("RUN", json.dumps({k: v for k, v in r.items() if k not in ("points", "profiles")}))
-    print("LEGACY_REPRODUCED", ok)
-    return 0 if ok and all(r["complete"] for r in runs) else 1
+    print("LEGACY_REPRODUCED", ok, "SAME_MANUAL_SUPPORT", support)
+    return 0 if ok and support and all(r["complete"] for r in runs) else 1
 
 
 if __name__ == "__main__":

@@ -1,3 +1,4 @@
+import importlib.util
 import math
 import sys
 import unittest
@@ -5,6 +6,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
+if importlib.util.find_spec("numpy") is None:
+    raise unittest.SkipTest("requires numpy; mandatory in nivo-h11-remesh.yml")
 import nivo_h11_remesh as r  # noqa: E402
 from alp_surface_energy import CI, LF  # noqa: E402
 
@@ -93,6 +96,22 @@ class RemeshTests(unittest.TestCase):
         self.assertFalse(r.legacy_reproduced(good[:1]))
         good[0]["tss"] = {"rmse": 3.9}
         self.assertFalse(r.legacy_reproduced(good))
+
+    def test_solver_layer_limit_is_never_exceeded(self):
+        column = [layer(.05, 200, liquid=.5*(i % 2)) for i in range(100)]
+        self.assertLessEqual(len(r.remesh(column)), 100)
+
+    def test_single_layer_column_has_no_interlayer_limit(self):
+        for variant in r.VARIANTS:
+            self.assertTrue(r.replay(snowfall(2), [layer(.3, 300)], "fixed08", variant)["complete"])
+
+    def test_missing_or_unequal_manual_support_is_not_comparable(self):
+        def run(n):
+            q = {"temperature": {"n": n}, "density": {"n": 2}}
+            return {"manual": [{"file": "f", "snapshot_h": "144.0", "depth": q, "height": q}]}
+        self.assertTrue(r.same_manual_support([run(13), run(13)]))
+        self.assertFalse(r.same_manual_support([run(13), run(12)]))
+        self.assertFalse(r.same_manual_support([{"manual": []}, {"manual": []}]))
 
     def test_manual_comparison_reports_both_frames(self):
         column = [layer(.5, 200, -10.), layer(.5, 400, -2.)]
