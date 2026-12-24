@@ -39,6 +39,7 @@ jobs:
           PY
           python3 scripts/geo05_donor_geometry.py --glo "$RUNNER_TEMP/glo.zip" --geoid "$RUNNER_TEMP/geoid.zip" --parent "$RUNNER_TEMP/parent.zip" --retry "$RUNNER_TEMP/retry.zip" --out "$RUNNER_TEMP/donor.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
         with:
           name: geo05-donor-geometry
           # Se vuelven a guardar las cuatro entradas: los originales caducan el 28-12-2026.
