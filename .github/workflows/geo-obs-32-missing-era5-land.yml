@@ -1,0 +1,66 @@
+name: GEO-OBS 32 missing ERA5-Land recovery
+on:
+  pull_request:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - 'scripts/geo_obs_32_missing_era5_land.py'
+      - '.github/workflows/geo-obs-32-missing-era5-land.yml'
+  push:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - 'scripts/geo_obs_32_missing_era5_land.py'
+      - '.github/workflows/geo-obs-32-missing-era5-land.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  public-contract:
+    if: github.repository == 'bionic0x/meteoportinatx'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover single derived response only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_32_missing_era5_land.py --out missing-era5-land.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: missing-era5-land-public-receipt
+          path: missing-era5-land.json
+          retention-days: 30
+  protected-read:
+    needs: public-contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
+    environment: cdse-research
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Archive missing response only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          python scripts/geo_obs_32_missing_era5_land.py --private-archive --out missing-era5-land.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: missing-era5-land-private-readback-receipt
+          path: missing-era5-land.json
+          retention-days: 30

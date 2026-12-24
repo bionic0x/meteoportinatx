@@ -1,0 +1,79 @@
+name: GEO-OBS indexed S2 native TOA (approval required)
+on:
+  pull_request:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - 'scripts/geo_obs_s2_native_toa_indexed.py'
+      - '.github/workflows/geo-obs-s2-native-toa-indexed.yml'
+  push:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - 'scripts/geo_obs_s2_native_toa_indexed.py'
+      - '.github/workflows/geo-obs-s2-native-toa-indexed.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('geo-obs-native-toa-indexed-pr-{0}', github.event.pull_request.number) || 'geo-obs-s2-native-contrast' }}
+  cancel-in-progress: false
+jobs:
+  public-contract:
+    if: github.repository == 'bionic0x/meteoportinatx'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: boto3==1.40.45 rasterio==1.4.3 numpy==2.3.5
+          python -m pip check
+          python scripts/geo_obs_s2_native_toa_indexed.py --self-test
+      - name: Public exact L1C UUID catalogue only
+        run: python scripts/geo_obs_s2_native_toa_indexed.py --out catalogue.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s2-indexed-toa-catalogue
+          path: catalogue.json
+          if-no-files-found: warn
+          retention-days: 30
+  protected-read:
+    needs: public-contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
+    environment: cdse-research
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: boto3==1.40.45 rasterio==1.4.3 numpy==2.3.5
+          python -m pip check
+          python scripts/geo_obs_s2_native_toa_indexed.py --self-test
+      - name: Pinned TLM index; one original tilepart per band and private readback
+        env:
+          CDSE_S3_ACCESS_KEY: ${{ secrets.CDSE_S3_ACCESS_KEY }}
+          CDSE_S3_SECRET_KEY: ${{ secrets.CDSE_S3_SECRET_KEY }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_MAX_ATTEMPTS: '1'
+        run: python scripts/geo_obs_s2_native_toa_indexed.py --private-archive --out indexed-toa.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s2-indexed-toa-receipt
+          path: indexed-toa.json
+          if-no-files-found: warn
+          retention-days: 30

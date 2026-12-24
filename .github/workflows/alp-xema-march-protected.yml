@@ -1,0 +1,61 @@
+name: ALP March XEMA protected original readback
+on:
+  pull_request:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - 'scripts/alp_xema_sar_march.py'
+      - 'scripts/alp_xema_march_protected.py'
+      - 'tests/fixtures/xema-march-public-receipt.zip.b64'
+      - '.github/workflows/alp-xema-march-protected.yml'
+  push:
+    branches: [geo-obs-01-contract-probe]
+    paths: ['.github/workflows/alp-xema-march-protected.yml']
+permissions:
+  contents: read
+concurrency:
+  group: alp-xema-march-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'protected' }}
+  cancel-in-progress: false
+jobs:
+  public-contract:
+    if: github.repository == 'bionic0x/meteoportinatx'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          test "$(git hash-object scripts/alp_xema_sar_march.py)" = 6d38d4e490b5b3ca39b126df6c18a2853521e8f9
+          python scripts/alp_xema_sar_march.py --self-test
+          python scripts/alp_xema_march_protected.py --self-test
+  protected-read:
+    needs: public-contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event_name == 'push' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.run_attempt == 1 && vars.GDRIVE_ARCHIVE == 'activo'
+    environment: cdse-research
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover immutable XEMA sources privately
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          ARCHIVE_ENABLED: ${{ vars.GDRIVE_ARCHIVE }}
+        run: python scripts/alp_xema_march_protected.py --out xema-march-readback-receipt.json
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('xema-march-readback-receipt.json') != ''
+        with:
+          name: xema-march-private-readback-receipt
+          path: xema-march-readback-receipt.json
+          retention-days: 30
