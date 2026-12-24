@@ -182,6 +182,22 @@ class Capture(unittest.TestCase):
         # Bajar otra vez la misma revisión no crea una tercera copia.
         cap.upload(self.second_capture(other), store)
         self.assertEqual(len(list(archived.rglob("*.rev-*.json.gz"))), len(revisions))
+        self.assertTrue(cap.verify(archived)["integro"], cap.verify(archived)["errores"][:3])
+
+    def test_truncated_download_is_never_indexed(self):
+        import archive_store
+
+        class Truncated(archive_store.LocalStore):
+            def get(self, rel):
+                return super().get(rel) + b"\0"           # gzip lo descomprime igual: solo el SHA lo delata
+        store, archived = self.archive()
+        self.run_capture()
+        cap.upload(self.root, store)
+        with mock.patch("sys.stderr"):
+            rep = cap.upload(self.second_capture(), Truncated(store.root))
+        self.assertIn("CONFLICTO", rep.values())
+        self.assertNotIn("equivalente", rep.values())
+        self.assertTrue(cap.verify(archived)["integro"])
 
     def test_unresolved_conflict_is_red_and_not_indexed(self):
         import archive_store

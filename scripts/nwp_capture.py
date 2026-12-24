@@ -426,15 +426,17 @@ def _archive_duplicate(store, rel, data):
 
     Repetir un ciclo cambia la hora de captura y, con ella, los bytes. Si el original es el mismo vale el ya
     archivado; si cambió de verdad, la revisión se guarda aparte. Nunca se sobrescribe."""
-    have = store.get(f"capturas/{rel}")
+    have, digest = store.get(f"capturas/{rel}"), store.stat(f"capturas/{rel}")["sha256"]
+    if sha256(have) != digest:
+        raise ValueError("descarga incompleta del archivo")
     old, new = (json.loads(gzip.decompress(b)) for b in (have, data))
     if contenido_sha(old["original"]["json"]) == contenido_sha(new["original"]["json"]):
-        return "equivalente", rel, sha256(have)
+        return "equivalente", rel, digest
     # La clave es el contenido, no los bytes: volver a bajar la misma revisión no crea otra.
     revision = f"{rel.removesuffix('.json.gz')}.rev-{contenido_sha(new['original']['json'])[:16]}.json.gz"
     known = store.stat(f"capturas/{revision}")
     if known:
-        return "revision", revision, sha256(store.get(f"capturas/{revision}"))
+        return "revision", revision, known["sha256"]
     store.put(f"capturas/{revision}", data)
     return "revision", revision, sha256(data)
 

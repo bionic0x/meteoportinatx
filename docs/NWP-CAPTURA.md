@@ -91,7 +91,8 @@ Corregido tras esa captura.
   - mismo contenido (repetir un ciclo cambia la hora de captura): `equivalente`, vale lo ya archivado;
   - contenido distinto: `revision`, se guarda aparte como `<clave>.rev-<huella>.json.gz`;
   - si no se puede comparar: `CONFLICTO`, el resto sigue subiendo y la ejecución termina en rojo.
-- El índice archivado declara la ruta y el SHA-256 de lo que hay **en el archivo**, y anota en `archivo` cada caso.
+- El índice archivado declara la ruta y el SHA-256 de lo que hay **en el archivo**, y anota en `archivo` cada caso
+  (`resultados[].ruta` conserva la ruta original de la captura).
   Los índices subidos a Drive antes de este cambio pueden no coincidir con sus ficheros; no se corrigen, porque el
   archivo no se sobrescribe. Las Releases no se ven afectadas.
 
