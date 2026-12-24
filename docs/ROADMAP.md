@@ -1,4 +1,64 @@
-# Hoja de ruta de MeteoPortinatx (estado a 7-12-2026)
+# Hoja de ruta de MeteoPortinatx (estado a 24-12-2026)
+
+Lo que sigue hasta «Histórico» es lo vigente. Clases de resultado, siempre separadas: observado, retrospectivo,
+prospectivo y experimental. Nada de esta hoja cambia pesos operativos ni avisos.
+
+## Dónde estamos
+
+- **Publicado:** v0.7.3 (21-12-2026), en `main`. La web se actualiza sola; Render se redespliega a mano.
+- **En desarrollo:** `release/0.8.0-dev`, línea experimental de observación por satélite, mar y modelos de nieve.
+  Decisión del titular (23-12-2026): alcance completo. **Su puerta de aceptación sigue en «no apta».**
+- **Datos prospectivos:** la captura de pronósticos funciona a diario y se archiva en Releases y en Drive. Las
+  comparaciones A1 con Météo-France cubren pocos días y estaciones: **no permiten afirmar acierto todavía**.
+
+## Camino a la 0.8.0
+
+| Línea | Qué falta | Depende de |
+|---|---|---|
+| Temperatura del mar (CMEMS) | Relectura en la nube de los datos del 18-12, licencia e incertidumbre local | Titular: licencia |
+| Catálogo STAC | Comparar huellas entre catálogos y resolver los criterios «no aplicable» | Titular: regla de la puerta |
+| Nieve FSC, SCL y NDSI | Medidas independientes, errores por banda y licencias | Titular y terceros |
+| Temperatura del suelo y albedo | Confirmar la guía de calidad y autorizar la descarga del piloto | Titular |
+| Radar SAR | Filiación de 16 productos | Respuesta de Copernicus |
+| Modelos de nieve H10/H11 | Episodios prospectivos reservados e independientes | Tiempo |
+
+Ya integrado: recibos conservados (PR 866), licencias (867), incertidumbre de la nieve (868) y piloto de superficie
+sin descargas (870). Pendiente de fusión: relectura del mar (869).
+
+Detalle: [aceptación](ACEPTACION-0.8.0-ALPHA.md), [licencias](GEO-OBS-LICENCIAS-0.8.0.md),
+[recibos conservados](datos/geo-obs/recibos-congelados/README.md).
+
+## Fechas que no esperan
+
+- **2-1-2027:** caducan ocho artefactos que leen los workflows `regional-grid-*`. Hay copia en Drive; falta migrar la lectura.
+- **10-1-2027:** termina el piloto RC4. Falta decidir dónde se archiva su resultado.
+- **Desde el 17-1-2027:** caducan los artefactos que leen las demás auditorías de la 0.8.0. Hace falta una conservación general.
+
+## Decisiones del titular
+
+1. Redesplegar Render tras el PR 862. La comprobación de paridad seguirá en rojo hasta entonces, y volverá a
+   estarlo cuando la versión `0.8.0-dev` llegue a `main`.
+2. Enviar a Copernicus la consulta sobre los productos de radar.
+3. Almacén duradero (issue 257): aceptar Drive o elegir otra opción.
+4. Licencias: aportar los textos oficiales que rechazan la lectura automática y aceptar la revisión.
+5. Autorizar el piloto de la NASA.
+6. Elegir entre los planificadores de los PR 761 y 762.
+
+## Siguiente trabajo sin decisión pendiente
+
+- Copia de pronósticos en Drive: el índice puede no coincidir con el archivo si se repite una captura.
+- Aviso automático si falla el archivo A1 de Météo-France.
+- Conjunto acumulado de comparaciones, hoy limitado a ventanas de 7 días.
+- Pruebas del PR 826 (altura de nubes y nieve por cota) y revisión de los PR 847, 850, 853, 849 y 854;
+  después, los borradores de nieve 846, 851, 852, 857 y 858.
+
+---
+
+# Histórico: estado del 30-11 al 7-12-2026
+
+**No está vigente.** Se conserva como registro. Desde entonces se activó la captura prospectiva, el archivado en
+Drive es real y se publicaron las versiones v0.7.0 a v0.7.3. El «laboratorio v0.7» que se menciona abajo es un
+prototipo de diseño, no esas versiones.
 
 > **Actualización 7-12-2026.** Desde el 1-12 se fusionaron también #130–#138: archivo de pronósticos en Releases (#130) y su auditoría F0 (#131), perfiles verticales (#133), verificación SEPI (#134), previsión experimental a 10 días (#135) y las correcciones del triaje (#136, #138). Evaluación, estado de las 12 issues abiertas y próximos pasos en [Estado del proyecto](ESTADO-PROYECTO-2026-12-07.md); la secuencia de la §2 queda sustituida por la de ese documento.
 

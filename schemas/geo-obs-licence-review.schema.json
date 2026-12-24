@@ -1,0 +1,486 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GEO-OBS licence review v0.1",
+  "description": "Revisión de licencias por línea; no es asesoramiento jurídico. Las reglas que impiden PASS viven en tests/test_geo_obs_licence_review.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "release",
+    "review_date",
+    "author",
+    "legal_advice",
+    "operational",
+    "ledger_eligible",
+    "notice",
+    "sources",
+    "lines"
+  ],
+  "properties": {
+    "schema": {
+      "const": "geo-obs-licence-review/0.1"
+    },
+    "release": {
+      "const": "0.8.0"
+    },
+    "review_date": {
+      "type": "string"
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1
+    },
+    "legal_advice": {
+      "const": false
+    },
+    "operational": {
+      "const": false
+    },
+    "ledger_eligible": {
+      "const": false
+    },
+    "notice": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "provider",
+          "products",
+          "read_level",
+          "documents",
+          "clauses",
+          "rights",
+          "attribution",
+          "doi",
+          "conditions",
+          "conflicts"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provider": {
+            "type": "string",
+            "minLength": 1
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "read_level": {
+            "enum": [
+              "FIRST_HAND",
+              "SEARCH_SUMMARY",
+              "REPO_DECLARED"
+            ]
+          },
+          "documents": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "url",
+                "role",
+                "read_level",
+                "date",
+                "sha256",
+                "text_sha256",
+                "bytes"
+              ],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "pattern": "^https://"
+                },
+                "role": {
+                  "enum": [
+                    "GOVERNING_TEXT",
+                    "SUPPORTING",
+                    "PRODUCT_METADATA"
+                  ]
+                },
+                "read_level": {
+                  "enum": [
+                    "FIRST_HAND",
+                    "SEARCH_SUMMARY",
+                    "REPO_DECLARED"
+                  ]
+                },
+                "date": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "sha256": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "text_sha256": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "bytes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                },
+                "not_read_reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1
+                }
+              },
+              "if": {
+                "properties": {
+                  "read_level": {
+                    "const": "FIRST_HAND"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "sha256": {
+                    "type": "string"
+                  },
+                  "bytes": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "else": {
+                "required": [
+                  "not_read_reason"
+                ],
+                "properties": {
+                  "sha256": {
+                    "type": "null"
+                  },
+                  "not_read_reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "clauses": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "ref",
+                "quote",
+                "basis"
+              ],
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "quote": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "basis": {
+                  "enum": [
+                    "FIRST_HAND",
+                    "SECONDARY"
+                  ]
+                }
+              }
+            }
+          },
+          "rights": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "internal_use",
+              "publish_derivatives",
+              "redistribute_originals"
+            ],
+            "properties": {
+              "internal_use": {
+                "enum": [
+                  "YES",
+                  "CONDITIONAL",
+                  "NO",
+                  "UNKNOWN"
+                ]
+              },
+              "publish_derivatives": {
+                "enum": [
+                  "YES",
+                  "CONDITIONAL",
+                  "NO",
+                  "UNKNOWN"
+                ]
+              },
+              "redistribute_originals": {
+                "enum": [
+                  "YES",
+                  "CONDITIONAL",
+                  "NO",
+                  "UNKNOWN"
+                ]
+              }
+            }
+          },
+          "attribution": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "doi": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            }
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "conflicts": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "description",
+                "status"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "status": {
+                  "enum": [
+                    "OPEN",
+                    "RESOLVED"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "lines": {
+      "type": "array",
+      "minItems": 9,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "sources",
+          "outputs",
+          "verdict",
+          "ready_for_acceptance",
+          "missing",
+          "verifier",
+          "owner_acceptance"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "STAC_METADATA",
+              "FSC_TCD_CLD_QA",
+              "SCL_NATIVE",
+              "NDSI",
+              "SAR_SWS_WDS",
+              "CMEMS_SST",
+              "H10_H11_SOO",
+              "ALBEDO",
+              "LST"
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "role"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "role": {
+                  "enum": [
+                    "PRIMARY",
+                    "SECONDARY",
+                    "CANDIDATE"
+                  ]
+                }
+              }
+            }
+          },
+          "outputs": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "line",
+                "contains",
+                "attribution",
+                "detail"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "contains": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "attribution": {
+                  "enum": [
+                    "COMPLETE",
+                    "PARTIAL",
+                    "MISSING"
+                  ]
+                },
+                "detail": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "verdict": {
+            "enum": [
+              "PASS",
+              "PARTIAL",
+              "BLOCKED"
+            ]
+          },
+          "ready_for_acceptance": {
+            "type": "boolean"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "verifier": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "date",
+                  "evidence"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "evidence": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            ]
+          },
+          "owner_acceptance": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "by",
+                  "date",
+                  "evidence"
+                ],
+                "properties": {
+                  "by": {
+                    "const": "titular"
+                  },
+                  "date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "evidence": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "maxItems": 9
+    }
+  }
+}

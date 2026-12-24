@@ -1,0 +1,2318 @@
+{
+  "schema": "geo-obs-catalogue-crosswalk/0.2",
+  "ledger_eligible": false,
+  "generated_utc": "2026-12-24T00:24:57.835513+00:00",
+  "manifest_sha256": {
+    "e1b-spatial-samples-20261219.json": "46e6dd0369e253c5aac0f326dbdab78c4baefb1fb149e74b4af81d924d54e946",
+    "e1b-spatial-complement-20261219.json": "18a352b8f894ec5db4b8f0640fc8b485fc1f42421f87fd6ec4c15f426e853094",
+    "e1b-fsc-paired-20261219.json": "9a2dbaf7b77392aa9d7507cddeb4aadea7ff12c8c37d1620008cf0d0142fd417"
+  },
+  "expected": 24,
+  "rows": [
+    {
+      "product": "FSC",
+      "id": "5dfb2929-8463-4d10-ae5b-24e16669c05a",
+      "name": "CLMS_WSI_FSC_020m_T31TCH_20261207T104918_S2B_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-07T10:49:18.000000Z",
+        "End": "2026-12-07T10:49:18.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.53321795123158,
+              42.338181864006444
+            ],
+            [
+              1.904936699406012,
+              42.338181864006444
+            ],
+            [
+              1.904936699406012,
+              43.347442789128465
+            ],
+            [
+              0.53321795123158,
+              43.347442789128465
+            ],
+            [
+              0.53321795123158,
+              42.338181864006444
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "product": "FSC",
+      "id": "aa41c424-b0e6-4dd7-b089-d1854bb7230c",
+      "name": "CLMS_WSI_FSC_020m_T31TDG_20261207T104929_S2B_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-07T10:49:29.000000Z",
+        "End": "2026-12-07T10:49:29.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1.783516685022463,
+              41.45733509488037
+            ],
+            [
+              3.118937398879994,
+              41.45733509488037
+            ],
+            [
+              3.118937398879994,
+              42.45262949316534
+            ],
+            [
+              1.783516685022463,
+              42.45262949316534
+            ],
+            [
+              1.783516685022463,
+              41.45733509488037
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "product": "FSC",
+      "id": "60ae4576-20a9-4582-85ef-3032b93f6614",
+      "name": "CLMS_WSI_FSC_020m_T31TCH_20261215T105912_S2C_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-15T10:59:12.000000Z",
+        "End": "2026-12-15T10:59:12.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.53321795123158,
+              42.338181864006444
+            ],
+            [
+              1.904936699406012,
+              42.338181864006444
+            ],
+            [
+              1.904936699406012,
+              43.347442789128465
+            ],
+            [
+              0.53321795123158,
+              43.347442789128465
+            ],
+            [
+              0.53321795123158,
+              42.338181864006444
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "product": "FSC",
+      "id": "92ee475a-5e39-4a3c-9985-75cfdbf6de6e",
+      "name": "CLMS_WSI_FSC_020m_T31TDG_20261215T105922_S2C_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-15T10:59:22.000000Z",
+        "End": "2026-12-15T10:59:22.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1.783516685022463,
+              41.45733509488037
+            ],
+            [
+              3.118937398879994,
+              41.45733509488037
+            ],
+            [
+              3.118937398879994,
+              42.45262949316534
+            ],
+            [
+              1.783516685022463,
+              42.45262949316534
+            ],
+            [
+              1.783516685022463,
+              41.45733509488037
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "product": "GFSC",
+      "id": "a5939913-b449-455b-b126-69ff02f814bf",
+      "name": "CLMS_WSI_GFSC_060m_T31TCH_20261218P7D_COMB_V102",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-18T00:00:00.000000Z",
+        "End": "2026-12-18T23:59:59.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.53321795123158,
+              42.33782194259743
+            ],
+            [
+              1.905428588384699,
+              42.33782194259743
+            ],
+            [
+              1.905428588384699,
+              43.347447589053445
+            ],
+            [
+              0.53321795123158,
+              43.347447589053445
+            ],
+            [
+              0.53321795123158,
+              42.33782194259743
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "product": "GFSC",
+      "id": "9f2646ce-e2e2-4971-9e41-61619ec753bf",
+      "name": "CLMS_WSI_GFSC_060m_T31TDH_20261218P7D_COMB_V102",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-18T00:00:00.000000Z",
+        "End": "2026-12-18T23:59:59.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1.765694449825053,
+              42.35709606351361
+            ],
+            [
+              3.121174015206666,
+              42.35709606351361
+            ],
+            [
+              3.121174015206666,
+              43.35279120276582
+            ],
+            [
+              1.765694449825053,
+              43.35279120276582
+            ],
+            [
+              1.765694449825053,
+              42.35709606351361
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "product": "GFSC",
+      "id": "da87c76e-7419-400e-b488-cb86346cf535",
+      "name": "CLMS_WSI_GFSC_060m_T31TCG_20261218P7D_COMB_V102",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-18T00:00:00.000000Z",
+        "End": "2026-12-18T23:59:59.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.568803732812762,
+              41.43829630468799
+            ],
+            [
+              1.920700098519532,
+              41.43829630468799
+            ],
+            [
+              1.920700098519532,
+              42.447450008366964
+            ],
+            [
+              0.568803732812762,
+              42.447450008366964
+            ],
+            [
+              0.568803732812762,
+              41.43829630468799
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "product": "GFSC",
+      "id": "7e606741-9d5f-4590-b45f-8dcc825cd628",
+      "name": "CLMS_WSI_GFSC_060m_T31TDG_20261218P7D_COMB_V102",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-18T00:00:00.000000Z",
+        "End": "2026-12-18T23:59:59.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1.783516685022463,
+              41.456974872916746
+            ],
+            [
+              3.119423849384432,
+              41.456974872916746
+            ],
+            [
+              3.119423849384432,
+              42.45262898738304
+            ],
+            [
+              1.783516685022463,
+              42.45262898738304
+            ],
+            [
+              1.783516685022463,
+              41.456974872916746
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "product": "SWS",
+      "id": "aa4b32a1-7781-44f0-bc0c-83a79731a9f6",
+      "name": "CLMS_WSI_SWS_060m_T31TDH_20261218T173757_S1C_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-18T17:37:57.000000Z",
+        "End": "2026-12-18T17:37:57.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1.765694449825053,
+              42.35709606351361
+            ],
+            [
+              3.121174015206666,
+              42.35709606351361
+            ],
+            [
+              3.121174015206666,
+              43.35279120276582
+            ],
+            [
+              1.765694449825053,
+              43.35279120276582
+            ],
+            [
+              1.765694449825053,
+              42.35709606351361
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      },
+      "explicit_s1_references": [],
+      "orbit_direction": "UNKNOWN",
+      "lineage_status": "NO_EXPLICIT_PARENT_REFERENCE",
+      "parent_catalogue_evidence": []
+    },
+    {
+      "product": "SWS",
+      "id": "d7c2e923-096e-4245-8f65-35e6e1a703b2",
+      "name": "CLMS_WSI_SWS_060m_T31TDH_20261217T174625_S1D_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-17T17:46:25.000000Z",
+        "End": "2026-12-17T17:46:25.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1.765694449825053,
+              42.35709606351361
+            ],
+            [
+              3.121174015206666,
+              42.35709606351361
+            ],
+            [
+              3.121174015206666,
+              43.35279120276582
+            ],
+            [
+              1.765694449825053,
+              43.35279120276582
+            ],
+            [
+              1.765694449825053,
+              42.35709606351361
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      },
+      "explicit_s1_references": [],
+      "orbit_direction": "UNKNOWN",
+      "lineage_status": "NO_EXPLICIT_PARENT_REFERENCE",
+      "parent_catalogue_evidence": []
+    },
+    {
+      "product": "SWS",
+      "id": "90bcdb72-81f6-4a2a-a59f-1a2a03b84d44",
+      "name": "CLMS_WSI_SWS_060m_T31TCH_20261217T174625_S1D_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-17T17:46:25.000000Z",
+        "End": "2026-12-17T17:46:25.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.53321795123158,
+              42.33782194259743
+            ],
+            [
+              1.905428588384699,
+              42.33782194259743
+            ],
+            [
+              1.905428588384699,
+              43.347447589053445
+            ],
+            [
+              0.53321795123158,
+              43.347447589053445
+            ],
+            [
+              0.53321795123158,
+              42.33782194259743
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      },
+      "explicit_s1_references": [],
+      "orbit_direction": "UNKNOWN",
+      "lineage_status": "NO_EXPLICIT_PARENT_REFERENCE",
+      "parent_catalogue_evidence": []
+    },
+    {
+      "product": "SWS",
+      "id": "24a8f766-3447-4a0a-b547-2aba32e2ac6b",
+      "name": "CLMS_WSI_SWS_060m_T31TCH_20261217T055201_S1C_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-17T05:52:01.000000Z",
+        "End": "2026-12-17T05:52:01.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.53321795123158,
+              42.33782194259743
+            ],
+            [
+              1.905428588384699,
+              42.33782194259743
+            ],
+            [
+              1.905428588384699,
+              43.347447589053445
+            ],
+            [
+              0.53321795123158,
+              43.347447589053445
+            ],
+            [
+              0.53321795123158,
+              42.33782194259743
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      },
+      "explicit_s1_references": [],
+      "orbit_direction": "UNKNOWN",
+      "lineage_status": "NO_EXPLICIT_PARENT_REFERENCE",
+      "parent_catalogue_evidence": []
+    },
+    {
+      "product": "SWS",
+      "id": "9f38e481-1995-437c-8a8c-cc6b81992566",
+      "name": "CLMS_WSI_SWS_060m_T31TCG_20261217T174600_S1D_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-17T17:46:00.000000Z",
+        "End": "2026-12-17T17:46:00.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.568803732812762,
+              41.43829630468799
+            ],
+            [
+              1.920700098519532,
+              41.43829630468799
+            ],
+            [
+              1.920700098519532,
+              42.447450008366964
+            ],
+            [
+              0.568803732812762,
+              42.447450008366964
+            ],
+            [
+              0.568803732812762,
+              41.43829630468799
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      },
+      "explicit_s1_references": [],
+      "orbit_direction": "UNKNOWN",
+      "lineage_status": "NO_EXPLICIT_PARENT_REFERENCE",
+      "parent_catalogue_evidence": []
+    },
+    {
+      "product": "SWS",
+      "id": "c905b598-32a1-460a-b9b7-974ee5e5ffbd",
+      "name": "CLMS_WSI_SWS_060m_T31TCG_20261217T055201_S1C_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-17T05:52:01.000000Z",
+        "End": "2026-12-17T05:52:01.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.568803732812762,
+              41.43829630468799
+            ],
+            [
+              1.920700098519532,
+              41.43829630468799
+            ],
+            [
+              1.920700098519532,
+              42.447450008366964
+            ],
+            [
+              0.568803732812762,
+              42.447450008366964
+            ],
+            [
+              0.568803732812762,
+              41.43829630468799
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      },
+      "explicit_s1_references": [],
+      "orbit_direction": "UNKNOWN",
+      "lineage_status": "NO_EXPLICIT_PARENT_REFERENCE",
+      "parent_catalogue_evidence": []
+    },
+    {
+      "product": "SWS",
+      "id": "c3da119c-ce3e-4004-8b1c-8236855f1d4b",
+      "name": "CLMS_WSI_SWS_060m_T31TDG_20261218T173757_S1C_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-18T17:37:57.000000Z",
+        "End": "2026-12-18T17:37:57.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1.783516685022463,
+              41.456974872916746
+            ],
+            [
+              3.119423849384432,
+              41.456974872916746
+            ],
+            [
+              3.119423849384432,
+              42.45262898738304
+            ],
+            [
+              1.783516685022463,
+              42.45262898738304
+            ],
+            [
+              1.783516685022463,
+              41.456974872916746
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      },
+      "explicit_s1_references": [],
+      "orbit_direction": "UNKNOWN",
+      "lineage_status": "NO_EXPLICIT_PARENT_REFERENCE",
+      "parent_catalogue_evidence": []
+    },
+    {
+      "product": "SWS",
+      "id": "730940bb-1c23-49c0-adbb-46d5daabbefc",
+      "name": "CLMS_WSI_SWS_060m_T31TDG_20261217T174600_S1D_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-17T17:46:00.000000Z",
+        "End": "2026-12-17T17:46:00.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1.783516685022463,
+              41.456974872916746
+            ],
+            [
+              3.119423849384432,
+              41.456974872916746
+            ],
+            [
+              3.119423849384432,
+              42.45262898738304
+            ],
+            [
+              1.783516685022463,
+              42.45262898738304
+            ],
+            [
+              1.783516685022463,
+              41.456974872916746
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      },
+      "explicit_s1_references": [],
+      "orbit_direction": "UNKNOWN",
+      "lineage_status": "NO_EXPLICIT_PARENT_REFERENCE",
+      "parent_catalogue_evidence": []
+    },
+    {
+      "product": "WDS",
+      "id": "968b7b0b-09b7-4c22-93b4-e594ef3955fe",
+      "name": "CLMS_WSI_WDS_060m_T31TCH_20261215T060803_S1C_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-15T06:08:03.000000Z",
+        "End": "2026-12-15T06:08:03.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.53321795123158,
+              42.33782194259743
+            ],
+            [
+              1.905428588384699,
+              42.33782194259743
+            ],
+            [
+              1.905428588384699,
+              43.347447589053445
+            ],
+            [
+              0.53321795123158,
+              43.347447589053445
+            ],
+            [
+              0.53321795123158,
+              42.33782194259743
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      },
+      "explicit_s1_references": [],
+      "orbit_direction": "UNKNOWN",
+      "lineage_status": "NO_EXPLICIT_PARENT_REFERENCE",
+      "parent_catalogue_evidence": []
+    },
+    {
+      "product": "WDS",
+      "id": "e895acb5-e5c1-471e-8788-466d2e8fb3b5",
+      "name": "CLMS_WSI_WDS_060m_T31TCH_20261210T175432_S1D_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-10T17:54:32.000000Z",
+        "End": "2026-12-10T17:54:32.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.53321795123158,
+              42.33782194259743
+            ],
+            [
+              1.905428588384699,
+              42.33782194259743
+            ],
+            [
+              1.905428588384699,
+              43.347447589053445
+            ],
+            [
+              0.53321795123158,
+              43.347447589053445
+            ],
+            [
+              0.53321795123158,
+              42.33782194259743
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      },
+      "explicit_s1_references": [],
+      "orbit_direction": "UNKNOWN",
+      "lineage_status": "NO_EXPLICIT_PARENT_REFERENCE",
+      "parent_catalogue_evidence": []
+    },
+    {
+      "product": "WDS",
+      "id": "8541e5b1-21e7-47e1-a58e-d3fadc4c8fef",
+      "name": "CLMS_WSI_WDS_060m_T31TDH_20261212T173811_S1D_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-12T17:38:11.000000Z",
+        "End": "2026-12-12T17:38:11.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1.765694449825053,
+              42.35709606351361
+            ],
+            [
+              3.121174015206666,
+              42.35709606351361
+            ],
+            [
+              3.121174015206666,
+              43.35279120276582
+            ],
+            [
+              1.765694449825053,
+              43.35279120276582
+            ],
+            [
+              1.765694449825053,
+              42.35709606351361
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      },
+      "explicit_s1_references": [],
+      "orbit_direction": "UNKNOWN",
+      "lineage_status": "NO_EXPLICIT_PARENT_REFERENCE",
+      "parent_catalogue_evidence": []
+    },
+    {
+      "product": "WDS",
+      "id": "9db0f70e-ec83-46bb-b48e-8bc7c2ae79a5",
+      "name": "CLMS_WSI_WDS_060m_T31TDH_20261205T174625_S1D_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-05T17:46:25.000000Z",
+        "End": "2026-12-05T17:46:25.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1.765694449825053,
+              42.35709606351361
+            ],
+            [
+              3.121174015206666,
+              42.35709606351361
+            ],
+            [
+              3.121174015206666,
+              43.35279120276582
+            ],
+            [
+              1.765694449825053,
+              43.35279120276582
+            ],
+            [
+              1.765694449825053,
+              42.35709606351361
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      },
+      "explicit_s1_references": [],
+      "orbit_direction": "UNKNOWN",
+      "lineage_status": "NO_EXPLICIT_PARENT_REFERENCE",
+      "parent_catalogue_evidence": []
+    },
+    {
+      "product": "WDS",
+      "id": "13193251-1f3e-406e-98ff-8b541101fe4d",
+      "name": "CLMS_WSI_WDS_060m_T31TCG_20261215T060828_S1C_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-15T06:08:28.000000Z",
+        "End": "2026-12-15T06:08:28.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.568803732812762,
+              41.43829630468799
+            ],
+            [
+              1.920700098519532,
+              41.43829630468799
+            ],
+            [
+              1.920700098519532,
+              42.447450008366964
+            ],
+            [
+              0.568803732812762,
+              42.447450008366964
+            ],
+            [
+              0.568803732812762,
+              41.43829630468799
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      },
+      "explicit_s1_references": [],
+      "orbit_direction": "UNKNOWN",
+      "lineage_status": "NO_EXPLICIT_PARENT_REFERENCE",
+      "parent_catalogue_evidence": []
+    },
+    {
+      "product": "WDS",
+      "id": "daccbd76-94d7-4c03-8225-86778e0e7927",
+      "name": "CLMS_WSI_WDS_060m_T31TCG_20261210T175432_S1D_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-10T17:54:32.000000Z",
+        "End": "2026-12-10T17:54:32.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0.568803732812762,
+              41.43829630468799
+            ],
+            [
+              1.920700098519532,
+              41.43829630468799
+            ],
+            [
+              1.920700098519532,
+              42.447450008366964
+            ],
+            [
+              0.568803732812762,
+              42.447450008366964
+            ],
+            [
+              0.568803732812762,
+              41.43829630468799
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      },
+      "explicit_s1_references": [],
+      "orbit_direction": "UNKNOWN",
+      "lineage_status": "NO_EXPLICIT_PARENT_REFERENCE",
+      "parent_catalogue_evidence": []
+    },
+    {
+      "product": "WDS",
+      "id": "64489812-0b6e-404f-a055-78b6184ddffb",
+      "name": "CLMS_WSI_WDS_060m_T31TDG_20261212T173811_S1D_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-12T17:38:11.000000Z",
+        "End": "2026-12-12T17:38:11.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1.783516685022463,
+              41.456974872916746
+            ],
+            [
+              3.119423849384432,
+              41.456974872916746
+            ],
+            [
+              3.119423849384432,
+              42.45262898738304
+            ],
+            [
+              1.783516685022463,
+              42.45262898738304
+            ],
+            [
+              1.783516685022463,
+              41.456974872916746
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      },
+      "explicit_s1_references": [],
+      "orbit_direction": "UNKNOWN",
+      "lineage_status": "NO_EXPLICIT_PARENT_REFERENCE",
+      "parent_catalogue_evidence": []
+    },
+    {
+      "product": "WDS",
+      "id": "6f0c9307-4943-4657-9907-c41230ad546b",
+      "name": "CLMS_WSI_WDS_060m_T31TDG_20261210T060013_S1C_V200",
+      "odata_status": "EXACT",
+      "odata_content_date": {
+        "Start": "2026-12-10T06:00:13.000000Z",
+        "End": "2026-12-10T06:00:13.000000Z"
+      },
+      "odata_online": true,
+      "odata_footprint": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1.783516685022463,
+              41.456974872916746
+            ],
+            [
+              3.119423849384432,
+              41.456974872916746
+            ],
+            [
+              3.119423849384432,
+              42.45262898738304
+            ],
+            [
+              1.783516685022463,
+              42.45262898738304
+            ],
+            [
+              1.783516685022463,
+              41.456974872916746
+            ]
+          ]
+        ]
+      },
+      "stac": {
+        "legacy": {
+          "status": "NOT_RETURNED",
+          "item_ids": [],
+          "search_complete": true,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        },
+        "beta": {
+          "status": "ERROR",
+          "item_ids": [],
+          "search_complete": false,
+          "footprint": null,
+          "geometry": {
+            "status": "MISSING_STAC",
+            "max_vertex_deg": null,
+            "max_bbox_deg": null
+          },
+          "time": {
+            "start": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            },
+            "end": {
+              "status": "MISSING_STAC",
+              "abs_difference_s": null
+            }
+          }
+        }
+      },
+      "explicit_s1_references": [],
+      "orbit_direction": "UNKNOWN",
+      "lineage_status": "NO_EXPLICIT_PARENT_REFERENCE",
+      "parent_catalogue_evidence": []
+    }
+  ],
+  "controls": [
+    {
+      "endpoint": "legacy",
+      "product": "FSC",
+      "unfiltered_items": 0,
+      "search_status": "COMPLETE",
+      "search_returned": 0,
+      "direct_probe": "NOT_RETURNED"
+    },
+    {
+      "endpoint": "beta",
+      "product": "FSC",
+      "unfiltered_items": null,
+      "search_status": "ERROR",
+      "search_returned": 0
+    },
+    {
+      "endpoint": "legacy",
+      "product": "GFSC",
+      "unfiltered_items": 0,
+      "search_status": "COMPLETE",
+      "search_returned": 0,
+      "direct_probe": "NOT_RETURNED"
+    },
+    {
+      "endpoint": "beta",
+      "product": "GFSC",
+      "unfiltered_items": null,
+      "search_status": "ERROR",
+      "search_returned": 0
+    },
+    {
+      "endpoint": "legacy",
+      "product": "SWS",
+      "unfiltered_items": 0,
+      "search_status": "COMPLETE",
+      "search_returned": 0,
+      "direct_probe": "NOT_RETURNED"
+    },
+    {
+      "endpoint": "beta",
+      "product": "SWS",
+      "unfiltered_items": null,
+      "search_status": "ERROR",
+      "search_returned": 0
+    },
+    {
+      "endpoint": "legacy",
+      "product": "WDS",
+      "unfiltered_items": 0,
+      "search_status": "COMPLETE",
+      "search_returned": 0,
+      "direct_probe": "NOT_RETURNED"
+    },
+    {
+      "endpoint": "beta",
+      "product": "WDS",
+      "unfiltered_items": null,
+      "search_status": "ERROR",
+      "search_returned": 0
+    }
+  ],
+  "telemetry": [
+    {
+      "host": "catalogue.dataspace.copernicus.eu",
+      "path": "/odata/v1/Products",
+      "request_sha256": "9590b6537309de4014de9b679d94e136a33736588451fe33d8ab35ba1c335baf",
+      "http_status": 200,
+      "bytes": 18033,
+      "sha256_response": "c9fb9faef14c5c816a08cec47900c6181f1e6bd24a8597151e5a5bcdcba324d1"
+    },
+    {
+      "host": "stac.dataspace.copernicus.eu",
+      "path": "/v1/search",
+      "request_sha256": "3cbbbace094fa8acceb96a4ecaf2ed57d971e792b7c331272abdf1fae4177e44",
+      "http_status": 200,
+      "bytes": 701,
+      "sha256_response": "1076ec1186107bd657fe50eaf9a2c77ea5a7832c997eae3a52b2607f068e8bad"
+    },
+    {
+      "host": "stac.dataspace.copernicus.eu",
+      "path": "/v1/collections/clms_wsi_fractional-snow-cover_europe_utm_20m_daily_v2/items",
+      "request_sha256": "bf669a0bf2cc4f701a4bd9a4c0e02726334bfa091873807db83d5a37e5907e5c",
+      "http_status": 200,
+      "bytes": 651,
+      "sha256_response": "2d0a466a522bc098179a3ed65bf0294af009cc0e8404b143a308e16856ca79b2"
+    },
+    {
+      "host": "stac.dataspace.copernicus.eu",
+      "path": "/v1/collections/clms_wsi_fractional-snow-cover_europe_utm_20m_daily_v2/items/CLMS_WSI_FSC_020m_T31TCH_20261207T104918_S2B_V200",
+      "request_sha256": "9cb444c19d8a8dbb50fcb64c2734b6d5eee2bd5bb19a14d03ac4f4cb2befc10a",
+      "http_status": 404
+    },
+    {
+      "host": "stac.opensearch.dataspace.copernicus.eu",
+      "path": "/v1/search",
+      "request_sha256": "cd30fa024d244ddab1c780a1a5013c12e669c589b59eca009dea3ab7cb031b8d",
+      "error_type": "URLError"
+    },
+    {
+      "host": "stac.opensearch.dataspace.copernicus.eu",
+      "path": "/v1/collections/clms_wsi_fractional-snow-cover_europe_utm_20m_daily_v2/items",
+      "request_sha256": "edb99c807794b0a7c77c42a461109d5fcb93dc47d73c15071c2e6cae06341fe9",
+      "error_type": "URLError"
+    },
+    {
+      "host": "catalogue.dataspace.copernicus.eu",
+      "path": "/odata/v1/Products",
+      "request_sha256": "47012071056a99c781a992db208c6ecb84507952abef42d2b95ae14f22a2a228",
+      "http_status": 200,
+      "bytes": 18167,
+      "sha256_response": "5c19f1814ef1dcb8939e60a53578d4b034262a7bd30815105383dfaa7cd810df"
+    },
+    {
+      "host": "stac.dataspace.copernicus.eu",
+      "path": "/v1/search",
+      "request_sha256": "2e16c49c710a878da9da39f7d6b5e4d776157f8f6d7d844d8b581b8940af01cd",
+      "http_status": 200,
+      "bytes": 704,
+      "sha256_response": "d255795cc2e41af13ba49ea94d905d2d3eb90401a3d1603559e465d4da8913aa"
+    },
+    {
+      "host": "stac.dataspace.copernicus.eu",
+      "path": "/v1/collections/clms_wsi_gap-filled-fractional-snow-cover_europe_utm_60m_daily_v1/items",
+      "request_sha256": "079f33fea12c9bb244b6aa6f631911098e08943f2e2ef7fa7d26e906dc3909db",
+      "http_status": 200,
+      "bytes": 684,
+      "sha256_response": "ce7fa3f03934a8302771bc90b9e8232a9ce35b8bd3553e9be7e700b4a518addc"
+    },
+    {
+      "host": "stac.dataspace.copernicus.eu",
+      "path": "/v1/collections/clms_wsi_gap-filled-fractional-snow-cover_europe_utm_60m_daily_v1/items/CLMS_WSI_GFSC_060m_T31TCH_20261218P7D_COMB_V102",
+      "request_sha256": "ccc4f9135c200c3305103701bce3942304476b6e2a2dc24d02440e5a7724a01b",
+      "http_status": 404
+    },
+    {
+      "host": "stac.opensearch.dataspace.copernicus.eu",
+      "path": "/v1/search",
+      "request_sha256": "b12a710fca48b259889ccffec4d68723dbf76781c247f86f26256433b80abd38",
+      "error_type": "URLError"
+    },
+    {
+      "host": "stac.opensearch.dataspace.copernicus.eu",
+      "path": "/v1/collections/clms_wsi_gap-filled-fractional-snow-cover_europe_utm_60m_daily_v1/items",
+      "request_sha256": "e80a377a739e38db0e0073e29c24b4f014f3c17a14f622e191038cf467d3816c",
+      "error_type": "URLError"
+    },
+    {
+      "host": "catalogue.dataspace.copernicus.eu",
+      "path": "/odata/v1/Products",
+      "request_sha256": "4e3ebc862d0060155aa44288e561d141b32a09d9c67e8e3e66e45edb8806dd1f",
+      "http_status": 200,
+      "bytes": 35543,
+      "sha256_response": "9794929c3a666253d8db36913f335381e4bcb0e6ecfe0ff1a4df4cccb6e23e1a"
+    },
+    {
+      "host": "stac.dataspace.copernicus.eu",
+      "path": "/v1/search",
+      "request_sha256": "0a06390589a8c5afd86f3d8924eb27f991e8643deb152d142a59df60086c46ae",
+      "http_status": 200,
+      "bytes": 1056,
+      "sha256_response": "bc4239949d95d46888a0816f73a06f034a0ad65539368c1eaecdcedbfe079230"
+    },
+    {
+      "host": "stac.dataspace.copernicus.eu",
+      "path": "/v1/collections/clms_wsi_sar-wet-snow_europe_utm_60m_daily_v2/items",
+      "request_sha256": "5fb95152691f98fecb705788dce98f2c7b85abfd6815b1c8832a97a13322a8ff",
+      "http_status": 200,
+      "bytes": 624,
+      "sha256_response": "1328f1cd8f0b528d25039cd162c6bb814199723d2b5caafddaa2108f1e766ebe"
+    },
+    {
+      "host": "stac.dataspace.copernicus.eu",
+      "path": "/v1/collections/clms_wsi_sar-wet-snow_europe_utm_60m_daily_v2/items/CLMS_WSI_SWS_060m_T31TDH_20261218T173757_S1C_V200",
+      "request_sha256": "82f77a83e3529bfd6340a8799bf67e7947a71cf9c2bd9e30d0fd216732458707",
+      "http_status": 404
+    },
+    {
+      "host": "stac.opensearch.dataspace.copernicus.eu",
+      "path": "/v1/search",
+      "request_sha256": "95dd6b2b5be64cdd378b731a9a3a8ca8f1b371b6ec59c7b0f6f2bf078a68825a",
+      "error_type": "URLError"
+    },
+    {
+      "host": "stac.opensearch.dataspace.copernicus.eu",
+      "path": "/v1/collections/clms_wsi_sar-wet-snow_europe_utm_60m_daily_v2/items",
+      "request_sha256": "80ee19cbd8d4131adf0037ad0a511405901492ba5e82d9eb92c17e0483922071",
+      "error_type": "URLError"
+    },
+    {
+      "host": "catalogue.dataspace.copernicus.eu",
+      "path": "/odata/v1/Products",
+      "request_sha256": "9cdb348b05fc3f7dd6f6e09c20f64ada479e477f7a71c8857d1d8df1535c01fe",
+      "http_status": 200,
+      "bytes": 35690,
+      "sha256_response": "8d9ea86786ee464d721d0904c95ce2a2839cf9b720571875352fc4c5c264b2e4"
+    },
+    {
+      "host": "stac.dataspace.copernicus.eu",
+      "path": "/v1/search",
+      "request_sha256": "9d02aa9a41ea35b1120fdb1e66b3603243f1a651f07cc09084c15e016c342c5a",
+      "http_status": 200,
+      "bytes": 1056,
+      "sha256_response": "e2a7271a5118405f9180aafaa25e3c9c392f02bab4b74afd78e35953da60759c"
+    },
+    {
+      "host": "stac.dataspace.copernicus.eu",
+      "path": "/v1/collections/clms_wsi_wet-dry-snow_europe_utm_60m_daily_v2/items",
+      "request_sha256": "459af334c37da29f458d76592a92c2bb83a5f68c626442c23e6c01fb3fd1245c",
+      "http_status": 200,
+      "bytes": 624,
+      "sha256_response": "218dadc32be8bc0d10c4f00b1ac63e38e24b4ffe384ce6fe455ca408333dba6a"
+    },
+    {
+      "host": "stac.dataspace.copernicus.eu",
+      "path": "/v1/collections/clms_wsi_wet-dry-snow_europe_utm_60m_daily_v2/items/CLMS_WSI_WDS_060m_T31TCH_20261215T060803_S1C_V200",
+      "request_sha256": "0641672502bd6fa0cacf0579fc901691570f034f7a90eddfb5b12c98148383a7",
+      "http_status": 404
+    },
+    {
+      "host": "stac.opensearch.dataspace.copernicus.eu",
+      "path": "/v1/search",
+      "request_sha256": "26ba5b7f757fdeb7baaaa84e31d4b1c240587b357136b74b5bd139339ccd7a90",
+      "error_type": "URLError"
+    },
+    {
+      "host": "stac.opensearch.dataspace.copernicus.eu",
+      "path": "/v1/collections/clms_wsi_wet-dry-snow_europe_utm_60m_daily_v2/items",
+      "request_sha256": "37e49a3524dfa4ba30c6190d07edf21d2c4d5f57f93a750d0028f0f363c444c4",
+      "error_type": "URLError"
+    }
+  ],
+  "tolerance": {
+    "geometry_deg": 1e-05,
+    "time_s": 1.0
+  },
+  "gate": "DIAGNOSTIC_ONLY",
+  "note": "NOT_RETURNED is not proof of absence. SAR orbit remains unknown without complete explicit lineage.",
+  "summary": {
+    "odata_exact": 24,
+    "stac_exact": {
+      "legacy": 0,
+      "beta": 0
+    },
+    "geometry": {
+      "legacy": {
+        "MISSING_STAC": 24
+      },
+      "beta": {
+        "MISSING_STAC": 24
+      }
+    },
+    "time": {
+      "legacy": {
+        "start": {
+          "MISSING_STAC": 24
+        },
+        "end": {
+          "MISSING_STAC": 24
+        }
+      },
+      "beta": {
+        "start": {
+          "MISSING_STAC": 24
+        },
+        "end": {
+          "MISSING_STAC": 24
+        }
+      }
+    },
+    "sar_explicit_references": 0
+  },
+  "sha256_receipt": "07f8dce507ff02313ba09b501741d6e36bbeae75965527184e9de169f4d199de"
+}

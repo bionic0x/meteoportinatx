@@ -1,5 +1,9 @@
 # Notas de versión
 
+## 0.8.0-dev · línea experimental en desarrollo (24-12-2026)
+
+Identificador de trabajo de `release/0.8.0-dev`; la última versión publicada sigue siendo v0.7.3. Integrados `main` hasta 75c2abd4, la conservación de los recibos que caducan el 26-12, la revisión de licencias (ninguna línea aprobada), la incertidumbre de la nieve óptica y un piloto de superficie sin descargas. Sin funciones nuevas en la web pública mientras esta rama no llegue a `main`. La puerta de aceptación sigue en «no apta»: consultar [aceptación de la 0.8.0](ACEPTACION-0.8.0-ALPHA.md) y [licencias](GEO-OBS-LICENCIAS-0.8.0.md).
+
 ## 0.7.3 · preparación del candidato estable (21-12-2026)
 
 Metadatos en revisión. Integrados NEXUS, portal bilingüe, recibos estructurados, contrato de replay DANA, contrato de restauración A1 de inventario fijo y preservación de originales nativos. Adquisición histórica DANA y repetición a 24 h no certificadas. Última publicación estable v0.7.2. Sin tag nuevo ni aceptación acreditada. Consultar [protocolo de aceptación](RELEASE-0.7.3-ACCEPTANCE.md).

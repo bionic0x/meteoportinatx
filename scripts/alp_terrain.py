@@ -147,7 +147,10 @@ def main(argv=None):
                         "capture_sha256":hashlib.sha256(args.capture.read_bytes()).hexdigest(),
                         "dem_sha256":sha256(args.dem),"dem_file":args.dem.name},
               "operational_graph_ready":False,"profiles":results,
-              "attribution":"© OpenStreetMap contributors (ODbL); Copernicus DEM © DLR / Airbus DS / EU / ESA"}
+              "attribution":"© OpenStreetMap contributors (ODbL); produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH "
+                            "2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. "
+                            "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability "
+                            "for any use of the Copernicus WorldDEM-30."}
     args.out.parent.mkdir(parents=True,exist_ok=True)
     args.out.write_text(json.dumps(result,allow_nan=False)+"\n",encoding="utf-8")
     print(json.dumps({"profiles":len(results),"complete":sum(r["elevation_coverage"]==1 for r in results),

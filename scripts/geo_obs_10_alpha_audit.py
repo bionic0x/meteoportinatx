@@ -2,9 +2,9 @@
 import argparse
 import json
 from pathlib import Path
-import subprocess
 from geo_obs_08_evidence_audit import inspect_zip,sha
 from geo_obs_alpha_gate import evaluate
+from geo_obs_frozen_receipts import artifact_zip
 from geo_obs_spatial_operator import canonical
 
 PIN=(17331307659,1772,"a6ebbdc785738cc67f83f2ef26cf1ed74c5b38f1f5f20579815245efe9e5eb76","indexed-toa.json",True)
@@ -36,7 +36,7 @@ def audit(raw,evidence):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("--evidence",type=Path,required=True);p.add_argument("--out",type=Path,required=True);a=p.parse_args()
-    raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{PIN[0]}/zip"],stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True,timeout=30).stdout
+    raw=artifact_zip(PIN[0])
     r=audit(raw,json.loads(a.evidence.read_bytes()));r["sha256_receipt"]=sha(canonical(r))
     with a.out.open("x",encoding="utf-8") as f:json.dump(r,f,indent=2,allow_nan=False);f.write("\n")
     print("Frozen native TOA transport receipt verified; private replay pinned, alpha NO_GO")
