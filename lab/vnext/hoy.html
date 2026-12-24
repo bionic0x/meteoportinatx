@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="vnext-datos" content="https://bionic0x.github.io/meteoportinatx/pirineo/api/">
+<title>MeteoPortinatx Hoy</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600;700&family=Saira+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body class="solo-hoy" data-pantalla="hoy">
+<svg class="oculto" aria-hidden="true"><defs>
+  <pattern id="tr" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#34403f"/><rect width="3" height="7" fill="#5d6b70"/></pattern>
+  <pattern id="ry" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.2" height="5" fill="#eaf6ff" opacity=".7"/></pattern>
+</defs></svg>
+<p class="ejemplo" id="ejemplo"></p>
+<header><h1>MeteoPortinatx</h1><button id="idioma" lang="en" aria-label="Switch to English">EN</button></header>
+<main><section id="hoy"></section></main>
+<p class="oculto" id="anuncio" role="status"></p>
+<script src="../../src/public_fetch.js"></script>
+<script src="textos.js"></script>
+<script src="estado.js"></script>
+<script src="reales.js"></script>
+<script src="hoy.js"></script>
+<script src="hoy-real.js"></script>
+</body>
+</html>

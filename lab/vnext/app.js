@@ -3,13 +3,8 @@
   const E = window.VNextEstado, D = window.VNextCapas, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const caso = new URLSearchParams(location.search).get('caso'), quiere = new URLSearchParams(location.search).get('motor');
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   let idioma = 'es';
-  const T = () => window.VNextTextos[idioma];
-  const di = (clave, v = {}) => clave.split('.').reduce((o, k) => o[k], T()).replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
-  const num = (v, d = 0) => new Intl.NumberFormat(idioma === 'en' ? 'en-GB' : 'es-ES', {minimumFractionDigits: d, maximumFractionDigits: d}).format(v).replace('-', '−');
-  const hora = t => E.hora(t, idioma), dia = (t, largo) => E.local(t, idioma, {weekday: largo ? 'long' : 'short', day: 'numeric'});
-  const lapso = m => m < 120 ? di('min', {n: m}) : di('horas', {n: num(Math.round(m / 60))});
+  const X = window.VNextTextoHtml(() => idioma), {T, esc, di, num, hora, dia, lapso, sello} = X, H = window.VNextHoy(X, () => idioma);
 
   // ── Datos: una sola generación, con el cargador del producto ────────────────────────────────────────────────
   const imagen = await new Promise(ok => {
@@ -140,7 +135,6 @@
   }
 
   // ── Paneles ─────────────────────────────────────────────────────────────────────────────────────────────────
-  const sello = n => `<em class="sello ${n}"><i></i>${T().n[n]}</em>`;
   const frase = (r, vacio) => r.hay ? di('exacto', {h: hora(S.valor.tiempo.valido_utc)}) : r.proxima ? di('faltaHora', {h: hora(r.proxima), m: lapso(r.minutos)}) : di(vacio || 'sinEje');
   function lectura(id) {                       // {hay, proxima, minutos} contando como ausente un campo entero sin valores
     if (id === 'aviso') return {hay: !!core.avisos.length}; if (id === 'sin_cobertura') return {hay: true};
@@ -184,28 +178,14 @@
       <table><tbody>${fila(di('temperatura'), o && t === AHORA ? u(o.T, 1, '°C') : null, 'observado', !o ? di('sinEstacion') : t !== AHORA ? frase(E.datoEn([o.t], t)) : o.T == null ? di('estNoDa') : di('hace', {x: lapso(o.edad_min)}) + (o.edad_min > 90 ? ', ' + di('viejo') : ''))}
       ${fila(di('temperatura'), u(v(f.temp), 1, '°C'), 'pronostico', notaM)}${fila(di('precipitacion'), u(pre, 1, 'mm'), 'pronostico', notaM)}${fila(di('racha'), u(v(f.racha), 0, 'km/h'), 'pronostico', notaM)}
       ${fila(di('cota'), u(v(f.cota), 0, 'm'), 'diagnostico', c.hay ? '' : frase(c))}</tbody></table>
-      <h3>${di('cotaPunto', {p: esc(p.nombre)})}</h3>${graficoCota(p)}<p class="pie">${di('cotaPie', {a: num(p.alt_dem)})}</p>`;
+      <h3>${di('cotaPunto', {p: esc(p.nombre)})}</h3>${H.grafico(modeloHoy(p))}<p class="pie">${di('cotaPie', {a: num(p.alt_dem)})}</p>`;
     $('#punto').onchange = e => S.cambiar({foco: {id: e.target.value}});
   }
 
-  /** Cota de nieve prevista frente a la altitud del punto, con la precipitación en semitono arriba. */
-  function graficoCota(p) {
-    const s = seriePunto(p), W = 320, H = 168, an = (W - 46) / (s.length - 1), x = i => 36 + i * (W - 46) / (s.length - 1), z0 = 600, z1 = 2600, y = z => 34 + (z1 - Math.min(Math.max(z, z0), z1)) / (z1 - z0) * (H - 56);
-    const t = S.valor.tiempo.valido_utc, i = s.findIndex(q => q.t === t); let linea = '', abierta = false;
-    s.forEach((q, j) => { if (q.cota == null) { abierta = false; return; } linea += (abierta ? 'L' : 'M') + x(j).toFixed(1) + ' ' + y(q.cota).toFixed(1); abierta = true; });
-    const huecos = s.map((q, j) => q.cota == null && q.t !== AHORA ? `<rect x="${x(j) - 9}" y="28" width="18" height="${H - 50}" class="hueco"/>` : '').join('');
-    const puntos = s.map((q, j) => E.fase(q.precip, q.cota, p.alt_dem) === 'desconocido' ? `<path d="M${x(j) - 5} 11l10 10m0-10l-10 10" class="nose"/>` : q.precip >= E.SECO ? `<circle cx="${x(j).toFixed(1)}" cy="16" r="${Math.min(8, 1.4 + Math.sqrt(q.precip) * 2).toFixed(1)}" class="${E.fase(q.precip, q.cota, p.alt_dem)}"/>` : '').join('');
-    const banda = s.map((q, j) => q.cota != null && p.alt_dem >= q.cota ? `<rect x="${x(j) - an / 2}" y="${y(p.alt_dem)}" width="${an}" height="${Math.max(0, y(q.cota) - y(p.alt_dem))}" class="frio"/>` : '').join('');
-    const dias = s.map((q, j) => j && hora(q.t) < hora(s[j - 1].t) ? `<text x="${x(j)}" y="${H - 5}">${dia(q.t)}</text><line x1="${x(j)}" x2="${x(j)}" y1="28" y2="${H - 20}" class="dia"/>` : '').join('');
-    return `<svg class="cota" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(resumenNieve(p))}">${[1000, 1500, 2000, 2500].map(z => `<text x="31" y="${y(z) + 4}" class="eje">${z}</text><line x1="36" x2="${W - 8}" y1="${y(z)}" y2="${y(z)}" class="rejilla"/>`).join('')}${dias}${huecos}${banda}
-      <line x1="36" x2="${W - 8}" y1="${y(p.alt_dem)}" y2="${y(p.alt_dem)}" class="altura"/><path d="${linea}" class="linea"/>${puntos}
-      ${i >= 0 ? `<line x1="${x(i)}" x2="${x(i)}" y1="4" y2="${H - 20}" class="hora"/>` : ''}<text x="${W - 9}" y="${y(p.alt_dem) + (p.alt_dem > 2100 ? 15 : -6)}" class="rot">${num(p.alt_dem)} m</text></svg>`;
-  }
-
-  function resumenNieve(p) {
-    const r = E.resumen(seriePunto(p), p.alt_dem), q = t => di('el', {d: E.local(t, idioma, {weekday: 'long'}), h: hora(t)}), v = {p: p.nombre, n: r.horasSinDato, t: r.horas};
-    if (r.nieva) return di(r.finIncierto ? 'hoyNievaMin' : 'hoyNieva', {...v, a: q(r.desde), b: dia(r.hasta) === dia(r.desde) ? di('las', {h: hora(r.hasta)}) : q(r.hasta)}) + (r.sigue ? ' ' + di('hoySigue') : '');
-    return di(r.horasSinDato === r.horas ? 'hoyDesc' : r.horasSinDato ? 'hoyNoParcial' : 'hoyNo', v);
+  /** Lo mismo que recibe la pantalla con datos reales, aquí desde el ejemplo. */
+  function modeloHoy(p) {
+    const serie = seriePunto(p);
+    return {p, altitud: p.alt_dem, serie, cotas: serie.map(q => ({t: q.t, cota: q.cota})), marca: E.ms(S.valor.tiempo.valido_utc)};
   }
 
   function pintarCorte() {
@@ -240,17 +220,10 @@
 
   function pintarHoy() {
     if (!core) { $('#hoy').innerHTML = ''; return; }
-    const p = S.valor.foco.id ? foco() : POI.get('font_romeu'), o = OBS.get(p.id), r = E.resumen(seriePunto(p), p.alt_dem);
-    const cifra = (x, un) => x ? `${num(x.valor)} <small>${un}${x.parcial ? ` ${di('alMenos')}` : ''}</small>` : `<span class="nada">${di('desc')}</span>`;
-    $('#hoy').innerHTML = `<select id="punto-hoy" aria-label="${di('cambiarPunto')}">${opcionesPoi(p.id)}</select>
-      <p class="respuesta">${esc(resumenNieve(p))}</p>${r.horasSinDato && r.nieva ? `<p class="duda">${sello('desconocido')} ${di('hoyDuda', {n: r.horasSinDato, t: r.horas})}</p>` : ''}
-      ${avisoHtml(p)}
-      <h2>${di('hoyPrevisto', {t: r.horas})}</h2><dl class="tres"><div><dt>${di('nieveNueva')}</dt><dd>${cifra(r.nieve_cm, 'cm')}</dd></div><div><dt>${di('rachaMax')}</dt><dd>${cifra(r.racha, 'km/h')}</dd></div><div><dt>${di('cotaMin')}</dt><dd>${r.cota ? u(r.cota.valor, 0, 'm') : cifra(null)}</dd></div></dl>
-      ${sello('pronostico')} <small>${di('ejecucion', {m: esc(MODELO), h: RUN})}. ${di('suma')}</small>
-      <div class="lamina"><h3>${di('cotaPunto', {p: esc(p.nombre)})}</h3>${graficoCota(p)}<p class="pie">${di('cotaPie', {a: num(p.alt_dem)})}</p></div>
-      <h2>${di('hoyMedido')}</h2>${o && o.T != null ? `<p class="medido"><b>${num(o.T, 1)} °C</b> ${o.viento == null ? '' : num(o.viento) + ' km/h'} <small>${di('hace', {x: lapso(o.edad_min)})}${o.edad_min > 90 ? ', ' + di('viejo') : ''}</small></p>${sello('observado')}` : `<p>${sello('desconocido')} ${di(o ? 'estNoDa' : 'sinEstacion')}</p>`}
-      <h2>${di('hoyNoSabe')}</h2><ul>${T().noSabe.map(x => `<li>${x}</li>`).join('')}</ul>
-      <button class="principal" id="ver-mapa">${di('verMapa')}</button><p class="fuentes"><b>${di('sustituye')}</b> ${di('fuentes')}</p>`;
+    const p = S.valor.foco.id ? foco() : POI.get('font_romeu'), o = OBS.get(p.id), m = modeloHoy(p), r = E.resumen(m.serie, p.alt_dem);
+    $('#hoy').innerHTML = H.html({...m, opciones: opcionesPoi(p.id), avisos: avisoHtml(p), origen: di('ejecucion', {m: esc(MODELO), h: RUN}) + '.',
+      medido: o && o.T != null ? {T: o.T, viento: o.viento, edad: o.edad_min, viejo: o.edad_min > 90} : null, sinMedida: o ? 'estNoDa' : 'sinEstacion',
+      acciones: `<button class="principal" id="ver-mapa">${di('verMapa')}</button>`});
     $('#punto-hoy').onchange = e => S.cambiar({foco: {id: e.target.value}});
     $('#ver-mapa').onclick = () => { pantalla('mapa'); S.cambiar({vista: 'nieve', capas: conVista('nieve'), ...(r.nieva ? {tiempo: {valido_utc: r.desde}} : {})}); const q = foco(); motor.centrar(q.lon, q.lat, .8); caja.focus(); };
   }
