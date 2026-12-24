@@ -2,7 +2,7 @@
 
 ## 0.8.0-dev · experimental line in development (24 December 2026)
 
-Working identifier of `release/0.8.0-dev`; the last published release remains v0.7.3. It integrates `main` up to 75c2abd4, keeps the receipts that expire on 26 December and adds the licence review (no line approved), the optical snow uncertainty and a surface pilot without downloads. No new features on the public website until this branch reaches `main`. The acceptance gate is still NO_GO: see [0.8.0 acceptance](ACEPTACION-0.8.0-ALPHA.md) and [licences](GEO-OBS-LICENCIAS-0.8.0.md).
+Work consolidated in `main` without publishing a release: `main` still identifies itself as v0.7.3, the last published one, and the number will change with the next release. It integrates `main` up to 75c2abd4, keeps the receipts that expire on 26 December and adds the licence review (no line approved), the optical snow uncertainty and a surface pilot without downloads. No new features on the public website. The acceptance gate is still NO_GO: see [0.8.0 acceptance](ACEPTACION-0.8.0-ALPHA.md) and [licences](GEO-OBS-LICENCIAS-0.8.0.md).
 
 ## 0.7.3 · stable candidate preparation (21 December 2026)
 

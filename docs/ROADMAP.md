@@ -6,7 +6,7 @@ prospectivo y experimental. Nada de esta hoja cambia pesos operativos ni avisos.
 ## Dónde estamos
 
 - **Publicado:** v0.7.3 (21-12-2026), en `main`. La web se actualiza sola; Render se redespliega a mano.
-- **En desarrollo:** `release/0.8.0-dev`, línea experimental de observación por satélite, mar y modelos de nieve.
+- **En desarrollo:** la 0.8.0, consolidada en `main` desde el 24-12-2026 sin publicar versión. Línea experimental de observación por satélite, mar y modelos de nieve.
   Decisión del titular (23-12-2026): alcance completo. **Su puerta de aceptación sigue en «no apta».**
 - **Datos prospectivos:** la captura de pronósticos funciona a diario y se archiva en Releases y en Drive. Las
   comparaciones A1 con Météo-France cubren pocos días y estaciones: **no permiten afirmar acierto todavía**.
@@ -36,8 +36,8 @@ Detalle: [aceptación](ACEPTACION-0.8.0-ALPHA.md), [licencias](GEO-OBS-LICENCIAS
 
 ## Decisiones del titular
 
-1. Redesplegar Render tras el PR 862. La comprobación de paridad seguirá en rojo hasta entonces, y volverá a
-   estarlo cuando la versión `0.8.0-dev` llegue a `main`.
+1. Redesplegar Render tras el PR 862. La comprobación de paridad seguirá en rojo hasta entonces. Al publicar la
+   próxima versión habrá que redesplegarlo enseguida: mientras los números no coincidan, no usa los datos de la web.
 2. Enviar a Copernicus la consulta sobre los productos de radar.
 3. Almacén duradero (issue 257): aceptar Drive o elegir otra opción.
 4. Licencias: aportar los textos oficiales que rechazan la lectura automática y aceptar la revisión.

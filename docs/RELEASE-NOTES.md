@@ -2,7 +2,7 @@
 
 ## 0.8.0-dev · línea experimental en desarrollo (24-12-2026)
 
-Identificador de trabajo de `release/0.8.0-dev`; la última versión publicada sigue siendo v0.7.3. Integrados `main` hasta 75c2abd4, la conservación de los recibos que caducan el 26-12, la revisión de licencias (ninguna línea aprobada), la incertidumbre de la nieve óptica y un piloto de superficie sin descargas. Sin funciones nuevas en la web pública mientras esta rama no llegue a `main`. La puerta de aceptación sigue en «no apta»: consultar [aceptación de la 0.8.0](ACEPTACION-0.8.0-ALPHA.md) y [licencias](GEO-OBS-LICENCIAS-0.8.0.md).
+Trabajo consolidado en `main` sin publicar versión: `main` sigue identificándose como v0.7.3, la última publicada, y el número cambiará cuando se publique otra. Integrados `main` hasta 75c2abd4, la conservación de los recibos que caducan el 26-12, la revisión de licencias (ninguna línea aprobada), la incertidumbre de la nieve óptica y un piloto de superficie sin descargas. Sin funciones nuevas en la web pública. La puerta de aceptación sigue en «no apta»: consultar [aceptación de la 0.8.0](ACEPTACION-0.8.0-ALPHA.md) y [licencias](GEO-OBS-LICENCIAS-0.8.0.md).
 
 ## 0.7.3 · preparación del candidato estable (21-12-2026)
 
