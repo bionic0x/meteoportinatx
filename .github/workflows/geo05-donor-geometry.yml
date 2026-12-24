@@ -1,0 +1,42 @@
+name: GEO05 frozen donor geometry witness
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - 'scripts/geo05_donor_geometry.py'
+      - '.github/workflows/geo05-donor-geometry.yml'
+permissions:
+  contents: read
+jobs:
+  witness:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo05-donor-reconstruction-20261221' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install --disable-pip-version-check numpy==2.2.6 scipy==1.15.3 rasterio==1.4.3
+      - name: Restore exact four inputs and replay frozen donor geometry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import sys,os
+          from pathlib import Path
+          sys.path.insert(0,"scripts")
+          from alp_radiation_preserve import download_original
+          root=Path(os.environ["RUNNER_TEMP"])
+          for name,aid in (("glo",17463857080),("geoid",17486310651),("parent",17455842842),("retry",17458662296)):
+              (root/(name+".zip")).write_bytes(download_original(aid))
+          PY
+          python3 scripts/geo05_donor_geometry.py --glo "$RUNNER_TEMP/glo.zip" --geoid "$RUNNER_TEMP/geoid.zip" --parent "$RUNNER_TEMP/parent.zip" --retry "$RUNNER_TEMP/retry.zip" --out "$RUNNER_TEMP/donor.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: geo05-donor-geometry
+          path: ${{ runner.temp }}/donor.json
+          retention-days: 7
+          if-no-files-found: error
