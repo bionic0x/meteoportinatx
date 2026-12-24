@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import nwp_capture as cap  # noqa: E402
@@ -129,6 +130,96 @@ class Capture(unittest.TestCase):
         rep = cap.upload(self.root, st)
         self.assertIn("CONFLICTO", rep.values())
         self.assertTrue(any(r.startswith("capturas/indice/") for r in st.subidos))   # los índices llegan
+
+    def second_capture(self, fetch=None, hours=1):
+        """Mismo ciclo desde otro runner, más tarde: otra carpeta de trabajo y otra hora de captura."""
+        first, tmp = self.root, tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.run_capture(clock=NOW + timedelta(hours=hours), fetch=fetch)
+        second, self.root = self.root, first
+        return second
+
+    def archive(self):
+        import archive_store as st
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        return st.LocalStore(tmp.name), Path(tmp.name) / "capturas"
+
+    def test_repeated_cycle_keeps_the_archive_verifiable(self):
+        store, archived = self.archive()
+        self.run_capture()
+        cap.upload(self.root, store)
+        before = {f: f.read_bytes() for f in archived.rglob("*.gz")}
+        second = self.second_capture()
+        rep = cap.upload(second, store)
+        self.assertIn("equivalente", rep.values())
+        self.assertNotIn("CONFLICTO", rep.values())
+        self.assertTrue(cap.verify(archived)["integro"], cap.verify(archived)["errores"][:3])
+        self.assertTrue(all(f.read_bytes() == b for f, b in before.items()))
+        self.assertFalse(list(archived.rglob("*.rev-*")))
+        self.assertEqual(rep, {**cap.upload(second, store), **{k: v for k, v in rep.items() if v == "subido"}})
+        self.assertTrue(cap.verify(archived)["integro"])
+
+    def test_changed_forecast_is_archived_as_a_revision(self):
+        def other(url):
+            model = url.split("models=")[1].split("&")[0]
+            kind = "ensemble" if "ensemble-api" in url else "determinista"
+            return fake_payload(model, kind, hours=7)
+        store, archived = self.archive()
+        self.run_capture()
+        cap.upload(self.root, store)
+        rep = cap.upload(self.second_capture(other), store)
+        self.assertIn("revision", rep.values())
+        revisions = list(archived.rglob("*.rev-*.json.gz"))
+        self.assertEqual(len(revisions), list(rep.values()).count("revision"))
+        self.assertTrue(cap.verify(archived)["integro"], cap.verify(archived)["errores"][:3])
+        indexes = [json.loads(f.read_text()) for f in sorted((archived / "indice").glob("*.json"))]
+        self.assertNotIn("archivo", indexes[0])
+        noted = [v for v in indexes[1]["archivo"].values() if v["estado"] == "revision"]
+        self.assertEqual({v["ruta"] for v in noted}, {str(f.relative_to(archived)) for f in revisions})
+        self.assertLessEqual({v["ruta"] for v in noted}, set(indexes[1]["ficheros"]))
+        # Bajar otra vez la misma revisión no crea una tercera copia.
+        rep = cap.upload(self.second_capture(other, hours=2), store)
+        self.assertNotIn("CONFLICTO", rep.values())
+        self.assertEqual(len(list(archived.rglob("*.rev-*.json.gz"))), len(revisions))
+        self.assertTrue(cap.verify(archived)["integro"], cap.verify(archived)["errores"][:3])
+
+    def test_truncated_download_is_never_indexed(self):
+        import archive_store
+
+        class Truncated(archive_store.LocalStore):
+            def get(self, rel):
+                return super().get(rel) + b"\0"           # gzip lo descomprime igual: solo el SHA lo delata
+        store, archived = self.archive()
+        self.run_capture()
+        cap.upload(self.root, store)
+        with mock.patch("sys.stderr"):
+            rep = cap.upload(self.second_capture(), Truncated(store.root))
+        self.assertIn("CONFLICTO", rep.values())
+        self.assertNotIn("equivalente", rep.values())
+        self.assertTrue(cap.verify(archived)["integro"])
+
+    def test_unresolved_conflict_is_red_and_not_indexed(self):
+        import archive_store
+
+        class Broken(archive_store.LocalStore):
+            def get(self, rel):
+                raise RuntimeError("Drive: descarga fallida (HTTP 500)")
+        store, archived = self.archive()
+        self.run_capture()
+        cap.upload(self.root, store)
+        second = self.second_capture()
+        with mock.patch("sys.stderr"):
+            rep = cap.upload(second, Broken(store.root))
+        lost = {r for r, state in rep.items() if state == "CONFLICTO"}
+        self.assertTrue(lost)
+        index = json.loads(sorted((archived / "indice").glob("*.json"))[-1].read_text())
+        self.assertFalse(lost & set(index["ficheros"]))
+        self.assertEqual({index["archivo"][r]["ruta"] for r in lost}, {None})
+        self.assertTrue(cap.verify(archived)["integro"])
+        with mock.patch.object(cap, "upload", return_value=rep), mock.patch("builtins.print"):
+            self.assertEqual(cap.main(["upload", "--root", str(second), "--backend", "simulacion"]), 1)
 
     def test_upload_never_overwrites(self):
         import archive_store as st

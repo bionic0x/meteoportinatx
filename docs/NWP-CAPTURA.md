@@ -87,8 +87,14 @@ Corregido tras esa captura.
   `UNVERIFIED` («el proveedor modificó la pasada durante la descarga»).
 - La misma pasada bajada dos veces solo difiere en `generationtime_ms`: si el resto del contenido coincide, el
   registro se omite en vez de chocar con el que ya existe.
-- En la subida, un conflicto en un archivo ya publicado se anota como `CONFLICTO` y no detiene la subida del
-  resto (índices incluidos).
+- En la subida a Drive o a disco, si la ruta ya existe con otros bytes se compara el original:
+  - mismo contenido (repetir un ciclo cambia la hora de captura): `equivalente`, vale lo ya archivado;
+  - contenido distinto: `revision`, se guarda aparte como `<clave>.rev-<huella>.json.gz`;
+  - si no se puede comparar: `CONFLICTO`, el resto sigue subiendo y la ejecución termina en rojo.
+- El índice archivado declara la ruta y el SHA-256 de lo que hay **en el archivo**, y anota en `archivo` cada caso
+  (`resultados[].ruta` conserva la ruta original de la captura).
+  Los índices subidos a Drive antes de este cambio pueden no coincidir con sus ficheros; no se corrigen, porque el
+  archivo no se sobrescribe. Las Releases no se ven afectadas.
 
 ## 4. Primera captura real en local (30-11-2026, 13:50 UTC, solo prueba)
 
