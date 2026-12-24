@@ -1,6 +1,6 @@
 # G1 · Tres direcciones visuales (issue #143, épica #77)
 
-**Estado: PROPUESTA. No hay dirección elegida.** La elección es del titular (decisión-dueño); ningún agente la concede. Ninguna puerta posterior (G2–G5, #144–#147) empieza antes de que quede registrada abajo.
+**Estado: DECIDIDA por el titular.** Dirección A el 17-12-2026, confirmada el 24-12-2026 con un ajuste para móvil. Ver [Registro de decisión](#registro-de-decisión-del-titular).
 
 Las tres maquetas son **estáticas, de un solo archivo y con datos SINTÉTICOS etiquetados**: no son una previsión, no consumen datos reales y no son un aviso oficial ni sustituyen a AEMET, Protección Civil, Meteocat, SMA ni Météo-France. Todo lo que dicen sobre comprensión de usuarios es **SUPUESTO** (no hay usuarios reales investigados).
 
@@ -61,7 +61,7 @@ El titular fijó el criterio (17-12-2026): la mejor para el público objetivo, e
 | Fecha | 2026-12-17 |
 | Quién decide | El titular (decisión-dueño). Los agentes y el asistente solo propusieron y verificaron. |
 | Motivos (palabras del titular) | «La más completa». Criterio previo indicado: la mejor para el público objetivo, esquiadores. |
-| Condiciones o ajustes exigidos | **No los ha fijado el titular.** Sin ajustes pedidos, quedan como **riesgos abiertos que G2 debe resolver o aceptar por escrito** (ver abajo). |
+| Condiciones o ajustes exigidos | **24-12-2026:** en el móvil se abre con la pantalla «Hoy» de la dirección B y el mapa queda a un toque; en el ordenador se mantiene la A. Propuesto por el asistente al enseñarle las tres maquetas y aceptado por el titular («ok»). |
 | Pruebas previas que se piden | **No las ha fijado el titular.** Se recomiendan, sin ser condición: la de cinco segundos «¿oficial o propio?» y una lectura en móvil al sol con esquiadores reales. |
 
 **Riesgos abiertos de la dirección elegida** (verificados, no decididos):
@@ -73,4 +73,4 @@ El titular fijó el criterio (17-12-2026): la mejor para el público objetivo, e
 6. **Datos:** sea cual sea la dirección, PX-03, IA-08, PX-01 y PX-10 siguen sin arreglar y la pantalla saldría llena de UNKNOWN hasta entonces.
 7. **Esquí:** A tampoco baja a la estación (nieve y cota por estación, viento en remontes, pistas); el motor no tiene datos oficiales de pistas y remontes y se mostrarían como UNKNOWN.
 
-#143 queda **decidido en el texto del titular**; su cierre en GitHub es orden suya y no se ha hecho. G2 (#144) **no ha empezado**.
+El prototipo de G2 (#144) está en [`lab/vnext/`](../../../../lab/vnext/README.md).

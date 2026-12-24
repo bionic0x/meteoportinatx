@@ -1,0 +1,119 @@
+/* Dibujo de las capas. La naturaleza se lee por la textura, no por el color:
+   observado = relleno sólido · pronóstico = semitono de puntos · diagnóstico = rayado fino · desconocido = trama gris. */
+(function () {
+  'use strict';
+  const LLUVIA = ['#23479f', '#2f6bea', '#5a9dff', '#8fd2ff'], NIEVE = '#eaf6ff';
+
+  function semitono(g, m, d, w, h) {          // pronóstico: precipitación en 3 h
+    const paso = 12;
+    for (let f = 0, y = 4; y < h; y += paso * .82, f++) for (let x = f % 2 ? paso / 2 : 0; x < w; x += paso) {
+      const [lon, lat] = m.aCoordenadas(x, y), p = d.leer(d.precip, lon, lat);
+      if (p == null || p < .5) continue;
+      const nieve = d.leer(d.nieve, lon, lat) > p * .4;
+      g.fillStyle = nieve ? NIEVE : p > 5 ? LLUVIA[3] : LLUVIA[2];
+      g.globalAlpha = nieve ? .92 : .95;
+      g.beginPath(); g.arc(x, y, Math.min(5.4, 1 + p * .5), 0, 6.283); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+
+  function cota(g, m, d, w, h) {              // diagnóstico: terreno por encima de la cota de nieve
+    g.lineWidth = 1.1; g.strokeStyle = NIEVE; g.globalAlpha = .5; g.beginPath();
+    const p = 7;
+    for (let y = 0; y < h; y += p) for (let x = 0; x < w; x += p) {
+      const [lon, lat] = m.aCoordenadas(x, y), c = d.leer(d.cota, lon, lat);
+      if (c != null && d.altitud(lon, lat) >= c) { g.moveTo(x, y + p); g.lineTo(x + p, y); }
+    }
+    g.stroke(); g.globalAlpha = 1;
+  }
+
+  function radar(g, m, r, celdas) {           // observado: celdas macizas, sin suavizar
+    for (let i = 0; i < r.nlat; i++) for (let j = 0; j < r.nlon; j++) {
+      const v = celdas[i * r.nlon + j]; if (!v) continue;
+      const [x, y] = m.proyectar(r.lon_w + j * r.step, r.lat_n - i * r.step);
+      const [x2, y2] = m.proyectar(r.lon_w + (j + 1) * r.step, r.lat_n - (i + 1) * r.step);
+      g.fillStyle = LLUVIA[v < 20 ? 0 : v < 30 ? 1 : v < 40 ? 2 : 3]; g.globalAlpha = .84;
+      g.fillRect(Math.round(x), Math.round(y), Math.round(x2) - Math.round(x), Math.round(y2) - Math.round(y));
+    }
+    g.globalAlpha = 1;
+  }
+
+  function camino(g, m, puntos) { g.beginPath(); puntos.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...m.proyectar(...p))); g.closePath(); }
+
+  function trama(g, w, h, paso, color, ancho) {
+    g.strokeStyle = color; g.lineWidth = ancho; g.beginPath();
+    for (let x = -h; x < w; x += paso) { g.moveTo(x, h); g.lineTo(x + h, 0); }
+    g.stroke();
+  }
+
+  function desconocido(g, m, puntos, w, h) {  // desconocido: nunca un hueco limpio
+    g.save(); camino(g, m, puntos); g.clip();
+    g.fillStyle = 'rgba(52,64,63,.72)'; g.fillRect(0, 0, w, h); trama(g, w, h, 11, 'rgba(138,154,161,.55)', 4); g.restore();
+    camino(g, m, puntos); g.strokeStyle = '#a9b6bb'; g.lineWidth = 1.5; g.stroke();
+  }
+
+  function aviso(g, m, puntos, color, vigente) {       // aviso oficial: marco doble, sin tapar el mapa
+    camino(g, m, puntos); g.setLineDash(vigente ? [] : [16, 10]); g.strokeStyle = '#0a1113'; g.lineWidth = 9; g.stroke();
+    g.strokeStyle = color; g.lineWidth = 6; g.stroke(); g.strokeStyle = '#0a1113'; g.lineWidth = 2; g.stroke(); g.setLineDash([]);
+  }
+
+  function viento(g, m, d, w, h) {            // pronóstico: flechas huecas en los nodos del modelo
+    const {lats, lons} = d, [ax] = m.proyectar(lons[0], lats[0]), [bx] = m.proyectar(lons[1], lats[0]);
+    const salto = Math.max(1, Math.ceil(46 / (bx - ax)));
+    for (let i = 0; i < lats.length; i += salto) for (let j = 0; j < lons.length; j += salto) {
+      const v = d.racha[i * lons.length + j], a = d.dir[i * lons.length + j]; if (v == null) continue;
+      const [x, y] = m.proyectar(lons[j], lats[i]); if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;
+      const l = 9 + Math.min(v, 90) * .22, r = (a + 90) * Math.PI / 180;
+      g.save(); g.translate(x, y); g.rotate(r);
+      for (const [c, n] of [['rgba(8,14,16,.75)', 5], [v >= 60 ? '#e2b3ff' : v >= 35 ? '#b8a6ff' : '#98a5ff', 2.1]]) {
+        g.strokeStyle = c; g.lineWidth = n; g.setLineDash([]); g.beginPath();
+        g.moveTo(l, 0); g.lineTo(l - 7, -5); g.moveTo(l, 0); g.lineTo(l - 7, 5); g.stroke();
+        g.setLineDash([5, 3]); g.beginPath(); g.moveTo(-l, 0); g.lineTo(l - 2, 0); g.stroke();
+      }
+      g.restore();
+    }
+    g.setLineDash([]);
+  }
+
+  function isobaras(g, m, d) {                // pronóstico: línea discontinua, rotulada
+    const {lats, lons, hpa} = d, n = lons.length;
+    g.font = '600 12px "IBM Plex Mono", ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let nivel = 1006; nivel <= 1026; nivel += 2) {
+      const tramos = [];
+      for (let i = 0; i < lats.length - 1; i++) for (let j = 0; j < n - 1; j++) {
+        const q = [[j, i], [j + 1, i], [j + 1, i + 1], [j, i + 1]], v = q.map(([a, b]) => hpa[b * n + a]), s = [];
+        for (let e = 0; e < 4; e++) {
+          const a = v[e], b = v[(e + 1) % 4]; if ((a < nivel) === (b < nivel)) continue;
+          const t = (nivel - a) / (b - a), A = q[e], B = q[(e + 1) % 4], x = A[0] + t * (B[0] - A[0]), y = A[1] + t * (B[1] - A[1]);
+          s.push(m.proyectar(lons[0] + x * (lons[1] - lons[0]), lats[0] + y * (lats[1] - lats[0])));
+        }
+        if (s.length === 2) tramos.push(s);
+      }
+      if (!tramos.length) continue;
+      const cadenas = unir(tramos);
+      for (const [c, w] of [['rgba(8,14,16,.6)', 4], ['#e4ebe9', 1.5]]) {
+        g.strokeStyle = c; g.lineWidth = w; g.setLineDash([9, 5]); g.beginPath();
+        for (const k of cadenas) k.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.stroke();
+      }
+      g.setLineDash([]);
+      for (const k of cadenas) if (k.length > 7) {
+        const [x, y] = k[k.length >> 1]; g.fillStyle = 'rgba(8,14,16,.86)'; g.fillRect(x - 19, y - 9, 38, 18);
+        g.fillStyle = '#e4ebe9'; g.fillText(nivel, x, y + 1);
+      }
+    }
+  }
+  function unir(tramos) {
+    const clave = p => p[0].toFixed(1) + ',' + p[1].toFixed(1), out = [], libres = new Set(tramos), por = new Map();
+    for (const t of tramos) for (const p of t) por.set(clave(p), [...(por.get(clave(p)) || []), t]);
+    const crecer = (k, punta) => {
+      for (;;) {
+        const t = (por.get(clave(k[k.length - 1])) || []).find(x => libres.has(x)); if (!t) return;
+        libres.delete(t); k.push(clave(t[0]) === clave(k[k.length - 1]) ? t[1] : t[0]);
+      }
+    };
+    for (const t of tramos) if (libres.delete(t)) { const k = [...t]; crecer(k); k.reverse(); crecer(k); out.push(k); }
+    return out;
+  }
+
+  window.VNextCapas = {semitono, cota, radar, desconocido, aviso, viento, isobaras, camino};
+})();
