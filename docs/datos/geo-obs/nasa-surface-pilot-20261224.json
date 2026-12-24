@@ -1,7 +1,7 @@
 {
   "authorization_reference": null,
   "authorized": false,
-  "frozen_utc": "2026-12-24T00:26:30Z",
+  "frozen_utc": "2026-12-24T01:51:06Z",
   "schema": "nasa-surface-pilot/1",
   "selection": {
     "collections": {
@@ -152,53 +152,111 @@
       }
     ],
     "domains": {
-      "font-romeu": [
-        42.505,
-        2.035
-      ],
-      "formigueres": [
-        42.6147,
-        2.1044
-      ],
-      "grandvalira": [
-        42.5423,
-        1.7334
-      ],
-      "la-molina": [
-        42.34,
-        1.94
-      ],
-      "les-angles": [
-        42.5784,
-        2.0748
-      ],
-      "masella": [
-        42.35,
-        1.9
-      ],
-      "ordino-arcalis": [
-        42.629,
-        1.506
-      ],
-      "pal-arinsal": [
-        42.572,
-        1.4845
-      ],
-      "porte-puymorens": [
-        42.548,
-        1.835
-      ],
-      "weissfluhjoch": [
-        46.82962,
-        9.80934
-      ]
+      "font-romeu": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/font-romeu.geojson",
+        "file_sha256": "a035ad99477504430241c9abbe6d9c2af0ea4c2b1363aad221cbcd0e654d56e2",
+        "licence": "ODbL",
+        "osm_id": "way/1254297385",
+        "osm_name": "Font-Romeu Pyr\u00e9n\u00e9es 2000",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "formigueres": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/formigueres.geojson",
+        "file_sha256": "6f79d6f928231bf0c533a92e1c6af3776c4fffe1881b8fa3687d945320787d69",
+        "licence": "ODbL",
+        "osm_id": "way/1254204569",
+        "osm_name": "Formigu\u00e8res",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "grandvalira": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/grandvalira.geojson",
+        "file_sha256": "60c5dc50b6d8cb6b5c23c077186db5c3c57fafe968b53325eff1b8f3fc79c02a",
+        "licence": "ODbL",
+        "osm_id": "way/1575511238",
+        "osm_name": "Grandvalira",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "la-molina": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/la-molina.geojson",
+        "file_sha256": "4efa4e454c39d957cd1c14dec227950337ff473f999753776b232d3c421182ad",
+        "licence": "ODbL",
+        "osm_id": "way/738132226",
+        "osm_name": "Estaci\u00f3 d'esqu\u00ed de la Molina",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "les-angles": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/les-angles.geojson",
+        "file_sha256": "cc7d80da58f583f31f31c05f5f480fe6e5526674df330122e00944248ab33fad",
+        "licence": "ODbL",
+        "osm_id": "way/863006804",
+        "osm_name": "Les Angles",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "masella": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/masella.geojson",
+        "file_sha256": "1c33ce6e6d4e4203f235bbf35abbf446798b921ba8f227c72a157f3c2eee08b2",
+        "licence": "ODbL",
+        "osm_id": "way/738140305",
+        "osm_name": "Estaci\u00f3 d'esqu\u00ed de Masella",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "ordino-arcalis": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/ordino-arcalis.geojson",
+        "file_sha256": "3daa74ec1e654993a35029c2bcdf7e3c483bcec100a190166b99da07a8fc3039",
+        "licence": "ODbL",
+        "osm_id": "way/987242424",
+        "osm_name": "Ordino-Arcal\u00eds",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "pal-arinsal": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/pal-arinsal.geojson",
+        "file_sha256": "b1a613fc89e00b18ea31ad47751c02525e40496bca9498f5b1fcf527128d8636",
+        "licence": "ODbL",
+        "osm_id": "way/987243867",
+        "osm_name": "Pal-Arinsal",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "porte-puymorens": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/porte-puymorens.geojson",
+        "file_sha256": "780a0423e4cc08d276e1c525b9aabaf11be51b74ef568f86863c40ed590dc9a3",
+        "licence": "ODbL",
+        "osm_id": "way/1254211862",
+        "osm_name": "Porte Puymorens",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "weissfluhjoch": {
+        "center": [
+          46.82962,
+          9.80934
+        ],
+        "radius_m": 1500,
+        "source": "scripts/geo_obs_wfj_sno_nocturnal_shadow.py",
+        "type": "disc"
+      }
     },
     "rule": {
       "min_fraction": 0.5,
       "min_native_pixels": 4,
-      "radius_m": 1500,
       "reference_domain": "weissfluhjoch"
     }
   },
-  "selection_sha256": "cba326b61c88e89e25306fa8e6e635c673b2983eafa050f6e116bcf5731b9920"
+  "selection_sha256": "1fbbf8d614ddc6b0d7424f002d9c32f8cad830db67eb0314e87e417996b96a93"
 }

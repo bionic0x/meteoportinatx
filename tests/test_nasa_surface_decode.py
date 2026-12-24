@@ -10,8 +10,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import nasa_surface_decode as d
 
 FORMATS = all(importlib.util.find_spec(x) for x in ("numpy", "h5py", "pyhdf"))
-RULE = {"radius_m": 1500, "min_native_pixels": 4, "min_fraction": 0.5, "reference_domain": "wfj"}
-DOMAINS = {"wfj": (46.82962, 9.80934), "masella": (42.35, 1.9)}
+RULE = {"min_native_pixels": 4, "min_fraction": 0.5, "reference_domain": "wfj"}
+DOMAINS = {"wfj": {"center": [46.82962, 9.80934], "radius_m": 1500},
+           "masella": {"ring": [(42.32, 1.89), (42.32, 1.92), (42.35, 1.92), (42.35, 1.89), (42.32, 1.89)]}}
+CENTERS = ((46.82962, 9.80934), (42.33, 1.9))
 FIRST = date(2014, 1, 24)
 STRUCT = ('XDim=2400\n\t\tYDim=2400\n\t\tUpperLeftPointMtrs=(0.000000,5559752.598333)\n'
           '\t\tLowerRightMtrs=(1111950.519667,4447802.078667)\n\t\tProjection=GCTP_SNSOID\n'
@@ -110,12 +112,21 @@ class Geometry(unittest.TestCase):
             with self.assertRaises(ValueError):
                 d.check_grid(STRUCT.replace(a, b), 18, 4)
 
-    def test_disc_cells(self):
-        for lat, lon in DOMAINS.values():
-            n = len(d.tile_cells(lat, lon, 1500))
-            self.assertAlmostEqual(n, 3.14159 * 1500**2 / (d.TILE_M / d.GRID)**2, delta=5)
-        with self.assertRaises(ValueError):
-            d.tile_cells(39.0, 1.4, 1500)
+    def test_domain_cells(self):
+        cell = (d.TILE_M / d.GRID)**2
+        side = d.distance_m(42.335, 1.89, 42.335, 1.92) * d.distance_m(42.32, 1.9, 42.35, 1.9)
+        for shape, area in ((DOMAINS["wfj"], 3.14159 * 1500**2), (DOMAINS["masella"], side)):
+            cells = d.tile_cells(shape)
+            self.assertEqual(len(cells), len(set(cells)))
+            self.assertAlmostEqual(len(cells), area / cell, delta=5)
+        for center in ([39.0, 1.4], [42.5, -.001], [50.0, 5.0]):
+            with self.assertRaises(ValueError):
+                d.tile_cells({"center": center, "radius_m": 1500})
+
+    def test_concave_polygon(self):
+        ring = [(0, 0), (0, 3), (3, 3), (3, 2), (1, 2), (1, 0), (0, 0)]
+        self.assertTrue(d.contains({"ring": ring}, .5, .5) and d.contains({"ring": ring}, 2, 2.5))
+        self.assertFalse(d.contains({"ring": ring}, 2, 1))
 
 
 class Coverage(unittest.TestCase):
@@ -126,16 +137,21 @@ class Coverage(unittest.TestCase):
         self.assertEqual((s["accepted_fraction"], s["state"], s["values"]), (.4, "UNKNOWN", None))
         s = d.summarize("LST", [self.good] * 3 + [self.bad] * 3, RULE)
         self.assertEqual((s["state"], s["values"]["lst_k"]["n"]), ("DECODED", 3))
-        self.assertIsNone(d.summarize("LST", [self.good] * 3, RULE)["accepted_fraction"])
-        self.assertEqual(d.summarize("ALBEDO", [], RULE)["state"], "UNKNOWN")
+        s = d.summarize("LST", [self.good] * 3, RULE)
+        self.assertEqual((s["accepted_fraction"], s["state"], s["support"], s["values"]),
+                         (1, "UNKNOWN", "TOO_FEW_NATIVE_PIXELS", None))
+        s = d.summarize("ALBEDO", [], RULE)
+        self.assertEqual((s["state"], s["accepted_fraction"]), ("UNKNOWN", None))
 
     def test_rule(self):
-        def cov(ref, *rest):
-            return d.coverage({"wfj": {"accepted_fraction": ref}}
-                              | {str(i): {"accepted_fraction": x} for i, x in enumerate(rest)}, RULE)["passed"]
+        def cov(ref, *rest, support="OK"):
+            return d.coverage({"wfj": {"accepted_fraction": ref, "support": support}}
+                              | {str(i): {"accepted_fraction": x, "support": "TOO_FEW_NATIVE_PIXELS"}
+                                 for i, x in enumerate(rest)}, RULE)["passed"]
         self.assertTrue(cov(.5, .4, .6))
         for case in ((.49, 1, 1), (1, .4, .5), (None, 1, 1), (1, None, 1), (1,)):
             self.assertFalse(cov(*case))
+        self.assertFalse(cov(1, 1, 1, support="TOO_FEW_NATIVE_PIXELS"))
 
     def test_attribute_mismatch_fails_and_absence_is_reported(self):
         self.assertEqual(d.check_attrs("LST", {"scale_factor": [.02], "_FillValue": 0}, d.LST_LAYERS["LST"]), [])
@@ -158,7 +174,7 @@ class Formats(unittest.TestCase):
         import h5py
         import numpy as np
         lat, lon = (np.zeros((20, 20), "f4") - 999 for _ in range(2))
-        for i, (y, x) in enumerate(DOMAINS.values()):
+        for i, (y, x) in enumerate(CENTERS):
             for k in range(8):
                 lat[i, k], lon[i, k] = y + .001 * k, x
         with h5py.File(path, "w") as f:
@@ -202,7 +218,7 @@ class Formats(unittest.TestCase):
             s = f.create(name, code, (2400, 2400))
             data = np.full((2400, 2400), px[name], kind)
             if name == "Albedo_WSA_shortwave":
-                for r, c in d.tile_cells(*DOMAINS["masella"], 1500):
+                for r, c in d.tile_cells(DOMAINS["masella"]):
                     data[r, c] = 32767
             if name.startswith("Albedo_"):
                 s.attr("scale_factor").set(SDC.FLOAT64, .001)

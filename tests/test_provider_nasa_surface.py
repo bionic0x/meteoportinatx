@@ -2,6 +2,7 @@ import contextlib
 import copy
 import io
 import json
+import math
 import os
 import re
 import sys
@@ -101,8 +102,6 @@ class Frozen(unittest.TestCase):
         self.assertEqual([r["nominal_date"] for r in sel["dates"]], list(s.DATES))
         self.assertEqual(len(sel["domains"]), 10)
         self.assertEqual((sel["rule"], sel["collections"]), (s.RULE, s.COLLECTIONS))
-        for lat, lon in sel["domains"].values():
-            s.dec.tile_cells(lat, lon, sel["rule"]["radius_m"])   # dentro de h18v04
         for row in sel["dates"]:
             for product, e in row["granules"].items():
                 self.assertTrue(s.product_name(product, row["nominal_date"]).fullmatch(e["name"]))
@@ -115,6 +114,47 @@ class Frozen(unittest.TestCase):
             change(doc)
             with self.assertRaises(ValueError):
                 self.load(doc)
+
+
+def winding(lat, lon, ring):
+    """Comprobación independiente del trazado par-impar del decodificador."""
+    turns = 0
+    for (y1, x1), (y2, x2) in zip(ring, ring[1:]):
+        side = (x2 - x1) * (lat - y1) - (lon - x1) * (y2 - y1)
+        turns += (y1 <= lat < y2 and side > 0) - (y2 <= lat < y1 and side < 0)
+    return turns != 0
+
+
+class Domains(unittest.TestCase):
+    OSM_IDS = {"masella": "way/738140305", "la-molina": "way/738132226", "grandvalira": "way/1575511238",
+               "ordino-arcalis": "way/987242424", "pal-arinsal": "way/987243867", "font-romeu": "way/1254297385",
+               "les-angles": "way/863006804", "formigueres": "way/1254204569", "porte-puymorens": "way/1254211862"}
+
+    def test_every_station_domain_lies_inside_its_osm_boundary(self):
+        domains = DOC["selection"]["domains"]
+        self.assertEqual({k: v["osm_id"] for k, v in domains.items() if v["type"] == "osm_polygon"}, self.OSM_IDS)
+        shapes = s.shapes(DOC["selection"])
+        cell = s.dec.TILE_M / s.dec.GRID
+        for name in self.OSM_IDS:
+            doc = json.loads((s.ROOT / f"docs/datos/innivacion/osm/{name}.geojson").read_bytes())
+            ring = [(y, x) for f in doc["features"] if f["properties"]["capa"] == "limite"
+                    for x, y in f["geometry"]["coordinates"][0]]
+            cells = s.dec.tile_cells(shapes[name])
+            self.assertGreaterEqual(len(cells), s.RULE["min_native_pixels"], name)
+            for r, c in cells:
+                lat = math.degrees((5 * s.dec.TILE_M - (r + .5) * cell) / s.dec.EARTH_M)
+                lon = math.degrees((c + .5) * cell / (s.dec.EARTH_M * math.cos(math.radians(lat))))
+                self.assertTrue(winding(lat, lon, ring), name)
+        # Los puntos de la primera versión estaban fuera; la comprobación debe seguir detectándolos.
+        self.assertFalse(winding(42.35, 1.90, s.boundary("masella")[0]))
+        self.assertFalse(winding(42.34, 1.94, s.boundary("la-molina")[0]))
+
+    def test_changed_boundary_is_rejected(self):
+        for field, value in (("file_sha256", "0" * 64), ("osm_id", "way/1"), ("licence", "")):
+            doc = copy.deepcopy(DOC)
+            doc["selection"]["domains"]["masella"][field] = value
+            with self.assertRaises(ValueError):
+                s.shapes(doc["selection"])
 
 
 class Authorization(unittest.TestCase):
@@ -158,6 +198,8 @@ class Acquisition(unittest.TestCase):
         self.assertEqual((report["state"], report["chosen_date"]), ("PILOT_DECODED", s.DATES[1]))
         self.assertEqual(len(transfer.names), 4)
         self.assertFalse(report["physically_validated"])
+        self.assertIn("© OpenStreetMap contributors, ODbL", report["attribution"])
+        self.assertEqual(report["boundaries"]["masella"]["licence"], "ODbL")
         self.assertFalse([k for k in s.native.TARGETS if k.startswith("surface:")])
         self.assertEqual(s.restore("ALBEDO", approved(), store, decoder(s.DATES[1])), report)
 

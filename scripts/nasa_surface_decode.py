@@ -135,23 +135,47 @@ def distance_m(lat1, lon1, lat2, lon2):
     return 2 * EARTH_M * math.asin(math.sqrt(s))
 
 
-def tile_cells(lat, lon, radius_m, h=18, v=4):
-    """Celdas MODIS de 500 m cuyo centro cae en el disco. Si el disco se sale de la tesela, falla."""
+def inside(lat, lon, ring):
+    """Punto en polígono sobre lat/lon planas; `ring` es una lista cerrada de (lat, lon)."""
+    hit = False
+    for (y1, x1), (y2, x2) in zip(ring, ring[1:]):
+        if (y1 > lat) != (y2 > lat) and lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1:
+            hit = not hit
+    return hit
+
+
+def contains(shape, lat, lon):
+    """`shape` es {"ring": [...]} o {"center": [lat, lon], "radius_m": r}."""
+    if "ring" in shape:
+        return inside(lat, lon, shape["ring"])
+    return distance_m(*shape["center"], lat, lon) <= shape["radius_m"]
+
+
+def bounds(shape):
+    """Caja (sur, oeste, norte, este) que contiene el dominio."""
+    if "ring" in shape:
+        lats, lons = zip(*shape["ring"])
+        return min(lats), min(lons), max(lats), max(lons)
+    (lat, lon), dy = shape["center"], math.degrees(shape["radius_m"] / EARTH_M) * 1.01
+    dx = dy / math.cos(math.radians(lat)) * 1.01
+    return lat - dy, lon - dx, lat + dy, lon + dx
+
+
+def tile_cells(shape, h=18, v=4):
+    """Celdas MODIS de 500 m cuyo centro cae en el dominio. Si el dominio se sale de la tesela, falla."""
     cell = TILE_M / GRID
     left, top = (h - 18) * TILE_M, (9 - v) * TILE_M
-    col = (math.radians(lon) * EARTH_M * math.cos(math.radians(lat)) - left) / cell
-    row = (top - math.radians(lat) * EARTH_M) / cell
-    # El cizallamiento sinusoidal acerca los centros en columnas: ventana con holgura y distancia real después.
-    reach = int(radius_m / cell * 2) + 2
-    if not all(reach <= x < GRID - reach for x in (row, col)):
-        raise ValueError("domain outside the tile")
+    south, west, north, east = bounds(shape)
     cells = []
-    for r in range(int(row) - reach, int(row) + reach + 1):
+    for r in range(math.floor((top - math.radians(north) * EARTH_M) / cell),
+                   math.ceil((top - math.radians(south) * EARTH_M) / cell) + 1):
         y = (top - (r + .5) * cell) / EARTH_M
-        for c in range(int(col) - reach, int(col) + reach + 1):
-            x = (left + (c + .5) * cell) / (EARTH_M * math.cos(y))
-            if distance_m(lat, lon, math.degrees(y), math.degrees(x)) <= radius_m:
-                cells.append((r, c))
+        scale = EARTH_M * math.cos(y)
+        first, last = (math.floor((math.radians(x) * scale - left) / cell) for x in (west, east))
+        if not (0 <= r < GRID and 0 <= first <= last < GRID):
+            raise ValueError("domain outside the tile")
+        cells += [(r, c) for c in range(first, last + 1)
+                  if contains(shape, math.degrees(y), math.degrees((left + (c + .5) * cell) / scale))]
     return cells
 
 
@@ -163,9 +187,11 @@ def spread(values):
 def summarize(stream, pixels, rule):
     """Resumen de un dominio. El denominador son todos los píxeles nativos, también los de relleno."""
     good = [p for p in pixels if p["state"] == "ACCEPTED"]
-    fraction = len(good) / len(pixels) if len(pixels) >= rule["min_native_pixels"] else None
-    decoded = fraction is not None and fraction >= rule["min_fraction"]
+    fraction = len(good) / len(pixels) if pixels else None
+    enough = len(pixels) >= rule["min_native_pixels"]
+    decoded = enough and fraction >= rule["min_fraction"]
     out = {"native_pixels": len(pixels), "accepted_pixels": len(good), "accepted_fraction": fraction,
+           "support": "OK" if enough else "TOO_FEW_NATIVE_PIXELS",
            "state": "DECODED" if decoded else "UNKNOWN", "values": None}
     if stream == "LST":
         out["qc_counts"] = {k: {str(a): b for a, b in sorted(Counter(p["qc"][k] for p in pixels).items())}
@@ -190,8 +216,12 @@ def summarize(stream, pixels, rule):
 
 
 def coverage(domains, rule):
-    """Regla prefijada: referencia ≥ umbral y media de las estaciones ≥ umbral. Un dominio sin soporte la incumple."""
-    ref = domains[rule["reference_domain"]]["accepted_fraction"]
+    """Regla prefijada: referencia ≥ umbral y media de las estaciones ≥ umbral. Un dominio sin ningún píxel nativo la incumple.
+
+    Las estaciones pequeñas cuentan en la media aunque no lleguen al mínimo para publicar valores.
+    """
+    reference = domains[rule["reference_domain"]]
+    ref = reference["accepted_fraction"] if reference["support"] == "OK" else None
     rest = [d["accepted_fraction"] for k, d in domains.items() if k != rule["reference_domain"]]
     known = ref is not None and bool(rest) and None not in rest
     mean = sum(rest) / len(rest) if known else None
@@ -230,18 +260,18 @@ def decode_lst(path, domains, rule):
         f.visititems(visit)
         if set(found) != set(names):
             raise ValueError("missing layers: " + ",".join(sorted(set(names) - set(found))))
-        shape = found["LST"].shape
-        if len(shape) != 2 or any(d.shape != shape for d in found.values()):
+        swath = found["LST"].shape
+        if len(swath) != 2 or any(d.shape != swath for d in found.values()):
             raise ValueError("layers do not share the native swath")
         notes = [n for k in LST_LAYERS for n in check_attrs(k, found[k].attrs, LST_LAYERS[k])]
         lat, lon = found["latitude"][()], found["longitude"][()]
         out = {}
-        for name, (y, x) in domains.items():
-            dy = math.degrees(rule["radius_m"] / EARTH_M) * 1.01
-            near = np.argwhere((abs(lat - y) <= dy) & (abs(lon - x) <= dy / math.cos(math.radians(y)) * 1.01))
+        for name, shape in domains.items():
+            south, west, north, east = bounds(shape)
+            near = np.argwhere((lat >= south) & (lat <= north) & (lon >= west) & (lon <= east))
             pixels = []
             for r, c in near.tolist():
-                if distance_m(y, x, float(lat[r, c]), float(lon[r, c])) <= rule["radius_m"]:
+                if contains(shape, float(lat[r, c]), float(lon[r, c])):
                     pixels.append(lst_pixel(*(int(found[k][r, c]) for k in names[:5])))
             out[name] = summarize("LST", pixels, rule)
     return {"domains": out, "coverage": coverage(out, rule), "attribute_notes": notes,
@@ -250,7 +280,7 @@ def decode_lst(path, domains, rule):
 
 def decode_albedo(path_a3, path_a2, nominal, domains, rule):
     from pyhdf.SD import SD, SDC
-    cells = {k: tile_cells(y, x, rule["radius_m"]) for k, (y, x) in domains.items()}
+    cells = {k: tile_cells(shape) for k, shape in domains.items()}
     a3_layers = [p + n for p in ("Albedo_BSA_", "Albedo_WSA_", "BRDF_Albedo_Band_Mandatory_Quality_")
                  for n in BANDS + BROAD]
     a2_layers = [p + n for p in ("BRDF_Albedo_Band_Quality_", "BRDF_Albedo_ValidObs_") for n in BANDS]

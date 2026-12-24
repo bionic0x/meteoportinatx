@@ -8,13 +8,35 @@ El manifiesto [`nasa-surface-pilot-20261224.json`](datos/geo-obs/nasa-surface-pi
 
 - **Fechas, en este orden:** 1 de febrero de 2014, 2015, 2016 y 2017.
 - **Productos:** VNP21 v002 (L2, 750 m nominales, pasada diurna), MCD43A3 v061 y MCD43A2 v061 (500 m nominales, tesela h18v04).
-- **Dominios:** nueve estaciones (Masella, La Molina, Grandvalira, Ordino Arcalís, Pal Arinsal, Font-Romeu, Les Angles, Formiguères y Porté-Puymorens) y Weissfluhjoch. Cada uno es un disco de 1,5 km alrededor de un punto. **No es el límite de la estación.**
-- **Cobertura exigida:** al menos el 50 % de los píxeles nativos de Weissfluhjoch y el 50 % de media en las nueve estaciones, con un mínimo de 4 píxeles nativos por disco. Los rellenos cuentan en el denominador.
+- **Dominios:** las nueve estaciones (Masella, La Molina, Grandvalira, Ordino Arcalís, Pal Arinsal, Font-Romeu, Les Angles, Formiguères y Porté-Puymorens) son su límite OSM versionado. Weissfluhjoch, que no es una estación de esquí en esos datos, es un disco de 1,5 km alrededor del punto de medida.
+- **Píxeles de un dominio:** los píxeles nativos cuyo centro cae dentro. La misma regla vale para todos.
+- **Cobertura exigida:** al menos el 50 % de los píxeles de Weissfluhjoch y el 50 % de media simple en las nueve estaciones. Los rellenos cuentan en el denominador. Una estación sin ningún píxel nativo impide aprobar la fecha.
+- **Mínimo para publicar valores:** 4 píxeles nativos y el 50 % admitido en ese dominio. Una estación más pequeña cuenta en la media de cobertura, pero queda `UNKNOWN` y sin valores.
 - **Decisión:** la primera fecha que cumple, por separado para LST y para albedo. Si ninguna cumple, el resultado es `UNKNOWN` y no se amplía la búsqueda.
 
 La regla se construyó con metadatos de catálogo (CMR): identidad, fecha, huella, bandera de día y tamaño. El primer borrador usaba el 15 de febrero. Se cambió porque en 2016 Weissfluhjoch quedaba fuera de la huella según el cálculo plano del script. El 1 de febrero es una fecha en la que cada año de 2012 a 2017 tiene exactamente un granule diurno que cubre los diez dominios. Durante la exploración se vio el porcentaje de QA de tesela de un solo MCD43A2 (15-03-2017), que no está en la selección. No se consultaron valores de LST ni de albedo.
 
-Los puntos proceden de `src/pirineo_orografia.json`. Los de Masella y La Molina figuran allí como «dato de memoria, sin verificar»: revisar antes de autorizar. Weissfluhjoch usa las coordenadas de `scripts/geo_obs_wfj_sno_nocturnal_shadow.py`.
+### Recongelación del 24-12-2026
+
+La primera selección (huella `cba326b6…9920`) usaba discos de 1,5 km alrededor de los puntos de `src/pirineo_orografia.json`. Se midieron contra los límites de `docs/datos/innivacion/osm/` y **los nueve puntos caen fuera de su polígono**. La segunda columna es la parte del disco que quedaba dentro:
+
+| Estación | Punto fuera por | Disco dentro | Celdas MODIS del límite |
+|---|---:|---:|---:|
+| Masella | 11 m | 35 % | 32 |
+| La Molina | 306 m | 20 % | 24 |
+| Grandvalira | 79 m | 17 % | 107 |
+| Ordino Arcalís | 168 m | 23 % | 14 |
+| Pal Arinsal | 604 m | 6 % | 19 |
+| Font-Romeu | 1577 m | 0 % | 34 |
+| Les Angles | 264 m | 23 % | 30 |
+| Formiguères | 2825 m | 0 % | 11 |
+| Porté-Puymorens | 815 m | 3 % | 17 |
+
+Ahora se usa el polígono en todas. No se recurre a discos para las pequeñas porque volverían a medir terreno de fuera. La huella nueva es `1fbbf8d614ddc6b0d7424f002d9c32f8cad830db67eb0314e87e417996b96a93`. Fechas y granules son **los mismos**: se comprobó de nuevo en CMR que cada huella contiene la caja completa de los diez dominios. El cambio se decidió solo con geometría, sin consultar valores ni QA.
+
+Con la geometría de la órbita se estima que Formiguères (2,2 km²) tendrá unos 3 píxeles de LST, así que probablemente quedará `UNKNOWN` en esa línea. Ordino Arcalís y Porté-Puymorens rondan el mínimo.
+
+El manifiesto y el recibo guardan, por dominio, el archivo del límite, su SHA-256, el identificador OSM, la fecha de consulta y la licencia. Si el archivo cambia, la ejecución falla. Límites: © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
 
 ## Contrato de decodificación
 
@@ -44,11 +66,15 @@ Los nombres internos, los atributos y los metadatos incrustados de los archivos 
 
 ## Límites que no se deben perder
 
+- **La selección favorece días despejados.** Además, la nieve confundida con nube puede excluir justo zonas nevadas. La fecha elegida no representa el invierno.
+- **La media de las nueve estaciones puede aprobar una fecha con alguna estación sin ningún píxel válido.** Esa estación queda UNKNOWN y debe mostrarse así.
+- **Solo vale el primer intento de cada ejecución.** Para revocar, `authorized` vuelve a `false`; reejecutar una ejecución antigua no descarga nada.
+
 - `LST_err` es la estimación del propio algoritmo, no un error medido aquí.
 - `BRDF_Albedo_Uncertainty` describe el muestreo angular de la inversión. **No es la incertidumbre del albedo**, que queda `UNKNOWN`.
 - El albedo combina 16 días con más peso en el noveno: no es instantáneo. BSA y WSA son dos supuestos de iluminación, no el albedo real del momento.
 - VNP21 aporta aquí el intervalo del granule (6 minutos), no la hora de cada píxel. En el borde de la pasada el píxel es mayor y algunas líneas vienen eliminadas; cuentan como ausencia.
-- Un disco de 1,5 km en alta montaña mezcla laderas, bosque y pistas.
+- Un límite OSM describe el perímetro cartografiado, no la superficie nevada ni las pistas. Dentro se mezclan laderas, bosque y pistas, y un píxel con el centro dentro también recoge terreno de fuera.
 - VNP21 terminó con S-NPP el 2 de noviembre de 2026: el piloto es histórico y no se puede prolongar con este producto.
 
 ## Autorizar y ejecutar

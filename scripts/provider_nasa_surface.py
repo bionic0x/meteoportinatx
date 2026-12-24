@@ -20,16 +20,16 @@ import provider_public_native as public
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "docs/datos/geo-obs/nasa-surface-pilot-20261224.json"
 # Cambiar cualquier fecha, granule, dominio o umbral exige cambiar también esta huella en una revisión visible.
-SELECTION_SHA256 = "cba326b61c88e89e25306fa8e6e635c673b2983eafa050f6e116bcf5731b9920"
+SELECTION_SHA256 = "1fbbf8d614ddc6b0d7424f002d9c32f8cad830db67eb0314e87e417996b96a93"
 HOST = "data.lpdaac.earthdatacloud.nasa.gov"
 COLLECTIONS = {"VNP21": "C2545314550-LPCLOUD", "MCD43A3": "C2278860820-LPCLOUD", "MCD43A2": "C2343116525-LPCLOUD"}
 STREAMS = {"LST": ("VNP21",), "ALBEDO": ("MCD43A3", "MCD43A2")}
 DATES = ("2014-02-01", "2015-02-01", "2016-02-01", "2017-02-01")
-STATION_POINTS = {"masella": "est_masella", "la-molina": "est_la_molina", "grandvalira": "est_gv_pas",
-                  "ordino-arcalis": "est_arcalis", "pal-arinsal": "est_pal_arinsal", "font-romeu": "est_font_romeu",
-                  "les-angles": "est_les_angles", "formigueres": "est_formigueres", "porte-puymorens": "est_porte"}
+OSM = "docs/datos/innivacion/osm/"
+STATIONS = ("masella", "la-molina", "grandvalira", "ordino-arcalis", "pal-arinsal", "font-romeu", "les-angles",
+            "formigueres", "porte-puymorens")
 WFJ = (46.82962, 9.80934)
-RULE = {"radius_m": 1500, "min_native_pixels": 4, "min_fraction": 0.5, "reference_domain": "weissfluhjoch"}
+RULE = {"min_native_pixels": 4, "min_fraction": 0.5, "reference_domain": "weissfluhjoch"}
 PREFIX = "providers/nasa/surface/v1/"
 
 
@@ -53,28 +53,52 @@ def product_name(product, day):
     return re.compile(rf"{product}\.A{julian}\.{middle}\.\d{{13}}\.{suffix}")
 
 
-def inside(lat, lon, ring):
-    """Punto en polígono plano lat/lon: basta para las huellas de esta latitud; la prueba real es la decodificación."""
-    hit = False
-    for a, b in zip(ring, ring[1:]):
-        (y1, x1), (y2, x2) = ((p["Latitude"], p["Longitude"]) for p in (a, b))
-        if (y1 > lat) != (y2 > lat) and lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1:
-            hit = not hit
-    return hit
+def boundary(name):
+    """Límite OSM versionado de una estación: un único polígono sin huecos, con su procedencia."""
+    raw = (ROOT / OSM / (name + ".geojson")).read_bytes()
+    doc = json.loads(raw)
+    limits = [f for f in doc["features"] if f["properties"].get("capa") == "limite"]
+    if len(limits) != 1 or limits[0]["geometry"]["type"] != "Polygon" or len(limits[0]["geometry"]["coordinates"]) != 1:
+        raise ValueError("station boundary missing or ambiguous: " + name)
+    ring = [(lat, lon) for lon, lat in limits[0]["geometry"]["coordinates"][0]]
+    if ring[0] != ring[-1]:
+        raise ValueError("station boundary is not closed: " + name)
+    meta = doc["metadata"]
+    return ring, {"type": "osm_polygon", "file": OSM + name + ".geojson", "file_sha256": public.sha(raw),
+                  "osm_id": limits[0]["properties"]["osm_id"], "osm_name": limits[0]["properties"]["nombre"],
+                  "retrieved_utc": meta["consultado_utc"], "attribution": meta["atribucion"],
+                  "licence": meta["licencia"]}
+
+
+def shapes(selection):
+    """Geometría de cada dominio; el límite en disco debe ser exactamente el congelado."""
+    out = {}
+    for name, frozen in selection["domains"].items():
+        if frozen["type"] == "disc":
+            out[name] = {"center": frozen["center"], "radius_m": frozen["radius_m"]}
+            continue
+        ring, source = boundary(name)
+        if source != frozen:
+            raise ValueError("station boundary differs from the frozen one: " + name)
+        out[name] = {"ring": ring}
+    return out
 
 
 def freeze(fetch=sat.get):
     """Construye la selección solo con metadatos de catálogo: ni se leen valores ni porcentajes de QA o de nube."""
-    points = json.loads((ROOT / "src/pirineo_orografia.json").read_bytes())["puntos"]
-    points = points if isinstance(points, dict) else {p["id"]: p for p in points}
-    domains = {k: [points[v]["lat"], points[v]["lon"]] for k, v in STATION_POINTS.items()}
-    domains["weissfluhjoch"] = list(WFJ)
+    domains = {name: boundary(name)[1] for name in STATIONS}
+    domains["weissfluhjoch"] = {"type": "disc", "center": list(WFJ), "radius_m": 1500,
+                                "source": "scripts/geo_obs_wfj_sno_nocturnal_shadow.py"}
+    corners = []
+    for shape in shapes({"domains": domains}).values():
+        south, west, north, east = dec.bounds(shape)
+        corners += [(south, west), (south, east), (north, west), (north, east)]
+    lats, lons = zip(*corners)
     dates = []
     for day in DATES:
         row = {"nominal_date": day, "granules": {}}
         for product, cid in COLLECTIONS.items():
-            box = [min(c[1] for c in domains.values()), min(c[0] for c in domains.values()),
-                   max(c[1] for c in domains.values()), max(c[0] for c in domains.values())]
+            box = (min(lons), min(lats), max(lons), max(lats))
             hits, items = public.page(fetch(public.cmr_url("granules", {
                 "collection_concept_id": cid, "temporal": f"{day}T00:00:00Z,{day}T23:59:59Z",
                 "bounding_box": ",".join(map(str, box)), "page_size": public.LIMIT})))
@@ -84,10 +108,10 @@ def freeze(fetch=sat.get):
             for item in items:
                 umm = item["umm"]
                 file = umm["GranuleUR"] + (".nc" if product == "VNP21" else ".hdf")
-                rings = [g["Boundary"]["Points"] for g in
+                rings = [[(p["Latitude"], p["Longitude"]) for p in g["Boundary"]["Points"]] for g in
                          umm["SpatialExtent"]["HorizontalSpatialDomain"]["Geometry"]["GPolygons"]]
                 if (product_name(product, day).fullmatch(file) and umm["DataGranule"]["DayNightFlag"] == "Day"
-                        and all(any(inside(y, x, r) for r in rings) for y, x in domains.values())):
+                        and all(any(dec.inside(y, x, r) for r in rings) for y, x in corners)):
                     chosen.append((item, file))
             if len(chosen) != 1:
                 raise ValueError(f"{product} {day}: {len(chosen)} granules satisfy the frozen rule")
@@ -185,7 +209,7 @@ def acquire_granule(store, entry, product, day, token, fetch, transfer, progress
 
 
 def decode(stream, row, raws, selection):
-    domains = {k: tuple(v) for k, v in selection["domains"].items()}
+    domains = shapes(selection)
     with tempfile.TemporaryDirectory() as work:
         files = []
         for product, raw in zip(STREAMS[stream], raws):
@@ -212,6 +236,8 @@ def evaluate(stream, selection, get_raw, decoder=decode, progress=None):
             break
     return {"schema": "nasa-surface-selection/1", "stream": stream, "selection_sha256": SELECTION_SHA256,
             "state": "PILOT_DECODED" if chosen else "UNKNOWN", "chosen_date": chosen, "evaluated": tried,
+            "boundaries": selection["domains"],
+            "attribution": "Límites de estaciones: © OpenStreetMap contributors, ODbL",
             "physically_validated": False, "operational": False, "ledger_eligible": False}
 
 
