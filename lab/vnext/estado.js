@@ -58,6 +58,7 @@
   function deEnlace(texto) {
     const q = new URLSearchParams(texto), s = {};
     for (const k of CLAVES) if (q.has(k)) s[k] = q.get(k);
+    if (/^-?\d{1,3}\.\d+,-?\d{1,2}\.\d+$/.test(s.foco || '')) { const [lon, lat] = s.foco.split(',').map(Number); s.punto = {lon, lat}; }
     if (s.tiempo && !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(s.tiempo)) delete s.tiempo;
     return s;
   }
@@ -83,16 +84,35 @@
     return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
   }
 
-  /** Tramo de nieve previsto en un punto: nieva si el modelo da precipitación y el punto está sobre la cota. */
-  function tramoNieve(serie, altitud) {
-    const nieva = s => s.precip != null && s.cota != null && s.precip >= 0.3 && altitud >= s.cota;
-    const i = serie.findIndex(nieva);
-    const desconocidas = serie.filter(s => s.precip == null || (s.precip >= 0.3 && s.cota == null)).length;
-    if (i < 0) return {nieva: false, desconocidas};
-    let j = i;
-    while (j + 1 < serie.length && nieva(serie[j + 1])) j++;
-    return {nieva: true, desde: serie[i].t, hasta: serie[j].t, desconocidas};
+  /** Única regla de fase del prototipo: la usan la frase, los totales, el gráfico, la línea de tiempo y el mapa. */
+  const SECO = 0.3;                                       // mm en 3 h
+  function fase(precip, cota, altitud) {
+    if (precip == null) return 'desconocido';
+    if (precip < SECO) return 'seco';
+    return cota == null ? 'desconocido' : altitud >= cota ? 'nieve' : 'lluvia';
   }
 
-  return {datoEn, pasos, siguiente, local, hora, desfase, aEnlace, deEnlace, almacen, enRejilla, tramoNieve, utc, iso, ms, CLAVES};
+  /** Resumen de una serie de pasos de 3 h. Con horas sin dato, los totales son mínimos y así se marcan. */
+  function resumen(serie, altitud) {
+    const f = serie.map(s => fase(s.precip, s.cota, altitud)), i = f.indexOf('nieve'), extremo = (k, m) => {
+      const v = serie.map(s => s[k]).filter(x => x != null); return v.length ? {valor: m(...v), parcial: v.length < serie.length} : null; };
+    let j = i; while (j >= 0 && f[j + 1] === 'nieve') j++;
+    const horasSinDato = 3 * f.filter(x => x === 'desconocido').length;
+    return {fases: f, nieva: i >= 0, desde: i < 0 ? null : serie[i].t, hasta: i < 0 ? null : iso(ms(serie[j].t) + 108e5), sigue: f.slice(j + 1).includes('nieve') && i >= 0,
+      horasSinDato, horas: 3 * serie.length,
+      nieve_cm: horasSinDato === 3 * serie.length ? null : {valor: serie.reduce((a, s, k) => a + (f[k] === 'nieve' ? s.precip : 0), 0), parcial: horasSinDato > 0},
+      racha: extremo('racha', Math.max), cota: extremo('cota', Math.min)};
+  }
+
+  function dentro(contorno, lon, lat) {
+    let d = false;
+    for (let i = 0, j = contorno.length - 1; i < contorno.length; j = i++) {
+      const [x, y] = contorno[i], [u, v] = contorno[j];
+      if ((y > lat) !== (v > lat) && lon < (u - x) * (lat - y) / (v - y) + x) d = !d;
+    }
+    return d;
+  }
+  const vigencia = (aviso, t) => ms(t) < ms(aviso.desde) ? 'antes' : ms(t) < ms(aviso.hasta) ? 'vigor' : 'fin';
+
+  return {datoEn, pasos, siguiente, local, hora, desfase, aEnlace, deEnlace, almacen, enRejilla, fase, resumen, dentro, vigencia, SECO, utc, iso, ms, CLAVES};
 });

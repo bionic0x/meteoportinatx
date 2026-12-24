@@ -82,7 +82,7 @@
         [box.lon_w, box.lat_n], [box.lon_e, box.lat_n], [box.lon_e, box.lat_s], [box.lon_w, box.lat_s]]}},
       layers: [{id: 'relieve', type: 'raster', source: 'relieve', paint: {'raster-fade-duration': 0}}]}
     });
-    mapa.touchZoomRotate.disableRotation();
+    mapa.touchZoomRotate.disableRotation(); mapa.getCanvas().tabIndex = -1; mapa.getCanvas().setAttribute('aria-hidden', 'true');
     mapa.on('render', alMover); mapa.on('click', e => alPulsar(e.lngLat.lng, e.lngLat.lat));
     const escala = () => Math.pow(2, mapa.getZoom()) / k0;
     return {

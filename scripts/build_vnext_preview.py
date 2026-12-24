@@ -15,6 +15,9 @@ def build(out):
     text = page.read_text(encoding="utf-8")
     if text.count('src="../../src/public_fetch.js"') != 1:
         raise SystemExit("cargador no encontrado en index.html")
+    about = ("Prototipo de consola meteorológica del Pirineo oriental con el mapa como eje: capas, línea de tiempo, inspector y "
+             "corte del terreno. En el móvil abre con una respuesta breve. Relieve real y datos meteorológicos inventados.")
+    text = text.replace("</title>", f'</title>\n<meta name="claude:search" content="{about}">', 1)
     page.write_text(text.replace("../../src/public_fetch.js", "public_fetch.js"), encoding="utf-8")
 
 

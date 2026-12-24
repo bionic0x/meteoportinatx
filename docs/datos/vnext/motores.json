@@ -1,12 +1,12 @@
 {
- "generado_utc": "2026-12-24T13:56:13.679Z",
+ "generado_utc": "2026-12-24T14:28:45.716Z",
  "navegador": "Chromium 159.0.8154.112",
  "repeticiones": 3,
  "pasos_por_repeticion": 20,
  "webgl": "software (SwiftShader)",
  "bytes_gzip": {
-  "codigo_propio": 27070,
-  "datos_y_relieve": 487223,
+  "codigo_propio": 29759,
+  "datos_y_relieve": 494440,
   "maplibre_adicional": 286528
  },
  "filas": [
@@ -15,25 +15,25 @@
    "motor": "lienzo",
    "capas": "ahora",
    "arranque_ms": {
-    "mediana": 73,
-    "max": 81
-   },
-   "marco_ms": {
-    "mediana": 16.6,
-    "p95": 17.2
-   }
-  },
-  {
-   "perfil": "ordenador",
-   "motor": "lienzo",
-   "capas": "prevision",
-   "arranque_ms": {
     "mediana": 68,
-    "max": 70
+    "max": 68
    },
    "marco_ms": {
-    "mediana": 17,
-    "p95": 19.8
+    "mediana": 16.7,
+    "p95": 17.1
+   }
+  },
+  {
+   "perfil": "ordenador",
+   "motor": "lienzo",
+   "capas": "prevision",
+   "arranque_ms": {
+    "mediana": 64,
+    "max": 67
+   },
+   "marco_ms": {
+    "mediana": 27.8,
+    "p95": 31.2
    }
   },
   {
@@ -41,12 +41,12 @@
    "motor": "maplibre",
    "capas": "ahora",
    "arranque_ms": {
-    "mediana": 546,
-    "max": 585
+    "mediana": 541,
+    "max": 562
    },
    "marco_ms": {
-    "mediana": 33.7,
-    "p95": 37.7
+    "mediana": 30.7,
+    "p95": 33.5
    }
   },
   {
@@ -54,12 +54,12 @@
    "motor": "maplibre",
    "capas": "prevision",
    "arranque_ms": {
-    "mediana": 609,
-    "max": 627
+    "mediana": 555,
+    "max": 563
    },
    "marco_ms": {
-    "mediana": 43.4,
-    "p95": 48.9
+    "mediana": 50.5,
+    "p95": 55.3
    }
   },
   {
@@ -67,12 +67,12 @@
    "motor": "lienzo",
    "capas": "ahora",
    "arranque_ms": {
-    "mediana": 381,
-    "max": 388
+    "mediana": 339,
+    "max": 346
    },
    "marco_ms": {
-    "mediana": 38.8,
-    "p95": 46.4
+    "mediana": 34.3,
+    "p95": 41.4
    }
   },
   {
@@ -80,12 +80,12 @@
    "motor": "lienzo",
    "capas": "prevision",
    "arranque_ms": {
-    "mediana": 415,
-    "max": 433
+    "mediana": 364,
+    "max": 379
    },
    "marco_ms": {
-    "mediana": 47.6,
-    "p95": 59.7
+    "mediana": 69.8,
+    "p95": 75.9
    }
   },
   {
@@ -93,12 +93,12 @@
    "motor": "maplibre",
    "capas": "ahora",
    "arranque_ms": {
-    "mediana": 1160,
-    "max": 1266
+    "mediana": 1050,
+    "max": 1081
    },
    "marco_ms": {
-    "mediana": 105.9,
-    "p95": 131.4
+    "mediana": 98.3,
+    "p95": 120
    }
   },
   {
@@ -106,12 +106,12 @@
    "motor": "maplibre",
    "capas": "prevision",
    "arranque_ms": {
-    "mediana": 1051,
-    "max": 1206
+    "mediana": 990,
+    "max": 1056
    },
    "marco_ms": {
-    "mediana": 98.1,
-    "p95": 119.4
+    "mediana": 102.5,
+    "p95": 125
    }
   }
  ]

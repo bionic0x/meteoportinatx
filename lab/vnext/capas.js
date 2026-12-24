@@ -4,17 +4,17 @@
   'use strict';
   const LLUVIA = ['#23479f', '#2f6bea', '#5a9dff', '#8fd2ff'], NIEVE = '#eaf6ff';
 
-  function semitono(g, m, d, w, h) {          // pronóstico: precipitación en 3 h
-    const paso = 12;
+  /* Pronóstico: precipitación en 3 h. Punto lleno = nieve, anillo = lluvia, aspa gris = no se sabe. Se lee también en grises. */
+  function semitono(g, m, d, w, h) {
+    const paso = 12; g.lineWidth = 1.8;
     for (let f = 0, y = 4; y < h; y += paso * .82, f++) for (let x = f % 2 ? paso / 2 : 0; x < w; x += paso) {
       const [lon, lat] = m.aCoordenadas(x, y), p = d.leer(d.precip, lon, lat);
-      if (p == null || p < .5) continue;
-      const nieve = d.leer(d.nieve, lon, lat) > p * .4;
-      g.fillStyle = nieve ? NIEVE : p > 5 ? LLUVIA[3] : LLUVIA[2];
-      g.globalAlpha = nieve ? .92 : .95;
-      g.beginPath(); g.arc(x, y, Math.min(5.4, 1 + p * .5), 0, 6.283); g.fill();
+      if (d.fase(p, null, 0) === 'seco') continue;         // sin lluvia no hace falta mirar altitud ni cota
+      const r = Math.min(5.4, 1 + (p || 0) * .5), fase = d.fase(p, d.leer(d.cota, lon, lat), d.altitud(lon, lat)); g.beginPath();
+      if (fase === 'nieve') { g.fillStyle = NIEVE; g.arc(x, y, r, 0, 6.283); g.fill(); }
+      else if (fase === 'lluvia') { g.strokeStyle = LLUVIA[3]; g.arc(x, y, Math.max(2, r - .6), 0, 6.283); g.stroke(); }
+      else { g.strokeStyle = '#a9b6bb'; g.moveTo(x - 3, y - 3); g.lineTo(x + 3, y + 3); g.moveTo(x + 3, y - 3); g.lineTo(x - 3, y + 3); g.stroke(); }
     }
-    g.globalAlpha = 1;
   }
 
   function cota(g, m, d, w, h) {              // diagnóstico: terreno por encima de la cota de nieve
@@ -51,6 +51,9 @@
     g.fillStyle = 'rgba(52,64,63,.72)'; g.fillRect(0, 0, w, h); trama(g, w, h, 11, 'rgba(138,154,161,.55)', 4); g.restore();
     camino(g, m, puntos); g.strokeStyle = '#a9b6bb'; g.lineWidth = 1.5; g.stroke();
   }
+
+  /** Capa activa sin dato a esta hora: velo tramado sobre todo el mapa, para que el relieve limpio no parezca calma. */
+  function velo(g, w, h) { trama(g, w, h, 16, 'rgba(10,17,19,.5)', 7); trama(g, w, h, 16, 'rgba(169,182,187,.55)', 3); }
 
   function aviso(g, m, puntos, color, vigente) {       // aviso oficial: marco doble, sin tapar el mapa
     camino(g, m, puntos); g.setLineDash(vigente ? [] : [16, 10]); g.strokeStyle = '#0a1113'; g.lineWidth = 9; g.stroke();
@@ -115,5 +118,5 @@
     return out;
   }
 
-  window.VNextCapas = {semitono, cota, radar, desconocido, aviso, viento, isobaras, camino};
+  window.VNextCapas = {velo, semitono, cota, radar, desconocido, aviso, viento, isobaras, camino};
 })();

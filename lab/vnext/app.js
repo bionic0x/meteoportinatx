@@ -12,7 +12,10 @@
   const lapso = m => m < 120 ? di('min', {n: m}) : di('horas', {n: num(Math.round(m / 60))});
 
   // ── Datos: una sola generación, con el cargador del producto ────────────────────────────────────────────────
-  const imagen = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = 'datos/relieve.webp'; });
+  const imagen = await new Promise(ok => {
+    const i = new Image(); i.onload = () => ok(i); i.src = caso === 'relieve' ? 'datos/no-existe.webp' : 'datos/relieve.webp';
+    i.onerror = () => { const c = document.createElement('canvas'); c.width = 1952; c.height = 1226; const x = c.getContext('2d'); x.fillStyle = '#22312f'; x.fillRect(0, 0, 1952, 1226); ok(Object.assign(c, {naturalWidth: 1952, naturalHeight: 1226, falta: true, src: c.toDataURL()})); };
+  });
   const BOX = {lat_s: 42.24, lat_n: 42.86, lon_w: .98, lon_e: 2.32};
   let core = null, grid = null, extra = null, dem = null, alturas = null;
   try {
@@ -24,12 +27,12 @@
   } catch (_) { core = null; }
   if (core && caso === 'desconocido') {
     for (const k in grid.fields) grid.fields[k] = grid.fields[k].map(f => f.map(() => null));
-    core.obs.forEach(o => { o.T = o.HR = o.viento = null; }); core.avisos = []; core.orografia.cota_nieve_m = core.orografia.cota_nieve_m.map(f => f.map(() => null));
+    core.obs.forEach(o => { o.T = o.HR = o.viento = null; }); core.avisos = []; extra.cota.m = extra.cota.m.map(f => f.map(() => null));
     extra.radar.frames = []; extra.radar.huecos = []; extra.presion.hpa = extra.presion.hpa.map(f => f.map(() => null));
   }
-  const ejeModelo = core ? grid.time.map(E.utc) : [], ejeCota = core ? core.orografia.time.map(E.utc) : [];
+  const ejeModelo = core ? grid.time.map(E.utc) : [], ejeCota = core ? extra.cota.time.map(E.utc) : [];
   const ejeRadar = core ? extra.radar.frames.map(f => f.t) : [];
-  const AHORA = core ? core.issued : '2026-11-29T17:00:00Z', RUN = core ? core.ejecucion_utc.slice(11, 13) : '';
+  const AHORA = core ? core.issued : '2026-11-29T17:00:00Z', RUN = core ? extra.ejecucion_utc.slice(11, 13) : '', MODELO = core ? core.modelo_nombre[core.modelos[0]] : '';
   const PASOS = E.pasos(caso === 'desconocido' ? [AHORA] : ejeRadar, core ? extra.radar.huecos : [], ejeModelo);
   const POI = new Map((core ? core.pois : []).map(p => [p.id, p])), OBS = new Map((core ? core.obs : []).map(o => [o.id, o]));
 
@@ -38,15 +41,18 @@
     sin_cobertura: {naturaleza: 'desconocido'}, precipitacion: {naturaleza: 'pronostico', eje: ejeModelo},
     viento: {naturaleza: 'pronostico', eje: ejeModelo}, presion: {naturaleza: 'pronostico', eje: ejeModelo}, cota: {naturaleza: 'diagnostico', eje: ejeCota}
   };
+  const DE_AREA = ['radar', 'precipitacion', 'viento', 'presion', 'cota'], PREVISTAS = ['precipitacion', 'viento', 'presion', 'cota'];
   const VISTAS = {ahora: ['aviso', 'estaciones', 'radar', 'sin_cobertura'], prevision: ['aviso', 'precipitacion', 'viento'], atmosfera: ['viento', 'presion'],
     terreno: ['estaciones'], nieve: ['aviso', 'cota', 'precipitacion'], forense: null, sepi: null};
   const conVista = v => Object.keys(CAPAS).map(id => ({id, visible: VISTAS[v].includes(id)}));
 
   const enlace = E.deEnlace(location.hash.slice(1));
-  const inicio = {version: '0.1', territorio: 'pirineo', vista: 'ahora', foco: {id: POI.has(enlace.foco) ? enlace.foco : 'font_romeu'},
+  const enCaja = q => q && q.lon > BOX.lon_w && q.lon < BOX.lon_e && q.lat > BOX.lat_s && q.lat < BOX.lat_n;
+  const inicio = {version: '0.1', territorio: 'pirineo', vista: 'ahora', foco: POI.has(enlace.foco) ? {id: enlace.foco} : enCaja(enlace.punto) ? enlace.punto : {id: 'font_romeu'},
     corte: {a: 'andorra_vella', b: 'font_romeu'}, tiempo: {valido_utc: AHORA}, capas: conVista('ahora')};
   if (PASOS.some(p => p.t === enlace.tiempo)) inicio.tiempo.valido_utc = enlace.tiempo;
-  if (enlace.capas) inicio.capas = Object.keys(CAPAS).map(id => ({id, visible: enlace.capas.split(',').includes(id)}));
+  const pedidas = (enlace.capas || '').split(',').filter(id => CAPAS[id]);
+  if (pedidas.length) inicio.capas = Object.keys(CAPAS).map(id => ({id, visible: pedidas.includes(id)}));
   if (enlace.corte) { const [a, b] = enlace.corte.split('~'); if (POI.has(a) && POI.has(b)) inicio.corte = {a, b}; }
   const S = E.almacen(inicio);
   const paso = () => Math.max(0, PASOS.findIndex(p => p.t === S.valor.tiempo.valido_utc));
@@ -60,12 +66,11 @@
   const leer = (campo, lon, lat) => campo ? E.enRejilla(grid.lats, grid.lons, campo, lon, lat) : null;
   function campos(t) {
     const m = E.datoEn(ejeModelo, t), c = E.datoEn(ejeCota, t), f = n => m.hay ? grid.fields[n][m.indice] : null;
-    return {lats: grid.lats, lons: grid.lons, leer, altitud, precip: f('precipitation'), nieve: f('snowfall'), racha: f('wind_gusts_10m'), temp: f('temperature_2m'),
-      dir: m.hay ? extra.viento_dir.grados[m.indice] : null, hpa: m.hay ? extra.presion.hpa[m.indice] : null, cota: c.hay ? core.orografia.cota_nieve_m[c.indice] : null};
+    return {lats: grid.lats, lons: grid.lons, leer, altitud, fase: E.fase, precip: f('precipitation'), racha: f('wind_gusts_10m'), temp: f('temperature_2m'),
+      dir: m.hay ? extra.viento_dir.grados[m.indice] : null, hpa: m.hay ? extra.presion.hpa[m.indice] : null, cota: c.hay ? extra.cota.m[c.indice] : null};
   }
-  const enVigor = a => E.ms(a.desde) <= E.ms(S.valor.tiempo.valido_utc) && E.ms(S.valor.tiempo.valido_utc) < E.ms(a.hasta);
   const seriePunto = p => ejeModelo.filter(t => E.ms(t) >= E.ms(AHORA)).map(t => {
-    const d = campos(t); return {t, precip: leer(d.precip, p.lon, p.lat), nieve: leer(d.nieve, p.lon, p.lat), racha: leer(d.racha, p.lon, p.lat), cota: leer(d.cota, p.lon, p.lat)};
+    const d = campos(t); return {t, precip: leer(d.precip, p.lon, p.lat), racha: leer(d.racha, p.lon, p.lat), cota: leer(d.cota, p.lon, p.lat)};
   });
   const foco = () => {
     const f = S.valor.foco; if (f.id && POI.has(f.id)) return POI.get(f.id);
@@ -90,11 +95,12 @@
       const t = S.valor.tiempo.valido_utc, f = campos(t);
       if (activa('cota') && f.cota) D.cota(g, motor, f, ancho, alto);
       if (activa('radar')) { const r = E.datoEn(ejeRadar, t); if (r.hay) D.radar(g, motor, extra.radar, extra.radar.frames[r.indice].dbz); }
+      if (S.valor.capas.some(c => c.visible && DE_AREA.includes(c.id) && !conDato(c.id))) D.velo(g, ancho, alto);
       if (activa('sin_cobertura')) D.desconocido(g, motor, extra.radar.sin_cobertura, ancho, alto);
-      if (activa('precipitacion') && f.precip) D.semitono(g, motor, f, ancho, alto);
+      if (activa('precipitacion') && conDato('precipitacion')) D.semitono(g, motor, f, ancho, alto);
       if (activa('presion') && f.hpa && f.hpa[0] != null) D.isobaras(g, motor, f);
       if (activa('viento') && f.racha) D.viento(g, motor, f, ancho, alto);
-      if (activa('aviso')) core.avisos.forEach(a => D.aviso(g, motor, a.contorno, '#ff9447', enVigor(a)));
+      if (activa('aviso')) core.avisos.forEach(a => D.aviso(g, motor, a.contorno, '#ff9447', E.vigencia(a, t) === 'vigor'));
       const c = S.valor.corte, A = motor.proyectar(POI.get(c.a).lon, POI.get(c.a).lat), B = motor.proyectar(POI.get(c.b).lon, POI.get(c.b).lat);
       if (S.valor.vista === 'terreno' || S.valor.vista === 'atmosfera') {
         for (const [s, w] of [['#0a1113', 6], ['#5fd0c4', 2.5]]) { g.strokeStyle = s; g.lineWidth = w; g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.stroke(); }
@@ -136,43 +142,46 @@
   // ── Paneles ─────────────────────────────────────────────────────────────────────────────────────────────────
   const sello = n => `<em class="sello ${n}"><i></i>${T().n[n]}</em>`;
   const frase = (r, vacio) => r.hay ? di('exacto', {h: hora(S.valor.tiempo.valido_utc)}) : r.proxima ? di('faltaHora', {h: hora(r.proxima), m: lapso(r.minutos)}) : di(vacio || 'sinEje');
-  function situacion(id) {
-    const t = S.valor.tiempo.valido_utc;
-    if (id === 'aviso') { const a = core.avisos[0]; return a ? di('siempre', {a: hora(a.desde), b: hora(a.hasta)}) : di('sinEje'); }
-    if (id === 'sin_cobertura') return di('estatico');
-    const r = E.datoEn(CAPAS[id].eje, t), f = campos(t), campo = {precipitacion: f.precip, viento: f.racha, presion: f.hpa, cota: f.cota, estaciones: core.obs.map(o => o.T)}[id];
-    return r.hay && campo && campo.every(v => v == null) ? di('sinEje') : frase(r);
+  function lectura(id) {                       // {hay, proxima, minutos} contando como ausente un campo entero sin valores
+    if (id === 'aviso') return {hay: !!core.avisos.length}; if (id === 'sin_cobertura') return {hay: true};
+    const t = S.valor.tiempo.valido_utc, x = E.datoEn(CAPAS[id].eje, t), f = campos(t);
+    const v = {precipitacion: f.precip, viento: f.racha, presion: f.hpa, cota: f.cota, estaciones: core.obs.map(o => o.T)}[id];
+    return x.hay && v && v.every(q => q == null) ? {hay: false, proxima: null} : x;
   }
-  const conDato = id => !['aviso', 'sin_cobertura'].includes(id) ? situacion(id).startsWith(di('exacto', {h: ''}).trim()) : true;
+  const conDato = id => lectura(id).hay;
+  function situacion(id) {
+    if (id === 'aviso') { const a = core.avisos[0]; return a ? di('siempre', {a: hora(a.desde), b: hora(a.hasta)}) : di('sinEje'); }
+    return id === 'sin_cobertura' ? di('estatico') : frase(lectura(id));
+  }
 
   function pintarCapas() {
     $('#capas ul').innerHTML = !core ? '' : Object.keys(CAPAS).map(id => `<li class="${conDato(id) ? '' : 'sin'}"><label><input type="checkbox" id="c-${id}" ${activa(id) ? 'checked' : ''}>
       <i class="muestra ${CAPAS[id].naturaleza} ${id}"></i><span><b>${T().c[id]}</b><small>${T().n[CAPAS[id].naturaleza]} · ${situacion(id)}</small></span></label></li>`).join('');
     const l = S.valor.capas.filter(c => c.visible && c.id !== 'aviso' && c.id !== 'estaciones').map(c => c.id);
-    $('#leyenda').innerHTML = !core ? '' : l.map(id => `<p class="${conDato(id) ? '' : 'sin'}"><i class="muestra ${CAPAS[id].naturaleza} ${id}"></i><span>${T().c[id]}<small>${T().n[CAPAS[id].naturaleza]}${conDato(id) ? '' : ' · ' + situacion(id)}${conDato(id) && escalas[id] ? ' · ' + escalas[id]() : ''}</small></span></p>`).join('');
-    $('#leyenda').hidden = !l.length;
+    $('#leyenda').innerHTML = !core ? '' : l.map(id => `<p><i class="muestra ${conDato(id) ? CAPAS[id].naturaleza + ' ' + id : 'desconocido'}"></i><span>${T().c[id]}<small>${conDato(id) ? T().n[CAPAS[id].naturaleza] + (T().escala[id] ? ' · ' + T().escala[id] : '') : situacion(id)}</small></span></p>`).join('');
+    $('#leyenda').hidden = !core || !l.length;
   }
-  const escalas = {precipitacion: () => idioma === 'en' ? 'bigger dot, more mm; white is snow' : 'punto mayor, más mm; blanco es nieve', viento: () => idioma === 'en' ? 'km/h, longer is stronger' : 'km/h, más larga es más fuerte', presion: () => 'hPa', radar: () => idioma === 'en' ? 'dBZ, paler is stronger' : 'dBZ, más claro es más intenso'};
 
-  function avisoHtml(deHoy) {
-    const a = core && core.avisos[0];
+  function avisoHtml(lugar) {
+    const a = core && core.avisos[0], trad = x => T().ej[x] || x;
     if (!a) return `<p class="vacio">${sello('desconocido')} ${di('avisoNo')}</p>`;
-    return `<div class="oficial">${sello('aviso_oficial')}<strong>${T().nivel[a.nivel]}. ${idioma === 'en' ? 'Snowfall' : esc(a.evento)}</strong><p>${di('emitidoPor', {o: esc(a.organismo), z: esc(a.area)})}</p>
-      <p>${di('vigencia', {a: dia(a.desde) + ' ' + hora(a.desde), b: dia(a.hasta) + ' ' + hora(a.hasta)})}</p>${deHoy ? '' : `<p class="vigor">${di(enVigor(a) ? 'vigente' : 'noVigente')}</p>`}</div>`;
+    const estado = lugar ? di('vigHoy.' + E.vigencia(a, AHORA)) : di('vig.' + E.vigencia(a, S.valor.tiempo.valido_utc));
+    return `<div class="oficial">${sello('aviso_oficial')}<strong>${esc(T().nivel[a.nivel] || a.nivel)}. ${esc(T().evento[a.evento] || a.evento)}</strong><p>${di('emitidoPor', {o: esc(trad(a.organismo)), z: esc(trad(a.area))})}</p>
+      ${lugar ? `<p class="vigor">${di(E.dentro(a.contorno, lugar.lon, lugar.lat) ? 'dentro' : 'fuera', {p: esc(lugar.nombre)})}</p>` : ''}<p>${di('vigencia', {a: dia(a.desde) + ' ' + hora(a.desde), b: dia(a.hasta) + ' ' + hora(a.hasta)})}</p><p class="vigor">${estado}</p></div>`;
   }
 
   const fila = (nombre, valor, n, nota = '') => `<tr class="${n}"><th scope="row">${nombre}</th><td>${valor == null ? `<span class="nada">${di('desc')}</span>` : valor}</td><td>${sello(valor == null ? 'desconocido' : n)}${nota ? `<small>${nota}</small>` : ''}</td></tr>`;
   const u = (v, d, un) => v == null || Number.isNaN(v) ? null : `${num(v, d)} <small>${un}</small>`;
-  const opcionesPoi = sel => [...POI.values()].sort((a, b) => a.nombre.localeCompare(b.nombre)).map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('');
+  const opcionesPoi = sel => [...POI.values()].sort((a, b) => a.nombre.localeCompare(b.nombre)).map(p => `<option value="${esc(p.id)}" ${p.id === sel ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('');
 
   function pintarInspector() {
     if (!core) { $('#inspector').innerHTML = ''; return; }
     const p = foco(), t = S.valor.tiempo.valido_utc, f = campos(t), o = OBS.get(p.id), v = c => leer(c, p.lon, p.lat);
-    const m = E.datoEn(ejeModelo, t), c = E.datoEn(ejeCota, t), run = di('ejecucion', {m: core.modelo_nombre, h: RUN});
+    const m = E.datoEn(ejeModelo, t), c = E.datoEn(ejeCota, t), run = di('ejecucion', {m: esc(MODELO), h: RUN});
     const notaM = m.hay ? run : frase(m), pre = v(f.precip);
     $('#inspector').innerHTML = `<div class="cab"><h2>${esc(p.nombre)}</h2><span>${num(p.alt_dem)} m</span></div>
       <label class="oculto" for="punto">${di('cambiarPunto')}</label><select id="punto">${S.valor.foco.id ? '' : `<option selected>${esc(p.nombre)}</option>`}${opcionesPoi(S.valor.foco.id)}</select>
-      <table><tbody>${fila(di('temperatura'), o && t === AHORA ? u(o.T, 1, '°C') : null, 'observado', !o ? di('sinEstacion') : t !== AHORA ? frase(E.datoEn([o.t], t)) : o.T == null ? '' : di('hace', {x: lapso(o.edad_min)}) + (o.edad_min > 90 ? ', ' + di('viejo') : ''))}
+      <table><tbody>${fila(di('temperatura'), o && t === AHORA ? u(o.T, 1, '°C') : null, 'observado', !o ? di('sinEstacion') : t !== AHORA ? frase(E.datoEn([o.t], t)) : o.T == null ? di('estNoDa') : di('hace', {x: lapso(o.edad_min)}) + (o.edad_min > 90 ? ', ' + di('viejo') : ''))}
       ${fila(di('temperatura'), u(v(f.temp), 1, '°C'), 'pronostico', notaM)}${fila(di('precipitacion'), u(pre, 1, 'mm'), 'pronostico', notaM)}${fila(di('racha'), u(v(f.racha), 0, 'km/h'), 'pronostico', notaM)}
       ${fila(di('cota'), u(v(f.cota), 0, 'm'), 'diagnostico', c.hay ? '' : frase(c))}</tbody></table>
       <h3>${di('cotaPunto', {p: esc(p.nombre)})}</h3>${graficoCota(p)}<p class="pie">${di('cotaPie', {a: num(p.alt_dem)})}</p>`;
@@ -185,7 +194,7 @@
     const t = S.valor.tiempo.valido_utc, i = s.findIndex(q => q.t === t); let linea = '', abierta = false;
     s.forEach((q, j) => { if (q.cota == null) { abierta = false; return; } linea += (abierta ? 'L' : 'M') + x(j).toFixed(1) + ' ' + y(q.cota).toFixed(1); abierta = true; });
     const huecos = s.map((q, j) => q.cota == null && q.t !== AHORA ? `<rect x="${x(j) - 9}" y="28" width="18" height="${H - 50}" class="hueco"/>` : '').join('');
-    const puntos = s.map((q, j) => q.precip >= .3 ? `<circle cx="${x(j).toFixed(1)}" cy="16" r="${Math.min(8, 1.4 + Math.sqrt(q.precip) * 2).toFixed(1)}" class="${q.cota != null && p.alt_dem >= q.cota ? 'nieva' : 'llueve'}"/>` : '').join('');
+    const puntos = s.map((q, j) => E.fase(q.precip, q.cota, p.alt_dem) === 'desconocido' ? `<path d="M${x(j) - 5} 11l10 10m0-10l-10 10" class="nose"/>` : q.precip >= E.SECO ? `<circle cx="${x(j).toFixed(1)}" cy="16" r="${Math.min(8, 1.4 + Math.sqrt(q.precip) * 2).toFixed(1)}" class="${E.fase(q.precip, q.cota, p.alt_dem)}"/>` : '').join('');
     const banda = s.map((q, j) => q.cota != null && p.alt_dem >= q.cota ? `<rect x="${x(j) - an / 2}" y="${y(p.alt_dem)}" width="${an}" height="${Math.max(0, y(q.cota) - y(p.alt_dem))}" class="frio"/>` : '').join('');
     const dias = s.map((q, j) => j && hora(q.t) < hora(s[j - 1].t) ? `<text x="${x(j)}" y="${H - 5}">${dia(q.t)}</text><line x1="${x(j)}" x2="${x(j)}" y1="28" y2="${H - 20}" class="dia"/>` : '').join('');
     return `<svg class="cota" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(resumenNieve(p))}">${[1000, 1500, 2000, 2500].map(z => `<text x="31" y="${y(z) + 4}" class="eje">${num(z)}</text><line x1="36" x2="${W - 8}" y1="${y(z)}" y2="${y(z)}" class="rejilla"/>`).join('')}${dias}${huecos}${banda}
@@ -194,9 +203,9 @@
   }
 
   function resumenNieve(p) {
-    const r = E.tramoNieve(seriePunto(p), p.alt_dem), q = t => di('el', {d: E.local(t, idioma, {weekday: 'long'}), h: hora(t)}), todas = seriePunto(p).length;
-    if (r.nieva) { const fin = E.iso(E.ms(r.hasta) + 108e5); return di('hoyNieva', {p: p.nombre, a: q(r.desde), b: dia(fin) === dia(r.desde) ? di('las', {h: hora(fin)}) : q(fin)}); }
-    return r.desconocidas >= todas / 2 ? di('hoyDesc', {p: p.nombre}) : di('hoyNo', {p: p.nombre});
+    const r = E.resumen(seriePunto(p), p.alt_dem), q = t => di('el', {d: E.local(t, idioma, {weekday: 'long'}), h: hora(t)}), v = {p: p.nombre, n: r.horasSinDato, t: r.horas};
+    if (r.nieva) return di('hoyNieva', {...v, a: q(r.desde), b: dia(r.hasta) === dia(r.desde) ? di('las', {h: hora(r.hasta)}) : q(r.hasta)}) + (r.sigue ? ' ' + di('hoySigue') : '');
+    return di(r.horasSinDato === r.horas ? 'hoyDesc' : r.horasSinDato ? 'hoyNoParcial' : 'hoyNo', v);
   }
 
   function pintarCorte() {
@@ -207,7 +216,7 @@
     const suelo = q.map((v, i) => `${x(i).toFixed(1)} ${y(v[0]).toFixed(1)}`).join('L'), hay = q.every(v => v[1] != null);
     const nieve = hay ? `<path d="M${q.map((v, i) => `${x(i).toFixed(1)} ${y(Math.max(v[0], v[1])).toFixed(1)}`).join('L')}L${q.map((v, i) => `${x(i).toFixed(1)} ${y(v[1]).toFixed(1)}`).reverse().join('L')}Z" fill="url(#ry)"/><path d="M${q.map((v, i) => `${x(i).toFixed(1)} ${y(v[1]).toFixed(1)}`).join('L')}" class="linea"/>` : '';
     $('#corte').innerHTML = `<h2>${di('corte')}</h2><div class="dos"><label>${di('de')} <select id="ca">${opcionesPoi(a)}</select></label><label>${di('a')} <select id="cb">${opcionesPoi(b)}</select></label></div>
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${A.nombre} – ${B.nombre}, ${num(km)} km, ${num(Math.min(...q.map(v => v[0])))}–${num(Math.max(...q.map(v => v[0])))} m`)}">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${A.nombre} – ${esc(B.nombre)}, ${num(km)} km, ${num(Math.min(...q.map(v => v[0])))}–${num(Math.max(...q.map(v => v[0])))} m`)}">
       ${[1000, 2000, 3000].filter(z => z >= lo && z <= hi).map(z => `<text x="31" y="${y(z) + 4}" class="eje">${num(z)}</text><line x1="36" x2="${W - 8}" y1="${y(z)}" y2="${y(z)}" class="rejilla"/>`).join('')}
       <path d="M36 ${H - 20}L${suelo}L${W - 8} ${H - 20}Z" class="suelo"/>${nieve}<text x="36" y="${H - 4}" class="izq">${esc(A.nombre)}</text><text x="${W - 8}" y="${H - 4}" class="rot">${esc(B.nombre)}, ${num(km)} km</text></svg>
       <p class="pie">${di(hay ? 'cortePie' : 'corteSin')}</p>`;
@@ -218,7 +227,7 @@
     const l = [], t = S.valor.tiempo.valido_utc;
     if (core) {
       const f = campos(t), a = core.avisos[0], est = E.datoEn(CAPAS.estaciones.eje, t).hay;
-      if (activa('aviso')) l.push(a ? di('textoAviso', {n: T().nivel[a.nivel].toLowerCase(), e: idioma === 'en' ? 'snowfall' : a.evento.toLowerCase(), z: a.area, v: di('siempre', {a: hora(a.desde), b: hora(a.hasta)})}) : di('avisoNo'));
+      if (activa('aviso')) l.push(a ? di('textoAviso', {n: (T().nivel[a.nivel] || a.nivel).toLowerCase(), e: (T().evento[a.evento] || a.evento).toLowerCase(), z: T().ej[a.area] || a.area, v: di('siempre', {a: hora(a.desde), b: hora(a.hasta)})}) : di('avisoNo'));
       if (activa('estaciones')) l.push(di('textoEst', {l: est ? core.obs.map(o => `${o.nombre} ${o.T == null ? di('desc').toLowerCase() : num(o.T, 1) + ' °C'}${o.edad_min > 90 ? ` (${di('viejo')}, ${di('hace', {x: lapso(o.edad_min)})})` : ''}`).join('; ') : di('sinEje').toLowerCase()}));
       for (const [id, campo, un, d] of [['precipitacion', f.precip, 'mm', 1], ['viento', f.racha, 'km/h', 0], ['presion', f.hpa, 'hPa', 0], ['cota', f.cota, 'm', 0]]) if (activa(id)) {
         const v = (campo || []).filter(x => x != null); l.push(di('textoCapa', {c: T().c[id], x: v.length ? di('maxCampo', {v: num(Math.max(...v), d), w: num(v.reduce((s, x) => s + x, 0) / v.length, d), u: un}) : situacion(id)}));
@@ -231,20 +240,19 @@
 
   function pintarHoy() {
     if (!core) { $('#hoy').innerHTML = ''; return; }
-    const p = S.valor.foco.id ? foco() : POI.get('font_romeu'), s = seriePunto(p), o = OBS.get(p.id), r = E.tramoNieve(s, p.alt_dem);
-    const suma = s.every(q => q.nieve == null) ? null : s.reduce((a, q) => a + (q.nieve || 0), 0), max = f => { const v = s.map(f).filter(q => q != null); return v.length ? v : null; };
-    const rachas = max(q => q.racha), cotas = max(q => q.cota);
+    const p = S.valor.foco.id ? foco() : POI.get('font_romeu'), o = OBS.get(p.id), r = E.resumen(seriePunto(p), p.alt_dem);
+    const cifra = (x, un) => x ? `${num(x.valor)} <small>${un}${x.parcial ? `<br>${di('alMenos')}` : ''}</small>` : `<span class="nada">${di('desc')}</span>`;
     $('#hoy').innerHTML = `<select id="punto-hoy" aria-label="${di('cambiarPunto')}">${opcionesPoi(p.id)}</select>
-      <p class="respuesta">${esc(resumenNieve(p))}</p>${r.desconocidas ? `<p class="duda">${sello('desconocido')} ${di('hoyDuda', {n: r.desconocidas * 3})}</p>` : ''}
-      ${avisoHtml(true)}
-      <h2>${di('hoyPrevisto')}</h2><dl class="tres"><div><dt>${di('nieveNueva')}</dt><dd>${u(suma, 0, 'cm') || di('desc')}</dd></div><div><dt>${di('rachaMax')}</dt><dd>${rachas ? u(Math.max(...rachas), 0, 'km/h') : di('desc')}</dd></div><div><dt>${di('cotaMin')}</dt><dd>${cotas ? u(Math.min(...cotas), 0, 'm') : di('desc')}</dd></div></dl>
-      ${sello('pronostico')} <small>${di('ejecucion', {m: core.modelo_nombre, h: RUN})}</small>
+      <p class="respuesta">${esc(resumenNieve(p))}</p>${r.horasSinDato && r.nieva ? `<p class="duda">${sello('desconocido')} ${di('hoyDuda', {n: r.horasSinDato, t: r.horas})}</p>` : ''}
+      ${avisoHtml(p)}
+      <h2>${di('hoyPrevisto', {t: r.horas})}</h2><dl class="tres"><div><dt>${di('nieveNueva')}</dt><dd>${cifra(r.nieve_cm, 'cm')}</dd></div><div><dt>${di('rachaMax')}</dt><dd>${cifra(r.racha, 'km/h')}</dd></div><div><dt>${di('cotaMin')}</dt><dd>${r.cota ? u(r.cota.valor, 0, 'm') : cifra(null)}</dd></div></dl>
+      ${sello('pronostico')} <small>${di('ejecucion', {m: esc(MODELO), h: RUN})}. ${di('suma')}</small>
       <div class="lamina"><h3>${di('cotaPunto', {p: esc(p.nombre)})}</h3>${graficoCota(p)}<p class="pie">${di('cotaPie', {a: num(p.alt_dem)})}</p></div>
-      <h2>${di('hoyMedido')}</h2>${o && o.T != null ? `<p class="medido"><b>${num(o.T, 1)} °C</b> ${o.viento == null ? '' : num(o.viento) + ' km/h'} <small>${di('hace', {x: lapso(o.edad_min)})}${o.edad_min > 90 ? ', ' + di('viejo') : ''}</small></p>${sello('observado')}` : `<p>${sello('desconocido')} ${di('sinEstacion')}</p>`}
+      <h2>${di('hoyMedido')}</h2>${o && o.T != null ? `<p class="medido"><b>${num(o.T, 1)} °C</b> ${o.viento == null ? '' : num(o.viento) + ' km/h'} <small>${di('hace', {x: lapso(o.edad_min)})}${o.edad_min > 90 ? ', ' + di('viejo') : ''}</small></p>${sello('observado')}` : `<p>${sello('desconocido')} ${di(o ? 'estNoDa' : 'sinEstacion')}</p>`}
       <h2>${di('hoyNoSabe')}</h2><ul>${T().noSabe.map(x => `<li>${x}</li>`).join('')}</ul>
-      <button class="principal" id="ver-mapa">${di('verMapa')}</button>`;
+      <button class="principal" id="ver-mapa">${di('verMapa')}</button><p class="fuentes"><b>${di('sustituye')}</b> ${di('fuentes')}</p>`;
     $('#punto-hoy').onchange = e => S.cambiar({foco: {id: e.target.value}});
-    $('#ver-mapa').onclick = () => { pantalla('mapa'); S.cambiar({vista: 'nieve', capas: conVista('nieve'), ...(r.nieva ? {tiempo: {valido_utc: r.desde}} : {})}); const q = foco(); motor.centrar(q.lon, q.lat, .8); };
+    $('#ver-mapa').onclick = () => { pantalla('mapa'); S.cambiar({vista: 'nieve', capas: conVista('nieve'), ...(r.nieva ? {tiempo: {valido_utc: r.desde}} : {})}); const q = foco(); motor.centrar(q.lon, q.lat, .8); caja.focus(); };
   }
 
   // ── Línea de tiempo ─────────────────────────────────────────────────────────────────────────────────────────
@@ -254,17 +262,19 @@
     if (!p) return;
     b.innerHTML = PASOS.map((x, j) => {
       const h = hora(x.t), cambia = k => k > corteEn && PASOS[k] && hora(PASOS[k].t) < hora(PASOS[k - 1].t), nuevo = j === corteEn ? !cambia(j + 1) : cambia(j); let marca = '';
-      if (q && x.naturaleza === 'pronostico') { const f = campos(x.t), v = leer(f.precip, q.lon, q.lat), c = leer(f.cota, q.lon, q.lat); marca = v == null ? '<u class="nose"></u>' : v >= .3 ? `<u class="${c == null ? 'nose' : q.alt_dem >= c ? 'nieva' : 'llueve'}" style="--r:${Math.min(16, 4 + Math.sqrt(v) * 4).toFixed(0)}px"></u>` : ''; }
+      if (q && x.naturaleza === 'pronostico') { const f = campos(x.t), v = leer(f.precip, q.lon, q.lat), k = E.fase(v, leer(f.cota, q.lon, q.lat), q.alt_dem); marca = k === 'seco' ? '' : `<u class="${k}" style="--r:${Math.min(16, 5 + Math.sqrt(v || 0) * 4).toFixed(0)}px"></u>`; }
       return `<span class="p ${x.naturaleza} ${j === i ? 'es' : ''} ${j === corteEn ? 'corte' : ''}" data-i="${j}">${nuevo ? `<s>${dia(x.t)}</s>` : ''}${marca}<time>${x.naturaleza === 'pronostico' ? h.slice(0, 2) : h}</time></span>`;
     }).join('');
-    const cual = {d: dia(p.t, true), h: hora(p.t), m: core ? core.modelo_nombre : '', z: E.desfase(p.t)};
-    const dice = p.naturaleza === 'observado' ? di('leeAhora', cual) : p.naturaleza === 'pronostico' ? di('leePro', cual) : di('leeHueco', cual);
-    $('#ahora-dice').innerHTML = `<b class="reloj">${hora(p.t)}</b><span>${sello(p.naturaleza)}<small>${dice} (${cual.z})</small></span>`;
+    const cual = {d: dia(p.t, true), h: hora(p.t), m: MODELO, z: E.desfase(p.t)};
+    const mixto = core && PREVISTAS.some(id => activa(id) && conDato(id)), hayMedida = core && (conDato('radar') || conDato('estaciones'));
+    const hayPrevision = core && PREVISTAS.some(conDato), vacio = p.naturaleza === 'observado' ? !hayMedida : p.naturaleza === 'pronostico' && !hayPrevision;
+    const dice = p.naturaleza === 'observado' ? di(!hayMedida ? 'leeNada' : mixto ? 'leeMixto' : 'leeAhora', cual) : p.naturaleza === 'pronostico' ? di(hayPrevision ? 'leePro' : 'leeNada', cual) : di('leeHueco', cual);
+    $('#ahora-dice').innerHTML = `<b class="reloj">${hora(p.t)}</b><span>${vacio ? sello('desconocido') : sello(p.naturaleza) + (p.naturaleza === 'observado' && mixto ? ' ' + sello('pronostico') : '')}<small class="solo-ancho">${esc(dice)} (${cual.z})</small><small class="solo-movil">${dia(p.t)}, ${cual.z}${p.naturaleza === 'pronostico' ? ', ' + di('ejecucion', {m: esc(cual.m), h: RUN}) : ''}</small></span>`;
     b.setAttribute('aria-valuemax', PASOS.length - 1); b.setAttribute('aria-valuenow', i);
     b.setAttribute('aria-valuetext', `${E.local(p.t, idioma, {day: 'numeric', month: 'long'})}, ${hora(p.t)}, ${cual.z}. ${dice}` + (p.naturaleza === 'pronostico' ? `, ${di('ejecucion', {m: cual.m, h: RUN})}` : ''));
     const es = b.querySelector('.es'); if (es && b.scrollWidth > b.clientWidth) b.scrollLeft = es.offsetLeft - b.clientWidth / 2;
     $('#antes').disabled = i === 0; $('#despues').disabled = i === PASOS.length - 1;
-    $('#reproducir').textContent = di(reloj ? 'pausa' : 'reproducir');
+    $('#reproducir').innerHTML = `<span class="solo-ancho">${di(reloj ? 'pausa' : 'reproducir')}</span><span class="solo-movil" aria-hidden="true">${reloj ? '❚❚' : '▶'}</span>`; $('#reproducir').setAttribute('aria-label', di(reloj ? 'pausa' : 'reproducir'));
   }
   const parar = () => { clearInterval(reloj); reloj = 0; pintarTiempo(); };
   function reproducir() {
@@ -285,15 +295,19 @@
     $('#idioma').textContent = idioma === 'es' ? 'EN' : 'ES'; $('#idioma').lang = idioma === 'es' ? 'en' : 'es'; $('#idioma').setAttribute('aria-label', idioma === 'es' ? 'Switch to English' : 'Cambiar a español');
     $('#vistas').innerHTML = Object.keys(VISTAS).map(v => `<button data-v="${v}" aria-pressed="${S.valor.vista === v}" ${VISTAS[v] && core ? '' : `disabled title="${di('pendiente')}"`}>${di(v)}</button>`).join('');
     if (!core) avisar('carga', 'errorCarga', {}, () => location.reload());
+    if (imagen.falta) avisar('relieve', 'errorRelieve');
     if (caso === 'ejecucion') avisar('ejecucion', 'masReciente', {h: '12', v: RUN});
   }
+  /** Repintar no puede quitar el foco del teclado: si el control se ha rehecho, vuelve a él. */
   function todo() {
+    const con = document.activeElement && document.activeElement.id;
     rotulos(); pintarCapas(); pintarInspector(); pintarCorte(); pintarTexto(); pintarHoy(); pintarTiempo();
     $('#oficial').innerHTML = core && activa('aviso') ? avisoHtml() : ''; pintarSobre();
+    if (con && document.activeElement.id !== con) { const e = document.getElementById(con); if (e) e.focus({preventScroll: true}); }
   }
   function medir() { const r = caja.getBoundingClientRect(); if (!r.width) return; ancho = r.width; alto = r.height; motor.medir(ancho, alto); pintarSobre(); }
 
-  $('#vistas').onclick = e => { const v = e.target.closest('[data-v]:not(:disabled)'); if (v) { S.cambiar({vista: v.dataset.v, capas: conVista(v.dataset.v)}); $(`[data-v=${v.dataset.v}]`).focus(); } };
+  $('#vistas').onclick = e => { const v = e.target.closest('[data-v]:not(:disabled)'); if (v) { const n = v.dataset.v, prevista = VISTAS[n].some(id => PREVISTAS.includes(id)) && PASOS[paso()].naturaleza !== 'pronostico'; S.cambiar({vista: n, capas: conVista(n), ...(prevista ? {tiempo: {valido_utc: PASOS.find(p => p.naturaleza === 'pronostico').t}} : {})}); $(`[data-v=${v.dataset.v}]`).focus(); } };
   $('#capas').onchange = e => { const id = e.target.id.slice(2); S.cambiar({capas: S.valor.capas.map(c => c.id === id ? {...c, visible: e.target.checked} : c)}); $('#c-' + id).focus(); };
   $('#idioma').onclick = () => { idioma = idioma === 'es' ? 'en' : 'es'; todo(); };
   $('#enlace').onclick = async e => { const u = location.href.split('#')[0] + '#' + E.aEnlace(S.valor); try { await navigator.clipboard.writeText(u); e.target.textContent = di('copiado'); } catch (_) { location.hash = E.aEnlace(S.valor); } };
@@ -305,7 +319,8 @@
   $('#abajo').onclick = e => e.target.dataset.p && pantalla(e.target.dataset.p);
   S.escuchar(() => todo());
 
-  const estrecho = matchMedia('(max-width: 820px)').matches;
+  const angosto = matchMedia('(max-width: 820px)'), estrecho = angosto.matches; document.body.classList.toggle('sin-datos', !core);
+  angosto.addEventListener('change', e => { if (!e.matches) pantalla('mapa'); });
   todo(); pantalla(estrecho && core ? 'hoy' : 'mapa'); new ResizeObserver(medir).observe(caja);
   if (estrecho && core) { const p = foco(); motor.centrar(p.lon, p.lat, .8); }
   await motor.listo; pintarSobre();

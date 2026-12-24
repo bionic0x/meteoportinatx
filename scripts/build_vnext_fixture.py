@@ -2,7 +2,7 @@
 
 El relieve sale de las teselas versionadas de lab/terrain (Copernicus GLO-30). Todo lo meteorológico es sintético y
 determinista: un frente de ejemplo que cruza de noroeste a sureste. `core`, `grid` y `dem` usan la forma de los
-contratos publicados; radar y presión van aparte porque el motor del Pirineo todavía no los produce.
+contratos publicados; radar, presión, dirección del viento y cota horaria van aparte porque el motor no los publica.
 Solo lo ejecuta una persona al cambiar el ejemplo: necesita Pillow y numpy, que el producto no usa.
 """
 import argparse
@@ -75,9 +75,9 @@ def shade(dem):
 
 
 def weather(points):
-    lats = [round(42.25 + .05 * i, 2) for i in range(13)]
-    lons = [round(1.0 + .05 * i, 2) for i in range(27)]
-    times = [NOW + timedelta(hours=3 * i) for i in range(-2, 15)]
+    lats = [round(42.20 + .05 * i, 2) for i in range(15)]
+    lons = [round(.95 + .05 * i, 2) for i in range(29)]
+    times = [NOW + timedelta(hours=3 * i) for i in range(-2, 16)]
     names = ("temperature_2m", "dew_point_2m", "precipitation", "snowfall", "wind_speed_10m", "wind_gusts_10m",
              "freezing_level_height")
     fields = {n: [] for n in names}
@@ -192,14 +192,14 @@ def main():
         raise SystemExit(f"estaciones sin punto: {sorted(missing)}")
     dump(OUT / "api/core.json", {
         "ejemplo": True, "issued": iso(NOW), "engine": "ejemplo", "box": {"lat_s": SOUTH, "lat_n": N, "lon_w": W, "lon_e": E},
-        "modelo_nombre": "AROME", "modelos": ["meteofrance_arome_france_hd"], "ejecucion_utc": RUN, "pois": pois, "obs": obs,
+        "modelo_nombre": {"meteofrance_arome_france_hd": "AROME"}, "modelos": ["meteofrance_arome_france_hd"], "pois": pois, "obs": obs,
         "avisos": [{"pais": "ejemplo", "organismo": "Organismo X (ficticio)", "area": "Zona Norte (ficticia)",
                     "nivel": "naranja", "evento": "Nevadas", "desde": "2026-11-29T18:00:00Z",
                     "hasta": "2026-11-30T12:00:00Z", "emitido": "2026-11-29T10:30:00Z",
-                    "contorno": [[1.36, 42.84], [2.30, 42.84], [2.30, 42.63], [2.02, 42.565], [1.72, 42.55], [1.40, 42.63]]}],
-        "orografia": {"time": stamp[3:], "cota_nieve_m": level[3:]}})
+                    "contorno": [[1.36, 42.84], [2.30, 42.84], [2.30, 42.63], [2.02, 42.565], [1.72, 42.55], [1.40, 42.63]]}]})
     dump(OUT / "extras.json", {"_nota": "Datos inventados fuera del contrato: el motor del Pirineo aún no publica radar, "
-                               "dirección del viento en rejilla ni presión.", "radar": radar(),
+                               "presión, dirección del viento en rejilla, cota de nieve horaria ni la hora de la ejecución.",
+                               "ejecucion_utc": RUN, "cota": {"time": stamp[2:], "m": level[2:]}, "radar": radar(),
                                "presion": {"time": stamp, "hpa": pressure}, "viento_dir": {"time": stamp, "grados": direction}})
     for f in sorted(OUT.rglob("*.*")):
         print(f.relative_to(ROOT), f.stat().st_size)

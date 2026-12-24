@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>MeteoPortinatx vNext</title>
-<meta name="claude:search" content="Prototipo de consola meteorológica del Pirineo oriental con el mapa como eje: capas, línea de tiempo, inspector de punto y corte del terreno. En el móvil abre con una respuesta breve. Relieve real y datos meteorológicos inventados.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600;700&family=Saira+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="estilo.css">
@@ -33,6 +32,7 @@
     <div id="marcas"></div>
     <div id="oficial" class="suelto"></div>
     <div id="leyenda" class="suelto"></div>
+    <p id="corta" class="suelto" data-t="corta"></p>
     <div id="zoom" class="suelto"><button data-z="1.4" data-ta="acercar">+</button><button data-z=".714" data-ta="alejar">−</button></div>
   </section>
   <aside id="panel">
@@ -40,11 +40,11 @@
     <section id="inspector"></section>
     <section id="corte"></section>
     <details id="texto"><summary data-t="equivalente"></summary><div></div></details>
-    <p class="fuentes" data-t="fuentes"></p>
+    <p class="fuentes"><b data-t="sustituye"></b> <span data-t="fuentes"></span></p>
   </aside>
 </main>
 <footer id="tiempo">
-  <div class="mandos"><button id="antes" data-ta="antes">◀</button><button id="reproducir"></button><button id="despues" data-ta="despues">▶</button>
+  <div class="mandos"><button id="antes" data-ta="antes">‹</button><button id="reproducir"></button><button id="despues" data-ta="despues">›</button>
     <p id="ahora-dice"></p></div>
   <div id="barra" role="slider" tabindex="0" data-ta="linea" aria-valuemin="0"></div>
 </footer>
