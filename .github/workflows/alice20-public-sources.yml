@@ -1,0 +1,32 @@
+name: ALICE20 public bathymetry and infrastructure documents
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [release/0.8.0-dev]
+    paths:
+      - 'scripts/alice20_public_sources.py'
+      - '.github/workflows/alice20-public-sources.yml'
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/alice-native-forcings' && github.event.before == 'bf13e68706aec994ab53af549b6b871c9216a270' && github.run_attempt == 1
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        target: [ecocarto, fondeos, ports, ua06]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python scripts/alice20_public_sources.py --target "${{ matrix.target }}" --execute --out "$RUNNER_TEMP/source"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: alice20-${{ matrix.target }}
+          path: ${{ runner.temp }}/source/
+          retention-days: 7
+          if-no-files-found: warn
