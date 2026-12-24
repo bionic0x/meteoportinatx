@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
 if importlib.util.find_spec("numpy") is None:
     raise unittest.SkipTest("requires numpy; mandatory in nivo-h11-melt.yml")
 import nivo_h11_melt as m  # noqa: E402
+from geo_obs_h11_hydraulic_skin import skin, step  # noqa: E402
 import nivo_h11_remesh as r  # noqa: E402
 from alp_h11_layer_enthalpy import diagnose  # noqa: E402
 
@@ -55,6 +56,21 @@ class MeltTests(unittest.TestCase):
         run = r.replay(warm(3, psum=2.), m.column(1., 450., "RIPE", False), "observed_sw", "MELT", m.solid)
         self.assertTrue(run["complete"])
 
+    def test_condensation_at_zero_closes_without_parameters(self):
+        top = {"mass_kg_m2": 9., "depth_m": .02, "conductivity_w_m_k": .49, "enthalpy_j_m2": .45*m.LF}
+        met = {"air_c": 4., "dewpoint_c": 2., "pressure_hpa": 750., "wind_ms": 4.}
+        gap = [lw for lw in range(200, 340) if skin([top], met, 0., float(lw), 30.) is None]
+        self.assertTrue(gap)
+        for lw in range(200, 340):
+            old, new = (skin([top], met, 0., float(lw), 30., mixed_zero=x) for x in (False, True))
+            if lw not in gap:
+                self.assertEqual(old, new)
+                continue
+            self.assertEqual((new["skin_c"], new["phase"]), (0., "MIXED_DEPOSITION_ZERO"))
+            self.assertGreater(min(new["solid_vapor"], new["liquid_vapor"]), 0)
+            q = step([top], met, 0., float(lw), 0., 0., 30., mixed_zero=True)
+            self.assertEqual(q["status"], "COMPLETE")  # step() checks mass and energy closure
+
     def test_initial_column_states(self):
         ripe, cold = m.column(1.4, 450., "RIPE", False), m.column(1.4, 450., "COLD", True)
         self.assertEqual((len(ripe), len(cold)), (28, 2))
@@ -72,14 +88,20 @@ class MeltTests(unittest.TestCase):
     def test_scores_use_only_windows_completed_by_every_variant(self):
         def row(year, variant, complete=True, tss=1.):
             return {"start_utc": str(year), "year": year, "class": "X", "state": "RIPE", "variant": variant, "complete": complete,
-                    "tss_pairs": [(tss, 0.)], "persistence_pairs": [(2., 0.)], "hs_change_m": -.1, "observed_hs_change_m": -.05,
+                    "tss_pairs": {"a": (tss, 0.), **({} if variant == "MELT" else {"b": (9., 0.)})},
+                    "tss_labels_without_model": int(variant == "MELT"), "initial_tss_c": 2., "hs_change_m": -.1, "observed_hs_change_m": -.05,
                     "lysi_label_sum": 1., "runoff_mm": 2.}
         runs = [row(y, v, tss=2. if v == "LEGACY" else 1.) for y in range(6) for v in m.PROTOCOL["variants"]]
         runs += [row(9, v, complete=v != "LEGACY", tss=50.) for v in m.PROTOCOL["variants"]]
         out = m.summarize(runs, "RIPE")
         self.assertEqual((out["planned"], out["common"], out["completed"]["LEGACY"]), (7, 6, 6))
         self.assertEqual(out["variants"]["MELT"]["tss"]["rmse"], 1.)
-        self.assertEqual(out["window_difference_vs_legacy"]["MELT"]["tss_rmse_c"], {"mean": -1., "ci95_by_year": [-1., -1.]})
+        self.assertEqual(out["window_difference_vs_legacy"]["MELT"]["tss_rmse_c"], {"windows": 6, "mean": -1., "ci95_by_year": [-1., -1.]})
+        self.assertEqual(out["variants"]["LEGACY"]["tss"]["n"], 6)  # label "b" is missing in MELT
+        own = out["own_support"]["MELT"]
+        self.assertEqual((own["completed"], own["tss_labels_without_model"]), (7, 7))
+        self.assertEqual(own["tss_rmse_minus_persistence_c"]["windows"], 7)
+        self.assertAlmostEqual(own["abs_hs_error_minus_no_change_m"]["mean"], 0.)
 
     def test_rejected_forcing_stays_in_the_denominator(self):
         w = {"start_utc": "x", "year": 2010, "class": "X"}

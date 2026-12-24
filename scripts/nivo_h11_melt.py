@@ -92,8 +92,10 @@ def job(args):
                                          "mass_residual", "energy_residual", "elapsed_seconds", "runoff_mm")}}
     if run["complete"]:
         p, first = run["points"], seq[0][1]
-        out["tss_pairs"] = [(x["skin_c"], x["observed_tss_c"]) for x in p if x["skin_c"] is not None and x["observed_tss_c"] is not None]
-        out["persistence_pairs"] = [] if first["TSS"] is None else [(first["TSS"]-273.15, o) for _, o in out["tss_pairs"]]
+        out["tss_pairs"] = {x["utc"]: (x["skin_c"], x["observed_tss_c"]) for x in p
+                            if x["skin_c"] is not None and x["observed_tss_c"] is not None}
+        out["tss_labels_without_model"] = sum(x["skin_c"] is None and x["observed_tss_c"] is not None for x in p)
+        out["initial_tss_c"] = None if first["TSS"] is None else first["TSS"]-273.15
         out["hs_change_m"] = p[-1]["hs_m"]-first["HS"]
         out["observed_hs_change_m"] = p[-1]["observed_hs_m"]-first["HS"]
         out["lysi_label_sum"] = math.fsum(x["lysi_label"] for x in p)
@@ -114,23 +116,56 @@ def interval(values_by_year):
     return [means[int(.025*n)], means[int(.975*n)-1]]
 
 
+def gain(groups):
+    """Mean over windows and its by-year interval; negative means smaller error than the reference."""
+    flat = [x for v in groups.values() for x in v]
+    return {"windows": len(flat), "mean": math.fsum(flat)/len(flat) if flat else None, "ci95_by_year": interval(groups)}
+
+
+def own_support(rows):
+    """Every completed window of one variant against references that need no snow model."""
+    done = [r for r in rows if r["complete"]]
+    tss, thaw, hs = {}, {}, {}
+    for r in done:
+        pairs = list(r["tss_pairs"].values())
+        if pairs:
+            error = metric(pairs)["rmse"]
+            thaw.setdefault(r["year"], []).append(error-metric([(0., o) for _, o in pairs])["rmse"])
+            if r["initial_tss_c"] is not None:
+                tss.setdefault(r["year"], []).append(error-metric([(r["initial_tss_c"], o) for _, o in pairs])["rmse"])
+        hs.setdefault(r["year"], []).append(abs(r["hs_change_m"]-r["observed_hs_change_m"])-abs(r["observed_hs_change_m"]))
+    every = [p for r in done for p in r["tss_pairs"].values()]
+    return {"planned": len(rows), "completed": len(done), "tss": metric(every), "constant_0c_tss": metric([(0., o) for _, o in every]),
+            "hs_change": metric([(r["hs_change_m"], r["observed_hs_change_m"]) for r in done]),
+            "no_change_hs": metric([(0., r["observed_hs_change_m"]) for r in done]),
+            "tss_labels_without_model": sum(r["tss_labels_without_model"] for r in done),
+            "tss_rmse_minus_persistence_c": gain(tss), "tss_rmse_minus_constant_0c": gain(thaw),
+            "abs_hs_error_minus_no_change_m": gain(hs)}
+
+
 def summarize(runs, state, kind=None):
     rows = [r for r in runs if r["state"] == state and (kind is None or r["class"] == kind)]
     by = {}
     for r in rows:
         by.setdefault(r["start_utc"], {})[r["variant"]] = r
     common = {k: v for k, v in by.items() if len(v) == len(PROTOCOL["variants"]) and all(x["complete"] for x in v.values())}
-    out = {"planned": len(by), "common": len(common), "completed": {}, "variants": {}}
+    # Same labels for every variant: a label without model skin in one of them is dropped in all.
+    labels = {k: set.intersection(*(set(x["tss_pairs"]) for x in v.values())) for k, v in common.items()}
+
+    def pairs(r):
+        return [q for t, q in r["tss_pairs"].items() if t in labels[r["start_utc"]]]
+    out = {"planned": len(by), "common": len(common), "completed": {}, "variants": {},
+           "own_support": {name: own_support([v[name] for v in by.values() if name in v]) for name in PROTOCOL["variants"]}}
     for name in PROTOCOL["variants"]:
         mine = [v[name] for v in by.values() if name in v]
         out["completed"][name] = sum(r["complete"] for r in mine)
         used = [v[name] for v in common.values()]
         out["variants"][name] = {
-            "tss": metric([p for r in used for p in r["tss_pairs"]]),
+            "tss": metric([p for r in used for p in pairs(r)]),
             "hs_change": metric([(r["hs_change_m"], r["observed_hs_change_m"]) for r in used]),
             "runoff_mm_mean": math.fsum(r["runoff_mm"] for r in used)/len(used) if used else None}
     some = [v[PROTOCOL["variants"][0]] for v in common.values()]
-    out["persistence_tss"] = metric([p for r in some for p in r["persistence_pairs"]])
+    out["persistence_tss"] = metric([(r["initial_tss_c"], o) for r in some if r["initial_tss_c"] is not None for _, o in pairs(r)])
     out["no_change_hs"] = metric([(0., r["observed_hs_change_m"]) for r in some])
     out["lysi_label_sum_mean"] = math.fsum(r["lysi_label_sum"] for r in some)/len(some) if some else None
     out["window_difference_vs_legacy"] = {}
@@ -138,11 +173,10 @@ def summarize(runs, state, kind=None):
         tss, hs = {}, {}
         for v in common.values():
             a, b = v[name], v["LEGACY"]
-            if a["tss_pairs"] and b["tss_pairs"]:
-                tss.setdefault(a["year"], []).append(metric(a["tss_pairs"])["rmse"]-metric(b["tss_pairs"])["rmse"])
+            if labels[a["start_utc"]]:
+                tss.setdefault(a["year"], []).append(metric(pairs(a))["rmse"]-metric(pairs(b))["rmse"])
             hs.setdefault(a["year"], []).append(abs(a["hs_change_m"]-a["observed_hs_change_m"])-abs(b["hs_change_m"]-b["observed_hs_change_m"]))
-        out["window_difference_vs_legacy"][name] = {k: {"mean": math.fsum(z)/len(z) if (z := [x for y in g.values() for x in y]) else None,
-                                                        "ci95_by_year": interval(g)} for k, g in (("tss_rmse_c", tss), ("abs_hs_change_error_m", hs))}
+        out["window_difference_vs_legacy"][name] = {"tss_rmse_c": gain(tss), "abs_hs_change_error_m": gain(hs)}
     return out
 
 
@@ -169,7 +203,9 @@ def main():
             seq, changes = admit(native)
         except ValueError:
             seq, changes = None, None  # stays planned and counts as incomplete
-        windows.append({**w, "density_kg_m3": rho, "density_label_local": stamp, "forcing_adjustments": changes})
+        windows.append({**w, "density_kg_m3": rho, "density_label_local": stamp, "forcing_adjustments": changes,
+                        "daylight_labels": sum(v["ISWR"] >= 50 for _, v in native),
+                        "daylight_labels_with_fixed_albedo": sum(v["ISWR"] >= 50 and not (v["OSWR"] is not None and 0 <= v["OSWR"] <= v["ISWR"]) for _, v in native)})
         jobs += [(w, seq, rho, state, variant) for state in PROTOCOL["states"] for variant in PROTOCOL["variants"]]
     with ProcessPoolExecutor() as pool:
         runs = list(pool.map(job, jobs, chunksize=2))
@@ -180,10 +216,15 @@ def main():
               "limitations": ["Observed forcing, not a forecast. Same station as earlier development work.",
                   "Initial temperature and wetness are assumed (RIPE or COLD), never observed.",
                   "LYSI accumulation semantics are unverified: runoff is descriptive, not a score.",
+                  "LEGACY has no depth loss by melting: its depth contrast is structural, not skill. No-change is the reference.",
+                  "MELT changes mesh, settling, melt geometry and surface closure at once: gains cannot be attributed to one.",
+                  "Intervals are not adjusted for multiplicity and there is no pre-set success criterion.",
+                  "Reflected radiation is replaced by albedo 0.8 below 50 W/m2 or when the observation is not usable.",
                   "Precipitation phase is a 1.2 C threshold, not an observation. Zero basal flux."]}
     with a.out.open("x") as f:
         json.dump(report, f, allow_nan=False)
         f.write("\n")
+    print("FIXED_ALBEDO_DAYLIGHT", sum(w["daylight_labels_with_fixed_albedo"] for w in windows), "of", sum(w["daylight_labels"] for w in windows))
     print("DENSITY", sum(w["density_label_local"] is not None for w in windows), "observed of", len(windows))
     for state, groups in summary.items():
         for kind, value in groups.items():

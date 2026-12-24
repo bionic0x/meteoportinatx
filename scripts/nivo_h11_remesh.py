@@ -155,7 +155,8 @@ def replay(seq, initial, policy, variant, snow_fraction=lambda _: 1.):
             absorb = 1-rs/sw if sw > 0 else .2
             fallen, solid = b["PSUM"]*dt/1800, snow_fraction(b)
             before = layers
-            q = step(layers, met, sw, lw, fallen*solid, fallen*(1-solid), dt, absorptivity=min(1., max(0., absorb)))
+            q = step(layers, met, sw, lw, fallen*solid, fallen*(1-solid), dt,
+                     absorptivity=min(1., max(0., absorb)), mixed_zero=melting)
             if q["status"] != "COMPLETE":
                 status = q["status"]
                 break
@@ -178,7 +179,8 @@ def replay(seq, initial, policy, variant, snow_fraction=lambda _: 1.):
             runoff.append(q["runoff"])
         if status != "COMPLETE":
             break
-        sk = skin(layers, fb, b["ISWR"], b["ILWR"], min(30., smallest), absorptivity=1-alpha(b, policy))
+        sk = skin(layers, fb, b["ISWR"], b["ILWR"], min(30., smallest), absorptivity=1-alpha(b, policy),
+                  mixed_zero=melting)
         points.append({"utc": utc(end), "skin_c": sk["skin_c"] if sk else None,
                        "observed_tss_c": None if b["TSS"] is None else b["TSS"]-273.15,
                        "swe_mm": totals(layers)[0], "observed_swe_mm": b["SWE_M"],
