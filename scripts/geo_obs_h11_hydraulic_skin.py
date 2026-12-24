@@ -87,7 +87,8 @@ def step(layers,met,sw,lw,snow,rain,dt,*,ksat=1e-4,cos_slope=1.,absorptivity=.2,
     try:
         # Split-step drainage creates pore space before the external mass input.
         pre,f0,r0=drain(layers,dt/2)
-        sk=skin(pre,met,sw,lw,dt,absorptivity=absorptivity,mixed_zero=mixed_zero)
+        # Pass the option only when requested: frozen audits replace skin() with its original signature.
+        sk=skin(pre,met,sw,lw,dt,absorptivity=absorptivity,**({"mixed_zero":True} if mixed_zero else {}))
         if sk is None:return {"status":"SKIN_ROOT_UNSUPPORTED"}
         old=diagnose(pre[0]);di,dl=sk["solid_vapor"],sk["liquid_vapor"];dm=di+dl
         if old["ice_kg_m2"]+di<=0:return {"status":"ICE_DEPLETED"}
