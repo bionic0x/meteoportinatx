@@ -53,9 +53,16 @@ def temperatures(layers):
 
 def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_step=None,soil_phase=None,remesh_fn=None,thermal_transform=None,diagnostic_fn=None,
            duration_seconds=None,checkpoint=None,checkpoint_context=None,thermal_dt=None,hydraulic_cfl=None,
-           hydraulic_budget=None,precipitation_snow_fraction=None,rejection_diagnostics=False,phase_boundary_remesh=False,precipitation_phase_schedule=None,mesh_exchange=None):
+           hydraulic_budget=None,precipitation_snow_fraction=None,rejection_diagnostics=False,phase_boundary_remesh=False,precipitation_phase_schedule=None,mesh_exchange=None,shortwave_absorbed=None):
     if mesh_exchange is not None and (checkpoint is not None or phase_boundary_remesh or remesh_fn or soil_specification or precipitation_snow_fraction is not None or precipitation_phase_schedule is not None):
         raise ValueError("mesh experiment: fixed stratigraphy and dry forcing only")
+    if shortwave_absorbed is not None:
+        if set(shortwave_absorbed)!={s.utc(t) for t,_ in seq}:
+            raise ValueError("incomplete shortwave label support")
+        for t,v in seq:
+            q=shortwave_absorbed[s.utc(t)]
+            if v["ISWR"] is None or not math.isfinite(q) or not 0<=q<=v["ISWR"]:
+                raise ValueError("absorbed shortwave outside native forcing")
     opt_state=duration_seconds is not None or checkpoint is not None
     if opt_state and (duration_seconds is None or not isinstance(duration_seconds,(int,float)) or not 0<duration_seconds<=7*86400 or not checkpoint_context):
         raise ValueError("explicit restart duration/context required")
@@ -75,6 +82,7 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
     config={"parameters":list(params),"thermal_dt":dt_cap,"hydraulic_cfl":cfl,"soil":soil_specification,
             "phase_soil_active":soil_phase is not None,"precipitation_snow_fraction":precipitation_snow_fraction,
             "context":checkpoint_context}
+    if shortwave_absorbed is not None:config["absorbed_shortwave_sha256"]=sha(canonical(shortwave_absorbed))
     if precipitation_phase_schedule is not None:config["phase_schedule_sha256"]=sha(canonical(precipitation_phase_schedule))
     if phase_boundary_remesh:
         config["phase_boundary_remesh"]="SURFACE_ICE_DEPLETION_COARSENING_V1"
@@ -135,7 +143,12 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
                     phase=precipitation_phase_schedule[s.utc(tb)]
                 snow=0. if phase is None else precip*phase
                 rain=precip-snow
-                trial=[h.step(col,met,sw,lw,snow,rain,dt,routing=no_route,ground_flux_w_m2=x[0],**({"rejection_details":True} if rejection_diagnostics else {})) for col,x in zip(new,gs)]
+                optics={}
+                if shortwave_absorbed is not None:
+                    qa,qb=shortwave_absorbed[s.utc(ta)],shortwave_absorbed[s.utc(tb)]
+                    absorbed=qa+(qb-qa)*f
+                    optics={"absorptivity":min(1.,max(0.,absorbed/sw)) if sw>0 else .2}
+                trial=[h.step(col,met,sw,lw,snow,rain,dt,routing=no_route,ground_flux_w_m2=x[0],**optics,**({"rejection_details":True} if rejection_diagnostics else {})) for col,x in zip(new,gs)]
                 if not phase_boundary_remesh or all(q["status"]=="COMPLETE" for q in trial):
                     break
                 # Retry both domains from the same unconsumed macrostep.
@@ -204,7 +217,10 @@ def replay(seq,start,initial,params,policy,soil_specification=None,*,hydraulic_s
             local+=dt;elapsed+=dt
         if status!="COMPLETE":break
         if hi==tb:
-            skins=[h.skin(col,fb,b["ISWR"],b["ILWR"],1.) for col in columns]
+            optics={}
+            if shortwave_absorbed is not None:
+                optics={"absorptivity":shortwave_absorbed[s.utc(tb)]/b["ISWR"] if b["ISWR"]>0 else .2}
+            skins=[h.skin(col,fb,b["ISWR"],b["ILWR"],1.,**optics) for col in columns]
             ts=[q["skin_c"] if q else None for q in skins]
             radtemp=(math.fsum(a*(v+273.15)**4 for a,v in zip(areas,ts)))**.25-273.15 if all(v is not None for v in ts) else None
             points.append({"utc":s.utc(tb),"radiance_equivalent_skin_c":radtemp,"domain_skin_c":ts,
