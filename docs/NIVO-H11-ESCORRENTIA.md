@@ -48,6 +48,37 @@ Cada ventana arranca dos días antes. La nieve se supone húmeda si el lisímetr
 
 **Cambios antes de ejecutar.** Un primer diseño de 29 ventanas, de marzo a junio, exigía ganar a repetir el día anterior. Se descartó sin ejecutarlo: una revisión independiente estimó un 14 % de probabilidad de concluir algo, y en marzo casi nunca hay escorrentía. La regla de nieve húmeda o fría se añadió al ver las fechas de esa primera lista, no sus datos.
 
+## Resultado (24-12-2026): prueba principal superada
+
+Las 74 ventanas se completaron con todas las variantes. Escorrentía media medida, 15,2 mm en 24 h; diez ventanas quedaron por debajo de 1 mm.
+
+| Ventanas nuevas | Media (mm en 24 h) | Error en 24 h (mm) | Error por tramos de 3 h (mm) |
+|---|---:|---:|---:|
+| Conductividad antigua | 7,3 | 11,1 | 1,88 |
+| **Conductividad publicada** | 16,9 | **4,6** | **0,98** |
+| Drenaje instantáneo, mismo modelo | 18,5 | 5,7 | 1,76 |
+| Conductividad constante de 10⁻² m/s | 16,6 | 4,7 | 1,08 |
+| Repetir las 24 h anteriores | 14,1 | 6,2 | 1,05 |
+| Grado-día más lluvia | 18,0 | 7,4 | — |
+
+Diferencia de error de la conductividad publicada; negativo es mejor, con intervalo del 95 % por temporadas:
+
+| | Diferencia (mm) | Intervalo |
+|---|---:|---:|
+| **Principal:** 24 h, frente a la conductividad antigua | −6,5 | −9,0 a −4,2 |
+| **Principal:** 3 h, frente al drenaje instantáneo | −0,78 | −1,05 a −0,50 |
+| 24 h, frente al grado-día | −2,9 | −3,9 a −1,6 |
+| 24 h, frente a repetir el día anterior | −1,7 | −4,7 a 1,1 |
+| 3 h, frente a repetir el día anterior | −0,06 | −0,37 a 0,26 |
+
+- **No demuestra que gane a repetir el día anterior**, ni en 24 h ni por horas. Por meses, sin haberlo fijado antes: en mayo repetir el día anterior acierta algo más (3,4 frente a 4,0 mm) y en junio bastante menos (10,4 frente a 5,4).
+- **Buena parte de la mejora se logra con cualquier conductividad alta.** Un valor constante de 10⁻² m/s queda cerca; la fórmula añade 0,10 mm por tramo (intervalo, 0,02 a 0,19).
+- **El radio influye por horas:** con 0,75 mm el error baja a 0,84 y con 0,25 sube a 1,41. No se cambia: ajustarlo con estas ventanas exigiría otras nuevas.
+- **El estado inicial pesa mucho:** suponer nieve fría dobla el error (9,2 mm). La regla eligió nieve húmeda en 70 de 74, así que la opción fría sigue casi sin probar.
+- Hay un sesgo de +1,7 mm en 24 h.
+
+**Ejecución.** La primera en el CI ([51618895845](https://github.com/bionic0x/meteoportinatx/actions/runs/51618895845)) agotó su límite de 60 minutos sin imprimir nada. Estas cifras son de la misma ejecución en local, con las huellas del código congeladas en `5ea6985`; el CI la repite con más tiempo. Tras esto las ventanas dejan de ser inéditas.
+
 ## Límites
 
 - Una sola estación y forzamiento observado, no previsto.
