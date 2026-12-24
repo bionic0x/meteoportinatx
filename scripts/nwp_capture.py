@@ -421,18 +421,55 @@ def verify(root):
     return {"ficheros": n, "errores": errors, "integro": not errors}
 
 
+def _archive_duplicate(store, rel, data):
+    """La ruta ya existe en el archivo con otros bytes. Devuelve (estado, ruta archivada, SHA-256 archivado).
+
+    Repetir un ciclo cambia la hora de captura y, con ella, los bytes. Si el original es el mismo vale el ya
+    archivado; si cambió de verdad, la revisión se guarda aparte. Nunca se sobrescribe."""
+    have = store.get(f"capturas/{rel}")
+    old, new = (json.loads(gzip.decompress(b)) for b in (have, data))
+    if contenido_sha(old["original"]["json"]) == contenido_sha(new["original"]["json"]):
+        return "equivalente", rel, sha256(have)
+    # La clave es el contenido, no los bytes: volver a bajar la misma revisión no crea otra.
+    revision = f"{rel.removesuffix('.json.gz')}.rev-{contenido_sha(new['original']['json'])[:16]}.json.gz"
+    known = store.stat(f"capturas/{revision}")
+    if known:
+        return "revision", revision, sha256(store.get(f"capturas/{revision}"))
+    store.put(f"capturas/{revision}", data)
+    return "revision", revision, sha256(data)
+
+
 def upload(root, store):
-    """Sube cada fichero con su ruta bajo `capturas/`. Índices al final. Nunca sobrescribe (contrato del store)."""
+    """Sube cada fichero con su ruta bajo `capturas/`. Índices al final. Nunca sobrescribe (contrato del store).
+
+    El índice archivado declara lo que hay en el archivo, no lo que había en el runner: si no, `verify` fallaría."""
     root = Path(root)
     files = sorted(p for p in root.rglob("*") if p.is_file() and p.parts[len(root.parts)] != "indice")
-    files += sorted((root / "indice").glob("*.json"))
     from archive_store import Conflict
-    out = {}
+    out, archived = {}, {}
     for p in files:
+        rel, data = str(p.relative_to(root)), p.read_bytes()
         try:
-            out[str(p.relative_to(root))] = store.put(f"capturas/{p.relative_to(root)}", p.read_bytes())
+            out[rel] = store.put(f"capturas/{rel}", data)
         except Conflict:
-            out[str(p.relative_to(root))] = "CONFLICTO"    # se queda lo ya archivado; el resto sigue subiendo
+            try:
+                out[rel], *archived[rel] = _archive_duplicate(store, rel, data)
+            except Exception as exc:  # noqa: BLE001 — se queda lo ya archivado; el resto sigue subiendo
+                print(f"{rel}: conflicto sin resolver ({type(exc).__name__})", file=sys.stderr)
+                out[rel], archived[rel] = "CONFLICTO", None
+    for p in sorted((root / "indice").glob("*.json")):
+        rel, data = str(p.relative_to(root)), p.read_bytes()
+        idx = json.loads(data)
+        changed = {r: archived[r] for r in idx["ficheros"] if r in archived}
+        if changed:
+            idx["ficheros"] = {**{r: d for r, d in idx["ficheros"].items() if r not in changed},
+                               **{a[0]: a[1] for a in changed.values() if a}}
+            idx["archivo"] = {r: {"estado": out[r], "ruta": a[0] if a else None} for r, a in changed.items()}
+            data = json.dumps(idx, ensure_ascii=False, indent=1).encode()
+        try:
+            out[rel] = store.put(f"capturas/{rel}", data)
+        except Conflict:
+            out[rel] = "CONFLICTO"
     return out
 
 
@@ -481,8 +518,9 @@ def main(argv=None):
         return 0 if rep["integro"] else 1
     from archive_store import make_store
     rep = upload(a.root, make_store(a.backend, a.dest))
-    print(json.dumps({"ficheros": len(rep), "estados": sorted(set(rep.values()))}, ensure_ascii=False))
-    return 0
+    estados = {e: list(rep.values()).count(e) for e in sorted(set(rep.values()))}
+    print(json.dumps({"ficheros": len(rep), "estados": estados}, ensure_ascii=False))
+    return 1 if "CONFLICTO" in estados else 0         # sin resolver: no se da por archivado
 
 
 if __name__ == "__main__":
