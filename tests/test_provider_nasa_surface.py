@@ -264,6 +264,9 @@ class Workflow(unittest.TestCase):
     def job(self, name):
         return re.search(rf"^  {name}:\n(.*?)(?=^  \S|\Z)", self.text, re.S | re.M).group(1)
 
+    def condition(self, name):
+        return re.search(r"^    if: (.*)$", self.job(name), re.M).group(1)
+
     def test_gates_and_secret_scope(self):
         head = self.text.split("\njobs:")[0]
         push = head.split("  push:")[1].split("permissions:")[0]
@@ -278,6 +281,13 @@ class Workflow(unittest.TestCase):
                          "needs.offline.outputs.authorized == 'true'", "vars.GDRIVE_ARCHIVE == 'activo'",
                          "vars.NASA_NATIVE_ACQUIRE == 'activo'", "persist-credentials: false", "timeout-minutes:"):
                 self.assertIn(need, body)
+            # Reejecutar una ejecución antigua usaría la autorización de aquel commit.
+            self.assertIn("github.run_attempt == 1 &&", self.condition(name))
+            self.assertNotIn("||", self.condition(name))
+        restore = self.condition("restore")
+        for need in ("!cancelled() &&", "needs.offline.result == 'success' &&", "needs.acquire.result != 'skipped' &&"):
+            self.assertIn(need, restore)
+        self.assertNotIn("always()", restore)
         self.assertIn("secrets.EARTHDATA_TOKEN", self.job("acquire"))
         self.assertNotIn("EARTHDATA", self.job("restore"))
         self.assertIn("needs: [offline, acquire]", self.job("restore"))

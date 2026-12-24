@@ -20,7 +20,7 @@ import provider_public_native as public
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "docs/datos/geo-obs/nasa-surface-pilot-20261224.json"
 # Cambiar cualquier fecha, granule, dominio o umbral exige cambiar también esta huella en una revisión visible.
-SELECTION_SHA256 = "1fbbf8d614ddc6b0d7424f002d9c32f8cad830db67eb0314e87e417996b96a93"
+SELECTION_SHA256 = "17e6a518210357cce90ac22ac5e4045c736dad8ab87dbb7672bea8c9154f123a"
 HOST = "data.lpdaac.earthdatacloud.nasa.gov"
 COLLECTIONS = {"VNP21": "C2545314550-LPCLOUD", "MCD43A3": "C2278860820-LPCLOUD", "MCD43A2": "C2343116525-LPCLOUD"}
 STREAMS = {"LST": ("VNP21",), "ALBEDO": ("MCD43A3", "MCD43A2")}
@@ -29,7 +29,8 @@ OSM = "docs/datos/innivacion/osm/"
 STATIONS = ("masella", "la-molina", "grandvalira", "ordino-arcalis", "pal-arinsal", "font-romeu", "les-angles",
             "formigueres", "porte-puymorens")
 WFJ = (46.82962, 9.80934)
-RULE = {"min_native_pixels": 4, "min_fraction": 0.5, "reference_domain": "weissfluhjoch"}
+RULE = {"min_native_pixels": 4, "min_fraction": 0.5, "min_stations_covered": 6,
+        "reference_domain": "weissfluhjoch"}
 PREFIX = "providers/nasa/surface/v1/"
 
 

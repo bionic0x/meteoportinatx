@@ -10,8 +10,11 @@ El manifiesto [`nasa-surface-pilot-20261224.json`](datos/geo-obs/nasa-surface-pi
 - **Productos:** VNP21 v002 (L2, 750 m nominales, pasada diurna), MCD43A3 v061 y MCD43A2 v061 (500 m nominales, tesela h18v04).
 - **Dominios:** las nueve estaciones (Masella, La Molina, Grandvalira, Ordino Arcalís, Pal Arinsal, Font-Romeu, Les Angles, Formiguères y Porté-Puymorens) son su límite OSM versionado. Weissfluhjoch, que no es una estación de esquí en esos datos, es un disco de 1,5 km alrededor del punto de medida.
 - **Píxeles de un dominio:** los píxeles nativos cuyo centro cae dentro. La misma regla vale para todos.
-- **Cobertura exigida:** al menos el 50 % de los píxeles de Weissfluhjoch y el 50 % de media simple en las nueve estaciones. Los rellenos cuentan en el denominador. Una estación sin ningún píxel nativo impide aprobar la fecha.
-- **Mínimo para publicar valores:** 4 píxeles nativos y el 50 % admitido en ese dominio. Una estación más pequeña cuenta en la media de cobertura, pero queda `UNKNOWN` y sin valores.
+- **Dominio visto y cubierto:** está visto si tiene al menos 4 píxeles nativos, y cubierto si además se admite al menos el 50 %. Los rellenos cuentan en el denominador. Solo un dominio cubierto publica valores; el resto queda `UNKNOWN`.
+- **Cobertura exigida a una fecha**, las tres condiciones a la vez:
+  1. Weissfluhjoch está cubierto.
+  2. La media simple de las estaciones vistas es de al menos el 50 %. Las no vistas no entran en la media y se listan aparte.
+  3. Al menos 6 de las 9 estaciones están cubiertas.
 - **Decisión:** la primera fecha que cumple, por separado para LST y para albedo. Si ninguna cumple, el resultado es `UNKNOWN` y no se amplía la búsqueda.
 
 La regla se construyó con metadatos de catálogo (CMR): identidad, fecha, huella, bandera de día y tamaño. El primer borrador usaba el 15 de febrero. Se cambió porque en 2016 Weissfluhjoch quedaba fuera de la huella según el cálculo plano del script. El 1 de febrero es una fecha en la que cada año de 2012 a 2017 tiene exactamente un granule diurno que cubre los diez dominios. Durante la exploración se vio el porcentaje de QA de tesela de un solo MCD43A2 (15-03-2017), que no está en la selección. No se consultaron valores de LST ni de albedo.
@@ -32,11 +35,30 @@ La primera selección (huella `cba326b6…9920`) usaba discos de 1,5 km alrededo
 | Formiguères | 2825 m | 0 % | 11 |
 | Porté-Puymorens | 815 m | 3 % | 17 |
 
-Ahora se usa el polígono en todas. No se recurre a discos para las pequeñas porque volverían a medir terreno de fuera. La huella nueva es `1fbbf8d614ddc6b0d7424f002d9c32f8cad830db67eb0314e87e417996b96a93`. Fechas y granules son **los mismos**: se comprobó de nuevo en CMR que cada huella contiene la caja completa de los diez dominios. El cambio se decidió solo con geometría, sin consultar valores ni QA.
+Ahora se usa el polígono en todas. No se recurre a discos para las pequeñas porque volverían a medir terreno de fuera. Esta segunda selección tuvo la huella `1fbbf8d6…6a93`. Fechas y granules son **los mismos**: se comprobó de nuevo en CMR que cada huella contiene la caja completa de los diez dominios. El cambio se decidió solo con geometría, sin consultar valores ni QA.
 
-Con la geometría de la órbita se estima que Formiguères (2,2 km²) tendrá unos 3 píxeles de LST, así que probablemente quedará `UNKNOWN` en esa línea. Ordino Arcalís y Porté-Puymorens rondan el mínimo.
+Con la geometría de la órbita se estima que Formiguères (2,2 km²) tendrá unos 3 píxeles de LST, así que probablemente quedará `UNKNOWN` en esa línea. Ordino Arcalís y Porté-Puymorens rondan el mínimo. Si las tres quedaran por debajo, las otras seis tendrían que estar todas cubiertas.
 
 El manifiesto y el recibo guardan, por dominio, el archivo del límite, su SHA-256, el identificador OSM, la fecha de consulta y la licencia. Si el archivo cambia, la ejecución falla. Límites: © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
+
+### Historial de la regla de cobertura
+
+Las tres versiones son del 24-12-2026, antes de descargar datos y sin mirar valores ni QA de los archivos elegidos. La exigencia a Weissfluhjoch no ha cambiado.
+
+| Versión | Estaciones | Huella |
+|---|---|---|
+| Inicial | Media de las nueve ≥ 50 %; una sola con menos de 4 píxeles impedía aprobar la fecha | `cba326b6…9920` |
+| Relajada | Media de las nueve ≥ 50 %; las de 1 a 3 píxeles sí entraban en la media | `1fbbf8d6…6a93` |
+| **Final** | Media de las vistas ≥ 50 % **y** al menos 6 de 9 cubiertas; las no vistas no entran en la media | `17e6a518210357cce90ac22ac5e4045c736dad8ab87dbb7672bea8c9154f123a` |
+
+La versión relajada llegó con los polígonos OSM, para que Formiguères no bloqueara todas las fechas de LST. La revisión independiente mostró que ablandaba el control:
+
+| Ejemplo (con Weissfluhjoch cubierto) | Regla relajada | Regla final |
+|---|---|---|
+| 5 estaciones al 100 % y 4 al 0 % | media 56 %: aprobaba | 5 cubiertas de las 6 exigidas: **no aprueba** |
+| 6 estaciones al 64 %, 2 al 0 % y una de 3 píxeles al 100 % | media 54 %: aprobaba | media 48 % sin la pequeña: **no aprueba** |
+
+Las cifras del segundo ejemplo son una construcción propia para ilustrar el caso señalado. El primer ejemplo también aprobaba con la regla inicial si todas las estaciones tenían 4 píxeles. Exigir 6 de 9, dos tercios, es un criterio de diseño, no un umbral calibrado. Frente a la regla inicial, la final sigue siendo más permisiva en un punto: hasta tres estaciones pueden quedar sin ver.
 
 ## Contrato de decodificación
 
@@ -67,7 +89,7 @@ Los nombres internos, los atributos y los metadatos incrustados de los archivos 
 ## Límites que no se deben perder
 
 - **La selección favorece días despejados.** Además, la nieve confundida con nube puede excluir justo zonas nevadas. La fecha elegida no representa el invierno.
-- **La media de las nueve estaciones puede aprobar una fecha con alguna estación sin ningún píxel válido.** Esa estación queda UNKNOWN y debe mostrarse así.
+- **Una fecha puede aprobarse con hasta tres estaciones sin cubrir.** Quedan UNKNOWN y deben mostrarse así.
 - **Solo vale el primer intento de cada ejecución.** Para revocar, `authorized` vuelve a `false`; reejecutar una ejecución antigua no descarga nada.
 
 - `LST_err` es la estimación del propio algoritmo, no un error medido aquí.

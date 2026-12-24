@@ -10,7 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import nasa_surface_decode as d
 
 FORMATS = all(importlib.util.find_spec(x) for x in ("numpy", "h5py", "pyhdf"))
-RULE = {"min_native_pixels": 4, "min_fraction": 0.5, "reference_domain": "wfj"}
+RULE = {"min_native_pixels": 4, "min_fraction": 0.5, "min_stations_covered": 6,
+        "reference_domain": "wfj"}
 DOMAINS = {"wfj": {"center": [46.82962, 9.80934], "radius_m": 1500},
            "masella": {"ring": [(42.32, 1.89), (42.32, 1.92), (42.35, 1.92), (42.35, 1.89), (42.32, 1.89)]}}
 CENTERS = ((46.82962, 9.80934), (42.33, 1.9))
@@ -143,15 +144,36 @@ class Coverage(unittest.TestCase):
         s = d.summarize("ALBEDO", [], RULE)
         self.assertEqual((s["state"], s["accepted_fraction"]), ("UNKNOWN", None))
 
+    def cov(self, stations, ref=(1.0, 12)):
+        """Cada dominio es (fracción admitida, píxeles nativos)."""
+        rows = {"wfj": ref} | {f"s{i}": x for i, x in enumerate(stations)}
+        return d.coverage({k: {"accepted_fraction": f, "support": "OK" if n >= RULE["min_native_pixels"]
+                               else "TOO_FEW_NATIVE_PIXELS"} for k, (f, n) in rows.items()}, RULE)
+
+    def test_five_full_and_four_empty_stations_do_not_pass(self):
+        r = self.cov([(1, 10)] * 5 + [(0, 10)] * 4)
+        self.assertGreater(r["stations_mean_fraction"], .5)   # la media sola lo aprobaba
+        self.assertEqual((r["stations_covered"], r["passed"]), (5, False))
+
+    def test_three_pixels_cannot_tilt_the_mean(self):
+        # Seis cubiertas y dos vacías: media 0,48 sin la pequeña y 0,54 con ella.
+        big = [(.64, 10)] * 6 + [(0, 10)] * 2
+        r = self.cov([*big, (1, 3)])
+        self.assertAlmostEqual(r["stations_mean_fraction"], .48)
+        self.assertEqual((r["stations_seen"], r["stations_not_seen"], r["passed"]), (8, ["s8"], False))
+        self.assertGreater((.48 * 8 + 1) / 9, .5)
+        # Tampoco puede ser la sexta cubierta.
+        r = self.cov([(1, 10)] * 5 + [(1, 3)] + [(.4, 10)] * 3)
+        self.assertEqual((r["stations_covered"], r["passed"]), (5, False))
+
     def test_rule(self):
-        def cov(ref, *rest, support="OK"):
-            return d.coverage({"wfj": {"accepted_fraction": ref, "support": support}}
-                              | {str(i): {"accepted_fraction": x, "support": "TOO_FEW_NATIVE_PIXELS"}
-                                 for i, x in enumerate(rest)}, RULE)["passed"]
-        self.assertTrue(cov(.5, .4, .6))
-        for case in ((.49, 1, 1), (1, .4, .5), (None, 1, 1), (1, None, 1), (1,)):
-            self.assertFalse(cov(*case))
-        self.assertFalse(cov(1, 1, 1, support="TOO_FEW_NATIVE_PIXELS"))
+        six = [(1, 4)] * 6 + [(0, 0)] * 3
+        self.assertTrue(self.cov(six)["passed"])
+        self.assertTrue(self.cov(six, (.5, 4))["passed"])
+        self.assertTrue(self.cov([(.5, 4)] * 9)["passed"])
+        for stations, ref in ((six, (.49, 12)), (six, (1, 3)), ([(.5, 9)] * 6 + [(.4, 9)] * 3, (1, 12)),
+                              ([(1, 3)] * 9, (1, 12)), ([], (1, 12))):
+            self.assertFalse(self.cov(stations, ref)["passed"], (stations, ref))
 
     def test_attribute_mismatch_fails_and_absence_is_reported(self):
         self.assertEqual(d.check_attrs("LST", {"scale_factor": [.02], "_FillValue": 0}, d.LST_LAYERS["LST"]), [])

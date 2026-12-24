@@ -1,7 +1,7 @@
 {
   "authorization_reference": null,
   "authorized": false,
-  "frozen_utc": "2026-12-24T01:51:06Z",
+  "frozen_utc": "2026-12-24T01:57:44Z",
   "schema": "nasa-surface-pilot/1",
   "selection": {
     "collections": {
@@ -255,8 +255,9 @@
     "rule": {
       "min_fraction": 0.5,
       "min_native_pixels": 4,
+      "min_stations_covered": 6,
       "reference_domain": "weissfluhjoch"
     }
   },
-  "selection_sha256": "1fbbf8d614ddc6b0d7424f002d9c32f8cad830db67eb0314e87e417996b96a93"
+  "selection_sha256": "17e6a518210357cce90ac22ac5e4045c736dad8ab87dbb7672bea8c9154f123a"
 }

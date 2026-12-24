@@ -216,17 +216,19 @@ def summarize(stream, pixels, rule):
 
 
 def coverage(domains, rule):
-    """Regla prefijada: referencia ≥ umbral y media de las estaciones ≥ umbral. Un dominio sin ningún píxel nativo la incumple.
+    """Regla prefijada; deben cumplirse las tres: referencia, media de estaciones y número de estaciones cubiertas.
 
-    Las estaciones pequeñas cuentan en la media aunque no lleguen al mínimo para publicar valores.
+    Un dominio con menos píxeles nativos que el mínimo no se ha visto: no entra en la media ni cuenta como cubierto.
     """
-    reference = domains[rule["reference_domain"]]
-    ref = reference["accepted_fraction"] if reference["support"] == "OK" else None
-    rest = [d["accepted_fraction"] for k, d in domains.items() if k != rule["reference_domain"]]
-    known = ref is not None and bool(rest) and None not in rest
-    mean = sum(rest) / len(rest) if known else None
-    return {"reference_fraction": ref, "stations_mean_fraction": mean,
-            "passed": known and ref >= rule["min_fraction"] and mean >= rule["min_fraction"]}
+    seen = {k: d["accepted_fraction"] for k, d in domains.items() if d["support"] == "OK"}
+    ref = seen.pop(rule["reference_domain"], None)
+    mean = sum(seen.values()) / len(seen) if seen else None
+    covered = sum(x >= rule["min_fraction"] for x in seen.values())
+    return {"reference_fraction": ref, "stations_mean_fraction": mean, "stations_covered": covered,
+            "stations_seen": len(seen), "stations_not_seen": sorted(set(domains) - set(seen)
+                                                                    - {rule["reference_domain"]}),
+            "passed": (ref is not None and ref >= rule["min_fraction"] and mean is not None
+                       and mean >= rule["min_fraction"] and covered >= rule["min_stations_covered"])}
 
 
 def check_attrs(name, attrs, spec):
