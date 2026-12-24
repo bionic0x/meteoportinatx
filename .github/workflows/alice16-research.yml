@@ -31,7 +31,7 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
   external:
-    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/alice-native-forcings' && github.event.before == '7ab13eb074be0f87d4dfb14bfa687ec89c9ca4f2' && github.run_attempt == 1
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/alice-native-forcings' && github.event.before == 'e466ef8eaecbbbcbb8c00ba3ab59ddea2c8a1715' && github.run_attempt == 1
     strategy:
       fail-fast: false
       matrix:

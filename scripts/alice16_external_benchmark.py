@@ -4,10 +4,8 @@ import importlib.metadata
 import json
 from pathlib import Path
 
-import numpy as np
-
-
 def anuga_run(out):
+    import numpy as np
     import anuga
     rows = []
     for dx in (1., .5):
@@ -16,7 +14,7 @@ def anuga_run(out):
         d.set_store(False)
         d.set_quantity("elevation", 0.)
         d.set_quantity("friction", 0.)
-        d.set_quantity("stage", lambda x,y: np.where(x < 20.,1.,.2))
+        d.set_quantity("stage", np.where(d.centroid_coordinates[:,0] < 20.,1.,.2), location="centroids")
         d.set_quantity("xmomentum",0.)
         d.set_quantity("ymomentum",0.)
         wall = anuga.Reflective_boundary(d)
@@ -24,6 +22,8 @@ def anuga_run(out):
         area = d.areas
         stage = d.quantities["stage"].centroid_values
         mass0 = float(np.dot(area,stage))
+        if abs(mass0-96.)>1e-8:
+            raise ValueError("fixed initial volume mismatch")
         for _ in d.evolve(yieldstep=.25,finaltime=1.):
             pass
         h = d.quantities["stage"].centroid_values.copy()
