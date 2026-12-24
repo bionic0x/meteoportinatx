@@ -6,9 +6,9 @@ import hashlib
 import io
 import json
 from pathlib import Path
-import subprocess
 import zipfile
 
+from geo_obs_frozen_receipts import artifact_metadata, artifact_zip
 from geo_obs_atmosphere import MODELS, FIELDS, MAX_BYTES, utc as source_utc, parse, query
 from geo_obs_atmosphere_prospective import extract_window, validate
 from geo_obs_arome_cloud_control import CASES, STANDARD, HD, control_url
@@ -16,7 +16,6 @@ from geo_obs_arome_cloud_control import CASES, STANDARD, HD, control_url
 ROOT=Path(__file__).resolve().parents[1]
 MANIFEST=ROOT/"docs/datos/geo-obs/atmosphere-first-capture-audit-20261219.json"
 PROTOCOL=ROOT/"docs/datos/geo-obs/observability-atmosphere-prospective-20261219.json"
-REPO="bionic0x/meteoportinatx"
 
 
 def utc(label):
@@ -145,23 +144,21 @@ def verify_control(raw,pin,metadata):
 
 
 def artifact(pin):
-    path=f"repos/{REPO}/actions/artifacts/{pin['artifact']}"
-    def get(url):
-        return subprocess.run(["gh","api",url],capture_output=True,check=True,timeout=30).stdout
-    meta=read_json(get(path))
+    meta,source=artifact_metadata(pin["artifact"])
     if (meta["id"]!=pin["artifact"] or meta["size_in_bytes"]!=pin["bytes"] or meta["digest"]!="sha256:"+pin["zip_sha256"] or
         meta["created_at"]!=pin["artifact_created_utc"] or meta["workflow_run"]["id"]!=50520983527):
         raise ValueError("independent artifact metadata mismatch")
-    return get(path+"/zip"),meta
+    return artifact_zip(pin["artifact"]),meta,source
 
 
 def audit():
     m=read_json(MANIFEST.read_bytes())
     protocol=validate(PROTOCOL.read_bytes())
-    p,pm=artifact(m["prospective"]);c,cm=artifact(m["control"])
+    p,pm,ps=artifact(m["prospective"]);c,cm,cs=artifact(m["control"])
     return {"schema":"geo-obs-first-capture-replay/0.1","ledger_eligible":False,
             "physical_validation":False,"prospective":verify_prospective(p,m["prospective"],pm,protocol),
             "control":verify_control(c,m["control"],cm),"source_run":m["source_run"],
+            "metadata_source":{"prospective":ps,"control":cs},
             "scope":"No replacement, no skill, no imputation, no independent provider cycle attestation."}
 
 

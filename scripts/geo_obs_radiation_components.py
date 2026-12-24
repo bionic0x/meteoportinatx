@@ -5,9 +5,9 @@ import io
 import json
 import math
 from pathlib import Path
-import subprocess
 import zipfile
 from geo_obs_spatial_operator import canonical,sha
+from geo_obs_frozen_receipts import artifact_zip
 from geo_obs_native_dem_replay import restore_original
 import tempfile
 
@@ -38,7 +38,7 @@ def audit(archive=None,originals=None):
                 params=sorted({x["param"] for x in sfc})
                 indices.append({"file":name,"sha256":sha(raw),"surface_params":params,"fdir_present":"fdir" in params})
     if len(indices)!=16:raise ValueError("coverage index inventory")
-    raw=Path(archive).read_bytes() if archive else subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{SOLAR}/zip"],capture_output=True,check=True,timeout=60).stdout
+    raw=Path(archive).read_bytes() if archive else artifact_zip(SOLAR,60)
     if len(raw)!=38937 or sha(raw)!=SOLAR_SHA:raise ValueError("separate solar ZIP identity")
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         if set(z.namelist())!={"42.5-1.5.json","42.5-2.0.json","manifest.json"} or z.testzip() is not None:

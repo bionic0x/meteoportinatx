@@ -7,8 +7,9 @@ import io
 import json
 import math
 from pathlib import Path
-import subprocess
 import zipfile
+
+from geo_obs_frozen_receipts import artifact_zip
 
 PINS=[
  (17318764128,6413,"7aeaa8dd5c7cfcfaf08c7e2836ec5c0137fdf2ae3d0aa99d6b021d68e34baefa","74c2d2feabb5ce9da7667f2a29abe68526c477c2d92ad52f8fecfa80ec86327e","grandvalira","2026-12-15"),
@@ -132,8 +133,7 @@ def run(root=None):
     for pin in PINS:
         aid=pin[0]
         if root is None:
-            raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{aid}/zip"],
-                               capture_output=True,check=True,timeout=30).stdout
+            raw=artifact_zip(aid)
         else:
             raw=(root/f"fsc-tcd-{aid}.zip").read_bytes()
         rows.append(inspect(raw,pin))
