@@ -8,18 +8,20 @@ window.VNextTextoHtml = function (idioma) {
   const num = (v, d = 0) => new Intl.NumberFormat(idioma() === 'en' ? 'en-GB' : 'es-ES', {minimumFractionDigits: d, maximumFractionDigits: d}).format(v).replace('-', '−');
   const hora = t => E.hora(t, idioma()), dia = (t, largo) => E.local(t, idioma(), {weekday: largo ? 'long' : 'short', day: 'numeric'});
   const lapso = m => m < 120 ? di('min', {n: m}) : di('horas', {n: num(Math.round(m / 60))});
+  const vivo = m => `<span data-min="${m}">${lapso(m)}</span>`;               // la página puede actualizarlo sin repintar
   const sello = n => `<em class="sello ${n}"><i></i>${T().n[n]}</em>`;
-  return {T, esc, di, num, hora, dia, lapso, sello};
+  return {T, esc, di, num, hora, dia, lapso, vivo, sello};
 };
 
 window.VNextHoy = function (x, idioma) {
   'use strict';
-  const E = window.VNextEstado, {T, esc, di, num, hora, dia, lapso, sello} = x;
+  const E = window.VNextEstado, {T, esc, di, num, hora, dia, vivo, sello} = x;
 
   function frase(p, serie, altitud) {
     const r = E.resumen(serie, altitud), q = t => di('el', {d: E.local(t, idioma(), {weekday: 'long'}), h: hora(t)}), v = {p: p.nombre, n: r.horasSinDato, t: r.horas};
     if (r.nieva) return di(r.finIncierto ? r.horasFase ? 'hoyNievaFase' : 'hoyNievaMin' : 'hoyNieva', {...v, a: q(r.desde), b: dia(r.hasta) === dia(r.desde) ? di('las', {h: hora(r.hasta)}) : q(r.hasta)}) + (r.sigue ? ' ' + di('hoySigue') : '');
-    return di(!r.horas || r.horasSinDato === r.horas && !r.horasFase ? 'hoyDesc' : r.horasFase ? 'hoyFase' : r.horasSinDato ? 'hoyNoParcial' : 'hoyNo', {...v, n: r.horasFase || v.n});
+    if (r.mixta) return di('hoyMixta', {...v, a: q(r.mixta.desde), b: dia(r.mixta.hasta) === dia(r.mixta.desde) ? di('las', {h: hora(r.mixta.hasta)}) : q(r.mixta.hasta)});
+    return di(!r.horas || r.horasSinDato === r.horas && !r.horasFase ? 'hoyDesc' : r.horasFase ? 'hoyFase' : r.horasSinDato ? 'hoyNoParcial' : r.trazas ? 'hoyTrazas' : 'hoyNo', {...v, n: r.horasFase || v.n});
   }
 
   /** Cota de nieve frente a la altitud del punto, con la precipitación arriba. La trama tapa lo que no se sabe:
@@ -52,16 +54,17 @@ window.VNextHoy = function (x, idioma) {
 
   function html(m) {
     const r = E.resumen(m.serie, m.altitud), racha = m.racha === undefined ? r.racha : m.racha, o = m.medido;
-    const cifra = (v, un, d = 0) => v && !(v.parcial && v.valor === 0) ? `${num(v.valor, d)} <small>${un}${v.parcial ? ` ${di(m.porFase ? 'alMenosFase' : 'alMenos')}` : ''}</small>` : `<span class="nada">${di('desc')}</span>`;
+    const mezcla = r.mixta && r.nieva ? `<p class="duda">${sello('pronostico')} ${di('hoyMezcla', {n: r.mixta.horas})}</p>` : '';
+    const cifra = (v, un, d = 0) => v && !(v.parcial && v.valor === 0) ? `${num(v.valor, d)} <small>${un}${v.parcial ? ` ${di(r.mixta ? 'alMenosMezcla' : r.horasFase ? 'alMenosFase' : 'alMenos')}` : ''}</small>` : `<span class="nada">${di('desc')}</span>`;
     const bajas = m.cotas.filter(c => c.cota != null).sort((a, b) => a.cota - b.cota || (b.tope ? 1 : 0) - (a.tope ? 1 : 0)), baja = bajas[0];
     const duda = r.nieva && r.horasSinDato ? di(r.horasFase ? 'hoyDudaFase' : 'hoyDuda', {n: r.horasSinDato, t: r.horas}) : '';
     return `<select id="punto-hoy" aria-label="${di('cambiarPunto')}">${m.opciones}</select>
-      ${m.antes || ''}<p class="respuesta">${esc(frase(m.p, m.serie, m.altitud))}</p>${duda ? `<p class="duda">${sello('desconocido')} ${duda}</p>` : ''}${(m.notas || []).map(n => `<p class="duda">${sello('diagnostico')} ${n}</p>`).join('')}
+      ${m.antes || ''}<p class="respuesta">${esc(frase(m.p, m.serie, m.altitud))}</p>${duda ? `<p class="duda">${sello('desconocido')} ${duda}</p>` : ''}${mezcla}${r.trazas && !r.nieva && !r.mixta ? `<p class="duda">${sello('pronostico')} ${di('hoyDebil', {n: num(r.trazas, 1)})}</p>` : ''}${(m.notas || []).map(n => `<p class="duda">${sello('diagnostico')} ${n}</p>`).join('')}
       ${m.avisos}
-      <h2>${r.horas ? di('hoyPrevisto', {t: r.horas}) : di('hoySinPlazo')}</h2><dl class="tres"><div><dt>${di('nieveNueva')}</dt><dd>${cifra(r.nieve_mm, 'mm', r.nieve_mm && r.nieve_mm.valor > 0 && r.nieve_mm.valor < 10 ? 1 : 0)}</dd></div><div><dt>${di(m.racha === undefined ? 'rachaMax' : 'racha24')}</dt><dd>${racha ? `${num(racha.valor)} <small>km/h${racha.parcial ? ` ${di('alMenos')}` : ''}</small>` : cifra(null)}</dd></div><div><dt>${di('cotaMin')}</dt><dd>${baja ? `${num(baja.cota)} <small>m${baja.tope ? ` ${di('oMenos')}` : ''}</small>` : cifra(null)}</dd></div></dl>
+      <h2>${r.horas ? di('hoyPrevisto', {t: r.horas}) : di('hoySinPlazo')}</h2><dl class="tres"><div><dt>${di('nieveNueva')}</dt><dd>${r.nieve_mm && !r.nieve_mm.valor && r.trazas ? `<span class="nada">${di('inapreciable')}</span>` : cifra(r.nieve_mm, 'mm', r.nieve_mm && r.nieve_mm.valor > 0 && r.nieve_mm.valor < 10 ? 1 : 0)}</dd></div><div><dt>${di(m.racha === undefined ? 'rachaMax' : 'racha24')}</dt><dd>${racha ? `${num(racha.valor)} <small>km/h${racha.parcial ? ` ${di('alMenos')}` : ''}</small>` : cifra(null)}</dd></div><div><dt>${di('cotaMin')}</dt><dd>${baja ? `${num(baja.cota)} <small>m${baja.tope ? ` ${di('oMenos')}` : ''}</small>` : cifra(null)}</dd></div></dl>
       ${sello('pronostico')} <small>${m.origen} ${di('suma')}</small>
-      <div class="lamina"><h3>${di('cotaPunto', {p: esc(m.p.nombre)})}</h3>${grafico(m)}<p class="pie">${di('cotaPie', {a: num(m.altitud)})}${m.cotas.some(c => c.tope) ? ' ' + di('cotaTope') : ''}</p></div>
-      <h2>${di(o && o.viejo ? 'hoyMedidoAntes' : 'hoyMedido')}</h2>${o && o.T != null ? `<p class="medido"><b>${num(o.T, 1)} °C</b> ${o.viento == null ? '' : num(o.viento) + ' km/h'} <small>${di('hace', {x: lapso(o.edad)})}${o.viejo ? ', ' + di('viejo') : ''}</small></p>${sello('observado')}${o.donde ? ` <small>${o.donde}</small>` : ''}` : `<p>${sello('desconocido')} ${di(m.sinMedida)}</p>`}
+      <div class="lamina"><h3>${di('cotaPunto', {p: esc(m.p.nombre)})}</h3>${grafico(m)}<p class="pie">${di('cotaPie', {a: num(m.altitud)})}${r.mixta ? ' ' + di('cotaMixta') : ''}${m.cotas.some(c => c.tope) ? ' ' + di('cotaTope') : ''}</p></div>
+      <h2>${di(o && o.viejo ? 'hoyMedidoAntes' : 'hoyMedido')}</h2>${o && o.T != null ? `<p class="medido"><b>${num(o.T, 1)} °C</b> ${o.viento == null ? '' : num(o.viento) + ' km/h'} <small>${di('hace', {x: vivo(o.edad)})}${o.viejo ? ', ' + di('viejo') : ''}</small></p>${sello('observado')}${o.donde ? ` <small>${o.donde}</small>` : ''}` : `<p>${sello('desconocido')} ${di(m.sinMedida)}</p>`}
       <h2>${di('hoyNoSabe')}</h2><ul>${[...(m.noSabe || []), ...T().noSabe].map(t => `<li>${t}</li>`).join('')}</ul>
       ${m.acciones || ''}<p class="fuentes"><b>${di('sustituye')}</b> ${m.fuentes || di('fuentes')}</p>`;
   }

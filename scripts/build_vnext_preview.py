@@ -5,6 +5,7 @@ Sin `--hoy`: el mapa con datos inventados. Con `--hoy <URL o carpeta>`: la panta
 """
 import argparse
 import json
+import math
 import shutil
 import urllib.request
 from pathlib import Path
@@ -13,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 LAB = ROOT / "lab/vnext"
 PUBLISHED = "https://bionic0x.github.io/meteoportinatx/pirineo/api/"
 CORE = ("issued", "pois", "modelos", "modelos_esperados", "modelo_nombre", "obs", "avisos", "avisos_cobertura", "atribuciones", "fuentes_edad_min")
-HOUR = ("t", "cota_copo_m", "cota_acum_m", "cota_estado", "cota_condicion", "riesgo_engelante_estado")
+HOUR = ("t", "cota_copo_m", "cota_cuajado_m", "cota_acum_m", "cota_estado", "cota_condicion", "capa_calida", "riesgo_engelante_estado")
+STATION = ("id", "red", "nombre", "lat", "lon", "alt", "t", "T", "viento")
 
 
 def page(source, target, about, *changes):
@@ -47,7 +49,11 @@ def build_today(out, base):
         raise SystemExit(f"core y series son de generaciones distintas: {sorted(starts)}")
     small = {key: core[key] for key in CORE if key in core}
     small["perfil"] = {name: [{key: row[key] for key in HOUR if key in row} for row in rows] for name, rows in core["perfil"].items()}
-    small["puntos"] = [{"id": p["id"], "cotas": {"perfil": p["cotas"].get("perfil")}, "modelos": {
+    # Solo las estaciones que la pantalla puede enseñar (mismo criterio que lab/vnext/reales.js, con holgura) y sus repetidas oficiales
+    near = [o for o in core["obs"] if any(math.hypot((o["lat"] - p["lat"]) * 111.2, (o["lon"] - p["lon"]) * 82) <= 3.5 for p in core["pois"])]
+    ids = {str(o.get("id")) for o in near}
+    small["obs"] = [{key: o.get(key) for key in STATION} for o in core["obs"] if str(o.get("id")) in ids]
+    small["puntos"] = [{"id": p["id"], "vertiente": p.get("vertiente"), "cotas": {"perfil": p["cotas"].get("perfil")}, "modelos": {
         model: {"racha24": row.get("racha24"), "coverage": {"wind_gusts_10m:0-24h": row.get("coverage", {}).get("wind_gusts_10m:0-24h")}}
         for model, row in p["modelos"].items()}} for p in core.get("puntos", [])]
     rain = {pid: {"time": s["time"], "m": {model: {"precipitation": row["precipitation"]} for model, row in s["m"].items()

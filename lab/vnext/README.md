@@ -19,12 +19,14 @@ python3 -m http.server 8765      # desde la raíz del repositorio
 
 `hoy.html` es la misma pantalla «Hoy», pero con lo que publica el motor del Pirineo. Lee `core.json` y `series.json` del sitio publicado con `public_fetch.js`; no usa credenciales, no escribe nada y **no está enlazada desde la web**. `python3 scripts/build_vnext_preview.py --out <carpeta> --hoy` guarda una copia recortada para enseñarla, que no se actualiza sola.
 
-- **Lluvia:** un solo modelo por punto (AROME; si no tiene datos, el siguiente de la lista del motor). El plazo acaba donde acaba el modelo: con AROME, unas 45 horas. Cada bloque de 3 horas empieza una hora antes de su etiqueta, como lo suma el motor.
-- **Lluvia o nieve:** cota horaria del perfil que el motor asigna a la vertiente del punto (`core.perfil`: norte, sur, Aran y Pallars), con las mismas cautelas que `sobre_cota_copo`. El 24-12-2026 coincidió con el motor en los 46 puntos.
-- **Se queda en «no se sabe»** si el punto está por debajo de una cota censurada por la superficie del modelo, si hay capa cálida, si el hielo de la nube es dudoso o si la fase cambia dentro del bloque. Es frecuente en la vertiente norte: su perfil no ve por debajo de 2.282 m, así que en Les Angles (1.653 m) solo se sabrá cuando la cota quede por encima.
-- **Nieve en mm de agua:** el motor no publica centímetros por punto con AROME, y no se inventa la conversión.
-- **Avisos oficiales:** los que trae el motor. Solo se afirma que el punto está en la zona en Andorra, Ariège y Pyrénées-Orientales; en el resto se dice que no se sabe. «Ningún aviso» exige una consulta de menos de 6 horas.
-- **Medida:** estación a menos de 3 km y 200 m de desnivel, con su nombre y distancia. El 24-12-2026 la había en 19 de los 46 puntos.
+- **Dos modelos:** la precipitación y el viento salen de uno solo por punto (AROME; si no tiene datos, el siguiente de la lista del motor) y la cota de nieve, de los perfiles del motor, que son de ARPEGE. La pantalla lo dice. El plazo acaba donde acaba el modelo: con AROME, unas 45 horas. Cada bloque de 3 horas empieza una hora antes de su etiqueta, como lo suma el motor.
+- **Lluvia, mezcla o nieve:** cota horaria del perfil que el motor asigna al punto (`core.perfil`: norte, sur, Aran y Pallars); en la divisoria, el de cota más baja en cada hora. Por encima de la cota de cuajado es nieve; entre la de copo y la de cuajado, mezcla. El 24-12-2026 la lectura por encima o por debajo de la cota de copo coincidió con `sobre_cota_copo` en los 46 puntos.
+- **Se queda en «no se sabe»** si el punto está por debajo de una cota censurada por la superficie del modelo, si hay capa cálida o si el hielo de la nube es dudoso. Es frecuente en la vertiente norte: su perfil no ve por debajo de 2.282 m, así que en Les Angles (1.653 m) solo se sabrá cuando la cota quede por encima.
+- **Lluvia engelante:** se dice que no se puede descartar si llueve con capa cálida o si el motor no lo sabe. El estado del motor no basta: depende de la lluvia de ARPEGE, que puede estar seco cuando AROME da precipitación.
+- **Nieve en mm de agua:** el motor no publica centímetros por punto con AROME, y no se inventa la conversión. Lo que cae como mezcla no se suma. Por debajo de 0,3 mm cada 3 horas se dice «inapreciable», no cero.
+- **Avisos oficiales:** los que trae el motor, con el nivel más alto primero. Solo se afirma que el punto está en la zona en Andorra, Ariège, Pyrénées-Orientales y Aran; en el resto se dice que no se sabe. Bourg-Madame es Francia aunque el motor la agrupe con la Cerdanya, y Camurac está en el Aude, que el motor no consulta. Un aviso sin inicio o sin fin declarados se sigue mostrando. «Ningún aviso» exige una consulta de menos de 6 horas.
+- **Medida:** estación a menos de 3 km y 200 m de desnivel, con su nombre y distancia; antes una reciente que una más cercana. Las de Meteociel que repiten una de Météo-France se descartan porque su posición es aproximada. El 24-12-2026 había estación en 18 de los 46 puntos, y en Font-Romeu no.
+- **Generaciones:** si `core` y `series` empiezan a horas distintas no se usan. Dos generaciones de la misma hora no se pueden distinguir con lo que hoy se publica.
 
 Los límites de 6 horas, 3 km y 200 m son supuestos de este prototipo, sin validar.
 
@@ -56,11 +58,11 @@ Mismos datos, capas y encuadre; solo cambia quién dibuja el relieve. Medido con
 
 | | Motor propio (canvas) | MapLibre 5.24.1 |
 |---|---:|---:|
-| Descarga añadida (gzip) | 0 kB (incluido en 34 kB de código) | 287 kB |
-| Arranque del mapa, ordenador | 71–75 ms | 523–526 ms |
-| Arranque del mapa, móvil emulado | 307–315 ms | 1.024–1.042 ms |
-| Tiempo por fotograma al desplazar, ordenador | 17–30 ms | 31–51 ms |
-| Tiempo por fotograma al desplazar, móvil emulado | 32–61 ms | 95–100 ms |
+| Descarga añadida (gzip) | 0 kB (incluido en 35 kB de código) | 287 kB |
+| Arranque del mapa, ordenador | 66–67 ms | 504–515 ms |
+| Arranque del mapa, móvil emulado | 341–353 ms | 891–929 ms |
+| Tiempo por fotograma al desplazar, ordenador | 17–27 ms | 31–51 ms |
+| Tiempo por fotograma al desplazar, móvil emulado | 35–64 ms | 88–92 ms |
 | Sin WebGL | Funciona | No funciona; el prototipo vuelve al motor propio |
 | Relieve en 3D, teselas y rotación | No | Sí |
 
@@ -74,10 +76,10 @@ El mapa de la consola (`src/pirineo_app.html`) también es canvas 2D, pero de en
 
 | | Consola actual | Motor propio | MapLibre |
 |---|---:|---:|---:|
-| Ordenador | 117 ms | 58 ms | 61 ms |
-| Móvil emulado | 1.049 ms | 211 ms | 186 ms |
+| Ordenador | 120 ms | 65 ms | 68 ms |
+| Móvil emulado | 992 ms | 201 ms | 206 ms |
 
-La consola recalcula el sombreado de cada píxel del relieve en cada cambio; el prototipo lo lleva ya dibujado en una imagen. La consola usó una copia de los datos publicados y el prototipo los inventados, y los mapas no miden lo mismo (el del prototipo es mayor), así que el orden de magnitud vale más que la cifra. Toda la consola pesa 76 kB (gzip) y hace mucho más que el prototipo: su peso no es comparable.
+La consola recalcula el sombreado de cada píxel del relieve en cada cambio; el prototipo lo lleva ya dibujado en una imagen. La consola usó una copia de los datos publicados y el prototipo los inventados, y los mapas no miden lo mismo (el del prototipo es mayor), así que el orden de magnitud vale más que la cifra. Entre el motor propio y MapLibre la diferencia es ruido: al repetirlo dio 248 y 240 ms. Toda la consola pesa 76 kB (gzip) y hace mucho más que el prototipo: su peso no es comparable.
 
 **Propuesta para G3:** motor propio en 2D, por peso, arranque y funcionamiento sin WebGL, y MapLibre cargado solo al abrir el 3D. Hay que confirmarlo en móviles reales.
 
