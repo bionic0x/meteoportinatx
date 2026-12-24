@@ -1,0 +1,42 @@
+name: GEO05 two-circuit resource sensitivity
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - 'scripts/geo05_sector_sensitivity.py'
+      - 'tests/test_geo05_sector_sensitivity.py'
+      - '.github/workflows/geo05-sector-sensitivity.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p test_geo05_sector_sensitivity.py -v
+  witness:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'research/geo05-sector-sensitivity-20261221' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Replay frozen meteorological gates and candidate catalogue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/geo05_sector_sensitivity.py --out "$RUNNER_TEMP/receipt.json"
+          sha256sum "$RUNNER_TEMP/receipt.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: geo05-sector-sensitivity
+          path: ${{ runner.temp }}/receipt.json
+          retention-days: 7
+          if-no-files-found: error
