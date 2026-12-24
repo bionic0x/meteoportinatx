@@ -1,0 +1,40 @@
+name: NIVO native SNOWPACK three-hour pilot
+on:
+  pull_request:
+    branches: [release/0.8.0-dev]
+    paths:
+      - scripts/nivo_snowpack_native_pilot.py
+      - .github/workflows/nivo-snowpack-native-pilot.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: python -m pip install numpy==1.26.4
+      - name: Restore exact original archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/bionic0x/meteoportinatx/actions/artifacts/17337384514/zip > wfj.zip
+          gh api repos/bionic0x/meteoportinatx/actions/artifacts/17355893065/zip > profile.zip
+          echo 'eafd4e67507e4010fe64072119374785ea2e5d0176bf366a3b87bf610df902f0  wfj.zip' | sha256sum -c
+          echo 'a2e01ff34cec014858ade84b07cdf53545e665b0eca17a4594a4c3bd002f411c  profile.zip' | sha256sum -c
+      - run: python scripts/nivo_snowpack_native_pilot.py --wfj wfj.zip --profile profile.zip --out nivo-snowpack-receipts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nivo-snowpack-receipts
+          path: |
+            nivo-snowpack-receipts/
+            !nivo-snowpack-receipts/package/**
+          if-no-files-found: warn
+          retention-days: 30
