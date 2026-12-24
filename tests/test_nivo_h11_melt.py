@@ -5,11 +5,13 @@ import sys
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
 if importlib.util.find_spec("numpy") is None:
     raise unittest.SkipTest("requires numpy; mandatory in nivo-h11-melt.yml")
 import nivo_h11_melt as m  # noqa: E402
+import geo_obs_h11_hydraulic_skin as solver  # noqa: E402
 from geo_obs_h11_hydraulic_skin import skin, step  # noqa: E402
 import nivo_h11_remesh as r  # noqa: E402
 from alp_h11_layer_enthalpy import diagnose  # noqa: E402
@@ -70,6 +72,19 @@ class MeltTests(unittest.TestCase):
             self.assertGreater(min(new["solid_vapor"], new["liquid_vapor"]), 0)
             q = step([top], met, 0., float(lw), 0., 0., 30., mixed_zero=True)
             self.assertEqual(q["status"], "COMPLETE")  # step() checks mass and energy closure
+
+    def test_default_step_accepts_a_replaced_skin_with_the_original_signature(self):
+        # geo_obs_wfj_skin_failure_audit traces skin() this way; it only runs on pushes to release.
+        original, calls = solver.skin, []
+
+        def trace(layers, met, sw, lw, dt, *, absorptivity=.2):
+            calls.append(dt)
+            return original(layers, met, sw, lw, dt, absorptivity=absorptivity)
+        top = {"mass_kg_m2": 9., "depth_m": .02, "conductivity_w_m_k": .49, "enthalpy_j_m2": -9*m.CI*5}
+        met = {"air_c": -4., "dewpoint_c": -6., "pressure_hpa": 750., "wind_ms": 4.}
+        with mock.patch.object(solver, "skin", trace):
+            self.assertEqual(step([top], met, 0., 250., 0., 0., 30.)["status"], "COMPLETE")
+        self.assertEqual(calls, [30.])
 
     def test_initial_column_states(self):
         ripe, cold = m.column(1.4, 450., "RIPE", False), m.column(1.4, 450., "COLD", True)
