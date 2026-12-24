@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'scripts/li_fci_pair.py'
+      - 'scripts/li_fci_direct_archive.py'
+      - 'tests/test_geo_obs_li_fci_direct_archive.py'
       - 'scripts/li_fci_sequence_plan.py'
       - 'scripts/li_fci_sequence_native.py'
       - 'tests/test_geo_obs_li_fci_sequence_native.py'
@@ -27,6 +29,7 @@ jobs:
       - run: python -m pip install -q numpy h5py pyproj requests
       - run: python -m unittest discover -s tests -p test_geo_obs_li_fci_exact_selection.py -v
       - run: python -m unittest discover -s tests -p test_geo_obs_li_fci_sequence_native.py -v
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_fci_direct_archive.py -v
       - run: python -m unittest discover -s tests -p test_geo_obs_li_fci_pair.py -v
       - run: python -m unittest discover -s tests -p test_geo_obs_li_fci_halo_select.py -v
       - run: python -m unittest discover -s tests -p test_geo_obs_li_fci_halo.py -v
