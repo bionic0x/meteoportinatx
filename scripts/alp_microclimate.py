@@ -20,6 +20,7 @@ STATIONS={"masella":"masella","la-molina":"la_molina"}
 LEVELS=(1000,925,850,800,750,700,650,600,500)
 STEP=50
 MAX_GAP=1500
+MAX_CYCLE_AGE=timedelta(hours=36)
 
 
 def finite(v):
@@ -255,22 +256,60 @@ def rejection_reason(points,z):
     return "UNKNOWN"
 
 
+def exclusion(meta):
+    """Why a profile record cannot be used, or None. An old cycle is STALE, a missing time is UNKNOWN."""
+    if meta["inicializacion_estado"]!="OK" or not meta.get("inicializacion_utc"):
+        return {"status":"UNKNOWN","reason":"CYCLE_NOT_CONFIRMED"}
+    # Archive creation can precede receipt of a particular profile by minutes.
+    if not meta.get("descarga_utc"):
+        return {"status":"UNKNOWN","reason":"RECEIPT_TIME_MISSING"}
+    issue,capture,received=(utc(meta[k]) for k in ("inicializacion_utc","captura_utc","descarga_utc"))
+    if received<capture or capture<issue:
+        return {"status":"UNKNOWN","reason":"INCONSISTENT_TIMES"}
+    if received-issue>MAX_CYCLE_AGE:
+        return {"status":"STALE","reason":"CYCLE_OLDER_THAN_36H"}
+    return None
+
+
+def excluded(model,cycle,why):
+    """One explicit state per resort: an unusable model is never silently dropped nor counted as valid."""
+    return {"model":model,"cycle":cycle,"stations":{d:dict(why) for d in STATIONS}}
+
+
+def aged(model,cycle,capture,asof):
+    """A model accepted earlier and dropped now: STALE only if it is truly old, otherwise its times are UNKNOWN."""
+    old=asof-utc(cycle)>MAX_CYCLE_AGE or asof-utc(capture)>timedelta(hours=12)
+    return excluded(model,cycle,{"status":"STALE","reason":"TOO_OLD_WHEN_USED"} if old
+                    else {"status":"UNKNOWN","reason":"INCONSISTENT_TIMES"})
+
+
+def select_models(records,grid):
+    """Newest confirmed cycle per model. Whatever cannot be used is returned with its reason."""
+    selected,unconfirmed={},{}
+    for rec,h in records:
+        m,meta=rec["modelo"],rec["tiempos"]
+        if meta["inicializacion_estado"]!="OK" or not meta.get("inicializacion_utc"):
+            unconfirmed[m]=excluded(m,meta.get("inicializacion_utc"),exclusion(meta))
+        elif m not in selected or utc(meta["inicializacion_utc"])>utc(selected[m][0]["tiempos"]["inicializacion_utc"]):
+            selected[m]=(rec,h)
+    models=[]
+    rejected=[v for m,v in sorted(unconfirmed.items()) if m not in selected]
+    for m,(rec,h) in selected.items():
+        value=evaluate_record(rec,grid)
+        if value is not None:
+            models.append({**value,"record_sha256":h})
+        else:
+            rejected.append(excluded(m,rec["tiempos"]["inicializacion_utc"],exclusion(rec["tiempos"])))
+    return models,rejected
+
+
 def evaluate_record(rec,grid):
     if rec.get("pista")!="perfiles" or rec.get("tipo")!="perfil":
         raise ValueError("profile record required")
     meta=rec["tiempos"]
-    if meta["inicializacion_estado"]!="OK" or not meta.get("inicializacion_utc"):
+    if exclusion(meta) is not None:
         return None
-    capture=utc(meta["captura_utc"])
-    issue=utc(meta["inicializacion_utc"])
-    # Archive creation can precede receipt of a particular profile by minutes.
-    if not meta.get("descarga_utc"):
-        return None
-    received=utc(meta["descarga_utc"])
-    if received<capture or received-issue>timedelta(hours=36):
-        return None
-    if not 0<=(capture-issue).total_seconds()<=36*3600:
-        return None
+    capture,received=utc(meta["captura_utc"]),utc(meta["descarga_utc"])
     rows=rec["original"]["json"]
     rows=rows if isinstance(rows,list) else [rows]
     points=rec["puntos"]
@@ -361,27 +400,16 @@ def main():
     if t["source"]["topology_sha256"]!=hashlib.sha256(topo).hexdigest():
         raise ValueError("terrain lineage mismatch")
     grid=grid_for_pistes(t,json.loads(topo))
-    selected={}
-    for rec,h in read_records(a.archive):
-        meta=rec["tiempos"]
-        if meta["inicializacion_estado"]!="OK" or not meta.get("inicializacion_utc"):
-            continue
-        m=rec["modelo"]
-        if m not in selected or utc(meta["inicializacion_utc"])>utc(selected[m][0]["tiempos"]["inicializacion_utc"]):
-            selected[m]=(rec,h)
-    models=[]
-    for rec,h in selected.values():
-        value=evaluate_record(rec,grid)
-        if value is not None:
-            models.append({**value,"record_sha256":h})
+    models,rejected=select_models(read_records(a.archive),grid)
     result={"schema":"alp-microclimate/1","scope":"archived_profile_vertical_interpolation",
             "source_sha256":{"terrain":hashlib.sha256(terrain).hexdigest(),"topology":hashlib.sha256(topo).hexdigest()},
             "altitude_step_m":STEP,"max_vertical_gap_m":MAX_GAP,"models":models,
+            "excluded_models":rejected,
             "cold_pool_correction":None,"snowline_m":None,"calibrated":False,"actual_production":None,
             "warning":"Altitude bands at one coarse model point per resort, not local observations or current forecast."}
     a.out.parent.mkdir(parents=True,exist_ok=True)
     a.out.write_text(json.dumps(result,allow_nan=False,separators=(",",":"))+"\n",encoding="utf-8")
-    print(json.dumps({"models":len(models),"summary":[{"model":m["model"],"cycle":m["cycle"],
+    print(json.dumps({"models":len(models),"excluded_models":rejected,"summary":[{"model":m["model"],"cycle":m["cycle"],
         "stations":{d:{"hours":len(s["times_utc"]),"pistes":len(s["pistes"]),
             "known_piste_hours":sum(w["known_hours"] for w in s["pistes"]),
             "expected_piste_hours":sum(w["expected_hours"] for w in s["pistes"]),

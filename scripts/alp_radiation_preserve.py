@@ -92,7 +92,28 @@ ARTIFACTS = {
 }
 
 
+def load_pinned(path=Path(__file__).with_name("pinned_artifacts.tsv")):
+    """Artifacts named by ID in scripts or workflows (#259): kept before GitHub deletes them."""
+    out = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("#") or not line:
+            continue
+        artifact_id, run, size, digest, _expires, _name = line.split("\t")
+        if len(digest) != 64 or int(artifact_id) in out:
+            raise ValueError("invalid pinned artifact row")
+        out[int(artifact_id)] = (int(run), int(size), digest)
+    return out
+
+
+PINNED = load_pinned()
+if PINNED.keys() & ARTIFACTS.keys():
+    raise ValueError("artifact registered twice")
+ARTIFACTS.update(PINNED)
+
+
 def archive_path(artifact_id, run, digest):
+    if artifact_id in PINNED:
+        return f"alp/runs/pinned/{run}/{artifact_id}-{digest}.zip"
     namespace = {17306563302: "xema-pressure", 17309379996: "ifs-pressure"}.get(artifact_id, "radiation")
     if artifact_id in (17232229862, 17238805970):
         namespace = "regional-profiles"
@@ -138,7 +159,7 @@ def archive_one(store, artifact_id, download=None):
         return {"artifact_id": artifact_id, "run_id": run, "sha256": expected,
                 "bytes": size, "path": rel, "status": "verified_existing", "readback_verified": True}
     # Require known available quota before first upload of the large atmospheric ZIP.
-    if artifact_id in (17313614425, 17316176022) and check_quota(store.quota(), size) is not True:
+    if (artifact_id in (17313614425, 17316176022) or artifact_id in PINNED) and check_quota(store.quota(), size) is not True:
         raise RuntimeError("insufficient or unknown quota for native IFS evidence")
     if download is None:
         download = download_original
