@@ -49,14 +49,13 @@ def build_today(out, base):
         raise SystemExit(f"core y series son de generaciones distintas: {sorted(starts)}")
     small = {key: core[key] for key in CORE if key in core}
     small["perfil"] = {name: [{key: row[key] for key in HOUR if key in row} for row in rows] for name, rows in core["perfil"].items()}
-    # Solo las estaciones que la pantalla puede enseñar (mismo criterio que lab/vnext/reales.js, con holgura) y sus repetidas oficiales
+    # Solo las estaciones que la pantalla puede enseñar (mismo criterio que lab/vnext/reales.js, con holgura)
     near = [o for o in core["obs"] if any(math.hypot((o["lat"] - p["lat"]) * 111.2, (o["lon"] - p["lon"]) * 82) <= 3.5 for p in core["pois"])]
-    ids = {str(o.get("id")) for o in near}
-    small["obs"] = [{key: o.get(key) for key in STATION} for o in core["obs"] if str(o.get("id")) in ids]
+    small["obs"] = [{key: o.get(key) for key in STATION} for o in near if o.get("red") != "Meteociel"]
     small["puntos"] = [{"id": p["id"], "vertiente": p.get("vertiente"), "cotas": {"perfil": p["cotas"].get("perfil")}, "modelos": {
         model: {"racha24": row.get("racha24"), "coverage": {"wind_gusts_10m:0-24h": row.get("coverage", {}).get("wind_gusts_10m:0-24h")}}
         for model, row in p["modelos"].items()}} for p in core.get("puntos", [])]
-    rain = {pid: {"time": s["time"], "m": {model: {"precipitation": row["precipitation"]} for model, row in s["m"].items()
+    rain = {pid: {"time": s["time"], "m": {model: {key: row[key] for key in ("precipitation", "temperature_2m") if key in row} for model, row in s["m"].items()
                                            if "precipitation" in row}} for pid, s in series.items()}
     (out / "datos").mkdir(parents=True)
     for name, data in (("core", small), ("series", rain)):

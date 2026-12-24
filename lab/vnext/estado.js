@@ -101,7 +101,7 @@
     const m = f.indexOf('mixta'); let n = m; while (n >= 0 && f[n + 1] === 'mixta') n++;
     const fin = k => serie[k].fin || iso(ms(serie[k].t) + 108e5), debil = s => s.faseDebil || (s.cota == null ? 'desconocido' : altitud >= s.cota ? 'nieve' : 'lluvia');
     const horasSinDato = 3 * f.filter(x => x === 'desconocido').length;
-    return {fases: f, nieva: i >= 0, desde: i < 0 ? null : serie[i].ini || serie[i].t, hasta: i < 0 ? null : fin(j), mixta: m < 0 ? null : {desde: serie[m].ini || serie[m].t, hasta: fin(n), horas: 3 * f.filter(x => x === 'mixta').length},
+    return {fases: f, nieva: i >= 0, desde: i < 0 ? null : serie[i].ini || serie[i].t, hasta: i < 0 ? null : fin(j), mixta: m < 0 ? null : {desde: serie[m].ini || serie[m].t, hasta: fin(n), sigue: f.slice(n + 1).includes('mixta'), finIncierto: f[n + 1] === 'desconocido', horas: 3 * f.filter(x => x === 'mixta').length},
       // Precipitación medible (0,1 mm) por debajo del umbral que no consta como lluvia: ni «nieva» ni un cero
       trazas: serie.reduce((a, s, k) => a + (f[k] === 'seco' && s.precip >= 0.1 && debil(s) !== 'lluvia' ? s.precip : 0), 0),
       sigue: f.slice(j + 1).includes('nieve') && i >= 0, finIncierto: i >= 0 && f[j + 1] === 'desconocido',

@@ -15,7 +15,7 @@
   const PO = {pais: 'france', area: 'pyrenees orientales'}, ARIEGE = {pais: 'france', area: 'ariege'}, ES = {pais: 'spain', area: null};
   const ZONA = {Andorra: {pais: 'andorra', area: 'andorra'}, Capcir: PO, Cerdagne: PO, Puymorens: PO, 'Ariège': ARIEGE, Cerdanya: ES, Aran: {pais: 'spain', area: 'valle de aran'}, Ribagorza: ES, 'Alta Ribagorça': ES, 'Pallars Sobirà': ES};
   // El motor agrupa Bourg-Madame (Francia) con la Cerdanya, y Donezan con el Pays de Sault. Camurac está en el Aude, que el motor no consulta
-  const PUNTO = {bourg_madame: PO, mijanes_esqui: ARIEGE, camurac_esqui: {pais: 'france', area: null, sinConsulta: 'Aude'}};
+  const PUNTO = {bourg_madame: PO, mijanes_esqui: ARIEGE, camurac_esqui: {pais: 'france', area: null, sinConsulta: 'Aude'}, puigmal: {...ES, frontera: PO}};   // la cima del Puigmal es frontera
   const AREAS = ['pyrenees orientales', 'ariege', 'valle de aran', 'andorra'], NIVEL = {rojo: 3, naranja: 2, amarillo: 1};
   const normal = t => String(t || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\s\-\u2010-\u2015_]+/g, ' ').trim();
 
@@ -39,6 +39,7 @@
   /** El estado del motor depende de la lluvia de su perfil (ARPEGE), que puede estar seco cuando el modelo del punto da lluvia.
       Por eso basta la capa cálida, o que el motor no lo sepa, para no poder descartarla. */
   const engelante = h => !!h.capa_calida || h.riesgo_engelante_estado !== 'no_segun_modelo';
+  const TEMPLADO_C = 2;                                    // supuesto: con más de 2 °C a la altitud del punto en todo el bloque se descarta
 
   /** Un solo modelo para todo el punto: el primero de la lista del motor con precipitación. */
   function modeloDe(core, serie) {
@@ -46,8 +47,9 @@
   }
 
   function punto(core, series, id, ahora) {
+    const templado = i => { const t = [temp[i], temp[i + 1]]; return t.every(v => v != null && v > TEMPLADO_C); };
     const p = core.pois.find(q => q.id === id), s = series[id], fila = (core.puntos || []).find(q => q.id === id) || {}, altitud = p.alt_dem ?? p.alt_ref, t0 = E.ms(ahora);
-    const perfil = perfilesDe(core, fila), modelo = s ? modeloDe(core, s) : null, lluvia = modelo ? s.m[modelo].precipitation : [], cache = core.fuentes_edad_min || {};
+    const perfil = perfilesDe(core, fila), modelo = s ? modeloDe(core, s) : null, lluvia = modelo ? s.m[modelo].precipitation : [], temp = modelo && s.m[modelo].temperature_2m || [], cache = core.fuentes_edad_min || {};
     let n = lluvia.length; while (n && lluvia[n - 1] == null) n--;                                      // el modelo termina aquí
     const serie = [];
     for (let i = 0; i < n; i++) {
@@ -57,7 +59,7 @@
       const fase = precip == null ? 'desconocido' : precip < E.SECO ? 'seco' : k;
       serie.push({t: E.iso(t), ini: E.iso(ini), fin: E.iso(fin), precip, fase, faseDebil: k, motivo: fase !== 'desconocido' ? null : precip == null ? 'sin_dato' : 'fase',
         cuaja: fase === 'nieve' && h.every(x => x.cota_acum_m != null && altitud >= x.cota_acum_m),
-        engelante: precip >= E.SECO && horas.some(x => perfil.todos(x).some(engelante))});
+        engelante: precip >= E.SECO && !templado(i) && horas.some(x => perfil.todos(x).some(engelante))});
     }
     const hasta = serie.length ? E.ms(serie[serie.length - 1].fin) : t0;
     const cotas = [...perfil.elegido].filter(([t]) => t >= t0 - HORA && t <= hasta).sort((a, b) => a[0] - b[0]).map(([t, h]) => ({t: E.iso(t), cota: h.cota_condicion === 'GLACIACION_DUDOSA' ? null : h.cota_copo_m, tope: h.cota_estado === 'CENSURADA_SUPERFICIE'}));
@@ -69,36 +71,43 @@
   }
 
   /** Estación que representa al punto: cercana, a altitud parecida y, si puede ser, reciente. Si no la hay, no se toma prestada otra.
-      Meteociel repite estaciones de Météo-France con posición aproximada: manda la oficial. */
+      Meteociel no se usa: su posición es aproximada y en Targassonne se aparta casi 4 km de la oficial. */
   function medido(core, p, altitud, ahora) {
-    const km = o => Math.hypot((o.lat - p.lat) * 111.2, (o.lon - p.lon) * 82), obs = core.obs || [], oficiales = new Set(obs.filter(o => o.red === 'Météo-France API').map(o => String(o.id)));
+    const km = o => Math.hypot((o.lat - p.lat) * 111.2, (o.lon - p.lon) * 82), obs = core.obs || [];
     const vieja = o => minutos(ahora, o.t) > VIEJO_MIN;
-    const o = obs.filter(o => o.T != null && o.alt != null && Number.isFinite(E.ms(o.t)) && km(o) <= CERCA_KM && Math.abs(o.alt - altitud) <= CERCA_M && !(o.red === 'Meteociel' && oficiales.has(String(o.id))))
+    const o = obs.filter(o => o.T != null && o.alt != null && Number.isFinite(E.ms(o.t)) && km(o) <= CERCA_KM && Math.abs(o.alt - altitud) <= CERCA_M && o.red !== 'Meteociel')
       .sort((a, b) => vieja(a) - vieja(b) || km(a) - km(b))[0];
     if (!o) return null;
-    return {nombre: o.nombre, red: o.red, T: o.T, viento: o.viento, edad: minutos(ahora, o.t), viejo: vieja(o), km: km(o), desnivel: Math.round(o.alt - altitud), aproximada: ['Meteociel', 'Meteoclimatic', 'ClimayNievePirineos'].includes(o.red)};
+    return {nombre: o.nombre, red: o.red, T: o.T, viento: o.viento, edad: minutos(ahora, o.t), viejo: vieja(o), km: km(o), desnivel: Math.round(o.alt - altitud), aproximada: ['Meteoclimatic', 'ClimayNievePirineos'].includes(o.red)};
   }
 
   /** Vigencia con lo que declara el motor (`cap_window`): sin inicio u hora dudosa es «posible»; sin fin no es «terminado». */
   function estadoAviso(a, ahora) {
     const t = E.ms(ahora), desde = E.ms(a.desde), hasta = E.ms(a.hasta), dudoso = a.vigencia === 'SIN HORARIO VERIFICABLE' || !Number.isFinite(desde);
     if (Number.isFinite(hasta) && t >= hasta + (dudoso ? 3 * HORA : 0)) return 'fin';
-    if (dudoso) return 'posible';
+    if (dudoso) return t < desde - 3 * HORA ? 'antesDudoso' : 'posible';
     if (t < desde) return 'antes';
-    return Number.isFinite(hasta) ? 'vigor' : 'sinFin';
+    if (Number.isFinite(hasta)) return 'vigor';
+    return t > E.ms(a.caduca_prudente) ? 'posible' : 'sinFin';            // pasado el margen prudente del motor ya no se afirma
   }
 
   function avisos(core, p, ahora) {
-    const z = PUNTO[p.id] || ZONA[p.zona] || {pais: null, area: null}, cob = (core.avisos_cobertura || []).find(c => c.pais === z.pais) || null;
+    const z = PUNTO[p.id] || ZONA[p.zona] || {pais: null, area: null}, a = avisosDe(core, z, ahora); if (!z.frontera) return a;
+    const b = avisosDe(core, z.frontera, ahora);
+    return {...a, zona: 'frontera', lista: [...a.lista, ...b.lista].sort(porNivel), edad: Math.max(a.edad, b.edad), consultado: a.consultado && b.consultado, fuente: [a.fuente, b.fuente].filter(Boolean).join(' y ')};
+  }
+  const ORDEN = {vigor: 0, sinFin: 0, posible: 1, antes: 2, antesDudoso: 2};
+  const porNivel = (a, b) => (NIVEL[b.nivel] ?? 4) - (NIVEL[a.nivel] ?? 4) || ORDEN[a.estado] - ORDEN[b.estado] || (E.ms(a.desde) || 0) - (E.ms(b.desde) || 0);
+
+  function avisosDe(core, z, ahora) {
+    const cob = (core.avisos_cobertura || []).find(c => c.pais === z.pais) || null;
     // El motor puede servir la consulta de avisos desde su caché: su edad se suma a la del cálculo
     const cache = (core.fuentes_edad_min || {})[z.pais === 'spain' ? 'aemet_cap' : 'avisos'] || 0, edad = minutos(ahora, core.issued) + cache;
-    const orden = {vigor: 0, sinFin: 0, posible: 1, antes: 2};
-    const lista = z.sinConsulta ? [] : (core.avisos || []).filter(a => a.pais === z.pais && a.evento).map(a => {
+    const lista = z.sinConsulta ? [] : (core.avisos || []).filter(a => a.pais === z.pais && !a.error).map(a => {
       const area = AREAS.find(k => normal(a.area) === k) || null;                          // un nombre que no se reconoce se enseña y se dice que no se sabe
-      return {...a, estado: estadoAviso(a, ahora), afecta: area && z.area ? area === z.area : null};
-    }).filter(a => a.afecta !== false && a.estado !== 'fin')
-      .sort((a, b) => (NIVEL[b.nivel] ?? 4) - (NIVEL[a.nivel] ?? 4) || orden[a.estado] - orden[b.estado] || (E.ms(a.desde) || 0) - (E.ms(b.desde) || 0));
-    return {pais: z.pais, sinConsulta: z.sinConsulta || null, lista, edad, consultado: !!z.pais && !z.sinConsulta && edad <= ANTIGUO_MIN && !!cob && cob.estado === 'ok', fuente: cob && cob.fuente};
+      return {...a, fuenteConsulta: cob && cob.fuente, estado: estadoAviso(a, ahora), afecta: area && z.area ? area === z.area : null};
+    }).filter(a => a.afecta !== false && a.estado !== 'fin').sort(porNivel);
+    return {pais: z.pais, zona: z.pais, sinConsulta: z.sinConsulta || null, lista, edad, consultado: !!z.pais && !z.sinConsulta && edad <= ANTIGUO_MIN && !!cob && cob.estado === 'ok', fuente: cob && cob.fuente};
   }
 
   /** Las partes se descargan por separado: si no empiezan a la misma hora y nada venía de caché, son de generaciones distintas.

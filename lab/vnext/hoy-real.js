@@ -9,15 +9,15 @@
   const nivel = a => T().nivel[a.nivel] || a.nivel || di('desc'), momento = t => dia(t) + ' ' + hora(t), hay = t => Number.isFinite(E.ms(t));
   const plazo = a => hay(a.desde) && hay(a.hasta) ? di('vigencia', {a: momento(a.desde), b: momento(a.hasta)}) : hay(a.desde) ? di('real.desde', {a: momento(a.desde)}) : hay(a.hasta) ? di('real.hastaSolo', {b: momento(a.hasta)}) : di('real.sinHoras');
   function tarjeta(a, d) {
-    const m = String(a.evento).trim().match(/^(?:minor|moderate|severe|extreme)\s+([a-z-]+?)\s+warning$/i), tipo = m && T().tipoAviso[m[1].toLowerCase()], clase = {amarillo: 'n-amarillo', naranja: '', rojo: 'n-rojo'}[a.nivel] ?? 'n-otro';
-    return `<div class="oficial ${clase}">${sello('aviso_oficial')}<strong>${esc(nivel(a))}. ${tipo ? di('avisoPor', {t: tipo}) : esc(a.evento)}</strong><p>${esc(d.avisos.fuente || '')} · ${esc(a.area)}${hay(a.emitido) ? '. ' + di('real.emitido', {t: momento(a.emitido)}) : ''}</p>
+    const m = String(a.evento || '').trim().match(/^(?:minor|moderate|severe|extreme)\s+([a-z-]+?)\s+warning$/i), tipo = m && T().tipoAviso[m[1].toLowerCase()], clase = {amarillo: 'n-amarillo', naranja: '', rojo: 'n-rojo'}[a.nivel] ?? 'n-otro';
+    return `<div class="oficial ${clase}">${sello('aviso_oficial')}<strong>${esc(nivel(a))}. ${tipo ? di('avisoPor', {t: tipo}) : esc(a.evento || di('real.sinTipo'))}</strong><p>${esc(a.fuenteConsulta || '')} · ${esc(a.area)}${hay(a.emitido) ? '. ' + di('real.emitido', {t: momento(a.emitido)}) : ''}</p>
       <p class="vigor">${a.afecta ? di('real.todaZona', {p: esc(d.p.nombre), z: esc(a.area)}) : di('real.noZona', {p: esc(d.p.nombre)})}</p><p>${plazo(a)}</p>
       <p class="vigor">${di('real.horas.' + a.estado)}</p>${tipo ? `<p><small>${di('real.original', {t: `<span lang="en">${esc(a.evento)}</span>`})}</small></p>` : ''}</div>`;
   }
   function avisosHtml(d) {
     const v = d.avisos, l = v.lista, caja = t => `<p class="vacio">${sello('desconocido')} ${t}</p>`;
     if (!v.pais || v.sinConsulta) return caja(di('real.sinZona', {z: v.sinConsulta || di('real.estaZona')}));
-    const z = di('real.zona.' + v.pais), falta = v.consultado ? '' : caja(di('real.noConsulta', {z}));
+    const z = di('real.zona.' + v.zona), falta = v.consultado ? '' : caja(di('real.noConsulta', {z}));
     if (!l.length) return falta || `<p class="vacio">${di('real.sinAvisos', {z, f: esc(v.fuente), x: vivo(v.edad)})}</p>`;
     return falta + tarjeta(l[0], d) + (l.length > 1 ? `<details><summary>${di('real.hasta', {n: l.length - 1, v: esc(nivel(l[1]).toLowerCase())})}</summary>${l.slice(1).map(a => tarjeta(a, d)).join('')}</details>` : '');
   }

@@ -13,11 +13,11 @@ DATOS = r'''
 const a = require('node:assert/strict'), R = require(root + '/lab/vnext/reales.js'), E = require(root + '/lab/vnext/estado.js');
 const T0 = Date.parse('2026-12-28T15:00:00Z'), H = 36e5, et = i => new Date(T0 + i * H).toISOString().slice(0, 16), z = i => new Date(T0 + i * H).toISOString();
 /** Paquete fabricado: `lluvia` por bloques de 3 h y `cota(i)` por horas para cada perfil. */
-function paquete({lluvia = {}, cota = () => ({cota_copo_m: 1500}), avisos = [], cobertura = ['andorra', 'france', 'spain'], obs = []} = {}) {
+function paquete({temp = Array(16).fill(0), lluvia = {}, cota = () => ({cota_copo_m: 1500}), avisos = [], cobertura = ['andorra', 'france', 'spain'], obs = []} = {}) {
   const pois = [['font_romeu', 'Font-Romeu', 1773, 'Cerdagne', 42.5047, 2.0392], ['les_angles', 'Les Angles', 1653, 'Capcir', 42.577, 2.075], ['soldeu', 'Soldeu', 1828, 'Andorra', 42.576, 1.667],
-    ['masella', 'Masella', 1620, 'Cerdanya', 42.352, 1.893], ['camurac_esqui', 'Camurac', 1216, 'Donezan / Pays de Sault', 42.79, 1.92], ['bourg_madame', 'Bourg-Madame', 1139, 'Cerdanya', 42.4328, 1.945], ['envalira', "Port d'Envalira", 2408, 'Andorra', 42.54, 1.719], ['col_puymorens', 'Col de Puymorens', 1915, 'Puymorens', 42.56, 1.81]].map(([id, nombre, alt_dem, zona, lat, lon]) => ({id, nombre, alt_dem, zona, lat, lon, tipo: 'estacion'}));
+    ['masella', 'Masella', 1620, 'Cerdanya', 42.352, 1.893], ['camurac_esqui', 'Camurac', 1216, 'Donezan / Pays de Sault', 42.79, 1.92], ['bourg_madame', 'Bourg-Madame', 1139, 'Cerdanya', 42.4328, 1.945], ['envalira', "Port d'Envalira", 2408, 'Andorra', 42.54, 1.719], ['col_puymorens', 'Col de Puymorens', 1915, 'Puymorens', 42.56, 1.81], ['puigmal', 'Puigmal', 2909, 'Cerdanya', 42.3833, 2.1167]].map(([id, nombre, alt_dem, zona, lat, lon]) => ({id, nombre, alt_dem, zona, lat, lon, tipo: 'estacion'}));
   const arome = lluvia.arome || Array(15).fill(0), icon = lluvia.icon || Array(24).fill(0);
-  const series = Object.fromEntries(pois.map(p => [p.id, {time: [...Array(25)].map((_, i) => et(3 * i)), m: {meteofrance_arome_france_hd: {precipitation: arome}, icon_eu: {precipitation: icon}}}]));
+  const series = Object.fromEntries(pois.map(p => [p.id, {time: [...Array(25)].map((_, i) => et(3 * i)), m: {meteofrance_arome_france_hd: {precipitation: arome, temperature_2m: temp}, icon_eu: {precipitation: icon}}}]));
   const horas = lado => [...Array(72)].map((_, i) => ({t: et(i), cota_estado: 'OK', cota_condicion: 'GLACIACION_SIN_VERIFICAR', riesgo_engelante_estado: 'no_segun_modelo', cota_acum_m: null, ...cota(i, lado)})).map(h => h.cota_copo_m == null || 'cota_cuajado_m' in h ? h : {...h, cota_cuajado_m: Math.max(h.cota_copo_m + (h.cota_estado === 'CENSURADA_SUPERFICIE' ? 0 : 200))});
   const core = {issued: z(.1), pois, modelos: ['meteofrance_arome_france_hd', 'icon_eu'], modelos_esperados: ['meteofrance_arome_france_hd', 'icon_eu'], modelo_nombre: {meteofrance_arome_france_hd: 'AROME HD 1,5 km', icon_eu: 'ICON-EU 7 km'},
     puntos: pois.map(p => ({id: p.id, vertiente: ['envalira', 'col_puymorens'].includes(p.id) ? 'divisoria' : null, cotas: {perfil: ['les_angles', 'camurac_esqui'].includes(p.id) ? 'norte' : 'sur'}, modelos: {meteofrance_arome_france_hd: {racha24: 54, coverage: {'wind_gusts_10m:0-24h': {complete: true}}}, icon_eu: {racha24: 33, coverage: {}}}})),
@@ -58,15 +58,16 @@ a.deepEqual([con({cota_copo_m: 1500, cota_acum_m: 2000}).cuaja, con({cota_copo_m
 a.deepEqual([{}, {riesgo_engelante_estado: 'posible'}, {riesgo_engelante_estado: 'UNKNOWN'}, {capa_calida: {base_m: 2900}}].map(x => con({cota_copo_m: 1200, ...x}).engelante), [false, true, true, true]);
 const frio = (i, l) => ({cota_copo_m: l === 'norte' ? null : 1200, capa_calida: l === 'norte' ? {} : null}); a.deepEqual(['envalira', 'soldeu'].map(k => pt(paquete({lluvia: {arome: bloques(15, {1: 3})}, cota: frio}), k).serie[1].engelante), [true, false]);
 a.equal(pt(paquete({cota: () => ({cota_copo_m: null, capa_calida: {}})})).serie.some(x => x.engelante), false);
+// Con el punto templado en todo el bloque se descarta; sin temperatura o si baja de 2 °C, no
+const tibio = t => pt(paquete({temp: t, lluvia: {arome: bloques(15, {1: 3})}, cota: () => ({cota_copo_m: null, capa_calida: {}})})).serie[1].engelante; a.deepEqual([tibio(Array(16).fill(6)), tibio(bloques(16, {1: 6, 2: 1})), tibio([6, 6, null, 6]), tibio([])], [false, true, true, true]);
 // Sin perfil o sin serie: desconocido, nunca un error ni un cero
 let q = paquete({lluvia: {arome: bloques(15, {1: 3})}}); q.core.perfil = {}; d = pt(q); a.deepEqual([d.serie[1].fase, d.cotas], ['desconocido', []]); q.series = {}; d = pt(q); a.deepEqual([d.serie, d.modelo, d.racha], [[], null, null]); a.equal(E.resumen([], 1).nieve_mm, null);
 // Estación: cercana y a altitud parecida; la antigüedad se cuenta hasta ahora, no hasta el cálculo
 const est = (nombre, lat, alt, h = 0, T = 1) => ({nombre, red: 'Red', lat, lon: 2.0392, alt, T, t: z(h)}), base = {obs: [est('Lejos', 42.56, 1773), est('Alta', 42.505, 2100), est('Sin dato', 42.5047, 1773, 0, null), est('Buena', 42.512, 1650, -2)]};
 a.deepEqual([(d = pt(paquete(base))).medido.nombre, d.medido.edad, d.medido.viejo, d.medido.desnivel], ['Buena', 132, true, -123]); a.equal(pt(paquete({obs: base.obs.slice(0, 3)})).medido, null);
 a.equal(pt(paquete({obs: [{...est('Vieja', 42.505, 1773, -23)}, est('Reciente', 42.515, 1773)]})).medido.nombre, 'Reciente'); a.equal(pt(paquete({obs: [est('Lejana', 42.52, 1773), est('Próxima', 42.506, 1773)]})).medido.nombre, 'Próxima');
-// Meteociel repite una estación oficial con posición aproximada: vale la posición oficial, aunque deje al punto sin estación
-const mcl = {...est('Targassonne', 42.502, 1600), id: 66202001, lon: 2.018, red: 'Meteociel'}, mf = {...est('TARGASONNE', 42.504, 1600), id: '66202001', lon: 1.973333, red: 'Météo-France API'};
-a.deepEqual([pt(paquete({obs: [mcl, mf]})).medido, pt(paquete({obs: [mcl]})).medido.aproximada], [null, true]);
+// Meteociel da posiciones aproximadas: no representa a ningún punto
+a.equal(pt(paquete({obs: [{...est('Targassonne', 42.502, 1600), red: 'Meteociel'}]})).medido, null);
 // Avisos: departamento exacto, primero lo vigente, lo terminado fuera; si no se sabe la zona, se dice; consulta fallida no es «sin avisos»
 const av = {avisos: [aviso('france', 'Pyrénées-Orientales', 9, 20), aviso('france', 'Ariège', -1, 5), aviso('france', 'Pyrénées-Orientales', -3, 9), aviso('france', 'Pyrénées-Orientales', -9, -1), aviso('spain', 'Pirineo de Girona', -1, 5)]};
 a.deepEqual(pt(paquete(av)).avisos.lista.map(x => [x.estado, x.afecta]), [['vigor', true], ['antes', true]]); a.deepEqual(pt(paquete(av), 'masella').avisos.lista.map(x => [x.area, x.afecta]), [['Pirineo de Girona', null]]);
@@ -79,6 +80,9 @@ a.deepEqual([po({area: 'PYRENEES ORIENTALES'})[0].afecta, po({area: 'Zone 66'})[
 // Sin fin, sin inicio u hora dudosa: el aviso no desaparece. Primero el nivel más alto, también si aún no ha empezado
 a.deepEqual([po({hasta: '', vigencia: 'SIN FIN DECLARADO'}), po({desde: '', vigencia: 'SIN HORARIO VERIFICABLE'}), po({desde: '', hasta: '', vigencia: 'SIN HORARIO VERIFICABLE'}), po({hasta: z(-1), vigencia: 'SIN HORARIO VERIFICABLE'}), po({hasta: z(-4), vigencia: 'SIN HORARIO VERIFICABLE'}), po({hasta: z(-1)})].map(l => l.map(x => x.estado)[0]), ['sinFin', 'posible', 'posible', 'posible', undefined, undefined]);
 a.deepEqual(po([{desde: z(-9)}, {nivel: 'naranja'}, {nivel: 'rojo', desde: z(3)}]).map(x => x.nivel), ['rojo', 'naranja', 'amarillo']);
+a.deepEqual([po({desde: z(30), vigencia: 'SIN HORARIO VERIFICABLE'})[0].estado, po({hasta: '', caduca_prudente: z(-.5)})[0].estado, po({evento: ''}).length, po({error: 'URLError'}).length], ['antesDudoso', 'posible', 1, 0]);
+// La cima del Puigmal es frontera: cuentan los dos lados, y basta que falte una consulta para no afirmar
+c = pt(paquete(av), 'puigmal').avisos; a.deepEqual([c.lista.map(x => x.area).sort(), c.consultado, pt(paquete({cobertura: ['spain']}), 'puigmal').avisos.consultado], [['Pirineo de Girona', 'Pyrénées-Orientales', 'Pyrénées-Orientales'], true, false]);
 q = paquete(); q.core.avisos_cobertura.forEach(x => { x.estado = 'error'; }); a.equal(pt(q).avisos.consultado, false);
 a.deepEqual([pt(paquete(av), 'soldeu').avisos.lista.length, pt(paquete({cobertura: ['france']}), 'soldeu').avisos.consultado], [0, false]);
 q = paquete(); q.core.fuentes_edad_min = {aemet_cap: 400}; a.deepEqual([pt(q, 'masella').avisos.consultado, pt(q, 'soldeu').avisos.consultado], [false, true]);
@@ -140,6 +144,14 @@ const {chromium} = require('playwright'), fs = require('node:fs'), path = requir
   p = await abrir(paquete({lluvia: nieve.lluvia, cota: () => ({cota_copo_m: 1700, capa_calida: {}})})); t = await ver(p); a.match(t, /espera mezcla de lluvia y nieve en Font-Romeu desde el lunes a las 21:00 hasta el martes a las 03:00/); a.match(t, /en agua\s+Desconocido/); a.match(t, /No se puede descartar lluvia engelante/); a.equal(await p.locator('svg.cota circle.mixta').count(), 2);
   await p.selectOption('#punto-hoy', 'envalira'); a.match(await ver(p), /norte o sur, el de cota más baja en cada hora/); await cerrar(p);
   p = await abrir(paquete({lluvia: {arome: Array(15).fill(.2)}})); t = await ver(p); a.match(t, /no da nieve apreciable/); a.match(t, /3,0 mm en total/); a.match(t, /en agua\s+Inapreciable/); await cerrar(p);
+  // «Inapreciable» no puede tapar una mezcla, una fase sin aclarar ni un hueco
+  const flojo = otro => Array(15).fill(.2).map((v, i) => i === 4 ? otro : v);
+  for (const [mm, cota, titular] of [[10, () => ({cota_copo_m: 1700}), /espera mezcla de lluvia y nieve en Font-Romeu desde el martes a las 03:00 hasta las 06:00\./], [10, () => ({cota_copo_m: null}), /no se puede decir si sería lluvia o nieve/], [null, () => ({cota_copo_m: 1500}), /No se sabe si nevará/]]) {
+   p = await abrir(paquete({lluvia: {arome: flojo(mm)}, cota})); t = await ver(p); a.match(t, titular); a.match(t, /en agua\s+Desconocido/); a.doesNotMatch(t, /Inapreciable|muy débil|apreciable/); await cerrar(p);
+  }
+  // La mezcla también dice si después sigue algo que no se sabe, o si vuelve
+  p = await abrir(paquete({lluvia: {arome: bloques(15, {2: 4, 3: 4})}, cota: i => i < 9 ? {cota_copo_m: 1700} : {cota_copo_m: null}})); t = await ver(p); a.match(t, /mezcla[\s\S]*al menos hasta el martes a las 00:00\. Después no se sabe/); a.match(t, /En 3 de 45 horas/); await cerrar(p);
+  q = paquete({lluvia: {arome: bloques(15, {2: 4, 5: 4})}, cota: () => ({cota_copo_m: 1700})}); q.core.modelos_esperados = ['metno']; for (const k in q.series) { q.series[k].m.metno = q.series[k].m.meteofrance_arome_france_hd; } p = await abrir(q); t = await ver(p); a.match(t, /Más tarde vuelve la mezcla/); a.match(t, /MET Norway \(CC BY 4\.0\)/); await cerrar(p);
 
   // Datos viejos: siguen a la vista con su edad, y el plazo se recorta a lo que queda
   p = await abrir(paquete(nieve), {hora: z(20)}); t = await ver(p); a.match(t, /hace 20 h\. Son antiguos/); a.match(t, /Previsto en 24 horas/); a.match(t, /no da nieve en Font-Romeu en las próximas 24 horas/); a.match(t, /Desconocido No hay una consulta reciente de los avisos/); a.match(t, /24 h\s+Desconocido/); a.match(t, /Última medida[\s\S]*hace 20 h, dato antiguo/); a.doesNotMatch(t, /Medido ahora/); await cerrar(p);
