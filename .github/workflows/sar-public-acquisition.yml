@@ -1,0 +1,99 @@
+name: SAR bounded public acquisition
+on:
+  push:
+    branches:
+      - research/sar-core-dual-pol-20261221
+    paths:
+      - scripts/sar_public_inputs.py
+      - .github/workflows/sar-public-acquisition.yml
+permissions:
+  contents: read
+jobs:
+  public-inputs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Acquire bounded public inputs
+        run: |
+          python -m pip install requests==2.32.5
+          python scripts/sar_public_inputs.py --out sar-public-inputs
+      - name: Archive original public responses
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sar-public-inputs
+          path: sar-public-inputs/
+          retention-days: 7
+          if-no-files-found: warn
+  full-coast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Recover and verify pinned full-resolution coastline
+        run: |
+          mkdir coast
+          python -m pip download --only-binary=:all: --no-deps basemap-data-hires==2.0.0 -d coast
+          cd coast
+          printf '%s  %s\n' 'd38c431e9ab348bfda72bc8cfef6b45814c1e5cec69f4aff0754ebb10fedcf43' 'basemap_data_hires-2.0.0-py3-none-any.whl' > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Execute full-resolution ocean-candidate gate
+        run: |
+          python -m pip install numpy==1.26.4 pyproj==3.6.1 shapely==2.0.7
+          python - <<'PY'
+          import json, pathlib, sys, zipfile
+          sys.path.insert(0, "scripts")
+          import sar_dem_snap_abc as abc
+          directory = pathlib.Path("coast")
+          wheel = directory / "basemap_data_hires-2.0.0-py3-none-any.whl"
+          abc.require(abc.sha(wheel) == "d38c431e9ab348bfda72bc8cfef6b45814c1e5cec69f4aff0754ebb10fedcf43", "Wheel hash mismatch")
+          with zipfile.ZipFile(wheel) as z:
+              for n in ("gshhs_f.dat", "gshhsmeta_f.dat"):
+                  matches = [p for p in z.namelist() if p.endswith("/" + n)]
+                  abc.require(len(matches) == 1, "Missing or ambiguous coast member")
+                  (directory / n).write_bytes(z.read(matches[0]))
+          receipt = abc.coast(directory)
+          receipt.update(operational=False, ledger_eligible=False)
+          (directory / "coast_receipt.json").write_text(json.dumps(receipt, indent=2, allow_nan=False))
+          print(json.dumps(receipt, indent=2))
+          abc.require(receipt["gate_pass"], "Full-resolution ocean-candidate gate failed")
+          PY
+      - name: Record all recovered coast hashes
+        if: always()
+        run: |
+          cd coast
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sar-gshhs-full-source
+          path: coast/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Build nonredundant transfer archive
+        if: success()
+        run: |
+          mkdir coast-transfer
+          cp coast/*.whl coast/coast_receipt.json coast-transfer/
+          cp coast/SHA256SUMS coast-transfer/EXTRACTED_SHA256SUMS
+          cd coast-transfer
+          sha256sum *.whl *.json EXTRACTED_SHA256SUMS > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sar-gshhs-full-transfer
+          path: coast-transfer/
+          retention-days: 7
+          if-no-files-found: error
