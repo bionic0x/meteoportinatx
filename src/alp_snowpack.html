@@ -25,7 +25,10 @@ function fmt(v){return v==null?"—":new Intl.NumberFormat(lang,{maximumFraction
 const M=DATA.mesh,S=DATA.snowpack,names=DATA.names;
 if(M.schema!=="alp-mesh/1"||S.schema!=="alp-snowpack/1"||S.calibrated!==false||S.actual_depth!==null||S.axis.length!==240)throw Error("Invalid snowpack");
 S.models.forEach((m,i)=>opt($("model"),i,m.model));
-$("model").value=String(Math.max(0,S.models.findIndex(m=>m.model==="ncep_gfs_seamless")));
+// Un modelo sin ningún dato no puede ser el inicial si otro sí los tiene.
+const usable=m=>Object.values(m.paths).some(p=>Object.values(p.scenarios).some(rows=>rows.some(r=>r!=null)));
+const preferred=S.models.findIndex(m=>m.model==="ncep_gfs_seamless"&&usable(m));
+$("model").value=String(Math.max(0,preferred>=0?preferred:S.models.findIndex(usable)));
 Object.keys(S.initial_scenarios).forEach(k=>opt($("scenario"),k,t(k)));
 $("scenario").value="initial30";
 const ids=Object.keys(names);ids.forEach(id=>opt($("asset"),id,names[id]));
