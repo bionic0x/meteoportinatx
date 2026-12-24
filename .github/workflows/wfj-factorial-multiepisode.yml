@@ -1,0 +1,38 @@
+name: WFJ multi-episode factorial and causal albedo
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo_obs_wfj_factorial_multiepisode.py'
+      - '.github/workflows/wfj-factorial-multiepisode.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  episode:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        date: ['20170328', '20170330', '20170404']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.3.5
+      - run: python scripts/geo_obs_wfj_factorial_multiepisode.py --self-test
+      - name: Replay frozen native profile with exact optical support
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_wfj_factorial_multiepisode.py --date "${{ matrix.date }}" --out "$RUNNER_TEMP/wfj-multi.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wfj-multi-${{ matrix.date }}
+          path: ${{ runner.temp }}/wfj-multi.json
+          retention-days: 7
+          if-no-files-found: error
