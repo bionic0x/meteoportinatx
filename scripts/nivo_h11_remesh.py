@@ -32,6 +32,9 @@ HOURS = 144
 SNAPSHOTS = (143.5, 144.)
 VARIANTS = {"LEGACY": (False, False, False), "REMESH": (True, False, False),
             "REMESH_COMPACT": (True, True, False), "REMESH_COMPACT_YEN": (True, True, True)}
+# Used by nivo_h11_melt only, so the January benchmark above stays unchanged: (mesh, settle, Yen, melt).
+FLAGS = {**{k: (*v, False) for k, v in VARIANTS.items()},
+         "MELT": (True, True, False, True), "MELT_YEN": (True, True, True, True)}
 # Published log of run 51130164020 (nivo_h11_sixday, 22-12-2026): TSS RMSE over 144 h.
 ARCHIVED_RMSE = {"fixed08": 3.9227899083471756, "observed_sw": 3.892129872380004}
 
@@ -54,10 +57,13 @@ def dissimilarity(a, b):
             + abs(x["temperature_c"]-y["temperature_c"])/2 + (a["depth_m"]+b["depth_m"])/.1)
 
 
-def remesh(layers):
-    """Resolve the surface and coarsen similar deep cells. Mass, depth and enthalpy are unchanged."""
+def remesh(layers, absorb_wet_top=False):
+    """Resolve the surface and coarsen similar deep cells. Mass, depth and enthalpy are unchanged.
+
+    absorb_wet_top also joins a vanishing wet surface cell to a dry one (local phase equilibrium).
+    """
     out = [dict(x) for x in layers]
-    if len(out) > 1 and out[0]["depth_m"] < TOP_MIN_M and dissimilarity(*out[:2]) < math.inf:
+    while len(out) > 1 and out[0]["depth_m"] < TOP_MIN_M and (absorb_wet_top or dissimilarity(*out[:2]) < math.inf):
         out[:2] = [merge(*out[:2])]
     while out[0]["depth_m"] > TOP_MAX_M and len(out) < 100:
         half = {**out[0], **{k: out[0][k]/2 for k in ("mass_kg_m2", "depth_m", "enthalpy_j_m2")}}
@@ -95,6 +101,22 @@ def compact(layers, dt):
     return out
 
 
+def melt_geometry(before, after, solid_input):
+    """Melted ice takes its share of depth with it (constant ice density), as in Crocus and SNOWPACK.
+
+    Without this the solver keeps the depth of a melting cell until its ice runs out. Refreezing adds
+    no depth. solid_input: snow plus signed solid vapour received by the top cell in the step.
+    """
+    out = []
+    for i, (old, new) in enumerate(zip(before, after)):
+        d = diagnose(new)
+        start = diagnose(old)["ice_kg_m2"]+(solid_input if i == 0 else 0.)
+        ratio = min(1., d["ice_kg_m2"]/start) if start > 0 else 1.
+        floor = d["ice_kg_m2"]/ICE_DENSITY+d["liquid_kg_m2"]/WATER_DENSITY
+        out.append({**new, "depth_m": min(new["depth_m"], max(new["depth_m"]*ratio, floor))})
+    return out
+
+
 def with_yen(layers):
     return [{**x, "conductivity_w_m_k": h.conductivity(diagnose(x)["ice_kg_m2"]/x["depth_m"])} for x in layers]
 
@@ -109,9 +131,9 @@ def surface_limit(layers):
     return own if limit is None else min(limit, own)
 
 
-def replay(seq, initial, policy, variant):
-    meshed, settling, yen = VARIANTS[variant]
-    layers = remesh(initial) if meshed else [dict(x) for x in initial]
+def replay(seq, initial, policy, variant, snow_fraction=lambda _: 1.):
+    meshed, settling, yen, melting = FLAGS[variant]
+    layers = remesh(initial, melting) if meshed else [dict(x) for x in initial]
     m0, e0 = totals(layers)
     external, flux, runoff, points, snapshots = [], [], [], [], {}
     status, elapsed, steps, smallest, most = "COMPLETE", 0., 0, 30., len(layers)
@@ -120,8 +142,9 @@ def replay(seq, initial, policy, variant):
         off = 0.
         while off < 1800-1e-8:
             limit = surface_limit(layers) if meshed else geometry(layers)[2]
-            dt = min(30., 1800-off, math.inf if limit is None else limit*.9)
-            if dt < .25 or steps >= 400000:
+            stable = math.inf if limit is None else limit*.9
+            dt = min(30., 1800-off, stable)
+            if stable < .25 or steps >= 400000:
                 status = "STEP_BUDGET_OR_STABILITY_LIMIT"
                 break
             f = (off+dt/2)/1800
@@ -130,24 +153,28 @@ def replay(seq, initial, policy, variant):
             lw = a["ILWR"]+(b["ILWR"]-a["ILWR"])*f
             rs = alpha(a, policy)*a["ISWR"]*(1-f)+alpha(b, policy)*b["ISWR"]*f
             absorb = 1-rs/sw if sw > 0 else .2
-            q = step(layers, met, sw, lw, b["PSUM"]*dt/1800, 0., dt, absorptivity=min(1., max(0., absorb)))
+            fallen, solid = b["PSUM"]*dt/1800, snow_fraction(b)
+            before = layers
+            q = step(layers, met, sw, lw, fallen*solid, fallen*(1-solid), dt, absorptivity=min(1., max(0., absorb)))
             if q["status"] != "COMPLETE":
                 status = q["status"]
                 break
             layers = q["layers"]
+            if melting:
+                layers = melt_geometry(before, layers, q["snow"]+q["skin"]["solid_vapor"])
             if settling:
                 layers = compact(layers, dt)
             if yen:
                 layers = with_yen(layers)
             if meshed:
-                layers = remesh(layers)
+                layers = remesh(layers, melting)
             off += dt
             elapsed += dt
             steps += 1
-            smallest = min(smallest, dt)
+            smallest = min(smallest, stable)  # a short last step of the interval is not a stability limit
             most = max(most, len(layers))
             external.append(q["external_j_m2"])
-            flux.append(q["snow"]+q["vapor"]-q["runoff"])
+            flux.append(q["snow"]+q["rain"]+q["vapor"]-q["runoff"])
             runoff.append(q["runoff"])
         if status != "COMPLETE":
             break
@@ -155,7 +182,7 @@ def replay(seq, initial, policy, variant):
         points.append({"utc": utc(end), "skin_c": sk["skin_c"] if sk else None,
                        "observed_tss_c": None if b["TSS"] is None else b["TSS"]-273.15,
                        "swe_mm": totals(layers)[0], "observed_swe_mm": b["SWE_M"],
-                       "hs_m": math.fsum(x["depth_m"] for x in layers), "observed_hs_m": b["HS"]})
+                       "hs_m": math.fsum(x["depth_m"] for x in layers), "observed_hs_m": b["HS"], "runoff_mm": math.fsum(runoff), "lysi_label": b["LYSI"]})
         if len(points)/2 in SNAPSHOTS:
             snapshots[str(len(points)/2)] = layers
     m, e = totals(layers)
