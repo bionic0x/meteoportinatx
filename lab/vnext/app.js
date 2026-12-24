@@ -197,14 +197,14 @@
     const puntos = s.map((q, j) => E.fase(q.precip, q.cota, p.alt_dem) === 'desconocido' ? `<path d="M${x(j) - 5} 11l10 10m0-10l-10 10" class="nose"/>` : q.precip >= E.SECO ? `<circle cx="${x(j).toFixed(1)}" cy="16" r="${Math.min(8, 1.4 + Math.sqrt(q.precip) * 2).toFixed(1)}" class="${E.fase(q.precip, q.cota, p.alt_dem)}"/>` : '').join('');
     const banda = s.map((q, j) => q.cota != null && p.alt_dem >= q.cota ? `<rect x="${x(j) - an / 2}" y="${y(p.alt_dem)}" width="${an}" height="${Math.max(0, y(q.cota) - y(p.alt_dem))}" class="frio"/>` : '').join('');
     const dias = s.map((q, j) => j && hora(q.t) < hora(s[j - 1].t) ? `<text x="${x(j)}" y="${H - 5}">${dia(q.t)}</text><line x1="${x(j)}" x2="${x(j)}" y1="28" y2="${H - 20}" class="dia"/>` : '').join('');
-    return `<svg class="cota" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(resumenNieve(p))}">${[1000, 1500, 2000, 2500].map(z => `<text x="31" y="${y(z) + 4}" class="eje">${num(z)}</text><line x1="36" x2="${W - 8}" y1="${y(z)}" y2="${y(z)}" class="rejilla"/>`).join('')}${dias}${huecos}${banda}
+    return `<svg class="cota" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(resumenNieve(p))}">${[1000, 1500, 2000, 2500].map(z => `<text x="31" y="${y(z) + 4}" class="eje">${z}</text><line x1="36" x2="${W - 8}" y1="${y(z)}" y2="${y(z)}" class="rejilla"/>`).join('')}${dias}${huecos}${banda}
       <line x1="36" x2="${W - 8}" y1="${y(p.alt_dem)}" y2="${y(p.alt_dem)}" class="altura"/><path d="${linea}" class="linea"/>${puntos}
       ${i >= 0 ? `<line x1="${x(i)}" x2="${x(i)}" y1="4" y2="${H - 20}" class="hora"/>` : ''}<text x="${W - 9}" y="${y(p.alt_dem) + (p.alt_dem > 2100 ? 15 : -6)}" class="rot">${num(p.alt_dem)} m</text></svg>`;
   }
 
   function resumenNieve(p) {
     const r = E.resumen(seriePunto(p), p.alt_dem), q = t => di('el', {d: E.local(t, idioma, {weekday: 'long'}), h: hora(t)}), v = {p: p.nombre, n: r.horasSinDato, t: r.horas};
-    if (r.nieva) return di('hoyNieva', {...v, a: q(r.desde), b: dia(r.hasta) === dia(r.desde) ? di('las', {h: hora(r.hasta)}) : q(r.hasta)}) + (r.sigue ? ' ' + di('hoySigue') : '');
+    if (r.nieva) return di(r.finIncierto ? 'hoyNievaMin' : 'hoyNieva', {...v, a: q(r.desde), b: dia(r.hasta) === dia(r.desde) ? di('las', {h: hora(r.hasta)}) : q(r.hasta)}) + (r.sigue ? ' ' + di('hoySigue') : '');
     return di(r.horasSinDato === r.horas ? 'hoyDesc' : r.horasSinDato ? 'hoyNoParcial' : 'hoyNo', v);
   }
 
@@ -216,8 +216,8 @@
     const suelo = q.map((v, i) => `${x(i).toFixed(1)} ${y(v[0]).toFixed(1)}`).join('L'), hay = q.every(v => v[1] != null);
     const nieve = hay ? `<path d="M${q.map((v, i) => `${x(i).toFixed(1)} ${y(Math.max(v[0], v[1])).toFixed(1)}`).join('L')}L${q.map((v, i) => `${x(i).toFixed(1)} ${y(v[1]).toFixed(1)}`).reverse().join('L')}Z" fill="url(#ry)"/><path d="M${q.map((v, i) => `${x(i).toFixed(1)} ${y(v[1]).toFixed(1)}`).join('L')}" class="linea"/>` : '';
     $('#corte').innerHTML = `<h2>${di('corte')}</h2><div class="dos"><label>${di('de')} <select id="ca">${opcionesPoi(a)}</select></label><label>${di('a')} <select id="cb">${opcionesPoi(b)}</select></label></div>
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${A.nombre} – ${esc(B.nombre)}, ${num(km)} km, ${num(Math.min(...q.map(v => v[0])))}–${num(Math.max(...q.map(v => v[0])))} m`)}">
-      ${[1000, 2000, 3000].filter(z => z >= lo && z <= hi).map(z => `<text x="31" y="${y(z) + 4}" class="eje">${num(z)}</text><line x1="36" x2="${W - 8}" y1="${y(z)}" y2="${y(z)}" class="rejilla"/>`).join('')}
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${A.nombre} – ${B.nombre}, ${num(km)} km, ${num(Math.min(...q.map(v => v[0])))}–${num(Math.max(...q.map(v => v[0])))} m`)}">
+      ${[1000, 2000, 3000].filter(z => z >= lo && z <= hi).map(z => `<text x="31" y="${y(z) + 4}" class="eje">${z}</text><line x1="36" x2="${W - 8}" y1="${y(z)}" y2="${y(z)}" class="rejilla"/>`).join('')}
       <path d="M36 ${H - 20}L${suelo}L${W - 8} ${H - 20}Z" class="suelo"/>${nieve}<text x="36" y="${H - 4}" class="izq">${esc(A.nombre)}</text><text x="${W - 8}" y="${H - 4}" class="rot">${esc(B.nombre)}, ${num(km)} km</text></svg>
       <p class="pie">${di(hay ? 'cortePie' : 'corteSin')}</p>`;
     $('#ca').onchange = e => S.cambiar({corte: {a: e.target.value, b}}); $('#cb').onchange = e => S.cambiar({corte: {a, b: e.target.value}});
@@ -307,7 +307,7 @@
   }
   function medir() { const r = caja.getBoundingClientRect(); if (!r.width) return; ancho = r.width; alto = r.height; motor.medir(ancho, alto); pintarSobre(); }
 
-  $('#vistas').onclick = e => { const v = e.target.closest('[data-v]:not(:disabled)'); if (v) { const n = v.dataset.v, prevista = VISTAS[n].some(id => PREVISTAS.includes(id)) && PASOS[paso()].naturaleza !== 'pronostico'; S.cambiar({vista: n, capas: conVista(n), ...(prevista ? {tiempo: {valido_utc: PASOS.find(p => p.naturaleza === 'pronostico').t}} : {})}); $(`[data-v=${v.dataset.v}]`).focus(); } };
+  $('#vistas').onclick = e => { const v = e.target.closest('[data-v]:not(:disabled)'); if (v) { const n = v.dataset.v, prevista = VISTAS[n].some(id => PREVISTAS.includes(id)) && PASOS[paso()].naturaleza !== 'pronostico'; S.cambiar({vista: n, capas: conVista(n), ...(prevista ? {tiempo: {valido_utc: PASOS.find(p => p.naturaleza === 'pronostico').t}} : n === 'ahora' && PASOS[paso()].naturaleza === 'pronostico' ? {tiempo: {valido_utc: AHORA}} : {})}); $(`[data-v=${v.dataset.v}]`).focus(); } };
   $('#capas').onchange = e => { const id = e.target.id.slice(2); S.cambiar({capas: S.valor.capas.map(c => c.id === id ? {...c, visible: e.target.checked} : c)}); $('#c-' + id).focus(); };
   $('#idioma').onclick = () => { idioma = idioma === 'es' ? 'en' : 'es'; todo(); };
   $('#enlace').onclick = async e => { const u = location.href.split('#')[0] + '#' + E.aEnlace(S.valor); try { await navigator.clipboard.writeText(u); e.target.textContent = di('copiado'); } catch (_) { location.hash = E.aEnlace(S.valor); } };

@@ -35,6 +35,7 @@ a.deepEqual([[2, 1500], [2, 1900], [.1, 1500], [null, 1500], [2, null], [.1, nul
 let z = E.resumen([s(2, 1900, 1), s(2, 1500, 4), s(1.5, 1400, 7), s(0, 1450, 10), s(1, 1450, 13)], 1755);
 a.deepEqual([z.nieva, z.desde, z.hasta, z.sigue, z.horasSinDato, z.horas, z.nieve_cm, z.racha, z.cota], [true, s(0, 0, 4).t, s(0, 0, 10).t, true, 0, 15, {valor: 4.5, parcial: false}, {valor: 130, parcial: false}, {valor: 1400, parcial: false}]);
 z = E.resumen([s(2, null, 1, null), s(0, 1500, 4)], 1755); a.deepEqual([z.nieva, z.horasSinDato, z.nieve_cm, z.racha], [false, 3, {valor: 0, parcial: true}, {valor: 40, parcial: true}]);
+z = E.resumen([s(2, 1500, 1), s(null, 1500, 4)], 1755); a.deepEqual([z.finIncierto, z.sigue, z.hasta], [true, false, s(0, 0, 4).t]);
 z = E.resumen([s(null, null, 1, null)], 1755); a.deepEqual([z.nieva, z.nieve_cm, z.racha, z.cota], [false, null, null, null]);
 const cuadro = [[0, 0], [2, 0], [2, 2], [0, 2]]; a.deepEqual([E.dentro(cuadro, 1, 1), E.dentro(cuadro, 3, 1)], [true, false]);
 const av = {desde: '2026-11-29T18:00:00Z', hasta: '2026-11-30T12:00:00Z'}; a.deepEqual(['2026-11-29T17:59:00Z', '2026-11-29T18:00:00Z', '2026-11-30T12:00:00Z'].map(t => E.vigencia(av, t)), ['antes', 'vigor', 'fin']);
@@ -99,11 +100,30 @@ const [chrome, root] = process.argv.slice(1), tipos = {html: 'text/html', js: 't
   }
   a.ok(['nieve', 'lluvia', 'seco'].every(k => vistos.has(k)));
   await p.selectOption('#punto', 'les_angles'); await paso(p, 8);
+  // Mapa: qué marca se dibuja en cada caso, y que la aplicación le pasa los campos de la hora elegida
+  const marcas = await p.evaluate(() => {
+   const anota = () => { const l = []; return [l, new Proxy({}, {get: (_, k) => k === 'log' ? l : (...x) => { l.push([k, ...x]); return {addColorStop() {}}; }, set: (_, k, v) => { l.push([k, v]); return true; }})]; };
+   const una = (precip, cota) => { const [l, g] = anota(); VNextCapas.semitono(g, {aCoordenadas: () => [0, 0]}, {precip: {v: precip}, cota: {v: cota}, leer: c => c.v, altitud: () => 1700, fase: VNextEstado.fase}, 5, 5);
+    return !l.length || l.every(x => typeof x[1] === 'number' || x[0] === 'lineWidth') ? 'nada' : l.some(x => x[0] === 'fill') ? 'lleno' : l.some(x => x[0] === 'arc') ? 'anillo' : l.some(x => x[0] === 'stroke') ? 'aspa' : 'nada'; };
+   const raya = v => { const [l, g] = anota(); VNextCapas.aviso(g, {proyectar: () => [0, 0]}, [[0, 0], [1, 1]], '#f80', v); return l.find(x => x[0] === 'setLineDash')[1].length > 0; };
+   const S = VNext.estado, orig = {...VNextCapas}, visto = {}, ver = (t, capas) => { VNextCapas.semitono = (g, m, d) => { visto.d = d; }; VNextCapas.aviso = (...x) => { visto.vigor = x[4]; };
+    S.cambiar({tiempo: {valido_utc: t}, capas: ['precipitacion', 'aviso'].map(id => ({id, visible: true}))}); };
+   const antes = S.valor; ver('2026-11-29T17:00:00Z'); return new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => { const v1 = visto.vigor; ver('2026-11-30T02:00:00Z');
+    requestAnimationFrame(() => requestAnimationFrame(() => { const d = visto.d, q = [[1.6, 42.5], [2.04, 42.5], [1.85, 42.7]]; Object.assign(VNextCapas, orig); S.cambiar({tiempo: antes.tiempo, capas: antes.capas});
+     ok({casos: [una(3, 1500), una(3, 1900), una(null, 1500), una(3, null), una(.1, 1500)], raya: [raya(true), raya(false)], vigor: [v1, visto.vigor], campos: q.map(([x, y]) => [d.leer(d.precip, x, y), d.leer(d.cota, x, y), d.altitud(x, y)])}); })); }))); });
+  a.deepEqual([marcas.casos, marcas.raya, marcas.vigor], [['lleno', 'anillo', 'aspa', 'aspa', 'nada'], [false, true], [false, true]]);
+  const M = leeJson('api/dem.json'), H = Buffer.from(M.data, 'base64'), alt = (x, y) => H.readUInt16LE(2 * (Math.round((M.lat_n - y) / M.step) * M.nlon + Math.round((x - M.lon_w) / M.step)));
+  [[1.6, 42.5], [2.04, 42.5], [1.85, 42.7]].forEach(([lon, lat], i) => { const k = G.time.map(min).indexOf('2026-11-30T02:00'), c = X.cota.time.map(min).indexOf('2026-11-30T02:00'), real = [en(G.fields.precipitation[k], {lon, lat}), en(X.cota.m[c], {lon, lat})];
+   real.forEach((v, j) => a.ok(Math.abs(v - marcas.campos[i][j]) < 1e-6, 'campo del mapa')); a.equal(marcas.campos[i][2], alt(lon, lat)); });
+  // Naturaleza de cada fila del inspector, y la estación antigua se ve tramada
+  a.deepEqual(await p.locator('#inspector tbody .sello').evaluateAll(l => l.map(e => e.className.replace('sello ', ''))), ['desconocido', 'pronostico', 'pronostico', 'pronostico', 'diagnostico']);
   a.match(await texto(p, '#panel .fuentes'), /No sustituye a AEMET, Protección Civil, Meteocat, SMA ni Météo-France[\s\S]*todos los derechos reservados/);
   // CE-02: a una hora prevista, la medida no se arrastra
   a.match(await texto(p, '#inspector tbody tr:first-child'), /Desconocido[\s\S]*Sin dato a esta hora[\s\S]*17:40/);
-  // CE-03: el hueco de radar queda a la vista
-  await p.click('[data-v=ahora]'); await paso(p, 2); a.match(await texto(p, '#ahora-dice'), /17:30[\s\S]*Desconocido[\s\S]*No hay imagen/); a.match(await texto(p, '#leyenda'), /Sin dato a esta hora/);
+  // CE-03: el hueco de radar queda a la vista. «Ahora» vuelve a la última observación
+  await p.click('[data-v=ahora]'); a.equal((await estado(p)).t, '2026-11-29T17:00:00Z');
+  a.equal(await p.locator('#inspector tbody .sello').first().getAttribute('class'), 'sello observado');
+  a.match(await p.locator('.m.viejo b').first().evaluate(e => getComputedStyle(e).backgroundImage), /gradient/); a.equal(await p.locator('.m.est:not(.viejo):not(.fuera) b').first().evaluate(e => getComputedStyle(e).backgroundImage), 'none'); await paso(p, 2); a.match(await texto(p, '#ahora-dice'), /17:30[\s\S]*Desconocido[\s\S]*No hay imagen/); a.match(await texto(p, '#leyenda'), /Sin dato a esta hora/);
   // CE-04: la reproducción se detiene en la última observación
   await paso(p, 4); await p.click('#reproducir'); await p.waitForFunction(() => VNext.estado.valor.tiempo.valido_utc === '2026-11-29T17:00:00Z' && !VNext.reproduciendo);
   // El aviso oficial dice si está en vigor a la hora elegida
@@ -112,6 +132,8 @@ const [chrome, root] = process.argv.slice(1), tipos = {html: 'text/html', js: 't
   await paso(p, 5); await p.focus('#barra'); await p.keyboard.press('ArrowRight');
   a.match(await p.getAttribute('#barra', 'aria-valuetext'), /29 de noviembre, 21:00, UTC\+1\. Se ve lo que prevé AROME[\s\S]*ejecución 06 UTC/);
   await p.keyboard.press('Space'); await p.waitForFunction(() => VNext.reproduciendo); await p.keyboard.press('Space'); a.equal(await p.evaluate(() => VNext.reproduciendo), false);
+  // Mapa con teclado
+  const lugar = () => p.evaluate(() => VNext.motor.proyectar(2, 42.5).map(Math.round)); const l0 = await lugar(); await p.focus('#mapa'); for (let i = 0; i < 4; i++) await p.keyboard.press('+'); const l1 = await lugar(); a.notDeepEqual(l1, l0); await p.keyboard.press('ArrowRight'); a.equal(l1[0] - (await lugar())[0], 70); await p.keyboard.press('ArrowLeft'); for (let i = 0; i < 4; i++) await p.keyboard.press('-');
   // Mapa: clic en un punto cualquiera y equivalente en texto
   await p.mouse.click(700, 330); a.match(await texto(p, '#inspector h2'), /cerca de /); await p.click('#texto summary'); a.match(await texto(p, '#texto'), /Aviso oficial ficticio/);
   // Inglés completo y sin restos

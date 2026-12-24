@@ -32,7 +32,7 @@ La naturaleza del dato se lee por la textura; el color solo dice cuánto. El nar
 - Estado único del [contrato](../../docs/ux-review/vNext/CONTRATO-ESTADO-VISUAL.md) para mapa, línea de tiempo, inspector, corte y «Hoy», en `estado.js`, sin interfaz.
 - Una sola línea de tiempo: observado cada 10 minutos con su hueco, corte visible y pronóstico cada 3 horas. La reproducción no cruza el corte.
 - Una capa sin dato a la hora elegida lo dice, con la hora más próxima y su distancia. La medida de una estación no se arrastra a horas previstas.
-- Una sola regla de nieve (`fase` en `estado.js`) para la frase de «Hoy», los totales, el gráfico, la línea de tiempo y el mapa. Con horas sin dato, el titular lo dice y los totales se marcan como mínimos.
+- Una sola regla de nieve (`fase` en `estado.js`) para la frase de «Hoy», los totales, el gráfico, la línea de tiempo y el mapa. El mapa la aplica con la altitud del relieve en cada marca; el resto, con la del punto, y junto a un pueblo de valle pueden diferir. Con horas sin dato, el titular lo dice y los totales se marcan como mínimos.
 - El aviso dice si está en vigor y, en «Hoy», si el punto queda fuera de la zona avisada.
 - Datos de `core`, `dem` y `grid` con campos de los contratos y cargados con `src/public_fetch.js`, sin modificarlo: una sola generación.
 - Español e inglés, teclado, movimiento reducido, equivalente del mapa en texto y enlace sin datos personales.
@@ -59,9 +59,9 @@ El valor más alto de cada intervalo es con lluvia y nieve en pantalla: el semit
 
 ## Lo que falta o no se sabe
 
-- **El motor del Pirineo no publica todo lo que esta pantalla necesita.** Faltan radar, presión, dirección del viento en rejilla, hora de la ejecución y, sobre todo, la **cota de nieve por horas**: hoy da un valor por punto (ahora y mínimo de 24 h). Aquí van en `datos/extras.json`, fuera del contrato. Sin la cota horaria no existirían la respuesta de «Hoy», el gráfico, la cota del corte ni la vista Nieve como están dibujadas.
+- **El motor del Pirineo no publica todo lo que esta pantalla necesita.** Faltan radar, presión, dirección del viento en rejilla, hora de la ejecución, contorno de los avisos (solo da el nombre o el código de la zona) y, sobre todo, la **cota de nieve horaria por punto o en rejilla**. Hoy publica 72 horas de cota para dos perfiles, vertiente norte y sur (`core.perfil`), y por punto solo ahora y el mínimo de 24 h. «Hoy» y su gráfico podrían apoyarse en el perfil de la vertiente de cada punto; el mapa y el corte de la vista Nieve necesitan la rejilla. Aquí todo eso va en `datos/extras.json` o en el aviso ficticio.
 - **Horas de la precipitación:** el motor suma cada bloque de 3 horas desde una hora antes de la etiqueta (`acumulado.semantica`). El prototipo lo dibuja desde la etiqueta; G3 debe corregirlo.
-- Cambiar de vista aplica las capas de esa vista y descarta las elegidas a mano. Previsión, Atmósfera y Nieve saltan al primer paso previsto si se estaba en lo observado.
+- Cambiar de vista aplica las capas de esa vista y descarta las elegidas a mano. Previsión, Atmósfera y Nieve saltan al primer paso previsto si se estaba en lo observado; «Ahora» vuelve a la última observación.
 - CE-05 solo enseña el mensaje de ejecución nueva; no simula la llegada durante la reproducción.
 - Portinatx, Forense y SEPI no tienen contenido. La vista Atmósfera no tiene niveles de presión ni perfil: CE-01 se cumple para foco y para la hora prevista, no para 700 hPa.
 - CE-07 y CE-11 son de 3D y escenarios (G3). CE-10 lo cubre `public_fetch.js` con sus propias pruebas.

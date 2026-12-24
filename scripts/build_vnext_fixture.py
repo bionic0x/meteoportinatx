@@ -2,7 +2,7 @@
 
 El relieve sale de las teselas versionadas de lab/terrain (Copernicus GLO-30). Todo lo meteorológico es sintético y
 determinista: un frente de ejemplo que cruza de noroeste a sureste. `core`, `grid` y `dem` usan la forma de los
-contratos publicados; radar, presión, dirección del viento y cota horaria van aparte porque el motor no los publica.
+contratos publicados; radar, presión, dirección del viento y cota horaria en rejilla van aparte porque el motor no los publica.
 Solo lo ejecuta una persona al cambiar el ejemplo: necesita Pillow y numpy, que el producto no usa.
 """
 import argparse
@@ -198,7 +198,7 @@ def main():
                     "hasta": "2026-11-30T12:00:00Z", "emitido": "2026-11-29T10:30:00Z",
                     "contorno": [[1.36, 42.84], [2.30, 42.84], [2.30, 42.63], [2.02, 42.565], [1.72, 42.55], [1.40, 42.63]]}]})
     dump(OUT / "extras.json", {"_nota": "Datos inventados fuera del contrato: el motor del Pirineo aún no publica radar, "
-                               "presión, dirección del viento en rejilla, cota de nieve horaria ni la hora de la ejecución.",
+                               "presión, dirección del viento en rejilla, cota de nieve horaria en rejilla ni la hora de la ejecución.",
                                "ejecucion_utc": RUN, "cota": {"time": stamp[2:], "m": level[2:]}, "radar": radar(),
                                "presion": {"time": stamp, "hpa": pressure}, "viento_dir": {"time": stamp, "grados": direction}})
     for f in sorted(OUT.rglob("*.*")):

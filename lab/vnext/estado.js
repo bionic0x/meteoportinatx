@@ -98,7 +98,7 @@
       const v = serie.map(s => s[k]).filter(x => x != null); return v.length ? {valor: m(...v), parcial: v.length < serie.length} : null; };
     let j = i; while (j >= 0 && f[j + 1] === 'nieve') j++;
     const horasSinDato = 3 * f.filter(x => x === 'desconocido').length;
-    return {fases: f, nieva: i >= 0, desde: i < 0 ? null : serie[i].t, hasta: i < 0 ? null : iso(ms(serie[j].t) + 108e5), sigue: f.slice(j + 1).includes('nieve') && i >= 0,
+    return {fases: f, nieva: i >= 0, desde: i < 0 ? null : serie[i].t, hasta: i < 0 ? null : iso(ms(serie[j].t) + 108e5), sigue: f.slice(j + 1).includes('nieve') && i >= 0, finIncierto: i >= 0 && f[j + 1] === 'desconocido',
       horasSinDato, horas: 3 * serie.length,
       nieve_cm: horasSinDato === 3 * serie.length ? null : {valor: serie.reduce((a, s, k) => a + (f[k] === 'nieve' ? s.precip : 0), 0), parcial: horasSinDato > 0},
       racha: extremo('racha', Math.max), cota: extremo('cota', Math.min)};
