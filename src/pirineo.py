@@ -928,8 +928,11 @@ def src_aemet_obs() -> list[dict]:
 
 
 # Meteocat XEMA vía datos abiertos de la Generalitat (Socrata, sin clave). Coordenadas y altitudes de la tabla
-# oficial de metadatos (yqwd-vj5e). Datos semihorarios con ~1 h de retraso. Licencia: propiedad de Meteocat;
-# su aviso legal permite reutilizar sin alterar ni desnaturalizar, citando la fuente y la fecha de actualización.
+# oficial de metadatos (yqwd-vj5e). Datos semihorarios con ~1 h de retraso. Condiciones: el
+# aviso legal de Meteocat (leído el 24-12-2026) permite reutilizar la información no sujeta a propiedad intelectual
+# sin alterarla ni desnaturalizarla, citando fuente y fecha, pero prohíbe extraer partes sustanciales de sus bases de
+# datos sin licencia. La licencia de la ficha del conjunto en el portal no se ha leído: derivados, sin aclarar
+# (mismo estado que `meteocat_xema` en knowledge_base.py; docs/GEO-OBS-LICENCIAS-0.8.0.md).
 XEMA_URL = "https://analisi.transparenciacatalunya.cat/resource/nzvn-apee.json"
 XEMA_STATIONS = {
     "YA": ("Puigcerdà (Meteocat)", 42.44013, 1.93482, 1214), "DP": ("Das - Aeròdrom (Meteocat)", 42.38603, 1.86639, 1096),
