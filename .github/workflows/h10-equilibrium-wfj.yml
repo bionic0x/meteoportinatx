@@ -1,0 +1,36 @@
+name: H10 equilibrium frozen WFJ replay
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo_obs_h10_equilibrium_phase.py'
+      - 'scripts/geo_obs_wfj_h10_equilibrium_replay.py'
+      - 'tests/test_geo_obs_h10_equilibrium_phase.py'
+      - '.github/workflows/h10-equilibrium-wfj.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.3.5
+      - run: python -m unittest discover -s tests -p test_geo_obs_h10_equilibrium_phase.py -v
+      - name: Replay exact phase module without acquiring new observations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_wfj_h10_equilibrium_replay.py --out "$RUNNER_TEMP/h10-phase.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: h10-equilibrium-aggregate
+          path: ${{ runner.temp }}/h10-phase.json
+          retention-days: 7
+          if-no-files-found: error

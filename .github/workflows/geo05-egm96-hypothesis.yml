@@ -1,0 +1,33 @@
+name: GEO05 public geoid hypothesis witness
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - 'scripts/geo05_egm96_hypothesis.py'
+      - '.github/workflows/geo05-egm96-hypothesis.yml'
+permissions:
+  contents: read
+jobs:
+  witness:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo05-egm96-hypothesis-witness-20261221' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install --disable-pip-version-check pyproj==3.7.2
+      - run: python3 scripts/geo05_egm96_hypothesis.py --out "$RUNNER_TEMP/geoid"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: geo05-egm96-hypothesis
+          path: |
+            ${{ runner.temp }}/geoid/receipt.json
+            ${{ runner.temp }}/geoid/catalogue.geojson
+          retention-days: 7
+          if-no-files-found: error

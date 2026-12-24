@@ -1,0 +1,71 @@
+name: AROME WCS immutable cache cross-runner witness
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - 'scripts/arome_wcs_cache_witness.py'
+      - 'tests/test_arome_wcs_cache_witness.py'
+      - '.github/workflows/arome-wcs-cache-witness.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p test_arome_wcs_cache_witness.py -v
+  stage:
+    needs: contract
+    if: github.event.action == 'opened' && github.run_attempt == 1 && github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'research/arome-wcs-cache-witness-20261221'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      manifest: ${{ steps.stage.outputs.manifest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Stage frozen source files
+        id: stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          h=$(python3 scripts/arome_wcs_cache_witness.py stage --root "$RUNNER_TEMP/wcs-cache")
+          [[ "$h" =~ ^[0-9a-f]{64}$ ]]
+          echo "manifest=$h" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ${{ runner.temp }}/wcs-cache
+          key: arome-wcs-witness-${{ github.run_id }}-${{ github.run_attempt }}
+  restore:
+    needs: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        id: cache
+        with:
+          path: ${{ runner.temp }}/wcs-cache
+          key: arome-wcs-witness-${{ github.run_id }}-${{ github.run_attempt }}
+          fail-on-cache-miss: true
+      - name: Restore exact cache without provider or artifact download
+        env:
+          EXPECTED_MANIFEST: ${{ needs.stage.outputs.manifest }}
+          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        run: |
+          test "$CACHE_HIT" = true
+          python3 scripts/arome_wcs_cache_witness.py restore --root "$RUNNER_TEMP/wcs-cache" --manifest "$EXPECTED_MANIFEST" --out "$RUNNER_TEMP/wcs-cache-receipt.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: arome-wcs-cache-receipt
+          path: ${{ runner.temp }}/wcs-cache-receipt.json
+          retention-days: 7

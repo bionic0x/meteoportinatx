@@ -1,0 +1,68 @@
+name: GEO-OBS 24 complementary XEMA seasonal context
+on:
+  pull_request:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - 'scripts/geo_obs_24_xema_seasonal_b.py'
+      - '.github/workflows/geo-obs-24-xema-seasonal-b.yml'
+  push:
+    branches: [geo-obs-01-contract-probe]
+    paths:
+      - 'scripts/geo_obs_24_xema_seasonal_b.py'
+      - '.github/workflows/geo-obs-24-xema-seasonal-b.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  public-contract:
+    if: github.repository == 'bionic0x/meteoportinatx'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/geo_obs_24_xema_seasonal_b.py --self-test
+      - name: Read bounded station observations; counts only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_24_xema_seasonal_b.py --out xema-seasonal-b.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xema-seasonal-b-public-receipt
+          path: xema-seasonal-b.json
+          retention-days: 30
+  protected-read:
+    needs: public-contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
+    environment: cdse-research
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Archive independent station originals privately
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          python scripts/geo_obs_24_xema_seasonal_b.py --self-test
+          python scripts/geo_obs_24_xema_seasonal_b.py --private-archive --out xema-seasonal-b.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xema-seasonal-b-private-readback-receipt
+          path: xema-seasonal-b.json
+          retention-days: 30

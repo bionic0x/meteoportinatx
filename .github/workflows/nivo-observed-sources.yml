@@ -1,0 +1,28 @@
+name: NIVO observed multiyear sources
+on:
+  pull_request:
+    branches: [release/0.8.0-dev]
+    paths:
+      - scripts/nivo_observed_sources.py
+      - .github/workflows/nivo-observed-sources.yml
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: python scripts/nivo_observed_sources.py --out nivo-observed-receipts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nivo-observed-receipts
+          path: nivo-observed-receipts/
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,0 +1,81 @@
+name: Same-cycle native AROME IFS ICON comparison
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - 'scripts/arome_native_model_contrast.py'
+      - 'tests/test_arome_native_model_contrast.py'
+      - '.github/workflows/arome-native-model-contrast.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  contrast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m pip install eccodes==2.50.1 eccodeslib==2.50.2.38
+      - run: python -m unittest discover -s tests -p test_arome_native_model_contrast.py -v
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: (github.event.action == 'synchronize' && github.event.before == 'b0add2bb81bd0e703a6e0484dbaebb3f2ee18108') && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
+        with:
+          name: arome-native-snow
+          run-id: 50632977959
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/first
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: github.event.action == 'synchronize' && github.event.before == 'b0add2bb81bd0e703a6e0484dbaebb3f2ee18108' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
+        with:
+          name: native-snow-contrast
+          run-id: 50636878436
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/icon-first
+      - name: Replay pinned original ICON grid without provider requests
+        if: github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/bionic0x/meteoportinatx/actions/artifacts/17371091842/zip > "$RUNNER_TEMP/icon-frozen.zip"
+          python scripts/arome_native_model_contrast.py --replay-geometry "$RUNNER_TEMP/icon-frozen.zip" --out "$RUNNER_TEMP/icon-geometry-replay"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
+        with:
+          name: icon-native-geometry-replay
+          path: ${{ runner.temp }}/icon-geometry-replay/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Bounded native comparison
+        if: (github.event.action == 'synchronize' && github.event.before == 'b0add2bb81bd0e703a6e0484dbaebb3f2ee18108') && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
+        run: python scripts/arome_native_model_contrast.py --first "$RUNNER_TEMP/first/SP2.grib2" --out "$RUNNER_TEMP/native-contrast" --icon-first "$RUNNER_TEMP/icon-first/ICON-EU-1-SNOW_GSP.grib2"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && github.event.action == 'synchronize' && github.event.before == 'b0add2bb81bd0e703a6e0484dbaebb3f2ee18108'
+        with:
+          name: native-snow-contrast
+          path: ${{ runner.temp }}/native-contrast/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: github.event.action == 'synchronize' && github.event.before == '212c265c9ac3f682673eb9b008b7a1b78f4d364b' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
+        with:
+          name: arome-native-snow
+          run-id: 50632977959
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/first-missing
+      - name: Acquire only three missing ICON components once
+        if: github.event.action == 'synchronize' && github.event.before == '212c265c9ac3f682673eb9b008b7a1b78f4d364b' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
+        timeout-minutes: 4
+        run: python scripts/icon_native_missing_components.py --archive "$RUNNER_TEMP/icon-frozen.zip" --geometry "$RUNNER_TEMP/icon-geometry-replay/geometry-replay.json" --first "$RUNNER_TEMP/first-missing/SP2.grib2" --out "$RUNNER_TEMP/icon-missing"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && github.event.action == 'synchronize' && github.event.before == '212c265c9ac3f682673eb9b008b7a1b78f4d364b' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'hardening/0.7.1-arome-ifs-icon-native-contrast'
+        with:
+          name: icon-native-missing-components
+          path: ${{ runner.temp }}/icon-missing/
+          if-no-files-found: warn
+          retention-days: 30

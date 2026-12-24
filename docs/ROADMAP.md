@@ -25,6 +25,9 @@ prospectivo y experimental. Nada de esta hoja cambia pesos operativos ni avisos.
 Ya integrado: recibos conservados (PR 866), licencias (867), incertidumbre de la nieve (868) y piloto de superficie
 sin descargas (870). Pendiente de fusión: relectura del mar (869).
 
+[`GEO-OBS-01.md`](GEO-OBS-01.md) se conserva tal cual porque un control fija su huella: su apartado «Recurrent capture»
+es un registro del 20-12-2026 y no describe ninguna tarea activa.
+
 Detalle: [aceptación](ACEPTACION-0.8.0-ALPHA.md), [licencias](GEO-OBS-LICENCIAS-0.8.0.md),
 [recibos conservados](datos/geo-obs/recibos-congelados/README.md).
 

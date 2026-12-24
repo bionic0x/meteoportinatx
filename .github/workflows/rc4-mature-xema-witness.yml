@@ -1,0 +1,25 @@
+name: RC4 second mature public XEMA witness
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - 'scripts/rc4_mature_xema_witness.py'
+      - '.github/workflows/rc4-mature-xema-witness.yml'
+permissions:
+  contents: read
+jobs:
+  witness:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/rc4-mature-xema-second-witness-20261221' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 scripts/rc4_mature_xema_witness.py --out "$RUNNER_TEMP/observations"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rc4-mature-xema-second-witness
+          path: ${{ runner.temp }}/observations
+          retention-days: 7
+          if-no-files-found: error

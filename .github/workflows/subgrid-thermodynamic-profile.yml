@@ -1,0 +1,42 @@
+name: Subgrid native thermodynamic profile replay
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - 'scripts/subgrid_thermodynamic_profile.py'
+      - 'tests/test_subgrid_thermodynamic_profile.py'
+      - '.github/workflows/subgrid-thermodynamic-profile.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p test_subgrid_thermodynamic_profile.py -v
+  witness:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'research/subgrid-thermodynamic-profile-20261221' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Replay frozen native vertical profile evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/subgrid_thermodynamic_profile.py --out "$RUNNER_TEMP/receipt.json"
+          sha256sum "$RUNNER_TEMP/receipt.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: subgrid-thermodynamic-profile
+          path: ${{ runner.temp }}/receipt.json
+          retention-days: 7
+          if-no-files-found: error
