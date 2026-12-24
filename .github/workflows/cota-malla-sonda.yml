@@ -27,3 +27,8 @@ jobs:
           name: cota-malla-sonda
           path: salida/sonda.json.gz
           retention-days: 14
+      - name: Copia en el registro
+        run: |
+          echo SONDA-INICIO
+          base64 -w 2000 salida/sonda.json.gz
+          echo SONDA-FIN

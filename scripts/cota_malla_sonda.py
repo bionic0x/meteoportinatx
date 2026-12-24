@@ -2,7 +2,8 @@
 
 Pide a Open-Meteo la columna de ARPEGE Europe (la que ya usa `src_profile_om`) en una malla de 0,1°, con
 `elevation=nan` para que devuelva la superficie real del modelo, y en los cuatro puntos del motor tal como los pide hoy.
-Guarda las respuestas sin tocar. Un 429 corta la sonda: no se reintenta.
+Guarda las respuestas sin tocar. Un error HTTP (429 incluido) corta ese servidor sin reintentar; un corte de red se
+reintenta una sola vez.
 """
 import argparse
 import gzip
@@ -38,9 +39,17 @@ def url(base, points, levels, nan, **period):
 
 
 def fetch(address):
-    with urllib.request.urlopen(address, timeout=90) as response:
-        data = json.load(response)
-    return data if isinstance(data, list) else [data]
+    for last in (False, True):
+        try:
+            with urllib.request.urlopen(address, timeout=60) as response:
+                data = json.load(response)
+            return data if isinstance(data, list) else [data]
+        except urllib.error.HTTPError:
+            raise
+        except OSError:
+            if last:
+                raise
+            time.sleep(20)
 
 
 def main(out, days):
@@ -64,7 +73,8 @@ def main(out, days):
             code = getattr(exc, "code", None)
             reason = exc.read(300).decode("utf-8", "replace") if isinstance(exc, urllib.error.HTTPError) else type(exc).__name__
             result[name] = {"estado": "ERROR", "http": code, "motivo": reason}
-            stopped.add(base)
+            if code:
+                stopped.add(base)
         # Coste según la documentación de Open-Meteo: puntos × (variables / 10) × (días / 14), con mínimo 1 en cada factor
         span = days if base == PAST else 3
         weight += len(points) * max(1, len(variables(levels)) / 10) * max(1, span / 14)
