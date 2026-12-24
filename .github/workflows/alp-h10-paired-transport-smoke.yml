@@ -1,0 +1,83 @@
+name: H10.6 isolated paired transport smoke
+on:
+  pull_request:
+    paths:
+      - 'scripts/alp_h10_paired_transport_smoke.py'
+      - 'scripts/alp_h10_paired_swe_producer.py'
+      - 'scripts/alp_h10_paired_manifest_store.py'
+      - '.github/workflows/alp-h10-paired-transport-smoke.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/alp_h10_paired_transport_smoke.py'
+      - 'scripts/alp_h10_paired_swe_producer.py'
+      - 'scripts/alp_h10_paired_manifest_store.py'
+      - '.github/workflows/alp-h10-paired-transport-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: h10-paired-transport-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'trusted-main' }}
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Produce and preserve a synthetic graph locally
+        id: local
+        run: python scripts/alp_h10_paired_transport_smoke.py preserve --local-root "$RUNNER_TEMP/transport"
+      - name: Restore in an independent process
+        env:
+          DIGEST: ${{ steps.local.outputs.digest }}
+        run: python scripts/alp_h10_paired_transport_smoke.py restore --local-root "$RUNNER_TEMP/transport" --digest "$DIGEST"
+  preserve:
+    needs: offline
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      digest: ${{ steps.remote.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Real private Drive upload and byte readback; SYNTHETIC CONTROL
+        id: remote
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/alp_h10_paired_transport_smoke.py preserve --backend gdrive | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+  restore:
+    needs: preserve
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && needs.preserve.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore exact graph from Drive in clean runner; digest only
+        env:
+          DIGEST: ${{ needs.preserve.outputs.digest }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/alp_h10_paired_transport_smoke.py restore --backend gdrive --digest "$DIGEST" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash

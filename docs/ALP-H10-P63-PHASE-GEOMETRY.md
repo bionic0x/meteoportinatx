@@ -1,0 +1,9 @@
+# H10 P6.3 — one-way phase geometry adapter
+
+Stacked on P6.1 (#487), consumes the explicitly versioned phase trace proposed in #495. No calls to providers; no feedback to energy or hydrology; no production change.
+
+The adapter checks ordered ice/liquid events and independently reconstructs both phase endpoints. Solid natural and produced snow add bulk volume according to independent prescribed densities. Positive solid vapor deposition adds volume using another explicit hypothetical density; negative solid vapor exchange does not automatically collapse the framework. Produced liquid, signed liquid vapor, rain, melt, refreeze and drainage change material occupancy, not bulk volume by themselves. After all phase events, reuse P6.1 with the recorded endpoint masses and zero additional fluxes. The resulting material floor prevents volume collapse below the ice and liquid material volume. Unknown overfill stops the geometry only; never modify the thermodynamic trace or fabricate subsequent geometry.
+
+Check source version, chronology, phase continuity, step duration, independent mass closure, material and bulk-volume closure. Partial source returns no final 72 h depth. Six offline tests cover mixed input, signed solid vapor, invalid events, overfill, partial source and 72 h settlement-only oracle. This is a geometric scenario law, not calibrated snow microphysics; no instantaneous skeleton collapse, compaction-driven drainage, substep intermediate pore occupancy, or actual depth. The actual IFS72 replay and independent paired SWE/depth observations remain prerequisites for predictive assessment.
+
+ES: adaptador unidireccional del registro termodinámico. La nieve técnica líquida y el vapor de cada fase se conservan explícitamente. No se estima espesor real ni se modifica el estado energético. La compactación es prescrita; el cierre de masa no demuestra habilidad predictiva.

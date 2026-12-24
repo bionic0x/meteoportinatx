@@ -1,0 +1,43 @@
+name: Satellite motion and snow experiments
+on:
+  pull_request:
+    paths:
+      - 'scripts/sat03_motion.py'
+      - 'scripts/sat_snow.py'
+      - 'tests/test_sat_p1.py'
+      - '.github/workflows/sat-p1.yml'
+  workflow_dispatch:
+    inputs:
+      day:
+        description: Snow date UTC (YYYY-MM-DD)
+        default: '2026-01-15'
+        required: true
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q numpy h5py pyhdf
+      - run: python -m unittest discover -s tests -p test_sat_p1.py -v
+      - name: Snow on native grids
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+          SNOW_DAY: ${{ inputs.day }}
+        run: python scripts/sat_snow.py
+      - if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        run: python -m pip install -q eumdac==4.0.0 satpy==0.60.0 netCDF4 h5netcdf hdf5plugin
+      - name: Motion on consecutive scenes
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
+          EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
+        run: python scripts/sat03_motion.py

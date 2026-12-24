@@ -39,8 +39,16 @@ class SingleSource(unittest.TestCase):
         html = (ROOT / "src" / "nowcast_hub.html").read_text(encoding="utf-8")
         shown = set(re.findall(r"v(\d+\.\d+\.\d+(?:-dev)?) \(", html))
         self.assertEqual(shown, {meteo_version.PRODUCT_VERSION})
-        last = set(re.findall(r"(?:última release|last release) (\d+\.\d+\.\d+)\)", html))
-        self.assertEqual(last, {meteo_version.LAST_RELEASE})
+        prepared = STATUS.get("release_preparation", {}).get("state") == "TAG_AND_ACCEPTANCE_REQUIRED"
+        if prepared:
+            declared = set(re.findall(r"(?:candidato preparado|prepared candidate) (\d+\.\d+\.\d+)\)", html))
+            published = set(re.findall(r"(?:última release publicada|last published release) (\d+\.\d+\.\d+)", html))
+            self.assertEqual(declared, {meteo_version.LAST_RELEASE})
+            self.assertEqual(published, {STATUS["previous_published_release"]["version"]})
+            self.assertNotRegex(html, r"(?:última release|last release) " + re.escape(meteo_version.LAST_RELEASE) + r"\)")
+        else:
+            last = set(re.findall(r"(?:última release|last release) (\d+\.\d+\.\d+)\)", html))
+            self.assertEqual(last, {meteo_version.LAST_RELEASE})
 
     def test_bundle_ships_the_version_module(self):
         build = (ROOT / "scripts" / "build.py").read_text(encoding="utf-8")

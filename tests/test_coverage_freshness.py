@@ -140,6 +140,49 @@ class Freshness(unittest.TestCase):
         self.assertFalse(d.ch_sea(src).available)
 
 
+class CoastalPublicationCoverage(unittest.TestCase):
+    def core(self):
+        stamp = d.now_utc().isoformat()
+        return {"issued": stamp,
+                "sources": [{"name": "radar", "status": "ok"}, {"name": "relieve", "status": "ok"}],
+                "channels": [{"name": "radar", "kind": "obs", "available": True, "data_time": stamp}]}
+
+    def test_zero_echo_is_supported_but_transport_alone_is_not(self):
+        core = self.core()
+        self.assertEqual(d.coastal_coverage(core)["state"], "DEGRADED")
+        self.assertTrue(d.coastal_coverage(core)["publishable"])
+        core["channels"][0]["available"] = False
+        self.assertFalse(d.coastal_coverage(core)["publishable"])
+
+    def test_stale_future_or_duplicate_channel_is_unknown(self):
+        for minutes in (31, -11):
+            core = self.core()
+            core["channels"][0]["data_time"] = (d.parse_time(core["issued"]) - timedelta(minutes=minutes)).isoformat()
+            result = d.coastal_coverage(core)
+            self.assertFalse(result["publishable"])
+            self.assertEqual(result["channels"]["radar"]["reason"], "STALE_OR_FUTURE")
+        core = self.core()
+        core["channels"].append(core["channels"][0])
+        self.assertFalse(d.coastal_coverage(core)["publishable"])
+
+    def test_official_verification_is_separate_from_weather_coverage(self):
+        core = {"issued": d.now_utc().isoformat(), "official": {"verificado": True},
+                "sources": [{"name": "aemet_cap", "status": "ok"}], "channels": []}
+        result = d.coastal_coverage(core)
+        self.assertTrue(result["publishable"])
+        self.assertEqual(result["state"], "UNKNOWN")
+        core["sources"] = [{"name": "relieve", "status": "ok"}]
+        self.assertFalse(d.coastal_coverage(core)["publishable"])
+
+    def test_existing_observation_minimum_needs_rain_and_two_channels(self):
+        core = self.core()
+        core["sources"].append({"name": "rayos_mtg_li", "status": "ok"})
+        core["channels"].append({"name": "rayos", "kind": "obs", "available": True, "data_time": core["issued"]})
+        self.assertTrue(d.coastal_coverage(core)["operational_observation_minimum"])
+        core["channels"][0]["available"] = False
+        self.assertFalse(d.coastal_coverage(core)["operational_observation_minimum"])
+
+
 class PublicAge(unittest.TestCase):
     def test_public_projection_keeps_channel_age(self):
         import nowcast_backend as backend

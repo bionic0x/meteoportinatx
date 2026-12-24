@@ -9,7 +9,8 @@ on:
       - 'docs/datos/alp-rc4-pilot-manifest.json'
   workflow_dispatch:
   schedule:
-    - cron: '13 13 20-25 12 *'
+    - cron: '13 13 20-31 12 *'
+    - cron: '13 13 1-10 1 *'
 permissions:
   contents: read
   actions: read
@@ -46,7 +47,7 @@ jobs:
           import os
           from datetime import datetime, timezone
           now = datetime.now(timezone.utc)
-          eligible = datetime(2026,12,20,13,tzinfo=timezone.utc) <= now < datetime(2026,12,26,tzinfo=timezone.utc)
+          eligible = datetime(2026,12,20,13,tzinfo=timezone.utc) <= now < datetime(2027,1,11,tzinfo=timezone.utc)
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               print("eligible=" + str(eligible).lower(), file=out)
           print("ELIGIBLE" if eligible else "OUTSIDE_PILOT_WINDOW")
@@ -63,9 +64,11 @@ jobs:
           doc = s.load(Path("docs/datos/alp-rc4-pilot-manifest.json"))
           s.fetch(doc, doc["artifacts"][0], os.environ["GITHUB_REPOSITORY"], zip_out=Path("pilot.zip"))
           PY
+      # XEMA validation arrives about seven days late: a rolling seven-day query would drop
+      # each hour just as it becomes valid. Start at the frozen forecast's day instead.
       - name: Acquire current QC observations only
         if: steps.eligible.outputs.eligible == 'true'
-        run: python scripts/alp_rc4.py observations --out xema
+        run: python scripts/alp_rc4.py observations --out xema --since 2026-12-18T00:00:00Z
       - name: Evaluate frozen temperature variants
         if: steps.eligible.outputs.eligible == 'true'
         run: python scripts/alp_rc4_pilot_replay.py --zip pilot.zip --measurements xema/measurements.json --metadata xema/variables.json --out result.json
@@ -76,4 +79,4 @@ jobs:
           path: |
             result.json
             xema/
-          retention-days: 30
+          retention-days: 90

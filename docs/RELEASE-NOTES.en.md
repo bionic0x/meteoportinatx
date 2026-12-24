@@ -1,5 +1,40 @@
 # Release notes
 
+## 0.7.3 · stable candidate preparation (21 December 2026)
+
+Draft metadata only. NEXUS, bilingual portal, typed evidence, DANA replay contract, A1 fixed inventory restore contract and native original preservation integrated. Actual DANA acquisition and 24-hour repeat not yet certified. Last published stable v0.7.2. No new tag or acceptance claim. See [acceptance protocol](RELEASE-0.7.3-ACCEPTANCE.md).
+
+## 0.7.3-dev · development preparation (21 December 2026)
+
+NEXUS #658, public documentation portal #699 and typed replay/restoration receipts #700 integrated. Working identifier only; last published stable release remains v0.7.2. No new tag, no claim of exact live parity, predictive calibration or recurrent durability. See [preparation checkpoint](RELEASE-0.7.3-CANDIDATE.json).
+
+## 0.7.0 · published 2026-12-20
+
+Immutable tag `v0.7.0`, commit `79c9c648741cce05a58d11668847d7a78a7401d3`. Owner-authorized software delivery (#500), unified CI and Pages verified; Render/Pages parity verified at the independent 2026-12-19 checkpoint. This does not establish predictive validation, certified recurrent persistence, or replacement of official warnings. Tagged code retained internal development identifier `0.7.0-dev` and last-release identifier `0.6.0`; the discrepancy is reconciled on the next maintenance line without moving the tag.
+
+## 0.7.2 · published 2026-12-20 (UTC)
+
+[Release v0.7.2](https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.2), ID 490503462, published at 23:26:54 UTC; immutable tagged commit `ad1fc1009f1561ef16279a3200d123de96227e20`. Exact unified CI [50694502735](https://github.com/bionic0x/meteoportinatx/actions/runs/50694502735) PASS. Independent exact acceptance is not established at this audit; no operational or scientific promotion. Includes satellite pilot code #652/#654/#669/#676/#681 and documentation #675/#677; code integration is not a guarantee of live data or forecast skill. [STATUS](../STATUS.en.md) is the generated metadata view; [OPERATIONS](../OPERATIONS.en.md) records dated deployment evidence. #678 is post-tag.
+
+### Historical prepared ALP candidate
+
+- #618: receipt cutoff, staged XEMA, IFS availability, experimental M2/M3 and wet bulb.
+- #619/#639: native AROME evidence, ingest and transport robustness, UI and immutable action references.
+
+No automatic activation of research acquisitions or models. Exact CI, deployment and tag required; no forecast skill certification.
+
+## 0.7.1 · published 2026-12-20
+
+Immutable tag `v0.7.1`, commit `29b9485a94456125815a0656adcde094422c8332`, published 14:23:09 UTC. The acceptance text below is historical.
+
+- #585: 12 synthetic SWE ±20% sensitivity runs, not calibration.
+- #600: six publication workflows isolated from PR events.
+- #589: effective coastal, mountain 24/72h and 15-day support; missing data are not zero.
+- #603: four-site, 51-member, 72h solar replay with strict support gate, not observational skill.
+- #605: version reconciliation and bilingual documentation.
+
+Prepared code is not proof of publication. Require published `v0.7.1` tag, exact-commit CI and independent deployment verification. Recurrent persistence and predictive validation remain pending; not a substitute for official warnings. Scientific Releases archives are evidence, not product versions. The following checkpoints are historical.
+
 **Language / Idioma:** [Español](RELEASE-NOTES.md) · English
 
 > **Status at 7 December 2026.** The latest declared release is **0.6.0** (2026-11-11); there is no new release. Everything under “Changes on `main` since 0.6.0” is merged and, except where marked laboratory, shadow or inert, published on GitHub Pages. Full assessment and next steps in [Project status](ESTADO-PROYECTO-2026-12-07.md) (Spanish).
