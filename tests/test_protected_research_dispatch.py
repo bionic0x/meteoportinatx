@@ -16,7 +16,7 @@ class ProtectedResearchDispatch(unittest.TestCase):
             with self.subTest(name):
                 text = (FLOWS / name).read_text(encoding="utf-8")
                 events = re.search(r"^on:\n(.*?)^\S", text, re.S | re.M).group(1)
-                self.assertEqual(re.findall(r"^  ([^\s#].*):$", events, re.M), ["pull_request", "workflow_dispatch"])
+                self.assertEqual(re.findall(r"^  [\"']?([^\s#:\"']+)[\"']?\s*:", events, re.M), ["pull_request", "workflow_dispatch"])
                 self.assertRegex(events, r"confirmar:\n(?: {8}.*\n)* {8}default: ''\n")
                 self.assertEqual(text.count("  protected-read:\n"), 1)
                 public, protected = text.split("  protected-read:\n")
