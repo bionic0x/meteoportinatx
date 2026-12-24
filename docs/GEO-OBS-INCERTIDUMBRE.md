@@ -37,7 +37,7 @@ FSC es el porcentaje de suelo cubierto de nieve. Hay seis recibos (tres estacion
 Lo que dice el proveedor:
 
 - La **presencia** de nieve acertó en el 94 % de 1.414 comparaciones con estaciones; no detectó nieve en el 6,7 % de los casos que la tenían (informe de calidad HRSI 2.0, 15-06-2023, p. 21).
-- En la tesela T31TCH, la de Grandvalira, el acierto entre nieve y suelo, sin nubes, fue de 0,95 a 1,00 en diez escenas de 2019-2020 (mismo informe, p. 25). La referencia era otra clasificación de imagen, no medidas de campo.
+- En la tesela T31TCH, la de Grandvalira, el acierto entre nieve y suelo, sin nubes, fue de 0,95 a 1,00 en diez escenas de 2019-2020 (mismo informe, p. 25). Varias casi no tenían nieve, así que acertar era fácil: la concordancia corregida por azar (kappa) va de 0 a 0,94. La referencia era otra clasificación de imagen, no medidas de campo.
 - La exactitud del **porcentaje** no se evaluó fuera del bosque, y el ajuste por arbolado solo de forma marginal. La evaluación independiente de la versión actual está anunciada, sin publicar (documento de algoritmo 1.3, 15-09-2026, p. 47).
 - El valor absoluto tiene «high uncertainties», y en laderas en sombra con nieve detectada se fija en 100 % (manual de usuario 1.3, 15-09-2026, p. 22).
 
@@ -80,7 +80,8 @@ STAC y OData son dos catálogos del mismo proveedor. Desde ahora `scripts/geo_ob
 Ejecución real del 24-12-2026 (`catalogue-geometry-crosswalk-20261224.json`, recibo `07f8dce5…`):
 
 - OData devolvió los 24 productos, con huella y fechas.
-- El catálogo STAC público respondió, pero no devolvió ninguno de los 24.
+- El catálogo STAC público respondió, pero no devolvió ninguno de los 24. Su colección FSC existe, pero una consulta directa del 24-12 no devolvió ningún elemento: no faltan solo nuestros productos.
+- En el resumen, `MISSING_STAC` reúne «no devuelto» y «error de red»; `catalogue_status` los separa por producto.
 - El catálogo STAC beta, que sí los tenía el 19-12, no era accesible desde esta sesión.
 
 **Comparados: 0 de 24.** La coincidencia de huellas sigue UNKNOWN (entre 0 y 100 %). El 19-12 coincidieron identidad y fecha nominal en 24 de 24, pero no se compararon huellas.
