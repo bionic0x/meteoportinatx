@@ -72,10 +72,10 @@ class Joint(unittest.TestCase):
         path=Path(__file__).resolve().parents[1]/j.WORKFLOW
         source=path.read_text()
         self.assertNotIn('pull_request',source)
-        self.assertEqual(source.count("github.event_name == 'schedule'"),5)
-        self.assertEqual(source.count("github.ref == 'refs/heads/main'"),5)
-        self.assertEqual(source.count("vars.GEO_OBS_NATIVE_RECURRENCE == 'activo'"),5)
-        self.assertEqual(source.count("ref: ${{ github.sha }}"),5)
+        self.assertEqual(source.count("github.event_name == 'schedule'"),7)
+        self.assertEqual(source.count("github.ref == 'refs/heads/main'"),7)
+        self.assertEqual(source.count("vars.GEO_OBS_NATIVE_RECURRENCE == 'activo'"),7)
+        self.assertEqual(source.count("ref: ${{ github.sha }}"),7)
 
     def test_select_preceding_fci(self):
         a,b=Mock(),Mock()

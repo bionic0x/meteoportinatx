@@ -45,7 +45,8 @@ Detalle: [aceptación](ACEPTACION-0.8.0-ALPHA.md), [licencias](GEO-OBS-LICENCIAS
 3. Almacén duradero (issue 257): aceptar Drive o elegir otra opción.
 4. Licencias: aportar los textos oficiales que rechazan la lectura automática y aceptar la revisión.
 5. Autorizar el piloto de la NASA.
-6. Comprobar 24 horas seguidas del proceso horario de rayos y nubes, activado el 24-12-2026 con el diseño del PR 761.
+6. Decidir si basta la serie de rayos y nubes, activada el 24-12-2026. GitHub omite muchas horas: cada ejecución
+   recupera hasta 10 de los últimos tres días, pero esas no cuentan como prueba de funcionamiento horario.
 
 ## Siguiente trabajo sin decisión pendiente
 

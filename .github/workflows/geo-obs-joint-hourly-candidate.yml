@@ -28,6 +28,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -q requests numpy h5py pyproj
       - run: python -m unittest discover -s tests -p test_geo_obs_li_joint.py -v
+      - run: python -m unittest discover -s tests -p test_geo_obs_li_fci_backfill.py -v
       - name: Establish target UTC interval from authenticated run metadata
         id: slot
         env:
@@ -132,3 +133,53 @@ jobs:
           GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
           GITHUB_TOKEN: ${{ github.token }}
         run: python -B scripts/li_v3_joint.py read --run-id "$GITHUB_RUN_ID"
+  # GitHub omite muchas ejecuciones programadas: aquí se capturan las horas que faltan, aunque falle la propia.
+  backfill:
+    needs: [prepare, independent-readback]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && github.repository == 'bionic0x/meteoportinatx' && github.event_name == 'schedule' && github.ref == 'refs/heads/main' && vars.GEO_OBS_NATIVE_RECURRENCE == 'activo' && github.run_attempt == 1 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      hours: ${{ steps.write.outputs.hours }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q eumdac==4.0.0 satpy==0.60.0 netCDF4 h5netcdf h5py hdf5plugin jsonschema requests numpy pyproj
+      - name: Capture missing hours of the last three days, newest first
+        id: write
+        env:
+          EUMDAC_USER: ${{ secrets.EUMDAC_USER }}
+          EUMDAC_PW: ${{ secrets.EUMDAC_PW }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -B scripts/li_fci_backfill.py write --run-id "$GITHUB_RUN_ID" --execute
+  backfill-readback:
+    needs: backfill
+    if: ${{ !cancelled() && needs.backfill.outputs.hours != '' && github.repository == 'bionic0x/meteoportinatx' && github.event_name == 'schedule' && github.ref == 'refs/heads/main' && vars.GEO_OBS_NATIVE_RECURRENCE == 'activo' && github.run_attempt == 1 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q requests numpy h5py pyproj
+      - name: Fresh runner rereads every recovered hour
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          HOURS: ${{ needs.backfill.outputs.hours }}
+        run: python -B scripts/li_fci_backfill.py read --hours "$HOURS"
