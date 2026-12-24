@@ -131,12 +131,12 @@ class Capture(unittest.TestCase):
         self.assertIn("CONFLICTO", rep.values())
         self.assertTrue(any(r.startswith("capturas/indice/") for r in st.subidos))   # los índices llegan
 
-    def second_capture(self, fetch=None):
-        """Mismo ciclo desde otro runner, una hora después: otra carpeta de trabajo y otra hora de captura."""
+    def second_capture(self, fetch=None, hours=1):
+        """Mismo ciclo desde otro runner, más tarde: otra carpeta de trabajo y otra hora de captura."""
         first, tmp = self.root, tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.run_capture(clock=NOW + timedelta(hours=1), fetch=fetch)
+        self.run_capture(clock=NOW + timedelta(hours=hours), fetch=fetch)
         second, self.root = self.root, first
         return second
 
@@ -180,7 +180,8 @@ class Capture(unittest.TestCase):
         self.assertEqual({v["ruta"] for v in noted}, {str(f.relative_to(archived)) for f in revisions})
         self.assertLessEqual({v["ruta"] for v in noted}, set(indexes[1]["ficheros"]))
         # Bajar otra vez la misma revisión no crea una tercera copia.
-        cap.upload(self.second_capture(other), store)
+        rep = cap.upload(self.second_capture(other, hours=2), store)
+        self.assertNotIn("CONFLICTO", rep.values())
         self.assertEqual(len(list(archived.rglob("*.rev-*.json.gz"))), len(revisions))
         self.assertTrue(cap.verify(archived)["integro"], cap.verify(archived)["errores"][:3])
 
