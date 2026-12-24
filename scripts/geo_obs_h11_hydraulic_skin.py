@@ -44,7 +44,7 @@ def hydraulic(layers,dt,*,ksat=1e-4,irreducible=.05,power=3.,cos_slope=1.):
     if abs(m-m0+drain)>1e-8 or abs(e-e0+LF*drain)>1e-5:raise ArithmeticError("hydraulic closure")
     return new,flow,drain
 
-def skin(layers,met,sw,lw,dt,*,absorptivity=.2):
+def skin(layers,met,sw,lw,dt,*,absorptivity=.2,mixed_zero=False):
     """Zero heat capacity skin; explicit old top-layer conduction, phase complementarity."""
     if not math.isfinite(absorptivity) or not 0<=absorptivity<=1:raise ValueError("absorptivity domain")
     top=layers[0];d=diagnose(top);t=d["temperature_c"];g=2*top["conductivity_w_m_k"]/top["depth_m"]
@@ -61,6 +61,13 @@ def skin(layers,met,sw,lw,dt,*,absorptivity=.2):
     if zero["residual"]>=0:
         return {**zero,"melt_energy_w_m2":zero["residual"],"balance_residual_w_m2":0.,"phase":"MELTING_LIMIT"}
     low,high=-50.,0.;a,b=evaluate(low,False),evaluate(high,False)
+    if mixed_zero and zero["residual"]<0<b["residual"]:
+        # Condensation at 0 C: all-liquid deposition falls short and all-solid overshoots. The exact
+        # closure is the solid fraction with zero residual; no parameter, vapor mass unchanged.
+        w=-zero["residual"]/(b["residual"]-zero["residual"])
+        row={k:(1-w)*zero[k]+w*b[k] for k in zero}
+        if abs(row["residual"])>1e-7:raise ArithmeticError("mixed skin residual")
+        return {**row,"melt_energy_w_m2":0.,"balance_residual_w_m2":row["residual"],"phase":"MIXED_DEPOSITION_ZERO"}
     if a["residual"]<0 or b["residual"]>0:return None
     for _ in range(42):
         mid=(low+high)/2
@@ -70,7 +77,7 @@ def skin(layers,met,sw,lw,dt,*,absorptivity=.2):
     if abs(row["residual"])>1e-7:raise ArithmeticError("skin residual")
     return {**row,"melt_energy_w_m2":0.,"balance_residual_w_m2":row["residual"],"phase":"SUBFREEZING_ROOT"}
 
-def step(layers,met,sw,lw,snow,rain,dt,*,ksat=1e-4,cos_slope=1.,absorptivity=.2,routing=None,ground_flux_w_m2=0.,rejection_details=False):
+def step(layers,met,sw,lw,snow,rain,dt,*,ksat=1e-4,cos_slope=1.,absorptivity=.2,routing=None,ground_flux_w_m2=0.,rejection_details=False,mixed_zero=False):
     if not math.isfinite(ground_flux_w_m2):raise ValueError("ground flux domain")
     # Optional shadow routing returns (layers, per-interface flows, basal export).
     # Existing frozen default retains identical operations and constants.
@@ -80,7 +87,7 @@ def step(layers,met,sw,lw,snow,rain,dt,*,ksat=1e-4,cos_slope=1.,absorptivity=.2,
     try:
         # Split-step drainage creates pore space before the external mass input.
         pre,f0,r0=drain(layers,dt/2)
-        sk=skin(pre,met,sw,lw,dt,absorptivity=absorptivity)
+        sk=skin(pre,met,sw,lw,dt,absorptivity=absorptivity,mixed_zero=mixed_zero)
         if sk is None:return {"status":"SKIN_ROOT_UNSUPPORTED"}
         old=diagnose(pre[0]);di,dl=sk["solid_vapor"],sk["liquid_vapor"];dm=di+dl
         if old["ice_kg_m2"]+di<=0:return {"status":"ICE_DEPLETED"}
