@@ -1,0 +1,53 @@
+name: GEO05 frozen donor geometry witness
+on:
+  pull_request:
+    paths:
+      - 'scripts/geo05_donor_geometry.py'
+      - '.github/workflows/geo05-donor-geometry.yml'
+permissions:
+  contents: read
+jobs:
+  witness:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      # Sin versión fija, el Python del sistema no tenía scipy precompilado y la réplica no llegaba a empezar.
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: |
+          python3 -m pip install --disable-pip-version-check --only-binary=:all: numpy==2.2.6 scipy==1.15.3 rasterio==1.4.3
+      - name: Restore exact four inputs and replay frozen donor geometry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import sys,os
+          from pathlib import Path
+          sys.path.insert(0,"scripts")
+          from alp_radiation_preserve import download_original
+          root=Path(os.environ["RUNNER_TEMP"])
+          for name,aid in (("glo",17463857080),("geoid",17486310651),("parent",17455842842),("retry",17458662296)):
+              (root/(name+".zip")).write_bytes(download_original(aid))
+          PY
+          python3 scripts/geo05_donor_geometry.py --glo "$RUNNER_TEMP/glo.zip" --geoid "$RUNNER_TEMP/geoid.zip" --parent "$RUNNER_TEMP/parent.zip" --retry "$RUNNER_TEMP/retry.zip" --out "$RUNNER_TEMP/donor.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: geo05-donor-geometry
+          # Se vuelven a guardar las cuatro entradas: los originales caducan el 28-12-2026.
+          path: |
+            ${{ runner.temp }}/donor.json
+            ${{ runner.temp }}/glo.zip
+            ${{ runner.temp }}/geoid.zip
+            ${{ runner.temp }}/parent.zip
+            ${{ runner.temp }}/retry.zip
+          retention-days: 90
+          if-no-files-found: error
