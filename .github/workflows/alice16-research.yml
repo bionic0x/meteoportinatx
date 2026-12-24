@@ -1,0 +1,82 @@
+name: ALICE16 independent sources and hydraulic benchmarks
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [release/0.8.0-dev]
+    paths:
+      - 'scripts/alice16_source.py'
+      - 'scripts/alice16_external_benchmark.py'
+      - '.github/workflows/alice16-research.yml'
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/alice-native-forcings' && github.event.before == '7ab13eb074be0f87d4dfb14bfa687ec89c9ca4f2' && github.run_attempt == 1
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [sapo09, santantoni]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python scripts/alice16_source.py --target "${{ matrix.target }}" --execute --out "$RUNNER_TEMP/source"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alice16-${{ matrix.target }}
+          path: ${{ runner.temp }}/source/
+          retention-days: 7
+          if-no-files-found: warn
+  external:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/alice-native-forcings' && github.event.before == '7ab13eb074be0f87d4dfb14bfa687ec89c9ca4f2' && github.run_attempt == 1
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - solver: anuga
+            package: anuga==4.2.0
+            wheel: anuga-4.2.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+            digest: e3a8a7b6c7fa585fa45ead05f2e716997f44fa96cb988d3bed828b9b4d5683fa
+          - solver: swmm
+            package: swmm-toolkit==0.17.0
+            wheel: swmm_toolkit-0.17.0-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
+            digest: 28737dd539d383a6d8ea2000fc372825b1e25bdaef076bd01fab816ebe62c06e
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download wheels and pin top-level publisher digest
+        env:
+          PACKAGE: ${{ matrix.package }}
+          WHEEL: ${{ matrix.wheel }}
+          DIGEST: ${{ matrix.digest }}
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/bench" "$RUNNER_TEMP/wheels"
+          python -m pip download --only-binary=:all: --dest "$RUNNER_TEMP/wheels" "$PACKAGE"
+          cd "$RUNNER_TEMP/wheels"
+          printf '%s  %s\n' "$DIGEST" "$WHEEL" | sha256sum -c -
+          sha256sum *.whl > "$RUNNER_TEMP/bench/wheel-manifest.sha256"
+          python -m pip install --no-index --find-links . --report "$RUNNER_TEMP/bench/install.json" "$PACKAGE"
+          python -m pip check
+          python -m pip freeze > "$RUNNER_TEMP/bench/versions.txt"
+      - name: Execute external benchmark
+        env:
+          OMP_NUM_THREADS: '1'
+          SOLVER: ${{ matrix.solver }}
+        run: python scripts/alice16_external_benchmark.py --solver "$SOLVER" --out "$RUNNER_TEMP/bench"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alice16-external-${{ matrix.solver }}
+          path: ${{ runner.temp }}/bench/
+          retention-days: 7
+          if-no-files-found: warn
