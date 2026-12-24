@@ -1,0 +1,3 @@
+# Independent GDAL reader (research only)
+
+Explicit alternate decoder, no automatic substitution for ecCodes. Supports the observed Météo-France GRIB2 regular latitude-longitude, instantaneous, simple-packed, single-field, unmasked roster only (T2, Tw2/Tw75, RH2, wind10; 0.01/0.025 degree). Native Kelvin is retained by disabling GDAL normalization. Validates binary template, producer, model process, level, cycle, lead, geometry, masks and native simple-packing formula against GDAL per-cell output with float32 rounding allowance. Unsupported templates and terrain abstain. No model calibration or operational promotion. Rasterio is optional and imported only in decode. ecCodes remains the reference path of the original adapter.

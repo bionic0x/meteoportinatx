@@ -1,0 +1,33 @@
+name: ERA5-Land shadow catalogue
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - 'scripts/era5land_climatology_shadow.py'
+      - '.github/workflows/era5land-climatology-shadow.yml'
+permissions:
+  contents: read
+jobs:
+  witness:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == 'bionic0x/meteoportinatx' && github.head_ref == 'research/era5land-catalogue-shadow-20261221' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Replay frozen derived extension and legacy blob
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/era5land_climatology_shadow.py --legacy data/sidecar/climatologia_era5land_pirineo.json --out "$RUNNER_TEMP/receipt.json"
+          sha256sum "$RUNNER_TEMP/receipt.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: era5land-climatology-shadow
+          path: ${{ runner.temp }}/receipt.json
+          retention-days: 7
+          if-no-files-found: error
