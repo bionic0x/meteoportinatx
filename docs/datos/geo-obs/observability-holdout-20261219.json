@@ -1,0 +1,63 @@
+{
+  "schema": "geo-obs-observability-holdout/0.1",
+  "validation_class": "RETROSPECTIVE_HELD_OUT_DATES",
+  "development_run": 50515855951,
+  "development_dates": [
+    "2026-12-07",
+    "2026-12-15"
+  ],
+  "source_inventory_run": 50495025532,
+  "source_inventory_sha256": "d5526b9b76b3e1a28f569b31e43e7702eb5300a0ccb14c42f1775805d9c35e52",
+  "source_receipt_sha256": "997fb8aa6a2b96d632058a5b498006b68d07ee369d6a984c7f534220ba305d88",
+  "selection": "All remaining common online dates in original frozen inventory, no inspection of raster outcomes or screening by catalogue cloud. Retrospective date holdout, not geographically independent or prospectively frozen acquisitions.",
+  "gate_source_git_blob": "ec80fcb131f242f92879eb92104fffc0a63d373c",
+  "gates": [
+    "all_domain",
+    "illuminated",
+    "illuminated_or_marginal",
+    "illuminated_open",
+    "illuminated_open_low_range"
+  ],
+  "primary_radius_m": 10000,
+  "sensitivity_radius_m": 5000,
+  "primary_outcome": "joint FSC OG and TOC validity 0..100 and both QA 0..1 on full candidate support",
+  "analysis": "Report every site-date and both radii, pooled area×date, equal-site and date sensitivity, empty denominators null; no threshold tuning, no winner promoted to H10; no omission of cloudy or failed cases.",
+  "samples": [
+    {
+      "tile": "T31TCH",
+      "date": "2026-12-05",
+      "id": "3e9e93f8-84be-43c9-99d1-92aed49a63e5",
+      "name": "CLMS_WSI_FSC_020m_T31TCH_20261205T105912_S2C_V200"
+    },
+    {
+      "tile": "T31TDG",
+      "date": "2026-12-05",
+      "id": "e0ce2dbd-65b4-4970-a2ed-d2ced997f652",
+      "name": "CLMS_WSI_FSC_020m_T31TDG_20261205T105921_S2C_V200"
+    },
+    {
+      "tile": "T31TCH",
+      "date": "2026-12-10",
+      "id": "552f4982-6824-496b-91a6-c554f5411c9e",
+      "name": "CLMS_WSI_FSC_020m_T31TCH_20261210T105915_S2B_V200"
+    },
+    {
+      "tile": "T31TDG",
+      "date": "2026-12-10",
+      "id": "6c3802c3-07c4-44a4-ba36-de0e45dbff7c",
+      "name": "CLMS_WSI_FSC_020m_T31TDG_20261210T105925_S2B_V200"
+    },
+    {
+      "tile": "T31TCH",
+      "date": "2026-12-12",
+      "id": "e1d2213b-4871-4e18-9581-8fa5ba562093",
+      "name": "CLMS_WSI_FSC_020m_T31TCH_20261212T104914_S2C_V200"
+    },
+    {
+      "tile": "T31TDG",
+      "date": "2026-12-12",
+      "id": "4292d518-4327-449a-9090-2492bb05509e",
+      "name": "CLMS_WSI_FSC_020m_T31TDG_20261212T104926_S2C_V200"
+    }
+  ]
+}

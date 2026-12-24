@@ -10,7 +10,7 @@
 <p id="time" role="status"></p><canvas id="terrain" role="img"></canvas><div class="legend"></div><small id="scale"></small></section>
 <section><h2 data-t="details"></h2><label for="asset" data-t="piste"></label> <select id="asset"></select><p id="patch"></p><div class="grid" id="metrics"></div><h2 data-t="history" style="margin-top:16px"></h2><canvas id="series" role="img"></canvas></section>
 <section><h2 data-t="economics"></h2><p data-t="economicNote"></p><label for="price" data-t="price"></label> <input type="number" id="price" min="0" step="0.01" placeholder="EUR/kWh"><p id="cost"></p></section>
-<section><h2 data-t="limits"></h2><p data-t="method"></p><p data-t="machineNote"></p><p data-t="missingNote"></p><small id="hash"></small></section><footer>© OpenStreetMap contributors · ODbL · Copernicus DEM © DLR / Airbus DS / EU / ESA · Open-Meteo · MeteoPortinatx</footer>
+<section><h2 data-t="limits"></h2><p data-t="method"></p><p data-t="machineNote"></p><p data-t="missingNote"></p><small id="hash"></small></section><footer>© OpenStreetMap contributors · ODbL · produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30. · Open-Meteo · MeteoPortinatx</footer>
 </main><script>
 "use strict";
 const DATA=/*__DATA__*/null;
@@ -25,7 +25,11 @@ function fmt(v){return v==null?"—":new Intl.NumberFormat(lang,{maximumFraction
 const M=DATA.mesh,S=DATA.snowpack,names=DATA.names;
 if(M.schema!=="alp-mesh/1"||S.schema!=="alp-snowpack/1"||S.calibrated!==false||S.actual_depth!==null||S.axis.length!==240)throw Error("Invalid snowpack");
 S.models.forEach((m,i)=>opt($("model"),i,m.model));
-$("model").value=String(Math.max(0,S.models.findIndex(m=>m.model==="ncep_gfs_seamless")));
+// Modelo inicial: GFS si tiene datos en la primera hora; si no, otro que los tenga; si no, uno con datos en alguna hora.
+const known=(m,rows)=>Object.values(m.paths).some(p=>Object.values(p.scenarios).some(rows));
+const now=m=>known(m,r=>r[0]!=null);
+const choice=[m=>m.model==="ncep_gfs_seamless"&&now(m),now,m=>known(m,r=>r.some(v=>v!=null))].map(f=>S.models.findIndex(f)).find(n=>n>=0);
+$("model").value=String(choice??0);
 Object.keys(S.initial_scenarios).forEach(k=>opt($("scenario"),k,t(k)));
 $("scenario").value="initial30";
 const ids=Object.keys(names);ids.forEach(id=>opt($("asset"),id,names[id]));

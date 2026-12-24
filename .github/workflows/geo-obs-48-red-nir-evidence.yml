@@ -1,0 +1,79 @@
+name: GEO-OBS 48 red NIR evidence gate
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'docs/datos/geo-obs/alpha-evidence-red-nir-20261220.json'
+      - '.github/workflows/geo-obs-48-red-nir-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  receipt-gate:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-48-red-nir-evidence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Audit original protected receipt and unchanged alpha evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import hashlib, io, json, subprocess, zipfile
+          from pathlib import Path
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          canon=lambda d:json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+          s=json.loads(Path("docs/datos/geo-obs/alpha-evidence-red-nir-20261220.json").read_bytes())
+          prior=json.loads(Path("docs/datos/geo-obs/alpha-evidence-toa-boa-20261220.json").read_bytes())
+          assert s["streams"]==prior["streams"] and len(s["streams"])==9
+          assert all(s["evidence_refs"][k]==v for k,v in prior["evidence_refs"].items())
+          assert not any(s[k] for k in ("owner_approval","operational","ledger_eligible"))
+          p=s["evidence_refs"]["march_toa_red_nir"]
+          raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{p['artifact']}/zip"],stdout=subprocess.PIPE,check=True,timeout=30).stdout
+          assert len(raw)==p["zip_bytes"]==1879 and sha(raw)==p["zip_sha256"]
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              assert z.namelist()==["march-toa-red-nir.json"] and z.testzip() is None
+              d=json.loads(z.read(z.namelist()[0]))
+          assert d.pop("sha256_receipt")==p["receipt_sha256"]==sha(canon(d))
+          assert d["status"]=="REAL_NATIVE_RED_NIR_DIAGNOSTIC"
+          assert not any(d[k] for k in ("physical_validation","ledger_eligible","snw_exact_reconstruction","full_fallback"))
+          assert d["source_toa_receipt_sha256"]==p["source_toa_receipt_sha256"]==prior["evidence_refs"]["march_toa_green_swir"]["receipt_sha256"]
+          assert d["provider_requests"]==p["provider_requests"]==170 and d["provider_bytes"]==p["provider_bytes"]==1787577
+          assert d["reused_blue_window_sha256"]==p["reused_blue_window_sha256"]
+          assert set(d["assets"])=={"B04","B8A"}
+          for b,a in d["assets"].items():
+              r=a["archive"];q=p[b]
+              assert a["status"]=="WINDOW_READ" and r["readback_verified"]
+              assert r["sha256"]==q["archive_sha256"] and r["range_count"]==q["ranges"] and a["window_sha256"]==q["window_sha256"]
+              assert a["spec"][2]*a["spec"][3]==q["cells"]
+          for n,q in p["statistics"].items():
+              assert d["statistics"][n]["valid"]==q["n"]
+              assert all(d["statistics"][n][k]==v for k,v in q.items())
+          assert sum(q["n"] for q in p["statistics"].values())==1592
+          q=d["quality_report"]; k=p["quality_report"]
+          assert q["archive"]["readback_verified"] and q["archive"]["bytes"]==k["bytes"] and q["archive"]["sha256"]==k["sha256"]
+          assert q["gipp_versions"]==k["gipp_versions"]==["02.12.02"] and not q["gipp_content_verified"] and not k["gipp_content_verified"]
+          assert p["independent_replay"]["range_count"]==259 and p["independent_replay"]["common_cells"]==1592
+          print("PASS: original protected receipt and aggregate closure; independent private replay is pinned, not rerun by public CI.")
+          PY
+      - name: Evaluate unchanged alpha acceptance
+        run: |
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-red-nir-20261220.json --out alpha-red-nir-decision.json
+          python - <<'PY'
+          import json
+          with open("alpha-red-nir-decision.json") as f:d=json.load(f)
+          assert d["status"]=="NO_GO" and len(d["advertised_stream_blockers"])==9
+          assert not any(d[k] for k in ("owner_approval","operational","ledger_eligible","tag_created","deployment_authorized"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-48-alpha-red-nir-decision
+          path: alpha-red-nir-decision.json
+          if-no-files-found: error
+          retention-days: 30

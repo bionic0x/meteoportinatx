@@ -1,0 +1,1315 @@
+{
+  "schema": "geo-obs-licence-review/0.1",
+  "release": "0.8.0",
+  "review_date": "2026-12-24",
+  "author": "support-legal-compliance-checker",
+  "legal_advice": false,
+  "operational": false,
+  "ledger_eligible": false,
+  "notice": "Revisión técnica de cumplimiento; no es asesoramiento jurídico. Solo huellas y citas breves, sin copias de los documentos.",
+  "sources": [
+    {
+      "id": "clms",
+      "provider": "Unión Europea / AEMA · Copernicus Land Monitoring Service",
+      "products": [
+        "FSC 20 m v2 (incluye sus capas QA y CLD)",
+        "GFSC 60 m v1",
+        "SWS 60 m v2",
+        "WDS 60 m v2",
+        "TCD 10 m v1",
+        "TCDCL 10 m v1"
+      ],
+      "read_level": "FIRST_HAND",
+      "documents": [
+        {
+          "url": "https://land.copernicus.eu/en/data-policy",
+          "role": "GOVERNING_TEXT",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "4c35f4ca8f9d7c26327b1a0a5aa4db34fe6740b541ba65d5ed02b4c3d26cab21",
+          "text_sha256": "e1f5afd14c6fc2d157d8e3f28594213fc5caf745563b788905ad1086230e0f6f",
+          "bytes": 1125209
+        },
+        {
+          "url": "https://stac.dataspace.copernicus.eu/v1/collections?limit=500",
+          "role": "PRODUCT_METADATA",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "6c4e3abc977cbf8897a85e4a701d0a461a45cedf6e1932fb0b2dbff16100696f",
+          "text_sha256": null,
+          "bytes": 3659603
+        }
+      ],
+      "clauses": [
+        {
+          "ref": "Data policy, condición 1",
+          "quote": "users shall inform the public of the source of these products and services",
+          "basis": "FIRST_HAND"
+        },
+        {
+          "ref": "Data policy, condición 2",
+          "quote": "adapted or modified by the user, the user shall clearly state this",
+          "basis": "FIRST_HAND"
+        },
+        {
+          "ref": "Data policy, condición 3",
+          "quote": "not to convey the impression to the public that the user's activities are officially endorsed by the European Union",
+          "basis": "FIRST_HAND"
+        }
+      ],
+      "rights": {
+        "internal_use": "YES",
+        "publish_derivatives": "CONDITIONAL",
+        "redistribute_originals": "CONDITIONAL"
+      },
+      "attribution": [
+        "Generated using European Union's Copernicus Land Monitoring Service information; <DOI>"
+      ],
+      "doi": {
+        "FSC": "10.2909/4a9529e9-4f5e-401f-bd72-dde7068848f6",
+        "GFSC": "10.2909/832c7297-a20f-4b92-8e32-1e2e1548e642",
+        "SWS": "10.2909/cd23c4bb-b3cb-4331-bb89-93321b46f8ed",
+        "WDS": "10.2909/0c03dc8e-b8b2-4c5c-88a5-8e9f9c153bc7",
+        "TCD": null,
+        "TCDCL": null
+      },
+      "conditions": [
+        "Declarar que el producto está adaptado o modificado.",
+        "Incluir los DOI aplicables. El catálogo leído no da DOI para TCD y TCDCL: UNKNOWN.",
+        "No sugerir respaldo de la Unión Europea.",
+        "Si se redistribuye el original, la fórmula es «European Union's Copernicus Land Monitoring Service information; <DOI>»."
+      ],
+      "conflicts": [
+        {
+          "id": "CLMS-STAC-PROPRIETARY",
+          "description": "El catálogo STAC marca TCD y TCDCL como «proprietary», pero su enlace de licencia apunta a la política CLMS leída; se aplica esa política.",
+          "status": "RESOLVED"
+        }
+      ]
+    },
+    {
+      "id": "cdse_terms",
+      "provider": "Copernicus Data Space Ecosystem (acceso)",
+      "products": [
+        "Catálogos OData y STAC",
+        "S3 y openEO de CDSE"
+      ],
+      "read_level": "SEARCH_SUMMARY",
+      "documents": [
+        {
+          "url": "https://dataspace.copernicus.eu/terms-and-conditions",
+          "role": "GOVERNING_TEXT",
+          "read_level": "SEARCH_SUMMARY",
+          "date": "2026-12-24",
+          "sha256": null,
+          "text_sha256": null,
+          "bytes": null,
+          "not_read_reason": "host no abierto en la sesión"
+        },
+        {
+          "url": "https://documentation.dataspace.copernicus.eu/FAQ.html",
+          "role": "SUPPORTING",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "9982c54b3b98661966a3a84fcf122791dca2ffad10d310ffbdd72f1255bb6c5d",
+          "text_sha256": "5ad48c427068d8e531b2cf3b45c96d4cfc80359fafcad27157920a5d12e76482",
+          "bytes": 429745
+        }
+      ],
+      "clauses": [
+        {
+          "ref": "FAQ, licencia de productos",
+          "quote": "See Terms and Conditions of the Copernicus Data Space Ecosystem, in particular chapter 3",
+          "basis": "FIRST_HAND"
+        }
+      ],
+      "rights": {
+        "internal_use": "CONDITIONAL",
+        "publish_derivatives": "UNKNOWN",
+        "redistribute_originals": "UNKNOWN"
+      },
+      "attribution": [
+        "Copernicus Data Space Ecosystem, https://dataspace.copernicus.eu/"
+      ],
+      "doi": {},
+      "conditions": [
+        "Rige el acceso; las FAQ leídas remiten al capítulo 3 de los términos, no leído."
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "sentinel_data",
+      "provider": "Unión Europea / ESA · Copernicus Sentinel",
+      "products": [
+        "Sentinel-1 GRD",
+        "Sentinel-2 L1C",
+        "Sentinel-2 L2A (B03, B11, SCL, SNW, CLD)",
+        "Sentinel-3 SLSTR L2 LST"
+      ],
+      "read_level": "SEARCH_SUMMARY",
+      "documents": [
+        {
+          "url": "https://sentinel.esa.int/documents/247904/690755/Sentinel_Data_Legal_Notice",
+          "role": "GOVERNING_TEXT",
+          "read_level": "SEARCH_SUMMARY",
+          "date": "2026-12-24",
+          "sha256": null,
+          "text_sha256": null,
+          "bytes": null,
+          "not_read_reason": "la conexión falló en cuatro intentos (502 al abrir el túnel); sentinels.copernicus.eu no está abierto"
+        },
+        {
+          "url": "https://documentation.dataspace.copernicus.eu/FAQ.html",
+          "role": "SUPPORTING",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "9982c54b3b98661966a3a84fcf122791dca2ffad10d310ffbdd72f1255bb6c5d",
+          "text_sha256": "5ad48c427068d8e531b2cf3b45c96d4cfc80359fafcad27157920a5d12e76482",
+          "bytes": 429745
+        },
+        {
+          "url": "https://stac.dataspace.copernicus.eu/v1/collections?limit=500",
+          "role": "PRODUCT_METADATA",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "6c4e3abc977cbf8897a85e4a701d0a461a45cedf6e1932fb0b2dbff16100696f",
+          "text_sha256": null,
+          "bytes": 3659603
+        }
+      ],
+      "clauses": [
+        {
+          "ref": "FAQ, mención de la fuente",
+          "quote": "Contains modified Copernicus Sentinel data [Year]",
+          "basis": "FIRST_HAND"
+        },
+        {
+          "ref": "FAQ, que reproduce el aviso legal",
+          "quote": "Where the Copernicus Sentinel Data and Service Information have been adapted or modified, the user shall provide the following notice",
+          "basis": "FIRST_HAND"
+        }
+      ],
+      "rights": {
+        "internal_use": "CONDITIONAL",
+        "publish_derivatives": "CONDITIONAL",
+        "redistribute_originals": "CONDITIONAL"
+      },
+      "attribution": [
+        "Contains modified Copernicus Sentinel data [Year]"
+      ],
+      "doi": {
+        "S2_L2A": "10.5270/S2_-znk9xsj",
+        "S2_L1C": "10.5270/S2_-742ikth",
+        "S1_GRD": null,
+        "S3_SLSTR_LST": null
+      },
+      "conditions": [
+        "Datos originales: «Copernicus Sentinel data [Year]».",
+        "Las FAQ de CDSE, leídas, reproducen las fórmulas de atribución; los derechos se anotan según resumen de buscador y hay que confirmarlos en el aviso completo."
+      ],
+      "conflicts": [
+        {
+          "id": "OPENEO-RESULT-PROPRIETARY",
+          "description": "El resultado openEO del piloto declara licencia «proprietary» (docs/datos/geo-obs/openeo-s2-grandvalira-output-audit-20261219.json:54) y no enlaza condiciones; no se sabe si añade algo al aviso Sentinel.",
+          "status": "OPEN"
+        }
+      ]
+    },
+    {
+      "id": "cop_dem_glo30",
+      "provider": "Unión Europea / ESA · DLR · Airbus Defence and Space",
+      "products": [
+        "Copernicus DEM GLO-30 (WorldDEM-30)"
+      ],
+      "read_level": "FIRST_HAND",
+      "documents": [
+        {
+          "url": "https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf",
+          "role": "GOVERNING_TEXT",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "9cd37d37ea654bbcaf0a2e059e6a3a5b5f76072824d8dd860ccf274ada8951bd",
+          "text_sha256": null,
+          "bytes": 113786
+        },
+        {
+          "url": "https://stac.dataspace.copernicus.eu/v1/collections?limit=500",
+          "role": "PRODUCT_METADATA",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "6c4e3abc977cbf8897a85e4a701d0a461a45cedf6e1932fb0b2dbff16100696f",
+          "text_sha256": null,
+          "bytes": 3659603
+        }
+      ],
+      "clauses": [
+        {
+          "ref": "Art. 4",
+          "quote": "adaptation, modification and combination with other data and information",
+          "basis": "FIRST_HAND"
+        },
+        {
+          "ref": "Art. 6 b)",
+          "quote": "Where the Copernicus WorldDEM-30 data have been adapted or modified, the User shall provide the following notice",
+          "basis": "FIRST_HAND"
+        },
+        {
+          "ref": "Art. 6 c)",
+          "quote": "The following sentence or its translation in any language shall be added",
+          "basis": "FIRST_HAND"
+        }
+      ],
+      "rights": {
+        "internal_use": "YES",
+        "publish_derivatives": "CONDITIONAL",
+        "redistribute_originals": "CONDITIONAL"
+      },
+      "attribution": [
+        "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+        "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30"
+      ],
+      "doi": {
+        "GLO-30": "10.5270/ESA-c5d3d65"
+      },
+      "conditions": [
+        "Aviso del art. 6 b) si está adaptado; el del 6 a) si se distribuye el original.",
+        "Frase de exención del art. 6 c) o su traducción.",
+        "No sugerir respaldo oficial (6 d) y trasladar las obligaciones a terceros (6 e)."
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "osm",
+      "provider": "OpenStreetMap Foundation",
+      "products": [
+        "Límites de estaciones, pistas y remontes"
+      ],
+      "read_level": "FIRST_HAND",
+      "documents": [
+        {
+          "url": "https://www.openstreetmap.org/copyright",
+          "role": "GOVERNING_TEXT",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "710faf93c522cdc5d630765d7375154138274ec6b273d663afa630619a13b126",
+          "text_sha256": "c01028ccd4f9d77fadcb40a752a7271eecd1d18206bf811a5fe5fe92cef58f1c",
+          "bytes": 21375
+        },
+        {
+          "url": "https://opendatacommons.org/licenses/odbl/odbl-10.txt",
+          "role": "GOVERNING_TEXT",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "607680718977f6f6c9607972afd98f208573f19251315ed1362a8589b51beaf5",
+          "text_sha256": null,
+          "bytes": 25278
+        }
+      ],
+      "clauses": [
+        {
+          "ref": "OSM copyright",
+          "quote": "you may distribute the result only under the same license",
+          "basis": "FIRST_HAND"
+        },
+        {
+          "ref": "ODbL 4.3",
+          "quote": "You must include a notice associated with the Produced Work",
+          "basis": "FIRST_HAND"
+        },
+        {
+          "ref": "ODbL 4.6",
+          "quote": "offer to recipients of the Derivative Database or Produced Work a copy in a machine readable form",
+          "basis": "FIRST_HAND"
+        }
+      ],
+      "rights": {
+        "internal_use": "YES",
+        "publish_derivatives": "CONDITIONAL",
+        "redistribute_originals": "CONDITIONAL"
+      },
+      "attribution": [
+        "© OpenStreetMap contributors",
+        "https://www.openstreetmap.org/copyright"
+      ],
+      "doi": {},
+      "conditions": [
+        "Indicar que los datos están bajo ODbL y enlazar la licencia.",
+        "Base derivada de uso público: misma licencia (4.4) y copia o método de alteración accesible (4.6)."
+      ],
+      "conflicts": [
+        {
+          "id": "OSM-DERIVED-DATABASE",
+          "description": "Sin decidir si las particiones de 250 m y los soportes por estación son base de datos derivada (ODbL 4.4 y 4.6) u obra producida (4.3).",
+          "status": "OPEN"
+        }
+      ]
+    },
+    {
+      "id": "cmems",
+      "provider": "Mercator Ocean International · Copernicus Marine Service",
+      "products": [
+        "SST L4 del Mediterráneo, UHR y anomalía (moi-00172)"
+      ],
+      "read_level": "SEARCH_SUMMARY",
+      "documents": [
+        {
+          "url": "https://marine.copernicus.eu/user-corner/service-commitments-and-licence",
+          "role": "GOVERNING_TEXT",
+          "read_level": "SEARCH_SUMMARY",
+          "date": "2026-12-24",
+          "sha256": null,
+          "text_sha256": null,
+          "bytes": null,
+          "not_read_reason": "el servidor respondió solo con una comprobación JavaScript de 265 bytes; no se rodeó"
+        }
+      ],
+      "clauses": [
+        {
+          "ref": "Extracto de buscador",
+          "quote": "Generated using E.U. Copernicus Marine Service Information",
+          "basis": "SECONDARY"
+        }
+      ],
+      "rights": {
+        "internal_use": "CONDITIONAL",
+        "publish_derivatives": "CONDITIONAL",
+        "redistribute_originals": "CONDITIONAL"
+      },
+      "attribution": [
+        "Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00172"
+      ],
+      "doi": {
+        "SST": "10.48670/moi-00172"
+      },
+      "conditions": [
+        "Derechos anotados según resumen de buscador. Los comentarios de la issue 501 dicen que hubo un PDF de licencia revisado en archivo privado; no se ha comprobado aquí."
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "sma_andorra",
+      "provider": "Govern d'Andorra · Servei Meteorològic Nacional",
+      "products": [
+        "36 registros de nieve nueva",
+        "Serie diaria histórica de Envalira"
+      ],
+      "read_level": "FIRST_HAND",
+      "documents": [
+        {
+          "url": "https://www.meteo.ad/legal",
+          "role": "GOVERNING_TEXT",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "9a21648593a49d313aeeaa1b04489104b666c66887dea01cdec72362913e8d68",
+          "text_sha256": "6672d59c613f766eb70a1065b4ff530f74be123d049c905b1fa517a3cef16a1c",
+          "bytes": 55109
+        }
+      ],
+      "clauses": [
+        {
+          "ref": "Avís legal",
+          "quote": "comporta l’acceptació de les condicions previstes en aquest avís legal",
+          "basis": "FIRST_HAND"
+        }
+      ],
+      "rights": {
+        "internal_use": "CONDITIONAL",
+        "publish_derivatives": "UNKNOWN",
+        "redistribute_originals": "UNKNOWN"
+      },
+      "attribution": [
+        "Servei Meteorològic Nacional d'Andorra (Govern d'Andorra)"
+      ],
+      "doi": {},
+      "conditions": [
+        "El aviso leído trata titularidad, privacidad y cookies: no contiene cláusula de reutilización, ni a favor ni en contra."
+      ],
+      "conflicts": [
+        {
+          "id": "SMA-NO-REUSE-CLAUSE",
+          "description": "El silencio del aviso no equivale a permiso: hace falta respuesta escrita del SMN.",
+          "status": "OPEN"
+        }
+      ]
+    },
+    {
+      "id": "meteocat_xema",
+      "provider": "Servei Meteorològic de Catalunya · Generalitat de Catalunya",
+      "products": [
+        "XEMA semihoraria (nzvn-apee)"
+      ],
+      "read_level": "FIRST_HAND",
+      "documents": [
+        {
+          "url": "https://www.meteo.cat/wpweb/avis-legal/",
+          "role": "GOVERNING_TEXT",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "4a053f054d7f5c4260ddf2a95fc5f6b13eb71d2b8ffc3bcdf22b1d6428b32f00",
+          "text_sha256": "30d0887577ee61a2b8ee10234cf4f0d8ae97b38ee1e592fdc47255d674866048",
+          "bytes": 108729
+        },
+        {
+          "url": "https://www.meteo.cat/wpweb/serveis/dades-obertes/",
+          "role": "SUPPORTING",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "bbd0c0e6295eb3a1f35caac2f030da16e8435d7d541c52ddc97fc1fb644cfafa",
+          "text_sha256": "e6da192cf440f34750f57b6a3f6e7fb4cbd740a1e29edaac0d97acde76a19c2e",
+          "bytes": 100834
+        },
+        {
+          "url": "https://analisi.transparenciacatalunya.cat/Medi-Ambient/Dades-meteorol-giques-de-la-XEMA/nzvn-apee",
+          "role": "PRODUCT_METADATA",
+          "read_level": "SEARCH_SUMMARY",
+          "date": "2026-12-24",
+          "sha256": null,
+          "text_sha256": null,
+          "bytes": null,
+          "not_read_reason": "host no abierto en la sesión"
+        }
+      ],
+      "clauses": [
+        {
+          "ref": "Informació continguda a Meteocat",
+          "quote": "Que el contingut de la informació no sigui alterat",
+          "basis": "FIRST_HAND"
+        },
+        {
+          "ref": "Propietat intel·lectual",
+          "quote": "extracció i/o reutilització de la totalitat o d’ una part substancial del contingut de qualsevol base de dades",
+          "basis": "FIRST_HAND"
+        },
+        {
+          "ref": "Informació continguda a Meteocat",
+          "quote": "Que s’indiqui la data de la darrera actualització",
+          "basis": "FIRST_HAND"
+        }
+      ],
+      "rights": {
+        "internal_use": "CONDITIONAL",
+        "publish_derivatives": "UNKNOWN",
+        "redistribute_originals": "UNKNOWN"
+      },
+      "attribution": [
+        "Meteocat XEMA (Servei Meteorològic de Catalunya), dades obertes de la Generalitat de Catalunya; dades fins a <fecha>"
+      ],
+      "doi": {},
+      "conditions": [
+        "Información no sujeta a propiedad intelectual: sin alterar, sin desnaturalizar, con fuente y fecha.",
+        "Bases de datos: extracción sustancial o sistemática prohibida sin licencia."
+      ],
+      "conflicts": [
+        {
+          "id": "XEMA-NOTICE-VS-DATASET",
+          "description": "El aviso web permite y prohíbe según el tipo de contenido, y la licencia de la ficha del conjunto abierto no se ha leído. Un buscador muestra fichas con licencias distintas.",
+          "status": "OPEN"
+        }
+      ]
+    },
+    {
+      "id": "ecmwf_open_data",
+      "provider": "ECMWF",
+      "products": [
+        "IFS, datos abiertos en tiempo real"
+      ],
+      "read_level": "SEARCH_SUMMARY",
+      "documents": [
+        {
+          "url": "https://www.ecmwf.int/en/forecasts/datasets/open-data",
+          "role": "GOVERNING_TEXT",
+          "read_level": "SEARCH_SUMMARY",
+          "date": "2026-12-24",
+          "sha256": null,
+          "text_sha256": null,
+          "bytes": null,
+          "not_read_reason": "host no abierto en la sesión"
+        }
+      ],
+      "clauses": [
+        {
+          "ref": "Extracto de buscador",
+          "quote": "CC-BY-4.0 licence and the ECMWF Terms of Use",
+          "basis": "SECONDARY"
+        }
+      ],
+      "rights": {
+        "internal_use": "CONDITIONAL",
+        "publish_derivatives": "CONDITIONAL",
+        "redistribute_originals": "CONDITIONAL"
+      },
+      "attribution": [
+        "© [year] European Centre for Medium-Range Weather Forecasts (ECMWF), www.ecmwf.int, CC BY 4.0"
+      ],
+      "doi": {},
+      "conditions": [
+        "Texto de atribución por confirmar en la página de licencia."
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "noaa_gfs",
+      "provider": "NOAA / NCEP",
+      "products": [
+        "GFS sflux"
+      ],
+      "read_level": "REPO_DECLARED",
+      "documents": [
+        {
+          "url": "https://www.nco.ncep.noaa.gov/pmb/products/gfs/gfs.t00z.sfluxgrbf001.grib2.shtml",
+          "role": "GOVERNING_TEXT",
+          "read_level": "REPO_DECLARED",
+          "date": "2026-12-24",
+          "sha256": null,
+          "text_sha256": null,
+          "bytes": null,
+          "not_read_reason": "host no abierto; el repositorio enlaza el producto pero no declara licencia"
+        }
+      ],
+      "clauses": [],
+      "rights": {
+        "internal_use": "UNKNOWN",
+        "publish_derivatives": "UNKNOWN",
+        "redistribute_originals": "UNKNOWN"
+      },
+      "attribution": [
+        "NOAA/NCEP Global Forecast System"
+      ],
+      "doi": {},
+      "conditions": [
+        "El repositorio no documenta condiciones."
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "meteofrance_nivo",
+      "provider": "Météo-France",
+      "products": [
+        "Observaciones y perfiles nivológicos"
+      ],
+      "read_level": "REPO_DECLARED",
+      "documents": [
+        {
+          "url": "https://donneespubliques.meteofrance.fr/",
+          "role": "GOVERNING_TEXT",
+          "read_level": "REPO_DECLARED",
+          "date": "2026-12-24",
+          "sha256": null,
+          "text_sha256": null,
+          "bytes": null,
+          "not_read_reason": "host no abierto; src/knowledge_base.py declara Etalab 2.0 para datos públicos, no para este conjunto"
+        }
+      ],
+      "clauses": [],
+      "rights": {
+        "internal_use": "CONDITIONAL",
+        "publish_derivatives": "UNKNOWN",
+        "redistribute_originals": "UNKNOWN"
+      },
+      "attribution": [
+        "Météo-France"
+      ],
+      "doi": {},
+      "conditions": [
+        "Confirmar la licencia del conjunto concreto y la fecha de actualización."
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "envidat_wfj_mod",
+      "provider": "EnviDat / SLF",
+      "products": [
+        "WFJ_MOD v7 (Wever 2017)"
+      ],
+      "read_level": "REPO_DECLARED",
+      "documents": [
+        {
+          "url": "https://www.envidat.ch/metadata/10-16904-1",
+          "role": "GOVERNING_TEXT",
+          "read_level": "REPO_DECLARED",
+          "date": "2026-12-24",
+          "sha256": null,
+          "text_sha256": null,
+          "bytes": null,
+          "not_read_reason": "host no abierto; scripts/geo_obs_wfj_mod.py:48 exige ODbL en la ficha"
+        },
+        {
+          "url": "https://opendatacommons.org/licenses/odbl/odbl-10.txt",
+          "role": "GOVERNING_TEXT",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "607680718977f6f6c9607972afd98f208573f19251315ed1362a8589b51beaf5",
+          "text_sha256": null,
+          "bytes": 25278
+        }
+      ],
+      "clauses": [],
+      "rights": {
+        "internal_use": "CONDITIONAL",
+        "publish_derivatives": "CONDITIONAL",
+        "redistribute_originals": "CONDITIONAL"
+      },
+      "attribution": [
+        "Wever, N. (2017), WFJ_MOD v7, EnviDat, DOI 10.16904/1, ODbL 1.0"
+      ],
+      "doi": {
+        "WFJ_MOD": "10.16904/1"
+      },
+      "conditions": [
+        "ODbL leída; que este conjunto la use es declaración del repositorio."
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "envidat_ros",
+      "provider": "EnviDat / SLF",
+      "products": [
+        "Lluvia sobre nieve (Capelli et al. 2020)"
+      ],
+      "read_level": "REPO_DECLARED",
+      "documents": [
+        {
+          "url": "https://doi.org/10.16904/envidat.186",
+          "role": "GOVERNING_TEXT",
+          "read_level": "REPO_DECLARED",
+          "date": "2026-12-24",
+          "sha256": null,
+          "text_sha256": null,
+          "bytes": null,
+          "not_read_reason": "host no abierto; scripts/geo_obs_envidat_ros.py:63"
+        },
+        {
+          "url": "https://opendatacommons.org/licenses/odbl/odbl-10.txt",
+          "role": "GOVERNING_TEXT",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "607680718977f6f6c9607972afd98f208573f19251315ed1362a8589b51beaf5",
+          "text_sha256": null,
+          "bytes": 25278
+        }
+      ],
+      "clauses": [],
+      "rights": {
+        "internal_use": "CONDITIONAL",
+        "publish_derivatives": "CONDITIONAL",
+        "redistribute_originals": "CONDITIONAL"
+      },
+      "attribution": [
+        "Capelli et al. (2020), EnviDat, DOI 10.16904/envidat.186, ODbL 1.0"
+      ],
+      "doi": {
+        "ROS": "10.16904/envidat.186"
+      },
+      "conditions": [
+        "Conservar atribución y derechos separados del contenido."
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "envidat_pst",
+      "provider": "EnviDat / SLF",
+      "products": [
+        "Perfil PST (Bergfeld y van Herwijnen 2025)"
+      ],
+      "read_level": "REPO_DECLARED",
+      "documents": [
+        {
+          "url": "https://doi.org/10.16904/envidat.679",
+          "role": "GOVERNING_TEXT",
+          "read_level": "REPO_DECLARED",
+          "date": "2026-12-24",
+          "sha256": null,
+          "text_sha256": null,
+          "bytes": null,
+          "not_read_reason": "host no abierto; scripts/geo_obs_caaml_structural.py:118"
+        }
+      ],
+      "clauses": [],
+      "rights": {
+        "internal_use": "CONDITIONAL",
+        "publish_derivatives": "CONDITIONAL",
+        "redistribute_originals": "CONDITIONAL"
+      },
+      "attribution": [
+        "Bergfeld & van Herwijnen (2025), EnviDat, DOI 10.16904/envidat.679, CC BY 4.0"
+      ],
+      "doi": {
+        "PST": "10.16904/envidat.679"
+      },
+      "conditions": [
+        "Confirmar licencia en la ficha."
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "nasa_lpdaac",
+      "provider": "NASA · LP DAAC",
+      "products": [
+        "MOD11A1 v061",
+        "VNP21A1D v002",
+        "MCD43A3 v061"
+      ],
+      "read_level": "SEARCH_SUMMARY",
+      "documents": [
+        {
+          "url": "https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance",
+          "role": "GOVERNING_TEXT",
+          "read_level": "SEARCH_SUMMARY",
+          "date": "2026-12-24",
+          "sha256": null,
+          "text_sha256": null,
+          "bytes": null,
+          "not_read_reason": "Earthdata devolvió 403 y LP DAAC 503"
+        },
+        {
+          "url": "https://cmr.earthdata.nasa.gov/search/collections.umm_json?short_name=MOD11A1&version=061",
+          "role": "PRODUCT_METADATA",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "62f778f019e0de42f997b1c671abe2e724a111add41b77c5585f6c1dd1e5fa48",
+          "text_sha256": null,
+          "bytes": 65475
+        },
+        {
+          "url": "https://cmr.earthdata.nasa.gov/search/collections.umm_json?short_name=VNP21A1D&version=002",
+          "role": "PRODUCT_METADATA",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "6ce1307ad7ec9400c088ad7d10220f23b26eb7fdc7094ffdc80be4a847a8d03c",
+          "text_sha256": null,
+          "bytes": 21261
+        },
+        {
+          "url": "https://cmr.earthdata.nasa.gov/search/collections.umm_json?short_name=MCD43A3&version=061",
+          "role": "PRODUCT_METADATA",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "06bf9c3c12a292d3a47774c4ff88bca3b6fa4df2d2cff688ba6e95ccd3e48dcc",
+          "text_sha256": null,
+          "bytes": 42643
+        }
+      ],
+      "clauses": [
+        {
+          "ref": "CMR, UseConstraints de MOD11A1",
+          "quote": "License URL for data use policy",
+          "basis": "FIRST_HAND"
+        },
+        {
+          "ref": "Extracto de buscador",
+          "quote": "no restrictions on the use of these data",
+          "basis": "SECONDARY"
+        }
+      ],
+      "rights": {
+        "internal_use": "CONDITIONAL",
+        "publish_derivatives": "CONDITIONAL",
+        "redistribute_originals": "CONDITIONAL"
+      },
+      "attribution": [
+        "<autores>, <título>. NASA Land Processes Distributed Active Archive Center. https://doi.org/<DOI>"
+      ],
+      "doi": {
+        "MOD11A1": "10.5067/MODIS/MOD11A1.061",
+        "VNP21A1D": "10.5067/VIIRS/VNP21A1D.002",
+        "MCD43A3": "10.5067/MODIS/MCD43A3.061"
+      },
+      "conditions": [
+        "Candidata: ninguna línea la usa en la base revisada.",
+        "El buscador resume uso sin restricciones y cita recomendada; el texto no se ha leído."
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "icgc",
+      "provider": "Institut Cartogràfic i Geològic de Catalunya",
+      "products": [
+        "Solo enlaces a boletines de aludes"
+      ],
+      "read_level": "FIRST_HAND",
+      "documents": [
+        {
+          "url": "https://www.icgc.cat/ca/Ajuda/Avis-legal",
+          "role": "GOVERNING_TEXT",
+          "read_level": "FIRST_HAND",
+          "date": "2026-12-24",
+          "sha256": "e22c4fb088a8db338fc4dae8493ed805ead3339797fb1ea90d7581a46198d6f8",
+          "text_sha256": "80977fd72f342011e08fdd9388d43b66a48399f50395d0b3e06a636ffafe79ad",
+          "bytes": 169611
+        }
+      ],
+      "clauses": [
+        {
+          "ref": "Reutilització",
+          "quote": "No desnaturalitzar el sentit de la informació",
+          "basis": "FIRST_HAND"
+        },
+        {
+          "ref": "Reutilització",
+          "quote": "Mencionar la data de l'última actualització de la informació",
+          "basis": "FIRST_HAND"
+        }
+      ],
+      "rights": {
+        "internal_use": "YES",
+        "publish_derivatives": "CONDITIONAL",
+        "redistribute_originals": "CONDITIONAL"
+      },
+      "attribution": [
+        "Institut Cartogràfic i Geològic de Catalunya"
+      ],
+      "doi": {},
+      "conditions": [
+        "Citar fuente y fecha; prevalece la licencia propia de cada obra.",
+        "No la usa ninguna de las nueve líneas."
+      ],
+      "conflicts": []
+    }
+  ],
+  "lines": [
+    {
+      "id": "STAC_METADATA",
+      "sources": [
+        {
+          "id": "clms",
+          "role": "PRIMARY"
+        },
+        {
+          "id": "cdse_terms",
+          "role": "SECONDARY"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "scripts/geo_obs_catalogue_crosswalk.py",
+          "line": 202,
+          "contains": "report = {\"schema\": \"geo-obs-catalogue-crosswalk/",
+          "attribution": "MISSING",
+          "detail": "el recibo no nombra CLMS ni CDSE como fuente con su aviso"
+        },
+        {
+          "path": "scripts/geo_obs_stac_discovery.py",
+          "line": 43,
+          "contains": "\"license\": collection.get(\"license\")",
+          "attribution": "MISSING",
+          "detail": "copia el campo de licencia del catálogo, sin atribución"
+        }
+      ],
+      "verdict": "PARTIAL",
+      "ready_for_acceptance": false,
+      "missing": [
+        "Leer los términos de CDSE (capítulo 3), también para los metadatos del catálogo.",
+        "Añadir la atribución CLMS y CDSE a los dos recibos.",
+        "Verificación por alguien distinto del autor.",
+        "Aceptación expresa del titular."
+      ],
+      "verifier": null,
+      "owner_acceptance": null
+    },
+    {
+      "id": "FSC_TCD_CLD_QA",
+      "sources": [
+        {
+          "id": "clms",
+          "role": "PRIMARY"
+        },
+        {
+          "id": "cdse_terms",
+          "role": "SECONDARY"
+        },
+        {
+          "id": "cop_dem_glo30",
+          "role": "SECONDARY"
+        },
+        {
+          "id": "osm",
+          "role": "SECONDARY"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "scripts/geo_obs_e1b_raster_probe.py",
+          "line": 343,
+          "contains": "\"source_attribution\":\"Generated using European Union",
+          "attribution": "PARTIAL",
+          "detail": "fórmula CLMS correcta y sin respaldo de la UE; falta el DOI de FSC"
+        },
+        {
+          "path": "scripts/geo_obs_e1b_spatial.py",
+          "line": 151,
+          "contains": "\"source_attribution\":\"Generated using European Union",
+          "attribution": "PARTIAL",
+          "detail": "sin DOI; falta «'s» de la fórmula y OSM"
+        },
+        {
+          "path": "scripts/geo_obs_fsc_paired.py",
+          "line": 71,
+          "contains": "\"source_attribution\":\"Generated using European Union",
+          "attribution": "PARTIAL",
+          "detail": "sin DOI; falta «'s» de la fórmula y OSM"
+        },
+        {
+          "path": "scripts/geo_obs_fsc_tcd_join.py",
+          "line": 188,
+          "contains": "\"attribution\":\"European Union Copernicus Land",
+          "attribution": "PARTIAL",
+          "detail": "sin «Generated using» ni DOI"
+        },
+        {
+          "path": "scripts/geo_obs_tcd_native.py",
+          "line": 86,
+          "contains": "\"attribution\":\"European Union Copernicus Land",
+          "attribution": "PARTIAL",
+          "detail": "sin «Generated using» ni DOI"
+        },
+        {
+          "path": "scripts/geo_obs_terrain.py",
+          "line": 197,
+          "contains": "\"source_attribution\":\"Copernicus DEM GLO-30",
+          "attribution": "PARTIAL",
+          "detail": "aviso del DEM incompleto y CLMS sin fórmula"
+        },
+        {
+          "path": "scripts/geo_obs_mask_archive_audit.py",
+          "line": 115,
+          "contains": "\"schema\":\"geo-obs-mask-aggregate-audit/0.1\"",
+          "attribution": "MISSING",
+          "detail": "agrega seis recibos FSC sin trasladar su atribución"
+        }
+      ],
+      "verdict": "PARTIAL",
+      "ready_for_acceptance": false,
+      "missing": [
+        "Usar la fórmula CLMS exacta con DOI; localizar el DOI de TCD y TCDCL o confirmar que no existe.",
+        "Completar los avisos del DEM y de OSM.",
+        "Leer los términos de CDSE.",
+        "Decidir la clasificación ODbL de los recortes por estación.",
+        "Verificación por alguien distinto del autor.",
+        "Aceptación expresa del titular."
+      ],
+      "verifier": null,
+      "owner_acceptance": null
+    },
+    {
+      "id": "SCL_NATIVE",
+      "sources": [
+        {
+          "id": "sentinel_data",
+          "role": "PRIMARY"
+        },
+        {
+          "id": "cdse_terms",
+          "role": "SECONDARY"
+        },
+        {
+          "id": "cop_dem_glo30",
+          "role": "SECONDARY"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "scripts/geo_obs_s2_native_contrast.py",
+          "line": 271,
+          "contains": "report = {\"schema\": \"geo-obs-s2-native-contrast/0.1\"",
+          "attribution": "MISSING",
+          "detail": "sin aviso Sentinel"
+        },
+        {
+          "path": "scripts/geo_obs_ndsi_scl_audit.py",
+          "line": 34,
+          "contains": "\"schema\": \"geo-obs-ndsi-scl-disagreement/0.1\"",
+          "attribution": "MISSING",
+          "detail": "sin aviso Sentinel"
+        },
+        {
+          "path": "scripts/geo_obs_grandvalira_illumination.py",
+          "line": 74,
+          "contains": "\"attribution\": \"Copernicus DEM GLO-30",
+          "attribution": "PARTIAL",
+          "detail": "aviso del DEM incompleto"
+        }
+      ],
+      "verdict": "BLOCKED",
+      "ready_for_acceptance": false,
+      "missing": [
+        "Leer completo el aviso legal Sentinel.",
+        "Aclarar la etiqueta «proprietary» del resultado openEO.",
+        "Añadir «Contains modified Copernicus Sentinel data 2026» y completar el aviso del DEM.",
+        "Leer los términos de CDSE.",
+        "Verificación por alguien distinto del autor.",
+        "Aceptación expresa del titular."
+      ],
+      "verifier": null,
+      "owner_acceptance": null
+    },
+    {
+      "id": "NDSI",
+      "sources": [
+        {
+          "id": "sentinel_data",
+          "role": "PRIMARY"
+        },
+        {
+          "id": "cdse_terms",
+          "role": "SECONDARY"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "scripts/geo_obs_ndsi_pilot.py",
+          "line": 138,
+          "contains": "\"license_review\": \"pending\"",
+          "attribution": "MISSING",
+          "detail": "declara la revisión pendiente; sin aviso Sentinel"
+        },
+        {
+          "path": "scripts/geo_obs_ndsi_scl_audit.py",
+          "line": 34,
+          "contains": "\"schema\": \"geo-obs-ndsi-scl-disagreement/0.1\"",
+          "attribution": "MISSING",
+          "detail": "sin aviso Sentinel"
+        }
+      ],
+      "verdict": "BLOCKED",
+      "ready_for_acceptance": false,
+      "missing": [
+        "Leer completo el aviso legal Sentinel.",
+        "Aclarar la etiqueta «proprietary» del resultado openEO.",
+        "Añadir «Contains modified Copernicus Sentinel data 2026».",
+        "Leer los términos de CDSE.",
+        "Verificación por alguien distinto del autor.",
+        "Aceptación expresa del titular."
+      ],
+      "verifier": null,
+      "owner_acceptance": null
+    },
+    {
+      "id": "SAR_SWS_WDS",
+      "sources": [
+        {
+          "id": "clms",
+          "role": "PRIMARY"
+        },
+        {
+          "id": "sentinel_data",
+          "role": "SECONDARY"
+        },
+        {
+          "id": "cdse_terms",
+          "role": "SECONDARY"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "scripts/geo_obs_sar_parent_candidates.py",
+          "line": 86,
+          "contains": "report={\"schema\":\"geo-obs-sar-candidate/0.1\"",
+          "attribution": "MISSING",
+          "detail": "sin aviso CLMS ni Sentinel"
+        },
+        {
+          "path": "scripts/geo_obs_sar_acquisition_probe.py",
+          "line": 112,
+          "contains": "report = {\"schema\": \"geo-obs-sar-acquisition-candidates/0.1\"",
+          "attribution": "MISSING",
+          "detail": "sin aviso CLMS ni Sentinel"
+        }
+      ],
+      "verdict": "PARTIAL",
+      "ready_for_acceptance": false,
+      "missing": [
+        "Añadir la fórmula CLMS con los DOI de SWS y WDS, y el aviso Sentinel para los candidatos S1 y S2.",
+        "Leer el aviso legal Sentinel y los términos de CDSE.",
+        "Verificación por alguien distinto del autor.",
+        "Aceptación expresa del titular."
+      ],
+      "verifier": null,
+      "owner_acceptance": null
+    },
+    {
+      "id": "CMEMS_SST",
+      "sources": [
+        {
+          "id": "cmems",
+          "role": "PRIMARY"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "scripts/geo_obs_cmems_sst_probe.py",
+          "line": 72,
+          "contains": "\"source_attribution\":\"E.U. Copernicus Marine Service",
+          "attribution": "PARTIAL",
+          "detail": "fuente y DOI presentes; falta «Generated using»"
+        },
+        {
+          "path": "scripts/geo_obs_cmems_catalogue_probe.py",
+          "line": 38,
+          "contains": "\"license_review\":\"PENDING_PRODUCT_TERMS\"",
+          "attribution": "MISSING",
+          "detail": "declara la revisión pendiente"
+        },
+        {
+          "path": "scripts/geo_obs_cmems_sst_replay.py",
+          "line": 108,
+          "contains": "\"license_review\":\"pending\"",
+          "attribution": "MISSING",
+          "detail": "declara la revisión pendiente"
+        }
+      ],
+      "verdict": "BLOCKED",
+      "ready_for_acceptance": false,
+      "missing": [
+        "Leer la licencia CMEMS: el titular puede guardarla desde un navegador y aportar su SHA-256.",
+        "Añadir la fórmula para productos derivados con DOI.",
+        "Verificación por alguien distinto del autor.",
+        "Aceptación expresa del titular."
+      ],
+      "verifier": null,
+      "owner_acceptance": null
+    },
+    {
+      "id": "H10_H11_SOO",
+      "sources": [
+        {
+          "id": "cop_dem_glo30",
+          "role": "PRIMARY"
+        },
+        {
+          "id": "osm",
+          "role": "PRIMARY"
+        },
+        {
+          "id": "ecmwf_open_data",
+          "role": "PRIMARY"
+        },
+        {
+          "id": "sma_andorra",
+          "role": "PRIMARY"
+        },
+        {
+          "id": "meteocat_xema",
+          "role": "SECONDARY"
+        },
+        {
+          "id": "noaa_gfs",
+          "role": "SECONDARY"
+        },
+        {
+          "id": "meteofrance_nivo",
+          "role": "SECONDARY"
+        },
+        {
+          "id": "envidat_wfj_mod",
+          "role": "SECONDARY"
+        },
+        {
+          "id": "envidat_ros",
+          "role": "SECONDARY"
+        },
+        {
+          "id": "envidat_pst",
+          "role": "SECONDARY"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "scripts/geo_obs_research_preview.py",
+          "line": 32,
+          "contains": "© OpenStreetMap contributors — ODbL",
+          "attribution": "PARTIAL",
+          "detail": "cita OSM, DEM y ECMWF; aviso del DEM incompleto, ECMWF sin licencia, sin enlace ODbL"
+        },
+        {
+          "path": "scripts/geo_obs_distributed_fields.py",
+          "line": 128,
+          "contains": "\"schema\":\"geo-obs-distributed-physical-scenarios/0.1\"",
+          "attribution": "MISSING",
+          "detail": "usa límites OSM sin atribución en el recibo"
+        },
+        {
+          "path": "scripts/geo_obs_native_dem_replay.py",
+          "line": 404,
+          "contains": "\"schema\":\"geo-obs-native-dem-conditional-replay/0.1\"",
+          "attribution": "MISSING",
+          "detail": "usa DEM, OSM e IFS sin atribución en el recibo"
+        },
+        {
+          "path": "scripts/geo_obs_envalira_history.py",
+          "line": 71,
+          "contains": "\"source\":\"Servei Meteorològic Nacional d'Andorra\"",
+          "attribution": "PARTIAL",
+          "detail": "nombra la fuente; condiciones de reutilización sin conocer"
+        }
+      ],
+      "verdict": "BLOCKED",
+      "ready_for_acceptance": false,
+      "missing": [
+        "Pedir al SMN de Andorra condiciones de reutilización por escrito.",
+        "Decidir la clasificación ODbL de las particiones por estación.",
+        "Leer de primera mano ECMWF, GFS, Météo-France y EnviDat, y la ficha del conjunto XEMA, o excluir esas fuentes de lo anunciado.",
+        "Completar los avisos en los recibos.",
+        "Verificación por alguien distinto del autor.",
+        "Aceptación expresa del titular."
+      ],
+      "verifier": null,
+      "owner_acceptance": null
+    },
+    {
+      "id": "ALBEDO",
+      "sources": [
+        {
+          "id": "sentinel_data",
+          "role": "PRIMARY"
+        },
+        {
+          "id": "cdse_terms",
+          "role": "SECONDARY"
+        },
+        {
+          "id": "nasa_lpdaac",
+          "role": "CANDIDATE"
+        }
+      ],
+      "outputs": [],
+      "verdict": "BLOCKED",
+      "ready_for_acceptance": false,
+      "missing": [
+        "No hay salida real que revisar.",
+        "Leer el aviso Sentinel y, si se adopta un producto NASA, su política de uso.",
+        "Verificación por alguien distinto del autor.",
+        "Aceptación expresa del titular."
+      ],
+      "verifier": null,
+      "owner_acceptance": null
+    },
+    {
+      "id": "LST",
+      "sources": [
+        {
+          "id": "sentinel_data",
+          "role": "PRIMARY"
+        },
+        {
+          "id": "cdse_terms",
+          "role": "SECONDARY"
+        },
+        {
+          "id": "nasa_lpdaac",
+          "role": "CANDIDATE"
+        }
+      ],
+      "outputs": [],
+      "verdict": "BLOCKED",
+      "ready_for_acceptance": false,
+      "missing": [
+        "No hay salida real que revisar.",
+        "Leer el aviso Sentinel y, si se adopta un producto NASA, su política de uso.",
+        "Verificación por alguien distinto del autor.",
+        "Aceptación expresa del titular."
+      ],
+      "verifier": null,
+      "owner_acceptance": null
+    }
+  ]
+}

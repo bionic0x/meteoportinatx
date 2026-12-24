@@ -7,7 +7,9 @@ on:
         description: 'Exact validated main commit (defaults to workflow SHA)'
         type: string
         required: false
+  # The probe compares the deployed backend with the PR base, and only main is deployed.
   pull_request:
+    branches: [main]
     paths:
       - 'src/nowcast_shared.py'
       - 'scripts/check_backend_public_contract.py'

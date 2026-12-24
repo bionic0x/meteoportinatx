@@ -22,13 +22,14 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m unittest discover -s tests -p test_a1_climatology_review.py
-      - name: Recover exact original #232 artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: a1-climatology-50040162781-1
-          run-id: 50040162781
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/candidate
+      - name: Recover exact immutable A1 input from verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/candidate"
+          gh release download archivo-a1-climatologia-2026-12 --repo bionic0x/meteoportinatx --pattern 'captura-50040162781-1.manifest.json' --pattern 'captura-50040162781-1.tar.gz' --dir "$RUNNER_TEMP/candidate"
+          cd "$RUNNER_TEMP/candidate"
+          printf '%s\n' '5a595313f187c5e1c92a04341712a807211519f5b1857b679165663d9f3967fa  captura-50040162781-1.manifest.json' '00177e46884d99e92b5479ce29c3544993dfd72383e04405aa12afe68ffb404a  captura-50040162781-1.tar.gz' | sha256sum -c -
       - name: Recompute and review 5/8/10 year coverage
         id: audit
         run: python scripts/a1_climatology_review.py review --dir "$RUNNER_TEMP/candidate"

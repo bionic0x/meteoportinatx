@@ -1,0 +1,60 @@
+name: CDS native independent restore
+on:
+  pull_request:
+    paths:
+      - 'scripts/cds_native_restore_gate.py'
+      - 'tests/test_cds_native_restore_gate.py'
+      - 'scripts/copernicus_native.py'
+      - 'scripts/archive_store.py'
+      - '.github/workflows/cds-native-restore.yml'
+  push:
+    branches: [release/0.8.0-dev]
+    paths:
+      - 'scripts/cds_native_restore_gate.py'
+      - 'scripts/copernicus_native.py'
+      - 'scripts/archive_store.py'
+      - '.github/workflows/cds-native-restore.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cds-native-restore
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_cds_native_restore_gate.py -v
+  native-restore:
+    needs: offline
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/release/0.8.0-dev' && vars.GDRIVE_ARCHIVE == 'activo' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore native blocks only from Drive
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/cds_native_restore_gate.py --out "$RUNNER_TEMP/cds-native-restore.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cds-native-restore-receipt
+          path: ${{ runner.temp }}/cds-native-restore.json
+          retention-days: 7
+          if-no-files-found: warn

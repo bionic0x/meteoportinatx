@@ -1,0 +1,35 @@
+{
+  "schema": "geo-obs-tcd-native-manifest/0.1",
+  "reference_year": 2024,
+  "version": "V01_R00",
+  "source_inventory_run": 50506183729,
+  "source_inventory_artifact": 17316259116,
+  "source_inventory_zip_sha256": "03dbd8fe9f277a52680a681a9fceb3bcac5c6290ccadf10cbfbd09e93dcb0718",
+  "selection": "All online 2024 density and confidence pairs in frozen AOI; no selection on pixels. Do not mix 2023; do not infer native footprint from catalogue membership.",
+  "tiles": {
+    "E36N21": {
+      "density": {
+        "id": "3953bdbb-b417-49ce-a9cd-8e57f61a6217",
+        "name": "CLMS_HRLVLCC_TCD_S2024_R10m_E36N21_03035_V01_R00",
+        "publication_utc": "2026-07-24T02:21:02.945858Z"
+      },
+      "confidence": {
+        "id": "7b02626d-60fb-4fd1-96bd-166dcab08d65",
+        "name": "CLMS_HRLVLCC_TCDCL_S2024_R10m_E36N21_03035_V01_R00",
+        "publication_utc": "2026-07-23T23:16:53.722958Z"
+      }
+    },
+    "E36N22": {
+      "density": {
+        "id": "a601caad-12b1-4c9b-81a6-6cfe8ee6c0ac",
+        "name": "CLMS_HRLVLCC_TCD_S2024_R10m_E36N22_03035_V01_R00",
+        "publication_utc": "2026-07-24T02:20:39.917148Z"
+      },
+      "confidence": {
+        "id": "149f8b04-86bd-4337-bdac-ac0411562177",
+        "name": "CLMS_HRLVLCC_TCDCL_S2024_R10m_E36N22_03035_V01_R00",
+        "publication_utc": "2026-07-23T23:16:59.466961Z"
+      }
+    }
+  }
+}

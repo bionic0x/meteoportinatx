@@ -1,0 +1,30 @@
+{
+  "source_run": 50495025532,
+  "source_artifact": 17312024733,
+  "source_zip_sha256": "d5526b9b76b3e1a28f569b31e43e7702eb5300a0ccb14c42f1775805d9c35e52",
+  "source_odata_sha256": "c2eaaf508d2f7ca153a99957c974be86c54e88405ba2c142ba40e113411ccc02",
+  "source_receipt_sha256": "997fb8aa6a2b96d632058a5b498006b68d07ee369d6a984c7f534220ba305d88",
+  "window_utc": [
+    "2026-12-05T00:00:00Z",
+    "2026-12-19T00:00:00Z"
+  ],
+  "selection": "latest online common product ID per type; catalogue start then ID tie-break; actual raster overlap not yet proven",
+  "samples": {
+    "FSC": {
+      "id": "60ae4576-20a9-4582-85ef-3032b93f6614",
+      "name": "CLMS_WSI_FSC_020m_T31TCH_20261215T105912_S2C_V200"
+    },
+    "GFSC": {
+      "id": "a5939913-b449-455b-b126-69ff02f814bf",
+      "name": "CLMS_WSI_GFSC_060m_T31TCH_20261218P7D_COMB_V102"
+    },
+    "SWS": {
+      "id": "aa4b32a1-7781-44f0-bc0c-83a79731a9f6",
+      "name": "CLMS_WSI_SWS_060m_T31TDH_20261218T173757_S1C_V200"
+    },
+    "WDS": {
+      "id": "968b7b0b-09b7-4c22-93b4-e594ef3955fe",
+      "name": "CLMS_WSI_WDS_060m_T31TCH_20261215T060803_S1C_V200"
+    }
+  }
+}

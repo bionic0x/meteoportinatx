@@ -1,7 +1,7 @@
 name: Unified meteorological regression
 on:
   push:
-    branches: [main]
+    branches: [main, release/0.8.0-dev]
   pull_request:
   workflow_dispatch:
 permissions:

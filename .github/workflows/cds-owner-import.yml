@@ -1,0 +1,57 @@
+name: CDS owner original reconciliation
+on:
+  pull_request:
+    paths:
+      - 'scripts/cds_owner_import.py'
+      - 'scripts/cds_owner_handoff.py'
+      - 'tests/test_cds_owner_import.py'
+      - '.github/workflows/cds-owner-import.yml'
+  push:
+    branches: [release/0.8.0-dev]
+    paths:
+      - 'scripts/cds_owner_import.py'
+      - '.github/workflows/cds-owner-import.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: copernicus-native-cds
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_cds_owner_import.py -v
+  reconcile:
+    needs: offline
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/release/0.8.0-dev' && vars.GDRIVE_ARCHIVE == 'activo' && vars.CDS_NATIVE_ACQUIRE == 'activo' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Reconcile verified nine-block owner archive without querying CDS
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/cds_owner_import.py --drive --execute --out "$RUNNER_TEMP/cds-owner-receipt.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cds-owner-reconciliation-receipt
+          path: ${{ runner.temp }}/cds-owner-receipt.json
+          if-no-files-found: warn
+          retention-days: 7

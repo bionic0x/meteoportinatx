@@ -1,0 +1,30 @@
+name: GEO-OBS exact catalogue crosswalk (public)
+on:
+  pull_request:
+    branches: ['research/geo-obs-08-integration']
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  crosswalk:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-08-openeo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/geo_obs_catalogue_crosswalk.py --self-test
+      - name: Exact OData and two STAC catalogues, 24 frozen products
+        timeout-minutes: 9
+        run: python scripts/geo_obs_catalogue_crosswalk.py --out geo-obs-catalogue-crosswalk.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: geo-obs-catalogue-crosswalk
+          path: geo-obs-catalogue-crosswalk.json
+          if-no-files-found: warn
+          retention-days: 30

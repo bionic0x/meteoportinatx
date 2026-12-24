@@ -1,0 +1,88 @@
+name: GEO-OBS 29 protected spring evidence gate
+on:
+  pull_request:
+    branches: ['release/0.8.0-dev']
+    paths:
+      - 'docs/datos/geo-obs/alpha-evidence-spring-protected-20261220.json'
+      - '.github/workflows/geo-obs-29-spring-protected-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  receipt-gate:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/geo-obs-29-spring-protected-evidence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify protected receipts and recompute twelve-scene aggregate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import hashlib,io,json,subprocess,zipfile
+          from pathlib import Path
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          canon=lambda d:json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+          s=json.loads(Path("docs/datos/geo-obs/alpha-evidence-spring-protected-20261220.json").read_bytes())
+          prior=json.loads(Path("docs/datos/geo-obs/alpha-evidence-targeted-20261220.json").read_bytes())
+          assert s["streams"]==prior["streams"] and all(s["evidence_refs"][k]==v for k,v in prior["evidence_refs"].items())
+          assert not any(s[k] for k in ("owner_approval","operational","ledger_eligible"))
+          e=s["evidence_refs"]
+          def receipt(p,member):
+              raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{p['artifact']}/zip"],check=True,stdout=subprocess.PIPE,timeout=30).stdout
+              assert len(raw)==p["zip_bytes"] and sha(raw)==p["zip_sha256"]
+              with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                  assert z.namelist()==[member] and z.testzip() is None
+                  d=json.loads(z.read(member))
+              h=d.pop("sha256_receipt")
+              assert h==p["receipt_sha256"]==sha(canon(d))
+              assert d["physical_validation"] is False and d["ledger_eligible"] is False
+              return d
+          p=e["targeted_jp2_protected"];d=receipt(p,"targeted-jp2-native.json")
+          assert d["status"]==p["status"]=="REAL_TARGETED_CONTRAST" and d["reflectance_resolved"] and not d["full_fallback"]
+          assert d["source_failed_receipt_sha256"]==e["native_offset_failed"]["receipt_sha256"]
+          assert d["provider_bytes"]==p["provider_bytes"] and d["provider_requests"]==p["provider_requests"]==10
+          for role,a in d["assets"].items():
+              assert a["cells"]==p["cells"][role] and a["cog_target_sha256"]==p[role+"_cog_sha256"]
+              assert a["exact_matches"]==(["native_dn"] if role=="scl" else ["native_offset_unclipped","native_offset_clip0","native_offset_clip1"])
+              assert all(x["archive"]["readback_verified"] and x["archive"]["sha256"]==x["sha256"] and x["archive"]["bytes"]==x["length"] for x in a["original_ranges"])
+          p=e["spring_native"];d=receipt(p,"seasonal-native.json")
+          assert d["status"]==p["status"]=="REAL_NATIVE_SEASONAL" and len(d["cases"])==4
+          assert d["http_bytes_received"]==p["provider_bytes"] and d["http_requests"]==p["provider_requests"]
+          for c in d["cases"]:
+              assert c["baseline"]=="05.11" and c["status"]=="REAL_NATIVE_SEASONAL"
+              assert len(c["assets"])==5 and len(c["window_hashes"])==6 and c["catalogue_archive"]["readback_verified"]
+              assert all(a["readback_verified"] for a in c["assets"].values())
+          q=e["selective_risk_12"];cases=d["cases"][:]
+          for p in q["source_artifacts"]:cases+=receipt(p,"seasonal-native.json")["cases"]
+          assert len(cases)==len({c["case"] for c in cases})==12
+          for k in ("raw","scl","combined"):
+              vals=[c["diagnostic"]["raw"] if k=="raw" else c["diagnostic"]["scl_terrestrial"] if k=="scl" else c["diagnostic"]["thresholds"]["20"]["scl_and_clear_halo"] for c in cases]
+              v={a:sum(x[a] for x in vals) for a in ("tp","tn","fp","fn","support","excluded")}
+              assert v==q[k] and v["support"]+v["excluded"]==q["N"]==30000
+          assert sum(x["n"] for x in q["spring_altitude"])==10000
+          assert sum(x["support"] for x in q["spring_altitude"])==sum(c["diagnostic"]["thresholds"]["20"]["scl_and_clear_halo"]["support"] for c in d["cases"])
+          assert sum(x["errors"] for x in q["spring_altitude"])==500
+          print("Protected transport, exact offset scope and 12-scene arithmetic PASS. Local private replay hashes pinned, not rerun here.")
+          PY
+      - name: Evaluate nine-stream alpha acceptance
+        run: |
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-spring-protected-20261220.json --out alpha-spring-decision.json
+          python - <<'PY'
+          import json
+          with open("alpha-spring-decision.json") as f:d=json.load(f)
+          assert d["status"]=="NO_GO" and len(d["advertised_stream_blockers"])==9
+          assert not any(d[k] for k in ("owner_approval","operational","ledger_eligible","tag_created","deployment_authorized"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geo-obs-29-alpha-spring-decision
+          path: alpha-spring-decision.json
+          if-no-files-found: error
+          retention-days: 30
