@@ -112,7 +112,8 @@ jobs:
         timeout-minutes: 16
         run: |
           started=$SECONDS
-          python -u src/nowcast.py export --domain pirineo
+          # #248: algunas descargas se quedan colgadas. Se corta y se repite una vez; un error normal no se repite.
+          python scripts/run_with_hang_retry.py --first 540 --second 360 -- python -u src/nowcast.py export --domain pirineo
           echo "pirineo_export_elapsed_seconds=$((SECONDS-started))" >> "$GITHUB_STEP_SUMMARY"
       - name: Fail closed on missing or stale data and stage static website
         env:
