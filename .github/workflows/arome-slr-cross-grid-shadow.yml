@@ -1,0 +1,35 @@
+name: Archived AROME fixed vs adaptive SLR sensitivity
+on:
+  pull_request:
+    paths:
+      - 'scripts/arome_slr_cross_grid_shadow.py'
+      - 'tests/test_arome_slr_cross_grid_shadow.py'
+      - '.github/workflows/arome-slr-cross-grid-shadow.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_arome_slr_cross_grid_shadow.py -v
+      - name: Replay exact archived receipts, no provider acquisition
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/bionic0x/meteoportinatx/actions/artifacts/17373103882/zip > "$RUNNER_TEMP/thermal.zip"
+          gh api repos/bionic0x/meteoportinatx/actions/artifacts/17370019411/zip > "$RUNNER_TEMP/mass.zip"
+          python scripts/arome_slr_cross_grid_shadow.py --thermal "$RUNNER_TEMP/thermal.zip" --mass "$RUNNER_TEMP/mass.zip" --out arome-slr-shadow.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: arome-slr-cross-grid-shadow
+          path: arome-slr-shadow.json
+          retention-days: 30
