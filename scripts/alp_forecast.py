@@ -10,7 +10,7 @@ import math
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from alp_microclimate import excluded, utc, STATIONS, read_records
+from alp_microclimate import aged, utc, STATIONS, read_records
 from nwp_capture import _series
 
 HOURS=240
@@ -176,12 +176,11 @@ def profile_summary(micro,axis,asof):
     return out
 
 
-def excluded_models(micro,profiles):
+def excluded_models(micro,profiles,asof):
     """Models rejected upstream plus those whose cycle or capture is too old for this forecast."""
     kept={m["model"] for m in profiles}
-    aged=[excluded(m["model"],m["cycle"],{"status":"STALE","reason":"TOO_OLD_AT_FORECAST_TIME"})
-          for m in micro["models"] if m["model"] not in kept]
-    return [*micro.get("excluded_models",[]),*aged]
+    return [*micro.get("excluded_models",[]),
+            *(aged(m["model"],m["cycle"],m["captured_at"],asof) for m in micro["models"] if m["model"] not in kept)]
 
 
 def main():
@@ -200,7 +199,7 @@ def main():
     result={"schema":"alp-forecast/1","generated_at":asof.isoformat(),"first_hour_utc":axis[0],
             "last_hour_utc":axis[-1],"hours":HOURS,"blocks":"24-hour UTC blocks from next full hour",
             "source_sha256":{"microclimate":hashlib.sha256(raw).hexdigest()},
-            "profiles":profiles,"excluded_profile_models":excluded_models(source,profiles),
+            "profiles":profiles,"excluded_profile_models":excluded_models(source,profiles,asof),
             "ensembles":ensembles,"minimum_complete_members":MIN_MEMBERS,
             "cross_block_window":"four qualifying hourly samples starting in the block; requires 27 known hours; last block unknown",
             "calibrated":False,"actual_production":None,"opening_probability":None,

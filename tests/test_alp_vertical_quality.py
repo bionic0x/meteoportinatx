@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from alp_microclimate import exclusion,field_state,vertical_evidence,coverage_status,evaluate_record
+from alp_microclimate import exclusion,select_models,field_state,vertical_evidence,coverage_status,evaluate_record
 from alp_forecast import axis_at,excluded_models,profile_summary
 from alp_refresh import fresh
 
@@ -105,11 +105,40 @@ class VerticalQC(unittest.TestCase):
     def test_model_dropped_by_age_stays_visible_per_resort(self):
         good={**evaluate_record(record(True),GRID),"record_sha256":"synthetic"}
         micro={"schema":"alp-microclimate/1","models":[good],"excluded_models":[]}
-        self.assertEqual(excluded_models(micro,profile_summary(micro,axis_at(NOW),NOW)),[])
+        self.assertEqual(excluded_models(micro,profile_summary(micro,axis_at(NOW),NOW),NOW),[])
         later=datetime(2026,12,18,13,tzinfo=timezone.utc)
-        row,=excluded_models(micro,profile_summary(micro,axis_at(later),later))
+        row,=excluded_models(micro,profile_summary(micro,axis_at(later),later),later)
         self.assertEqual(row["model"],"ecmwf_ifs025")
         self.assertEqual({d:s["status"] for d,s in row["stations"].items()},{"masella":"STALE","la-molina":"STALE"})
+        early=datetime(2026,12,17,6,tzinfo=timezone.utc)  # captured "after now": incoherent, not old
+        row,=excluded_models(micro,[],early)
+        self.assertEqual(row["stations"]["masella"]["status"],"UNKNOWN")
+        before={"model":"x","cycle":None,"stations":{}}
+        self.assertEqual(excluded_models({**micro,"excluded_models":[before]},[good],NOW),[before])
+
+    def test_every_archived_model_ends_accepted_or_explained(self):
+        def rec(model,**change):
+            r=record(True);r["modelo"]=model;r["tiempos"]={**r["tiempos"],**change};return r
+        models,rejected=select_models([(rec("ecmwf_ifs025"),"a"),
+            (rec("viejo",inicializacion_utc="2026-12-15T00:00:00Z"),"b"),
+            (rec("mixto",inicializacion_estado="MIXTO"),"c"),
+            (rec("ecmwf_ifs025",inicializacion_estado="MIXTO"),"d")],GRID)
+        self.assertEqual([(m["model"],m["record_sha256"]) for m in models],[("ecmwf_ifs025","a")])
+        self.assertEqual({r["model"]:r["stations"]["masella"]["status"] for r in rejected},{"viejo":"STALE","mixto":"UNKNOWN"})
+
+    def test_release_receipt_names_the_models_left_out(self):
+        good={**evaluate_record(record(True),GRID),"record_sha256":"synthetic"}
+        ok={"model":"ok","cycle":good["cycle"],"capture":good["captured_at"],"downloaded_at":good["received_at"],
+            "stations":{d:[{"blocks":[{"known_hours":24}]}] for d in GRID}}
+        points={s+":"+l:{"blocks":[{"complete_members":10}]} for s in ("masella","la_molina") for l in ("base","upper")}
+        before={"model":"antes","cycle":None,"stations":{}}
+        forecast={"generated_at":NOW.isoformat(),"last_hour_utc":"2026-12-27T09:00:00+00:00",
+                  "profiles":[ok,{**ok,"model":"viejo","cycle":"2026-12-15T00:00:00Z"}],
+                  "excluded_profile_models":[before],"ensembles":[{**ok,"points":points}]}
+        receipt=fresh(forecast,NOW)
+        self.assertEqual(receipt["profile_models"],["ok"])
+        self.assertEqual([m["model"] for m in receipt["excluded_profile_models"]],["antes","viejo"])
+        self.assertEqual(receipt["excluded_profile_models"][1]["stations"]["masella"]["status"],"STALE")
 
 if __name__=="__main__":
     unittest.main()

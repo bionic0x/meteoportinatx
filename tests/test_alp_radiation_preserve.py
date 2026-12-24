@@ -62,8 +62,9 @@ class PreserveTests(unittest.TestCase):
             "security259_archive_index.tsv", "arome_original_preserve.py", "arome_thermal_preserve.py"))
         known = {str(a) for a in p.ARTIFACTS} | set(re.findall(r"\b17\d{9}\b", elsewhere))
         files = [*(root / ".github" / "workflows").glob("*.y*ml"), *(root / "scripts").glob("*.py")]
-        used = {i: f.name for f in files for i in re.findall(r"\b17\d{9}\b", f.read_text(encoding="utf-8"))}
+        used = {i: f.name for f in files for i in re.findall(r"(?<![0-9a-f])17\d{9}(?![0-9a-f])", f.read_text(encoding="utf-8"))}
         used.pop("17440264780", None)  # already deleted at the source on 2026-12-24: nothing left to copy
+        self.assertIn("17370711646", used)  # written as ARCHIVED_ORIGINAL_17370711646
         self.assertGreater(len(used), 150)
         self.assertEqual({i: f for i, f in used.items() if i not in known}, {})
 

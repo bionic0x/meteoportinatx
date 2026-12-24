@@ -276,6 +276,33 @@ def excluded(model,cycle,why):
     return {"model":model,"cycle":cycle,"stations":{d:dict(why) for d in STATIONS}}
 
 
+def aged(model,cycle,capture,asof):
+    """A model accepted earlier and dropped now: STALE only if it is truly old, otherwise its times are UNKNOWN."""
+    old=asof-utc(cycle)>MAX_CYCLE_AGE or asof-utc(capture)>timedelta(hours=12)
+    return excluded(model,cycle,{"status":"STALE","reason":"TOO_OLD_WHEN_USED"} if old
+                    else {"status":"UNKNOWN","reason":"INCONSISTENT_TIMES"})
+
+
+def select_models(records,grid):
+    """Newest confirmed cycle per model. Whatever cannot be used is returned with its reason."""
+    selected,unconfirmed={},{}
+    for rec,h in records:
+        m,meta=rec["modelo"],rec["tiempos"]
+        if meta["inicializacion_estado"]!="OK" or not meta.get("inicializacion_utc"):
+            unconfirmed[m]=excluded(m,meta.get("inicializacion_utc"),exclusion(meta))
+        elif m not in selected or utc(meta["inicializacion_utc"])>utc(selected[m][0]["tiempos"]["inicializacion_utc"]):
+            selected[m]=(rec,h)
+    models=[]
+    rejected=[v for m,v in sorted(unconfirmed.items()) if m not in selected]
+    for m,(rec,h) in selected.items():
+        value=evaluate_record(rec,grid)
+        if value is not None:
+            models.append({**value,"record_sha256":h})
+        else:
+            rejected.append(excluded(m,rec["tiempos"]["inicializacion_utc"],exclusion(rec["tiempos"])))
+    return models,rejected
+
+
 def evaluate_record(rec,grid):
     if rec.get("pista")!="perfiles" or rec.get("tipo")!="perfil":
         raise ValueError("profile record required")
@@ -373,24 +400,7 @@ def main():
     if t["source"]["topology_sha256"]!=hashlib.sha256(topo).hexdigest():
         raise ValueError("terrain lineage mismatch")
     grid=grid_for_pistes(t,json.loads(topo))
-    selected={}
-    unconfirmed={}
-    for rec,h in read_records(a.archive):
-        meta=rec["tiempos"]
-        if meta["inicializacion_estado"]!="OK" or not meta.get("inicializacion_utc"):
-            unconfirmed[rec["modelo"]]=excluded(rec["modelo"],meta.get("inicializacion_utc"),exclusion(meta))
-            continue
-        m=rec["modelo"]
-        if m not in selected or utc(meta["inicializacion_utc"])>utc(selected[m][0]["tiempos"]["inicializacion_utc"]):
-            selected[m]=(rec,h)
-    models=[]
-    rejected=[v for m,v in sorted(unconfirmed.items()) if m not in selected]
-    for rec,h in selected.values():
-        value=evaluate_record(rec,grid)
-        if value is not None:
-            models.append({**value,"record_sha256":h})
-        else:
-            rejected.append(excluded(rec["modelo"],rec["tiempos"]["inicializacion_utc"],exclusion(rec["tiempos"])))
+    models,rejected=select_models(read_records(a.archive),grid)
     result={"schema":"alp-microclimate/1","scope":"archived_profile_vertical_interpolation",
             "source_sha256":{"terrain":hashlib.sha256(terrain).hexdigest(),"topology":hashlib.sha256(topo).hexdigest()},
             "altitude_step_m":STEP,"max_vertical_gap_m":MAX_GAP,"models":models,
