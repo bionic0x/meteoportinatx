@@ -9,8 +9,10 @@ concurrency:
   group: geo-obs-joint-hourly-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  # Bloqueado al llegar a main: activarlo es una decisión del titular (PR 761 y 762), no un efecto de la fusión.
+  # Los demás trabajos dependen de este.
   prepare:
-    if: github.repository == 'bionic0x/meteoportinatx' && github.event_name == 'schedule' && github.ref == 'refs/heads/main' && vars.GEO_OBS_NATIVE_RECURRENCE == 'activo' && github.run_attempt == 1
+    if: false && github.repository == 'bionic0x/meteoportinatx' && github.event_name == 'schedule' && github.ref == 'refs/heads/main' && vars.GEO_OBS_NATIVE_RECURRENCE == 'activo' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
