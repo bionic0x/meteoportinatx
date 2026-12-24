@@ -68,5 +68,5 @@ Confirmación `a68a75c`, ejecución [51588331207](https://github.com/bionic0x/me
 
 - Forzamiento observado, no previsto; y es la misma estación de los trabajos anteriores.
 - La temperatura y la humedad iniciales de la nieve son supuestos, no medidas.
-- No se conoce con certeza cómo acumula el lisímetro: la escorrentía se describe, no se puntúa.
+- La escorrentía se describe, no se puntúa: entonces no se había verificado cómo acumula el lisímetro. Después sí (`docs/NIVO-H11-ESCORRENTIA.md`).
 - Tras la primera ejecución las ventanas dejan de ser inéditas. Ajustar parámetros con ellas exigiría otras nuevas.

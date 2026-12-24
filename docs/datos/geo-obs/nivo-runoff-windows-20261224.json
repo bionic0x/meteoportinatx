@@ -1,0 +1,662 @@
+{
+ "schema": "nivo-runoff-windows/2",
+ "source_member_sha256": "cd22c6a1bf8d4c72e8671a54bef66d0255877c155c20cbe9fffa61cbbbeaa2e0",
+ "protocol": {
+  "equivalent_sphere_radius_mm": 0.5,
+  "radius_sensitivity_mm": [
+   0.25,
+   0.75
+  ],
+  "retention_mass_fraction": 0.05,
+  "spin_up_days": 2,
+  "rh_max": 1.07,
+  "variant": "MELT",
+  "ripe_days": 7,
+  "ripe_mm": 1.0,
+  "initial_state": "RIPE if LYSI reached 1 mm in the 7 days before spin-up, else COLD",
+  "required_runs": [
+   "FIXED_1E-4",
+   "CALONNE",
+   "INSTANT"
+  ],
+  "minimum_common_fraction": 0.9,
+  "years": [
+   1998,
+   1999,
+   2001,
+   2002,
+   2003,
+   2004,
+   2006,
+   2007,
+   2008,
+   2009,
+   2010,
+   2011,
+   2012,
+   2013,
+   2014,
+   2015,
+   2016
+  ],
+  "months": [
+   5,
+   6
+  ],
+  "buffer_days": 3,
+  "seed": "NIVO-runoff-24h-v2",
+  "minimum_warm_labels": 4,
+  "degree_day_mm_c": 4.365,
+  "target": "24 h sum of LYSI (mm w.e. per half hour); secondary, eight 3 h sums",
+  "primary": "mean absolute error of CALONNE below FIXED_1E-4 on 24 h sums and below INSTANT on 3 h sums, both 95 % intervals by year below zero",
+  "secondary": "24 h skill against PREVIOUS_24H and DEGREE_DAY, low power expected; no pass or fail",
+  "power_on_seen_may_june": {
+   "24h FIXED_1E-4": "about 1",
+   "3h INSTANT": "about 1",
+   "24h PREVIOUS_24H": "0.24 to 0.45"
+  }
+ },
+ "code_sha256": {
+  "alp_h10_atmosphere_snow.py": "cf7c767e41656bd2fe20471780792a8809a3483262d506cd7cd82a63f8feda84",
+  "alp_h10_ifs72_coupled_replay.py": "177e7ee34f9bf1f31b9e0bb874dfb281b7de2ce3754d67907c10b79c0d7a9d4b",
+  "alp_h10_ifs72_precipitation_snow.py": "39ea57a56734b9eb4b680a0cb337c6cab86c5a942979013ece25855d47ee6e2b",
+  "alp_h10_ifs72_private_replay.py": "49dff99b8e0b5a4b93fc65a099b0b79665088ff80ecea2937a1222ea9bb4dd65",
+  "alp_h10_ifs72_thermal_feedback.py": "27bf14ceb8b4079aca1cce809eafa784219c551a3c568ea48b392b0cc2b71ed8",
+  "alp_h10_ifs72_wet_replay.py": "c8ba09e6e42e52002491b7b902452c48811e006d39025edd25f8ceb0206af436",
+  "alp_h10_stable_exchange.py": "d90b7511390a034849c07c2f2e2c272b795fc00603e8442a7c41f138917481a6",
+  "alp_h11_dry_conduction.py": "4d300c75d3a79520d250d930e11166078237d136af6993146d05e3b86c774acc",
+  "alp_h11_layer_enthalpy.py": "bd1c26ae8137e1e7798ba278da6926b121e11164e9ada4f474b18d2b80b52ff8",
+  "alp_ifs72_atmospheric_endpoints.py": "7c602d443804b3e716d6f98e69ef8eb82694c18c0eafd81e9e90fa1d4980e54b",
+  "alp_ifs72_frozen_recovery.py": "88a0387670af30379939e4c716657591aadb9c3989d07cb368605a5e9042f80f",
+  "alp_ifs72_native_precipitation.py": "6049ffbbffd0d6134b28546f50f0caf544037416b4fc97913313eca1bf4cddb6",
+  "alp_ifs72_precipitation_partition.py": "19935ec855f655df9be614d0580fea300377c5883a3fa75f9b70075107e02316",
+  "alp_ifs72_selective_mirror.py": "7393598b81739521a08087af0608e0b590a20cd8f0a5ae6f4c6e306272e5e9f2",
+  "alp_ifs_native_decode.py": "34b76f955849fbcf3a4738f0233f9fe6d61f3f9b31b88d4a5fae585d5b8ff9f2",
+  "alp_ifs_radiation_72h.py": "e9c684b38f4b24bb801bf78d002a75d441e8d4617e16521af8a384ffeee46943",
+  "alp_microclimate.py": "26da624a9979758b86d2cbfdf37060ae79e3824cff2c1217afafc39cafcd6721",
+  "alp_radiation_preserve.py": "0cbf3632667e1005924c27148c72e85c0de6ca049d0317d1fd44cf19bab811c5",
+  "alp_single_run_probe.py": "f27efe090eb7c6639352983755bc4ef40f837edd7b90338103a21351ab85824f",
+  "alp_surface_energy.py": "4c6b47c86f40a7707c0223097e575ad41f7cb678dc88e5f663eb5bed36f99bbf",
+  "archive_store.py": "c2d80928b43bcc4adb2a504d176f2f050eb9d4345108119ecfb1a2c780119c04",
+  "geo05_grandvalira_forcing.py": "236d32aac9c8622f9948c88d742411b80d47da47ff11aaa56b70c16a75dc5ccd",
+  "geo05_grandvalira_ifs_fields.py": "1be0961ffb2606bc1f35bff73cfe399aa392d7e4367e9136f97e81fdff97311a",
+  "geo05_grandvalira_liquid_retention.py": "e2720e49d75dd1323d8eeddc0ab7edc3c7e11df6859edfaa528294faf77aec55",
+  "geo05_grandvalira_native_coverage.py": "49df2c5e9ca92bb1a9c7dd952e096e5847ef98b443bc2e24a2dab0f853860208",
+  "geo05_grandvalira_native_probe.py": "d25cb2507e2f1209de7408f413666485c3318c369ce0bdc756dcc8efde8d773e",
+  "geo05_grandvalira_partition.py": "ed397657bf97432cc7b6bd341c0b4d36381313a1b6b31539807367515143c1d8",
+  "geo05_grandvalira_turbulence.py": "d206c3eb7ba1c8090d13ef91dbd0fc0da9463774869e5c0ff01b5d34603f9e51",
+  "geo05_grandvalira_turbulent_interval.py": "4071e99085574c79d729bfa25fcd0555b1abda5a242034fd141417caf5cb85c8",
+  "geo05_h10_dispatch_deposition.py": "7ad5f4e8bab6d00936c68ced433ea92b6f1825b78413489cfd517c26ac4476e4",
+  "geo05_microclima.py": "504fc41fe9920fd52851204297c01dbe47a7d0619324a139ff6a54bd94d1215d",
+  "geo05_snow_density_volume.py": "b21d191d59dac2c684e11dbe843094149515d8d6f0ed814c77a1c4ede3f4255e",
+  "geo05_wet_produced_input.py": "a53863cc35b32e804dcd88cadf2314aa35465b1bbf68a071c034b7120907b483",
+  "geo_obs_atmospheric_packing_audit.py": "35158b7eee16c43e55592885c0f372b9325890785f8510ec6d7008e153d63c17",
+  "geo_obs_caaml_inventory.py": "478127d979b23ce5fa0bf52d69721183a571ba9fb25211ef4e0d17f391aa5176",
+  "geo_obs_distributed_fields.py": "5d96403640c56b2dcaab030e01e54c753fbe9661aa2507d88a8b000c74c0b4ab",
+  "geo_obs_e1b_raster_probe.py": "170cfd8da21cbb46f77933cd50f7d6f10b9407f46f8975a2f31548ca0539d50f",
+  "geo_obs_e1b_spatial.py": "5c8550ab64e1b1d5970449105429971eabeab705ab3bf1005359103b4b660638",
+  "geo_obs_fsc_tcd_join.py": "f4166b01465a001ea22b1776d26917706e2287a9f4ecd124030d9631c64d0f9a",
+  "geo_obs_geo05_synthetic.py": "a17ba2b423c36abebc1d3284db9f62149b5223b80c8991d592c07173695abe3a",
+  "geo_obs_h10_h11_adapter.py": "8ec5c8c6e242d802a27efd523d6ac048323213e336c52232470ec33f185835c6",
+  "geo_obs_h11_capillary.py": "d9e38c615399516c9b43e89fe1038bb1cf479feefe61d2cd7a35814c45f7b692",
+  "geo_obs_h11_hydraulic_skin.py": "013904ba13e71a92c9c8dac34057fb48102c95c9752d27ba58b143f3b04d5862",
+  "geo_obs_h11_mass_exchange.py": "2ccf70e11c9675793dba5b56a9f5e696d70e1cbb6a4d220218516f3f684bc4a6",
+  "geo_obs_h11_stratified_ssa.py": "cc23fe22d341951d5f6a24c4e8f1f35e22188540d1c24f40fb1677db1bcdbcd7",
+  "geo_obs_h11_wet_bucket.py": "fba515f3011a0b5e79234f2e913a5d216aa3b0039d31e8177837d982c59de611",
+  "geo_obs_native_dem_replay.py": "e49cb0f88bfebf8020e729281c486fcd0d9c8aa86316b8209d0eaa2e6c79fc3c",
+  "geo_obs_slope_coupling.py": "f9c7435a7323f188cdd7f2389c1f17241accc6364a446ae8d4c9d07bd252e0d4",
+  "geo_obs_spatial_extractor.py": "bf0dd00a7cc6aea0d2e10f997d439ed169bd3640d9ba1a6fd4a6ccfe2d18c560",
+  "geo_obs_spatial_operator.py": "7194c450f9fceebafe036f61f7e664889200a2d96a7112878e6e8d7dce4cdc1e",
+  "geo_obs_tcd_native.py": "f68c1c732537e27bb39ef3fe7d5b584e104f0d5cee82bef973cca9fd8013aa17",
+  "geo_obs_terrain.py": "df65f88133af567f775dd0158e652b7d99c394689a2ff5bc0f5ce739baacafe3",
+  "geo_obs_transport.py": "bb037ee7fa9936a7ab36b5610345a3302bbce4ce9c34cf16c169491631c27f14",
+  "geo_obs_wfj_holdout_protocol.py": "43fd4783fd5a28d2e644eb746e7454e48d56f0ed553fcf08691a6dca15df39e3",
+  "geo_obs_wfj_mixed_boundary_shadow.py": "1bc653a160f73b6a43bf55089643be7c383131ba7e50e275942cfea362c566c7",
+  "geo_obs_wfj_mod.py": "457cac38a2a6ef994210b54d01d0ce7c053915ba082a3552db7d65f2a7604bfe",
+  "geo_obs_wfj_positive.py": "af9e7ce6565b37d1e8f6092617db1abae8df41eb6dc6ab6395c83537bdd7d23f",
+  "geo_obs_wfj_replay.py": "0978ca34d27f6c4e996c54d3232268a8aa6e06b4b51e25c08a259d31b8fa4f30",
+  "geo_obs_wfj_skin_failure_audit.py": "f7895551cb7a17a13df93bf203cad480fb5d9d1c6500a89218bfeb71efbd52bb",
+  "geo_obs_wfj_sno_initializer.py": "2a00b9f70b80bb6baaba3012a374e410966474c58121660f248d4e28b3dac91c",
+  "geo_obs_wfj_sno_nocturnal_shadow.py": "71ec868cf778bae82091b0dbda0e26732ef0d3e810c6cda1f1549d53b0f39d9b",
+  "geo_obs_wfj_state_sensitivity.py": "df7421b7a1fd2cf7378531a11dac923a7ec3cc19a0390f8529c785648981f270",
+  "nivo_h11_drainage.py": "112b8d1048edabd67cd5676ddb852ebe8c14a5d6f91d60681a296fa40c03cf67",
+  "nivo_h11_melt.py": "4e30bc9c529750c1c2cfbca5c7b23afd4194b0fe4b27c1e414a7f4b07541259c",
+  "nivo_h11_remesh.py": "549a79969c69255c198b6ca3d76d5043134878199e33a1f46d6e721c5b37ec0a",
+  "nivo_h11_sixday.py": "c08d0db68d8b2c8298585fec84a86f0f98fcaaa67417f45911d639639360d3da",
+  "nwp_capture.py": "10e8b867e65b791cd899885d754bc16fbefe432b2001a3056a06d166980f79b5"
+ },
+ "excluded_windows": 123,
+ "inventory": [
+  {
+   "year": 1998,
+   "eligible": 0,
+   "chosen": 0
+  },
+  {
+   "year": 1999,
+   "eligible": 0,
+   "chosen": 0
+  },
+  {
+   "year": 2001,
+   "eligible": 34,
+   "chosen": 7
+  },
+  {
+   "year": 2002,
+   "eligible": 13,
+   "chosen": 3
+  },
+  {
+   "year": 2003,
+   "eligible": 20,
+   "chosen": 5
+  },
+  {
+   "year": 2004,
+   "eligible": 27,
+   "chosen": 6
+  },
+  {
+   "year": 2006,
+   "eligible": 22,
+   "chosen": 5
+  },
+  {
+   "year": 2007,
+   "eligible": 14,
+   "chosen": 4
+  },
+  {
+   "year": 2008,
+   "eligible": 27,
+   "chosen": 7
+  },
+  {
+   "year": 2009,
+   "eligible": 28,
+   "chosen": 8
+  },
+  {
+   "year": 2010,
+   "eligible": 4,
+   "chosen": 2
+  },
+  {
+   "year": 2011,
+   "eligible": 9,
+   "chosen": 3
+  },
+  {
+   "year": 2012,
+   "eligible": 19,
+   "chosen": 4
+  },
+  {
+   "year": 2013,
+   "eligible": 5,
+   "chosen": 3
+  },
+  {
+   "year": 2014,
+   "eligible": 8,
+   "chosen": 3
+  },
+  {
+   "year": 2015,
+   "eligible": 21,
+   "chosen": 6
+  },
+  {
+   "year": 2016,
+   "eligible": 28,
+   "chosen": 8
+  }
+ ],
+ "windows": [
+  {
+   "year": 2001,
+   "start_utc": "2001-06-05T00:00:00+00:00",
+   "end_utc": "2001-06-06T00:00:00+00:00",
+   "rank": "091d507d2d07326810b9a03a78d9ea4abee8d61e3b0fd5d9991797c743185128"
+  },
+  {
+   "year": 2001,
+   "start_utc": "2001-06-13T00:00:00+00:00",
+   "end_utc": "2001-06-14T00:00:00+00:00",
+   "rank": "17d2363d9d686bb9bfb4f9f16f83561f25c3b069d32690e328ef1e2afdc1dea6"
+  },
+  {
+   "year": 2001,
+   "start_utc": "2001-05-09T00:00:00+00:00",
+   "end_utc": "2001-05-10T00:00:00+00:00",
+   "rank": "1b1d5fd7f0102e28bf2cc60bc83faabb7bc57ecb089ee5db375a7de6bf50ee22"
+  },
+  {
+   "year": 2001,
+   "start_utc": "2001-05-17T00:00:00+00:00",
+   "end_utc": "2001-05-18T00:00:00+00:00",
+   "rank": "241df7a4d7ba84c1e21c7d53505ee89e0ec055e9dec6c19bc44225a3c5e17ce0"
+  },
+  {
+   "year": 2001,
+   "start_utc": "2001-05-23T00:00:00+00:00",
+   "end_utc": "2001-05-24T00:00:00+00:00",
+   "rank": "245cd48c19edd48c72775c455227962ba99bef09fedd669434dd77657135c353"
+  },
+  {
+   "year": 2001,
+   "start_utc": "2001-05-04T00:00:00+00:00",
+   "end_utc": "2001-05-05T00:00:00+00:00",
+   "rank": "508b887af702fc83a415d755272e3e99fe690977b2be6cabfbc4effc581edf1b"
+  },
+  {
+   "year": 2001,
+   "start_utc": "2001-06-19T00:00:00+00:00",
+   "end_utc": "2001-06-20T00:00:00+00:00",
+   "rank": "f4d83812e9a7d5e9c58c67e48b4dd7847923a0ddd4a48ce1b007e9fa0ac2947a"
+  },
+  {
+   "year": 2002,
+   "start_utc": "2002-05-16T00:00:00+00:00",
+   "end_utc": "2002-05-17T00:00:00+00:00",
+   "rank": "01051b35ad7dc138c108b9bd3ca0674a7594e02982ac53f84a4147148a6be3e4"
+  },
+  {
+   "year": 2002,
+   "start_utc": "2002-05-21T00:00:00+00:00",
+   "end_utc": "2002-05-22T00:00:00+00:00",
+   "rank": "0fffbc56e6a9da6e94aa60927ab8b3a4eb6d15b4b2f85803e736ca90e696f9e5"
+  },
+  {
+   "year": 2002,
+   "start_utc": "2002-05-02T00:00:00+00:00",
+   "end_utc": "2002-05-03T00:00:00+00:00",
+   "rank": "1ba3c63925f770549b5b66f264032dab5725f3fbdd336b92bba62b22fbdcc05c"
+  },
+  {
+   "year": 2003,
+   "start_utc": "2003-05-27T00:00:00+00:00",
+   "end_utc": "2003-05-28T00:00:00+00:00",
+   "rank": "155232213b39812994e75e6b303ed204a60e7c7744a7c31d372ac9199179bd08"
+  },
+  {
+   "year": 2003,
+   "start_utc": "2003-05-08T00:00:00+00:00",
+   "end_utc": "2003-05-09T00:00:00+00:00",
+   "rank": "1b776d15d442c3b522241c6f78b804352971b1e4b1c594f4c077f1f76cc9b5f1"
+  },
+  {
+   "year": 2003,
+   "start_utc": "2003-05-13T00:00:00+00:00",
+   "end_utc": "2003-05-14T00:00:00+00:00",
+   "rank": "4813044f46bc8e23250aa7b56ef69b8d813ee691f05cbe131e60eea3fd79da59"
+  },
+  {
+   "year": 2003,
+   "start_utc": "2003-05-22T00:00:00+00:00",
+   "end_utc": "2003-05-23T00:00:00+00:00",
+   "rank": "6481c29ab975a0f31544432f5761d658f11d32147b20eed1a5b48aced106c258"
+  },
+  {
+   "year": 2003,
+   "start_utc": "2003-06-03T00:00:00+00:00",
+   "end_utc": "2003-06-04T00:00:00+00:00",
+   "rank": "74da7042967cebc55cc7af754bd38fbde7073619c890a22b434f8fe254e1004f"
+  },
+  {
+   "year": 2004,
+   "start_utc": "2004-05-04T00:00:00+00:00",
+   "end_utc": "2004-05-05T00:00:00+00:00",
+   "rank": "0d74a16a4aeb4a0c665ad5510e41b2d1269c6e47f61a666bb253c56e804c16f4"
+  },
+  {
+   "year": 2004,
+   "start_utc": "2004-05-29T00:00:00+00:00",
+   "end_utc": "2004-05-30T00:00:00+00:00",
+   "rank": "1eabec618bb1be7d2cb8bfcf1705769424b11a361a34f3a05b08e587c0b3ac9d"
+  },
+  {
+   "year": 2004,
+   "start_utc": "2004-06-07T00:00:00+00:00",
+   "end_utc": "2004-06-08T00:00:00+00:00",
+   "rank": "3faa56083013a6e05866863ab1b2c594c20c3cb50eede4e3dc0c6b535cb34f1e"
+  },
+  {
+   "year": 2004,
+   "start_utc": "2004-06-17T00:00:00+00:00",
+   "end_utc": "2004-06-18T00:00:00+00:00",
+   "rank": "48a4452a8c3fdcbdb7eedf8d03e782e3e30616a295d8239b93cc84a76962a377"
+  },
+  {
+   "year": 2004,
+   "start_utc": "2004-06-12T00:00:00+00:00",
+   "end_utc": "2004-06-13T00:00:00+00:00",
+   "rank": "97a43c4a83634c3dca2dfcb314d6e9aac47daca19d90c26e6711f63949573aad"
+  },
+  {
+   "year": 2004,
+   "start_utc": "2004-05-12T00:00:00+00:00",
+   "end_utc": "2004-05-13T00:00:00+00:00",
+   "rank": "cb42cc5ebbfa513d60c952841b33da83b9a504071e7a198042520302b211db3a"
+  },
+  {
+   "year": 2006,
+   "start_utc": "2006-05-20T00:00:00+00:00",
+   "end_utc": "2006-05-21T00:00:00+00:00",
+   "rank": "072feefd97a3a56bdf60b70d24a6ff88cea0b121afb2eacb15d1546f205ab38f"
+  },
+  {
+   "year": 2006,
+   "start_utc": "2006-05-29T00:00:00+00:00",
+   "end_utc": "2006-05-30T00:00:00+00:00",
+   "rank": "237ef8c978db21418a8dbcb19ede7c03c8f2f8d78acda70da089df87adc3ba3d"
+  },
+  {
+   "year": 2006,
+   "start_utc": "2006-05-14T00:00:00+00:00",
+   "end_utc": "2006-05-15T00:00:00+00:00",
+   "rank": "2453d77ec2cf581974b06ecca2b1ddd310b1d7cf1f81a3bff20c40a34d023c36"
+  },
+  {
+   "year": 2006,
+   "start_utc": "2006-06-09T00:00:00+00:00",
+   "end_utc": "2006-06-10T00:00:00+00:00",
+   "rank": "33e0bb860e705fac1857a50025da2c85f8254b4f3bf5b68ee2c9d0af3b3110fa"
+  },
+  {
+   "year": 2006,
+   "start_utc": "2006-05-02T00:00:00+00:00",
+   "end_utc": "2006-05-03T00:00:00+00:00",
+   "rank": "57606351ee35c15c18578054305189df423929b544d3b6ccfcc9cf1d486b42b1"
+  },
+  {
+   "year": 2007,
+   "start_utc": "2007-05-01T00:00:00+00:00",
+   "end_utc": "2007-05-02T00:00:00+00:00",
+   "rank": "0ae509197d32a04b977e4feee32ba281206ae8135b2eb4517d3b7012d0a1a9ed"
+  },
+  {
+   "year": 2007,
+   "start_utc": "2007-05-30T00:00:00+00:00",
+   "end_utc": "2007-05-31T00:00:00+00:00",
+   "rank": "3ce7a34678ac358001850b85f487e9dbe99f5775d7be6aaf3bf5f19b3fddda30"
+  },
+  {
+   "year": 2007,
+   "start_utc": "2007-06-05T00:00:00+00:00",
+   "end_utc": "2007-06-06T00:00:00+00:00",
+   "rank": "440a31050013b45a12d5a287aef87dca7c0c5930e5b4ad2f2b35e1e5fd806be6"
+  },
+  {
+   "year": 2007,
+   "start_utc": "2007-05-08T00:00:00+00:00",
+   "end_utc": "2007-05-09T00:00:00+00:00",
+   "rank": "53af057d84a7094d80f681a757896e3901c79a6c1ffcb3a88660479b67e60bec"
+  },
+  {
+   "year": 2008,
+   "start_utc": "2008-06-01T00:00:00+00:00",
+   "end_utc": "2008-06-02T00:00:00+00:00",
+   "rank": "00fd5b87cfe83ab2f24a12f21e44699a48641722ce8cbf47efbc140b18e76968"
+  },
+  {
+   "year": 2008,
+   "start_utc": "2008-06-21T00:00:00+00:00",
+   "end_utc": "2008-06-22T00:00:00+00:00",
+   "rank": "102e3ec2cbfc1c6bedf429c025947820eeb648202d19f210f437b3170562b20c"
+  },
+  {
+   "year": 2008,
+   "start_utc": "2008-05-14T00:00:00+00:00",
+   "end_utc": "2008-05-15T00:00:00+00:00",
+   "rank": "2007768c52611af6b418fa791e95eb7cfcff0a889f2fd6c52b2896bb7d32748b"
+  },
+  {
+   "year": 2008,
+   "start_utc": "2008-05-04T00:00:00+00:00",
+   "end_utc": "2008-05-05T00:00:00+00:00",
+   "rank": "4f2e94f61e0a5ebbf335cda4809d3aa2133071875911213137bb8a599c4aa9b6"
+  },
+  {
+   "year": 2008,
+   "start_utc": "2008-06-16T00:00:00+00:00",
+   "end_utc": "2008-06-17T00:00:00+00:00",
+   "rank": "75443071ef3f8f657922f3f27f86c7f5176feb5ba463f7b35025eca54a196f42"
+  },
+  {
+   "year": 2008,
+   "start_utc": "2008-05-09T00:00:00+00:00",
+   "end_utc": "2008-05-10T00:00:00+00:00",
+   "rank": "edf27469f5be6054be9d2dfa576f6c59b0abe5f4f71ac6e99291f2ae3b9be578"
+  },
+  {
+   "year": 2008,
+   "start_utc": "2008-05-20T00:00:00+00:00",
+   "end_utc": "2008-05-21T00:00:00+00:00",
+   "rank": "f30cd3ae510f40c889876cddf964d74565ec5d81d0252fe1822e78ed3e6b5e18"
+  },
+  {
+   "year": 2009,
+   "start_utc": "2009-05-08T00:00:00+00:00",
+   "end_utc": "2009-05-09T00:00:00+00:00",
+   "rank": "0aa1e86cda4f1e81d3b00c8d4158e970212c560fa157d214201cc041c5d6402d"
+  },
+  {
+   "year": 2009,
+   "start_utc": "2009-05-22T00:00:00+00:00",
+   "end_utc": "2009-05-23T00:00:00+00:00",
+   "rank": "0fb5b43b0b6004b296defe2964a6013d618ca823235599ec6a5a3a23021c60c8"
+  },
+  {
+   "year": 2009,
+   "start_utc": "2009-06-05T00:00:00+00:00",
+   "end_utc": "2009-06-06T00:00:00+00:00",
+   "rank": "226835b9ee1e4e8bbc2db922f26e2829c206265b5f01b6fce10b3e53982a177a"
+  },
+  {
+   "year": 2009,
+   "start_utc": "2009-05-30T00:00:00+00:00",
+   "end_utc": "2009-05-31T00:00:00+00:00",
+   "rank": "37bf9a2e07d08e01532e3df6e0fdae5616fdc8640dc2894617505defd5c907fe"
+  },
+  {
+   "year": 2009,
+   "start_utc": "2009-05-14T00:00:00+00:00",
+   "end_utc": "2009-05-15T00:00:00+00:00",
+   "rank": "4aa8e579882a3c7e3dc89f4ea712eb37ddfebec3a1a5befc04689d24a2a9b938"
+  },
+  {
+   "year": 2009,
+   "start_utc": "2009-06-20T00:00:00+00:00",
+   "end_utc": "2009-06-21T00:00:00+00:00",
+   "rank": "5d98e66ab1f3ac530e60e11947a2827cdbc5aed7d653a5cdfa263c92667e2a60"
+  },
+  {
+   "year": 2009,
+   "start_utc": "2009-05-01T00:00:00+00:00",
+   "end_utc": "2009-05-02T00:00:00+00:00",
+   "rank": "860025538a73129bc56743004412ca7aaf4d50a0f5f44756fc4bef916d3746c7"
+  },
+  {
+   "year": 2009,
+   "start_utc": "2009-06-15T00:00:00+00:00",
+   "end_utc": "2009-06-16T00:00:00+00:00",
+   "rank": "f202ac0d1efe38b04fd05cc4d82a8cf217d9fbd80144594452a63db45b24ca0c"
+  },
+  {
+   "year": 2010,
+   "start_utc": "2010-06-07T00:00:00+00:00",
+   "end_utc": "2010-06-08T00:00:00+00:00",
+   "rank": "12f19688d6596f44e2b3ec0df0992cfc13b5616d9c83a4a1c4280d0c6268f080"
+  },
+  {
+   "year": 2010,
+   "start_utc": "2010-06-18T00:00:00+00:00",
+   "end_utc": "2010-06-19T00:00:00+00:00",
+   "rank": "c10013ec5e619869327e855d31598b9833eae848b7720a15da2b2c1235928d73"
+  },
+  {
+   "year": 2011,
+   "start_utc": "2011-05-18T00:00:00+00:00",
+   "end_utc": "2011-05-19T00:00:00+00:00",
+   "rank": "0dbc7b8fd132ae3e6f5b322ccd1f9799ad22e0be02a8440b03f1d2f2ed1029a5"
+  },
+  {
+   "year": 2011,
+   "start_utc": "2011-05-12T00:00:00+00:00",
+   "end_utc": "2011-05-13T00:00:00+00:00",
+   "rank": "248916605fd39f5c81df8994ab81d7c6074a9e085d3b79d001fc5c139f9e5da9"
+  },
+  {
+   "year": 2011,
+   "start_utc": "2011-05-24T00:00:00+00:00",
+   "end_utc": "2011-05-25T00:00:00+00:00",
+   "rank": "4dba285ac7d149a7b187aaf28a31f4899067c6bf2d4928fb48ec9fffa606a3b7"
+  },
+  {
+   "year": 2012,
+   "start_utc": "2012-05-07T00:00:00+00:00",
+   "end_utc": "2012-05-08T00:00:00+00:00",
+   "rank": "0a9867b2639b3da3a19dc30485293689388fd30b089c5f695a603acba0628ec7"
+  },
+  {
+   "year": 2012,
+   "start_utc": "2012-06-09T00:00:00+00:00",
+   "end_utc": "2012-06-10T00:00:00+00:00",
+   "rank": "0dd9ab91f4643d9b839f27810b93503eca226f9ee1289eabe353c6058aabb399"
+  },
+  {
+   "year": 2012,
+   "start_utc": "2012-06-15T00:00:00+00:00",
+   "end_utc": "2012-06-16T00:00:00+00:00",
+   "rank": "4af8ae5a73ba7e6f5cd72d6ba699ff945a09027fae83046a982d00351b91e786"
+  },
+  {
+   "year": 2012,
+   "start_utc": "2012-06-02T00:00:00+00:00",
+   "end_utc": "2012-06-03T00:00:00+00:00",
+   "rank": "be73d2e1ff2258d9915a3ae5777d7bb9a3e56c958fc2b2519cabd2467a58499e"
+  },
+  {
+   "year": 2013,
+   "start_utc": "2013-06-23T00:00:00+00:00",
+   "end_utc": "2013-06-24T00:00:00+00:00",
+   "rank": "2ddd559892df053b06c9be890efb761bcd119be068f69c9413fa3822190373cc"
+  },
+  {
+   "year": 2013,
+   "start_utc": "2013-05-06T00:00:00+00:00",
+   "end_utc": "2013-05-07T00:00:00+00:00",
+   "rank": "368aa47397741630a46f9a09bb78b17929a58f734a0e6259f6c1449d416bd294"
+  },
+  {
+   "year": 2013,
+   "start_utc": "2013-05-14T00:00:00+00:00",
+   "end_utc": "2013-05-15T00:00:00+00:00",
+   "rank": "bff3e68400e9e7d6ff05f032b768fc37cb51780370e7a780d29a699fe2a1d495"
+  },
+  {
+   "year": 2014,
+   "start_utc": "2014-05-31T00:00:00+00:00",
+   "end_utc": "2014-06-01T00:00:00+00:00",
+   "rank": "3a15c64d394fa7b6aa787b9f9185a1842401d261503c3336cf8a45313f36fcc7"
+  },
+  {
+   "year": 2014,
+   "start_utc": "2014-06-07T00:00:00+00:00",
+   "end_utc": "2014-06-08T00:00:00+00:00",
+   "rank": "56a703f4d1d936c5ddd99ed80c08fbbb6949dafbe02010c87ef8938b6a35c505"
+  },
+  {
+   "year": 2014,
+   "start_utc": "2014-05-10T00:00:00+00:00",
+   "end_utc": "2014-05-11T00:00:00+00:00",
+   "rank": "cafd386057084044f3e60ccfab71b059110289df87cd83d081abf339c8e33f1a"
+  },
+  {
+   "year": 2015,
+   "start_utc": "2015-05-12T00:00:00+00:00",
+   "end_utc": "2015-05-13T00:00:00+00:00",
+   "rank": "018d67fc535545d5cd4052c64904d5f9281b2f5717a34a4f83845819766ae1d7"
+  },
+  {
+   "year": 2015,
+   "start_utc": "2015-06-22T00:00:00+00:00",
+   "end_utc": "2015-06-23T00:00:00+00:00",
+   "rank": "02acb87c6d5bfe21f11e1c11a06c5b543340705db1c140722fa5c85e79edfd60"
+  },
+  {
+   "year": 2015,
+   "start_utc": "2015-06-28T00:00:00+00:00",
+   "end_utc": "2015-06-29T00:00:00+00:00",
+   "rank": "06c1a10a95da6e7fbb611887876ee2b9ef750d677920338d273e90184393fd0c"
+  },
+  {
+   "year": 2015,
+   "start_utc": "2015-06-06T00:00:00+00:00",
+   "end_utc": "2015-06-07T00:00:00+00:00",
+   "rank": "0d6330adfb78ad721a9639e988235b81c4988e18793626e153cf2b5fd0cf0ee7"
+  },
+  {
+   "year": 2015,
+   "start_utc": "2015-05-28T00:00:00+00:00",
+   "end_utc": "2015-05-29T00:00:00+00:00",
+   "rank": "6d1d1dbffcd7a01ec05e416685fa8c9177aa3f6417dfec6d15d41660d3b46008"
+  },
+  {
+   "year": 2015,
+   "start_utc": "2015-05-19T00:00:00+00:00",
+   "end_utc": "2015-05-20T00:00:00+00:00",
+   "rank": "c33c21663ecd2a17674f2aa1157773d4f286bd0cabe91974edf297b8f3a62951"
+  },
+  {
+   "year": 2016,
+   "start_utc": "2016-06-25T00:00:00+00:00",
+   "end_utc": "2016-06-26T00:00:00+00:00",
+   "rank": "0d118ed9f16870abf3637da8d93c197c9e43fd495507b431b7318406e85367e3"
+  },
+  {
+   "year": 2016,
+   "start_utc": "2016-05-06T00:00:00+00:00",
+   "end_utc": "2016-05-07T00:00:00+00:00",
+   "rank": "143ab2343c884e82ff6240fb1f48881fe26241845812def81aac88c255527709"
+  },
+  {
+   "year": 2016,
+   "start_utc": "2016-05-14T00:00:00+00:00",
+   "end_utc": "2016-05-15T00:00:00+00:00",
+   "rank": "1858a7eeaa470eedccd61f6f4cdbe677e29950f536c8e2c4cbf8622c18afe75d"
+  },
+  {
+   "year": 2016,
+   "start_utc": "2016-06-02T00:00:00+00:00",
+   "end_utc": "2016-06-03T00:00:00+00:00",
+   "rank": "231610b20f976b68c5e2555699580e292c2c5bd206790063c8bcf8cc0a57d5d3"
+  },
+  {
+   "year": 2016,
+   "start_utc": "2016-06-30T00:00:00+00:00",
+   "end_utc": "2016-07-01T00:00:00+00:00",
+   "rank": "268b55f78e9e8c56b1676a0a68718a8bd165959785ca2b730bfe9891f6f85f9e"
+  },
+  {
+   "year": 2016,
+   "start_utc": "2016-06-17T00:00:00+00:00",
+   "end_utc": "2016-06-18T00:00:00+00:00",
+   "rank": "3325174343fa78407ead593c0218c43acf52eeb7a544923fb4e6811be3db340c"
+  },
+  {
+   "year": 2016,
+   "start_utc": "2016-05-20T00:00:00+00:00",
+   "end_utc": "2016-05-21T00:00:00+00:00",
+   "rank": "8b95c9f1e0b1edae062f962f27cf94fd9b25ada0db70c242674c3ed9e6b0730e"
+  },
+  {
+   "year": 2016,
+   "start_utc": "2016-06-07T00:00:00+00:00",
+   "end_utc": "2016-06-08T00:00:00+00:00",
+   "rank": "99c6d0db1652e274bbfa8da55e93d92ab125777ea37dacffaec3db81192d864f"
+  }
+ ]
+}
