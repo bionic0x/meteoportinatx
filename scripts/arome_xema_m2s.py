@@ -1,4 +1,7 @@
-"""Retrospective surface-anchor experiment with independent official orography."""
+"""Retrospective surface-anchor experiment with independent official orography.
+
+Resultado negativo conservado: la ejecución se detuvo por «official constant mismatch» entre la
+orografía oficial y la del modelo. Ver docs/AROME-OUTPUT-VERTICAL-REFERENCE-20261221.md. No usar como prueba de acierto."""
 import argparse
 from datetime import timedelta
 from hashlib import sha256

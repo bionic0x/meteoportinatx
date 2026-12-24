@@ -4,7 +4,12 @@ import os
 from pathlib import Path
 import unittest
 import tempfile
-import numpy as np
+try:
+    import numpy as np
+    import requests  # noqa: F401
+    import scipy  # noqa: F401
+except ImportError as exc:
+    raise unittest.SkipTest("SAR research dependencies: sar-research-tests.yml") from exc
 
 spec = importlib.util.spec_from_file_location(
     "sar_core_cmod7", Path(__file__).resolve().parents[1] / "scripts" / "sar_core_cmod7.py")

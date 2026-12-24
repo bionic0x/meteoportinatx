@@ -2,7 +2,12 @@
 import importlib.util
 from pathlib import Path
 import unittest
-import numpy as np
+try:
+    import numpy as np
+    import requests  # noqa: F401
+    import scipy  # noqa: F401
+except ImportError as exc:
+    raise unittest.SkipTest("SAR research dependencies: sar-research-tests.yml") from exc
 
 
 def load(name):

@@ -5,7 +5,10 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import Mock
-import requests
+try:
+    import requests
+except ImportError as exc:
+    raise unittest.SkipTest("SAR research dependencies: sar-research-tests.yml") from exc
 
 spec = importlib.util.spec_from_file_location(
     "alp_sar_optical_catalog_v2",
