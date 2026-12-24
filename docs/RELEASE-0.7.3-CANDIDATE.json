@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "proposed_version": "0.7.3",
+  "state": "PUBLISHED_ACCEPTED",
+  "previous_published": {
+    "tag": "v0.7.2",
+    "commit": "ad1fc1009f1561ef16279a3200d123de96227e20"
+  },
+  "review_checkpoint": {
+    "date": "2026-12-21",
+    "pr": 658,
+    "head": "a8c0149b00f01026fe8682b75e1e7744ebe1368e",
+    "base": "20770e8dde7625f2b1258b4076892edc50bd0bca",
+    "tree": "ce51db4d25fd6cc2e38ad4288c6823d36e5123f5",
+    "files": 8,
+    "unified_ci": {
+      "run_id": 50698903251,
+      "conclusion": "failure"
+    }
+  },
+  "required_gates": [
+    "repair_browser_regression",
+    "reconcile_exact_nexus_tree",
+    "unified_ci_success",
+    "merge_nexus",
+    "new_candidate_metadata_review",
+    "exact_publication_acceptance",
+    "owner_publication_authorization"
+  ],
+  "not_authorized": [
+    "operational_promotion",
+    "scientific_promotion",
+    "provider_weight_changes",
+    "tag_mutation"
+  ],
+  "note": "Earlier checkpoints are historical. The immutable v0.7.3 tag was published and independently accepted; all operational/science/durability gates remain distinct.",
+  "integration_checkpoint": {
+    "date": "2026-12-21",
+    "pr": 658,
+    "head": "b7da67905b6e7f111ad28755273c73f534eaad70",
+    "base": "1506f0852bf37eec042e162441a68a65f8519286",
+    "tree": "fae35082e2fda232917a3a46b3f3019d2396b948",
+    "merged_commit": "12fedb5c75c250ebe8fc2136bd328de00aaa6622",
+    "reviewed_files": 8,
+    "unified_ci": {
+      "run_id": 50700031589,
+      "conclusion": "success"
+    },
+    "dedicated_workflows": [
+      50700031545,
+      50700031549,
+      50700031546,
+      50700031616
+    ],
+    "postmerge_ci": {
+      "run_id": 50700842403,
+      "conclusion": "NOT_ESTABLISHED_AT_CHECKPOINT"
+    }
+  },
+  "completed_gates": [
+    "repair_browser_regression",
+    "reconcile_exact_nexus_tree",
+    "unified_ci_success",
+    "merge_nexus",
+    "portal_integration",
+    "development_version_ci",
+    "merge_dana_contract",
+    "merge_fixed_inventory_contract",
+    "frozen_base_exact_ci",
+    "stable_metadata_review",
+    "stable_candidate_exact_ci",
+    "stable_candidate_pages",
+    "stable_candidate_render",
+    "strict_origin_manifest",
+    "read_only_preflight",
+    "owner_publication_authorization",
+    "published_exact_audit"
+  ],
+  "pending_gates": [],
+  "development_checkpoint": {
+    "date": "2026-12-21",
+    "base": "ea61de964d2826c915cc704e17e02ebfacf0db8b",
+    "proposed_working_version": "0.7.3-dev",
+    "last_published": "0.7.2",
+    "verified_nexus_postmerge": {
+      "sha": "12fedb5c75c250ebe8fc2136bd328de00aaa6622",
+      "ci": 50700842403,
+      "conclusion": "success"
+    },
+    "portal": {
+      "pr": 699,
+      "sha": "6667e3ce4670b3626c5918526b70524650fd1bd5",
+      "ci": 50701453614,
+      "pages": 50701453693,
+      "conclusion": "success"
+    },
+    "receipt_integration": {
+      "pr": 700,
+      "sha": "ea61de964d2826c915cc704e17e02ebfacf0db8b",
+      "review_ci": 50701331827,
+      "conclusion": "success"
+    },
+    "combined_base_ci": {
+      "run_id": 50757985614,
+      "conclusion": "NOT_ESTABLISHED_AT_CHECKPOINT"
+    }
+  },
+  "stable_preparation": {
+    "date": "2026-12-21",
+    "frozen_development_sha": "22595e6136bb17b08e8cb3647d3e3d4547f47109",
+    "frozen_development_ref": "release/0.7.3-acceptance-22595e6",
+    "proposed_version": "0.7.3",
+    "actual_published": "0.7.2",
+    "base_ci": {
+      "run_id": 50767390667,
+      "conclusion": "NOT_ESTABLISHED_AT_CHECKPOINT"
+    },
+    "a1_pr": 707,
+    "dana_pr": 691,
+    "strict_parity": "NOT_ESTABLISHED",
+    "owner_publication_authorized": false
+  },
+  "frozen_development_acceptance": {
+    "sha": "22595e6136bb17b08e8cb3647d3e3d4547f47109",
+    "ci": {
+      "run_id": 50767390667,
+      "attempt": 2,
+      "conclusion": "success"
+    },
+    "pages": {
+      "run_id": 50767390540,
+      "conclusion": "success"
+    },
+    "render": {
+      "deploy_id": "dep-dckf9njncjis73cs1sm0",
+      "state": "live"
+    },
+    "strict_probe": {
+      "pr": 713,
+      "run_id": 50775736945,
+      "artifact_id": 17427175492,
+      "conclusion": "success",
+      "source_manifest_sha256": "1bbde975487082e31078e8817fc1bf2dc2914eb50704c80443c8f9afb68bcfcc",
+      "entries": 1839,
+      "render_exact": true,
+      "pages_exact": true,
+      "source_list_exact": true,
+      "backend_contract": true
+    },
+    "previous_probe": {
+      "run_id": 50775279978,
+      "conclusion": "failure",
+      "cause": "shallow checkout omitted required ancestry history",
+      "strict_origin_check": "success"
+    },
+    "scope": "Development cut only; stable main must repeat exact CI/Pages/Render/parity and preflight; no publication authorization."
+  },
+  "publication_checkpoint": {
+    "version": "0.7.3",
+    "tag": "v0.7.3",
+    "commit": "a035928c827ead8f91293259d62fc99819d96068",
+    "release_id": 491037445,
+    "published_at": "2026-12-21T10:30:40Z",
+    "url": "https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.3",
+    "state": "PUBLISHED",
+    "independent_exact_acceptance": "PASS",
+    "source": "GitHub release API and independent exact-origin postpublication audit",
+    "unified_ci_run": 50777117613,
+    "exact_audit": {
+      "run_id": 50781065547,
+      "job_id": 156707300604,
+      "artifact_id": 17427934183,
+      "artifact_bytes": 2282,
+      "artifact_sha256": "12562500862fde91384a2754ca160e35ff1e8f490c307c286bca3be5cb709e6d",
+      "commit": "a035928c827ead8f91293259d62fc99819d96068",
+      "checked_at": "2026-12-21T10:32:10Z",
+      "conclusion": "success",
+      "render_exact": true,
+      "pages_exact": true,
+      "source_list_exact": true,
+      "backend_contract": true,
+      "both_cores_fresh": true
+    },
+    "scope": "Immutable published tag only; exact current main after documentation changes needs its own checks. No science or operational promotion."
+  }
+}

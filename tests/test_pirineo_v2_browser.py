@@ -167,16 +167,19 @@ const files = {'/pirineo/pirineo_asi.js':'lab/v07/asi.js','/pirineo/': 'src/piri
   assert.ok(Math.abs(views.oriental-0.82*Math.cos(42.5*Math.PI/180)/0.52) < 0.12, JSON.stringify(views));
   assert.ok(views.todo > views.central && views.central > views.oriental, JSON.stringify(views));
   assert.equal(await page.locator('[data-view][aria-pressed="true"]').count(), 1);
-  // Spanish weekday abbreviation mar (martes) is not a marine feature.
+  // «mar» en una fecha es martes, no el mar. Solo se neutraliza cuando va seguido de una
+  // fecha completa (hora o mes), para que «Mar 2 m» o «Mar · PORTUS» sigan detectándose.
+  const withoutTuesdayDate = text => text.replace(/\bmar\.?(?=,?\s+\d{1,2}(?:,\s+\d{2}:\d{2}|\s+(?:ene|feb|mar|abr|may|jun|jul|ago|sept?|oct|nov|dic))\b)/gi, 'martes');
   const marineTerms = /\bMar\b|PORTUS|boya/i;
-  const withoutWeekdayDates = text => text.replace(/\bmar\.?,?\s+(?=\d{1,2}\b)/gi, '');
-  for (const date of ['a mar 22, 00:00', 'mar, 22 dic', 'mar. 22 dic', 'mar., 22 dic']) {
-    assert.doesNotMatch(withoutWeekdayDates(date), marineTerms);
+  for (const date of ['a mar 22, 00:00', 'mar, 22 dic', 'mar. 22 dic', 'mar., 22 dic',
+    'nieve de lun 21, 00:00 a mar 22, 00:00', 'Masella lun, 21 dic, mar, 22 dic']) {
+    assert.doesNotMatch(withoutTuesdayDate(date), marineTerms);
   }
-  for (const marine of ['Mar', 'PORTUS', 'boya', 'Mar · PORTUS · boya', 'mar, 22 dic · boya']) {
-    assert.match(withoutWeekdayDates(marine), marineTerms);
+  for (const marine of ['Mar', 'Estado del mar', 'PORTUS', 'boya', 'Mar · PORTUS · boya', 'Mar 2 m',
+    'mar 22, 00:00 · boya', 'mar, 22 dic · boya', 'mar, 22 dic · PORTUS']) {
+    assert.match(withoutTuesdayDate(marine), marineTerms);
   }
-  assert.doesNotMatch(withoutWeekdayDates(await page.locator('#tab-esqui').textContent()), marineTerms);
+  assert.doesNotMatch(withoutTuesdayDate(await page.locator('#tab-esqui').textContent()), marineTerms);
   assert.equal(await page.locator('#ax-pre').getAttribute('class'), 'card axis l-diag');
   const es = await page.evaluate(() => { const c={avisos:[{evento:'Moderate snow warning',pais:'spain',nivel:'amarillo'},{evento:'Aviso de nevadas',pais:'spain'}]}; spanishWarnings(c); spanishWarnings(c); return c.avisos; });
   assert.equal(es[0].evento, 'Nieve · moderado (original: Moderate snow warning)');   // idempotente, conserva el original

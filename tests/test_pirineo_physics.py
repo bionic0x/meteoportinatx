@@ -1,7 +1,9 @@
 """Pirineo 0.6.1 — física de montaña robusta y ausencia de dato = UNKNOWN (paridad con el motor costero)."""
 import sys
 import unittest
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,6 +163,32 @@ class NowAndGaps(unittest.TestCase):
         self.assertIsNone(m["T"])
         self.assertIsNone(m["Tw"])
         self.assertIsNone(m["viento_ahora"])
+
+    def test_hourly_guard_label_and_no_fabricated_72h_totals(self):
+        floor = datetime(2026, 12, 20, 12, tzinfo=timezone.utc)
+        now = floor + timedelta(minutes=17)
+        poi = {"id": "p", "alt_dem": 1500, "alt_ref": 1500, "tipo": "pueblo",
+               "lat": 42.5, "lon": 1.9}
+        with patch.object(pi.pd, "get_json", return_value={"hourly": {}}) as get:
+            pi.src_points_om([poi])
+        params = parse_qs(urlsplit(get.call_args.args[0]).query)
+        self.assertEqual(params["forecast_hours"], ["73"])
+        for n in (72, 73):
+            with self.subTest(labels=n), patch.object(pi.pd, "now_utc", return_value=now):
+                times = [(floor + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(n)]
+                d = {"temperature_2m": [-3.] * n, "precipitation": [1.] * n,
+                     "snowfall": None, "wind_speed_10m": []}
+                row = pi.summarize_points({"p": {"time": times, "m": {"x": d}}}, [poi], [])[0]["modelos"]["x"]
+                self.assertEqual(row["pr24"], 24.)
+                self.assertEqual(row["pr72"], 72. if n == 73 else None)
+                support = row["coverage"]["precipitation:0-72h"]
+                self.assertEqual(support["valid"], n - 1)
+                self.assertEqual(support["complete"], n == 73)
+                self.assertEqual(support["first_expected_label_utc"], (floor + timedelta(hours=1)).isoformat())
+                self.assertEqual(support["last_expected_label_utc"], (floor + timedelta(hours=72)).isoformat())
+                self.assertIsNone(row["nieve24_cm"])
+                self.assertEqual(row["coverage"]["snowfall:0-24h"]["reason"], "VARIABLE_NOT_RETURNED")
+                self.assertIsNone(row["viento_ahora"])
 
     def test_engine_versions(self):
         import meteo_version

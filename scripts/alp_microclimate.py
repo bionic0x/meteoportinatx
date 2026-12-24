@@ -118,6 +118,35 @@ def field_state(row, model, key, i, valid_units):
     return "OK"
 
 
+def pressure_gap_reason(row, model, i, points):
+    """Classify an observed 850–700 hPa gap without changing interpolation.
+
+    The archived provider record is not a native GRIB receipt. A gap compatible
+    with the IFS open catalogue is evidence of compatibility, not proof of
+    upstream provenance or a target-specific coverage failure.
+    """
+    for a, b in zip(points, points[1:]):
+        if (a[4], b[4]) != ("850", "700") or b[0] - a[0] <= MAX_GAP:
+            continue
+        states = [
+            field_state(row, model, f"{key}_{p}hPa", i, units)
+            for p in (800, 750)
+            for key, units in (
+                ("geopotential_height", ("m", "gpm")),
+                ("temperature", ("°C", "C")),
+                ("relative_humidity", ("%",)),
+            )
+        ]
+        if any(s in ("UNIT_MISMATCH", "INVALID_LENGTH") for s in states):
+            return "INTERMEDIATE_FIELD_QC_REJECTED"
+        if all(s in ("VARIABLE_ABSENT", "MISSING_OR_NONFINITE") for s in states):
+            if model == "ecmwf_ifs025":
+                return "STRUCTURAL_LEVEL_GAP_COMPATIBLE"
+            return "UNRESOLVED_LEVEL_GAP"
+        return "INTERMEDIATE_LEVEL_UNUSABLE"
+    return None
+
+
 def vertical_evidence(row, model, idx):
     """Aggregated, source-grounded vertical QC; never claims a missing model is valid.
 
@@ -134,12 +163,16 @@ def vertical_evidence(row, model, idx):
                        (f"relative_humidity_{pressure}hPa",("%",))))
     invalid=defaultdict(Counter)
     columns=Counter()
+    pressure_gaps=Counter()
     for i in idx:
         for key,units in fields:
             status=field_state(row,model,key,i,units)
             if status!="OK":
                 invalid[key][status]+=1
         pts=column(row,model,i)
+        reason=pressure_gap_reason(row,model,i,pts)
+        if reason is not None:
+            pressure_gaps[reason]+=1
         if not pts:
             columns["NO_USABLE_COLUMN"]+=1
         elif len(pts)==1:
@@ -149,6 +182,9 @@ def vertical_evidence(row, model, idx):
     return {"inspected_hours":len(idx),
             "model_surface_height_m":row.get("elevation"),
             "columns":dict(sorted(columns.items())),
+            "pressure_gap_reasons":dict(sorted(pressure_gaps.items())),
+            "pressure_gap_basis":"adjacent usable 850/700 hPa archived column; not target-specific or native provenance",
+            "coverage_contract":"ARCHIVED_SFC_PL_STRICT_1500",
             "field_rejections":{key:dict(sorted(c.items())) for key,c in sorted(invalid.items())},
             "qc_basis":"raw archived hourly fields; no model extrapolation"}
 
@@ -205,6 +241,20 @@ def grid_for_pistes(terrain,topo):
     return out
 
 
+def rejection_reason(points,z):
+    """Explain a failed interpolation without relaxing the physical limits."""
+    if not points:
+        return "NO_USABLE_COLUMN"
+    if z<points[0][0]:
+        return "BELOW_LOWEST_LEVEL"
+    if z>points[-1][0]:
+        return "ABOVE_HIGHEST_LEVEL"
+    for a,b in zip(points,points[1:]):
+        if a[0]<z<b[0] and b[0]-a[0]>MAX_GAP:
+            return "GAP_EXCEEDS_LIMIT"
+    return "UNKNOWN"
+
+
 def evaluate_record(rec,grid):
     if rec.get("pista")!="perfiles" or rec.get("tipo")!="perfil":
         raise ValueError("profile record required")
@@ -213,6 +263,12 @@ def evaluate_record(rec,grid):
         return None
     capture=utc(meta["captura_utc"])
     issue=utc(meta["inicializacion_utc"])
+    # Archive creation can precede receipt of a particular profile by minutes.
+    if not meta.get("descarga_utc"):
+        return None
+    received=utc(meta["descarga_utc"])
+    if received<capture or received-issue>timedelta(hours=36):
+        return None
     if not 0<=(capture-issue).total_seconds()<=36*3600:
         return None
     rows=rec["original"]["json"]
@@ -220,7 +276,7 @@ def evaluate_record(rec,grid):
     points=rec["puntos"]
     if len(rows)!=len(points) or len({p["id"] for p in points})!=len(points):
         raise ValueError("profile location mismatch")
-    result={"model":rec["modelo"],"cycle":meta["inicializacion_utc"],"captured_at":meta["captura_utc"],"stations":{}}
+    result={"model":rec["modelo"],"cycle":meta["inicializacion_utc"],"captured_at":meta["captura_utc"],"received_at":received.isoformat(),"stations":{}}
     for domain,station in STATIONS.items():
         matches=[(r,p) for r,p in zip(rows,points) if p["id"]==station]
         if len(matches)!=1:
@@ -232,15 +288,18 @@ def evaluate_record(rec,grid):
         if not times or any(b-a!=timedelta(hours=1) for a,b in zip(times,times[1:])):
             raise ValueError("non-contiguous hourly axis")
         # No hours already underway at capture, no interpolation in time.
-        idx=[i for i,t in enumerate(times) if capture<t<=capture+timedelta(days=10)]
+        idx=[i for i,t in enumerate(times) if received<t<=capture+timedelta(days=10)]
         axis=[times[i].isoformat() for i in idx]
         bands=sorted({z for w in grid[domain] for z in w["altitude_bands_m"]})
         series={str(z):[] for z in bands}
+        rejects=defaultdict(Counter)
         for i in idx:
             pts=column(row,rec["modelo"],i)
             for z in bands:
                 v=interpolate(pts,z)
-                if v is not None:
+                if v is None:
+                    rejects[str(z)][rejection_reason(pts,z)]+=1
+                else:
                     v={k:round(x,3) if isinstance(x,float) else x for k,x in v.items()}
                 series[str(z)].append(v)
         pistes=[]
@@ -256,6 +315,8 @@ def evaluate_record(rec,grid):
         known=sum(w["known_hours"] for w in pistes)
         expected=sum(w["expected_hours"] for w in pistes)
         evidence=vertical_evidence(row,rec["modelo"],idx)
+        evidence["rejections_by_band_m"]={k:dict(v) for k,v in rejects.items()}
+        evidence["hours_excluded_before_receipt"]=sum(capture<t<=received for t in times)
         result["stations"][domain]={"model_surface_m":row["elevation"],"times_utc":axis,
                                      "bands":series,"pistes":pistes,
                                      "quality":{"status":coverage_status(known,expected),

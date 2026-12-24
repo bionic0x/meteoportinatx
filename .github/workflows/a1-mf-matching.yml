@@ -27,10 +27,13 @@ jobs:
       - name: Synthetic matching guardrails
         run: |
           python -m unittest discover -s tests -p test_a1_mf_matching.py
+          python -m unittest discover -s tests -p test_a1_mf_match_storage.py
+          python -m unittest discover -s tests -p test_a1_mf_snapshot_bounds.py
           python -m unittest discover -s tests -p test_ledger_a1_scoring.py
           python -m unittest discover -s tests -p test_a1_references.py
           python -m unittest discover -s tests -p test_a1_climatology_episodes.py
           python -m unittest discover -s tests -p test_a1_ensemble_matching.py
+          python -m unittest discover -s tests -p test_a1_ensemble_storage.py
       - name: Read MF HOR and restore frozen NWP, archive rolling matches
         id: pack
         env:

@@ -18,8 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.11'
       - name: Restore ALP seed alp-terrain-evidence from the archive Release (verified SHA-256)
@@ -35,7 +37,7 @@ jobs:
       - run: python scripts/alp_profile_audit.py --archive archive --out evidence/profile-audit.json
       - run: python scripts/alp_microclimate.py --terrain terrain/terrain.json --topology terrain/topology.json --archive archive --out evidence/microclimate.json
       - run: python scripts/alp_forecast.py --archive archive --microclimate evidence/microclimate.json --out evidence/forecast.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: alp-microclimate-evidence

@@ -35,22 +35,29 @@ jobs:
     timeout-minutes: 10
     env:
       METEO_BACKEND_URL: ${{ vars.METEO_BACKEND_URL }}
+      # Pull requests test the deployed base, not their unmerged candidate.
+      EXPECTED_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
           fetch-depth: 0   # historial completo para git log -- rutas y merge-base --is-ancestor
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.11'
       - name: Offline public contract regression
         run: python -m unittest discover -s tests -p 'test_backend_public_contract.py' -v
       - name: Compare /healthz version and commit with the repository
-        run: python scripts/check_backend_parity.py
+        run: |
+          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ ]]
+          python scripts/check_backend_parity.py --ref "$EXPECTED_SHA"
       - name: Check public status and Pages CORS independently of freshness
         if: ${{ !cancelled() }}
         shell: bash
-        run: python scripts/check_backend_public_contract.py | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ ]]
+          python scripts/check_backend_public_contract.py --ref "$EXPECTED_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Check Actions AEMET configuration without reading key material
         if: always() && github.ref == 'refs/heads/main'
         env:

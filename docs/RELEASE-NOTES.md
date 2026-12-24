@@ -1,5 +1,40 @@
 # Notas de versión
 
+## 0.7.3 · preparación del candidato estable (21-12-2026)
+
+Metadatos en revisión. Integrados NEXUS, portal bilingüe, recibos estructurados, contrato de replay DANA, contrato de restauración A1 de inventario fijo y preservación de originales nativos. Adquisición histórica DANA y repetición a 24 h no certificadas. Última publicación estable v0.7.2. Sin tag nuevo ni aceptación acreditada. Consultar [protocolo de aceptación](RELEASE-0.7.3-ACCEPTANCE.md).
+
+## 0.7.3-dev · preparación de desarrollo (21-12-2026)
+
+Integrados NEXUS #658, portal documental #699 y recibos estructurados de replay/restauración #700. Identificador de trabajo únicamente; la última release estable publicada sigue siendo v0.7.2. Sin tag nuevo ni acreditación de paridad en vivo, calibración predictiva o persistencia recurrente. Consultar [corte preparatorio](RELEASE-0.7.3-CANDIDATE.json).
+
+## 0.7.0 · publicada el 20-12-2026
+
+Tag inmutable `v0.7.0`, commit `79c9c648741cce05a58d11668847d7a78a7401d3`. Entrega de software autorizada por el titular (#500), CI unificada y Pages verificadas; paridad Render/Pages verificada en el corte independiente del 19-12. No implica validación predictiva, persistencia recurrente certificada ni sustitución de avisos oficiales. El código etiquetado conservaba los identificadores internos de desarrollo `0.7.0-dev` y última release `0.6.0`; esta discrepancia se corrige en la línea posterior, sin mover el tag.
+
+## 0.7.2 · publicada el 20-12-2026 (UTC)
+
+[Release v0.7.2](https://github.com/bionic0x/meteoportinatx/releases/tag/v0.7.2), ID 490503462, publicada a las 23:26:54 UTC; commit etiquetado inmutable `ad1fc1009f1561ef16279a3200d123de96227e20`. CI unificada exacta [50694502735](https://github.com/bionic0x/meteoportinatx/actions/runs/50694502735) PASS. Aceptación exacta independiente no acreditada en esta auditoría; sin promoción operativa ni científica. Incluye código de pilotos satelitales #652/#654/#669/#676/#681 y documentación #675/#677; integración de código no garantiza datos en vivo ni habilidad predictiva. [STATUS](../STATUS.md) es la vista de metadatos generada; [OPERATIONS](../OPERATIONS.md) registra evidencias fechadas de despliegue. #678 es posterior al tag.
+
+### Candidato ALP histórico
+
+- #618: corte temporal de recibos, XEMA escalonado, disponibilidad IFS, M2/M3 y bulbo húmedo experimentales.
+- #619/#639: evidencia nativa AROME, robustez de ingestión y transporte, UI y referencias inmutables de acciones.
+
+No activa automáticamente adquisiciones ni modelos experimentales. Requiere CI, despliegues y tag exactos; sin certificación predictiva.
+
+## 0.7.1 · publicada el 20-12-2026
+
+Tag inmutable `v0.7.1`, commit `29b9485a94456125815a0656adcde094422c8332`, publicado 14:23:09 UTC. El texto de aceptación siguiente es histórico.
+
+- #585: 12 pruebas sintéticas SWE ±20 %, no calibración.
+- #600: seis workflows de publicación aislados de PR.
+- #589: cobertura efectiva costera, montaña 24/72 h y metaanálisis 15 días; ausencia de dato no equivale a cero.
+- #603: replay solar de cuatro sitios, 51 miembros y 72 h; criterio estricto de soporte, no habilidad observacional.
+- #605: reconciliación de versiones y documentación bilingüe.
+
+La preparación del código no acredita publicación. Exigir tag `v0.7.1`, CI y verificación independiente de despliegue del commit exacto. Persistencia recurrente y validación predictiva continúan pendientes; no sustituye avisos oficiales. Los archivos científicos de Releases son evidencia, no versiones de producto. Los cortes siguientes son históricos.
+
 **Idioma / Language:** Español · [English](RELEASE-NOTES.en.md)
 
 > **Estado a 7 de diciembre de 2026.** La última release declarada es la **0.6.0** (11-11-2026); no hay una release nueva. Todo lo que figura bajo «Cambios en `main` tras 0.6.0» está fusionado y, salvo lo marcado como laboratorio, sombra o inerte, publicado en GitHub Pages. Evaluación completa y próximos pasos en [Estado del proyecto](ESTADO-PROYECTO-2026-12-07.md).

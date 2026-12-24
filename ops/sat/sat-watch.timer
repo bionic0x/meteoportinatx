@@ -1,0 +1,10 @@
+[Unit]
+Description=Check satellite dispatch every ten minutes
+
+[Timer]
+OnCalendar=*-*-* *:02,12,22,32,42,52:00 UTC
+AccuracySec=5s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

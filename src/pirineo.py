@@ -30,6 +30,7 @@ import re
 import struct
 import sys
 import tarfile
+import time
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -37,6 +38,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import portinatx_degen as pd  # noqa: E402
 import pirineo_meta as meta  # noqa: E402
+from nowcast_shared import mountain_coverage  # noqa: E402
 import knowledge_base as kb  # noqa: E402
 import pirineo_atmos as atmos  # noqa: E402
 import mf_obs  # noqa: E402  (verificación: archivo horario oficial de Météo-France)
@@ -316,8 +318,13 @@ HV = ("temperature_2m,dew_point_2m,relative_humidity_2m,precipitation,rain,snowf
       "wind_speed_10m,wind_gusts_10m,wind_direction_10m,snow_depth,cloud_cover,weather_code")
 
 
+# Open-Meteo includes the current hourly label in forecast_hours. The
+# rolling summary can discard it; acquire one guard label, not a 73h claim.
+POINT_FORECAST_HOURS = 73
+
+
 def src_points_om(pois: list[dict]) -> dict:
-    q = {"hourly": HV, "models": ",".join(OM_MODELS), "forecast_hours": 72, "timezone": "UTC",
+    q = {"hourly": HV, "models": ",".join(OM_MODELS), "forecast_hours": POINT_FORECAST_HOURS, "timezone": "UTC",
          "latitude": ",".join(f"{p['lat']:.4f}" for p in pois), "longitude": ",".join(f"{p['lon']:.4f}" for p in pois),
          "elevation": ",".join(str(p["alt_dem"] or p["alt_ref"]) for p in pois)}
     res = pd.get_json("https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(q), timeout=60)
@@ -337,7 +344,7 @@ def src_points_metno(pois: list[dict]) -> dict:
         url = (f"https://api.met.no/weatherapi/locationforecast/2.0/complete?lat={p['lat']:.4f}&lon={p['lon']:.4f}"
                f"&altitude={p['alt_dem'] or p['alt_ref']}")
         d = json.loads(pd.http_get(url, headers=ua, timeout=40))
-        ts = [t for t in d["properties"]["timeseries"] if "next_1_hours" in t["data"]][:72]
+        ts = [t for t in d["properties"]["timeseries"] if "next_1_hours" in t["data"]][:POINT_FORECAST_HOURS]
         g = lambda k: [t["data"]["instant"]["details"].get(k) for t in ts]
         pr = [t["data"]["next_1_hours"]["details"].get("precipitation_amount") for t in ts]
         T, Td = g("air_temperature"), g("dew_point_temperature")
@@ -1111,23 +1118,64 @@ def source_permission(source: str = "climaynievepirineos", now=None, public: boo
             "valido_hasta": end.isoformat() if end else None}
 
 
+class _StationPages:
+    """Lectura de páginas por estación de un mismo proveedor, con corte si deja de responder.
+    Con el proveedor caído, repetir la espera en cada estación agotaba el plazo de toda la publicación (#248):
+    tras dos fallos seguidos del servidor o de la red, o al agotar el presupuesto, no se consulta el resto.
+    Un 4xx es una respuesta sobre esa página y no indica una caída, salvo 429 (cuota agotada): corta ya (#32).
+    El presupuesto se mira antes de cada petición: no interrumpe una respuesta que llega muy despacio."""
+    MAX_FAILS, BUDGET_S, TIMEOUT_S = 2, 120.0, 10.0
+
+    def __init__(self, provider: str):
+        self.provider, self.start, self.streak, self.failed = provider, time.monotonic(), 0, 0
+
+    def get(self, url: str) -> bytes:
+        if self.streak >= self.MAX_FAILS or time.monotonic() - self.start >= self.BUDGET_S:
+            self.failed += 1
+            raise RuntimeError(f"{self.provider}: consulta interrumpida")
+        try:
+            raw = pd.http_get(url, headers=UA, timeout=self.TIMEOUT_S, retries=1)
+        except Exception as exc:
+            code = getattr(exc.__cause__, "code", None)
+            self.failed += 1
+            if code == 429:
+                self.streak = self.MAX_FAILS
+            else:
+                self.streak = 0 if isinstance(code, int) and 400 <= code < 500 else self.streak + 1
+            raise
+        self.streak = 0
+        return raw
+
+    def result(self, out: list[dict]) -> list[dict]:
+        """Sin ninguna estación leída y con fallos es un error, no «cero estaciones»: así `_cached` conserva la copia anterior."""
+        if self.failed and not out:
+            raise RuntimeError(f"{self.provider}: ninguna estación disponible")
+        return out
+
+
+def _missing_note(name: str, val: list[dict]) -> str:
+    """Estaciones configuradas que no llegaron en la lectura. Breve: la interfaz recorta el estado a 140 caracteres."""
+    missing = {"cnp": len(CNP_STATIONS), "meteociel": len(MCL_STATIONS)}.get(name, 0) - len(val)
+    return f" · {missing} sin datos: desconocido" if missing > 0 else ""
+
+
 def src_cnp() -> list[dict]:
     """ClimayNievePirineos. #9: solo con un permiso vigente en `permisos/cnp.json` (o, en uso local privado,
     CNP_PERMISSION_VERIFIED=1). Sin él: ninguna petición. Las observaciones manuales van por episode_evidence."""
     perm = source_permission()
     if not perm["activo"]:
         raise CommunityPermissionError(perm["motivo"])
-    out, now = [], pd.now_utc()
+    out, now, pages = [], pd.now_utc(), _StationPages("ClimayNievePirineos")
     for sid, (name, la, lo) in CNP_STATIONS.items():
         try:
             path = CNP_TABLA.get(sid, f"{sid}/tabla_{sid}.htm")
-            raw = pd.http_get(f"https://www.climaynievepirineos.com/estaciones/{path}", headers=UA).decode("latin-1")
+            raw = pages.get(f"https://www.climaynievepirineos.com/estaciones/{path}").decode("latin-1")
         except Exception:
             continue
         r = parse_cnp_table(raw, now)
         if r:
             out.append({"id": sid, "red": "ClimayNievePirineos", "nombre": name, "lat": la, "lon": lo, **r})
-    return out
+    return pages.result(out)
 
 
 def _cell(c: str) -> str:
@@ -1184,14 +1232,14 @@ def parse_meteociel_table(html_txt: str, day: datetime) -> list[dict]:
 def src_meteociel() -> list[dict]:
     """Observación horaria de estaciones de Météo-France y del SMA de Andorra a través de meteociel.fr.
     No es una API oficial: se lee la tabla HTML una vez por ciclo y estación, con atribución."""
-    out, now = [], pd.now_utc()
+    out, now, pages = [], pd.now_utc(), _StationPages("Meteociel")
     day = now.astimezone(MADRID)
     for sid, (name, la, lo, alt) in MCL_STATIONS.items():
         rows = []
         for d in (day, day - timedelta(days=1)):     # pasada la medianoche, la tabla de hoy aún puede estar vacía
             try:
-                raw = pd.http_get(f"https://www.meteociel.fr/temps-reel/obs_villes.php?code2={sid}&jour2={d.day}&mois2={d.month - 1}&annee2={d.year}",
-                                  headers=UA).decode("latin-1", "replace")
+                raw = pages.get(f"https://www.meteociel.fr/temps-reel/obs_villes.php?code2={sid}&jour2={d.day}&mois2={d.month - 1}&annee2={d.year}"
+                                ).decode("latin-1", "replace")
             except Exception:
                 break
             rows = parse_meteociel_table(raw, d)
@@ -1209,7 +1257,7 @@ def src_meteociel() -> list[dict]:
                     "edad_min": round((now - t).total_seconds() / 60), "T": last["T"], "HR": last["HR"], "P": last["P"],
                     "viento": last["viento"], "racha_dia": max(gusts) if gusts else None,
                     "lluvia_dia": _r(sum(rain), 1) if rain else None})
-    return out
+    return pages.result(out)
 
 
 # ───────────────────────────────── ensamblado ─────────────────────────────────
@@ -1266,7 +1314,8 @@ def summarize_points(points: dict, pois: list[dict], prof) -> list[dict]:
         for m, d in P["m"].items():
             coverage = {}
             def win(var, a, b, f=sum):
-                pairs = [(t, x) for t, x in zip(tt, d.get(var) or [])
+                series = d.get(var)
+                pairs = [(t, x) for t, x in zip(tt, series or [])
                          if t and now + timedelta(hours=a) <= t < now + timedelta(hours=b)]
                 valid = [(t, x) for t, x in pairs if isinstance(x, (int, float))
                          and not isinstance(x, bool) and math.isfinite(x)
@@ -1274,26 +1323,45 @@ def summarize_points(points: dict, pois: list[dict], prof) -> list[dict]:
                 stamps = [t for t, _ in pairs]
                 complete = (len(pairs) == b - a and len(valid) == len(pairs)
                             and all(y - x == timedelta(hours=1) for x, y in zip(stamps, stamps[1:])))
-                coverage[f"{var}:{a}-{b}h"] = {"valid": len(valid), "expected": b - a, "complete": complete}
+                start = now + timedelta(hours=a)
+                first = start.replace(minute=0, second=0, microsecond=0)
+                if first < start:
+                    first += timedelta(hours=1)
+                coverage[f"{var}:{a}-{b}h"] = {
+                    "valid": len(valid), "expected": b - a, "complete": complete,
+                    "first_expected_label_utc": first.isoformat(),
+                    "last_expected_label_utc": (first + timedelta(hours=b-a-1)).isoformat(),
+                    "reason": (None if complete else
+                               "VARIABLE_NOT_RETURNED" if series is None else
+                               "EMPTY_VARIABLE" if not series else
+                               "ZERO_VALID_SAMPLES" if not valid else "INCOMPLETE_SUPPORT"),
+                }
                 return _r(f([x for _, x in valid]), 1) if complete else None
             k0 = min((i for i in range(len(tt)) if tt[i]), key=lambda i: abs((tt[i] - now).total_seconds()), default=None)
             if k0 is not None and abs((tt[k0] - now).total_seconds()) > NOW_TOLERANCE_MIN * 60:
                 k0 = None                                  # la serie no cubre «ahora»: UNKNOWN, no el valor de otra hora
-            T = (d.get("temperature_2m") or [None])[k0] if k0 is not None else None
-            Td = (d.get("dew_point_2m") or [None])[k0] if k0 is not None else None
+            def sample(var, index):
+                values = d.get(var) or []
+                if index is None or index >= len(values):
+                    return None
+                v = values[index]
+                return v if type(v) in (int, float) and math.isfinite(v) else None
+
+            T = sample("temperature_2m", k0)
+            Td = sample("dew_point_2m", k0)
             z = p["alt_dem"] or p["alt_ref"]
             pz = 1013.25 * (1 - 2.25577e-5 * z) ** 5.25588
             row["modelos"][m] = {"T": T, "Td": Td, "Tw": _r(pd.wet_bulb(T, Td, pz), 1) if None not in (T, Td) else None,
                                  "pr24": win("precipitation", 0, 24), "pr72": win("precipitation", 0, 72),
                                  "nieve24_cm": win("snowfall", 0, 24), "nieve72_cm": win("snowfall", 0, 72),
-                                 "racha24": win("wind_gusts_10m", 0, 24, max), "viento_ahora": (d.get("wind_speed_10m") or [None])[k0] if k0 is not None else None,
-                                 "dir_ahora": (d.get("wind_direction_10m") or [None])[k0] if k0 is not None else None,
+                                 "racha24": win("wind_gusts_10m", 0, 24, max), "viento_ahora": sample("wind_speed_10m", k0),
+                                 "dir_ahora": sample("wind_direction_10m", k0),
                                  "tmin24": win("temperature_2m", 0, 24, min), "tmax24": win("temperature_2m", 0, 24, max),
-                                 "coverage": coverage, "nieve_suelo": (d.get("snow_depth") or [None])[k0] if k0 is not None and d.get("snow_depth") else None}
+                                 "coverage": coverage, "nieve_suelo": sample("snow_depth", k0)}
             if p["tipo"] == "collado" or p["id"] in ("pas_casa", "grau_roig"):
                 vent = []
                 for k, t in enumerate(P["time"]):
-                    sn, g, tk = ((d.get(v) or [None] * (k + 1))[k] for v in ("snowfall", "wind_gusts_10m", "temperature_2m"))
+                    sn, g, tk = (sample(v, k) for v in ("snowfall", "wind_gusts_10m", "temperature_2m"))
                     if sn and sn > 0.2 and g and g >= 50 and tk is not None and tk < -1:
                         vent.append(t)
                 row["modelos"][m]["ventisca_h"] = len(vent)
@@ -1473,6 +1541,7 @@ def build(dem: dict | None = None) -> dict:
                 # Transparencia: una estación leída cuyo último dato pasa de 24 h no se muestra; se dice cuántas.
                 old = sum(1 for o in val if o.get("edad_min") is None or o["edad_min"] > 24 * 60)
                 srcs[name] = f"{st} · {len(val)} estaciones" + (f" ({old} sin dato en 24 h, no se muestran)" if old else "")
+                srcs[name] += _missing_note(name, val)
             else:
                 srcs[name] = st
         except PermissionError:
@@ -1553,6 +1622,7 @@ def build(dem: dict | None = None) -> dict:
             "atribuciones": atribuciones, "verificacion_mf": verificacion_mf,
             "permiso_cnp": {k: cnp_perm[k] for k in ("activo", "motivo", "valido_hasta")}, "modelo_puntos": points["fuente"] if points else None,
             "modelos": points["modelos"] if points else [], "modelo_nombre": MODEL_NAME,
+            "modelos_esperados": OM_MODELS,
             "puntos": resumen,
             "series": points["puntos"] if points else {}, "perfil": prof, "atmosfera_detalle": atmos_detail,
             "foehn": foehn_diag(points["puntos"] if points else None, pmap, prof.get("norte")),
@@ -1567,6 +1637,7 @@ def build(dem: dict | None = None) -> dict:
             "enlaces": {"aludes_andorra": "https://www.meteo.ad/estatneu", "aludes_meteocat": "https://www.meteo.cat/prediccio/allaus",
                         "aludes_meteofrance": "https://meteofrance.com/meteo-montagne", "carreteras_andorra": "https://www.mobilitat.ad",
                         "carreteras_francia": "https://www.inforoute66.fr", "carreteras_cat": "https://cit.transit.gencat.cat"}}
+    core["point_coverage"] = mountain_coverage(core)
     series = compact_series(core.pop("series"))
     # Metaanálisis a 15 d: fallo aislado, sin alterar el diagnóstico físico 0–72 h.
     # Caché propia: 3 h, con salida explícita de edad y origen si queda obsoleto.

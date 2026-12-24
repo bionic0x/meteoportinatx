@@ -1,0 +1,52 @@
+name: A1 fixed inventory 24h restore
+on:
+  pull_request:
+    paths:
+      - 'scripts/a1_fixed_inventory_restore.py'
+      - 'tests/test_a1_fixed_inventory_restore.py'
+      - '.github/workflows/a1-fixed-inventory-restore.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '10 7 * * 2'
+permissions:
+  contents: read
+concurrency:
+  group: a1-fixed-inventory-restore
+  cancel-in-progress: false
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_a1_fixed_inventory_restore.py -v
+  restore:
+    needs: contract
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Restore exact immutable batch from Drive only
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/a1_fixed_inventory_restore.py --out "$RUNNER_TEMP/a1-fixed/receipt.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: a1-fixed-inventory-receipt
+          path: ${{ runner.temp }}/a1-fixed/receipt.json
+          if-no-files-found: warn
+          retention-days: 30

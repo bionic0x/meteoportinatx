@@ -25,9 +25,49 @@ def old_reason(ghi,beam,diff,geo,site):
     return None
 
 revised=solar.project_native
+EXPECTED_SITES={site for sites in solar.NODES.values() for site in sites}
+REPLAY_HOURS=72
+
+
+def acceptance(report):
+    """Fixed support contract for this archived 72h ensemble replay.
+
+    A populated report, successful transport, or partial site cannot pass.
+    Counts are checked against the design, not against the available rows.
+    """
+    sites=report.get("sites",{})
+    missing=sorted(EXPECTED_SITES-set(sites))
+    unexpected=sorted(set(sites)-EXPECTED_SITES)
+    expected=phase.N*REPLAY_HOURS
+    rejected=[]
+    for site in sorted(EXPECTED_SITES & set(sites)):
+        row=sites[site]
+        if (row.get("state")!="COMPLETE"
+                or row.get("revised_complete_members")!=phase.N
+                or row.get("valid_hours")!=expected
+                or row.get("expected_hours")!=expected
+                or row.get("revised_rejection_hours")!={}):
+            rejected.append(site)
+    try:
+        start,end=map(dt.datetime.fromisoformat,report["period"])
+        period_ok=(start.utcoffset()==dt.timedelta(0)
+                   and end.utcoffset()==dt.timedelta(0)
+                   and start.minute==start.second==start.microsecond==0
+                   and end-start==dt.timedelta(hours=REPLAY_HOURS))
+    except (KeyError,TypeError,ValueError):
+        period_ok=False
+    return {"state":"PASS" if period_ok and not (missing or unexpected or rejected) else "FAIL",
+            "expected_sites":len(EXPECTED_SITES),"expected_members_per_site":phase.N,
+            "expected_hours_per_member":REPLAY_HOURS,
+            "expected_member_hours":len(EXPECTED_SITES)*expected,
+            "missing_sites":missing,"unexpected_sites":unexpected,
+            "rejected_sites":rejected,"period_ok":period_ok,
+            "scientific_skill_verified":False}
 
 def audit(ts,data,loc,site,start,end):
     ix={t:i for i,t in enumerate(ts)}
+    if len(ix)!=len(ts):
+        return {"state":"UNKNOWN","reason":"duplicate interval labels"}
     dates=[start+dt.timedelta(hours=i) for i in range(1,int((end-start).total_seconds()/3600)+1)]
     if any(t.strftime("%Y-%m-%dT%H:%M") not in ix for t in dates):
         return {"state":"UNKNOWN","reason":"missing interval"}
@@ -85,10 +125,13 @@ def replay(src,out):
         ts,data=slr.parse(row,solar.FIELDS)
         for sid,item in rec["sites"].items():
             if "terrain" in item:report["sites"][sid]={"location":loc,**audit(ts,data,loc,item["terrain"],start,end)}
+    report["acceptance"]=acceptance(report)
     out.mkdir(parents=True,exist_ok=True)
     grid.write_json(out/"manifest.json",report)
-    print(json.dumps({"sites":report["sites"]},ensure_ascii=False,allow_nan=False))
-    return bool(report["sites"])
+    print(json.dumps({"sites":report["sites"],"acceptance":report["acceptance"],
+                      "source_manifest_sha256":report["source_manifest_sha256"]},
+                     ensure_ascii=False,allow_nan=False))
+    return report["acceptance"]["state"]=="PASS"
 
 def selftest():
     site={"slope_deg":0,"sky_view_horizontal":1}
