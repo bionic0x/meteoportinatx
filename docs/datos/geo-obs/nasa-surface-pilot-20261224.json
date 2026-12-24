@@ -1,6 +1,6 @@
 {
-  "authorization_reference": null,
-  "authorized": false,
+  "authorization_reference": "Autorizado por el titular el 2026-12-24 en la sesión de trabajo; intento único de la selección congelada",
+  "authorized": true,
   "frozen_utc": "2026-12-24T01:57:44Z",
   "schema": "nasa-surface-pilot/1",
   "selection": {
