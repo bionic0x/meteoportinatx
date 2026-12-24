@@ -82,7 +82,17 @@ def plan(drive, root, runs, hours):
         missing = [p for p in ("li", "fci") if parts[p] is None]
         if missing:
             pending.append((hour, missing))
-    return {"covered": len(covered & set(hours)), "pending": pending, "blocked": blocked}
+    return {"covered": len(covered & set(hours)), "pending": in_turn(pending), "blocked": blocked}
+
+
+def in_turn(pending):
+    """Alterna la más reciente y la más antigua, para que unas horas sin datos no agoten siempre el cupo.
+
+    Al final van las que ya tienen una mitad: su otra parte ha fallado al menos una vez.
+    """
+    whole = [p for p in pending if len(p[1]) == 2]
+    ends = [whole[i // 2] if i % 2 == 0 else whole[-1 - i // 2] for i in range(len(whole))]
+    return ends + [p for p in pending if len(p[1]) < 2]
 
 
 def recover(pending, writers, clock=time.monotonic, limit=LIMIT, budget=BUDGET_S):
@@ -111,8 +121,16 @@ def reread(drive, root, hour, archive, restore):
     doc = joint.fci_read(drive, root, key(hour), archive)
     stop = hour + gap.HOUR
     delay = (stop - joint.utc(doc["source"]["sensing_end"])).total_seconds()
+    v3.require(report["complete_capture_restored"] is True, "recovered hour incomplete")
     v3.require(doc["source"]["target_utc"] == stop.isoformat() and 0 <= delay <= 600, "recovered hour mismatch")
-    return {"hour": key(hour), "li_complete": report["complete_capture_restored"], "fci_delay_s": delay}
+    return {"hour": key(hour), "li_complete": True, "fci_delay_s": delay}
+
+
+def release_memory():
+    """El lector FCI copia los archivos a un sistema en memoria que no se vacía solo entre horas."""
+    module = sys.modules.get("fsspec.implementations.memory")
+    if module is not None:
+        module.MemoryFileSystem.store.clear()
 
 
 def live_writers(store, session, root, archive):
@@ -122,7 +140,9 @@ def live_writers(store, session, root, archive):
     def li(hour):
         drive = trial.NewNamespace(trial.CreateSession(store, session), root, trial.trial_name(key(hour)))
         with tempfile.TemporaryDirectory(prefix="li-backfill-") as tmp:
-            source, _ = native.acquire(Path(tmp), hourly, sequence, native.provider_collection, hour)
+            source, result = native.acquire(Path(tmp), hourly, sequence, native.provider_collection, hour)
+            # Guardar un intento incompleto la daría por hecha: sin captura completa, la hora sigue pendiente.
+            v3.require(result["state"] == "CAPTURE_RESTORED_COMPLETE", "incomplete hour stays pending")
             return native.write_native(drive, root, key(hour), source, archive)["state"]
 
     def crop(hour):
@@ -131,7 +151,10 @@ def live_writers(store, session, root, archive):
         collection = eumdac.DataStore(fci.source.oauth_token()).get_collection("EO:EUM:DAT:0662")
         product = fci.select_product(collection, datetime.now(timezone.utc), stop)
         with tempfile.TemporaryDirectory(prefix="fci-backfill-") as tmp:
-            raw, meta = fci.acquire(product, Path(tmp))
+            try:
+                raw, meta = fci.acquire(product, Path(tmp))
+            finally:
+                release_memory()
         meta.update(sensing_end=fci.scene_end(product).isoformat(), target_utc=stop.isoformat())
         doc = fci.make_receipt(raw, meta, key(hour), archive)
         drive = fci.CropDrive(trial.CreateSession(store, session), root, fci.name(key(hour)))
