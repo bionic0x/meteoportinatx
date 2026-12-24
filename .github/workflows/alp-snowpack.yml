@@ -63,19 +63,25 @@ jobs:
                   ["alp_profile_audit.py", "--archive", str(dest), "--out", str(evidence/"profile-audit.json")],
                   ["alp_microclimate.py", "--terrain", "terrain/terrain.json", "--topology", "terrain/topology.json", "--archive", str(dest), "--out", str(evidence/"microclimate.json")],
                   ["alp_forecast.py", "--archive", str(dest), "--microclimate", str(evidence/"microclimate.json"), "--out", str(evidence/"forecast.json")],
+                  ["alp_dynamic.py", "--mesh", "seed/site/alp-mesh.json", "--micro", str(evidence/"microclimate.json"), "--forecast", str(evidence/"forecast.json"), "--topology", "terrain/topology.json", "--out", str(evidence/"dynamic.json")],
+                  ["alp_snowpack.py", "--mesh", "seed/site/alp-mesh.json", "--dynamic", str(evidence/"dynamic.json"), "--archive", str(dest), "--guns", "docs/datos/innivacion/osm/masella-canones-relieve.csv", "--out", str(evidence/"snowpack.json")],
               ]
               if all(subprocess.run([sys.executable, "scripts/"+c[0], *c[1:]]).returncode == 0 for c in commands):
+                  # Una captura coherente puede no traer ningún dato en la primera hora: no sirve para probar la página.
+                  models = json.loads((evidence/"snowpack.json").read_text())["models"]
+                  known = {m["model"]: sum(p["scenarios"]["bare"][0] is not None for p in m["paths"].values()) for m in models}
+                  print(mark, "pistas con dato en la primera hora:", known)
+                  if not any(known.values()):
+                      continue
                   import shutil
                   shutil.copytree(dest, "archive")
-                  for name in ("microclimate.json", "forecast.json"):
+                  for name in ("microclimate.json", "forecast.json", "dynamic.json", "snowpack.json"):
                       shutil.copyfile(evidence/name, Path("evidence")/name)
                   (Path("evidence")/"selected-capture.json").write_text(json.dumps({"capture": mark, "historical_replay": True}))
                   break
           else:
-              raise SystemExit("No coherent eligible capture among five isolated candidates")
+              raise SystemExit("No coherent capture with usable data among five isolated candidates")
           PY
-          python scripts/alp_dynamic.py --mesh seed/site/alp-mesh.json --micro evidence/microclimate.json --forecast evidence/forecast.json --topology terrain/topology.json --out evidence/dynamic.json
-          python scripts/alp_snowpack.py --mesh seed/site/alp-mesh.json --dynamic evidence/dynamic.json --archive archive --guns docs/datos/innivacion/osm/masella-canones-relieve.csv --out evidence/snowpack.json
           python scripts/alp_snowpack_view.py --mesh seed/site/alp-mesh.json --snowpack evidence/snowpack.json --topology terrain/topology.json --out evidence/site/index.html
       - name: Browser regressions
         env:
