@@ -1,13 +1,16 @@
 name: ALP S1C SAFE stream pilot (protected)
 on:
   pull_request:
-    branches: [geo-obs-01-contract-probe]
     paths:
       - 'scripts/alp_s1c_safe_stream_pilot.py'
       - '.github/workflows/alp-s1c-safe-stream-pilot.yml'
-  push:
-    branches: [geo-obs-01-contract-probe]
-    paths: ['.github/workflows/alp-s1c-safe-stream-pilot.yml']
+  # Sin `push` a propósito: actualizar la rama no debe lanzar una descarga con credenciales.
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: 'Escribe descargar-safe para usar credenciales; vacío = solo pruebas sin red'
+        type: string
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -28,7 +31,7 @@ jobs:
       - run: python scripts/alp_s1c_safe_stream_pilot.py --self-test
   protected-read:
     needs: public-contract
-    if: github.repository == 'bionic0x/meteoportinatx' && github.event_name == 'push' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.run_attempt == 1 && vars.GDRIVE_ARCHIVE == 'activo'
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event_name == 'workflow_dispatch' && inputs.confirmar == 'descargar-safe' && github.ref == 'refs/heads/geo-obs-01-contract-probe' && github.run_attempt == 1 && vars.GDRIVE_ARCHIVE == 'activo'
     environment: cdse-research
     runs-on: ubuntu-latest
     timeout-minutes: 90
