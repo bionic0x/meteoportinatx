@@ -91,7 +91,7 @@ Ejecución real del 24-12-2026 (`catalogue-geometry-crosswalk-20261224.json`, re
 - Son cotas sobre recibos agregados. No se han releído los ráster originales.
 - Dos pasadas de FSC separadas ocho días mezclan nieve que cambia y error de medida. No se pueden separar.
 - La elección de sitios y fechas no fue aleatoria: nada de esto se extiende a otras estaciones o temporadas.
-- Este trabajo no cambia ningún estado de la puerta de la 0.8.0. Documenta la incertidumbre, pero no la reduce.
+- Este trabajo documenta la incertidumbre, pero no la reduce. El corte del 24-12-2026 usa estas cotas para pasar FSC y SCL de bloqueado a parcial; el NDSI sigue bloqueado y ninguna línea queda aprobada.
 
 Para reducirla haría falta:
 

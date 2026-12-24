@@ -20,6 +20,31 @@ Status / Estado: research-only, NO GO for public release or operational promotio
 | CMEMS SST/anomaly | metadata 50498846210; existing bounded authenticated local probe | no actual subset witnessed |
 | Archive | existing private originals / metadata receipts | exact new ZIP archive and recurring restore pending |
 
+## Corte del 24-12-2026: alcance completo
+
+El titular mantiene las nueve líneas (23-12-2026). La tabla anterior es la del primer corte y se conserva. Datos en
+[`alpha-evidence-full-scope-20261224.json`](datos/geo-obs/alpha-evidence-full-scope-20261224.json).
+**La puerta sigue en NO_GO: ninguna línea está completa.**
+
+| | Superados | Parciales | Bloqueados | No aplicables |
+|---|---:|---:|---:|---:|
+| 20-12-2026 | 26 | 31 | 38 | 4 |
+| 24-12-2026 | 33 | 36 | 26 | 4 |
+
+| Línea | Lo que falta |
+|---|---|
+| Temperatura del mar | Resolución efectiva, qué celdas se observaron, incertidumbre local y licencia. Es un solo día histórico |
+| Catálogo STAC | Comparar huellas, licencia y decidir los cuatro criterios «no aplicable» |
+| Nieve FSC | Reproducción de originales, referencia independiente, máscaras, horas y licencia |
+| SCL y NDSI | Referencia independiente, máscaras fuera del piloto, hora del píxel y licencia; en NDSI, además, el error por banda |
+| Radar SAR | Filiación (0 de 16), incertidumbre y reproducción |
+| Albedo | Píxeles de calidad, error por píxel, restauración separada y licencia |
+| Temperatura del suelo | Autorizar y ejecutar el piloto |
+| Modelos H10/H11 | Observación distribuida y episodios prospectivos |
+
+`exact_head_ci` es parcial en todas: un archivo no puede certificar la CI del commit que lo contiene. Se comprueba por
+API sobre el SHA que se quiera promover.
+
 ## Promotion criteria / Criterios de promoción
 
 **Alpha:** exact source identity, timestamp, geometry, native vs working resolution, units, masks, coverage/uncertainty, hashes and licence/attribution for each included diagnostic. Successful isolated exact-HEAD CI and reproducible real acquisition for each advertised stream, plus readback of original data or permitted private evidence. Exclude unsupported streams explicitly; never turn missing into zero. Exact SAR lineage may remain UNKNOWN only if the dependent claims and products are explicitly excluded. No operational scoring or forecast weights. An alpha label still requires owner approval.
