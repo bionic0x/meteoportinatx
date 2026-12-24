@@ -16,6 +16,8 @@ import geo_obs_mask_intersections as intersections  # noqa: E402
 SCRIPTS = Path(frozen.__file__).parent
 ATMOSPHERE = SCRIPTS.parent / "docs/datos/geo-obs/atmosphere-first-capture-audit-20261219.json"
 # These readers need numpy; their pins are matched as text so the check also runs without it.
+CUT = SCRIPTS.parent / "docs/datos/geo-obs/alpha-evidence-full-scope-20261224.json"
+ALBEDO = (17490173412, 706, "05020bb3d951b8994c4410fef61bea3ad9ce4e7653c26c4de3f11385eb24e54b")
 OTHERS = {
     "geo_obs_08_evidence_audit.py": (17323050605, 2431, "7a0315af7081908a45c84c65c3c8741631398ac332b9c17d6323b30ebfdf22a0"),
     "geo_obs_10_alpha_audit.py": (17331307659, 1772, "a6ebbdc785738cc67f83f2ef26cf1ed74c5b38f1f5f20579815245efe9e5eb76"),
@@ -30,7 +32,9 @@ class FrozenReceipts(unittest.TestCase):
         for script, (artifact_id, _, digest) in OTHERS.items():
             text = (SCRIPTS / script).read_text(encoding="utf-8") + ATMOSPHERE.read_text(encoding="utf-8")
             self.assertTrue(str(artifact_id) in text and digest in text and "artifact_zip(" in text, script)
-        pins = {p[0]: p[1:3] for p in [*mask.PINS, *OTHERS.values()]}
+        ref = json.loads(CUT.read_text(encoding="utf-8"))["evidence_refs"]["albedo_native"]
+        self.assertEqual((ref["artifact"], ref["zip_sha256"]), (ALBEDO[0], ALBEDO[2]))
+        pins = {p[0]: p[1:3] for p in [*mask.PINS, *OTHERS.values(), ALBEDO]}
         self.assertEqual({p.stem for p in frozen.FROZEN.glob("*.zip")}, {str(k) for k in pins})
         with OFFLINE:
             for artifact_id, (size, digest) in pins.items():
