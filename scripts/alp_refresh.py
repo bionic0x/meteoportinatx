@@ -15,6 +15,7 @@ from pathlib import Path
 
 from alp_dashboard import forecast_snapshot
 from alp_dynamic import align
+from alp_microclimate import excluded
 from alp_release import digest, inspect, restore
 from alp_validation import archive, private_root, verify_objects
 
@@ -55,6 +56,9 @@ def fresh(f,now):
                            for w in m["stations"].get(domain,[])) for domain in DOMAINS)],
             "vertical_quality":[{"model":m["model"],"stations":m.get("vertical_quality",{})}
                                 for m in profiles],
+            "excluded_profile_models":[*f.get("excluded_profile_models",[]),
+                *(excluded(m["model"],m["cycle"],{"status":"STALE","reason":"TOO_OLD_AT_RELEASE_CHECK"})
+                  for m in f["profiles"] if not current(m))],
             "operational_release_ready":False}
 
 

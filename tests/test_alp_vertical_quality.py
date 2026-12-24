@@ -4,8 +4,8 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from alp_microclimate import field_state,vertical_evidence,coverage_status,evaluate_record
-from alp_forecast import axis_at,profile_summary
+from alp_microclimate import exclusion,field_state,vertical_evidence,coverage_status,evaluate_record
+from alp_forecast import axis_at,excluded_models,profile_summary
 from alp_refresh import fresh
 
 NOW=datetime(2026,12,17,9,10,tzinfo=timezone.utc)
@@ -82,6 +82,34 @@ class VerticalQC(unittest.TestCase):
                   "ensembles":[]}
         with self.assertRaisesRegex(ValueError,"missing first-block profile coverage"):
             fresh(forecast,NOW)
+
+    def test_old_cycle_is_stale_and_missing_time_is_unknown(self):
+        cases=(({},None),
+               ({"inicializacion_utc":"2026-12-15T18:00:00Z"},"STALE"),
+               ({"descarga_utc":None},"UNKNOWN"),
+               ({"inicializacion_estado":"MIXTO"},"UNKNOWN"),
+               ({"descarga_utc":"2026-12-17T06:59:00Z"},"UNKNOWN"),
+               ({"captura_utc":"2026-12-16T23:59:00Z"},"UNKNOWN"))
+        for change,status in cases:
+            with self.subTest(change):
+                rec=record(True);rec["tiempos"]={**rec["tiempos"],**change}
+                why=exclusion(rec["tiempos"])
+                self.assertEqual(why and why["status"],status)
+                self.assertEqual(evaluate_record(rec,GRID) is None,status is not None)
+
+    def test_36_hours_is_the_exact_limit(self):
+        meta={**record(True)["tiempos"],"inicializacion_utc":"2026-12-15T19:05:00Z"}
+        self.assertIsNone(exclusion(meta))
+        self.assertEqual(exclusion({**meta,"descarga_utc":"2026-12-17T07:05:01Z"})["status"],"STALE")
+
+    def test_model_dropped_by_age_stays_visible_per_resort(self):
+        good={**evaluate_record(record(True),GRID),"record_sha256":"synthetic"}
+        micro={"schema":"alp-microclimate/1","models":[good],"excluded_models":[]}
+        self.assertEqual(excluded_models(micro,profile_summary(micro,axis_at(NOW),NOW)),[])
+        later=datetime(2026,12,18,13,tzinfo=timezone.utc)
+        row,=excluded_models(micro,profile_summary(micro,axis_at(later),later))
+        self.assertEqual(row["model"],"ecmwf_ifs025")
+        self.assertEqual({d:s["status"] for d,s in row["stations"].items()},{"masella":"STALE","la-molina":"STALE"})
 
 if __name__=="__main__":
     unittest.main()

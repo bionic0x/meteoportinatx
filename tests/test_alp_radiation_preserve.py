@@ -54,6 +54,34 @@ class PreserveTests(unittest.TestCase):
                         download=lambda _: self.fail("unexpected download"))
                     self.assertEqual(result["status"], "verified_existing")
 
+    def test_every_pinned_artifact_has_a_permanent_copy_route(self):
+        """#259: an artifact ID written in code or workflows must not depend on GitHub retention."""
+        import re
+        root = Path(__file__).resolve().parents[1]
+        elsewhere = "".join((root / "scripts" / n).read_text(encoding="utf-8") for n in (
+            "security259_archive_index.tsv", "arome_original_preserve.py", "arome_thermal_preserve.py"))
+        known = {str(a) for a in p.ARTIFACTS} | set(re.findall(r"\b17\d{9}\b", elsewhere))
+        files = [*(root / ".github" / "workflows").glob("*.y*ml"), *(root / "scripts").glob("*.py")]
+        used = {i: f.name for f in files for i in re.findall(r"\b17\d{9}\b", f.read_text(encoding="utf-8"))}
+        used.pop("17440264780", None)  # already deleted at the source on 2026-12-24: nothing left to copy
+        self.assertGreater(len(used), 150)
+        self.assertEqual({i: f for i, f in used.items() if i not in known}, {})
+
+    def test_pinned_copy_needs_known_quota_and_verifies_bytes(self):
+        data = b"fixture"
+        aid = next(iter(p.PINNED))
+        run = p.ARTIFACTS[aid][0]
+        with tempfile.TemporaryDirectory() as d, patch.dict(p.ARTIFACTS, {aid: (run, len(data), hashlib.sha256(data).hexdigest())}):
+            store = LocalStore(d)
+            with patch.object(p, "check_quota", return_value=None), self.assertRaises(RuntimeError):
+                p.archive_one(store, aid, download=lambda _: self.fail("no download without quota"))
+            with patch.object(p, "check_quota", return_value=True):
+                with self.assertRaises(ValueError):
+                    p.archive_one(store, aid, download=lambda _: b"altered")
+                receipt = p.archive_one(store, aid, download=lambda _: data)
+            self.assertTrue(receipt["readback_verified"])
+            self.assertTrue(receipt["path"].startswith(f"alp/runs/pinned/{run}/"))
+
     def test_roundtrip(self):
         data=b"fixture"
         with tempfile.TemporaryDirectory() as d, patch.dict(p.ARTIFACTS,{1:(2,len(data),hashlib.sha256(data).hexdigest())}):
