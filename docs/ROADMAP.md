@@ -45,7 +45,7 @@ Detalle: [aceptación](ACEPTACION-0.8.0-ALPHA.md), [licencias](GEO-OBS-LICENCIAS
 3. Almacén duradero (issue 257): aceptar Drive o elegir otra opción.
 4. Licencias: aportar los textos oficiales que rechazan la lectura automática y aceptar la revisión.
 5. Autorizar el piloto de la NASA.
-6. Elegir entre los planificadores de los PR 761 y 762.
+6. Comprobar 24 horas seguidas del proceso horario de rayos y nubes, activado el 24-12-2026 con el diseño del PR 761.
 
 ## Siguiente trabajo sin decisión pendiente
 
