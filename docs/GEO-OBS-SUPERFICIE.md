@@ -1,6 +1,6 @@
 # Piloto de superficie: temperatura (LST) y albedo
 
-**Experimental.** No es un aviso, no está validado físicamente y no alimenta ningún producto. A 24-12-2026 **no se ha descargado ningún archivo protegido**: solo existen el código, las pruebas sintéticas y una selección congelada.
+**Experimental.** No es un aviso, no está validado físicamente y no alimenta ningún producto. El piloto se ejecutó una vez el 24-12-2026, autorizado por el titular: **ninguna fecha alcanzó la cobertura exigida**, así que el resultado es `UNKNOWN`. Ver [Resultado](#resultado-del-24-12-2026).
 
 ## Qué se elegirá y por qué no se puede elegir a posteriori
 
@@ -98,6 +98,22 @@ Los nombres internos, los atributos y los metadatos incrustados de los archivos 
 - VNP21 aporta aquí el intervalo del granule (6 minutos), no la hora de cada píxel. En el borde de la pasada el píxel es mayor y algunas líneas vienen eliminadas; cuentan como ausencia.
 - Un límite OSM describe el perímetro cartografiado, no la superficie nevada ni las pistas. Dentro se mezclan laderas, bosque y pistas, y un píxel con el centro dentro también recoge terreno de fuera.
 - VNP21 terminó con S-NPP el 2 de noviembre de 2026: el piloto es histórico y no se puede prolongar con este producto.
+
+## Resultado del 24-12-2026
+
+[Ejecución 51576352583](https://github.com/bionic0x/meteoportinatx/actions/runs/51576352583): se descargaron los 12 archivos, se guardaron en el Drive privado y otra máquina obtuvo recibos idénticos. La cadena funciona; los datos no bastan.
+
+| Fecha | Temperatura: píxeles válidos en las 9 estaciones | Referencia (Weissfluhjoch) | Albedo: píxeles válidos |
+|---|---:|---:|---:|
+| 1-2-2014 | 0 de 86 | 0 de 13 | 0 de 288 |
+| 1-2-2015 | 0 de 81 | 0 de 11 | 0 de 288 |
+| 1-2-2016 | 0 de 84 | 14 de 14 | 9 de 288 |
+| 1-2-2017 | 30 de 97 (Grandvalira y Ordino-Arcalís superan su mínimo) | 0 de 12 | 2 de 288 |
+
+- **Temperatura:** el motivo principal son las nubes o su cercanía. No hay ninguna fecha con las estaciones y la referencia despejadas a la vez.
+- **Albedo:** casi todo se descarta por falta de inversión completa en los 16 días.
+- **Etiqueta imprecisa:** `NOT_LAND` agrupa agua y píxeles **sin dato** de tipo de superficie. En estas montañas casi siempre es lo segundo. No cambia ningún resultado, porque esos píxeles tampoco tienen albedo, pero no debe leerse como «agua».
+- **No se cambian fechas ni umbrales a la vista del resultado.** Otro intento exige una selección nueva, congelada antes de mirar los valores, y otra autorización.
 
 ## Autorizar y ejecutar
 
