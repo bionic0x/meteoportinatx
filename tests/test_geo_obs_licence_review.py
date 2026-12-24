@@ -37,6 +37,14 @@ def source_gaps(source):
     return gaps
 
 
+def plain(text):
+    return " ".join((text or "").casefold().split())
+
+
+def written(entry):
+    return bool(plain(entry.get("evidence")))
+
+
 def pass_blockers(doc, line):
     """Conjunto de motivos que impiden PASS; vacío solo si todo está cerrado."""
     sources = {s["id"]: s for s in doc["sources"]}
@@ -46,9 +54,9 @@ def pass_blockers(doc, line):
     if not line["outputs"] or any(o["attribution"] != "COMPLETE" for o in line["outputs"]):
         out.add("atribución")
     verifier, owner = line["verifier"], line["owner_acceptance"]
-    if not verifier or not verifier.get("evidence") or verifier.get("name", "").strip() in ("", doc["author"]):
+    if not verifier or not written(verifier) or plain(verifier.get("name")) in ("", plain(doc["author"])):
         out.add("verificador")
-    if not owner or owner.get("by") != "titular" or not owner.get("evidence"):
+    if not owner or owner.get("by") != "titular" or not written(owner):
         out.add("titular")
     return out
 
@@ -144,6 +152,9 @@ class LicenceReview(unittest.TestCase):
             "sin fuentes": drop("sources", []),
             "sin verificador": drop("verifier", None),
             "verificador = autor": lambda doc, line, s: line["verifier"].update(name=doc["author"]),
+            "verificador = autor en mayúsculas": lambda doc, line, s: line["verifier"].update(name=" " + doc["author"].upper()),
+            "verificación en blanco": lambda doc, line, s: line["verifier"].update(evidence="  "),
+            "aceptación en blanco": lambda doc, line, s: line["owner_acceptance"].update(evidence=" "),
             "sin titular": drop("owner_acceptance", None),
             "acepta otro": lambda doc, line, s: line["owner_acceptance"].update(by="agente"),
         }
