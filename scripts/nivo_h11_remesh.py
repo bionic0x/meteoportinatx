@@ -131,7 +131,7 @@ def surface_limit(layers):
     return own if limit is None else min(limit, own)
 
 
-def replay(seq, initial, policy, variant, snow_fraction=lambda _: 1.):
+def replay(seq, initial, policy, variant, snow_fraction=lambda _: 1., routing=None):
     meshed, settling, yen, melting = FLAGS[variant]
     layers = remesh(initial, melting) if meshed else [dict(x) for x in initial]
     m0, e0 = totals(layers)
@@ -156,7 +156,8 @@ def replay(seq, initial, policy, variant, snow_fraction=lambda _: 1.):
             fallen, solid = b["PSUM"]*dt/1800, snow_fraction(b)
             before = layers
             q = step(layers, met, sw, lw, fallen*solid, fallen*(1-solid), dt,
-                     absorptivity=min(1., max(0., absorb)), mixed_zero=melting)
+                     absorptivity=min(1., max(0., absorb)), mixed_zero=melting,
+                     **({} if routing is None else {"routing": routing}))
             if q["status"] != "COMPLETE":
                 status = q["status"]
                 break
