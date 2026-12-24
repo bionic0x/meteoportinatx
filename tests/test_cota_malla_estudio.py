@@ -48,16 +48,42 @@ class CotaMalla(unittest.TestCase):
         self.assertEqual(study.spread(nodes, 1), [(42.5, 1.3)])
         self.assertEqual(len(set(study.spread(nodes, 3))), 3)
 
+    def test_doubtful_ice_cannot_be_affirmed(self):
+        hour = {"cota_copo_m": 1500, "cota_estado": "OK", "cota_condicion": "GLACIACION_SIN_VERIFICAR"}
+        self.assertTrue(study.affirmable(hour, 1600))
+        self.assertFalse(study.affirmable({**hour, "cota_condicion": "GLACIACION_DUDOSA"}, 1600))
+        self.assertFalse(study.affirmable({**hour, "cota_copo_m": None}, 1600))
+
+    def test_episodes_are_resampled_whole(self):
+        groups = study.episodes({1, 2, 10, 40, 41, 100})
+        self.assertEqual(groups, [[1, 2, 10], [40, 41], [100]])
+        self.assertEqual(study.interval([[1], [1]], lambda hours: float(sum(hours))), [2.0, 2.0])
+        low, high = study.interval(groups, lambda hours: float(len(hours)))
+        self.assertLess(low, high)
+
     def test_document_matches_the_results(self):
         result = json.loads((ROOT / "docs/datos/cota-malla/estudio.json").read_text(encoding="utf-8"))
         text = (ROOT / "docs/COTA-MALLA-ESTUDIO.md").read_text(encoding="utf-8")
-        six, longer, today = result["columnas_bajas"]["6"], result["seis_prolongadas_250_m"], result["motor_hoy"]
-        number = lambda v: f"{v:.2f}".replace(".", ",") if isinstance(v, float) and abs(v) < 5 else f"{v:.0f}"
-        for name, row in (("Motor de hoy", today), ("6 columnas bajas", six), ("6 columnas bajas, prolongadas 250 m", longer)):
-            wet = row["tw_estaciones_altas"]["con_precipitacion"]
+        two = lambda v: f"{v:.2f}".replace(".", ",").replace("-", "−")
+        options = {"Motor de hoy": "hoy", "Las cuatro de hoy, con la superficie real": "hoy_superficie_real", "Control: las cuatro de hoy, llevadas a 1.200 m": "hoy_a_1200_m",
+                   "**Tres recolocadas y prolongadas 150 m, sur igual**": "tres_recolocadas", "Seis columnas bajas": "seis", "Seis columnas bajas, prolongadas 150 m": "seis_mas_150_m"}
+        for name, key in options.items():
+            row = result["opciones"][key]
             line = next(x for x in text.splitlines() if x.startswith(f"| {name} |"))
-            for value in (row["se_puede_decir"]["con_precipitacion_pct"], row["se_puede_decir"]["todas_pct"], wet["eam_c"], row["tw_estaciones_altas"]["horas_con_dato_pct"]):
-                self.assertIn(number(value), line)
+            cells = [c.strip() for c in line.split("|")[2:6]]
+            high = row["tw_estaciones_altas"]
+            self.assertEqual(cells, [f"{row['fase_afirmable_con_precipitacion_pct']:.0f} %", f"{row['cota_conocida_con_precipitacion_pct']:.0f} %",
+                                     f"{two(high['con_precipitacion']['eam_c'])} °C", f"{high['horas_con_dato_pct']:.0f} %"], name)
+        blind, valley, warm = result["perfiles_norte_aran_pallars"], result["valles_prolongando_hasta_la_estacion"]["con_precipitacion"], result["capa_calida"]
+        low, high = result["episodios"]["ic95_error_tw_menos_hoy_c"]["tres_recolocadas"]
+        gain = result["episodios"]["ic95_fase_afirmable_menos_hoy"]["tres_recolocadas"]
+        same = result["mismas_horas_que_hoy"]
+        for claim in (f"del {blind['hoy']['fase_afirmable_con_precipitacion_pct']:.0f} al {blind['tres_recolocadas']['fase_afirmable_con_precipitacion_pct']:.0f} %",
+                      f"{two(valley['eam_c'])} °C, con +{two(valley['sesgo_c'])} °C", f"de {two(low)} a +{two(high)} °C", f"entre {gain[0]:.0f} y {gain[1]:.0f} puntos",
+                      f"mismas {same['hoy']['n']} horas, {two(same['tres_recolocadas']['eam_c'])} °C frente a {two(same['hoy']['eam_c'])}",
+                      f"de {warm['seis']['horas_columna']} horas-columna quedan {warm['seis_mas_150_m']['horas_columna']}, y de {warm['seis']['horas_columna_con_precipitacion']} con precipitación quedan {warm['seis_mas_150_m']['horas_columna_con_precipitacion']}",
+                      f"{result['episodios']['numero']} episodios, y uno aporta el {result['episodios']['mayor_pct']} %", f"{result['estaciones_con_datos']} estaciones", f"Das llega a +{two(result['valles_prolongando_hasta_la_estacion']['por_estacion']['DP']['sesgo_c'])} °C"):
+            self.assertIn(claim, text)
 
 
 if __name__ == "__main__":

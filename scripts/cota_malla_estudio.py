@@ -8,6 +8,7 @@ import gzip
 import hashlib
 import json
 import math
+import random
 import statistics as st
 import sys
 from pathlib import Path
@@ -22,7 +23,12 @@ STATION_PROFILE = {**dict.fromkeys("CD DP YA Z9 Z3 ZD DG ZC UI MS WV M6 ZB".spli
 LOW_M = 1400                                                               # una columna «baja» arranca aquí o más abajo
 CELLS = [(42.3 + .05 * i, .45 + .05 * j) for i in range(11) for j in range(36)]   # caja de la malla publicada
 WET_MM = .1
-EXTEND_M = 250                                                            # prolongación máxima bajo la superficie del modelo que se prueba
+EXTENSIONS_M = (150, 250)                                                  # prolongaciones bajo la superficie del modelo que se prueban
+CONTROL_M = 1200                                                           # control: las cuatro columnas de hoy, llevadas hasta aquí
+NORTH = {(42.7, 1.8), (42.8, .7), (42.8, 1.3), (42.8, 1.5), (42.8, 2.1)}   # nodos elegidos al norte de la divisoria
+MOVED = {"norte": (42.7, 1.8), "aran": (42.8, .7), "pallars": (42.5, 1.2)}  # opción mínima: elegidas a mano entre las seis; el sur no se toca
+EPISODE_GAP_H = 24
+RESAMPLES = 2000
 
 
 def km(a, b):
@@ -67,11 +73,43 @@ def moved(row, ground):
 
 
 def known(hour, altitude):
-    """`sobre_cota_copo` del motor: None = no se puede decir."""
+    """`sobre_cota_copo` del motor: None = no se puede decir a qué lado de la cota está el punto."""
     level = hour["cota_copo_m"]
     if level is None:
         return None
     return True if altitude >= level else None if hour["cota_estado"] == "CENSURADA_SUPERFICIE" else False
+
+
+def affirmable(hour, altitude):
+    """¿Se puede afirmar lluvia o nieve? Además de la cota, el motor no debe dudar del hielo de la nube (regla de «Hoy»)."""
+    return known(hour, altitude) is not None and hour["cota_condicion"] != "GLACIACION_DUDOSA"
+
+
+def lowest(options):
+    """La divisoria usa, en cada hora, el perfil de cota más baja, como `point_snow_levels`."""
+    return min(options, key=lambda h: h["cota_copo_m"] if h["cota_copo_m"] is not None else 1e9)
+
+
+def episodes(wet):
+    """Bloques de horas con precipitación separados por al menos un día seco: la unidad que se remuestrea."""
+    groups = []
+    for hour in sorted(wet):
+        if groups and hour - groups[-1][-1] < EPISODE_GAP_H:
+            groups[-1].append(hour)
+        else:
+            groups.append([hour])
+    return groups
+
+
+def interval(groups, statistic):
+    """IC del 95 % remuestreando episodios enteros. Con tan pocos es orientativo."""
+    rng, values = random.Random(144), []
+    for _ in range(RESAMPLES):
+        value = statistic([h for _ in groups for h in rng.choice(groups)])
+        if value is not None:
+            values.append(value)
+    values.sort()
+    return [round(values[int(q * (len(values) - 1))], 2) for q in (.025, .975)]
 
 
 def profiles_of(poi):
@@ -120,67 +158,121 @@ def study(data):
     home = {k: closest(nodes, v) for k, v in pirineo.PROFILE_POINTS.items()}
     today = {k: moved(rows[n], GROUND[k]) for k, n in home.items()}
     pois, low = pirineo.POIS, [n for n in nodes if surface[n] <= LOW_M]
-    hourly, tw = {n: diag(rows[n]) for n in nodes}, {n: column_tw(rows[n]) for n in nodes}
-    today_hourly, today_tw = {k: diag(v) for k, v in today.items()}, {k: column_tw(v) for k, v in today.items()}
     base = {c: (c_[1], c_[2]) for c, c_ in stations.items()}
 
-    def coverage(pick):
-        flags = [(known(hour, p[6]) is not None, w) for p in pois for hour, w in zip(pick(p), wet[closest(nodes, p[2:4])])]
-        return {"todas_pct": round(100 * st.mean(k for k, _ in flags), 1), "con_precipitacion_pct": round(100 * st.mean(k for k, w in flags if w), 1)}
+    sides = {p[0]: {"norte", "sur"} if len(profiles_of(p)) == 2 else {"norte"} if profiles_of(p)[0] in ("norte", "aran") else {"sur"} for p in pois}
 
-    def contrast(pick, keep=lambda code: stations[code][3] > 1500, common=None):
-        out, asked = [], 0
+    def table(columns):
+        """Series por punto. Cada punto usa la columna más cercana de su vertiente; la divisoria, la de cota más baja de las dos."""
+        diags = {n: diag(c) for n, c in columns.items()}
+        out = {}
+        for p in pois:
+            own = [closest([n for n in columns if (n in NORTH) == (side == "norte")], p[2:4]) for side in sorted(sides[p[0]])]
+            out[p[0]] = [lowest([diags[n][i] for n in own]) for i in range(len(times))]
+        return out
+
+    def engine_table(columns):
+        diags = {k: diag(c) for k, c in columns.items()}
+        return {p[0]: [lowest([diags[k][i] for k in profiles_of(p)]) for i in range(len(times))] for p in pois}
+
+    def near(code, columns):
+        side = STATION_PROFILE[code] == "aran"
+        return closest([n for n in columns if (n in NORTH) == side], base[code])
+
+    poi_wet = {p[0]: wet[closest(nodes, p[2:4])] for p in pois}
+
+    def coverage(series, only=None):
+        flags = [(known(h, p[6]) is not None, affirmable(h, p[6]), w) for p in pois if only is None or p[0] in only for h, w in zip(series[p[0]], poi_wet[p[0]])]
+        rate = lambda k, rows: round(100 * st.mean(f[k] for f in rows), 1)
+        rainy = [f for f in flags if f[2]]
+        return {"fase_afirmable_con_precipitacion_pct": rate(1, rainy), "cota_conocida_con_precipitacion_pct": rate(0, rainy), "cota_conocida_todas_pct": rate(0, flags)}
+
+    def differences(pick):
+        """Error de Tw por estación alta y hora."""
+        out = {}
         for (code, i), obs in observed.items():
-            if not keep(code):
-                continue
-            asked += 1
-            model = pirineo.fase.lerp(pick(code)[i], stations[code][3], "Tw")
-            if model is not None and (common is None or pirineo.fase.lerp(common(code)[i], stations[code][3], "Tw") is not None):
-                out.append((model - obs, wet[closest(nodes, base[code])][i]))
-        return {**split(out), "horas_con_dato_pct": round(100 * len(out) / asked, 1) if asked else None}
+            if stations[code][3] > 1500:
+                model = pirineo.fase.lerp(pick(code)[i], stations[code][3], "Tw")
+                if model is not None:
+                    out[code, i] = model - obs
+        return out
 
-    def engine(poi):
-        return [min((today_hourly[k][i] for k in profiles_of(poi)), key=lambda h: h["cota_copo_m"] if h["cota_copo_m"] is not None else 1e9) for i in range(len(times))]
+    station_wet = {code: wet[closest(nodes, base[code])] for code in stations}
+    asked = sum(stations[code][3] > 1500 for code, _ in observed)
 
-    def engine_tw(code):
-        return today_tw[STATION_PROFILE[code]]
+    def contrast(diffs, common=None):
+        rows_ = [(e, station_wet[c][i]) for (c, i), e in diffs.items() if common is None or (c, i) in common]
+        return {**split(rows_), "horas_con_dato_pct": round(100 * len(rows_) / asked, 1)}
 
-    options = {}
-    for count in (4, 6, 8, 12, len(low)):
-        chosen = spread(low, count)
-        options[str(count)] = {"nodos": [[*n, round(surface[n])] for n in chosen] if count <= 12 else "todos los bajos",
-                               "se_puede_decir": coverage(lambda p: hourly[closest(chosen, p[2:4])]),
-                               "tw_estaciones_altas": contrast(lambda c: tw[closest(chosen, base[c])]),
-                               "km_maximo_a_una_columna": round(max(min(km(n, c) for n in chosen) for c in CELLS)),
-                               "unidades_por_ciclo": round(count * 1.9, 1)}
-    six = spread(low, 6)
-    longer = {n: moved(rows[n], surface[n] - EXTEND_M) for n in six}
-    longer_hourly, longer_tw = {n: diag(c) for n, c in longer.items()}, {n: column_tw(c) for n, c in longer.items()}
-    valley, valley_near = [], []
+    chosen = spread(low, 6)
+    real = {n: rows[n] for n in chosen}
+    series = {"hoy": engine_table(today), "hoy_superficie_real": engine_table({k: rows[n] for k, n in home.items()}),
+              "hoy_a_1200_m": engine_table({k: moved(rows[n], min(CONTROL_M, surface[n])) for k, n in home.items()}), "seis": table(real)}
+    today_tw = {k: column_tw(c) for k, c in today.items()}
+    control_tw = {k: column_tw(moved(rows[n], min(CONTROL_M, surface[n]))) for k, n in home.items()}
+    real_tw, home_tw = {n: column_tw(c) for n, c in real.items()}, {k: column_tw(rows[n]) for k, n in home.items()}
+    diffs = {"hoy": differences(lambda c: today_tw[STATION_PROFILE[c]]), "hoy_superficie_real": differences(lambda c: home_tw[STATION_PROFILE[c]]),
+             "hoy_a_1200_m": differences(lambda c: control_tw[STATION_PROFILE[c]]), "seis": differences(lambda c: real_tw[near(c, real)])}
+    for meters in EXTENSIONS_M:
+        longer = {n: moved(rows[n], surface[n] - meters) for n in chosen}
+        longer_tw = {n: column_tw(c) for n, c in longer.items()}
+        series[f"seis_mas_{meters}_m"], diffs[f"seis_mas_{meters}_m"] = table(longer), differences(lambda c, t=longer_tw: t[near(c, real)])
+    minimal = {"sur": today["sur"], **{k: moved(rows[n], surface[n] - EXTENSIONS_M[0]) for k, n in MOVED.items()}}
+    minimal_tw = {k: column_tw(c) for k, c in minimal.items()}
+    series["tres_recolocadas"], diffs["tres_recolocadas"] = engine_table(minimal), differences(lambda c: minimal_tw[STATION_PROFILE[c]])
+    best, compared = f"seis_mas_{EXTENSIONS_M[0]}_m", ("hoy_a_1200_m", f"seis_mas_{EXTENSIONS_M[0]}_m", "tres_recolocadas")
+
+    groups = episodes({i for flags in poi_wet.values() for i, w in enumerate(flags) if w})
+
+    def gain(name, rule):
+        def statistic(hours):
+            pairs = [(rule(series[name][p[0]][i], p[6]), rule(series["hoy"][p[0]][i], p[6])) for p in pois for i in hours if poi_wet[p[0]][i]]
+            return 100 * (st.mean(a for a, _ in pairs) - st.mean(b for _, b in pairs)) if pairs else None
+        return interval(groups, statistic)
+
+    def error_change(name):
+        keys = {i: [c for c, k in diffs["hoy"] if k == i and (c, k) in diffs[name] and station_wet[c][k]] for i in range(len(times))}
+        def statistic(hours):
+            pairs = [(abs(diffs[name][c, i]), abs(diffs["hoy"][c, i])) for i in hours for c in keys[i]]
+            return st.mean(a - b for a, b in pairs) if pairs else None
+        return interval(groups, statistic)
+
+    valley = []
     for code, (_, _, _, alt) in stations.items():
-        node = closest(six, base[code])
-        if 800 <= alt < surface[node]:
+        node = near(code, real)
+        if alt < surface[node] and surface[node] - alt <= max(EXTENSIONS_M) and any(c == code for c, _ in observed):
             col = column_tw(moved(rows[node], alt))
-            found = [(col[i][0]["Tw"] - obs, wet[closest(nodes, base[code])][i]) for (c, i), obs in observed.items() if c == code]
-            valley += found
-            valley_near += found if surface[node] - alt <= EXTEND_M else []
-    warm = {name: {"todas": sum(bool(h["capa_calida"]) for n in six for h in table[n]),
-                   "con_precipitacion": sum(bool(h["capa_calida"]) and w for n in six for h, w in zip(table[n], wet[n]))}
-            for name, table in (("sin_prolongar", hourly), ("prolongadas", longer_hourly))}
-    share = lambda hours, alt: round(100 * st.mean(known(h, alt) is not None for h in hours))
+            valley.append((code, alt, surface[node] - alt, [(col[i][0]["Tw"] - obs, station_wet[code][i]) for (c, i), obs in observed.items() if c == code]))
+    warm = lambda columns: [(n, i) for n, c in columns.items() for i, h in enumerate(diag(c)) if h["capa_calida"]]
+    count = lambda found: {"horas_columna": len(found), "horas_distintas": len({i for _, i in found}), "horas_columna_con_precipitacion": sum(wet[n][i] for n, i in found)}
+    more = {}
+    for number in (4, 6, 8, 12, len(low)):
+        nodes_ = spread(low, number)
+        tw_ = {n: column_tw(rows[n]) for n in nodes_}
+        diag_ = {n: diag(rows[n]) for n in nodes_}
+        free = {p[0]: diag_[closest(nodes_, p[2:4])] for p in pois}
+        more[str(number)] = {**coverage(free), "tw_estaciones_altas_con_precipitacion": contrast(differences(lambda c: tw_[closest(nodes_, base[c])]))["con_precipitacion"],
+                             "km_maximo_a_una_columna": round(max(min(km(n, c) for n in nodes_) for c in CELLS))}
+    own = {n: diag(rows[n]) for n in {closest(nodes, p[2:4]) for p in pois}}
+    south = {p[0] for p in pois if profiles_of(p) == ("sur",)}
+    wet_hours = [sum(poi_wet[p[0]][i] for p in pois for i in g) for g in groups]
     return {
         "modelo": data["modelo"], "desde": times[0], "hasta": times[-1], "horas": len(times), "nodos": len(nodes), "nodos_bajos": len(low),
-        "horas_observadas": len(observed),
-        "superficie_m": {k: {"terreno_del_punto_que_usa_el_motor": GROUND[k], "superficie_real_de_arpege": round(surface[n])} for k, n in home.items()},
-        "motor_hoy": {"se_puede_decir": coverage(engine), "tw_estaciones_altas": contrast(engine_tw), "unidades_por_ciclo": 11.6},
-        "nodo_propio": {"se_puede_decir": coverage(lambda p: hourly[closest(nodes, p[2:4])]), "tw_estaciones_altas": contrast(lambda c: tw[closest(nodes, base[c])])},
-        "columnas_bajas": options,
-        "seis_en_las_horas_en_que_hoy_hay_dato": contrast(lambda c: tw[closest(six, base[c])], common=engine_tw),
-        "seis_prolongadas_250_m": {"se_puede_decir": coverage(lambda p: longer_hourly[closest(six, p[2:4])]), "tw_estaciones_altas": contrast(lambda c: longer_tw[closest(six, base[c])]),
-                                   "tw_en_valles_hasta_250_m_bajo_la_superficie": split(valley_near), "tw_en_todos_los_valles": split(valley)},
-        "horas_con_capa_calida_en_las_seis": warm,
-        "por_punto_pct_de_horas_en_que_se_sabe": {p[0]: {"alt_m": p[6], "hoy": share(engine(p), p[6]), "seis": share(hourly[closest(six, p[2:4])], p[6]),
-                                                          "seis_prolongadas": share(longer_hourly[closest(six, p[2:4])], p[6])} for p in pois}}
+        "horas_observadas": len(observed), "estaciones_con_datos": len({c for c, _ in observed}), "estaciones_altas": len({c for c, _ in observed if stations[c][3] > 1500}),
+        "altitud_usada_y_superficie_del_nodo_m": {k: {"motor": GROUND[k], "nodo_arpege_mas_cercano": round(surface[n])} for k, n in home.items()},
+        "seis_columnas": [[*n, round(surface[n])] for n in chosen],
+        "opciones": {k: {**coverage(series[k]), "tw_estaciones_altas": contrast(diffs[k])} for k in series},
+        "mismas_horas_que_hoy": {k: contrast(diffs[k], common=diffs["hoy"])["con_precipitacion"] for k in ("hoy", *compared)},
+        "perfil_sur": {k: coverage(series[k], south) for k in ("hoy", *compared)},
+        "perfiles_norte_aran_pallars": {k: coverage(series[k], {p[0] for p in pois if "sur" not in profiles_of(p)}) for k in ("hoy", *compared)},
+        "episodios": {"numero": len(groups), "puntos_hora": sum(wet_hours), "mayor_pct": round(100 * max(wet_hours) / sum(wet_hours)),
+                      "ic95_fase_afirmable_menos_hoy": {k: gain(k, affirmable) for k in compared},
+                      "ic95_cota_conocida_menos_hoy": {k: gain(k, lambda h, z: known(h, z) is not None) for k in compared},
+                      "ic95_error_tw_menos_hoy_c": {k: error_change(k) for k in compared}},
+        "valles_prolongando_hasta_la_estacion": {**split(x for *_, rows_ in valley for x in rows_), "por_estacion": {c: {"alt_m": alt, "baja_m": round(gap), **split(rows_)["con_precipitacion"]} for c, alt, gap, rows_ in valley}},
+        "capa_calida": {"seis": count(warm(real)), **{f"seis_mas_{m}_m": count(warm({n: moved(rows[n], surface[n] - m) for n in chosen})) for m in EXTENSIONS_M}},
+        "numero_de_columnas_sin_vertiente": more, "nodo_propio": coverage({p[0]: own[closest(nodes, p[2:4])] for p in pois}),
+        "fase_afirmable_por_punto_pct": {p[0]: {"alt_m": p[6], "perfil": "+".join(profiles_of(p)), **{k: round(100 * st.mean([affirmable(h, p[6]) for h, w in zip(series[k][p[0]], poi_wet[p[0]]) if w] or [0])) for k in ("hoy", *compared[1:])}} for p in pois}}
 
 
 if __name__ == "__main__":
