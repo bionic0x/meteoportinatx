@@ -4,6 +4,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 from urllib.parse import quote, urlencode, urlsplit
@@ -23,6 +24,10 @@ MANIFESTS = ("e1b-spatial-samples-20261219.json", "e1b-spatial-complement-202612
 UUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 S1 = re.compile(r"S1[A-D]_IW_GRD[A-Z0-9_]+_\d{8}T\d{6}_\d{8}T\d{6}_[A-Z0-9_]+(?:\.SAFE)?")
 MAX_REQUESTS = 42
+# Declared before any comparison: about 1 m of latitude, far below the 20 m native pixel.
+GEOMETRY_TOLERANCE_DEG = 1e-5
+TIME_TOLERANCE_S = 1.0
+MISSING = {(True, True): "MISSING_BOTH", (True, False): "MISSING_ODATA", (False, True): "MISSING_STAC"}
 MAX_BYTES = 2 * 1024 * 1024
 
 
@@ -109,6 +114,71 @@ def match(item, row, collection):
     return row["name"] in name_fields or item.get("id") == row["id"]
 
 
+def vertices(geometry):
+    """Vertices of a GeoJSON Polygon/MultiPolygon, or None if absent or unusable."""
+    if not isinstance(geometry, dict) or geometry.get("type") not in ("Polygon", "MultiPolygon"):
+        return None
+    try:
+        polygons = [geometry["coordinates"]] if geometry["type"] == "Polygon" else geometry["coordinates"]
+        points = {(float(p[0]), float(p[1])) for poly in polygons for ring in poly for p in ring}
+    except (KeyError, IndexError, TypeError, ValueError):
+        return None
+    if len(points) < 3 or not all(math.isfinite(x) and math.isfinite(y) and abs(x) <= 180 and abs(y) <= 90
+                                  for x, y in points):
+        return None
+    return sorted(points)
+
+
+def compare_geometry(odata, stac, tolerance=GEOMETRY_TOLERANCE_DEG):
+    """Vertex sets and bounding boxes in degrees; order and closing vertex are irrelevant.
+
+    A missing or unusable footprint is counted as missing, never as equal or different."""
+    a, b = vertices(odata), vertices(stac)
+    if a is None or b is None:
+        return {"status": MISSING[a is None, b is None], "max_vertex_deg": None, "max_bbox_deg": None}
+
+    def far(p, q):
+        return max(min(max(abs(x - u), abs(y - v)) for u, v in q) for x, y in p)
+
+    def box(p):
+        return [f(x[i] for x in p) for f in (min, max) for i in (0, 1)]
+    vertex = max(far(a, b), far(b, a))
+    bbox = max(abs(x - y) for x, y in zip(box(a), box(b)))
+    status = ("EQUAL_WITHIN_TOLERANCE" if vertex <= tolerance else
+              "BBOX_EQUAL_VERTICES_DIFFER" if bbox <= tolerance else "DIFFERENT")
+    return {"status": status, "max_vertex_deg": vertex, "max_bbox_deg": bbox}
+
+
+def instant(value):
+    try:
+        t = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (AttributeError, ValueError):
+        return None
+    return t if t.tzinfo else None
+
+
+def compare_time(content_date, props, tolerance=TIME_TOLERANCE_S):
+    """OData ContentDate against STAC start/end. A lone STAC datetime only stands for the end
+    of a product that OData also declares instantaneous; otherwise the end stays missing."""
+    content_date, props = content_date or {}, props or {}
+    odata = {k: instant(content_date.get(k.capitalize())) for k in ("start", "end")}
+    single = instant(props.get("datetime"))
+    stac = {"start": instant(props.get("start_datetime")) or single, "end": instant(props.get("end_datetime"))}
+    if stac["end"] is None and odata["start"] is not None and odata["start"] == odata["end"]:
+        stac["end"] = single
+    out = {}
+    for k in ("start", "end"):
+        a, b = odata[k], stac[k]
+        delta = None if a is None or b is None else abs((a - b).total_seconds())
+        out[k] = {"status": MISSING[a is None, b is None] if delta is None else
+                  "EQUAL_WITHIN_TOLERANCE" if delta <= tolerance else "DIFFERENT", "abs_difference_s": delta}
+    return out
+
+
+def tally(values):
+    return {k: values.count(k) for k in sorted(set(values))}
+
+
 def exact_odata(client, rows):
     filt = " or ".join("Id eq " + x["id"] for x in rows)
     d = client.get(ODATA + "/Products?" + urlencode({"$filter": filt, "$expand": "Attributes", "$top": 30}))
@@ -174,13 +244,19 @@ def run(root, client):
             od_match = x.get("Name") == row["name"]
             rr = {**row, "odata_status": "EXACT" if od_match else ("NOT_RETURNED" if od_status == "COMPLETE" else od_status),
                   "odata_content_date": x.get("ContentDate") if od_match else None,
-                  "odata_online": x.get("Online") if od_match else None, "stac": {}}
+                  "odata_online": x.get("Online") if od_match else None,
+                  "odata_footprint": x.get("GeoFootprint") if od_match else None, "stac": {}}
             refs = set(parent_refs({}, attrmap(x))) if od_match else set()
             for kind, (features, status) in items.items():
                 matches = [z for z in features if match(z, row, col)]
                 rr["stac"][kind] = {"status": "EXACT_IDENTITY" if len(matches) == 1 else ("AMBIGUOUS" if matches else ("NOT_RETURNED" if status == "COMPLETE" else status)),
                                     "item_ids": [z.get("id") for z in matches],
                                     "search_complete": status == "COMPLETE"}
+                single = matches[0] if len(matches) == 1 else {}
+                rr["stac"][kind].update(
+                    footprint=single.get("geometry"),
+                    geometry=compare_geometry(rr["odata_footprint"], single.get("geometry")),
+                    time=compare_time(rr["odata_content_date"], single.get("properties")))
                 if len(matches) == 1:
                     refs.update(parent_refs(matches[0]))
                     props = matches[0].get("properties", {})
@@ -199,13 +275,17 @@ def run(root, client):
             # Even explicit reference verification does not establish a complete source set.
             if refs and all(p["status"] == "EXPLICIT_REFERENCE_CATALOGUE_VERIFIED" for p in row["parent_catalogue_evidence"]):
                 row["lineage_status"] = "EXPLICIT_REFERENCES_VERIFIED_COMPLETENESS_UNKNOWN"
-    report = {"schema": "geo-obs-catalogue-crosswalk/0.1", "ledger_eligible": False,
+    report = {"schema": "geo-obs-catalogue-crosswalk/0.2", "ledger_eligible": False,
               "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
               "manifest_sha256": hashes, "expected": 24, "rows": results, "controls": controls,
               "telemetry": client.telemetry,
+              "tolerance": {"geometry_deg": GEOMETRY_TOLERANCE_DEG, "time_s": TIME_TOLERANCE_S},
               "gate": "DIAGNOSTIC_ONLY", "note": "NOT_RETURNED is not proof of absence. SAR orbit remains unknown without complete explicit lineage."}
     report["summary"] = {"odata_exact": sum(x["odata_status"] == "EXACT" for x in results),
                          "stac_exact": {k: sum(x["stac"][k]["status"] == "EXACT_IDENTITY" for x in results) for k in ENDPOINTS},
+                         "geometry": {k: tally([x["stac"][k]["geometry"]["status"] for x in results]) for k in ENDPOINTS},
+                         "time": {k: {e: tally([x["stac"][k]["time"][e]["status"] for x in results])
+                                      for e in ("start", "end")} for k in ENDPOINTS},
                          "sar_explicit_references": sum(bool(x.get("explicit_s1_references")) for x in results)}
     report["sha256_receipt"] = digest(json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode())
     return report

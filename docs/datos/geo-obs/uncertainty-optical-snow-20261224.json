@@ -1,0 +1,1190 @@
+{
+ "schema": "geo-obs-optical-snow-uncertainty/0.1",
+ "snapshot": "20261224",
+ "operational": false,
+ "ledger_eligible": false,
+ "physical_validation": false,
+ "components_summed": false,
+ "inputs_sha256": {
+  "uncertainty-sources-20261224.json": "c70fa4e26526772a8b5ec9985e0138236c9cf82c00ad46a4d102294274781596",
+  "alpha-evidence-sensitivity-20261220.json": "0c01c447b7f709235b4816cb19dde56bc4b7d54b64c585eb3c2f7dc745cb52e7",
+  "catalogue-geometry-crosswalk-20261224.json": "4f3ed44f833807d789f51d6421098dda2336438b7f32b3a021773c38affe655c",
+  "catalogue-crosswalk-audit-20261219.json": "86dd64ea20b98ef4be4ecc8ae5fd18bc95159a9e3f91dac340077b1caea33f9d",
+  "17318764128.zip": "7aeaa8dd5c7cfcfaf08c7e2836ec5c0137fdf2ae3d0aa99d6b021d68e34baefa",
+  "17319008765.zip": "9bdcadb2aeede4fc41f903a9d17164c0a4463914268a7af9b72bf47251168ed7",
+  "17319167614.zip": "275fb9bbd51b8383ade2b69a6c30f5399abcc6b9f9e59c5cd6f00f84d7d562ca",
+  "17319475700.zip": "0ead9c38054c85cc58353bd8ed550850b4e7d2c0b63281dd5203e439c014f146",
+  "17319546531.zip": "89f9370f92ac90d07f2a52bbb139ac228f8308e97156b4d9cb4ea4e601677fb6",
+  "17319595411.zip": "470dd0ebc1824b7e518208a790860a1eaf4577285d5577ae5d79aede9fcacde3"
+ },
+ "documents": {
+  "s2_l2a_dqr": {
+   "title": "Data Quality Report - Sentinel-2 MSI L2A, December 2026",
+   "reference": "OMPC.CS.DQR.002.11-2026, issue 104.0",
+   "date": "2026-12-09",
+   "url": "https://sentiwiki.copernicus.eu/__attachments/a_0729f19a0a51edfe44ab0e0e94af4e97bf215449d20ec639fb9425d30b815131/OMPC.CS.DQR.002.11-2026%20-%20i104r0%20-%20MSI%20L2A%20DQR%20December%202026.pdf",
+   "sha256": "05bc9b8a8c0347af394b6a25bdb6f938db49b641c2167af03ce668fc065e43c1"
+  },
+  "hrsi_qar_s2": {
+   "title": "Quality Assessment Report for snow products based on Sentinel-2",
+   "reference": "COSIMS-DT-070-MAG_QAR_SNOW, issue 2.0",
+   "date": "2023-06-15",
+   "url": "https://land.copernicus.eu/en/technical-library/hrsi-snow-qar-s2/@@download/file",
+   "sha256": "2820c7bd956b6985b1481a5064b1c82e28254dbcf3abec9645244076759c4a17"
+  },
+  "hrwsi_atbd": {
+   "title": "HR-WSI Algorithm Theoretical Basis Document - Snow products",
+   "reference": "HR-WSI-DT-065-MAG_ATBD_SNOW, version 1.3",
+   "date": "2026-09-15",
+   "url": "https://land.copernicus.eu/en/technical-library/algorithm-theoretical-basis-document-high-resolution-snow-products-europe/@@download/file",
+   "sha256": "f9118ccbcb13bf476cbed7d7d98104436933b6fad5c83ef501b470371f0cb697"
+  },
+  "hrwsi_pum": {
+   "title": "HR-WSI Product User Manual - Snow products",
+   "reference": "HR-WSI-DT-068-MAG_PUM_SNOW, version 1.3",
+   "date": "2026-09-15",
+   "url": "https://land.copernicus.eu/en/technical-library/product-user-manual-high-resolution-snow-products-europe/@@download/file",
+   "sha256": "abce6f9c5b28b3472a982e94441bf7c53fd7aa2beb5a41c81cdb9fe31cc1a99f"
+  }
+ },
+ "streams": {
+  "FSC_TCD_CLD_QA": {
+   "cases": [
+    {
+     "site": "grandvalira",
+     "acquisition": "2026-12-15",
+     "artifact": 17318764128,
+     "qa03": {
+      "observed_support": 1.0,
+      "station_mean_fsc_undetermined_width_pp": 0.0,
+      "canopy_correction_on_support_pp": 0.901856937,
+      "canopy_correction_bounds_pp": [
+       0.901856937,
+       0.901856937
+      ]
+     },
+     "qa01": {
+      "observed_support": 0.475994014,
+      "station_mean_fsc_undetermined_width_pp": 52.40059859,
+      "canopy_correction_on_support_pp": 0.00165746,
+      "canopy_correction_bounds_pp": [
+       0.000788941,
+       52.401387531
+      ]
+     }
+    },
+    {
+     "site": "la-molina",
+     "acquisition": "2026-12-07",
+     "artifact": 17319008765,
+     "qa03": {
+      "observed_support": 0.992470606,
+      "station_mean_fsc_undetermined_width_pp": 0.752939389,
+      "canopy_correction_on_support_pp": 0.674732315,
+      "canopy_correction_bounds_pp": [
+       0.66965199,
+       1.422591378
+      ]
+     },
+     "qa01": {
+      "observed_support": 0.345397717,
+      "station_mean_fsc_undetermined_width_pp": 65.460228349,
+      "canopy_correction_on_support_pp": 0.001536342,
+      "canopy_correction_bounds_pp": [
+       0.000530649,
+       65.460758998
+      ]
+     }
+    },
+    {
+     "site": "grandvalira",
+     "acquisition": "2026-12-07",
+     "artifact": 17319167614,
+     "qa03": {
+      "observed_support": 0.985369141,
+      "station_mean_fsc_undetermined_width_pp": 1.463085928,
+      "canopy_correction_on_support_pp": 1.263725487,
+      "canopy_correction_bounds_pp": [
+       1.245236097,
+       2.708322026
+      ]
+     },
+     "qa01": {
+      "observed_support": 0.476965517,
+      "station_mean_fsc_undetermined_width_pp": 52.303448257,
+      "canopy_correction_on_support_pp": 0.000451114,
+      "canopy_correction_bounds_pp": [
+       0.000215166,
+       52.303663423
+      ]
+     }
+    },
+    {
+     "site": "masella",
+     "acquisition": "2026-12-15",
+     "artifact": 17319475700,
+     "qa03": {
+      "observed_support": 0.997385145,
+      "station_mean_fsc_undetermined_width_pp": 0.261485516,
+      "canopy_correction_on_support_pp": 0.016254605,
+      "canopy_correction_bounds_pp": [
+       0.016212102,
+       0.277697618
+      ]
+     },
+     "qa01": {
+      "observed_support": 0.231398697,
+      "station_mean_fsc_undetermined_width_pp": 76.860130279,
+      "canopy_correction_on_support_pp": 0.0,
+      "canopy_correction_bounds_pp": [
+       0.0,
+       76.860130279
+      ]
+     }
+    },
+    {
+     "site": "la-molina",
+     "acquisition": "2026-12-15",
+     "artifact": 17319546531,
+     "qa03": {
+      "observed_support": 0.99470759,
+      "station_mean_fsc_undetermined_width_pp": 0.529241006,
+      "canopy_correction_on_support_pp": 0.009100488,
+      "canopy_correction_bounds_pp": [
+       0.009052324,
+       0.538293331
+      ]
+     },
+     "qa01": {
+      "observed_support": 0.331595547,
+      "station_mean_fsc_undetermined_width_pp": 66.8404453,
+      "canopy_correction_on_support_pp": 0.0,
+      "canopy_correction_bounds_pp": [
+       0.0,
+       66.8404453
+      ]
+     }
+    },
+    {
+     "site": "masella",
+     "acquisition": "2026-12-07",
+     "artifact": 17319595411,
+     "qa03": {
+      "observed_support": 0.996804066,
+      "station_mean_fsc_undetermined_width_pp": 0.319593408,
+      "canopy_correction_on_support_pp": 0.716582814,
+      "canopy_correction_bounds_pp": [
+       0.714292663,
+       1.033886071
+      ]
+     },
+     "qa01": {
+      "observed_support": 0.238831914,
+      "station_mean_fsc_undetermined_width_pp": 76.116808588,
+      "canopy_correction_on_support_pp": 0.014598022,
+      "canopy_correction_bounds_pp": [
+       0.003486474,
+       76.120295062
+      ]
+     }
+    }
+   ],
+   "acquisition_range_by_site": {
+    "grandvalira": {
+     "qa03_observed_support": {
+      "unit": "acquisition",
+      "acquisitions": 2,
+      "with_support": 2,
+      "min": 0.985369141,
+      "max": 1.0,
+      "confidence_interval": null
+     },
+     "qa03_canopy_correction_on_support_pp": {
+      "unit": "acquisition",
+      "acquisitions": 2,
+      "with_support": 2,
+      "min": 0.901856937,
+      "max": 1.263725487,
+      "confidence_interval": null
+     },
+     "qa01_observed_support": {
+      "unit": "acquisition",
+      "acquisitions": 2,
+      "with_support": 2,
+      "min": 0.475994014,
+      "max": 0.476965517,
+      "confidence_interval": null
+     },
+     "qa01_canopy_correction_on_support_pp": {
+      "unit": "acquisition",
+      "acquisitions": 2,
+      "with_support": 2,
+      "min": 0.000451114,
+      "max": 0.00165746,
+      "confidence_interval": null
+     }
+    },
+    "la-molina": {
+     "qa03_observed_support": {
+      "unit": "acquisition",
+      "acquisitions": 2,
+      "with_support": 2,
+      "min": 0.992470606,
+      "max": 0.99470759,
+      "confidence_interval": null
+     },
+     "qa03_canopy_correction_on_support_pp": {
+      "unit": "acquisition",
+      "acquisitions": 2,
+      "with_support": 2,
+      "min": 0.009100488,
+      "max": 0.674732315,
+      "confidence_interval": null
+     },
+     "qa01_observed_support": {
+      "unit": "acquisition",
+      "acquisitions": 2,
+      "with_support": 2,
+      "min": 0.331595547,
+      "max": 0.345397717,
+      "confidence_interval": null
+     },
+     "qa01_canopy_correction_on_support_pp": {
+      "unit": "acquisition",
+      "acquisitions": 2,
+      "with_support": 2,
+      "min": 0.0,
+      "max": 0.001536342,
+      "confidence_interval": null
+     }
+    },
+    "masella": {
+     "qa03_observed_support": {
+      "unit": "acquisition",
+      "acquisitions": 2,
+      "with_support": 2,
+      "min": 0.996804066,
+      "max": 0.997385145,
+      "confidence_interval": null
+     },
+     "qa03_canopy_correction_on_support_pp": {
+      "unit": "acquisition",
+      "acquisitions": 2,
+      "with_support": 2,
+      "min": 0.016254605,
+      "max": 0.716582814,
+      "confidence_interval": null
+     },
+     "qa01_observed_support": {
+      "unit": "acquisition",
+      "acquisitions": 2,
+      "with_support": 2,
+      "min": 0.231398697,
+      "max": 0.238831914,
+      "confidence_interval": null
+     },
+     "qa01_canopy_correction_on_support_pp": {
+      "unit": "acquisition",
+      "acquisitions": 2,
+      "with_support": 2,
+      "min": 0.0,
+      "max": 0.014598022,
+      "confidence_interval": null
+     }
+    }
+   },
+   "station_mean_fsc": null,
+   "unknown": [
+    "The receipts hold valid areas and the OG minus TOC difference, not the mean FSC: only the width left undetermined by missing data is known, not where the mean lies.",
+    "Error of the FSC value: the provider states it is high and has not published a figure.",
+    "Two acquisitions eight days apart mix real change and measurement; they cannot be separated."
+   ],
+   "combined_uncertainty": null,
+   "accuracy": null,
+   "external_reference_not_transferred": [
+    {
+     "document": "hrsi_qar_s2",
+     "page": 21,
+     "finding": "Snow presence (FSC > 0) against 1414 station snow depth pairs: accuracy 94 %, kappa 0.83, false positives 2.8 %, false negatives 6.7 %. It rates presence, not the fraction."
+    },
+    {
+     "document": "hrsi_qar_s2",
+     "page": 25,
+     "finding": "Tile T31TCH, ten scenes 2019-2020, cloud masked out, against a supervised classification: overall accuracy 0.9496 to 0.9999, kappa 0 to 0.9433; the low kappas belong to scenes almost without snow."
+    },
+    {
+     "document": "hrwsi_atbd",
+     "page": 47,
+     "finding": "The accuracy of the snow fraction was not evaluated over non-forested regions for Sentinel-2, and the canopy adjustment only marginally. The independent assessment of the current version is announced, not published."
+    },
+    {
+     "document": "hrwsi_pum",
+     "page": 22,
+     "finding": "The absolute FSC value is subject to high uncertainties. In shaded slopes with detected snow the fraction is set to 100 %."
+    }
+   ]
+  },
+  "SCL_NATIVE": {
+   "acquisitions": {
+    "S2A:20250101T104441:R008": {
+     "cells": 2500,
+     "unknown_cells": 141,
+     "scl_snow_fraction_bounds": [
+      0.9436,
+      1.0
+     ],
+     "disagreement_bounds": [
+      0.0876,
+      0.144
+     ],
+     "scl_snow_fraction_on_support": 1.0,
+     "disagreement_on_support": 0.092835947
+    },
+    "S2A:20250104T105441:R051": {
+     "cells": 2500,
+     "unknown_cells": 2500,
+     "scl_snow_fraction_bounds": [
+      0.0,
+      1.0
+     ],
+     "disagreement_bounds": [
+      0.0,
+      1.0
+     ],
+     "scl_snow_fraction_on_support": null,
+     "disagreement_on_support": null
+    },
+    "S2A:20250702T103701:R008": {
+     "cells": 5000,
+     "unknown_cells": 304,
+     "scl_snow_fraction_bounds": [
+      0.0,
+      0.0608
+     ],
+     "disagreement_bounds": [
+      0.0,
+      0.0608
+     ],
+     "scl_snow_fraction_on_support": 0.0,
+     "disagreement_on_support": 0.0
+    },
+    "S2B:20250516T103619:R008": {
+     "cells": 5000,
+     "unknown_cells": 19,
+     "scl_snow_fraction_bounds": [
+      0.0796,
+      0.0834
+     ],
+     "disagreement_bounds": [
+      0.0042,
+      0.008
+     ],
+     "scl_snow_fraction_on_support": 0.079903634,
+     "disagreement_on_support": 0.004216021
+    },
+    "S2C:20250315T104841:R051": {
+     "cells": 5000,
+     "unknown_cells": 2218,
+     "scl_snow_fraction_bounds": [
+      0.5528,
+      0.9964
+     ],
+     "disagreement_bounds": [
+      0.0958,
+      0.5394
+     ],
+     "scl_snow_fraction_on_support": 0.993529835,
+     "disagreement_on_support": 0.172178289
+    },
+    "S2C:20250401T104041:R008": {
+     "cells": 5000,
+     "unknown_cells": 215,
+     "scl_snow_fraction_bounds": [
+      0.7132,
+      0.7562
+     ],
+     "disagreement_bounds": [
+      0.0144,
+      0.0574
+     ],
+     "scl_snow_fraction_on_support": 0.745245559,
+     "disagreement_on_support": 0.015047022
+    },
+    "S2C:20251001T104901:R051": {
+     "cells": 5000,
+     "unknown_cells": 0,
+     "scl_snow_fraction_bounds": [
+      0.0,
+      0.0
+     ],
+     "disagreement_bounds": [
+      0.0,
+      0.0
+     ],
+     "scl_snow_fraction_on_support": 0.0,
+     "disagreement_on_support": 0.0
+    }
+   },
+   "pooled": {
+    "cells": 30000,
+    "unknown_cells": 5397,
+    "scl_snow_fraction_bounds": [
+     0.3029,
+     0.4828
+    ],
+    "disagreement_bounds": [
+     0.026366667,
+     0.206266667
+    ]
+   },
+   "acquisition_range": {
+    "scl_snow_fraction_on_support": {
+     "unit": "acquisition",
+     "acquisitions": 7,
+     "with_support": 6,
+     "min": 0.0,
+     "max": 1.0,
+     "confidence_interval": null
+    },
+    "disagreement_on_support": {
+     "unit": "acquisition",
+     "acquisitions": 7,
+     "with_support": 6,
+     "min": 0.0,
+     "max": 0.172178289,
+     "confidence_interval": null
+    }
+   },
+   "unknown": [
+    "Disagreement compares SCL class 11 with the dilated SNW mask of the same product: it is internal consistency, not error against real snow.",
+    "Acquisitions differ in place, season and processing baseline; the range mixes all of them."
+   ],
+   "combined_uncertainty": null,
+   "accuracy": null,
+   "external_reference_not_transferred": [
+    {
+     "document": "s2_l2a_dqr",
+     "page": 28,
+     "finding": "Cloud masking on snow covered products, one site (Yakutsk, winter): balanced overall accuracy 79 %, commission of clear pixels 29 %. It rates clear against cloud, not the snow class."
+    }
+   ]
+  },
+  "NDSI": {
+   "pilot_2026-12-15": {
+    "cells": 100,
+    "ndsi_ge_0_4_bounds": [
+     0.03,
+     0.03
+    ]
+   },
+   "radiometric_observed": null,
+   "radiometric_scenarios": {
+    "status": "SCENARIO_NOT_OBSERVATION",
+    "assumption": "The same all-band fit applied to B03 and B11, on assumed green reflectances, over snow, where the report has no reference site.",
+    "rows": [
+     {
+      "parameters": "Gobabeb",
+      "ndsi_case": "class_threshold",
+      "assumed_green": 0.2,
+      "ndsi": 0.4,
+      "u_green": 0.008,
+      "u_swir": 0.003428571,
+      "u_ndsi_by_correlation": {
+       "-1": 0.0336,
+       "0": 0.023758788,
+       "1": 0.0
+      },
+      "corner_range": [
+       0.365853659,
+       0.433070866
+      ]
+     },
+     {
+      "parameters": "Gobabeb",
+      "ndsi_case": "class_threshold",
+      "assumed_green": 0.4,
+      "ndsi": 0.4,
+      "u_green": 0.016,
+      "u_swir": 0.006857143,
+      "u_ndsi_by_correlation": {
+       "-1": 0.0336,
+       "0": 0.023758788,
+       "1": 0.0
+      },
+      "corner_range": [
+       0.365853659,
+       0.433070866
+      ]
+     },
+     {
+      "parameters": "Gobabeb",
+      "ndsi_case": "class_threshold",
+      "assumed_green": 0.8,
+      "ndsi": 0.4,
+      "u_green": 0.032,
+      "u_swir": 0.013714286,
+      "u_ndsi_by_correlation": {
+       "-1": 0.0336,
+       "0": 0.023758788,
+       "1": 0.0
+      },
+      "corner_range": [
+       0.365853659,
+       0.433070866
+      ]
+     },
+     {
+      "parameters": "Gobabeb",
+      "ndsi_case": "march_TP_median",
+      "assumed_green": 0.2,
+      "ndsi": 0.814980517,
+      "u_green": 0.008,
+      "u_swir": 0.000815522,
+      "u_ndsi_by_correlation": {
+       "-1": 0.01343227,
+       "0": 0.009498049,
+       "1": 0.0
+      },
+      "corner_range": [
+       0.801095609,
+       0.827988729
+      ]
+     },
+     {
+      "parameters": "Gobabeb",
+      "ndsi_case": "march_TP_median",
+      "assumed_green": 0.4,
+      "ndsi": 0.814980517,
+      "u_green": 0.016,
+      "u_swir": 0.001631043,
+      "u_ndsi_by_correlation": {
+       "-1": 0.01343227,
+       "0": 0.009498049,
+       "1": 0.0
+      },
+      "corner_range": [
+       0.801095609,
+       0.827988729
+      ]
+     },
+     {
+      "parameters": "Gobabeb",
+      "ndsi_case": "march_TP_median",
+      "assumed_green": 0.8,
+      "ndsi": 0.814980517,
+      "u_green": 0.032,
+      "u_swir": 0.003262087,
+      "u_ndsi_by_correlation": {
+       "-1": 0.01343227,
+       "0": 0.009498049,
+       "1": 0.0
+      },
+      "corner_range": [
+       0.801095609,
+       0.827988729
+      ]
+     },
+     {
+      "parameters": "Gobabeb",
+      "ndsi_case": "march_FN_median",
+      "assumed_green": 0.2,
+      "ndsi": 0.85404475,
+      "u_green": 0.008,
+      "u_swir": 0.000629781,
+      "u_ndsi_by_correlation": {
+       "-1": 0.010824303,
+       "0": 0.007653938,
+       "1": 0.0
+      },
+      "corner_range": [
+       0.842837591,
+       0.86451149
+      ]
+     },
+     {
+      "parameters": "Gobabeb",
+      "ndsi_case": "march_FN_median",
+      "assumed_green": 0.4,
+      "ndsi": 0.85404475,
+      "u_green": 0.016,
+      "u_swir": 0.001259562,
+      "u_ndsi_by_correlation": {
+       "-1": 0.010824303,
+       "0": 0.007653938,
+       "1": 0.0
+      },
+      "corner_range": [
+       0.842837591,
+       0.86451149
+      ]
+     },
+     {
+      "parameters": "Gobabeb",
+      "ndsi_case": "march_FN_median",
+      "assumed_green": 0.8,
+      "ndsi": 0.85404475,
+      "u_green": 0.032,
+      "u_swir": 0.002519124,
+      "u_ndsi_by_correlation": {
+       "-1": 0.010824303,
+       "0": 0.007653938,
+       "1": 0.0
+      },
+      "corner_range": [
+       0.842837591,
+       0.86451149
+      ]
+     },
+     {
+      "parameters": "La Crau",
+      "ndsi_case": "class_threshold",
+      "assumed_green": 0.2,
+      "ndsi": 0.4,
+      "u_green": 0.03,
+      "u_swir": 0.025428571,
+      "u_ndsi_by_correlation": {
+       "-1": 0.1876,
+       "0": 0.139621488,
+       "1": 0.0616
+      },
+      "corner_range": [
+       0.209349593,
+       0.584645669
+      ]
+     },
+     {
+      "parameters": "La Crau",
+      "ndsi_case": "class_threshold",
+      "assumed_green": 0.4,
+      "ndsi": 0.4,
+      "u_green": 0.038,
+      "u_swir": 0.028857143,
+      "u_ndsi_by_correlation": {
+       "-1": 0.1106,
+       "0": 0.081181895,
+       "1": 0.0308
+      },
+      "corner_range": [
+       0.287601626,
+       0.508858268
+      ]
+     },
+     {
+      "parameters": "La Crau",
+      "ndsi_case": "class_threshold",
+      "assumed_green": 0.8,
+      "ndsi": 0.4,
+      "u_green": 0.054,
+      "u_swir": 0.035714286,
+      "u_ndsi_by_correlation": {
+       "-1": 0.0721,
+       "0": 0.05213238,
+       "1": 0.0154
+      },
+      "corner_range": [
+       0.326727642,
+       0.470964567
+      ]
+     },
+     {
+      "parameters": "La Crau",
+      "ndsi_case": "march_TP_median",
+      "assumed_green": 0.2,
+      "ndsi": 0.814980517,
+      "u_green": 0.03,
+      "u_swir": 0.022815522,
+      "u_ndsi_by_correlation": {
+       "-1": 0.213080127,
+       "0": 0.189575046,
+       "1": 0.162709114
+      },
+      "corner_range": [
+       0.594720071,
+       1.0
+      ]
+     },
+     {
+      "parameters": "La Crau",
+      "ndsi_case": "march_TP_median",
+      "assumed_green": 0.4,
+      "ndsi": 0.814980517,
+      "u_green": 0.038,
+      "u_swir": 0.023631043,
+      "u_ndsi_by_correlation": {
+       "-1": 0.113256199,
+       "0": 0.098604083,
+       "1": 0.081354557
+      },
+      "corner_range": [
+       0.69790784,
+       0.92466121
+      ]
+     },
+     {
+      "parameters": "La Crau",
+      "ndsi_case": "march_TP_median",
+      "assumed_green": 0.8,
+      "ndsi": 0.814980517,
+      "u_green": 0.054,
+      "u_swir": 0.025262087,
+      "u_ndsi_by_correlation": {
+       "-1": 0.063344235,
+       "0": 0.053231255,
+       "1": 0.040677278
+      },
+      "corner_range": [
+       0.749501725,
+       0.87632497
+      ]
+     },
+     {
+      "parameters": "La Crau",
+      "ndsi_case": "march_FN_median",
+      "assumed_green": 0.2,
+      "ndsi": 0.85404475,
+      "u_green": 0.03,
+      "u_swir": 0.022629781,
+      "u_ndsi_by_correlation": {
+       "-1": 0.214769225,
+       "0": 0.195529828,
+       "1": 0.17417809
+      },
+      "corner_range": [
+       0.631679117,
+       1.0
+      ]
+     },
+     {
+      "parameters": "La Crau",
+      "ndsi_case": "march_FN_median",
+      "assumed_green": 0.4,
+      "ndsi": 0.85404475,
+      "u_green": 0.038,
+      "u_swir": 0.023259562,
+      "u_ndsi_by_correlation": {
+       "-1": 0.112796764,
+       "0": 0.100766095,
+       "1": 0.087089045
+      },
+      "corner_range": [
+       0.737258354,
+       0.963115463
+      ]
+     },
+     {
+      "parameters": "La Crau",
+      "ndsi_case": "march_FN_median",
+      "assumed_green": 0.8,
+      "ndsi": 0.85404475,
+      "u_green": 0.054,
+      "u_swir": 0.024519124,
+      "u_ndsi_by_correlation": {
+       "-1": 0.061810533,
+       "0": 0.053463387,
+       "1": 0.043544523
+      },
+      "corner_range": [
+       0.790047973,
+       0.913813477
+      ]
+     },
+     {
+      "parameters": "Railroad Valley Playa",
+      "ndsi_case": "class_threshold",
+      "assumed_green": 0.2,
+      "ndsi": 0.4,
+      "u_green": 0.033,
+      "u_swir": 0.031857143,
+      "u_ndsi_by_correlation": {
+       "-1": 0.2254,
+       "0": 0.170791393,
+       "1": 0.0868
+      },
+      "corner_range": [
+       0.173694779,
+       0.624501992
+      ]
+     },
+     {
+      "parameters": "Railroad Valley Playa",
+      "ndsi_case": "class_threshold",
+      "assumed_green": 0.4,
+      "ndsi": 0.4,
+      "u_green": 0.035,
+      "u_swir": 0.032714286,
+      "u_ndsi_by_correlation": {
+       "-1": 0.1169,
+       "0": 0.088173607,
+       "1": 0.0434
+      },
+      "corner_range": [
+       0.282630522,
+       0.516434263
+      ]
+     },
+     {
+      "parameters": "Railroad Valley Playa",
+      "ndsi_case": "class_threshold",
+      "assumed_green": 0.8,
+      "ndsi": 0.4,
+      "u_green": 0.039,
+      "u_swir": 0.034428571,
+      "u_ndsi_by_correlation": {
+       "-1": 0.06265,
+       "0": 0.046882366,
+       "1": 0.0217
+      },
+      "corner_range": [
+       0.337098394,
+       0.462400398
+      ]
+     },
+     {
+      "parameters": "Railroad Valley Playa",
+      "ndsi_case": "march_TP_median",
+      "assumed_green": 0.2,
+      "ndsi": 0.814980517,
+      "u_green": 0.033,
+      "u_swir": 0.03120388,
+      "u_ndsi_by_correlation": {
+       "-1": 0.284680048,
+       "0": 0.258465035,
+       "1": 0.229271933
+      },
+      "corner_range": [
+       0.527961318,
+       1.0
+      ]
+     },
+     {
+      "parameters": "Railroad Valley Playa",
+      "ndsi_case": "march_TP_median",
+      "assumed_green": 0.4,
+      "ndsi": 0.814980517,
+      "u_green": 0.035,
+      "u_swir": 0.031407761,
+      "u_ndsi_by_correlation": {
+       "-1": 0.144019058,
+       "0": 0.130159313,
+       "1": 0.114635966
+      },
+      "corner_range": [
+       0.669778088,
+       0.957835335
+      ]
+     },
+     {
+      "parameters": "Railroad Valley Playa",
+      "ndsi_case": "march_TP_median",
+      "assumed_green": 0.8,
+      "ndsi": 0.814980517,
+      "u_green": 0.039,
+      "u_swir": 0.031815522,
+      "u_ndsi_by_correlation": {
+       "-1": 0.073688563,
+       "0": 0.066012709,
+       "1": 0.057317983
+      },
+      "corner_range": [
+       0.740686472,
+       0.888073387
+      ]
+     },
+     {
+      "parameters": "Railroad Valley Playa",
+      "ndsi_case": "march_FN_median",
+      "assumed_green": 0.2,
+      "ndsi": 0.85404475,
+      "u_green": 0.033,
+      "u_swir": 0.031157445,
+      "u_ndsi_by_correlation": {
+       "-1": 0.290083012,
+       "0": 0.268686988,
+       "1": 0.245432764
+      },
+      "corner_range": [
+       0.561462959,
+       1.0
+      ]
+     },
+     {
+      "parameters": "Railroad Valley Playa",
+      "ndsi_case": "march_FN_median",
+      "assumed_green": 0.4,
+      "ndsi": 0.85404475,
+      "u_green": 0.035,
+      "u_swir": 0.03131489,
+      "u_ndsi_by_correlation": {
+       "-1": 0.146394544,
+       "0": 0.135075299,
+       "1": 0.122716382
+      },
+      "corner_range": [
+       0.706389162,
+       0.999199607
+      ]
+     },
+     {
+      "parameters": "Railroad Valley Playa",
+      "ndsi_case": "march_FN_median",
+      "assumed_green": 0.8,
+      "ndsi": 0.85404475,
+      "u_green": 0.039,
+      "u_swir": 0.031629781,
+      "u_ndsi_by_correlation": {
+       "-1": 0.07455031,
+       "0": 0.068273627,
+       "1": 0.061358191
+      },
+      "corner_range": [
+       0.778852263,
+       0.927963759
+      ]
+     },
+     {
+      "parameters": "mission requirement",
+      "ndsi_case": "class_threshold",
+      "assumed_green": 0.2,
+      "ndsi": 0.4,
+      "u_green": 0.015,
+      "u_swir": 0.009285714,
+      "u_ndsi_by_correlation": {
+       "-1": 0.077,
+       "0": 0.055339859,
+       "1": 0.014
+      },
+      "corner_range": [
+       0.321428571,
+       0.475490196
+      ]
+     },
+     {
+      "parameters": "mission requirement",
+      "ndsi_case": "class_threshold",
+      "assumed_green": 0.4,
+      "ndsi": 0.4,
+      "u_green": 0.025,
+      "u_swir": 0.013571429,
+      "u_ndsi_by_correlation": {
+       "-1": 0.0595,
+       "0": 0.042363015,
+       "1": 0.007
+      },
+      "corner_range": [
+       0.339285714,
+       0.458333333
+      ]
+     },
+     {
+      "parameters": "mission requirement",
+      "ndsi_case": "class_threshold",
+      "assumed_green": 0.8,
+      "ndsi": 0.4,
+      "u_green": 0.045,
+      "u_swir": 0.022142857,
+      "u_ndsi_by_correlation": {
+       "-1": 0.05075,
+       "0": 0.035970908,
+       "1": 0.0035
+      },
+      "corner_range": [
+       0.348214286,
+       0.449754902
+      ]
+     },
+     {
+      "parameters": "mission requirement",
+      "ndsi_case": "march_TP_median",
+      "assumed_green": 0.2,
+      "ndsi": 0.814980517,
+      "u_green": 0.015,
+      "u_swir": 0.006019402,
+      "u_ndsi_by_correlation": {
+       "-1": 0.062164851,
+       "0": 0.051146557,
+       "1": 0.036979344
+      },
+      "corner_range": [
+       0.7501749,
+       0.874711392
+      ]
+     },
+     {
+      "parameters": "mission requirement",
+      "ndsi_case": "march_TP_median",
+      "assumed_green": 0.4,
+      "ndsi": 0.814980517,
+      "u_green": 0.025,
+      "u_swir": 0.007038804,
+      "u_ndsi_by_correlation": {
+       "-1": 0.039477594,
+       "0": 0.030824896,
+       "1": 0.018489672
+      },
+      "corner_range": [
+       0.773825912,
+       0.852912423
+      ]
+     },
+     {
+      "parameters": "mission requirement",
+      "ndsi_case": "march_TP_median",
+      "assumed_green": 0.8,
+      "ndsi": 0.814980517,
+      "u_green": 0.045,
+      "u_swir": 0.009077608,
+      "u_ndsi_by_correlation": {
+       "-1": 0.028133966,
+       "0": 0.020940237,
+       "1": 0.009244836
+      },
+      "corner_range": [
+       0.785651418,
+       0.842012938
+      ]
+     },
+     {
+      "parameters": "mission requirement",
+      "ndsi_case": "march_FN_median",
+      "assumed_green": 0.2,
+      "ndsi": 0.85404475,
+      "u_green": 0.015,
+      "u_swir": 0.005787226,
+      "u_ndsi_by_correlation": {
+       "-1": 0.059881497,
+       "0": 0.050758445,
+       "1": 0.03958593
+      },
+      "corner_range": [
+       0.791492116,
+       0.911473894
+      ]
+     },
+     {
+      "parameters": "mission requirement",
+      "ndsi_case": "march_FN_median",
+      "assumed_green": 0.4,
+      "ndsi": 0.85404475,
+      "u_green": 0.025,
+      "u_swir": 0.006574452,
+      "u_ndsi_by_correlation": {
+       "-1": 0.036705938,
+       "0": 0.029488026,
+       "1": 0.019792965
+      },
+      "corner_range": [
+       0.815701469,
+       0.889247454
+      ]
+     },
+     {
+      "parameters": "mission requirement",
+      "ndsi_case": "march_FN_median",
+      "assumed_green": 0.8,
+      "ndsi": 0.85404475,
+      "u_green": 0.045,
+      "u_swir": 0.008148905,
+      "u_ndsi_by_correlation": {
+       "-1": 0.025118158,
+       "0": 0.019090079,
+       "1": 0.009896482
+      },
+      "corner_range": [
+       0.827806145,
+       0.878134234
+      ]
+     }
+    ]
+   },
+   "acquisition_range": null,
+   "unknown": [
+    "The L2A report gives one linear fit per satellite and site for all bands together. Per-band values appear only as points in Figures 2 and 3, not as numbers, and none is over snow.",
+    "Correlation between B03 and B11 errors is not published; -1, 0 and 1 are shown, none is chosen.",
+    "The two NDSI acquisitions use different cells and selections, so no range between them is given.",
+    "How many cells would cross 0.4 needs the private pixels, which are not versioned."
+   ],
+   "combined_uncertainty": null,
+   "accuracy": null,
+   "external_reference_not_transferred": []
+  },
+  "STAC_METADATA": {
+   "tolerance": {
+    "geometry_deg": 1e-05,
+    "time_s": 1.0
+   },
+   "stac_against_odata": {
+    "beta": {
+     "geometry": {
+      "products": 24,
+      "compared": 0,
+      "equal_fraction_bounds": [
+       0.0,
+       1.0
+      ]
+     },
+     "time_start": {
+      "products": 24,
+      "compared": 0,
+      "equal_fraction_bounds": [
+       0.0,
+       1.0
+      ]
+     },
+     "time_end": {
+      "products": 24,
+      "compared": 0,
+      "equal_fraction_bounds": [
+       0.0,
+       1.0
+      ]
+     },
+     "catalogue_status": [
+      "ERROR"
+     ]
+    },
+    "legacy": {
+     "geometry": {
+      "products": 24,
+      "compared": 0,
+      "equal_fraction_bounds": [
+       0.0,
+       1.0
+      ]
+     },
+     "time_start": {
+      "products": 24,
+      "compared": 0,
+      "equal_fraction_bounds": [
+       0.0,
+       1.0
+      ]
+     },
+     "time_end": {
+      "products": 24,
+      "compared": 0,
+      "equal_fraction_bounds": [
+       0.0,
+       1.0
+      ]
+     },
+     "catalogue_status": [
+      "NOT_RETURNED"
+     ]
+    }
+   },
+   "earlier_identity": {
+    "receipt_sha256": "3a787472f2d240166d3a678aae4b815f86a30801dd69983fc72b14536a1cbf6c",
+    "products": 24,
+    "beta_exact": 24,
+    "nominal_time_equal": 24
+   },
+   "unknown": [
+    "Footprint agreement between STAC and OData: the public catalogue returned none of the products and the beta catalogue could not be reached from this session."
+   ],
+   "combined_uncertainty": null,
+   "accuracy": null,
+   "external_reference_not_transferred": []
+  }
+ },
+ "sha256_receipt": "11c3e19a78f5fe227948b58ac6cb4d927337334ff81a4c5d5198e9f7562e161f"
+}
