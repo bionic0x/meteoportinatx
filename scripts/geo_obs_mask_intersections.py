@@ -4,7 +4,7 @@ import argparse
 import math
 import json
 from pathlib import Path
-import subprocess
+from geo_obs_frozen_receipts import artifact_zip
 from geo_obs_mask_archive_audit import PINS, inspect, canonical, sha
 
 
@@ -17,7 +17,7 @@ def bounds(a,b,total):
 def marginal_audit():
     rows=[]
     for p in PINS:
-        raw=subprocess.run(["gh","api",f"repos/bionic0x/meteoportinatx/actions/artifacts/{p[0]}/zip"],capture_output=True,check=True,timeout=30).stdout
+        raw=artifact_zip(p[0])
         d=inspect(raw,p)
         intervals=[]
         for x in d["strata"]:

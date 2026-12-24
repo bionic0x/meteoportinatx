@@ -4,9 +4,9 @@ import hashlib
 import io
 import json
 from pathlib import Path
-import subprocess
 import zipfile
 
+from geo_obs_frozen_receipts import artifact_zip
 from geo_obs_ndsi_pilot import check_contrast
 
 PINS = {
@@ -62,10 +62,7 @@ def inspect_zip(raw, pin):
 def audit():
     results = {}
     for key, pin in PINS.items():
-        raw = subprocess.run(
-            ["gh", "api", f"repos/bionic0x/meteoportinatx/actions/artifacts/{pin[0]}/zip"],
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=30
-        ).stdout
+        raw = artifact_zip(pin[0])
         content, report, receipt = inspect_zip(raw, pin)
         if key == "stac":
             if report["status"] != "CATALOGUE_COMPLETE" or len(report["products"]) != 4:
