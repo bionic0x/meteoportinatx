@@ -33,10 +33,10 @@ a.equal(E.enRejilla([0, 1], [0, 1], [1, 2, null, 4], .5, .5), null); a.equal(E.e
 const s = (precip, cota, i, racha = 10 * i) => ({t: '2026-11-29T' + String(i).padStart(2, '0') + ':00:00Z', precip, cota, racha});
 a.deepEqual([[2, 1500], [2, 1900], [.1, 1500], [null, 1500], [2, null], [.1, null]].map(([p, c]) => E.fase(p, c, 1755)), ['nieve', 'lluvia', 'seco', 'desconocido', 'desconocido', 'seco']);
 let z = E.resumen([s(2, 1900, 1), s(2, 1500, 4), s(1.5, 1400, 7), s(0, 1450, 10), s(1, 1450, 13)], 1755);
-a.deepEqual([z.nieva, z.desde, z.hasta, z.sigue, z.horasSinDato, z.horas, z.nieve_cm, z.racha, z.cota], [true, s(0, 0, 4).t, s(0, 0, 10).t, true, 0, 15, {valor: 4.5, parcial: false}, {valor: 130, parcial: false}, {valor: 1400, parcial: false}]);
-z = E.resumen([s(2, null, 1, null), s(0, 1500, 4)], 1755); a.deepEqual([z.nieva, z.horasSinDato, z.nieve_cm, z.racha], [false, 3, {valor: 0, parcial: true}, {valor: 40, parcial: true}]);
+a.deepEqual([z.nieva, z.desde, z.hasta, z.sigue, z.horasSinDato, z.horas, z.nieve_mm, z.racha, z.cota], [true, s(0, 0, 4).t, s(0, 0, 10).t, true, 0, 15, {valor: 4.5, parcial: false}, {valor: 130, parcial: false}, {valor: 1400, parcial: false}]);
+z = E.resumen([s(2, null, 1, null), s(0, 1500, 4)], 1755); a.deepEqual([z.nieva, z.horasSinDato, z.nieve_mm, z.racha], [false, 3, {valor: 0, parcial: true}, {valor: 40, parcial: true}]);
 z = E.resumen([s(2, 1500, 1), s(null, 1500, 4)], 1755); a.deepEqual([z.finIncierto, z.sigue, z.hasta], [true, false, s(0, 0, 4).t]);
-z = E.resumen([s(null, null, 1, null)], 1755); a.deepEqual([z.nieva, z.nieve_cm, z.racha, z.cota], [false, null, null, null]);
+z = E.resumen([s(null, null, 1, null)], 1755); a.deepEqual([z.nieva, z.nieve_mm, z.racha, z.cota], [false, null, null, null]);
 const cuadro = [[0, 0], [2, 0], [2, 2], [0, 2]]; a.deepEqual([E.dentro(cuadro, 1, 1), E.dentro(cuadro, 3, 1)], [true, false]);
 const av = {desde: '2026-11-29T18:00:00Z', hasta: '2026-11-30T12:00:00Z'}; a.deepEqual(['2026-11-29T17:59:00Z', '2026-11-29T18:00:00Z', '2026-11-30T12:00:00Z'].map(t => E.vigencia(av, t)), ['antes', 'vigor', 'fin']);
 a.equal(E.desfase('2026-11-29T17:00:00Z'), 'UTC+1'); a.equal(E.desfase('2026-07-01T10:00:00Z'), 'UTC+2');
@@ -175,8 +175,8 @@ await p.context().close();
   for (const width of [390, 320]) {
    p = await abrir('', {viewport: {width, height: 780}, hasTouch: true, isMobile: true, reducedMotion: 'reduce'});
    a.equal(await p.getAttribute('body', 'data-pantalla'), 'hoy'); a.match(await texto(p, '.respuesta'), /El modelo espera nieve en Font-Romeu desde el lunes a las 00:00 hasta las 15:00\./);
-   a.equal(await p.evaluate(() => VNext.reproduciendo), false); a.match(await texto(p, '#hoy .oficial'), /Font-Romeu está fuera de la zona avisada[\s\S]*Todavía no ha empezado/); a.match(await texto(p, '#hoy dl'), /13 cm[\s\S]*72 km\/h\s+o más/); a.match(await texto(p, '#hoy .fuentes'), /No sustituye a AEMET/);
-   await p.focus('#punto-hoy'); await p.selectOption('#punto-hoy', 'ax'); a.equal(await p.evaluate(() => document.activeElement.id), 'punto-hoy'); a.match(await texto(p, '#hoy'), /no da nieve en Ax-les-Thermes en las próximas 48 horas[\s\S]*está dentro de la zona avisada[\s\S]*\b0 cm/); await p.selectOption('#punto-hoy', 'font_romeu');
+   a.equal(await p.evaluate(() => VNext.reproduciendo), false); a.match(await texto(p, '#hoy .oficial'), /Font-Romeu está fuera de la zona avisada[\s\S]*Todavía no ha empezado/); a.match(await texto(p, '#hoy dl'), /13 mm[\s\S]*72 km\/h\s+o más/); a.match(await texto(p, '#hoy .fuentes'), /No sustituye a AEMET/);
+   await p.focus('#punto-hoy'); await p.selectOption('#punto-hoy', 'ax'); a.equal(await p.evaluate(() => document.activeElement.id), 'punto-hoy'); a.match(await texto(p, '#hoy'), /no da nieve en Ax-les-Thermes en las próximas 48 horas[\s\S]*está dentro de la zona avisada[\s\S]*\b0 mm/); await p.selectOption('#punto-hoy', 'font_romeu');
    await p.evaluate(() => scrollTo(0, 900)); a.ok(await p.evaluate(() => document.querySelector('.ejemplo').getBoundingClientRect().top >= 0), 'el cartel acompaña'); await p.evaluate(() => scrollTo(0, 0));
    for (const s of ['hoy', 'mapa', 'capas']) {
     await p.click(`#abajo [data-p=${s}]`); a.deepEqual(await ilegibles(p), [], s);

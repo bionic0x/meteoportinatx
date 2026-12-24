@@ -1,27 +1,77 @@
-"""Copia el prototipo vNext a una carpeta autocontenida para enseñarlo. No despliega ni publica nada."""
+"""Copia el prototipo vNext a una carpeta autocontenida para enseñarlo. No despliega ni publica nada.
+
+Sin `--hoy`: el mapa con datos inventados. Con `--hoy <URL o carpeta>`: la pantalla «Hoy» con una copia recortada de
+`core.json` y `series.json` publicados por el motor del Pirineo; la página enseña su antigüedad.
+"""
 import argparse
+import json
 import shutil
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+LAB = ROOT / "lab/vnext"
+PUBLISHED = "https://bionic0x.github.io/meteoportinatx/pirineo/api/"
+CORE = ("issued", "pois", "modelos", "modelos_esperados", "modelo_nombre", "obs", "avisos", "avisos_cobertura", "atribuciones", "fuentes_edad_min")
+HOUR = ("t", "cota_copo_m", "cota_acum_m", "cota_estado", "cota_condicion", "riesgo_engelante_estado")
+
+
+def page(source, target, about, *changes):
+    text = source.read_text(encoding="utf-8")
+    changes += (("</title>", f'</title>\n<meta name="claude:search" content="{about}">'), ("../../src/public_fetch.js", "public_fetch.js"))
+    for old, new in changes:
+        if text.count(old) != 1:
+            raise SystemExit(f"no encontrado una sola vez en {source.name}: {old}")
+        text = text.replace(old, new)
+    target.write_text(text, encoding="utf-8")
 
 
 def build(out):
-    if out.exists():
-        raise SystemExit(f"ya existe: {out}")
-    shutil.copytree(ROOT / "lab/vnext", out, ignore=shutil.ignore_patterns("README.md"))
-    shutil.copy(ROOT / "src/public_fetch.js", out)
-    page = out / "index.html"
-    text = page.read_text(encoding="utf-8")
-    if text.count('src="../../src/public_fetch.js"') != 1:
-        raise SystemExit("cargador no encontrado en index.html")
-    about = ("Prototipo de consola meteorológica del Pirineo oriental con el mapa como eje: capas, línea de tiempo, inspector y "
-             "corte del terreno. En el móvil abre con una respuesta breve. Relieve real y datos meteorológicos inventados.")
-    text = text.replace("</title>", f'</title>\n<meta name="claude:search" content="{about}">', 1)
-    page.write_text(text.replace("../../src/public_fetch.js", "public_fetch.js"), encoding="utf-8")
+    shutil.copytree(LAB, out, ignore=shutil.ignore_patterns("README.md", "hoy.html", "hoy-real.js", "reales.js"))
+    page(LAB / "index.html", out / "index.html",
+         "Prototipo de consola meteorológica del Pirineo oriental con el mapa como eje: capas, línea de tiempo, inspector y "
+         "corte del terreno. En el móvil abre con una respuesta breve. Relieve real y datos meteorológicos inventados.")
+
+
+def read(base, name):
+    if base.startswith("https://"):
+        with urllib.request.urlopen(base.rstrip("/") + f"/{name}.json", timeout=60) as response:
+            return json.load(response)
+    return json.loads((Path(base) / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def build_today(out, base):
+    core, series = read(base, "core"), read(base, "series")
+    starts = {rows[0]["t"] for rows in core["perfil"].values() if rows} | {s["time"][0] for s in series.values() if s["time"]}
+    if len(starts) != 1:
+        raise SystemExit(f"core y series son de generaciones distintas: {sorted(starts)}")
+    small = {key: core[key] for key in CORE if key in core}
+    small["perfil"] = {name: [{key: row[key] for key in HOUR if key in row} for row in rows] for name, rows in core["perfil"].items()}
+    small["puntos"] = [{"id": p["id"], "cotas": {"perfil": p["cotas"].get("perfil")}, "modelos": {
+        model: {"racha24": row.get("racha24"), "coverage": {"wind_gusts_10m:0-24h": row.get("coverage", {}).get("wind_gusts_10m:0-24h")}}
+        for model, row in p["modelos"].items()}} for p in core.get("puntos", [])]
+    rain = {pid: {"time": s["time"], "m": {model: {"precipitation": row["precipitation"]} for model, row in s["m"].items()
+                                           if "precipitation" in row}} for pid, s in series.items()}
+    (out / "datos").mkdir(parents=True)
+    for name, data in (("core", small), ("series", rain)):
+        (out / f"datos/{name}.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    for name in ("estilo.css", "textos.js", "estado.js", "reales.js", "hoy.js", "hoy-real.js"):
+        shutil.copy(LAB / name, out)
+    page(LAB / "hoy.html", out / "index.html",
+         "Respuesta breve para un punto del Pirineo oriental: si el modelo da nieve, avisos oficiales, cota de nieve y lo medido. "
+         "Prototipo con una copia de datos reales que no se actualiza sola.", (PUBLISHED, "datos/"))
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, required=True)
-    build(parser.parse_args().out.resolve())
+    parser.add_argument("--hoy", nargs="?", const=PUBLISHED, metavar="URL|CARPETA")
+    args = parser.parse_args()
+    folder = args.out.resolve()
+    if folder.exists():
+        raise SystemExit(f"ya existe: {folder}")
+    if args.hoy:
+        build_today(folder, args.hoy)
+    else:
+        build(folder)
+    shutil.copy(ROOT / "src/public_fetch.js", folder)

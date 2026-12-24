@@ -92,15 +92,17 @@
     return cota == null ? 'desconocido' : altitud >= cota ? 'nieve' : 'lluvia';
   }
 
-  /** Resumen de una serie de pasos de 3 h. Con horas sin dato, los totales son mínimos y así se marcan. */
+  /** Resumen de una serie de bloques de 3 h. Con horas sin dato, los totales son mínimos y así se marcan.
+      Cada bloque puede traer ya su fase y su intervalo real (`ini`, `fin`); si no, se calculan aquí. */
   function resumen(serie, altitud) {
-    const f = serie.map(s => fase(s.precip, s.cota, altitud)), i = f.indexOf('nieve'), extremo = (k, m) => {
+    const f = serie.map(s => s.fase || fase(s.precip, s.cota, altitud)), i = f.indexOf('nieve'), extremo = (k, m) => {
       const v = serie.map(s => s[k]).filter(x => x != null); return v.length ? {valor: m(...v), parcial: v.length < serie.length} : null; };
     let j = i; while (j >= 0 && f[j + 1] === 'nieve') j++;
     const horasSinDato = 3 * f.filter(x => x === 'desconocido').length;
-    return {fases: f, nieva: i >= 0, desde: i < 0 ? null : serie[i].t, hasta: i < 0 ? null : iso(ms(serie[j].t) + 108e5), sigue: f.slice(j + 1).includes('nieve') && i >= 0, finIncierto: i >= 0 && f[j + 1] === 'desconocido',
-      horasSinDato, horas: 3 * serie.length,
-      nieve_cm: horasSinDato === 3 * serie.length ? null : {valor: serie.reduce((a, s, k) => a + (f[k] === 'nieve' ? s.precip : 0), 0), parcial: horasSinDato > 0},
+    return {fases: f, nieva: i >= 0, desde: i < 0 ? null : serie[i].ini || serie[i].t, hasta: i < 0 ? null : serie[j].fin || iso(ms(serie[j].t) + 108e5),
+      sigue: f.slice(j + 1).includes('nieve') && i >= 0, finIncierto: i >= 0 && f[j + 1] === 'desconocido',
+      horasSinDato, horasFase: 3 * serie.filter(s => s.motivo === 'fase').length, horas: 3 * serie.length,
+      nieve_mm: !serie.length || horasSinDato === 3 * serie.length ? null : {valor: serie.reduce((a, s, k) => a + (f[k] === 'nieve' ? s.precip : 0), 0), parcial: horasSinDato > 0},
       racha: extremo('racha', Math.max), cota: extremo('cota', Math.min)};
   }
 

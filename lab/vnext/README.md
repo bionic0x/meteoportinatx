@@ -15,6 +15,19 @@ python3 -m http.server 8765      # desde la raíz del repositorio
 
 `python3 scripts/build_vnext_preview.py --out <carpeta>` crea una copia autocontenida para enseñarla.
 
+## «Hoy» con datos reales
+
+`hoy.html` es la misma pantalla «Hoy», pero con lo que publica el motor del Pirineo. Lee `core.json` y `series.json` del sitio publicado con `public_fetch.js`; no usa credenciales, no escribe nada y **no está enlazada desde la web**. `python3 scripts/build_vnext_preview.py --out <carpeta> --hoy` guarda una copia recortada para enseñarla, que no se actualiza sola.
+
+- **Lluvia:** un solo modelo por punto (AROME; si no tiene datos, el siguiente de la lista del motor). El plazo acaba donde acaba el modelo: con AROME, unas 45 horas. Cada bloque de 3 horas empieza una hora antes de su etiqueta, como lo suma el motor.
+- **Lluvia o nieve:** cota horaria del perfil que el motor asigna a la vertiente del punto (`core.perfil`: norte, sur, Aran y Pallars), con las mismas cautelas que `sobre_cota_copo`. El 24-12-2026 coincidió con el motor en los 46 puntos.
+- **Se queda en «no se sabe»** si el punto está por debajo de una cota censurada por la superficie del modelo, si hay capa cálida, si el hielo de la nube es dudoso o si la fase cambia dentro del bloque. Es frecuente en la vertiente norte: su perfil no ve por debajo de 2.282 m, así que en Les Angles (1.653 m) solo se sabrá cuando la cota quede por encima.
+- **Nieve en mm de agua:** el motor no publica centímetros por punto con AROME, y no se inventa la conversión.
+- **Avisos oficiales:** los que trae el motor. Solo se afirma que el punto está en la zona en Andorra, Ariège y Pyrénées-Orientales; en el resto se dice que no se sabe. «Ningún aviso» exige una consulta de menos de 6 horas.
+- **Medida:** estación a menos de 3 km y 200 m de desnivel, con su nombre y distancia. El 24-12-2026 la había en 19 de los 46 puntos.
+
+Los límites de 6 horas, 3 km y 200 m son supuestos de este prototipo, sin validar.
+
 ## Lenguaje visual
 
 La naturaleza del dato se lee por la textura; el color solo dice cuánto. El naranja queda reservado al aviso oficial y el blanco a la nieve prevista, además del relleno de las lecturas medidas.
@@ -43,24 +56,35 @@ Mismos datos, capas y encuadre; solo cambia quién dibuja el relieve. Medido con
 
 | | Motor propio (canvas) | MapLibre 5.24.1 |
 |---|---:|---:|
-| Descarga añadida (gzip) | 0 kB (incluido en 30 kB de código) | 287 kB |
-| Arranque del mapa, ordenador | 64–68 ms | 541–555 ms |
-| Arranque del mapa, móvil emulado | 339–364 ms | 990–1.050 ms |
-| Tiempo por fotograma al desplazar, ordenador | 17–28 ms | 31–50 ms |
-| Tiempo por fotograma al desplazar, móvil emulado | 34–70 ms | 98–102 ms |
+| Descarga añadida (gzip) | 0 kB (incluido en 34 kB de código) | 287 kB |
+| Arranque del mapa, ordenador | 71–75 ms | 523–526 ms |
+| Arranque del mapa, móvil emulado | 307–315 ms | 1.024–1.042 ms |
+| Tiempo por fotograma al desplazar, ordenador | 17–30 ms | 31–51 ms |
+| Tiempo por fotograma al desplazar, móvil emulado | 32–61 ms | 95–100 ms |
 | Sin WebGL | Funciona | No funciona; el prototipo vuelve al motor propio |
 | Relieve en 3D, teselas y rotación | No | Sí |
 
-**Límite importante:** no había tarjeta gráfica y WebGL se dibujó por software, lo que perjudica a MapLibre. Los tiempos de descarga y arranque son indicativos; los de fotograma **no predicen** un móvil real. El motor propio usa canvas 2D, como el mapa de la consola actual (`src/pirineo_app.html`), pero es código nuevo: no se ha medido la consola.
+**Límite importante:** no había tarjeta gráfica y WebGL se dibujó por software, lo que perjudica a MapLibre. Los tiempos de descarga y arranque son indicativos; los de fotograma **no predicen** un móvil real.
 
 El valor más alto de cada intervalo es con lluvia y nieve en pantalla: el semitono dibuja miles de marcas y es lo que más pesa en los dos motores. Agruparlas en un trazo o copiarlas de una imagen no lo mejoró aquí; hay que repetirlo con tarjeta gráfica.
+
+### Frente a la consola actual
+
+El mapa de la consola (`src/pirineo_app.html`) también es canvas 2D, pero de encuadre fijo: no se desplaza ni se acerca. La única operación común es **cambiar de hora** con la precipitación puesta, repintando toda la pantalla (mediana de 12 cambios):
+
+| | Consola actual | Motor propio | MapLibre |
+|---|---:|---:|---:|
+| Ordenador | 117 ms | 58 ms | 61 ms |
+| Móvil emulado | 1.049 ms | 211 ms | 186 ms |
+
+La consola recalcula el sombreado de cada píxel del relieve en cada cambio; el prototipo lo lleva ya dibujado en una imagen. La consola usó una copia de los datos publicados y el prototipo los inventados, y los mapas no miden lo mismo (el del prototipo es mayor), así que el orden de magnitud vale más que la cifra. Toda la consola pesa 76 kB (gzip) y hace mucho más que el prototipo: su peso no es comparable.
 
 **Propuesta para G3:** motor propio en 2D, por peso, arranque y funcionamiento sin WebGL, y MapLibre cargado solo al abrir el 3D. Hay que confirmarlo en móviles reales.
 
 ## Lo que falta o no se sabe
 
-- **El motor del Pirineo no publica todo lo que esta pantalla necesita.** Faltan radar, presión, dirección del viento en rejilla, hora de la ejecución, contorno de los avisos (solo da el nombre o el código de la zona) y, sobre todo, la **cota de nieve horaria por punto o en rejilla**. Hoy publica 72 horas de cota para dos perfiles, vertiente norte y sur (`core.perfil`), y por punto solo ahora y el mínimo de 24 h. «Hoy» y su gráfico podrían apoyarse en el perfil de la vertiente de cada punto; el mapa y el corte de la vista Nieve necesitan la rejilla. Aquí todo eso va en `datos/extras.json` o en el aviso ficticio.
-- **Horas de la precipitación:** el motor suma cada bloque de 3 horas desde una hora antes de la etiqueta (`acumulado.semantica`). El prototipo lo dibuja desde la etiqueta; G3 debe corregirlo.
+- **El motor del Pirineo no publica todo lo que esta pantalla necesita.** Faltan radar, presión, dirección del viento en rejilla, hora de la ejecución, contorno de los avisos (solo da el nombre o el código de la zona) y, sobre todo, la **cota de nieve horaria por punto o en rejilla**. Hoy publica 72 horas de cota para cuatro perfiles (norte, sur, Aran y Pallars, en `core.perfil`), y por punto solo ahora y el mínimo de 24 h. «Hoy» ya se apoya en ellos; el mapa y el corte de la vista Nieve necesitan la rejilla. Aquí todo eso va en `datos/extras.json` o en el aviso ficticio.
+- **Horas de la precipitación:** el motor suma cada bloque de 3 horas desde una hora antes de la etiqueta (`acumulado.semantica`). «Hoy» con datos reales lo respeta; el mapa de ejemplo lo dibuja desde la etiqueta y G3 debe corregirlo.
 - Cambiar de vista aplica las capas de esa vista y descarta las elegidas a mano. Previsión, Atmósfera y Nieve saltan al primer paso previsto si se estaba en lo observado; «Ahora» vuelve a la última observación.
 - CE-05 solo enseña el mensaje de ejecución nueva; no simula la llegada durante la reproducción.
 - Portinatx, Forense y SEPI no tienen contenido. La vista Atmósfera no tiene niveles de presión ni perfil: CE-01 se cumple para foco y para la hora prevista, no para 700 hPa.
