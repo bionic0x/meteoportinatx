@@ -91,12 +91,12 @@ def choose(index,root):
     reader=csv.DictReader(io.StringIO("\n".join(lines)))
     matches=[]
     for row in reader:
-        name=row.get("file_name",row.get("fileName",""))
+        name=(row.get("file_name") or row.get("fileName") or "").strip()
         if not STATION.search(name) or not name.endswith(".nc"):
             continue
         # Do not download files whose index does not establish event coverage.
-        start=row.get("time_coverage_start","")
-        end=row.get("time_coverage_end","")
+        start=(row.get("time_coverage_start") or "").strip()
+        end=(row.get("time_coverage_end") or "").strip()
         if not start or not end or start[:10]>"2025-10-09" or end[:10]<"2025-10-15":
             continue
         if name.startswith("https://"):
@@ -105,10 +105,15 @@ def choose(index,root):
             rel=name.removeprefix("./")
             # Product-relative paths and simple history paths only.
             if rel.startswith("history/"):
-                url=root+"/"+rel
+                url=root.removesuffix("/history")+"/"+rel
             else:
                 marker="/native/"+PRODUCT+"/"
                 if marker not in rel:
+                    # Some indexes are relative to dataset history directory.
+                    if rel.startswith(("MO/","IR/","MED/","IBI/")):
+                        url=root+"/"+rel
+                        if safe(url) and url.startswith(root+"/"):
+                            matches.append({"url":url,"start":start,"end":end,"index_row":row})
                     continue
                 prefix=root.split(marker)[0]
                 url=prefix+marker+rel.split(marker,1)[1]
@@ -136,7 +141,7 @@ def capture(out, report):
             record["state"]="NO_PUBLIC_NATIVE_HREF"
             continue
         try:
-            index=get(root+"/index_history.txt",out/f"index{i}.txt",16*MIB,report)
+            index=get(root.removesuffix("/history")+"/index_history.txt",out/f"index{i}.txt",16*MIB,report)
         except HTTPError:
             record["state"]="INDEX_UNAVAILABLE"
             continue

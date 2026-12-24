@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   source:
-    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/alice-native-forcings' && github.event.before == 'b2ce1f4a19f675ceab4cc8e217dd1456b1b4be0e' && github.run_attempt == 1
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/alice-native-forcings' && github.event.before == '3d361dbdf654a9a9951ca1709984f9d967807eae' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
