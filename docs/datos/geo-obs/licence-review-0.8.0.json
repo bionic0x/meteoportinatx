@@ -883,7 +883,7 @@
         {
           "path": "scripts/geo_obs_catalogue_crosswalk.py",
           "line": 202,
-          "contains": "report = {\"schema\": \"geo-obs-catalogue-crosswalk/0.1\"",
+          "contains": "report = {\"schema\": \"geo-obs-catalogue-crosswalk/",
           "attribution": "MISSING",
           "detail": "el recibo no nombra CLMS ni CDSE como fuente con su aviso"
         },
