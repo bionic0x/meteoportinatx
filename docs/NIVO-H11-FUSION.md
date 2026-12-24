@@ -45,9 +45,28 @@ Los intervalos no están ajustados por comparaciones múltiples y no se fijó an
 
 El hueco se cierra calculando la fracción de hielo que equilibra la superficie a 0 °C (`mixed_zero`). No añade parámetros y está desactivado para los demás usos del solver. Como se decidió **después** de ver qué ventanas se detenían, lo que se obtenga con ella es desarrollo, no prueba inédita.
 
+## Segunda ejecución (24-12-2026), con la corrección
+
+Confirmación `a68a75c`, ejecución [51588331207](https://github.com/bionic0x/meteoportinatx/actions/runs/51588331207). `MELT` y `MELT_YEN` completan **30 de 30** con los dos estados iniciales; `LEGACY`, que no usa la corrección, sigue en 12 y 16. Las 12 ventanas comunes de `RIPE` dan los mismos errores que antes.
+
+`MELT` en las 30 ventanas, frente a referencias que no necesitan modelo. Las diferencias son medias por ventana con intervalo del 95 % por temporadas; negativo es mejor:
+
+| | `RIPE` (principal) | `COLD` |
+|---|---:|---:|
+| Error de temperatura superficial, RMSE (°C) | 1,26 | 1,63 |
+| Frente a persistencia (°C) | −0,75 (−1,41 a −0,18) | −0,31 (−1,14 a 0,38) |
+| Frente a 0 °C constante (°C) | −0,68 (−1,19 a −0,28) | −0,23 (−0,95 a 0,32) |
+| Error del cambio de espesor en 24 h, RMSE (cm) | 1,7 | 1,8 |
+| Frente a «sin cambios» (cm) | −4,2 (−5,0 a −3,2) | −4,1 (−4,9 a −3,3) |
+
+- **El espesor mejora con los dos estados iniciales.** La temperatura superficial solo mejora con claridad si se supone nieve a 0 °C y húmeda: depende de un supuesto no medido.
+- `MELT_YEN` no aporta nada sobre `MELT` en estas ventanas.
+- **Escorrentía sin resolver:** 3,0 mm simulados de media frente a 23,1 del lisímetro. Con nieve fina se acerca (40,5 frente a 43,5 mm en junio de 2008; 34,2 frente a 37,0 en junio de 2014); con espesores mayores queda casi siempre en cero.
+- El albedo fijo solo se usó en 2 de las 773 etiquetas diurnas.
+
 ## Límites
 
 - Forzamiento observado, no previsto; y es la misma estación de los trabajos anteriores.
 - La temperatura y la humedad iniciales de la nieve son supuestos, no medidas.
 - No se conoce con certeza cómo acumula el lisímetro: la escorrentía se describe, no se puntúa.
-- Tras esta ejecución las ventanas dejan de ser inéditas. Ajustar parámetros con ellas exigiría otras nuevas.
+- Tras la primera ejecución las ventanas dejan de ser inéditas. Ajustar parámetros con ellas exigiría otras nuevas.
