@@ -31,6 +31,7 @@ def artifact_metadata(artifact_id, timeout=30, root=FROZEN):
         return json.loads(raw), "GITHUB_API"
     except subprocess.CalledProcessError as exc:
         local = Path(root) / f"{artifact_id}.metadata.json"
-        if b"HTTP 404" not in (exc.stderr or b"") + (exc.stdout or b"") or not local.is_file():
+        answer = (exc.stderr or b"") + (exc.stdout or b"")
+        if not (b"HTTP 404" in answer or b"HTTP 410" in answer) or not local.is_file():
             raise
         return json.loads(local.read_text(encoding="utf-8")), "VERSIONED_COPY"

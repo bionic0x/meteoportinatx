@@ -1,5 +1,6 @@
 """The versioned receipts must stay byte-exact and readable without network or gh."""
 import hashlib
+import json
 import subprocess
 import sys
 import tempfile
@@ -71,9 +72,26 @@ class FrozenReceipts(unittest.TestCase):
             self.assertEqual(meta["digest"], "sha256:" + OTHERS["geo_obs_atmosphere_archive_audit.py"][2])
             with self.assertRaises(subprocess.CalledProcessError):
                 frozen.artifact_metadata(17323050605)
+        expired = subprocess.CalledProcessError(1, "gh", stderr=b"gh: Gone (HTTP 410)")
+        with mock.patch.object(frozen.subprocess, "run", side_effect=expired):
+            self.assertEqual(frozen.artifact_metadata(17323541279)[1], "VERSIONED_COPY")
         with mock.patch.object(frozen.subprocess, "run", side_effect=down), \
              self.assertRaises(subprocess.CalledProcessError):
             frozen.artifact_metadata(17323541279)
+
+    def test_changed_metadata_is_rejected_from_either_source(self):
+        import geo_obs_atmosphere_archive_audit as atmosphere
+        pin = json.loads(ATMOSPHERE.read_text(encoding="utf-8"))["control"]
+        good = json.loads((frozen.FROZEN / "17323541279.metadata.json").read_text(encoding="utf-8"))
+        changes = {"id": 1, "size_in_bytes": 1, "digest": "sha256:0", "created_at": "2026-12-20T00:00:00Z",
+                   "workflow_run": {"id": 1}}
+        for source in ("GITHUB_API", "VERSIONED_COPY"):
+            with mock.patch.object(atmosphere, "artifact_metadata", return_value=(good, source)):
+                self.assertEqual(atmosphere.artifact(pin)[2], source)
+            for key, value in changes.items():
+                with mock.patch.object(atmosphere, "artifact_metadata", return_value=({**good, key: value}, source)), \
+                     self.assertRaisesRegex(ValueError, "metadata mismatch"):
+                    atmosphere.artifact(pin)
 
     def test_numpy_audits_reject_changed_bytes(self):
         try:
