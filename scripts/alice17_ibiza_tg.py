@@ -158,6 +158,29 @@ def capture(out, report):
     report["state"]="NATIVE_FILE_RECEIVED_SEMANTIC_QC_PENDING" if any(x.get("state")=="NATIVE_FILE_RECEIVED_SEMANTIC_QC_PENDING" for x in report["datasets"]) else "NO_NATIVE_FILE"
 
 
+# Exact paths from the verified native indexes, not filename guesses.
+EXACT = (
+    ("tide_surge", "https://s3.waw3-1.cloudferro.com/mdl-native-03/native/INSITU_GLO_PHY_SSH_DISCRETE_MY_013_053/cmems_obs-ins_eur_phy-ssh_my_tide-surge_PT1H-m_202611/history/TG/IR_TS_TG_IbizaTG_60minute.nc",
+     "26912328f428524a9f76918676066356cd51cc30bc5686ffaa7b7f2506ddf17e"),
+    ("hourly", "https://s3.waw3-1.cloudferro.com/mdl-native-03/native/INSITU_GLO_PHY_SSH_DISCRETE_MY_013_053/cmems_obs-ins_glo_phy-ssh_my_na_PT1H_202411/history/TG/IR_TS_TG_IbizaTG_60minute.nc",
+     "b371498145b459a426bbb734ab9666bda07c2f7db42544981a875f384436aa8e"),
+)
+
+
+def capture_exact(out, report):
+    for name,url,index_sha in EXACT:
+        row={"dataset":name,"index_sha256":index_sha,"state":"UNKNOWN"}
+        report["datasets"].append(row)
+        try:
+            dst=get(url,out/(name+".nc"),64*MIB,report)
+            if not nc_signature(dst):
+                raise ValueError("container signature")
+            row["state"]="NATIVE_FILE_RECEIVED_SEMANTIC_QC_PENDING"
+        except Exception as exc:
+            row["error_type"]=type(exc).__name__
+    report["state"]="NATIVE_FILE_RECEIVED_SEMANTIC_QC_PENDING" if all(x["state"]=="NATIVE_FILE_RECEIVED_SEMANTIC_QC_PENDING" for x in report["datasets"]) else "INCOMPLETE_NATIVE_FILES"
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out",type=Path,required=True)
@@ -169,7 +192,7 @@ def main():
     a.out.mkdir(parents=True,exist_ok=False)
     r={"schema":"alice17-ibiza-tg/1","attempts":[],"datasets":[],"state":"UNKNOWN","operational":False,"physical_validation":False,"ledger_eligible":False}
     try:
-        capture(a.out,r)
+        capture_exact(a.out,r)
     except Exception as exc:
         r["error_type"]=type(exc).__name__
     (a.out/"receipt.json").write_text(json.dumps(r,sort_keys=True,indent=2)+"\n")
