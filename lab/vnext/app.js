@@ -241,7 +241,7 @@
   function pintarHoy() {
     if (!core) { $('#hoy').innerHTML = ''; return; }
     const p = S.valor.foco.id ? foco() : POI.get('font_romeu'), o = OBS.get(p.id), r = E.resumen(seriePunto(p), p.alt_dem);
-    const cifra = (x, un) => x ? `${num(x.valor)} <small>${un}${x.parcial ? `<br>${di('alMenos')}` : ''}</small>` : `<span class="nada">${di('desc')}</span>`;
+    const cifra = (x, un) => x ? `${num(x.valor)} <small>${un}${x.parcial ? ` ${di('alMenos')}` : ''}</small>` : `<span class="nada">${di('desc')}</span>`;
     $('#hoy').innerHTML = `<select id="punto-hoy" aria-label="${di('cambiarPunto')}">${opcionesPoi(p.id)}</select>
       <p class="respuesta">${esc(resumenNieve(p))}</p>${r.horasSinDato && r.nieva ? `<p class="duda">${sello('desconocido')} ${di('hoyDuda', {n: r.horasSinDato, t: r.horas})}</p>` : ''}
       ${avisoHtml(p)}

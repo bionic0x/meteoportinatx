@@ -127,7 +127,7 @@ const [chrome, root] = process.argv.slice(1), tipos = {html: 'text/html', js: 't
   a.ok(await pinta(p) > .35, 'velo ' + await pinta(p)); await p.click('[data-v=terreno]'); a.ok(await pinta(p) < .2, 'sin capas de datos no hay velo');
   a.deepEqual(p.fallos, []); await p.context().close();
   p = await abrir('?caso=desconocido', {viewport: {width: 390, height: 844}}); a.match(await texto(p, '#hoy'), /No se puede valorar la nieve/); a.deepEqual(await ilegibles(p), []);
-  a.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.nada')].every(e => e.scrollWidth <= e.parentElement.parentElement.clientWidth + 1)), 'Desconocido no se pisa'); await p.context().close();
+await p.context().close();
 
   // Error de carga: se dice, se ofrece reintentar y no queda meteorología pintada
   p = await abrir('?caso=error'); a.match(await texto(p, '#avisos-estado'), /No se han podido cargar[\s\S]*Reintentar/); a.equal(await p.locator('.m').count(), 0); a.equal(await p.locator('#reproducir').isVisible(), false); await p.click('#zoom button'); a.match(await texto(p, '#ejemplo'), /inventados/); a.deepEqual(p.fallos, []); await p.context().close();
@@ -162,6 +162,15 @@ const [chrome, root] = process.argv.slice(1), tipos = {html: 'text/html', js: 't
      bajos: [...document.querySelectorAll('button:not(.m),select')].filter(e => e.offsetParent && e.offsetHeight < 44).map(e => e.id || e.textContent),
      chico: [...document.querySelectorAll('body *')].filter(e => e.offsetParent && !e.closest('svg') && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 13).map(e => e.textContent)}));
     a.deepEqual(m, {sobra: 0, bajos: [], chico: []}, width + ' ' + s);
+   }
+   // Sin las tipografías propias la letra de reserva puede ser mucho más ancha: nada debe desbordar ni pisarse
+   for (const caso of ['', '?caso=desconocido']) {
+    const w = await abrir(caso, {viewport: {width, height: 780}}); await w.addStyleTag({content: '*{letter-spacing:.12em!important}'});
+    for (const s of ['hoy', 'mapa', 'capas']) {
+     await w.click(`#abajo [data-p=${s}]`);
+     a.deepEqual(await w.evaluate(() => ({sobra: document.documentElement.scrollWidth - innerWidth, pisan: [...document.querySelectorAll('#hoy dd,#hoy dt,td,th,#abajo button')].filter(e => { if (!e.offsetParent) return false; const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right > e.getBoundingClientRect().right + 1.5; }).map(e => e.textContent)})), {sobra: 0, pisan: []}, `letra ancha ${width} ${caso} ${s}`);
+    }
+    await w.context().close();
    }
    await p.click('#abajo [data-p=hoy]'); await p.click('#ver-mapa'); a.deepEqual(await estado(p), {t: '2026-11-29T23:00:00Z', f: 'font_romeu', v: 'nieve'}); a.deepEqual(p.fallos, []); await p.context().close();
   }
