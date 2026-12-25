@@ -1,0 +1,343 @@
+{
+  "schema": "alice37-hidrograma/2",
+  "operational": false,
+  "physical_validation": false,
+  "lluvia": "transcripción secundaria de B908X; huso sin verificar",
+  "resultados": {
+    "torrente_en_puente": {
+      "P0=20 previa=0 concentracion=1": {
+        "pico_m3s": 15.8,
+        "hora_publicada": "12 oct 9.5 h",
+        "volumen_m3": 155411
+      },
+      "P0=20 previa=0 concentracion=4": {
+        "pico_m3s": 16.58,
+        "hora_publicada": "12 oct 9.3 h",
+        "volumen_m3": 155411
+      },
+      "P0=20 previa=17.2 concentracion=1": {
+        "pico_m3s": 16.53,
+        "hora_publicada": "12 oct 9.5 h",
+        "volumen_m3": 181538
+      },
+      "P0=20 previa=17.2 concentracion=4": {
+        "pico_m3s": 17.39,
+        "hora_publicada": "12 oct 9.3 h",
+        "volumen_m3": 181538
+      },
+      "P0=30.8 previa=0 concentracion=1": {
+        "pico_m3s": 12.79,
+        "hora_publicada": "12 oct 9.5 h",
+        "volumen_m3": 113323
+      },
+      "P0=30.8 previa=0 concentracion=4": {
+        "pico_m3s": 13.34,
+        "hora_publicada": "12 oct 9.3 h",
+        "volumen_m3": 113323
+      },
+      "P0=30.8 previa=17.2 concentracion=1": {
+        "pico_m3s": 13.78,
+        "hora_publicada": "12 oct 9.5 h",
+        "volumen_m3": 135948
+      },
+      "P0=30.8 previa=17.2 concentracion=4": {
+        "pico_m3s": 14.43,
+        "hora_publicada": "12 oct 9.3 h",
+        "volumen_m3": 135948
+      },
+      "P0=50 previa=0 concentracion=1": {
+        "pico_m3s": 8.57,
+        "hora_publicada": "12 oct 9.6 h",
+        "volumen_m3": 65875
+      },
+      "P0=50 previa=0 concentracion=4": {
+        "pico_m3s": 8.81,
+        "hora_publicada": "12 oct 9.3 h",
+        "volumen_m3": 65875
+      },
+      "P0=50 previa=17.2 concentracion=1": {
+        "pico_m3s": 9.74,
+        "hora_publicada": "12 oct 9.5 h",
+        "volumen_m3": 82995
+      },
+      "P0=50 previa=17.2 concentracion=4": {
+        "pico_m3s": 10.11,
+        "hora_publicada": "12 oct 9.3 h",
+        "volumen_m3": 82995
+      }
+    },
+    "ladera_en_socavon": {
+      "P0=20 previa=0 concentracion=1": {
+        "pico_m3s": 0.57,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 3918
+      },
+      "P0=20 previa=0 concentracion=4": {
+        "pico_m3s": 0.96,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 3918
+      },
+      "P0=20 previa=17.2 concentracion=1": {
+        "pico_m3s": 0.59,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 4576
+      },
+      "P0=20 previa=17.2 concentracion=4": {
+        "pico_m3s": 1.01,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 4576
+      },
+      "P0=30.8 previa=0 concentracion=1": {
+        "pico_m3s": 0.47,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 2857
+      },
+      "P0=30.8 previa=0 concentracion=4": {
+        "pico_m3s": 0.77,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 2857
+      },
+      "P0=30.8 previa=17.2 concentracion=1": {
+        "pico_m3s": 0.5,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 3427
+      },
+      "P0=30.8 previa=17.2 concentracion=4": {
+        "pico_m3s": 0.84,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 3427
+      },
+      "P0=50 previa=0 concentracion=1": {
+        "pico_m3s": 0.33,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 1661
+      },
+      "P0=50 previa=0 concentracion=4": {
+        "pico_m3s": 0.51,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 1661
+      },
+      "P0=50 previa=17.2 concentracion=1": {
+        "pico_m3s": 0.37,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 2092
+      },
+      "P0=50 previa=17.2 concentracion=4": {
+        "pico_m3s": 0.58,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 2092
+      }
+    },
+    "calle_y_ladera_sur": {
+      "P0=20 previa=0 concentracion=1": {
+        "pico_m3s": 1.51,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 10326
+      },
+      "P0=20 previa=0 concentracion=4": {
+        "pico_m3s": 2.49,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 10326
+      },
+      "P0=20 previa=17.2 concentracion=1": {
+        "pico_m3s": 1.56,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 12062
+      },
+      "P0=20 previa=17.2 concentracion=4": {
+        "pico_m3s": 2.61,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 12062
+      },
+      "P0=30.8 previa=0 concentracion=1": {
+        "pico_m3s": 1.25,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 7530
+      },
+      "P0=30.8 previa=0 concentracion=4": {
+        "pico_m3s": 2.0,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 7530
+      },
+      "P0=30.8 previa=17.2 concentracion=1": {
+        "pico_m3s": 1.33,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 9033
+      },
+      "P0=30.8 previa=17.2 concentracion=4": {
+        "pico_m3s": 2.16,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 9033
+      },
+      "P0=50 previa=0 concentracion=1": {
+        "pico_m3s": 0.87,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 4377
+      },
+      "P0=50 previa=0 concentracion=4": {
+        "pico_m3s": 1.31,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 4377
+      },
+      "P0=50 previa=17.2 concentracion=1": {
+        "pico_m3s": 0.97,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 5515
+      },
+      "P0=50 previa=17.2 concentracion=4": {
+        "pico_m3s": 1.51,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 5515
+      }
+    },
+    "ladera_con_obra_SUPUESTO": {
+      "P0=20 previa=0 concentracion=1": {
+        "pico_m3s": 0.61,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 4559
+      },
+      "P0=20 previa=0 concentracion=4": {
+        "pico_m3s": 1.04,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 4559
+      },
+      "P0=20 previa=17.2 concentracion=1": {
+        "pico_m3s": 0.63,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 5201
+      },
+      "P0=20 previa=17.2 concentracion=4": {
+        "pico_m3s": 1.07,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 5201
+      },
+      "P0=30.8 previa=0 concentracion=1": {
+        "pico_m3s": 0.54,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 3828
+      },
+      "P0=30.8 previa=0 concentracion=4": {
+        "pico_m3s": 0.91,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 3828
+      },
+      "P0=30.8 previa=17.2 concentracion=1": {
+        "pico_m3s": 0.56,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 4410
+      },
+      "P0=30.8 previa=17.2 concentracion=4": {
+        "pico_m3s": 0.96,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 4410
+      },
+      "P0=50 previa=0 concentracion=1": {
+        "pico_m3s": 0.44,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 3004
+      },
+      "P0=50 previa=0 concentracion=4": {
+        "pico_m3s": 0.72,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 3004
+      },
+      "P0=50 previa=17.2 concentracion=1": {
+        "pico_m3s": 0.47,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 3490
+      },
+      "P0=50 previa=17.2 concentracion=4": {
+        "pico_m3s": 0.78,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 3490
+      }
+    }
+  },
+  "ladera_por_lluvia_SUPUESTO": {
+    "40": {
+      "P0=20": {
+        "pinar_m3": 151,
+        "con_obra_m3": 352,
+        "lluvia_equivalente_mm": 28.1
+      },
+      "P0=30.8": {
+        "pinar_m3": 23,
+        "con_obra_m3": 265,
+        "lluvia_equivalente_mm": 13.0
+      },
+      "P0=50": {
+        "pinar_m3": 0,
+        "con_obra_m3": 248,
+        "lluvia_equivalente_mm": 0.0
+      }
+    },
+    "60": {
+      "P0=20": {
+        "pinar_m3": 518,
+        "con_obra_m3": 832,
+        "lluvia_equivalente_mm": 47.6
+      },
+      "P0=30.8": {
+        "pinar_m3": 211,
+        "con_obra_m3": 620,
+        "lluvia_equivalente_mm": 35.9
+      },
+      "P0=50": {
+        "pinar_m3": 17,
+        "con_obra_m3": 487,
+        "lluvia_equivalente_mm": 11.6
+      }
+    },
+    "80": {
+      "P0=20": {
+        "pinar_m3": 1019,
+        "con_obra_m3": 1424,
+        "lluvia_equivalente_mm": 66.7
+      },
+      "P0=30.8": {
+        "pinar_m3": 540,
+        "con_obra_m3": 1093,
+        "lluvia_equivalente_mm": 56.1
+      },
+      "P0=50": {
+        "pinar_m3": 146,
+        "con_obra_m3": 822,
+        "lluvia_equivalente_mm": 29.7
+      }
+    },
+    "100": {
+      "P0=20": {
+        "pinar_m3": 1611,
+        "con_obra_m3": 2088,
+        "lluvia_equivalente_mm": 85.8
+      },
+      "P0=30.8": {
+        "pinar_m3": 972,
+        "con_obra_m3": 1648,
+        "lluvia_equivalente_mm": 75.2
+      },
+      "P0=50": {
+        "pinar_m3": 378,
+        "con_obra_m3": 1239,
+        "lluvia_equivalente_mm": 51.7
+      }
+    },
+    "150": {
+      "P0=20": {
+        "pinar_m3": 3329,
+        "con_obra_m3": 3939,
+        "lluvia_equivalente_mm": 134.1
+      },
+      "P0=30.8": {
+        "pinar_m3": 2356,
+        "con_obra_m3": 3269,
+        "lluvia_equivalente_mm": 122.9
+      },
+      "P0=50": {
+        "pinar_m3": 1294,
+        "con_obra_m3": 2537,
+        "lluvia_equivalente_mm": 102.4
+      }
+    }
+  }
+}

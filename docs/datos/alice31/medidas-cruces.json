@@ -1,0 +1,41 @@
+{
+  "schema": "alice31-c1-mdt50cm/1",
+  "operational": false,
+  "as_built_verified": false,
+  "referencia_vertical": "UNKNOWN",
+  "cuenca_salida_km2": 2.101,
+  "cruce_principal": {
+    "xy": [
+      372136,
+      4329709
+    ],
+    "area_aguas_arriba_ha": 179,
+    "z_mdt50cm": 13.05,
+    "z_mdt05_aprox": "17-18 (raster en metros enteros)",
+    "mdt05_retencion_modelo_m3_aprox": 11000,
+    "mdt05_retencion_rango_redondeo_m3": [
+      8700,
+      13700
+    ],
+    "mdt50cm_retencion_misma_huella_m3": 196,
+    "mdt50cm_retencion_paso_cerrado_m3": 17300,
+    "tipo_de_obra": "PUENTE según clase 17 del IGN y cartografía del proyecto; abertura UNKNOWN",
+    "causa_diferencia": "probable tablero no eliminado en el MDT de 5 m; no demostrado"
+  },
+  "cruce_lateral": {
+    "xy": [
+      372138.5,
+      4329764.5
+    ],
+    "area_aguas_arriba_ha": 2.7,
+    "z_calzada_flujo": 18.44,
+    "cota_vertido": 18.62,
+    "volumen_antes_de_vertido_m3": [
+      10,
+      14
+    ],
+    "zmax_cuenca": 70.7
+  },
+  "identidad_C1": "BARRANCO_LATERAL (mapa del proyecto UA-06PO, pág. 45)",
+  "verificacion": "relieve y LiDAR recalculados por un agente independiente (2026-12-25); identidad de C1 y Sentinel-2 sin verificación independiente"
+}
