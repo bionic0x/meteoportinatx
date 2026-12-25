@@ -126,6 +126,20 @@ Escorrentía añadida en el episodio respecto al pinar, por el método del núme
 | 60 mm | 220 m³ | +420 m³ (+191 %) | +480 m³ (+217 %) |
 | 100 mm | 1.010 m³ | +700 m³ (+68 %) | +740 m³ (+72 %) |
 
+- **Testimonio local (25-12-2026):** tras Alice el socavón solo se rellenó. No consta drenaje nuevo; falta documento.
+
+Lluvia que hoy llevaría a ese cruce el mismo volumen que una lluvia dada con el pinar (entre paréntesis, rango al variar los
+umbrales supuestos):
+
+| Con pinar | Hoy |
+|---|---|
+| 60 mm | 36 mm (22–46) |
+| 80 mm | 56 mm (45–65) |
+| 100 mm | 75 mm (66–84) |
+| 120 mm | 95 mm (85–103) |
+| 150 mm | 123 mm (114–132) |
+| 200 mm | 171 mm (161–181) |
+
 Volúmenes con los mismos SUPUESTOS que las tablas anteriores; el pinar como referencia ignora las casas ya existentes.
 Sin verificación independiente. Este análisis no evalúa la estabilidad de la carretera: eso exige una inspección técnica.
 
