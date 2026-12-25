@@ -4,7 +4,12 @@
 los convierte en pruebas ANTES de que el workflow exista, para que no pueda nacer inseguro:
 
 * el prefijo `official-v1` está reservado: solo lo menciona el workflow oficial y su script;
-* si el workflow existe, cumple las reglas de `violations()`.
+* si el workflow existe, `violations()` debe devolver una lista vacía.
+
+CI no instala PyYAML, así que `parse()` es un analizador mínimo del subconjunto canónico de YAML de los
+workflows de este repositorio. **Falla cerrado**: todo lo que no entiende (tabuladores, CRLF, estilo de
+flujo `{}`/`[]`, anclas, claves con comillas, claves duplicadas, sangrías que no sean de 2 espacios,
+escalares de varias líneas) es un incumplimiento, no se ignora. No sustituye la revisión de seguridad.
 
 No escribe en Drive, no usa credenciales ni activa nada: lee texto de `.github/` y `scripts/`.
 """
@@ -17,73 +22,239 @@ WORKFLOW = ROOT / ".github" / "workflows" / "ledger-official.yml"
 RESERVED = "official-v1"
 ALLOWED_OWNERS = {".github/workflows/ledger-official.yml", "scripts/ledger_official_cycle.py",
                   "tests/test_ledger_official_contract.py"}
-FORBIDDEN_TRIGGERS = ("pull_request", "pull_request_target", "push", "workflow_run", "issue_comment", "issues")
-SHA = re.compile(r"^[0-9a-f]{40}$")
+SHA_USE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_./-]+)?@[0-9a-f]{40}$")
+KEY = re.compile(r"^([A-Za-z0-9_][A-Za-z0-9_.-]*):(?: +(.*))?$")
+BLOCK = {"|", ">", "|-", ">-", "|+", ">+"}
+REQUIRED_JOBS = ("contract", "write", "anchor")
 
 
-def _jobs(text):
-    """{nombre: texto del job}, con el texto bajo `jobs:` partido por claves de sangría 2."""
-    body = text.split("\njobs:", 1)[1] if "\njobs:" in text else ""
-    parts = re.split(r"\n  ([A-Za-z0-9_-]+):\s*\n", "\n" + body)
-    return {parts[i]: parts[i + 1] for i in range(1, len(parts) - 1, 2)}
+class Unsupported(ValueError):
+    """Sintaxis fuera del subconjunto canónico: se rechaza, no se interpreta."""
 
 
-def _run_blocks(text):
-    """Contenido de cada `run:` (una línea o bloque con `|`/`>`)."""
-    lines, out, i = text.split("\n"), [], 0
-    while i < len(lines):
-        m = re.match(r"^(\s*)(?:- )?run:\s*(.*)$", lines[i])
-        if not m:
-            i += 1
-            continue
-        indent, rest = len(m.group(1)), m.group(2)
-        if rest and rest[0] not in "|>":
-            out.append(rest)
-            i += 1
-            continue
-        block = []
+def _strip_comment(content):
+    quote = None
+    for i, ch in enumerate(content):
+        if quote:
+            if ch == quote:
+                quote = None
+        elif ch in "'\"":
+            quote = ch
+        elif ch == "#" and (i == 0 or content[i - 1] == " "):
+            return content[:i].rstrip()
+    return content
+
+
+def _sig(line):
+    stripped = line.strip()
+    if not stripped or stripped.startswith("#"):
+        return None
+    indent = len(line) - len(line.lstrip(" "))
+    return indent, _strip_comment(line.lstrip(" ").rstrip())
+
+
+def _unquote(value):
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+        return value[1:-1]
+    if value and value[0] in "'\"":
+        raise Unsupported(f"comillas sin cerrar: {value[:30]}")
+    return value
+
+
+def _next(lines, i):
+    while i < len(lines) and _sig(lines[i]) is None:
         i += 1
-        while i < len(lines) and (not lines[i].strip() or len(lines[i]) - len(lines[i].lstrip()) > indent):
-            block.append(lines[i])
-            i += 1
-        out.append("\n".join(block))
-    return out
+    return i
+
+
+def _parse_node(lines, i, indent):
+    i = _next(lines, i)
+    if i >= len(lines):
+        raise Unsupported("falta un bloque anidado")
+    ind, content = _sig(lines[i])
+    if ind != indent:
+        raise Unsupported(f"línea {i + 1}: sangría {ind}, se esperaba {indent} (solo se admiten saltos de 2)")
+    if content == "-" or content.startswith("- "):
+        return _parse_seq(lines, i, indent)
+    return _parse_map(lines, i, indent)
+
+
+def _parse_seq(lines, i, indent):
+    out = []
+    while True:
+        i = _next(lines, i)
+        if i >= len(lines):
+            return out, i
+        ind, content = _sig(lines[i])
+        if ind < indent:
+            return out, i
+        if ind != indent or not (content == "-" or content.startswith("- ")):
+            raise Unsupported(f"línea {i + 1}: elemento de lista inesperado")
+        rest = content[2:].strip()
+        if not rest:
+            node, i = _parse_node(lines, i + 1, indent + 2)
+        elif KEY.match(rest) and not rest.startswith(("'", '"')):
+            lines[i] = " " * (indent + 2) + rest
+            node, i = _parse_map(lines, i, indent + 2)
+        else:
+            node, i = _scalar(rest), i + 1
+        out.append(node)
+
+
+def _scalar(value):
+    if value[0] in "{[&*!%@`" or value.startswith(("<<", "---")):
+        raise Unsupported(f"valor no admitido (flujo, ancla o etiqueta): {value[:30]}")
+    return _unquote(value)
+
+
+def _parse_map(lines, i, indent):
+    out = {}
+    while True:
+        i = _next(lines, i)
+        if i >= len(lines):
+            return out, i
+        ind, content = _sig(lines[i])
+        if ind < indent:
+            return out, i
+        if ind != indent:
+            raise Unsupported(f"línea {i + 1}: sangría inesperada")
+        if content == "-" or content.startswith("- "):
+            raise Unsupported(f"línea {i + 1}: lista donde se esperaba una clave")
+        m = KEY.match(content)
+        if not m:
+            raise Unsupported(f"línea {i + 1}: no es «clave: valor» canónico: {content[:40]}")
+        key, value = m.group(1), (m.group(2) or "").strip()
+        if key in out:
+            raise Unsupported(f"línea {i + 1}: clave duplicada «{key}»")
+        i += 1
+        if not value:
+            j = _next(lines, i)
+            if j < len(lines) and _sig(lines[j])[0] > indent:
+                out[key], i = _parse_node(lines, j, indent + 2)
+            else:
+                out[key] = None
+        elif value in BLOCK:
+            block = []
+            while i < len(lines) and (not lines[i].strip() or len(lines[i]) - len(lines[i].lstrip(" ")) > indent):
+                block.append(lines[i])
+                i += 1
+            out[key] = "\n".join(block)          # bruto: incluye comentarios, que Actions SÍ evalúa
+        else:
+            j = _next(lines, i)
+            if j < len(lines) and _sig(lines[j])[0] > indent:
+                raise Unsupported(f"línea {i}: escalar de varias líneas en «{key}»")
+            out[key] = _scalar(value)
+
+
+def parse(text):
+    if "\r" in text or "\t" in text:
+        raise Unsupported("CRLF o tabuladores")
+    lines = text.split("\n")
+    if any(line.startswith(("---", "...")) for line in lines):
+        raise Unsupported("documentos múltiples")
+    node, i = _parse_node(lines, 0, 0)
+    if _next(lines, i) < len(lines):
+        raise Unsupported("contenido sin consumir")
+    if not isinstance(node, dict):
+        raise Unsupported("el documento debe ser un mapa")
+    return node
+
+
+def _strings(node):
+    if isinstance(node, str):
+        yield node
+    elif isinstance(node, dict):
+        for k, v in node.items():
+            yield k
+            yield from _strings(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _strings(v)
+
+
+def _branch_condition(value):
+    value = (value or "").strip()
+    if value.startswith("${{") and value.endswith("}}"):
+        value = value[3:-2].strip()
+    return value == "github.ref == 'refs/heads/main'"
+
+
+def _check_steps(name, job, out):
+    uses = job.get("uses")
+    if uses is not None and not SHA_USE.match(str(uses)):
+        out.append(f"{name}: workflow reutilizable sin fijar a SHA minúsculo de 40 caracteres: {uses}")
+    steps = job.get("steps")
+    if steps is None:
+        return
+    if not isinstance(steps, list) or not all(isinstance(s, dict) for s in steps):
+        out.append(f"{name}: steps debe ser una lista de mapas")
+        return
+    for step in steps:
+        if "uses" in step and not SHA_USE.match(str(step["uses"])):
+            out.append(f"{name}: acción sin fijar a SHA minúsculo de 40 caracteres: {step['uses']}")
+        run = step.get("run")
+        if run is not None and "${{" in str(run):
+            out.append(f"{name}: `${{{{ }}}}` dentro de run: (pásalo por env:)")
+        with_ = step.get("with")
+        if isinstance(with_, dict) and "${{" in str(with_.get("script", "")):
+            out.append(f"{name}: `${{{{ }}}}` dentro de with.script (misma inyección que en run:)")
 
 
 def violations(text):
     """Incumplimientos de los requisitos del escritor del ledger oficial (lista vacía = cumple)."""
+    try:
+        doc = parse(text)
+    except Unsupported as exc:
+        return [f"formato no canónico (falla cerrado): {exc}"]
     out = []
-    on = re.search(r"^on:\s*\n((?:[ \t]+.*\n?|\n)*)", text, re.M)
-    on_block = on.group(1) if on else ""
-    for trigger in FORBIDDEN_TRIGGERS:
-        if re.search(rf"^\s*{trigger}\s*:", on_block, re.M) or re.search(rf"^on:\s*\[?.*\b{trigger}\b", text, re.M):
-            out.append(f"disparador prohibido: {trigger}")
-    if not re.search(r"^\s*schedule\s*:", on_block, re.M) or not re.search(r"^\s*workflow_dispatch\s*:", on_block, re.M):
-        out.append("debe declarar exactamente schedule y workflow_dispatch")
-    top = re.split(r"\njobs:", text, maxsplit=1)[0]
-    if not re.search(r"^permissions:\s*\n\s+contents:\s*read\s*$", top, re.M):
-        out.append("permissions global debe ser contents: read")
-    if not (re.search(r"group:\s*ledger-official-writer\b", text) and re.search(r"cancel-in-progress:\s*false", text)):
-        out.append("concurrency: grupo ledger-official-writer con cancel-in-progress: false")
-    jobs = _jobs(text)
-    for name, body in jobs.items():
-        if "contents: write" in body and name != "anchor":
-            out.append(f"contents: write solo en el job anchor (aparece en {name})")
+    extra = set(doc) - {"name", "on", "permissions", "concurrency", "jobs"}
+    if extra:
+        out.append(f"claves de primer nivel no admitidas: {sorted(extra)}")
+    on = doc.get("on")
+    if not isinstance(on, dict) or set(on) != {"schedule", "workflow_dispatch"}:
+        out.append(f"on: debe tener exactamente schedule y workflow_dispatch (hay {sorted(on) if isinstance(on, dict) else on!r})")
+    if doc.get("permissions") != {"contents": "read"}:
+        out.append(f"permissions global debe ser exactamente contents: read (hay {doc.get('permissions')!r})")
+    conc = doc.get("concurrency")
+    if conc != {"group": "ledger-official-writer", "cancel-in-progress": "false"}:
+        out.append(f"concurrency debe ser group: ledger-official-writer con cancel-in-progress: false (hay {conc!r})")
+    jobs = doc.get("jobs")
+    if not isinstance(jobs, dict):
+        return out + ["falta jobs"]
+    for needed in REQUIRED_JOBS:
+        if not isinstance(jobs.get(needed), dict):
+            out.append(f"falta el job {needed}")
+    for name, job in jobs.items():
+        if not isinstance(job, dict):
+            out.append(f"{name}: job inválido")
+            continue
+        for forbidden in ("concurrency", "container", "services"):
+            if forbidden in job:
+                out.append(f"{name}: «{forbidden}» no se admite en ningún job")
+        perms = job.get("permissions")
+        if perms is not None:
+            if not isinstance(perms, dict) or not set(perms) <= {"contents"} or perms.get("contents") not in ("read", "write"):
+                out.append(f"{name}: permissions solo puede ser contents: read|write (hay {perms!r})")
+            elif perms.get("contents") == "write" and name != "anchor":
+                out.append(f"contents: write solo en el job anchor (aparece en {name})")
+        _check_steps(name, job, out)
     write = jobs.get("write")
-    if write is None:
-        out.append("falta el job write")
-    else:
-        if not re.search(r"^\s+environment:\s*ledger-official\s*$", write, re.M):
-            out.append("el job write necesita environment: ledger-official")
-        if "refs/heads/main" not in write:
-            out.append("el job write necesita if: github.ref == 'refs/heads/main'")
-    for block in _run_blocks(text):
-        if "${{" in block:
-            out.append("`${{ }}` dentro de run: (pásalo por env:)")
-            break
-    for use in re.findall(r"^\s*-?\s*uses:\s*(\S+)", text, re.M):
-        if not SHA.match(use.split("@", 1)[1] if "@" in use else ""):
-            out.append(f"acción sin fijar a SHA: {use}")
+    if isinstance(write, dict):
+        if write.get("environment") != "ledger-official":
+            out.append("el job write necesita environment: ledger-official (escalar)")
+        if not _branch_condition(write.get("if")):
+            out.append("el job write necesita exactamente if: github.ref == 'refs/heads/main'")
+    anchor = jobs.get("anchor")
+    if isinstance(anchor, dict):
+        if (anchor.get("permissions") or {}).get("contents") != "write":
+            out.append("el job anchor debe declarar contents: write")
+        if "environment" in anchor:
+            out.append("el job anchor no puede tener environment")
+        if any("GDRIVE" in s for s in _strings(anchor)):
+            out.append("el job anchor no puede tocar credenciales de Drive")
+    for name in ("contract", "anchor"):
+        if isinstance(jobs.get(name), dict) and any("secrets." in s for s in _strings(jobs[name])):
+            out.append(f"el job {name} no puede leer secretos")
     return out
 
 
@@ -110,7 +281,9 @@ jobs:
     steps:
       - env:
           CICLO: ${{ github.run_id }}
+          TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
         run: |
+          # nota
           python scripts/ledger_official_cycle.py --ciclo "$CICLO"
   anchor:
     needs: write
@@ -122,32 +295,90 @@ jobs:
 """
 
 
+def _bad(old, new):
+    assert old in GOOD, old
+    return GOOD.replace(old, new, 1)
+
+
+BAD = [
+    # disparadores
+    ("on: debe tener exactamente", _bad("  workflow_dispatch:", "  workflow_dispatch:\n  pull_request:")),
+    ("on: debe tener exactamente", _bad("  workflow_dispatch:", "  workflow_dispatch:\n  workflow_call:")),
+    ("on: debe tener exactamente", _bad("  workflow_dispatch:", "  workflow_dispatch:\n  repository_dispatch:")),
+    ("on: debe tener exactamente", _bad("  workflow_dispatch:", "  workflow_dispatch:\n  push:")),
+    ("formato no canónico", _bad("on:\n  schedule:", "on: [pull_request]\n  schedule:")),
+    ("formato no canónico", _bad("  schedule:\n", "  'pull_request':\n  schedule:\n")),
+    ("formato no canónico", _bad("on:\n  schedule:\n    - cron: '17 * * * *'\n  workflow_dispatch:", "on: {pull_request: {}}")),
+    # permisos
+    ("permissions global", _bad("permissions:\n  contents: read", "permissions:\n  contents: write")),
+    ("permissions global", _bad("permissions:\n  contents: read", "permissions: write-all")),
+    ("permissions global", _bad("permissions:\n  contents: read", "permissions:\n  contents: read\n  id-token: write")),
+    ("permissions global", _bad("permissions:\n  contents: read", "permissions:\n  actions: read\n  contents: read")),
+    ("contents: write solo en el job anchor", _bad("  write:\n", "  write:\n    permissions:\n      contents: write\n")),
+    ("permissions solo puede ser", _bad("  contract:\n", "  contract:\n    permissions: write-all\n")),
+    ("permissions solo puede ser", _bad("  contract:\n", "  contract:\n    permissions:\n      id-token: write\n")),
+    ("formato no canónico", _bad("  contract:\n", "  contract:\n    permissions:\n      contents:write\n")),
+    # concurrencia
+    ("concurrency debe ser", _bad("cancel-in-progress: false", "cancel-in-progress: true")),
+    ("concurrency debe ser", _bad("group: ledger-official-writer", "group: ledger-official-writer-x")),
+    ("concurrency debe ser", _bad("group: ledger-official-writer", "group: ${{ github.ref }}")),
+    ("concurrency debe ser", _bad("concurrency:\n  group: ledger-official-writer\n  cancel-in-progress: false\n", "# group: ledger-official-writer\n# cancel-in-progress: false\n")),
+    ("«concurrency» no se admite", _bad("  contract:\n", "  contract:\n    concurrency:\n      group: x\n      cancel-in-progress: true\n")),
+    # job write
+    ("exactamente if", _bad("github.ref == 'refs/heads/main'", "github.ref != 'refs/heads/main'")),
+    ("exactamente if", _bad("github.ref == 'refs/heads/main'", "github.ref == 'refs/heads/main' || true")),
+    ("exactamente if", _bad("    if: github.ref == 'refs/heads/main'\n", "    # if: github.ref == 'refs/heads/main'\n")),
+    ("exactamente if", _bad("github.ref == 'refs/heads/main'", "github.ref_name == 'main'")),
+    ("environment: ledger-official", _bad("    environment: ledger-official\n", "")),
+    ("environment: ledger-official", _bad("    environment: ledger-official\n", "    environment:\n      name: ledger-official\n")),
+    ("falta el job write", _bad("  write:", "  escribir:")),
+    ("falta el job anchor", _bad("  anchor:", "  ancla:")),
+    ("formato no canónico", _bad("  write:\n    if:", "  write:\n    if: x\n    if:")),
+    # anchor y contract
+    ("anchor debe declarar contents: write", _bad("    permissions:\n      contents: write\n", "")),
+    ("anchor no puede tener environment", _bad("  anchor:\n", "  anchor:\n    environment: ledger-official\n")),
+    ("anchor no puede tocar credenciales de Drive", _bad("      - run: echo ancla", "      - env:\n          T: x_GDRIVE_x\n        run: echo ancla")),
+    ("contract no puede leer secretos", _bad("      - run: python -m unittest", "      - env:\n          T: ${{ secrets.OTRO }}\n        run: python -m unittest")),
+    # expresiones y acciones
+    ("dentro de run:", _bad('--ciclo "$CICLO"', "--ciclo ${{ github.run_id }}")),
+    ("dentro de run:", _bad("      - run: echo ancla", "      - run: echo ${{ github.sha }}")),
+    ("dentro de run:", _bad("          # nota", "          # ${{ github.event.issue.title }}")),
+    ("dentro de with.script", _bad("      - run: echo ancla", "      - uses: actions/github-script@0123456789abcdef0123456789abcdef01234567\n        with:\n          script: console.log('${{ github.event.issue.title }}')")),
+    ("acción sin fijar", _bad("actions/checkout@0123456789abcdef0123456789abcdef01234567", "actions/checkout@v4")),
+    ("acción sin fijar", _bad("actions/checkout@0123456789abcdef0123456789abcdef01234567", "actions/checkout@0123456789ABCDEF0123456789ABCDEF01234567")),
+    ("acción sin fijar", _bad("actions/checkout@0123456789abcdef0123456789abcdef01234567", "docker://alpine:3")),
+    ("acción sin fijar", _bad("actions/checkout@0123456789abcdef0123456789abcdef01234567", "./local-action")),
+    ("workflow reutilizable sin fijar", _bad("  contract:\n", "  contract:\n    uses: org/repo/.github/workflows/x.yml@main\n")),
+    # sintaxis fuera del subconjunto
+    ("formato no canónico", GOOD.replace("\n", "\r\n")),
+    ("formato no canónico", GOOD.replace("  schedule:", "\tschedule:", 1)),
+    ("formato no canónico", GOOD.replace("  ", "    ")),
+    ("formato no canónico", _bad("  contract:\n", "  contract: &c\n")),
+    ("«container» no se admite", _bad("  contract:\n", "  contract:\n    container: alpine\n")),
+]
+
+
 class Rules(unittest.TestCase):
     def test_a_compliant_workflow_has_no_violations(self):
         self.assertEqual(violations(GOOD), [])
 
-    def test_each_requirement_is_enforced(self):
-        cases = {
-            "disparador prohibido: pull_request": GOOD.replace("  workflow_dispatch:", "  workflow_dispatch:\n  pull_request:"),
-            "disparador prohibido: push": GOOD.replace("  workflow_dispatch:", "  workflow_dispatch:\n  push:"),
-            "permissions global debe ser contents: read": GOOD.replace("permissions:\n  contents: read", "permissions:\n  contents: write"),
-            "concurrency": GOOD.replace("cancel-in-progress: false", "cancel-in-progress: true"),
-            "contents: write solo en el job anchor": GOOD.replace("    environment: ledger-official", "    permissions:\n      contents: write\n    environment: ledger-official"),
-            "environment: ledger-official": GOOD.replace("    environment: ledger-official\n", ""),
-            "refs/heads/main": GOOD.replace("    if: github.ref == 'refs/heads/main'\n", ""),
-            "`${{ }}` dentro de run:": GOOD.replace('--ciclo "$CICLO"', '--ciclo ${{ github.run_id }}'),
-            "acción sin fijar a SHA": GOOD.replace("actions/checkout@0123456789abcdef0123456789abcdef01234567", "actions/checkout@v4"),
-            "falta el job write": GOOD.replace("  write:", "  escribir:"),
-        }
-        for expected, text in cases.items():
+    def test_every_bypass_is_detected(self):
+        for expected, text in BAD:
             found = violations(text)
-            self.assertTrue(any(expected in v for v in found), (expected, found))
+            self.assertTrue(found, f"pasa sin incumplimientos: {expected!r}")
+            self.assertTrue(any(expected.strip() in v for v in found), (expected, found))
 
-    def test_a_single_line_run_with_an_expression_is_detected(self):
-        self.assertTrue(any("run:" in v for v in violations(GOOD.replace("      - run: echo ancla", "      - run: echo ${{ github.sha }}"))))
+    def test_parser_rejects_what_it_does_not_understand(self):
+        for text in ("a: [1, 2]\n", "a: {b: 1}\n", "a: &x 1\n", "a: 1\na: 2\n", "'a': 1\n", "a:\n    b: 1\n",
+                     "a: 1\n\tb: 2\n", "a: x\n  continued\n", "- a\n", "a: *x\n", "a: !!str x\n", "---\na: 1\n"):
+            with self.assertRaises(Unsupported, msg=text):
+                parse(text)
 
-    def test_trigger_in_inline_on_list_is_detected(self):
-        self.assertTrue(any("pull_request" in v for v in violations("on: [pull_request, schedule]\n" + GOOD.split("\n", 1)[1].split("permissions:", 1)[0] + "permissions:" + GOOD.split("permissions:", 1)[1])))
+    def test_parser_reads_the_canonical_subset(self):
+        doc = parse(GOOD)
+        self.assertEqual(set(doc["on"]), {"schedule", "workflow_dispatch"})
+        self.assertEqual(doc["jobs"]["anchor"]["permissions"], {"contents": "write"})
+        self.assertIn("# nota", doc["jobs"]["write"]["steps"][0]["run"])
 
 
 class Repository(unittest.TestCase):
