@@ -169,6 +169,26 @@ los vecinos no recordaban una torrentada así desde 1977. Un representante vecin
 atribuyó el hundimiento de una acera a la circulación del agua. Que sea el del punto señalado es posible: la prensa habla
 de una acera, sin ubicarla, y el testimonio, de la carretera. Los medios dan 183 mm de jueves a domingo y 65,2 mm el sábado; la serie horaria da 68,8 mm. Sin resolver.
 
+## Fotos y vídeo aportados
+
+Cuatro fotos y un vídeo de 14,7 s, sin fecha ni autor en los metadatos y probablemente de prensa. No se publican aquí por
+derechos y privacidad. Que sean de Alice es testimonio de quien los aporta. Lo que muestran:
+
+| Archivo (SHA-256, inicio) | Observado | Interpretación |
+|---|---|---|
+| Socavón (`2abcfe5a3f87`) | Falta un tramo de **acera** en el borde exterior de una curva. Debajo hay arena, con conductos negros al aire. En el encuadre la calzada no se ve rota | Compatible con el punto señalado. Apoya arena sin contener bajo la acera; no dice de dónde vino el agua |
+| Pasarela (`1f12e277e8d2`) | Pasarela de madera torcida junto a un muro, con el terreno excavado bajo los apoyos | Erosión en el estrechamiento junto al hotel. El relieve de 2024 ya no describe ese fondo |
+| Playa (`98b63f26b09f`, `78e07c108446`) | Agua embalsada, cauce abierto en la arena y un chasis con ruedas arrastrado | Fuerza de arrastre alta; no da caudal |
+| Vídeo (`68b991641b12`) | Aparcamiento cubierto de agua marrón. Detrás, bancales inundados con agua cayendo de uno a otro | Ver abajo |
+
+**Lugar probable del vídeo:** desde la calle, hacia el nordeste, sobre el aparcamiento de (371963, 4329722). Pendiente de
+que lo confirme quien lo aporta.
+
+- **Bancales del torrente:** se inundan donde lo hace el modelo. No sirve para elegir caudal: de 3,71 a 20,63 m³/s la zona
+  mojada pasa de 2.280 a 2.660 m² y la profundidad mediana de 0,24 a 0,49 m. Tampoco se sabe si es el momento máximo.
+- **Aparcamiento:** está a 18,2 m, unos 8 m por encima de esos bancales. El torrente no explica esa agua. Según el relieve
+  solo le llegan 0,2 ha, así que cabe agua de la calle, de cubiertas o un drenaje insuficiente: UNKNOWN.
+
 **Verificación independiente (25-12-2026).** Reprodujo la aritmética y seis casos de la tabla del cruce, y obligó a corregir
 el desnivel del torrente (decía 6–9 m), el rango del caudal (9–17), los solapes de superficie y varias frases demasiado
 firmes. Las correcciones no han pasado una segunda verificación.
