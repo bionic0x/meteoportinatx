@@ -32,10 +32,16 @@ class Unsupported(ValueError):
     """Sintaxis fuera del subconjunto canónico: se rechaza, no se interpreta."""
 
 
+class Quoted(str):
+    """Escalar con comillas: no es lo mismo que el escalar sin ellas (`'false'` no es el booleano)."""
+
+
 def _strip_comment(content):
     quote = None
     for i, ch in enumerate(content):
         if quote:
+            if quote == '"' and ch == "\\":
+                raise Unsupported("secuencia de escape en comillas dobles")
             if ch == quote:
                 quote = None
         elif ch in "'\"":
@@ -55,7 +61,7 @@ def _sig(line):
 
 def _unquote(value):
     if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
-        return value[1:-1]
+        return Quoted(value[1:-1])
     if value and value[0] in "'\"":
         raise Unsupported(f"comillas sin cerrar: {value[:30]}")
     return value
@@ -147,8 +153,9 @@ def _parse_map(lines, i, indent):
 
 
 def parse(text):
-    if "\r" in text or "\t" in text:
-        raise Unsupported("CRLF o tabuladores")
+    bad = next((c for c in text if c != "\n" and not 32 <= ord(c) < 127), None)
+    if bad is not None:
+        raise Unsupported(f"carácter no ASCII imprimible U+{ord(bad):04X} (CRLF, tabuladores, NEL, U+2028… se rechazan; el workflow oficial es ASCII)")
     lines = text.split("\n")
     if any(line.startswith(("---", "...")) for line in lines):
         raise Unsupported("documentos múltiples")
@@ -179,10 +186,15 @@ def _branch_condition(value):
     return value == "github.ref == 'refs/heads/main'"
 
 
+TOP_KEYS = {"name", "on", "permissions", "concurrency", "jobs"}
+JOB_KEYS = {"name", "needs", "if", "environment", "permissions", "runs-on", "timeout-minutes", "steps", "env"}
+STEP_KEYS = {"name", "id", "if", "uses", "run", "env", "with", "shell", "working-directory", "timeout-minutes"}
+RUNNERS = {"ubuntu-latest", "ubuntu-24.04", "ubuntu-22.04"}
+ALLOWED_JOBS = {"contract", "write", "verify", "anchor", "alert"}
+NO_SECRETS = ("contract", "anchor", "alert")
+
+
 def _check_steps(name, job, out):
-    uses = job.get("uses")
-    if uses is not None and not SHA_USE.match(str(uses)):
-        out.append(f"{name}: workflow reutilizable sin fijar a SHA minúsculo de 40 caracteres: {uses}")
     steps = job.get("steps")
     if steps is None:
         return
@@ -190,6 +202,9 @@ def _check_steps(name, job, out):
         out.append(f"{name}: steps debe ser una lista de mapas")
         return
     for step in steps:
+        unknown = set(step) - STEP_KEYS
+        if unknown:
+            out.append(f"{name}: claves de paso no admitidas {sorted(unknown)} (lista blanca; distingue mayúsculas)")
         if "uses" in step and not SHA_USE.match(str(step["uses"])):
             out.append(f"{name}: acción sin fijar a SHA minúsculo de 40 caracteres: {step['uses']}")
         run = step.get("run")
@@ -207,7 +222,7 @@ def violations(text):
     except Unsupported as exc:
         return [f"formato no canónico (falla cerrado): {exc}"]
     out = []
-    extra = set(doc) - {"name", "on", "permissions", "concurrency", "jobs"}
+    extra = set(doc) - TOP_KEYS
     if extra:
         out.append(f"claves de primer nivel no admitidas: {sorted(extra)}")
     on = doc.get("on")
@@ -216,21 +231,30 @@ def violations(text):
     if doc.get("permissions") != {"contents": "read"}:
         out.append(f"permissions global debe ser exactamente contents: read (hay {doc.get('permissions')!r})")
     conc = doc.get("concurrency")
-    if conc != {"group": "ledger-official-writer", "cancel-in-progress": "false"}:
-        out.append(f"concurrency debe ser group: ledger-official-writer con cancel-in-progress: false (hay {conc!r})")
+    if conc != {"group": "ledger-official-writer", "cancel-in-progress": "false"} or \
+            type(conc.get("cancel-in-progress")) is not str or type(conc.get("group")) is not str:
+        out.append(f"concurrency debe ser group: ledger-official-writer con cancel-in-progress: false sin comillas (hay {conc!r})")
     jobs = doc.get("jobs")
     if not isinstance(jobs, dict):
         return out + ["falta jobs"]
     for needed in REQUIRED_JOBS:
         if not isinstance(jobs.get(needed), dict):
             out.append(f"falta el job {needed}")
+    surplus = set(jobs) - ALLOWED_JOBS
+    if surplus:
+        out.append(f"jobs no admitidos: {sorted(surplus)} (solo {sorted(ALLOWED_JOBS)})")
     for name, job in jobs.items():
         if not isinstance(job, dict):
             out.append(f"{name}: job inválido")
             continue
-        for forbidden in ("concurrency", "container", "services"):
-            if forbidden in job:
-                out.append(f"{name}: «{forbidden}» no se admite en ningún job")
+        unknown = set(job) - JOB_KEYS
+        if unknown:
+            out.append(f"{name}: claves de job no admitidas {sorted(unknown)} (sin concurrency, container, services, uses ni secrets; distingue mayúsculas)")
+        if "runs-on" in job and job["runs-on"] not in RUNNERS:
+            out.append(f"{name}: runs-on debe ser uno de {sorted(RUNNERS)} (nada autoalojado)")
+        env_name = job.get("environment")
+        if env_name is not None and name != "write" and env_name != "ledger-official-read":
+            out.append(f"{name}: solo write puede usar ledger-official (y verify, ledger-official-read)")
         perms = job.get("permissions")
         if perms is not None:
             if not isinstance(perms, dict) or not set(perms) <= {"contents"} or perms.get("contents") not in ("read", "write"):
@@ -240,8 +264,8 @@ def violations(text):
         _check_steps(name, job, out)
     write = jobs.get("write")
     if isinstance(write, dict):
-        if write.get("environment") != "ledger-official":
-            out.append("el job write necesita environment: ledger-official (escalar)")
+        if write.get("environment") != "ledger-official" or type(write.get("environment")) is not str:
+            out.append("el job write necesita environment: ledger-official (escalar sin comillas)")
         if not _branch_condition(write.get("if")):
             out.append("el job write necesita exactamente if: github.ref == 'refs/heads/main'")
     anchor = jobs.get("anchor")
@@ -250,11 +274,15 @@ def violations(text):
             out.append("el job anchor debe declarar contents: write")
         if "environment" in anchor:
             out.append("el job anchor no puede tener environment")
-        if any("GDRIVE" in s for s in _strings(anchor)):
+        if anchor.get("needs") != "write":
+            out.append("el job anchor debe declarar needs: write")
+        if not _branch_condition(anchor.get("if")):
+            out.append("el job anchor necesita exactamente if: github.ref == 'refs/heads/main' (tiene contents: write)")
+        if any("gdrive" in s.lower() for s in _strings(anchor)):
             out.append("el job anchor no puede tocar credenciales de Drive")
-    for name in ("contract", "anchor"):
-        if isinstance(jobs.get(name), dict) and any("secrets." in s for s in _strings(jobs[name])):
-            out.append(f"el job {name} no puede leer secretos")
+    for name in NO_SECRETS:
+        if isinstance(jobs.get(name), dict) and any(re.search(r"\bsecrets\b", s, re.I) for s in _strings(jobs[name])):
+            out.append(f"el job {name} no puede leer secretos (en ninguna grafía: secrets., secrets[...], toJSON(secrets))")
     return out
 
 
@@ -287,6 +315,7 @@ jobs:
           python scripts/ledger_official_cycle.py --ciclo "$CICLO"
   anchor:
     needs: write
+    if: github.ref == 'refs/heads/main'
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -323,7 +352,7 @@ BAD = [
     ("concurrency debe ser", _bad("group: ledger-official-writer", "group: ledger-official-writer-x")),
     ("concurrency debe ser", _bad("group: ledger-official-writer", "group: ${{ github.ref }}")),
     ("concurrency debe ser", _bad("concurrency:\n  group: ledger-official-writer\n  cancel-in-progress: false\n", "# group: ledger-official-writer\n# cancel-in-progress: false\n")),
-    ("«concurrency» no se admite", _bad("  contract:\n", "  contract:\n    concurrency:\n      group: x\n      cancel-in-progress: true\n")),
+    ("claves de job no admitidas", _bad("  contract:\n", "  contract:\n    concurrency:\n      group: x\n      cancel-in-progress: true\n")),
     # job write
     ("exactamente if", _bad("github.ref == 'refs/heads/main'", "github.ref != 'refs/heads/main'")),
     ("exactamente if", _bad("github.ref == 'refs/heads/main'", "github.ref == 'refs/heads/main' || true")),
@@ -348,13 +377,36 @@ BAD = [
     ("acción sin fijar", _bad("actions/checkout@0123456789abcdef0123456789abcdef01234567", "actions/checkout@0123456789ABCDEF0123456789ABCDEF01234567")),
     ("acción sin fijar", _bad("actions/checkout@0123456789abcdef0123456789abcdef01234567", "docker://alpine:3")),
     ("acción sin fijar", _bad("actions/checkout@0123456789abcdef0123456789abcdef01234567", "./local-action")),
-    ("workflow reutilizable sin fijar", _bad("  contract:\n", "  contract:\n    uses: org/repo/.github/workflows/x.yml@main\n")),
+    ("claves de job no admitidas", _bad("  contract:\n", "  contract:\n    uses: org/repo/.github/workflows/x.yml@main\n")),
     # sintaxis fuera del subconjunto
     ("formato no canónico", GOOD.replace("\n", "\r\n")),
     ("formato no canónico", GOOD.replace("  schedule:", "\tschedule:", 1)),
     ("formato no canónico", GOOD.replace("  ", "    ")),
     ("formato no canónico", _bad("  contract:\n", "  contract: &c\n")),
-    ("«container» no se admite", _bad("  contract:\n", "  contract:\n    container: alpine\n")),
+    ("claves de job no admitidas", _bad("  contract:\n", "  contract:\n    container: alpine\n")),
+    # segunda ronda del verificador
+    ("secuencia de escape", _bad("      - run: echo ancla", "      - run: \"echo \\\" # ${{ github.event.issue.title }}\"")),
+    ("secuencia de escape", _bad("      - run: echo ancla", "      - run: \"echo $\\x7B\\x7B github.event.issue.title }}\"")),
+    ("secuencia de escape", _bad("      - run: echo ancla", "      - run: \"echo $\\u007B\\u007B x }}\"")),
+    ("no puede leer secretos", _bad("      - run: python -m unittest", "      - env:\n          T: ${{ Secrets.OTRO }}\n        run: python -m unittest")),
+    ("no puede leer secretos", _bad("      - run: python -m unittest", "      - env:\n          T: ${{ secrets['OTRO'] }}\n        run: python -m unittest")),
+    ("no puede leer secretos", _bad("      - run: python -m unittest", "      - env:\n          T: ${{ toJSON(secrets) }}\n        run: python -m unittest")),
+    ("no puede leer secretos", _bad("      - run: echo ancla", "      - env:\n          T: ${{ Secrets.gdrive_token }}\n        run: echo ancla")),
+    ("no puede tocar credenciales de Drive", _bad("      - run: echo ancla", "      - env:\n          T: x_gdrive_x\n        run: echo ancla")),
+    ("carácter no ASCII", _bad("      - run: echo ancla", "      # c\u2028      - run: echo ${{ github.event.issue.title }}\n      - run: echo ancla")),
+    ("carácter no ASCII", _bad("      - run: echo ancla", "      # c\u0085      - run: echo ${{ github.event.issue.title }}\n      - run: echo ancla")),
+    ("carácter no ASCII", _bad("environment: ledger-official", "environment: ledger-official\u00a0")),
+    ("claves de paso no admitidas", _bad("      - run: echo ancla", "      - Run: echo ${{ github.event.issue.title }}")),
+    ("claves de paso no admitidas", _bad("      - run: echo ancla", "      - Uses: actions/checkout@v4")),
+    ("claves de job no admitidas", _bad("  contract:\n", "  contract:\n    Permissions: write-all\n")),
+    ("claves de job no admitidas", _bad("  contract:\n", "  contract:\n    secrets: inherit\n")),
+    ("claves de job no admitidas", _bad("  contract:\n", "  contract:\n    uses: o/r/.github/workflows/x.yml@0123456789abcdef0123456789abcdef01234567\n")),
+    ("jobs no admitidos", _bad("jobs:\n", "jobs:\n  extra:\n    environment: ledger-official\n    runs-on: ubuntu-latest\n    steps:\n      - env:\n          T: ${{ secrets.GDRIVE_REFRESH_TOKEN }}\n        run: echo x\n")),
+    ("solo write puede usar ledger-official", _bad("  contract:\n", "  contract:\n    environment: ledger-official\n")),
+    ("runs-on debe ser", _bad("  write:\n    if: github.ref == 'refs/heads/main'\n    environment: ledger-official\n    runs-on: ubuntu-latest", "  write:\n    if: github.ref == 'refs/heads/main'\n    environment: ledger-official\n    runs-on: self-hosted")),
+    ("anchor debe declarar needs: write", _bad("    needs: write\n", "")),
+    ("anchor necesita exactamente if", _bad("  anchor:\n    needs: write\n    if: github.ref == 'refs/heads/main'\n", "  anchor:\n    needs: write\n")),
+    ("cancel-in-progress: false sin comillas", _bad("cancel-in-progress: false", "cancel-in-progress: 'false'")),
 ]
 
 
