@@ -15,6 +15,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -106,25 +107,51 @@ def summarize(log: Path) -> int:
     return 0
 
 
-def _api(path: str):
-    out = subprocess.run(["gh", "api", path], capture_output=True, text=True, check=True).stdout
-    return json.loads(out)
+class ApiError(RuntimeError):
+    """La API de GitHub no respondió tras los reintentos."""
+
+
+def _api(path: str, *, attempts: int = 4, sleep=time.sleep):
+    """GET con reintentos: un informe de 7 días hace cientos de llamadas y un fallo
+    transitorio (red, proxy, límite secundario) no debe tirar todo el cálculo."""
+    last = ""
+    for attempt in range(attempts):
+        res = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+        if res.returncode == 0:
+            try:
+                return json.loads(res.stdout)
+            except ValueError:
+                last = "respuesta no JSON"
+        else:
+            last = (res.stderr or res.stdout or "error").strip().splitlines()[-1][:160] if (res.stderr or res.stdout) else "error"
+        if attempt < attempts - 1:
+            sleep(2 * 2 ** attempt)
+    raise ApiError(f"{path.split('?')[0]}: {last}")
 
 
 def report(repo: str, days: int, host: str, *, api=_api, now=None) -> dict:
     now = now or datetime.now(timezone.utc)
     since = now - timedelta(days=days)
     per_hour, exact_hours, runs, measured, exact_jobs = defaultdict(int), defaultdict(int), 0, 0, 0
+    errors = []
+
+    def get(path, default):
+        try:
+            return api(path)
+        except ApiError as exc:       # UNKNOWN no es cero: se cuenta y se declara en el informe
+            errors.append(str(exc))
+            return default
+
     for wf in WORKFLOWS:
         page = 1
         while True:
-            data = api(f"repos/{repo}/actions/workflows/{wf}/runs?per_page=100&page={page}&created=>={since:%Y-%m-%d}")
+            data = get(f"repos/{repo}/actions/workflows/{wf}/runs?per_page=100&page={page}&created=>={since:%Y-%m-%d}", {})
             items = data.get("workflow_runs", [])
             for run in items:
                 runs += 1
-                jobs = api(f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100").get("jobs", [])
+                jobs = get(f"repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100", {}).get("jobs", [])
                 for job in jobs:
-                    annotations = api(f"repos/{repo}/check-runs/{job['id']}/annotations?per_page=100")
+                    annotations = get(f"repos/{repo}/check-runs/{job['id']}/annotations?per_page=100", [])
                     buckets = {}
                     for ann in annotations:
                         if ann.get("title") != HOURLY_TITLE:
@@ -151,6 +178,7 @@ def report(repo: str, days: int, host: str, *, api=_api, now=None) -> dict:
             page += 1
     values = sorted(per_hour.values())
     return {"host": host, "days": days, "runs": runs, "jobs_measured": measured,
+            "api_errors": len(errors), "complete": not errors, "api_error_samples": errors[:3],
             "hours_with_requests": len(values), "total": sum(values),
             "max_per_hour": values[-1] if values else 0,
             "p95_per_hour": values[min(len(values) - 1, int(0.95 * len(values)))] if values else 0,
