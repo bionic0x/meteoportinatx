@@ -1,7 +1,9 @@
 """Prototipo vNext G2 (#144): contrato de estado visual en Node y en navegador real, sin red."""
 import json
+import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -224,7 +226,16 @@ class VNextPrototipo(unittest.TestCase):
         self.assertEqual(set(grid["fields"]), set(contract["fields"]))
         cells = len(grid["lats"]) * len(grid["lons"])
         self.assertTrue(all(len(f) == cells for v in grid["fields"].values() for f in v))
-        self.assertNotIn("vnext", (ROOT / "scripts/build_site.py").read_text(encoding="utf-8"))
+        # La web solo lleva «Hoy» con datos reales: ni el mapa ni los datos inventados
+        self.assertEqual(re.findall(r".*vnext.*", (ROOT / "scripts/build_site.py").read_text(encoding="utf-8")),
+                         ["from build_vnext_preview import stage_today"])
+        with tempfile.TemporaryDirectory() as tmp:
+            sys.path.insert(0, str(ROOT / "scripts"))
+            from build_vnext_preview import stage_today
+            stage_today(Path(tmp) / "hoy")
+            names = {p.name for p in (Path(tmp) / "hoy").iterdir()}
+        self.assertEqual(names, {"index.html", "estilo.css", "textos.js", "estado.js", "reales.js", "hoy.js", "hoy-comun.js",
+                                 "hoy-real.js", "public_fetch.js", "tipos"})
 
 
 if __name__ == "__main__":

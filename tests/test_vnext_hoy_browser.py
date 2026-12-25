@@ -170,6 +170,27 @@ const {chromium} = require('playwright'), fs = require('node:fs'), path = requir
 '''
 
 
+PUBLICADA = "const root = process.argv[2], sitio = process.argv[3];" + DATOS + r'''
+const {chromium} = require('playwright'), fs = require('node:fs'), path = require('node:path'), tipos = {html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2', json: 'application/json'};
+(async () => { const b = await chromium.launch({executablePath: process.argv[1] || undefined, args: ['--no-sandbox']}); try {
+ // Tal como sale en la web: misma generación que la consola, política estricta, sin terceros y sin enlace al mapa
+ const datos = paquete({lluvia: {arome: bloques(15, {2: 4, 3: 2.5})}, avisos: [aviso('france', 'Pyrénées-Orientales', -1, 9)]});
+ for (const [width, lang] of [[390, ''], [320, '?lang=en'], [1280, '']]) {
+  const x = await b.newContext({viewport: {width, height: 800}}), p = await x.newPage(), fuera = [], fallos = [], pedidos = []; p.setDefaultTimeout(9000); p.on('pageerror', e => fallos.push(e.message)); p.on('console', m => m.type() === 'error' && fallos.push(m.text()));
+  await p.clock.install({time: new Date(ahora)});
+  await p.route('**/*', r => { const u = new URL(r.request().url()); if (u.host !== 'sitio.test') { fuera.push(u.host); return r.abort(); } pedidos.push(u.pathname);
+   if (u.pathname.startsWith('/m/pirineo/api/')) return r.fulfill({json: datos[path.basename(u.pathname, '.json')]});
+   const f = path.join(sitio, u.pathname.replace('/m/pirineo/hoy/', '') || 'index.html'); return u.pathname.startsWith('/m/pirineo/hoy/') && fs.existsSync(f) ? r.fulfill({body: fs.readFileSync(f), contentType: tipos[f.split('.').pop()]}) : r.fulfill({status: 404}); });
+  await p.goto('http://sitio.test/m/pirineo/hoy/' + lang); await p.waitForSelector('.respuesta'); await p.waitForFunction(() => document.fonts.size === 4 && document.fonts.check('600 20px "Saira Condensed"') && document.fonts.check('16px "Public Sans"'));
+  a.match(await p.locator('.respuesta').innerText(), lang ? /snow in Font-Romeu/ : /El modelo espera nieve en Font-Romeu/); a.match(await p.locator('#ejemplo').innerText(), lang ? /not an official warning/ : /no es un aviso oficial/i);
+  const enlaces = await p.evaluate(() => [...document.querySelectorAll('#hoy a')].map(e => e.href)); a.ok(enlaces.includes('http://sitio.test/m/pirineo/'), String(enlaces)); a.ok(!enlaces.some(e => /reales|lab/.test(e)));
+  a.doesNotMatch(await p.locator('#hoy').innerText(), /Copia guardada|Saved copy/); a.deepEqual([fuera, fallos], [[], []]); a.ok(pedidos.includes('/m/pirineo/api/core.json') && pedidos.includes('/m/pirineo/hoy/tipos/public-sans.woff2'));
+  a.deepEqual(await p.evaluate(() => [document.documentElement.scrollWidth <= innerWidth, document.cookie, localStorage.length]), [true, '', 0]); await x.close(); }
+ } finally { await b.close(); }
+})().catch(e => { console.error(e); process.exit(1); });
+'''
+
+
 class HoyReal(unittest.TestCase):
     def node(self, code, *args):
         done = subprocess.run([NODE, "-e", code, *args], cwd=ROOT, capture_output=True, text=True, timeout=120)
@@ -182,6 +203,14 @@ class HoyReal(unittest.TestCase):
     def test_pantalla_en_navegador(self):
         require_browser(self)
         self.node(PANTALLA, CHROME, str(ROOT))
+
+    def test_pagina_publicada_sin_terceros_ni_mapa(self):
+        require_browser(self)
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from build_vnext_preview import stage_today
+        with tempfile.TemporaryDirectory() as tmp:
+            stage_today(Path(tmp) / "hoy")
+            self.node(PUBLICADA, CHROME, str(ROOT), str(Path(tmp) / "hoy"))
 
     def test_copia_para_ensenar_solo_lleva_lo_que_usa(self):
         with tempfile.TemporaryDirectory() as tmp:

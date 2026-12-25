@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-Prototipo aislado de la dirección A con la pantalla «Hoy» en el móvil ([decisión](../../docs/ux-review/vNext/G1/README.md#registro-de-decisión-del-titular)). **No se publica en la web** y no cambia las consolas actuales.
+Prototipo aislado de la dirección A con la pantalla «Hoy» en el móvil ([decisión](../../docs/ux-review/vNext/G1/README.md#registro-de-decisión-del-titular)). **De todo esto, la web solo lleva «Hoy» con datos reales**, como vista previa en [`/pirineo/hoy/`](https://bionic0x.github.io/meteoportinatx/pirineo/hoy/). El mapa y los datos inventados no se publican, y las consolas no cambian.
 
 **El relieve es real; sin `?reales`, toda la meteorología, las estaciones y los avisos son inventados.** No es una previsión ni un aviso. La [revisión de calidad de G5](../../docs/ux-review/vNext/G5/INFORME-QA.md) recomienda no sustituir la consola.
 
@@ -21,7 +21,7 @@ python3 -m http.server 8765      # desde la raíz del repositorio
 
 ## «Hoy» con datos reales
 
-`hoy.html` es la misma pantalla «Hoy», pero con lo que publica el motor del Pirineo. Lee `core.json` y `series.json` del sitio publicado con `public_fetch.js`; no usa credenciales, no escribe nada y **no está enlazada desde la web**. `python3 scripts/build_vnext_preview.py --out <carpeta> --hoy` guarda una copia recortada para enseñarla, que no se actualiza sola.
+`hoy.html` es la misma pantalla «Hoy», pero con lo que publica el motor del Pirineo. Lee `core.json` y `series.json` del sitio publicado con `public_fetch.js`; no usa credenciales y no escribe nada. `scripts/build_site.py` la publica en `/pirineo/hoy/` junto a la consola y leyendo su misma generación, con una política que solo le deja hablar con su propia web. **Ninguna página la enlaza** y pide a los buscadores que no la indexen. Si falla al prepararse, la web sale sin ella. `python3 scripts/build_vnext_preview.py --out <carpeta> --hoy` guarda una copia recortada para enseñarla, que no se actualiza sola.
 
 - **Dos modelos:** la precipitación y el viento salen de uno solo por punto (AROME; si no tiene datos, el siguiente de la lista del motor) y la cota de nieve, de los perfiles del motor, que son de ARPEGE. La pantalla lo dice. El plazo acaba donde acaba el modelo: con AROME, unas 45 horas. Cada bloque de 3 horas empieza una hora antes de su etiqueta, como lo suma el motor.
 - **Lluvia, mezcla o nieve:** cota horaria del perfil que el motor asigna al punto (`core.perfil`: norte, sur, Aran y Pallars); en la divisoria, el de cota más baja en cada hora. Por encima de la cota de cuajado es nieve; entre la de copo y la de cuajado, mezcla. El 24-12-2026 la lectura por encima o por debajo de la cota de copo coincidió con `sobre_cota_copo` en los 46 puntos.
@@ -36,7 +36,7 @@ Los límites de 6 horas, 3 km, 200 m y 2 °C son supuestos de este prototipo, si
 
 ## El mapa con datos reales (G4)
 
-`index.html?reales` usa `core`, `grid` y `series` publicados, en una sola descarga por dominio (`public_fetch.js`). Si falta una parte o empiezan a horas distintas no se pinta nada, y nunca se enseña el ejemplo en su lugar. No hay rutas GPX, cookies ni almacenamiento local. **Terceros:** los datos vienen de GitHub Pages y las tipografías, de Google, que recibe la dirección IP; se piden después de pintar, así que no bloquean la página. El enlace compartido lleva el punto elegido; si es un sitio libre, con unos 100 m de precisión.
+`index.html?reales` usa `core`, `grid` y `series` publicados, en una sola descarga por dominio (`public_fetch.js`). Si falta una parte o empiezan a horas distintas no se pinta nada, y nunca se enseña el ejemplo en su lugar. No hay rutas GPX, cookies ni almacenamiento local. **Terceros:** los datos y las tipografías vienen de la propia web, en GitHub Pages; las tipografías se piden después de pintar, así que no bloquean la página. El enlace compartido lleva el punto elegido; si es un sitio libre, con unos 100 m de precisión.
 
 | En el mapa | De dónde sale |
 |---|---|
@@ -170,4 +170,4 @@ Misma zona, teselas, textura, cámara y precipitación (`scripts/medir_vnext_3d.
 
 ## Regenerar los datos
 
-`python3 scripts/build_vnext_fixture.py` (necesita Pillow y numpy). El relieve sale de `lab/terrain`: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, proporcionado en el marco de COPERNICUS por la UE y la ESA. Tipografías de Google Fonts, como en las consolas.
+`python3 scripts/build_vnext_fixture.py` (necesita Pillow y numpy). El relieve sale de `lab/terrain`: Copernicus DEM GLO-30, © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, proporcionado en el marco de COPERNICUS por la UE y la ESA. Tipografías en `tipos/`: Public Sans, Saira Condensed e IBM Plex Mono, subconjunto latino sin modificar de los paquetes Fontsource 6.0.0, con licencia SIL OFL 1.1 (textos en la misma carpeta). Las consolas siguen pidiéndolas a Google.

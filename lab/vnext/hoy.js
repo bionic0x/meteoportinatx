@@ -11,11 +11,9 @@ window.VNextIdioma = function (nuevo) {
 };
 /** Una descarga colgada no deja a nadie esperando: pasado el plazo se trata como fallo y se puede reintentar. */
 window.VNextPlazo = (promesa, ms = 25000) => Promise.race([promesa, new Promise((_, no) => setTimeout(() => no(new Error('plazo')), ms))]);
-/** Las tipografías se piden después de pintar: si no llegan, la página se lee igual con las del sistema. */
+/** Las tipografías se piden después de pintar y a la propia web: si no llegan, la página se lee igual con las del sistema. */
 window.VNextTipos = function () {
-  const l = document.createElement('link'); l.rel = 'stylesheet';
-  l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600;700&family=Saira+Condensed:wght@500;600;700&display=swap';
-  document.head.append(l);
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'tipos/tipos.css'; document.head.append(l);
 };
 window.VNextTextoHtml = function (idioma) {
   'use strict';

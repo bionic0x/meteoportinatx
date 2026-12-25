@@ -18,7 +18,7 @@
 | WCAG 2.2 AA | No cumple: 13 criterios, uno de ellos descubierto en la segunda ronda | En `e26beca8` fallaban cinco, todos en el mapa y con arreglo corto; en `hoy.html`, ninguno conocido. Corregidos después y comprobados por el revisor, que encontró uno más: en pantallas de menos de 600 px de alto, el mapa tapaba los mandos de tiempo. Ese lo ha corregido y comprobado el autor. Falta un lector de pantalla real |
 | Rendimiento en móvil | «Hoy» del mapa, 7,9 s con 4G lenta; `hoy.html`, 3,3 s | 5,3 s y 3,4 s en `e26beca8`; 4,2 s y 3,0 s en la versión final. **Falta un móvil físico** |
 | Alternativa sin WebGL | Cumple | Cumple |
-| Ningún servicio externo sin control | No: Google Fonts podía dejar la página en blanco | Ya no bloquea ni retrasa, pero **sigue recibiendo la dirección IP**. Quitarlo es decisión del titular |
+| Ningún servicio externo sin control | No: Google Fonts podía dejar la página en blanco | Resuelto después, por decisión del titular: las tipografías están en el repositorio y nadie más recibe la dirección IP |
 | Documentación bilingüe | No: solo en español | README en inglés y resumen de este informe |
 
 Medidas con Chromium sin tarjeta gráfica, 390 × 844, procesador ×4 más lento y red «4G lenta» de DevTools; mediana de 3 a 5 cargas. Mismos datos y tipografías servidas en local. Las midió el revisor, salvo la versión final, que la midió el autor con el mismo guion (3 cargas).
@@ -50,7 +50,7 @@ Medidas con Chromium sin tarjeta gráfica, 390 × 844, procesador ×4 más lento
 - **Accesibilidad:** el eco de radar más débil contrasta poco en 3D (en 2D lleva un filo claro). El radar solo existe en el ejemplo.
 - **Acabado:** en 3D con corte, las marcas de precipitación se deforman; en el ejemplo, el viento no lleva cifras.
 - **Sin ver nunca:** lluvia, mezcla y nieve **reales** en el mapa. El único día con precipitación prevista, el motor publicó sin perfiles, y la fase quedó en «no se sabe» en los 10 puntos con 0,3 mm o más.
-- **Antes de una vista previa pública:** repetir la revisión, probar en móviles reales y decidir sobre las tipografías.
+- **Vista previa pública:** el titular pidió prepararla el 25-12-2026, solo con «Hoy», en `/pirineo/hoy/`. Falta probarla en móviles reales.
 - **Antes de sustituir la consola:** la tabla siguiente, las [condiciones científicas de G4](../G4/REVISION-CIENTIFICA.md) y sesiones con lector de pantalla y con personas.
 
 ## Lo que tiene la consola y el prototipo no
@@ -75,5 +75,5 @@ Three independent automated agents reviewed vNext on 25 December 2026. They are 
 
 - **Replacing the current console: no.** Essential features are missing: snowfall in cm, the 72-hour and 10-day outlooks, model comparison, ski report, roads, summit tables, the central Pyrenees. Saved links and the local app would break.
 - **A separate, clearly labelled public preview:** start with «Hoy» alone. The issues found in two rounds are now fixed, and a short final check confirmed it, except for one last fix checked only by the author: the map vanished at 200 % zoom, an animation could not be stopped, focus was lost, Google Fonts could leave the page blank, and the map waited for the terrain image before asking for data.
-- **Still open:** a real phone, a real screen reader, the scientific conditions of gate G4, and whether to host the fonts ourselves. Google currently receives the visitor's IP address.
+- **Still open:** a real phone, a real screen reader, and the scientific conditions of gate G4. Fonts are now hosted in this repository, so Google no longer receives the visitor's IP address.
 - **Proposal:** do not replace the console. Publish the short answer page («Hoy») first, on a new route with a link to the console, and move features across one at a time.

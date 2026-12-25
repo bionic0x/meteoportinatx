@@ -65,7 +65,7 @@ Es el marco metodológico del proyecto, no una afirmación de que todos los diag
 | **Verificación A1** | Comparación de pronósticos alineados con estaciones, ventanas temporales y QC instrumental; variantes bruta, ajustada por proveedor y corrección experimental de relieve. [Protocolo A1](docs/FORECAST-LEDGER-P0-A1.md) |
 | **Paquetes de zona** | Capturas verificables, instalación y generación de informes HTML sin conexión. [Guía](docs/ZONAS-MODULARES.md) |
 
-La nueva consola del Pirineo es la entrada principal definida en el repositorio desde el 16 de diciembre de 2026. La [consola clásica](https://bionic0x.github.io/meteoportinatx/pirineo/clasica/) se conserva; la antigua ruta `/pirineo/v2/` redirige a la principal. El parte de esquí a diez días se puede instalar mediante `python3 src/pirineo_esqui.py instalar parte.json`; su agente no forma parte del despliegue automático.
+La nueva consola del Pirineo es la entrada principal definida en el repositorio desde el 16 de diciembre de 2026. La [consola clásica](https://bionic0x.github.io/meteoportinatx/pirineo/clasica/) se conserva; la antigua ruta `/pirineo/v2/` redirige a la principal. El parte de esquí a diez días se puede instalar mediante `python3 src/pirineo_esqui.py instalar parte.json`; su agente no forma parte del despliegue automático. [«Hoy»](https://bionic0x.github.io/meteoportinatx/pirineo/hoy/) es una vista previa experimental del rediseño: una respuesta breve por punto, sin sustituir a la consola.
 
 ## Laboratorio científico · evidencia reproducible
 

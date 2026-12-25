@@ -109,6 +109,27 @@ class Integration(unittest.TestCase):
         self.assertEqual(report["pirineo"]["esqui"], "PUBLICADO")
         self.assertTrue((target / "pirineo" / "api" / "esqui.json").is_file())
 
+    def test_site_publishes_today_preview_alone_and_never_blocks_on_it(self):
+        self.seed()
+        target = self.root / "site"
+        self.assertEqual(site_builder.build_site(self.p_home, self.m_home, target)["pirineo"]["hoy"], "PUBLICADA")
+        folder = target / "pirineo" / "hoy"
+        page = (folder / "index.html").read_text(encoding="utf-8")
+        self.assertIn('name="vnext-datos" content="../api/"', page)
+        self.assertIn('name="vnext-mapa" content=""', page)
+        self.assertIn('name="robots" content="noindex"', page)
+        self.assertIn("Content-Security-Policy", page)
+        for name in ("app.js", "relieve3d.js", "datos"):
+            self.assertFalse((folder / name).exists(), name)
+        for file in folder.rglob("*"):
+            if file.suffix in (".html", ".css", ".js"):
+                self.assertNotRegex(file.read_text(encoding="utf-8"), r"googleapis|gstatic", file.name)
+        self.assertEqual(len(list((folder / "tipos").glob("OFL-*.txt"))), 3)
+        with patch.object(site_builder, "stage_today", side_effect=SystemExit("roto")):
+            self.assertEqual(site_builder.build_site(self.p_home, self.m_home, target)["pirineo"]["hoy"], "NO_PUBLICADA")
+        self.assertFalse(folder.exists())
+        self.assertTrue((target / "pirineo" / "index.html").is_file())
+
     def test_status_does_not_invent_missing_data(self):
         self.assertFalse(nowcast.status("portinatx")["ready"])
         self.assertEqual(nowcast.status("pirineo")["data_state"], "INCOMPLETE")

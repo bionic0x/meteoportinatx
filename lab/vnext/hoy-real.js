@@ -4,7 +4,7 @@
   const E = window.VNextEstado, R = window.VNextReales, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   let idioma = window.VNextIdioma(), partes = null, fallo = null, id = (location.hash.match(/foco=(\w+)/) || [])[1] || 'font_romeu', pintado = 0, firma = '';
   const X = window.VNextTextoHtml(() => idioma), {esc, di, lapso, sello} = X, H = window.VNextHoy(X, () => idioma);
-  const base = $('meta[name=vnext-datos]').content, copia = !/^https?:/.test(base), mapa = $('meta[name=vnext-mapa]').content;      // vacío si se publica «Hoy» sola
+  const base = $('meta[name=vnext-datos]').content, copia = !/^(https?:|\.\.\/api\/)/.test(base), mapa = $('meta[name=vnext-mapa]').content;      // vacío si se publica «Hoy» sola
 
   const comun = window.VNextHoyReal(X, H, () => idioma);
   const calcular = () => R.punto(partes.core, partes.series, id, new Date().toISOString());
