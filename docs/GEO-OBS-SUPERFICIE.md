@@ -63,7 +63,30 @@ La diferencia media es de −0,1 °C y el error absoluto medio, de 0,7. Son cuat
 - El tipo de superficie **no** es el problema. Los valores son tierra (1), algunos bordes de agua (2) y relleno (255). El relleno coincide exactamente con los píxeles sin estado de nieve: ahí no hubo ninguna inversión. En Ordino Arcalís pasa en todos los píxeles tres de las cuatro fechas.
 - Repetir con otras fechas no lo arreglaría. Haría falta otra fuente, por ejemplo Sentinel-2, o aceptar una calidad menor y declararlo.
 
-**Siguiente paso posible, sin descargar nada:** volver a leer los originales de temperatura y comprobar en Weissfluhjoch si los píxeles «cerca de una nube» son fiables. Sería análisis de desarrollo, no una prueba inédita.
+### Relectura de los originales de temperatura
+
+Autorizada por el titular el 25-12-2026. `scripts/nasa_lst_review.py` lee de Drive las ocho pasadas VNP21 archivadas, sin descargar nada de la NASA. Pregunta: **¿sirven los píxeles con temperatura marcados con el código de nube 2?**
+
+El método se fijó antes de leer la temperatura de ningún píxel dudoso. Sí se conocían los recuentos de calidad y las medianas de los limpios. Está en [`nasa-lst-review-20261225.json`](datos/geo-obs/nasa-lst-review-20261225.json), con dos contrastes:
+
+1. **Weissfluhjoch:** los píxeles a 1,5 km o menos frente a la temperatura de la nieve medida, interpolada a la hora de la pasada.
+2. **Estaciones XEMA con sol medido y estable:** diferencia entre la temperatura del satélite y la del aire. Cada píxel dudoso se compara con los limpios de la misma pasada **a 300 m de altitud o menos**. La del aire no es la del suelo; por eso se comparan los dos grupos entre sí y no con la verdad.
+
+La primera versión no emparejaba por altitud. Una revisión independiente mostró que así el relieve se confundiría con la nube: los dudosos están arriba, en la nieve, y los limpios abajo. Siguen sin controlarse la nieve de cada píxel ni la distancia entre estaciones.
+
+| Se consideran utilizables si | Límite |
+|---|---|
+| Weissfluhjoch: mediana de la diferencia de los dudosos | 2 °C como máximo |
+| Weissfluhjoch: error absoluto medio de los dudosos | 1 °C más que los limpios, como máximo |
+| Estaciones: desplazamiento de los dudosos respecto a los limpios | 2 °C como máximo |
+
+Hacen falta al menos 10 píxeles dudosos de 3 fechas en Weissfluhjoch, y 3 fechas con 5 parejas de estaciones. Con menos, el resultado es `UNKNOWN`. Los límites son criterios de diseño, no umbrales calibrados.
+
+También se cuenta qué dice la máscara de nubes donde el suelo medía sol claro y donde medía cielo cubierto, y qué fechas pasarían la cobertura si se admitieran los dudosos.
+
+En Weissfluhjoch hay 18 píxeles dudosos en 3 fechas, y la mitad son de un día realmente nublado (1-2-2014): el resultado se publica también por fecha. Las lecturas de Meteocat no se guardan en el repositorio; se piden de nuevo y deben coincidir con su huella.
+
+Las fechas ya se habían usado. Es **análisis de desarrollo**: no cambia el `UNKNOWN` del piloto ni admite datos por sí solo.
 
 Lo que sigue describe el diseño común y la primera selección.
 
