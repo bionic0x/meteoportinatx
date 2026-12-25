@@ -32,12 +32,15 @@ Recogido el 25-12-2026, sin documento ni foto que lo acredite todavía:
 - El puente tiene unos 26 años (hacia el año 2000). Ya existía durante Alice y en el vuelo LiDAR de 2024. En la foto de
   1989 la carretera ya cruzaba ahí, con un paso anterior de tipo UNKNOWN.
 - **Durante Alice el agua pasó por debajo del puente, no por encima.**
+- Bajo el tablero «quedaba mucho margen». Sin medida; compatible con unos 2 m o más, es decir, un nivel de hasta ~15,3 m.
 
 Consecuencias, si se confirma:
 
 - El caso «cerrado» no representa lo ocurrido, salvo que el volumen de la crecida no llegara a llenar el embalse
   (unos 17.000 m³ en el modelo).
 - No permite deducir la abertura ni el caudal por separado: un caudal moderado pasa con cualquiera de los huecos probados.
+- El puente no habría sido el cuello de botella de Alice. Un hueco estrecho o mal situado solo encajaría con caudales
+  bajos; con caudales altos haría falta un paso amplio. La causa de los daños queda por buscar aguas abajo.
 - Con la altura máxima del agua junto al puente se podría acotar la combinación de caudal y abertura.
 - No garantiza el paso en otra crecida: pueden cambiar los arrastres, la vegetación y la obstrucción.
 
