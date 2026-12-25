@@ -1,0 +1,149 @@
+{
+ "generado_utc": "2026-12-25T01:56:44.651Z",
+ "navegador": "Chromium 159.0.8154.112",
+ "repeticiones": 3,
+ "webgl": "software (SwiftShader)",
+ "codigo_bytes_gzip": {
+  "propio": 11577,
+  "maplibre": 286528,
+  "three": 180055
+ },
+ "filas": [
+  {
+   "perfil": "ordenador",
+   "pila": "propio",
+   "abrir_ms": {
+    "mediana": 1311.3,
+    "max": 1325.9
+   },
+   "girar_ms": {
+    "mediana": 84.4,
+    "p95": 110
+   },
+   "cambiar_hora_ms": {
+    "mediana": 84.7,
+    "p95": 101.4
+   },
+   "teselas_bytes": 1274267
+  },
+  {
+   "perfil": "ordenador",
+   "pila": "propio_entero",
+   "abrir_ms": {
+    "mediana": 656.4,
+    "max": 657.6
+   },
+   "girar_ms": {
+    "mediana": 165.4,
+    "p95": 170.1
+   },
+   "cambiar_hora_ms": {
+    "mediana": 154.6,
+    "p95": 167.5
+   },
+   "teselas_bytes": 1274267
+  },
+  {
+   "perfil": "ordenador",
+   "pila": "maplibre",
+   "abrir_ms": {
+    "mediana": 768.5,
+    "max": 783.9
+   },
+   "girar_ms": {
+    "mediana": 104.7,
+    "p95": 178.5
+   },
+   "cambiar_hora_ms": {
+    "mediana": 231.9,
+    "p95": 258.6
+   },
+   "teselas_bytes": 611026
+  },
+  {
+   "perfil": "ordenador",
+   "pila": "three",
+   "abrir_ms": {
+    "mediana": 626.4,
+    "max": 633.1
+   },
+   "girar_ms": {
+    "mediana": 249.8,
+    "p95": 250.1
+   },
+   "cambiar_hora_ms": {
+    "mediana": 282.5,
+    "p95": 300.1
+   },
+   "teselas_bytes": 3193533
+  },
+  {
+   "perfil": "movil_emulado",
+   "pila": "propio",
+   "abrir_ms": {
+    "mediana": 1902.7,
+    "max": 2007
+   },
+   "girar_ms": {
+    "mediana": 260.9,
+    "p95": 543.4
+   },
+   "cambiar_hora_ms": {
+    "mediana": 277,
+    "p95": 547.3
+   },
+   "teselas_bytes": 1274267
+  },
+  {
+   "perfil": "movil_emulado",
+   "pila": "propio_entero",
+   "abrir_ms": {
+    "mediana": 1906,
+    "max": 2199.3
+   },
+   "girar_ms": {
+    "mediana": 376.2,
+    "p95": 388.2
+   },
+   "cambiar_hora_ms": {
+    "mediana": 388.8,
+    "p95": 399.8
+   },
+   "teselas_bytes": 1274267
+  },
+  {
+   "perfil": "movil_emulado",
+   "pila": "maplibre",
+   "abrir_ms": {
+    "mediana": 3753.6,
+    "max": 4138.6
+   },
+   "girar_ms": {
+    "mediana": 558.2,
+    "p95": 607.7
+   },
+   "cambiar_hora_ms": {
+    "mediana": 1103.6,
+    "p95": 1157
+   },
+   "teselas_bytes": 273193
+  },
+  {
+   "perfil": "movil_emulado",
+   "pila": "three",
+   "abrir_ms": {
+    "mediana": 1574.7,
+    "max": 1612.8
+   },
+   "girar_ms": {
+    "mediana": 532.4,
+    "p95": 564.6
+   },
+   "cambiar_hora_ms": {
+    "mediana": 662.6,
+    "p95": 688.2
+   },
+   "teselas_bytes": 3193533
+  }
+ ]
+}

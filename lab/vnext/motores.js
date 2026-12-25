@@ -8,6 +8,7 @@
   function lienzo({caja, imagen, box, alMover, alPulsar}) {
     const c = document.createElement('canvas'), g = c.getContext('2d', {alpha: false});
     c.className = 'base'; caja.prepend(c);
+    const fin = new AbortController(), signal = fin.signal;
     const iw = imagen.naturalWidth, ih = imagen.naturalHeight, arriba = merc(box.lat_n), abajo = merc(box.lat_s);
     let w = 1, h = 1, k = 1, x0 = 0, y0 = 0, espera = 0;      // k: px de pantalla por px de imagen
     const aImagen = (lon, lat) => [(lon - box.lon_w) / (box.lon_e - box.lon_w) * iw, (merc(lat) - arriba) / (abajo - arriba) * ih];
@@ -34,7 +35,7 @@
     caja.addEventListener('pointerdown', e => {
       if (e.target.closest('button,a,select,.suelto')) return;
       caja.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.offsetX, e.offsetY]); if (dedos.size === 1) recorrido = 0;
-    });
+    }, {signal});
     caja.addEventListener('pointermove', e => {
       const p = dedos.get(e.pointerId); if (!p) return;
       const q = [e.offsetX, e.offsetY];
@@ -45,15 +46,16 @@
         recorrido = 99; if (a > 0) zoom(b / a, (q[0] + otro[0]) / 2, (q[1] + otro[1]) / 2);
       }
       dedos.set(e.pointerId, q);
-    });
+    }, {signal});
     const soltar = e => {
       if (!dedos.delete(e.pointerId) || recorrido > 6 || e.type === 'pointercancel') return;
       alPulsar(...api.aCoordenadas(e.offsetX, e.offsetY));
     };
-    caja.addEventListener('pointerup', soltar); caja.addEventListener('pointercancel', soltar);
-    caja.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0016), e.offsetX, e.offsetY); }, {passive: false});
+    caja.addEventListener('pointerup', soltar, {signal}); caja.addEventListener('pointercancel', soltar, {signal});
+    caja.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0016), e.offsetX, e.offsetY); }, {passive: false, signal});
     const api = {
       nombre: 'lienzo', zoom, listo: Promise.resolve(),
+      destruir() { fin.abort(); cancelAnimationFrame(espera); c.remove(); },
       desplazar(dx, dy) { x0 += dx / k; y0 += dy / k; mover(); },
       escala: () => k,
       proyectar(lon, lat) { const [x, y] = aImagen(lon, lat); return [(x - x0) * k, (y - y0) * k]; },
@@ -86,7 +88,7 @@
     mapa.on('render', alMover); mapa.on('click', e => alPulsar(e.lngLat.lng, e.lngLat.lat));
     const escala = () => Math.pow(2, mapa.getZoom()) / k0;
     return {
-      nombre: 'maplibre', mapa, escala, listo: new Promise(r => mapa.once('idle', r)),
+      nombre: 'maplibre', mapa, escala, destruir() { mapa.remove(); d.remove(); }, listo: new Promise(r => mapa.once('idle', r)),
       zoom: f => mapa.jumpTo({zoom: mapa.getZoom() + Math.log2(f)}),
       desplazar: (dx, dy) => mapa.panBy([dx, dy], {animate: false}),
       proyectar(lon, lat) { const p = mapa.project([lon, lat]); return [p.x, p.y]; },

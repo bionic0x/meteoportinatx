@@ -61,12 +61,12 @@
   }
 
   function viento(g, m, d, w, h) {            // pronóstico: flechas huecas en los nodos del modelo
-    const {lats, lons} = d, [ax] = m.proyectar(lons[0], lats[0]), [bx] = m.proyectar(lons[1], lats[0]);
-    const salto = Math.max(1, Math.ceil(46 / (bx - ax)));
+    const {lats, lons} = d, celda = m.tresD ? m.escala() * 17.7 * (lons[1] - lons[0]) * 82 : m.proyectar(lons[1], lats[0])[0] - m.proyectar(lons[0], lats[0])[0];
+    const salto = Math.max(1, Math.ceil(46 / celda));
     for (let i = 0; i < lats.length; i += salto) for (let j = 0; j < lons.length; j += salto) {
       const v = d.racha[i * lons.length + j], a = d.dir[i * lons.length + j]; if (v == null) continue;
-      const [x, y] = m.proyectar(lons[j], lats[i]); if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;
-      const l = 9 + Math.min(v, 90) * .22, r = (a + 90) * Math.PI / 180;
+      const [x, y] = m.proyectar(lons[j], lats[i]); if (x < -20 || y < -20 || x > w + 20 || y > h + 20 || m.visible && !m.visible(lons[j], lats[i])) continue;
+      const l = 9 + Math.min(v, 90) * .22, r = m.angulo ? m.angulo(lons[j], lats[i], a + 180) : (a + 90) * Math.PI / 180;
       g.save(); g.translate(x, y); g.rotate(r);
       for (const [c, n] of [['rgba(8,14,16,.75)', 5], [v >= 60 ? '#e2b3ff' : v >= 35 ? '#b8a6ff' : '#98a5ff', 2.1]]) {
         g.strokeStyle = c; g.lineWidth = n; g.setLineDash([]); g.beginPath();
@@ -118,5 +118,20 @@
     return out;
   }
 
-  window.VNextCapas = {velo, semitono, cota, radar, desconocido, aviso, viento, isobaras, camino};
+  /** Escenario esquemático: trazo de tiza con flechas. Lo que tapa el terreno se ve tenue, para no perder la línea. */
+  function corrientes(g, m, lineas, avance) {
+    g.lineCap = 'round'; g.lineJoin = 'round'; const e = Math.min(1, Math.max(.5, g.canvas.clientWidth / 800));       // en pantallas estrechas, trazo más fino
+    for (const l of lineas) {
+      const q = l.map(([lon, lat, alt]) => { const z = Math.max(alt, (m.altitud ? m.altitud(lon, lat) ?? 0 : 0) + 280); return [...m.proyectar(lon, lat, z).slice(0, 2), !m.visible || m.visible(lon, lat, z)]; });
+      for (const [c, w, a] of [['#0b2a35', 7, .75], ['#ffffff', 3, 1]]) for (const ve of [false, true]) {
+        g.strokeStyle = c; g.lineWidth = w * e; g.globalAlpha = ve ? a : a * .22; g.setLineDash([16 * e, 9 * e]); g.lineDashOffset = -avance; g.beginPath();
+        for (let i = 1; i < q.length; i++) if (q[i][2] === ve) { g.moveTo(q[i - 1][0], q[i - 1][1]); g.lineTo(q[i][0], q[i][1]); } g.stroke();
+      }
+      g.setLineDash([]); g.globalAlpha = 1;
+      for (const k of e < .8 ? [.4, 1] : [.36, .68, 1]) { const i = Math.min(Math.round(k * (q.length - 1)), q.length - 1), [x, y, ve] = q[i], [u, v] = q[Math.max(i - 2, 0)], r = Math.atan2(y - v, x - u); if (!ve || Math.hypot(x - u, y - v) < 1) continue;
+        g.save(); g.translate(x, y); g.rotate(r); g.scale(e, e); g.beginPath(); g.moveTo(9, 0); g.lineTo(-6, -7); g.lineTo(-3, 0); g.lineTo(-6, 7); g.closePath(); g.fillStyle = '#fff'; g.strokeStyle = '#0b2a35'; g.lineWidth = 2; g.stroke(); g.fill(); g.restore(); }
+    }
+  }
+
+  window.VNextCapas = {corrientes, velo, semitono, cota, radar, desconocido, aviso, viento, isobaras, camino};
 })();

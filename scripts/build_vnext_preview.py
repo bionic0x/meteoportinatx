@@ -32,7 +32,17 @@ def build(out):
     shutil.copytree(LAB, out, ignore=shutil.ignore_patterns("README.md", "hoy.html", "hoy-real.js", "reales.js"))
     page(LAB / "index.html", out / "index.html",
          "Prototipo de consola meteorológica del Pirineo oriental con el mapa como eje: capas, línea de tiempo, inspector y "
-         "corte del terreno. En el móvil abre con una respuesta breve. Relieve real y datos meteorológicos inventados.")
+         "corte del terreno. En el móvil abre con una respuesta breve. Relieve real y datos meteorológicos inventados.",
+         ("../terrain/data/dem/", "dem/"))
+    box = json.loads((LAB / "datos/api/core.json").read_text(encoding="utf-8"))["box"]
+    for zoom in (8, 9, 10):                                 # solo las teselas del 3D que tocan el recuadro
+        side = 2 ** zoom
+        cols = [int((lon + 180) / 360 * side) for lon in (box["lon_w"], box["lon_e"])]
+        rows = [int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * side) for lat in (box["lat_n"], box["lat_s"])]
+        for x in range(cols[0], cols[1] + 1):
+            (out / f"dem/{zoom}/{x}").mkdir(parents=True)
+            for y in range(rows[0], rows[1] + 1):
+                shutil.copy(ROOT / f"lab/terrain/data/dem/{zoom}/{x}/{y}.png", out / f"dem/{zoom}/{x}")
 
 
 def read(base, name):
