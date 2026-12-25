@@ -88,6 +88,45 @@ En Weissfluhjoch hay 18 píxeles dudosos en 3 fechas, y la mitad son de un día 
 
 Las fechas ya se habían usado. Es **análisis de desarrollo**: no cambia el `UNKNOWN` del piloto ni admite datos por sí solo.
 
+#### Resultado (25-12-2026): utilizables con una regla declarada
+
+Ejecución [51753569772](https://github.com/bionic0x/meteoportinatx/actions/runs/51753569772). Se cumplen los tres límites.
+
+| Contraste | Limpios | Dudosos | Límite |
+|---|---:|---:|---:|
+| Weissfluhjoch, píxeles | 36 | 18 | 10 dudosos |
+| Weissfluhjoch, mediana de la diferencia con la nieve medida (°C) | −0,2 | 0,0 | ±2 |
+| Weissfluhjoch, error absoluto medio (°C) | 1,2 | 0,7 | 2,2 |
+| Estaciones, desplazamiento a igual altitud (°C) | — | +0,7 | ±2 |
+
+El desplazamiento es la mediana de 7 fechas, con 68 parejas. Por fecha va de −2,2 a +2,0 °C: dos de las siete rozan o superan el límite, así que un valor suelto puede fallar más que la media.
+
+**La máscara de nubes falla en la montaña con sol.** Donde el suelo medía sol claro y estable:
+
+| Estaciones con sol medido | Limpio | Dudoso | Nube |
+|---|---:|---:|---:|
+| Por debajo de 1500 m (477) | 89 % | 8 % | 1 % |
+| Desde 1500 m (63) | 29 % | 52 % | 16 % |
+
+**Pero el código dudoso no garantiza cielo despejado.** De 150 casos con cielo cubierto medido, 22 eran dudosos y 5 limpios. Por eso la regla exige comprobar el sol en tierra.
+
+**Regla que se puede declarar:** admitir los píxeles dudosos solo si la radiación medida en tierra indica cielo claro a la hora de la pasada, y publicarlos como provisionales.
+
+Con ella, las **cuatro fechas despejadas** alcanzarían la cobertura que exigía el piloto:
+
+| Fecha | Estaciones cubiertas, antes | Con la regla | Media, con la regla |
+|---|---:|---:|---:|
+| 22-3-2013 | 0 | 6 | 75 % |
+| 8-3-2014 | 1 | 7 | 76 % |
+| 6-3-2015 | 3 | 9 | 95 % |
+| 10-3-2016 | 5 | 7 | 75 % |
+
+**Límites**
+
+- En Weissfluhjoch solo hay 18 píxeles de tres fechas, y 9 son de un día con poca radiación (la mitad de la de cielo claro). Solo una fecha tiene limpios y dudosos a la vez.
+- En las estaciones se compara con el aire, no con el suelo, y no se controla si cada píxel tenía nieve.
+- Son fechas ya usadas y pocas pasadas. El resultado del piloto sigue siendo `UNKNOWN`; aplicar la regla sería una decisión nueva, y una prueba limpia pediría fechas no vistas.
+
 Lo que sigue describe el diseño común y la primera selección.
 
 ## Qué se elegirá y por qué no se puede elegir a posteriori
