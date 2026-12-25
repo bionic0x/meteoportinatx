@@ -38,17 +38,35 @@ Hay espectros utilizables en 76 de los 103 días, y tres o más en 65. El detall
 
 **Los días perdidos no son al azar.** Faltan 27 días en rachas, probablemente de nevada, así que lo utilizable representa mal la nieve recién caída.
 
-## Comparación con los autores (pendiente)
+## Comparación con los autores: no superada
 
-La tabla de PANGAEA da las horas en que los autores aceptaron su ajuste. **Las reglas anteriores se fijaron sin haberla visto.** Serán coherentes si, con 100 coincidencias o más:
+La [tabla de PANGAEA](https://doi.pangaea.de/10.1594/PANGAEA.874272?format=textfile) (SHA-256 `f0a516b064131da0572115c5da90ba5330b8a243d23b34c6a4ffee6a2b02fa29`) da las 1548 horas en que los autores aceptaron su ajuste. Las reglas y los límites se guardaron en el commit `1a51a61` antes de descargarla. La copia archivada el 22-12-2026 no servía: era una página web.
 
-- al menos el 95 % de esas horas no es «imposible», y
-- al menos el 90 % es «utilizable».
+| Comprobación (321 horas coincidentes) | Resultado | Exigido | ¿Cumple? |
+|---|---:|---:|---|
+| No «imposible» | 89,1 % | 95 % | No |
+| «Utilizable» | 79,8 % | 90 % | No |
 
-La tabla solo cubre días despejados, así que no juzga los demás. La copia archivada el 22-12-2026 no sirve: el servidor devolvió una página web en lugar de la tabla.
+**Veredicto: incoherente.** Y no parece que fallen las reglas: a horas que los autores dan por buenas, el archivo contiene albedos de 2 a 6, incompatibles con un ajuste de error menor de 0,022.
+
+### Los dos ficheros parecen desfasados un día (exploración)
+
+Se repitió la comparación corriendo la tabla días enteros, sin tocar las reglas:
+
+| Tabla corrida | No «imposible» | «Utilizable» | ¿Cumple los dos? |
+|---:|---:|---:|---|
+| −1 día | 85,4 % | 77,4 % | No |
+| 0 | 89,1 % | 79,8 % | No |
+| **+1 día** | **97,8 %** | **90,2 %** | **Sí** |
+| +2 días | 92,1 % | 86,6 % | No |
+
+De −3 a +3 días, solo +1 cumple. También mejora la relación entre el infrarrojo del archivo y la superficie específica de los autores: de 0,82 a 0,89 en medianas diarias.
+
+**No se sabe cuál de los dos lleva la fecha mal.** Se comparó con la meteorología de 2014 a ambos lados de Col de Porte. En Weissfluhjoch encaja mejor el archivo sin correr; en el Pirineo, la tabla. Es lo que se esperaría si los temporales tardan en cruzar, y no decide. Falta un dato en el propio lugar.
 
 ## Límites
 
+- **Las fechas no son fiables a un día.** Mientras no se aclare, no debe cruzarse con fechas de polvo, nevadas o satélite.
 - «Utilizable» significa que no hay señal de error, no que el valor sea correcto. Falta una medida independiente.
 - Es un solo lugar (1325 m, Alpes franceses) y un solo invierno.
 - No se ha aplicado el factor de escala de 0,943 que los autores estiman para su ajuste.

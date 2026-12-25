@@ -82,7 +82,58 @@
    "2014-03-24"
   ]
  },
- "authors": null,
+ "authors": {
+  "table_sha256": "f0a516b064131da0572115c5da90ba5330b8a243d23b34c6a4ffee6a2b02fa29",
+  "accepted": 1548,
+  "matched": 321,
+  "not_impossible": 0.891,
+  "usable": 0.798,
+  "verdict": "INCONSISTENT",
+  "exploratory_table_shift_days": {
+   "-3": {
+    "matched": 326,
+    "not_impossible": 0.773,
+    "usable": 0.684,
+    "verdict": "INCONSISTENT"
+   },
+   "-2": {
+    "matched": 328,
+    "not_impossible": 0.823,
+    "usable": 0.716,
+    "verdict": "INCONSISTENT"
+   },
+   "-1": {
+    "matched": 328,
+    "not_impossible": 0.854,
+    "usable": 0.774,
+    "verdict": "INCONSISTENT"
+   },
+   "+0": {
+    "matched": 321,
+    "not_impossible": 0.891,
+    "usable": 0.798,
+    "verdict": "INCONSISTENT"
+   },
+   "+1": {
+    "matched": 315,
+    "not_impossible": 0.978,
+    "usable": 0.902,
+    "verdict": "CONSISTENT"
+   },
+   "+2": {
+    "matched": 305,
+    "not_impossible": 0.921,
+    "usable": 0.866,
+    "verdict": "INCONSISTENT"
+   },
+   "+3": {
+    "matched": 295,
+    "not_impossible": 0.854,
+    "usable": 0.783,
+    "verdict": "INCONSISTENT"
+   }
+  }
+ },
  "attribution": "Picard, Arnaud y Dumont (2017), DOI 10.1594/PANGAEA.874272, CC BY 3.0",
  "spectra": [
   ["2014-01-01T09:24:08", "IMPOSSIBLE", ["OUT_OF_RANGE"], 3.055, 3.389, 8.101],

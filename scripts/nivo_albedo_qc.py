@@ -144,6 +144,11 @@ def compare(rows, accepted):
             "verdict": "CONSISTENT" if good >= EXPECTED["not_impossible_min"] and usable >= EXPECTED["usable_min"] else "INCONSISTENT"}
 
 
+def day_shifts(rows, accepted, days=range(-3, 4)):
+    """La misma comparación corriendo la tabla días enteros. Exploratorio: no sustituye al veredicto sin desfase."""
+    return {f"{d:+d}": {k: v for k, v in compare(rows, [t+timedelta(days=d) for t in accepted]).items() if k != "accepted"} for d in days}
+
+
 def accepted_times(text):
     """Horas de la tabla de PANGAEA en texto: cabecera entre /* */ y columnas separadas por tabuladores."""
     lines = text.split("*/", 1)[1].strip().splitlines() if text.startswith("/*") else []
@@ -168,7 +173,8 @@ def main():
            "spectra": [[f"{r['utc']:%Y-%m-%dT%H:%M:%S}", r["state"], r["reasons"], *(round(r[k], 3) for k in ("vis", "red", "ir"))] for r in rows]}
     if a.accepted:
         table = a.accepted.read_bytes()
-        doc["authors"] = {"table_sha256": sha(table), **compare(rows, accepted_times(table.decode("utf-8")))}
+        doc["authors"] = {"table_sha256": sha(table), **compare(rows, accepted_times(table.decode("utf-8"))),
+                          "exploratory_table_shift_days": day_shifts(rows, accepted_times(table.decode("utf-8")))}
     spectra = ",\n  ".join(json.dumps(x, ensure_ascii=False) for x in doc.pop("spectra"))
     text = json.dumps(doc, ensure_ascii=False, indent=1).removesuffix("\n}")
     a.out.write_text(f'{text},\n "spectra": [\n  {spectra}\n ]\n}}\n', encoding="utf-8")
