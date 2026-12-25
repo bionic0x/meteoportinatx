@@ -105,6 +105,30 @@ Escorrentía añadida en el episodio respecto al pinar, por el método del núme
 - No comparar con ALICE-31: allí se usa el coeficiente de la 5.2-IC y aquí el número de curva.
 - Es volumen, no caudal punta ni calado. No incluye drenaje construido, desvíos por las calles nuevas ni arrastres.
 
+## Socavón de la carretera junto al antiguo parque acuático
+
+![El sitio en 2002, 2023 y 2024, y el cruce del agua de la ladera](datos/alice31/parque-y-socavon.jpg)
+
+- **Testimonio local:** Alice abrió un socavón en la carretera, apoyada en la duna, en el punto marcado, cerca de
+  (371945, 4329951), 39,10931 N 1,51892 E. También hubo daños en el tramo final y en la playa. Falta foto fechada.
+- **Observado:** las ortofotos muestran el parque en uso en 2002, fuera de uso en 2018–2023 y retirado en 2024. La nube
+  LiDAR del 16-04-2024 ya muestra una explanada de arena: la retirada es anterior a Alice.
+- **Modelo:** el torrente queda 6–9 m por debajo de la calzada. En ese punto la cruza otro flujo, el de una ladera de
+  4,7 ha. Con diez variaciones del relieve (ruido de 0 a 0,3 m) recoge de 4,0 a 4,9 ha.
+- **Hipótesis:** el agua de la ladera cayó por un talud de arena sin protección y lo descalzó. No está demostrada. Caben
+  otras: tubería rota, drenaje obstruido, erosión del torrente al pie. No se conocen las cunetas ni los tubos: UNKNOWN.
+- **Situación actual:** unos 14.600 m² de calles y parcelas de la UA-06PO vierten a ese cruce (13.000–14.400 con
+  las variaciones). La obra es posterior a Alice: no influyó en el socavón.
+
+| Lluvia | Ladera con pinar | Obra actual | Construido |
+|---|---|---|---|
+| 40 mm | 24 m³ | +250 m³ | +310 m³ |
+| 60 mm | 220 m³ | +420 m³ (+191 %) | +480 m³ (+217 %) |
+| 100 mm | 1.010 m³ | +700 m³ (+68 %) | +740 m³ (+72 %) |
+
+Volúmenes con los mismos SUPUESTOS que las tablas anteriores; el pinar como referencia ignora las casas ya existentes.
+Sin verificación independiente. Este análisis no evalúa la estabilidad de la carretera: eso exige una inspección técnica.
+
 ## Estado de las prioridades
 
 | | Acción | Estado |
