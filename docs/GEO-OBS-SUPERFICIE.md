@@ -88,6 +88,87 @@ En Weissfluhjoch hay 18 píxeles dudosos en 3 fechas, y la mitad son de un día 
 
 Las fechas ya se habían usado. Es **análisis de desarrollo**: no cambia el `UNKNOWN` del piloto ni admite datos por sí solo.
 
+#### Resultado (25-12-2026): utilizables con una regla declarada
+
+Ejecución [51753569772](https://github.com/bionic0x/meteoportinatx/actions/runs/51753569772). Se cumplen los tres límites.
+
+| Contraste | Limpios | Dudosos | Límite |
+|---|---:|---:|---:|
+| Weissfluhjoch, píxeles | 36 | 18 | 10 dudosos |
+| Weissfluhjoch, mediana de la diferencia con la nieve medida (°C) | −0,2 | 0,0 | ±2 |
+| Weissfluhjoch, error absoluto medio (°C) | 1,2 | 0,7 | 2,2 |
+| Estaciones, desplazamiento a igual altitud (°C) | — | +0,7 | ±2 |
+
+El desplazamiento es la mediana de 7 fechas, con 68 parejas. Por fecha va de −2,2 a +2,0 °C: dos de las siete rozan o superan el límite, así que un valor suelto puede fallar más que la media.
+
+**La máscara de nubes falla en la montaña con sol.** Donde el suelo medía sol claro y estable:
+
+| Estaciones con sol medido | Limpio | Dudoso | Nube |
+|---|---:|---:|---:|
+| Por debajo de 1500 m (477) | 89 % | 8 % | 1 % |
+| Desde 1500 m (63) | 29 % | 52 % | 16 % |
+
+**Pero el código dudoso no garantiza cielo despejado.** De 150 casos con cielo cubierto medido, 22 eran dudosos y 5 limpios. Por eso la regla exige comprobar el sol en tierra.
+
+**Regla que se puede declarar:** admitir los píxeles dudosos solo si la radiación medida en tierra indica cielo claro a la hora de la pasada, y publicarlos como provisionales.
+
+Con ella, las **cuatro fechas despejadas** alcanzarían la cobertura que exigía el piloto:
+
+| Fecha | Estaciones cubiertas, antes | Con la regla | Media, con la regla |
+|---|---:|---:|---:|
+| 22-3-2013 | 0 | 6 | 75 % |
+| 8-3-2014 | 1 | 7 | 76 % |
+| 6-3-2015 | 3 | 9 | 95 % |
+| 10-3-2016 | 5 | 7 | 75 % |
+
+**Límites**
+
+- En Weissfluhjoch solo hay 18 píxeles de tres fechas, y 9 son de un día con poca radiación (la mitad de la de cielo claro). Solo una fecha tiene limpios y dudosos a la vez.
+- En las estaciones se compara con el aire, no con el suelo, y no se controla si cada píxel tenía nieve.
+- Son fechas ya usadas y pocas pasadas. El resultado del piloto sigue siendo `UNKNOWN`; aplicar la regla sería una decisión nueva, y una prueba limpia pediría fechas no vistas.
+
+### Prueba con fechas nuevas (autorizada)
+
+`scripts/nasa_lst_trial.py` comprueba la regla en fechas que no se han visto. La selección, los originales y los criterios están fijados en [`nasa-lst-trial-20261225.json`](datos/geo-obs/nasa-lst-trial-20261225.json). El titular autorizó la descarga el 25-12-2026, en un único intento.
+
+**Regla que se prueba:** un píxel dudoso se admite solo si el suelo mide cielo claro y estable en la pasada.
+
+**Fechas:** 22-2-2012, 14-3-2012, 14-4-2013, 24-4-2013, 23-2-2014, 17-4-2014, 28-3-2015, 9-4-2015, 19-2-2017, 16-3-2017, 7-4-2017, 20-4-2017. Son doce, unos 1000 MB en total. Se eligieron solo con el sol medido en tierra en Weissfluhjoch y en tres estaciones altas del Pirineo, separadas al menos 8 días entre sí y de las ya usadas para temperatura. Tres quedan a pocos días de fechas del piloto de albedo, que es otro producto y no dio valores. Se saltaron el 24-3-2012, sin original que cubra los dos lugares, y el 17-3-2014, con dos.
+
+Se evalúan **las doce**, sin parar en la primera buena ni sustituir ninguna.
+
+| Se confirma si se cumple todo | Límite | Muestra mínima |
+|---|---|---|
+| Weissfluhjoch: mediana de la diferencia de los dudosos con la nieve medida | ±2 °C | 10 píxeles de 3 fechas |
+| Weissfluhjoch: error absoluto medio de los dudosos | el de los limpios más 1 °C | 10 limpios |
+| Estaciones: intervalo al 90 % del desplazamiento medio por fecha, a altitud parecida | entero dentro de ±2 °C | 6 fechas con 5 parejas |
+| Estaciones desde 1500 m: el mismo intervalo, solo con ellas | entero dentro de ±2 °C | 6 fechas con 3 parejas |
+
+| Veredicto | Cuándo |
+|---|---|
+| Confirmada | Se cumple todo |
+| Parcial | Se cumplen los tres primeros, pero desde 1500 m el intervalo no cabe o falta muestra. **No valdría para montaña** |
+| No confirmada | Falla uno de los tres primeros o el intervalo de montaña queda entero fuera |
+| `UNKNOWN` | Falta muestra en los tres primeros |
+
+Una revisión independiente avisó de que el primer límite de montaña, una mediana sin intervalo, aprobaría un sesgo real de 2 °C la mitad de las veces. Se cambió antes de descargar nada, porque es donde se usaría la regla.
+
+Si falla el transporte, se puede reanudar con la misma selección y otra autorización del titular. El fallo no muestra ningún resultado.
+
+**Por qué doce fechas.** Son simulaciones con la dispersión de la relectura, no garantías:
+
+- **Todas las estaciones:** aprobaría un sesgo real de 2 °C entre el 3 y el 5 % de las veces, y uno de 0,7 °C, entre el 95 y el 99 %.
+- **Desde 1500 m:** aprobaría uno de 2 °C el 5 % de las veces y uno de 0,7 °C, entre el 60 y el 80 %; menos si a alguna fecha le falta muestra. En la relectura, ese desplazamiento cambió de −2,2 a +2,7 °C según la fecha, así que un resultado parcial es muy posible.
+- **Weissfluhjoch:** solo hubo píxeles dudosos en 2 de las 5 fechas despejadas. La probabilidad de reunir tres fechas ronda el 82 %, contando lo incierta que es esa proporción.
+
+**Qué no prueba**
+
+- Solo días muy despejados. Un resultado favorable no valdría para días con nubes parciales.
+- En las estaciones se compara con el aire, no con el suelo, y no se controla la nieve de cada píxel.
+- En algunas fechas el sensor de Weissfluhjoch mide hasta 0,4 °C sobre cero, imposible en nieve: ese es su margen de error. Se deja tal cual.
+- La cobertura con la regla se informa, pero no decide. Cuenta estaciones de esquí, así que solo tendría valor si el veredicto es «confirmada».
+- Un `UNKNOWN` por falta de muestra en Weissfluhjoch no oculta un mal resultado de montaña: ese intervalo se publica siempre.
+
 Lo que sigue describe el diseño común y la primera selección.
 
 ## Qué se elegirá y por qué no se puede elegir a posteriori

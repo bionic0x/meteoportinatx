@@ -87,46 +87,52 @@ def shapes(selection):
     return out
 
 
-def freeze(fetch=sat.get):
-    """Construye la selección solo con metadatos de catálogo: ni se leen valores ni porcentajes de QA o de nube."""
-    domains = {name: boundary(name)[1] for name in STATIONS}
-    domains["weissfluhjoch"] = {"type": "disc", "center": list(WFJ), "radius_m": 1500,
-                                "source": "scripts/geo_obs_wfj_sno_nocturnal_shadow.py"}
+def domains():
+    out = {name: boundary(name)[1] for name in STATIONS}
+    out["weissfluhjoch"] = {"type": "disc", "center": list(WFJ), "radius_m": 1500,
+                            "source": "scripts/geo_obs_wfj_sno_nocturnal_shadow.py"}
+    return out
+
+
+def freeze_date(stream, day, fetch=sat.get):
+    """El único granule diurno del catálogo que cubre todos los dominios ese día; LookupError si no hay exactamente uno."""
     corners = []
-    for shape in shapes({"domains": domains}).values():
+    for shape in shapes({"domains": domains()}).values():
         south, west, north, east = dec.bounds(shape)
         corners += [(south, west), (south, east), (north, west), (north, east)]
     lats, lons = zip(*corners)
-    dates = {stream: [] for stream in STREAMS}
-    for stream, day in ((x, d) for x in STREAMS for d in DATES[x]):
-        row = {"nominal_date": day, "granules": {}}
-        for product in STREAMS[stream]:
-            cid = COLLECTIONS[product]
-            box = (min(lons), min(lats), max(lons), max(lats))
-            hits, items = public.page(fetch(public.cmr_url("granules", {
-                "collection_concept_id": cid, "temporal": f"{day}T00:00:00Z,{day}T23:59:59Z",
-                "bounding_box": ",".join(map(str, box)), "page_size": public.LIMIT})))
-            if hits != len(items):
-                raise ValueError("catalogue page incomplete")
-            chosen = []
-            for item in items:
-                umm = item["umm"]
-                file = umm["GranuleUR"] + (".nc" if product == "VNP21" else ".hdf")
-                rings = [[(p["Latitude"], p["Longitude"]) for p in g["Boundary"]["Points"]] for g in
-                         umm["SpatialExtent"]["HorizontalSpatialDomain"]["Geometry"]["GPolygons"]]
-                if (product_name(product, day).fullmatch(file) and umm["DataGranule"]["DayNightFlag"] == "Day"
-                        and all(any(dec.inside(y, x, r) for r in rings) for y, x in corners)):
-                    chosen.append((item, file))
-            if len(chosen) != 1:
-                raise ValueError(f"{product} {day}: {len(chosen)} granules satisfy the frozen rule")
-            item, file = chosen[0]
-            size = item["umm"]["DataGranule"]["ArchiveAndDistributionInformation"][0]
-            row["granules"][product] = {
-                "granule_id": item["meta"]["concept-id"], "name": file,
-                "temporal_extent": item["umm"]["TemporalExtent"]["RangeDateTime"],
-                "catalogue_size": size["Size"], "catalogue_size_unit": size["SizeUnit"]}
-        dates[stream].append(row)
-    return {"collections": COLLECTIONS, "domains": domains, "rule": RULE, "dates": dates}
+    row = {"nominal_date": day, "granules": {}}
+    for product in STREAMS[stream]:
+        box = (min(lons), min(lats), max(lons), max(lats))
+        hits, items = public.page(fetch(public.cmr_url("granules", {
+            "collection_concept_id": COLLECTIONS[product], "temporal": f"{day}T00:00:00Z,{day}T23:59:59Z",
+            "bounding_box": ",".join(map(str, box)), "page_size": public.LIMIT})))
+        if hits != len(items):
+            raise ValueError("catalogue page incomplete")
+        chosen = []
+        for item in items:
+            umm = item["umm"]
+            file = umm["GranuleUR"] + (".nc" if product == "VNP21" else ".hdf")
+            rings = [[(p["Latitude"], p["Longitude"]) for p in g["Boundary"]["Points"]] for g in
+                     umm["SpatialExtent"]["HorizontalSpatialDomain"]["Geometry"]["GPolygons"]]
+            if (product_name(product, day).fullmatch(file) and umm["DataGranule"]["DayNightFlag"] == "Day"
+                    and all(any(dec.inside(y, x, r) for r in rings) for y, x in corners)):
+                chosen.append((item, file))
+        if len(chosen) != 1:
+            raise LookupError(f"{product} {day}: {len(chosen)} granules satisfy the frozen rule")
+        item, file = chosen[0]
+        size = item["umm"]["DataGranule"]["ArchiveAndDistributionInformation"][0]
+        row["granules"][product] = {
+            "granule_id": item["meta"]["concept-id"], "name": file,
+            "temporal_extent": item["umm"]["TemporalExtent"]["RangeDateTime"],
+            "catalogue_size": size["Size"], "catalogue_size_unit": size["SizeUnit"]}
+    return row
+
+
+def freeze(fetch=sat.get):
+    """Construye la selección solo con metadatos de catálogo: ni se leen valores ni porcentajes de QA o de nube."""
+    return {"collections": COLLECTIONS, "domains": domains(), "rule": RULE,
+            "dates": {stream: [freeze_date(stream, day, fetch) for day in DATES[stream]] for stream in STREAMS}}
 
 
 @contextlib.contextmanager

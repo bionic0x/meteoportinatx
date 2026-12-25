@@ -152,6 +152,17 @@ def matched(near, clean):
     return out
 
 
+def coverage_of(domains):
+    """Cobertura que exigía el piloto, solo con limpios y admitiendo también los dudosos."""
+    cover = {}
+    for label, kinds in (("strict", ("CLEAN",)), ("with_near", ("CLEAN", "NEAR"))):
+        fractions = {n: {"support": "OK" if len(v) >= pilot.RULE["min_native_pixels"] else "TOO_FEW",
+                         "accepted_fraction": sum(k in kinds for k, _ in v)/len(v) if v else None} for n, v in domains.items()}
+        c = dec.coverage(fractions, pilot.RULE)
+        cover[label] = {k: c[k] for k in ("passed", "stations_covered", "stations_mean_fraction", "reference_fraction")}
+    return cover
+
+
 def analyse(granules, samples):
     """Aplica el protocolo fijado; sin muestra suficiente el veredicto es UNKNOWN."""
     rule = PROTOCOL["usable"]
@@ -182,13 +193,7 @@ def analyse(granules, samples):
             row["shift_c"] = round(median(pairs), 2)
             shift.append(row["shift_c"])
         per_date.append(row)
-        cover = {}
-        for label, kinds in (("strict", ("CLEAN",)), ("with_near", ("CLEAN", "NEAR"))):
-            fractions = {n: {"support": "OK" if len(v) >= pilot.RULE["min_native_pixels"] else "TOO_FEW",
-                             "accepted_fraction": sum(k in kinds for k, _ in v)/len(v) if v else None} for n, v in s["domains"].items()}
-            c = dec.coverage(fractions, pilot.RULE)
-            cover[label] = {k: c[k] for k in ("passed", "stations_covered", "stations_mean_fraction", "reference_fraction")}
-        coverage[day] = cover
+        coverage[day] = coverage_of(s["domains"])
     a, b = spread(wfj["CLEAN"]), spread(wfj["NEAR"])
     enough = (b["n"] >= rule["wfj_min_pixels"] and len(dates["NEAR"]) >= rule["wfj_min_dates"] and a["n"] > 0
               and len(shift) >= rule["stations_min_dates"])

@@ -1,0 +1,102 @@
+name: NASA LST trial (new dates)
+# No descarga nada mientras el manifiesto versionado no lleve "authorized": true (lo decide el titular).
+on:
+  pull_request:
+    paths:
+      - 'scripts/nasa_lst_trial.py'
+      - 'scripts/nasa_lst_review.py'
+      - 'scripts/nasa_surface_decode.py'
+      - 'scripts/provider_nasa_surface.py'
+      - 'scripts/provider_nasa_native.py'
+      - 'tests/test_nasa_lst_trial.py'
+      - 'docs/datos/geo-obs/nasa-lst-trial-20261225.json'
+      - '.github/workflows/provider-nasa-lst-trial.yml'
+  push:
+    branches: [release/0.8.0-dev]
+    paths:
+      - 'docs/datos/geo-obs/nasa-lst-trial-20261225.json'
+permissions:
+  contents: read
+concurrency:
+  group: provider-nasa-lst-trial-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      authorized: ${{ steps.gate.outputs.authorized }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.4.6 h5py==3.16.0
+      - name: Rules, frozen selection and synthetic HDF5
+        run: |
+          python -m unittest discover -s tests -p test_nasa_lst_trial.py -v
+          python -m unittest discover -s tests -p test_nasa_lst_review.py -v
+      - id: gate
+        run: python scripts/nasa_lst_trial.py gate >> "$GITHUB_OUTPUT"
+  # Solo el primer intento: reejecutar una ejecución antigua usaría la autorización de aquel commit.
+  acquire:
+    needs: offline
+    if: github.run_attempt == 1 && github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/release/0.8.0-dev' && github.event_name == 'push' && needs.offline.outputs.authorized == 'true' && vars.GDRIVE_ARCHIVE == 'activo' && vars.NASA_NATIVE_ACQUIRE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.4.6 h5py==3.16.0
+      - name: Acquire the twelve frozen granules, archive and evaluate them
+        env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/nasa_lst_trial.py acquire --out "$RUNNER_TEMP/nasa-lst-trial-acquire.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: nasa-lst-trial-acquire
+          path: ${{ runner.temp }}/nasa-lst-trial-acquire.json
+          if-no-files-found: warn
+          retention-days: 30
+  restore:
+    # Otra máquina, sin credencial de NASA: repite la evaluación solo desde Drive y exige el mismo recibo.
+    needs: [offline, acquire]
+    if: github.run_attempt == 1 && github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/release/0.8.0-dev' && github.event_name == 'push' && needs.offline.outputs.authorized == 'true' && vars.GDRIVE_ARCHIVE == 'activo' && vars.NASA_NATIVE_ACQUIRE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.4.6 h5py==3.16.0
+      - name: Restore and evaluate again only from Drive
+        env:
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/nasa_lst_trial.py restore --out "$RUNNER_TEMP/nasa-lst-trial-restore.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: nasa-lst-trial-restore
+          path: ${{ runner.temp }}/nasa-lst-trial-restore.json
+          if-no-files-found: warn
+          retention-days: 30
