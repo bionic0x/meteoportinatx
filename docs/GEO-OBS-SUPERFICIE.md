@@ -158,7 +158,7 @@ Si falla el transporte, se puede reanudar con la misma selección y otra autoriz
 **Por qué doce fechas.** Son simulaciones con la dispersión de la relectura, no garantías:
 
 - **Todas las estaciones:** aprobaría un sesgo real de 2 °C entre el 3 y el 5 % de las veces, y uno de 0,7 °C, entre el 95 y el 99 %.
-- **Desde 1500 m:** aprobaría uno de 2 °C el 5 % de las veces y uno de 0,7 °C, el 68 %. En la relectura, ese desplazamiento cambió de −2,2 a +2,7 °C según la fecha, así que un resultado parcial es muy posible.
+- **Desde 1500 m:** aprobaría uno de 2 °C el 5 % de las veces y uno de 0,7 °C, entre el 60 y el 80 %; menos si a alguna fecha le falta muestra. En la relectura, ese desplazamiento cambió de −2,2 a +2,7 °C según la fecha, así que un resultado parcial es muy posible.
 - **Weissfluhjoch:** solo hubo píxeles dudosos en 2 de las 5 fechas despejadas. La probabilidad de reunir tres fechas ronda el 82 %, contando lo incierta que es esa proporción.
 
 **Qué no prueba**
@@ -166,7 +166,8 @@ Si falla el transporte, se puede reanudar con la misma selección y otra autoriz
 - Solo días muy despejados. Un resultado favorable no valdría para días con nubes parciales.
 - En las estaciones se compara con el aire, no con el suelo, y no se controla la nieve de cada píxel.
 - En algunas fechas el sensor de Weissfluhjoch mide hasta 0,4 °C sobre cero, imposible en nieve: ese es su margen de error. Se deja tal cual.
-- La cobertura con la regla se informa, pero no decide.
+- La cobertura con la regla se informa, pero no decide. Cuenta estaciones de esquí, así que solo tendría valor si el veredicto es «confirmada».
+- Un `UNKNOWN` por falta de muestra en Weissfluhjoch no oculta un mal resultado de montaña: ese intervalo se publica siempre.
 
 Lo que sigue describe el diseño común y la primera selección.
 
