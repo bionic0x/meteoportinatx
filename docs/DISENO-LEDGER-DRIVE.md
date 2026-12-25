@@ -27,7 +27,7 @@ Workflow nuevo `ledger-official.yml` más `scripts/ledger_official_cycle.py` (st
 
 1. **contract** (sin secreto): pruebas de contrato y comprobación de que no hay `pull_request`, `DELETE` ni `${{ }}` en `run:`.
 2. **write** (entorno `ledger-official`, solo `main`): restaurar el último ancla desde Drive → `verify` → relectura de la cabeza → emitir el ciclo (`forensic_cycle.run`) → subir un **segmento inmutable** nombrado por su SHA-256 → relectura de tamaño y SHA → ancla al final con `prev_anchor_sha256`. `genesis` solo por `workflow_dispatch` humano, para que un listado vacío no bifurque la cadena.
-3. **verify** (job distinto, runner limpio, solo desde Drive, credencial de lectura): reconstruye el ledger, comprueba SHA/tamaño/CRC/JSON y `verify`, y calcula pares y denominador. Si algo falla, `n_pares = UNKNOWN`, **nunca 0**.
+3. **verify** (job distinto, runner limpio, solo desde Drive, credencial de lectura): reconstruye el ledger, comprueba SHA/tamaño/CRC/JSON y `verify`, y calcula pares y denominador. Si algo falla, `n_pares = UNKNOWN`, **nunca 0**. **Reutiliza lo que ya existe** en vez de escribir un verificador nuevo: `scripts/ledger_restore_drill.py --source <copia restaurada>` restaura desde una copia externa y compara `verify`, `score` (con las exclusiones) y el SHA-256 del bundle, y rechaza orígenes con enlaces simbólicos o que comparten dispositivo con el ledger; `ledger_campaign.campaign_status` da el estado y los contadores.
 4. **anchor** (sin Drive): publica el hash de la cabeza fuera de Drive (etiqueta o Release `archivo-ledger-ancla-*`).
 5. **alert**: abre una issue si Drive falla (`UNKNOWN_DRIVE`) o si la cadena se rompe.
 
@@ -38,7 +38,7 @@ Workflow nuevo `ledger-official.yml` más `scripts/ledger_official_cycle.py` (st
 
 | Cambio | Esfuerzo |
 |---|---|
-| `ledger_official_cycle.py` | L |
+| `ledger_official_cycle.py` (solo el ciclo de escritura; la verificación reutiliza `ledger_restore_drill.py` y `campaign_status`) | M–L |
 | `ledger-official.yml` | M |
 | Tests (contrato, cadena, restauración, fallo de Drive) | M |
 | Ampliar `ALLOWED` a observaciones (decisión de licencia) | S |
@@ -68,6 +68,8 @@ Workflow nuevo `ledger-official.yml` más `scripts/ledger_official_cycle.py` (st
 
 ## 6. Qué es un «par» y su denominador
 
+**Ya está implementado y probado**: `Ledger.pairs()` aplica los siete motivos de exclusión (`forecast_ledger.py:742-781`, todos con prueba en `test_forecast_ledger.py` y `test_forecast_ledger_a1.py`) y `ledger_campaign.independent_observations` cuenta una sola vez las ventanas solapadas (`test_ledger_campaign.py:294`). Lo que sigue describe esas reglas, no una nueva. Lo que no existe es el escritor que alimente el ledger oficial con observaciones.
+
 Cuenta como par una emisión **congelada antes de `valid_from`** (según la marca del ledger, no solo el reloj declarado), con la misma identidad, la misma ventana exacta y ≤ 3 km de **una única** observación con QC PASS (si hay varias se excluye como `AMBIGUOUS_MULTIPLE_OBSERVATIONS` y nunca se elige una; las ventanas solapadas cuentan una sola vez, `forecast_ledger.py:765,779-781`), madura (`PENDING_VALID_WINDOW` mientras no), con hashes y recibo tras restaurar y deduplicada (varios modelos contra una observación cuentan 1).
 
 **No cuenta:** observaciones usadas para inicializar, hindcast o importados sin atestar, sintéticos (#503), `MATCHED_EXPERIMENTAL` de MF hasta que estén en el ledger oficial, QC UNKNOWN (PORTUS), pares sin trazabilidad, copias de A1 o de CLOUD-03 y SWE inferido.
@@ -91,7 +93,7 @@ Cuenta como par una emisión **congelada antes de `valid_from`** (según la marc
 ## 8. Orden propuesto
 
 1. El titular aprueba textos y decide 1–4.
-2. PR en borrador, reversible: `contract`, tests de «par» y verificador de restauración de solo lectura. **Sin escritura real.**
+2. PR en borrador, reversible: la **guardia de contrato** (#905), que impide que el workflow nazca inseguro. Los tests de «par» y el verificador de restauración ya existen y no se duplican. **Sin escritura real.**
 3. El titular habilita credencial y entorno y lanza `genesis`.
 4. Racha de ≥ 10 ejecuciones programadas.
 5. Restauración limpia dos veces, con ≥ 24 h entre ambas.
