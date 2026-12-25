@@ -29,10 +29,10 @@
   uniform vec2 uAviso[16], uSin[16]; uniform int uNAviso, uNSin;
   const float FALTA = -9000.;
   vec2 geo(vec2 xz) { return vec2(xz.x / uGeo.z + uGeo.x, uGeo.y - xz.y / uGeo.w); }
-  vec2 campo(vec2 ll) {                                    // precipitación y cota; si falta un vértice, falta el valor
-    vec2 p = (ll - uMalla.xy) / uMalla.zw; if (p.x < 0. || p.y < 0. || p.x >= uMallaN.x - 1. || p.y >= uMallaN.y - 1.) return vec2(-9999.);
-    ivec2 i = ivec2(p); vec2 f = p - vec2(i), a = texelFetch(uCampo, i, 0).rg, b = texelFetch(uCampo, i + ivec2(1, 0), 0).rg, c = texelFetch(uCampo, i + ivec2(0, 1), 0).rg, d = texelFetch(uCampo, i + ivec2(1, 1), 0).rg;
-    vec2 m = min(min(a, b), min(c, d)), r = mix(mix(a, b, f.x), mix(c, d, f.x), f.y); return vec2(m.x < FALTA ? -9999. : r.x, m.y < FALTA ? -9999. : r.y); }
+  vec4 campo(vec2 ll) {                                    // precipitación y cota; si falta un vértice, falta el valor
+    vec2 p = (ll - uMalla.xy) / uMalla.zw; if (p.x < 0. || p.y < 0. || p.x >= uMallaN.x - 1. || p.y >= uMallaN.y - 1.) return vec4(-9999.);
+    ivec2 i = ivec2(p); vec2 f = p - vec2(i); vec4 a = texelFetch(uCampo, i, 0), b = texelFetch(uCampo, i + ivec2(1, 0), 0), c = texelFetch(uCampo, i + ivec2(0, 1), 0), d = texelFetch(uCampo, i + ivec2(1, 1), 0);
+    vec4 m = min(min(a, b), min(c, d)), r = mix(mix(a, b, f.x), mix(c, d, f.x), f.y); return mix(r, vec4(-9999.), vec4(lessThan(m, vec4(FALTA)))); }
   float alturaEn(vec2 uv) { vec2 p = clamp(uv * 256. - .5, 0., 254.999); ivec2 i = ivec2(p); vec2 f = p - vec2(i);
     return mix(mix(texelFetch(uAltura, i, 0).r, texelFetch(uAltura, i + ivec2(1, 0), 0).r, f.x), mix(texelFetch(uAltura, i + ivec2(0, 1), 0).r, texelFetch(uAltura, i + ivec2(1, 1), 0).r, f.x), f.y); }
   vec3 poligono(vec2 p, vec2 v[16], int n) {               // dentro, distancia al borde, avance por el borde
@@ -48,7 +48,7 @@
     vec3 c = texture(uRelieve, vRel).rgb, n = normalize(cross(dFdx(vPos), dFdy(vPos))); if (n.y < 0.) n = -n;
     c *= .86 + .3 * dot(n, normalize(vec3(-.55, .7, -.45))); vec2 ll = geo(vPos.xz);
     if (uPlano) { float l = dot(c, vec3(.3, .55, .15)); c = mix(vec3(.05, .15, .2), vec3(.72, .84, .88), smoothstep(.05, .75, l)); }
-    if (uCota) { float q = campo(ll).y; if (q > FALTA) { float e = vAlt - q, px = e / max(fwidth(e), 1e-3);
+    if (uCota) { vec4 qc = campo(ll); float q = qc.y; if (q > FALTA && !(vAlt < q && qc.w > 0.)) { float e = vAlt - q, px = e / max(fwidth(e), 1e-3);
       if (e >= 0.) c = mix(c, vec3(.92, .97, 1.), .5 * (1. - smoothstep(.35, 1.2, abs(mod(gl_FragCoord.x - gl_FragCoord.y, 7.) - 3.5))));
       c = mix(c, vec3(.95, .99, 1.), 1. - smoothstep(.8, 1.9, abs(px))); } else c = mix(c, vec3(.4, .46, .49), .75 * trama(14., 3.)); }
     if (uHayRadar) { ivec2 i = ivec2(floor(vec2((ll.x - uRad.x) / uRad.z, (uRad.y - ll.y) / uRad.z))); if (i.x >= 0 && i.y >= 0 && i.x < int(uRadN.x) && i.y < int(uRadN.y)) { float v = texelFetch(uRadar, i, 0).r;
@@ -56,10 +56,10 @@
     if (uVelo) c = mix(mix(c, vec3(.04, .07, .075), .5 * trama(16., 7.)), vec3(.66, .71, .73), .55 * trama(16., 3.));
     if (uNSin > 2) { vec3 q = poligono(vPos.xz, uSin, uNSin); if (q.x > .5) c = mix(mix(c, vec3(.2, .25, .247), .72), vec3(.54, .6, .63), .55 * trama(11., 4.)); c = mix(c, vec3(.66, .71, .73), 1. - smoothstep(.6, 1.6, q.y / max(fwidth(q.y), 1e-5))); }
     if (uPrecip) {                                         // semitono apoyado en el terreno: lleno nieve, anillo lluvia, aspa si no se sabe
-      float fila = round(vPos.z / (uPaso * .866)), des = .5 * mod(fila, 2.), col = round(vPos.x / uPaso - des); vec2 o = vec2((col + des) * uPaso, fila * uPaso * .866), r = (vPos.xz - o) / uPaso, lo = geo(o), q = campo(lo);
+      float fila = round(vPos.z / (uPaso * .866)), des = .5 * mod(fila, 2.), col = round(vPos.x / uPaso - des); vec2 o = vec2((col + des) * uPaso, fila * uPaso * .866), r = (vPos.xz - o) / uPaso, lo = geo(o); vec4 q = campo(lo);
       vec2 uvc = clamp(vUV + vec2((lo.x - ll.x) / (uLon.y - uLon.x), (ll.y - lo.y) / (uLat.x - uLat.z)), 0., 1.); float alt = alturaEn(uvc), l = length(r), w = max(fwidth(l), .004), k = 0.;
-      if (q.x < FALTA || (q.x >= .3 && q.y < FALTA)) { float x = min(abs(r.x - r.y), abs(r.x + r.y)) * .707; k = (1. - smoothstep(.05, .05 + w, x)) * (1. - smoothstep(.3, .3 + w, l)); c = mix(c, vec3(.7, .75, .77), k); }
-      else if (q.x >= .3) { float R = min(.44, .13 + q.x * .034); if (alt >= q.y) c = mix(c, vec3(.945, .985, 1.), 1. - smoothstep(R - w, R + w, l)); else c = mix(c, vec3(.56, .824, 1.), 1. - smoothstep(.055, .055 + w, abs(l - max(.15, R - .05)))); } }
+      if (q.x < FALTA || (q.x >= .3 && (q.y < FALTA || (alt >= q.y ? q.z < FALTA : q.w > 0.)))) { float x = min(abs(r.x - r.y), abs(r.x + r.y)) * .707; k = (1. - smoothstep(.05, .05 + w, x)) * (1. - smoothstep(.3, .3 + w, l)); c = mix(c, vec3(.7, .75, .77), k); }
+      else if (q.x >= .3) { float R = min(.44, .13 + q.x * .034); if (alt >= q.z) c = mix(c, vec3(.945, .985, 1.), 1. - smoothstep(R - w, R + w, l)); else { if (alt >= q.y) c = mix(c, vec3(.945, .985, 1.), 1. - smoothstep(.07, .07 + w, l)); c = mix(c, vec3(.56, .824, 1.), 1. - smoothstep(.055, .055 + w, abs(l - max(alt >= q.y ? .2 : .15, R - .05)))); } } }
     if (uNAviso > 2) { vec3 q = poligono(vPos.xz, uAviso, uNAviso); float px = q.y / max(fwidth(q.y), 1e-5); if (uVigente || fract(q.z / (uPaso * 3.4)) < .6) c = px < 1. ? vec3(.04, .067, .075) : px < 3.4 ? vec3(1., .58, .28) : px < 5. ? vec3(.04, .067, .075) : c; }
     float niebla = smoothstep(uLejos * .9, uLejos * 2.6, distance(vPos, uOjo)); color = vec4(mix(c, vec3(.075, .115, .13), niebla * .55), 1.);
   }`;
@@ -169,7 +169,7 @@
       return {ax, az, ux: dx / l, uz: dz / l, t0, t1, n: [nx, nz, k], largo: l};
     };
     function levantar(q) {
-      const v = [], tramos = [], cotaEn = (lon, lat) => { const f = datos.campos, x = f && f.cota ? f.leer(f.cota, lon, lat) : null; return x == null ? FALTA : x; };
+      const v = [], tramos = [], cotaEn = (lon, lat) => { const f = datos.campos, x = f && f.cota ? f.leer(f.cota, lon, lat) : null; return x == null || f.tope && f.leer(f.tope, lon, lat) > 0 ? FALTA : x; };
       const tira = (tipo, x0, z0, x1, z1, desde, n) => {
         const ini = v.length / 5, largo = Math.hypot(x1 - x0, z1 - z0);
         for (let i = 0; i <= n; i++) { const u = i / n, x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u, g = aGeo(x, z), a = altitud(Math.min(Math.max(g[0], box.lon_w + 1e-5), box.lon_e - 1e-5), Math.min(Math.max(g[1], box.lat_s + 1e-5), box.lat_n - 1e-5)) ?? 0, s = desde + largo * u, co = tipo === 2 ? cotaEn(...g) : 0;
@@ -265,7 +265,8 @@
       /** Capas del instante: ya calculadas y con sus huecos. `campos` puede venir interpolado; el motor no lo sabe ni lo decide. */
       datos(q) {
         datos = q; const f = q.campos;
-        if (f && (f.precip || f.cota)) { const n = f.lats.length * f.lons.length, v = new Float32Array(n * 2); for (let i = 0; i < n; i++) { v[i * 2] = f.precip ? f.precip[i] ?? FALTA : FALTA; v[i * 2 + 1] = f.cota ? f.cota[i] ?? FALTA : FALTA; } gl.deleteTexture(tCampo); tCampo = textura(2, gl.RG32F, f.lons.length, f.lats.length, gl.RG, gl.FLOAT, v); }
+        if (f && (f.precip || f.cota)) { const n = f.lats.length * f.lons.length, v = new Float32Array(n * 4), pon = (k, a, falta) => { for (let i = 0; i < n; i++) v[i * 4 + k] = a ? a[i] ?? falta : falta; };
+          pon(0, f.precip, FALTA); pon(1, f.cota, FALTA); pon(2, f.cuajado || f.cota, FALTA); pon(3, f.tope, f.tope ? FALTA : 0); /* sin cuajado propio, la cota hace de frontera única */ gl.deleteTexture(tCampo); tCampo = textura(2, gl.RGBA32F, f.lons.length, f.lats.length, gl.RGBA, gl.FLOAT, v); }
         if (q.radar) { gl.deleteTexture(tRadar); tRadar = textura(3, gl.R32F, q.radar.nlon, q.radar.nlat, gl.RED, gl.FLOAT, Float32Array.from(q.radar.celdas, x => x || 0)); }
         muros = null; pide();
       },

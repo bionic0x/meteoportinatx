@@ -10,21 +10,23 @@
     for (let f = 0, y = 4; y < h; y += paso * .82, f++) for (let x = f % 2 ? paso / 2 : 0; x < w; x += paso) {
       const [lon, lat] = m.aCoordenadas(x, y), p = d.leer(d.precip, lon, lat);
       if (d.fase(p, null, 0) === 'seco') continue;         // sin lluvia no hace falta mirar altitud ni cota
-      const r = Math.min(5.4, 1 + (p || 0) * .5), fase = d.fase(p, d.leer(d.cota, lon, lat), d.altitud(lon, lat)); g.beginPath();
+      const r = Math.min(5.4, 1 + (p || 0) * .5), fase = d.fase(p, d.leer(d.cota, lon, lat), d.altitud(lon, lat), d.cuajado && d.leer(d.cuajado, lon, lat), d.tope && d.leer(d.tope, lon, lat)); g.beginPath();
       if (fase === 'nieve') { g.fillStyle = NIEVE; g.arc(x, y, r, 0, 6.283); g.fill(); }
       else if (fase === 'lluvia') { g.strokeStyle = LLUVIA[3]; g.arc(x, y, Math.max(2, r - .6), 0, 6.283); g.stroke(); }
+      else if (fase === 'mixta') { const R = Math.max(3.4, r - .4); g.strokeStyle = LLUVIA[3]; g.arc(x, y, R, 0, 6.283); g.stroke(); g.beginPath(); g.fillStyle = NIEVE; g.arc(x, y, R * .42, 0, 6.283); g.fill(); }
       else { g.strokeStyle = '#a9b6bb'; g.moveTo(x - 3, y - 3); g.lineTo(x + 3, y + 3); g.moveTo(x + 3, y - 3); g.lineTo(x - 3, y + 3); g.stroke(); }
     }
   }
 
   function cota(g, m, d, w, h) {              // diagnóstico: terreno por encima de la cota de nieve
     g.lineWidth = 1.1; g.strokeStyle = NIEVE; g.globalAlpha = .5; g.beginPath();
-    const p = 7;
+    const p = 7, nose = [];
     for (let y = 0; y < h; y += p) for (let x = 0; x < w; x += p) {
       const [lon, lat] = m.aCoordenadas(x, y), c = d.leer(d.cota, lon, lat);
-      if (c != null && d.altitud(lon, lat) >= c) { g.moveTo(x, y + p); g.lineTo(x + p, y); }
+      const z = d.altitud(lon, lat); if (c != null && z >= c) { g.moveTo(x, y + p); g.lineTo(x + p, y); } else if (z === z && (c == null || d.tope && d.leer(d.tope, lon, lat) > 0) && (x + y) % 14 === 0) nose.push(x, y);
     }
-    g.stroke(); g.globalAlpha = 1;
+    g.stroke(); g.strokeStyle = '#8a9aa1'; g.lineWidth = 3; g.globalAlpha = .5; g.beginPath();                       // donde no se sabe, trama y no terreno limpio
+    for (let i = 0; i < nose.length; i += 2) { g.moveTo(nose[i], nose[i + 1] + p); g.lineTo(nose[i] + p, nose[i + 1]); } g.stroke(); g.globalAlpha = 1;
   }
 
   function radar(g, m, r, celdas) {           // observado: celdas macizas, sin suavizar
@@ -60,20 +62,31 @@
     g.strokeStyle = color; g.lineWidth = 6; g.stroke(); g.strokeStyle = '#0a1113'; g.lineWidth = 2; g.stroke(); g.setLineDash([]);
   }
 
-  function viento(g, m, d, w, h) {            // pronóstico: flechas huecas en los nodos del modelo
+  function flecha(g, m, lon, lat, v, a, sube = 0) {
+    const [x, y] = m.proyectar(lon, lat), l = 9 + Math.min(v, 90) * .22, r = m.angulo ? m.angulo(lon, lat, a + 180) : (a + 90) * Math.PI / 180;
+    g.save(); g.translate(x, y - sube); g.rotate(r);
+    for (const [c, n] of [['rgba(8,14,16,.75)', 5], [v >= 60 ? '#e2b3ff' : v >= 35 ? '#b8a6ff' : '#98a5ff', 2.1]]) {
+      g.strokeStyle = c; g.lineWidth = n; g.setLineDash([]); g.beginPath();
+      g.moveTo(l, 0); g.lineTo(l - 7, -5); g.moveTo(l, 0); g.lineTo(l - 7, 5); g.stroke();
+      g.setLineDash([5, 3]); g.beginPath(); g.moveTo(-l, 0); g.lineTo(l - 2, 0); g.stroke();
+    }
+    g.restore();
+  }
+
+  function viento(g, m, d, w, h) {            // pronóstico: flechas huecas en los nodos del modelo, o solo en los puntos que tienen dirección
+    if (d.flechas) {
+      const puestas = []; for (const f of [...d.flechas].sort((a, b) => (b.v ?? -1) - (a.v ?? -1))) {
+        if (f.v == null || f.a == null) continue; const [x, y] = m.proyectar(f.lon, f.lat); if (x < 0 || y < 0 || x > w || y > h || m.visible && !m.visible(f.lon, f.lat) || puestas.some(q => Math.hypot(q[0] - x, q[1] - y) < 40)) continue;
+        puestas.push([x, y]); flecha(g, m, f.lon, f.lat, f.v, f.a, 24);         // sobre el punto, para que su rótulo no la tape
+      }
+      g.setLineDash([]); return;
+    }
     const {lats, lons} = d, celda = m.tresD ? m.escala() * 17.7 * (lons[1] - lons[0]) * 82 : m.proyectar(lons[1], lats[0])[0] - m.proyectar(lons[0], lats[0])[0];
     const salto = Math.max(1, Math.ceil(46 / celda));
     for (let i = 0; i < lats.length; i += salto) for (let j = 0; j < lons.length; j += salto) {
       const v = d.racha[i * lons.length + j], a = d.dir[i * lons.length + j]; if (v == null) continue;
       const [x, y] = m.proyectar(lons[j], lats[i]); if (x < -20 || y < -20 || x > w + 20 || y > h + 20 || m.visible && !m.visible(lons[j], lats[i])) continue;
-      const l = 9 + Math.min(v, 90) * .22, r = m.angulo ? m.angulo(lons[j], lats[i], a + 180) : (a + 90) * Math.PI / 180;
-      g.save(); g.translate(x, y); g.rotate(r);
-      for (const [c, n] of [['rgba(8,14,16,.75)', 5], [v >= 60 ? '#e2b3ff' : v >= 35 ? '#b8a6ff' : '#98a5ff', 2.1]]) {
-        g.strokeStyle = c; g.lineWidth = n; g.setLineDash([]); g.beginPath();
-        g.moveTo(l, 0); g.lineTo(l - 7, -5); g.moveTo(l, 0); g.lineTo(l - 7, 5); g.stroke();
-        g.setLineDash([5, 3]); g.beginPath(); g.moveTo(-l, 0); g.lineTo(l - 2, 0); g.stroke();
-      }
-      g.restore();
+      flecha(g, m, lons[j], lats[i], v, a);
     }
     g.setLineDash([]);
   }
