@@ -10,12 +10,12 @@ permissions:
   contents: read
 jobs:
   source:
-    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/alice-native-forcings' && (github.event.before == 'bf13e68706aec994ab53af549b6b871c9216a270' || github.event.before == '7379a4a37899d5ec29522c7ce3aa899272db4ba9') && github.run_attempt == 1
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/alice-native-forcings' && (github.event.before == 'bf13e68706aec994ab53af549b6b871c9216a270' || github.event.before == '7379a4a37899d5ec29522c7ce3aa899272db4ba9' || github.event.before == 'd0eb407a6759135de94dabd9e36d6f098343cb02') && github.run_attempt == 1
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        target: ${{ fromJSON(github.event.before == '7379a4a37899d5ec29522c7ce3aa899272db4ba9' && '["ua06"]' || '["ecocarto","fondeos","ports","ua06"]') }}
+        target: ${{ fromJSON(github.event.before == 'd0eb407a6759135de94dabd9e36d6f098343cb02' && '["ua06","ua06-ii","ua06-vii"]' || github.event.before == '7379a4a37899d5ec29522c7ce3aa899272db4ba9' && '["ua06"]' || '["ecocarto","fondeos","ports","ua06"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -23,6 +23,8 @@ jobs:
         with:
           persist-credentials: false
       - run: python scripts/alice20_public_sources.py --target "${{ matrix.target }}" --execute --out "$RUNNER_TEMP/source"
+      - if: always()
+        run: cat "$RUNNER_TEMP/source/receipt.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
