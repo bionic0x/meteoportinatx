@@ -513,7 +513,7 @@
   for (const b of $$('.enlace')) b.onclick = async e => { const u = location.href.split('#')[0] + '#' + E.aEnlace(S.valor); try { await navigator.clipboard.writeText(u); e.target.textContent = di('copiado'); anunciar(di('copiado')); } catch (_) { location.hash = E.aEnlace(S.valor); anunciar(di('enBarra')); } };
   $('#mapa').addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.pliega; if (k) { abierto[k] = e.target.open; if (e.target.open) $$('#mapa details[data-pliega]').forEach(d => { if (d !== e.target) d.open = false; }); pintarSobre(); } }, true);
   $('#centra').onclick = centrarFoco;
-  $('#vistas').addEventListener('focusin', e => { const v = $('#vistas'), b = e.target; v.scrollLeft = b.offsetLeft - v.offsetLeft - (v.clientWidth - b.offsetWidth) / 2; });        // la pestaña enfocada, entera a la vista
+  $('#vistas').addEventListener('focusin', e => { const v = $('#vistas'), b = e.target; if (!b.matches(':focus-visible')) return; v.scrollLeft = b.offsetLeft - v.offsetLeft - (v.clientWidth - b.offsetWidth) / 2; });        // con el teclado, la pestaña enfocada entera a la vista; con el puntero no se mueve, o se perdería el clic
   const sigueBarra = () => { const b = $('#barra'); b.classList.toggle('sigue', b.scrollLeft + b.clientWidth < b.scrollWidth - 4); }; $('#barra').addEventListener('scroll', sigueBarra); new ResizeObserver(sigueBarra).observe($('#barra'));
   $('#zoom').onclick = e => e.target.dataset.z && motor.zoom(+e.target.dataset.z);
   $('#tres').onclick = () => { $('#mandos3d').open = !angosto.matches; return relieve(!motor.tresD); };
