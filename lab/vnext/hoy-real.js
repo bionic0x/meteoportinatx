@@ -16,7 +16,7 @@
     document.documentElement.lang = idioma; $('#ejemplo').textContent = di('real.cartel');
     $('#idioma').textContent = idioma === 'es' ? 'EN' : 'ES'; $('#idioma').lang = idioma === 'es' ? 'en' : 'es'; $('#idioma').setAttribute('aria-label', idioma === 'es' ? 'Switch to English' : 'Cambiar a español');
     if (!partes) {
-      $('#hoy').innerHTML = `<h2>${di('real.titulo')}</h2><p class="${fallo ? 'vacio' : ''}">${fallo ? sello('desconocido') + ' ' : ''}${di('real.' + (fallo || 'cargando'))}</p>${fallo ? `<button class="principal" id="otra">${di('reintentar')}</button>` : ''}`;
+      $('#hoy').innerHTML = `<h2>${di('real.titulo')}</h2><p class="${fallo ? 'vacio' : ''}">${fallo ? sello('desconocido') + ' ' : ''}${di('real.' + (fallo || 'cargando'))}</p>${fallo ? `<button class="principal" id="otra">${di('reintentar')}</button><p>${comun.oficiales()}</p>${copia ? '' : `<p><a href="${esc(base.replace(/api\/$/, ''))}">${di('real.consola')}</a></p>`}` : ''}`;
       if (fallo) { $('#otra').onclick = cargar; $('#anuncio').textContent = di('real.' + fallo); } return;
     }
     const {core} = partes, d = calcular();

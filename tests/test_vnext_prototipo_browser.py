@@ -228,7 +228,7 @@ class VNextPrototipo(unittest.TestCase):
         self.assertTrue(all(len(f) == cells for v in grid["fields"].values() for f in v))
         # La web solo lleva «Hoy» con datos reales: ni el mapa ni los datos inventados
         self.assertEqual(re.findall(r".*vnext.*", (ROOT / "scripts/build_site.py").read_text(encoding="utf-8")),
-                         ["from build_vnext_preview import stage_today"])
+                         ["        from build_vnext_preview import stage_today"])
         with tempfile.TemporaryDirectory() as tmp:
             sys.path.insert(0, str(ROOT / "scripts"))
             from build_vnext_preview import stage_today

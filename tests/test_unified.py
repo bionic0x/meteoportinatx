@@ -125,9 +125,10 @@ class Integration(unittest.TestCase):
             if file.suffix in (".html", ".css", ".js"):
                 self.assertNotRegex(file.read_text(encoding="utf-8"), r"googleapis|gstatic", file.name)
         self.assertEqual(len(list((folder / "tipos").glob("OFL-*.txt"))), 3)
-        with patch.object(site_builder, "stage_today", side_effect=SystemExit("roto")):
-            self.assertEqual(site_builder.build_site(self.p_home, self.m_home, target)["pirineo"]["hoy"], "NO_PUBLICADA")
-        self.assertFalse(folder.exists())
+        for broken in (SystemExit("roto"), UnicodeDecodeError("utf-8", b"x", 0, 1, "roto"), KeyError("roto")):
+            with patch("build_vnext_preview.stage_today", side_effect=broken):
+                self.assertEqual(site_builder.build_site(self.p_home, self.m_home, target)["pirineo"]["hoy"], "NO_PUBLICADA")
+            self.assertFalse(folder.exists())
         self.assertTrue((target / "pirineo" / "index.html").is_file())
 
     def test_status_does_not_invent_missing_data(self):

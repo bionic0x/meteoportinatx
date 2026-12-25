@@ -13,7 +13,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from build_vnext_preview import stage_today
 from public_docs import stage_portal
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -83,8 +82,9 @@ def stage_ski_report(home: Path, api: Path) -> str:
 def stage_preview(out: Path) -> str:
     """Vista previa experimental de «Hoy». Un fallo suyo nunca impide publicar las consolas."""
     try:
+        from build_vnext_preview import stage_today
         stage_today(out)
-    except (OSError, SystemExit) as exc:
+    except (Exception, SystemExit) as exc:
         shutil.rmtree(out, ignore_errors=True)
         print(f"::warning::Vista previa «Hoy» no publicada: {exc}")
         return "NO_PUBLICADA"

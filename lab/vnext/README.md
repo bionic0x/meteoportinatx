@@ -21,7 +21,7 @@ python3 -m http.server 8765      # desde la raíz del repositorio
 
 ## «Hoy» con datos reales
 
-`hoy.html` es la misma pantalla «Hoy», pero con lo que publica el motor del Pirineo. Lee `core.json` y `series.json` del sitio publicado con `public_fetch.js`; no usa credenciales y no escribe nada. `scripts/build_site.py` la publica en `/pirineo/hoy/` junto a la consola y leyendo su misma generación, con una política que solo le deja hablar con su propia web. **Ninguna página la enlaza** y pide a los buscadores que no la indexen. Si falla al prepararse, la web sale sin ella. `python3 scripts/build_vnext_preview.py --out <carpeta> --hoy` guarda una copia recortada para enseñarla, que no se actualiza sola.
+`hoy.html` es la misma pantalla «Hoy», pero con lo que publica el motor del Pirineo. Lee `core.json` y `series.json` del sitio publicado con `public_fetch.js`; no usa credenciales y no escribe nada. `scripts/build_site.py` la publica en `/pirineo/hoy/` junto a la consola y leyendo la copia de los datos publicada en Pages (no el servidor de Render, que la consola puede usar), con una política que solo le deja hablar con su propia web. **Ninguna página la enlaza** y pide a los buscadores que no la indexen. Si falla al montarse, la web sale sin ella. `python3 scripts/build_vnext_preview.py --out <carpeta> --hoy` guarda una copia recortada para enseñarla, que no se actualiza sola.
 
 - **Dos modelos:** la precipitación y el viento salen de uno solo por punto (AROME; si no tiene datos, el siguiente de la lista del motor) y la cota de nieve, de los perfiles del motor, que son de ARPEGE. La pantalla lo dice. El plazo acaba donde acaba el modelo: con AROME, unas 45 horas. Cada bloque de 3 horas empieza una hora antes de su etiqueta, como lo suma el motor.
 - **Lluvia, mezcla o nieve:** cota horaria del perfil que el motor asigna al punto (`core.perfil`: norte, sur, Aran y Pallars); en la divisoria, el de cota más baja en cada hora. Por encima de la cota de cuajado es nieve; entre la de copo y la de cuajado, mezcla. El 24-12-2026 la lectura por encima o por debajo de la cota de copo coincidió con `sobre_cota_copo` en los 46 puntos.
@@ -53,7 +53,7 @@ Los límites de 6 horas, 3 km, 200 m y 2 °C son supuestos de este prototipo, si
 - **Revisión científica:** [informe y respuesta](../../docs/ux-review/vNext/G4/REVISION-CIENTIFICA.md). Defendible con condiciones; la hizo un agente automático, no una persona experta.
 - **Pasadas 6 horas del cálculo** (supuesto) el mapa y la línea de tiempo dejan de pintarlo; cuenta la parte más vieja. El panel conserva los valores con su antigüedad.
 - **Si el motor publica sin perfiles** (pasó el 25-12-2026: el proveedor cortó por cuota), no hay cota en ningún sitio. La página lo explica y da cuándo y cuánta precipitación se espera, sin decir si será lluvia o nieve.
-- **Cuando acaba el modelo del punto** y el siguiente da precipitación después, «Hoy» lo dice, sin sumarla ni ponerle fase.
+- **Cuando acaba el modelo del punto** y el siguiente da precipitación después, «Hoy» lo dice, sin sumarla ni ponerle fase. También avisa si el modelo del punto sale seco y otro da 1 mm o más (supuesto) en el mismo plazo.
 - **Carga:** los datos no esperan al relieve, y en el móvil el mapa se calcula al abrirlo. Si en 25 s (supuesto) no han llegado, se ofrece reintentar.
 - **Hora de la ejecución:** el motor no la publica; se dice la hora del cálculo.
 - La línea de tiempo empieza en el primer bloque posterior al cálculo: el que está en curso solo se ve en «Hoy». La página no descarga sola un cálculo nuevo.

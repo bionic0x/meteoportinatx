@@ -66,6 +66,9 @@
     // Por día local: extremos de la temperatura cada 3 h y suma de lo previsto
     const dias = []; serie.forEach(b => { const k = E.local(E.iso((E.ms(b.ini) + E.ms(b.fin)) / 2), 'es', {day: 'numeric', month: 'numeric'}), T = temp[s.time.findIndex(x => E.utc(x) === b.t)]; let q = dias.at(-1); if (!q || q.k !== k) dias.push(q = {k, t: E.iso((E.ms(b.ini) + E.ms(b.fin)) / 2), ini: b.ini, min: null, max: null, mm: null, parcial: false}); q.fin = b.fin;
       if (T != null) { q.min = q.min == null ? T : Math.min(q.min, T); q.max = q.max == null ? T : Math.max(q.max, T); } if (b.precip == null) q.parcial = true; else q.mm = (q.mm || 0) + b.precip; });
+    // Si el modelo del punto sale seco y otro da 1 mm o más (supuesto) en el mismo plazo, se dice
+    const seco = serie.length > 0 && serie.every(b => b.precip != null && b.precip < E.SECO), discrepan = [];
+    if (seco) for (const m of core.modelos_esperados || core.modelos || []) { if (m === modelo || !s.m[m]) continue; const pr = s.m[m].precipitation || [], l = serie.map(b => pr[s.time.findIndex(x => E.utc(x) === b.t)]).filter(v => v != null), mm = l.reduce((a, v) => a + v, 0); if (mm >= 1) discrepan.push({nombre: (core.modelo_nombre || {})[m] || m, mm}); }
     // Qué dan los demás modelos cuando el del punto se acaba, aunque discrepen. No se suma ni se le pone fase
     const despues = {fin: serie.length ? serie.at(-1).fin : null, otros: []}; if (serie.length) for (const m of core.modelos_esperados || core.modelos || []) {
       if (m === modelo || !s.m[m]) continue; const pr = s.m[m].precipitation || [], l = s.time.map((x, i) => [E.ms(E.utc(x)), pr[i]]).filter(([x, v]) => x - HORA >= E.ms(despues.fin) && v != null); if (!l.length) continue;
@@ -78,7 +81,7 @@
     // El motor puede publicar con la previsión en caché: cuenta la parte más vieja, no la hora de publicación
     const edad = minutos(ahora, core.issued) + Math.max(cache.puntos || 0, cache.perfil || 0), antiguo = edad > ANTIGUO_MIN;
     const m = modelo && fila.modelos && fila.modelos[modelo], cob = m && m.coverage && m.coverage['wind_gusts_10m:0-24h'];
-    return {p, altitud, serie, cotas, modelo, modeloNombre: (core.modelo_nombre || {})[modelo] || modelo, perfiles: perfil.nombres, sinPerfil: sinPerfil(core), dias, despues, edad, antiguo,
+    return {p, altitud, serie, cotas, modelo, modeloNombre: (core.modelo_nombre || {})[modelo] || modelo, perfiles: perfil.nombres, sinPerfil: sinPerfil(core), dias, discrepan, despues, edad, antiguo,
       racha: !antiguo && m && m.racha24 != null ? {valor: m.racha24, parcial: !(cob && cob.complete)} : null, medido: medido(core, p, altitud, ahora), avisos: avisos(core, p, ahora)};
   }
 

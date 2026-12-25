@@ -103,7 +103,7 @@ def copy_today(out):
 
 
 def stage_today(out):
-    """«Hoy» para la web pública, en /pirineo/hoy/: lee la misma generación que la consola y no enlaza al mapa."""
+    """«Hoy» para la web pública, en /pirineo/hoy/: lee los datos publicados junto a la consola y no enlaza al mapa."""
     out.mkdir()
     copy_today(out)
     shutil.copy(ROOT / "src/public_fetch.js", out)
