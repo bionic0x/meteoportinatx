@@ -22,7 +22,7 @@ def scene(seed, forest=0., altitude=0., flag=0.):
         for sunny in (True, False):
             for cover in ("TREELESS", "FOREST"):
                 for kind in ("CLEAN", "NEAR"):
-                    count = 12+(20*(3-band) if cover == "FOREST" else 20*band)+(8*band if kind == "NEAR" else 0)
+                    count = 14+(20*(3-band) if cover == "FOREST" else 20*band)+(8*band if kind == "NEAR" else 0)
                     base = 1+forest*(cover == "FOREST")+altitude*(band < 2)+flag*(kind == "NEAR")+rng.gauss(0, .2)
                     out += [(band, sunny, cover, kind, rng.gauss(base, 1)) for _ in range(count)]
     return out
@@ -39,15 +39,31 @@ class CauseTests(unittest.TestCase):
         self.assertEqual(self.readings(forest=3.), small | {"FOREST": "RELEVANT"})
         self.assertEqual(self.readings(altitude=3.), small | {"ALTITUDE": "RELEVANT"})
         self.assertEqual(self.readings(flag=3.), small | {"FLAG": "RELEVANT"})
+        self.assertEqual(self.readings(forest=-3.), small | {"FOREST": "OPPOSITE"})
         self.assertEqual(self.readings(forest=3., altitude=3.), small | {"FOREST": "RELEVANT", "ALTITUDE": "RELEVANT"})
 
     def test_little_support_or_wide_interval_is_undetermined(self):
         self.assertEqual(n.reading([3.]*5)["reading"], "UNDETERMINED")
         self.assertEqual(n.reading([6., -4.]*4)["reading"], "UNDETERMINED")
-        self.assertEqual(n.reading([-3.]*8)["reading"], "UNDETERMINED")
-        few = [(0, True, c, "NEAR", 1.) for c in ("FOREST", "TREELESS") for _ in range(9)]
-        self.assertIsNone(n.contrast(few, "FOREST"))
-        self.assertIsNone(n.contrast(few, "ALTITUDE"))
+        few = [(2, True, c, "NEAR", 1.) for c in ("FOREST", "TREELESS") for _ in range(9)]
+        self.assertEqual((n.cells(few, "FOREST"), n.cells(few, "ALTITUDE"), n.cells([(1, *x[1:]) for x in few*2], "FOREST")), ({}, {}, {}))
+
+    def test_only_cells_present_in_six_passes_are_averaged(self):
+        def one(gap, extra=None):
+            rows = [(2, True, c, "NEAR", gap*(c == "FOREST")) for c in ("FOREST", "TREELESS") for _ in range(10)]
+            return rows+[(3, True, c, "NEAR", (extra or 0)*(c == "FOREST")) for c in ("FOREST", "TREELESS") for _ in range(10 if extra else 0)]
+        out = n.contrast({f"d{i}": one(2., 50. if i < 5 else None) for i in range(8)}, "FOREST")
+        self.assertEqual((out["used_cells"], out["mean_c"], out["reading"]), (["2200 sur NEAR"], 2., "RELEVANT"))
+        self.assertEqual(out["cells"]["d0"], {"2200 sur NEAR": (2., 10, 10), "2300 sur NEAR": (50., 10, 10)})
+
+    def test_passes_are_chosen_with_ground_measurements_only(self):
+        stations = [{"id": i, "kt": .85, "spread": .01} for i in n.trial.HIGH]
+        altitude = {"Z3": 2229, "Z9": 2145, "ZC": 2413, "LOW": 500}
+        ground = {(i, v): x for i in n.trial.HIGH for v, x in (("32", 4.), ("38", 300.))} | {("LOW", "32"): 20.}
+        self.assertTrue(n.eligible(stations, ground, altitude))
+        self.assertFalse(n.eligible(stations[:2], ground, altitude))
+        self.assertFalse(n.eligible(stations, ground | {("Z3", "32"): 3.9, ("Z9", "32"): 3.9}, altitude))
+        self.assertFalse(n.eligible(stations, ground | {("Z3", "38"): 299.}, altitude))
 
     def test_manifest_is_frozen_and_uses_archived_passes(self):
         doc = n.load()

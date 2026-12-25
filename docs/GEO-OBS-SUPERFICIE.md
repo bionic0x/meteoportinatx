@@ -248,17 +248,23 @@ Si la causa fuera el bosque, el dato podría llegar a servir en la parte alta de
 
 `scripts/nasa_lst_cause.py` lo comprueba píxel a píxel. Lee de Drive ocho originales ya archivados: las pasadas con cielo claro y nieve en fusión. No descarga nada de la NASA ni escribe en Drive. Las pasadas, las huellas y el método están fijados en [`nasa-lst-cause-20261225.json`](datos/geo-obs/nasa-lst-cause-20261225.json) antes de abrir ningún píxel de fuera de las estaciones.
 
-Compara píxeles entre 2000 y 2400 m que son iguales en todo menos en un factor:
+Compara píxeles entre 2000 y 2400 m cambiando un factor e igualando los demás que se conocen. **La nieve de cada píxel no se conoce.**
 
 | Factor | Qué se compara | A igual |
 |---|---|---|
-| Bosque | 25 % o más frente a 5 % o menos | franja de 100 m, orientación y marca |
+| Bosque | 25 % o más frente a 5 % o menos, solo de 2200 a 2400 m | franja de 100 m, orientación y marca |
 | Altitud | 2000-2200 m frente a 2200-2400 m, sin bosque | orientación y marca |
 | Marca de nube | dudosos frente a limpios | franja, orientación y bosque |
 
-Cada factor es **relevante** si el intervalo al 90 % entre pasadas queda entero por encima de +1 °C, y **pequeño** si cabe entero entre −1 y +1 °C. En cualquier otro caso, o con menos de 6 pasadas, queda sin determinar.
+Cada factor es **relevante** si el intervalo al 90 % entre pasadas queda entero por encima de +1 °C, **contrario** si queda entero por debajo de −1 °C, y **pequeño** si cabe entero entre −1 y +1 °C. En cualquier otro caso, o con menos de 6 pasadas, queda sin determinar. Solo cuentan las casillas con 10 píxeles por lado en 6 pasadas o más, y se publican todas.
 
-**Límites:** aquí no se mide la nieve de cada píxel, así que el factor «altitud» incluye que abajo haya menos nieve. El de «bosque» incluye todo lo que acompañe al bosque a la misma altura. Son fechas ya usadas: explica, no valida.
+**Cómo leerlo**
+
+- Un bosque «relevante» apoya la mezcla. Un bosque **«pequeño» no la descarta**: si el terreno sin bosque también ha perdido la nieve, los dos están cálidos. Por eso se compara por encima de 2200 m, donde es más probable que quede nieve.
+- Una altitud «relevante» puede ser solo que abajo haya menos nieve.
+- La marca de nube puede coincidir con más o menos nieve; tampoco se controla.
+- La elección de pasadas tiene bordes: el 9-4-2015 entra con 4,0 °C justos y el 22-3-2013 queda fuera con 3,7.
+- Son fechas ya usadas: explica, no valida.
 
 Lo que sigue describe el diseño común y la primera selección.
 

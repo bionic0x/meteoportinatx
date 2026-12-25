@@ -15,16 +15,18 @@
   "min_pixels": 10,
   "min_passes": 6,
   "contrasts": {
-   "FOREST": "con bosque menos sin bosque, a igual franja de 100 m, orientación norte o sur y marca",
+   "FOREST": "con bosque menos sin bosque, de 2200 a 2400 m, a igual franja de 100 m, orientación norte o sur y marca",
    "ALTITUDE": "sin bosque: 2000-2200 m menos 2200-2400 m, a igual orientación y marca",
    "FLAG": "dudosos menos limpios, a igual franja, orientación y bosque"
   },
-  "estimate": "diferencia de medianas en cada celda de comparación, media por pasada, intervalo t al 90 % entre pasadas",
+  "estimate": "diferencia de medianas en cada casilla; solo casillas con 10 píxeles por lado en 6 pasadas o más; media por pasada e intervalo t al 90 % entre pasadas",
   "reading": {
    "RELEVANT": "intervalo entero por encima de +1 °C",
+   "OPPOSITE": "intervalo entero por debajo de −1 °C",
    "SMALL": "intervalo entero dentro de ±1 °C",
    "UNDETERMINED": "cualquier otro caso o menos de 6 pasadas"
   },
+  "caveat": "la nieve de cada píxel no se mide: un bosque «pequeño» no lo descarta y una altitud «relevante» puede ser falta de nieve",
   "relevant_c": 1.0
  },
  "terrain_sha256": "7226a4bd5cb22b61994b11d3b32063a469cc7b9a2e8f93b4abbe159380678f3c",
