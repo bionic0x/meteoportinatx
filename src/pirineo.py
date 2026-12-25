@@ -165,6 +165,11 @@ MODEL_NAME = {"meteofrance_arome_france_hd": "AROME HD 1,5 km", "icon_eu": "ICON
 # Los dos del oeste son una elección de punto representativo (SUPUESTO), no una estación.
 PROFILE_POINTS = {"norte": (42.62, 1.80), "sur": (42.40, 1.90), "aran": (42.72, 0.85), "pallars": (42.52, 0.95)}
 LEVELS = (925, 850, 700, 600, 500)
+# Cota en paralelo (docs/COTA-MALLA-ESTUDIO.md): norte, Aran y Pallars en nodos de ARPEGE que arrancan bajos, con la
+# superficie real del modelo. El sur va en su sitio de siempre, solo para ver la capa cálida que hoy se pierde al prolongarlo.
+# Se publica para comparar y archivar; ningún diagnóstico, aviso ni pantalla la usa.
+PARALLEL_POINTS = {"norte": (42.70, 1.80), "sur": PROFILE_POINTS["sur"], "aran": (42.80, 0.70), "pallars": (42.50, 1.20)}
+PARALLEL_FIELDS = ("tw0_m", "cota_copo_m", "cota_cuajado_m", "cota_estado", "cota_condicion", "riesgo_engelante_estado", "pr_mm")
 # 0.6.1 · paridad con el motor costero: ausencia de dato = UNKNOWN, nunca 0 ni «sin señal».
 NOW_TOLERANCE_MIN = 90          # el valor «ahora» de un punto debe estar a ≤90 min de la hora actual
 INVERSION_MIN_SPAN_M = 300      # desnivel mínimo entre estaciones para afirmar un gradiente
@@ -377,6 +382,45 @@ GRID_VARS = ("temperature_2m", "dew_point_2m", "precipitation", "snowfall",
              "wind_speed_10m", "wind_gusts_10m", "freezing_level_height")
 GRID_SUMS = ("precipitation", "snowfall")
 GRID_STEP_H = 3
+
+
+def src_profile_parallel() -> dict:
+    """Las cuatro columnas de la cota en paralelo, en una sola petición y sin reintentos."""
+    points = list(PARALLEL_POINTS.values())
+    hv = [f"{v}_{p}hPa" for p in LEVELS for v in ("temperature", "relative_humidity", "geopotential_height")]
+    q = {"hourly": ",".join(hv + ["temperature_2m", "dew_point_2m", "surface_pressure", "precipitation"]),
+         "models": "meteofrance_arpege_europe", "forecast_hours": 72, "timezone": "UTC",
+         "latitude": ",".join(f"{a:.2f}" for a, _ in points), "longitude": ",".join(f"{b:.2f}" for _, b in points),
+         "elevation": ",".join(["nan"] * len(points))}                  # superficie real del modelo, no la del terreno
+    res = pd.get_json("https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(q, safe=","), timeout=30, retries=0)
+    if not isinstance(res, list) or len(res) != len(points):
+        raise ValueError(f"Se esperaban {len(points)} columnas")
+    return {k: {**(row.get("hourly") or {}), "_elevation": row.get("elevation")} for k, row in zip(PARALLEL_POINTS, res)}
+
+
+def parallel_levels(raw: dict | None, state: str, age_min: float | None = None) -> dict:
+    """Bloque `cota_paralela`: series compactas por columna, con la misma física que el perfil publicado."""
+    out = {"estado": "EXPERIMENTAL" if raw else "UNKNOWN", "fuente": state, "edad_min": None if age_min is None else round(age_min),
+           "nota": "Cota de nieve calculada en otras columnas, solo para compararla con la actual. No la usa ningún "
+                   "diagnóstico, aviso ni pantalla. Sin contrastar en la vertiente norte francesa.",
+           "columnas": {}}
+    for name, h in (raw or {}).items():
+        surface, times = h.get("_elevation"), h.get("time") or []
+        if not times or not isinstance(surface, (int, float)) or isinstance(surface, bool) or not math.isfinite(surface):
+            out["columnas"][name] = {"estado": "UNKNOWN", "motivo": "sin horas o sin superficie del modelo"}
+            continue                                             # sin superficie real no se sabría qué niveles descartar
+        start = pd.parse_time(times[0])
+        if start is None or any(pd.parse_time(t) != start + timedelta(hours=i) for i, t in enumerate(times)):
+            out["columnas"][name] = {"estado": "UNKNOWN", "motivo": "horas no consecutivas"}
+            continue                                             # las series van sin hora propia: tienen que ser seguidas
+        void = [None] * len(times)                               # el viento no se pide: no interviene en la cota
+        rows = profile_diag({**{f"wind_{v}_{p}hPa": void for v in ("speed", "direction") for p in LEVELS}, **h})
+        lat, lon = PARALLEL_POINTS[name]
+        out["columnas"][name] = {"estado": "OK", "lat": lat, "lon": lon, "superficie_m": _r(surface, 0), "desde": times[0], "horas": len(times),
+                                 **{f: [x[f] for x in rows] for f in PARALLEL_FIELDS}, "capa_calida": [bool(x["capa_calida"]) for x in rows]}
+    if raw and all(c["estado"] == "UNKNOWN" for c in out["columnas"].values()):
+        out["estado"] = "UNKNOWN"
+    return out
 
 
 def src_grid_om() -> dict:
@@ -1502,6 +1546,13 @@ def build(dem: dict | None = None) -> dict:
         except Exception as exc:
             srcs["puntos"] += f" → respaldo MET Norway falló: {type(exc).__name__}"
     prof = {k: profile_diag(v) for k, v in (prof_raw or {}).items()}
+    # Después de las fuentes principales y aislada: su fallo no cambia nada más, ni aparece como fuente del diagnóstico.
+    try:
+        val, st = _cached("perfil_paralelo", 60, src_profile_parallel)
+        paralela = parallel_levels(val, st, SOURCE_AGE_MIN.get("perfil_paralelo"))
+    except Exception as exc:
+        paralela = parallel_levels(None, f"error: {type(exc).__name__}")
+    SOURCE_AGE_MIN.pop("perfil_paralelo", None)
     atmos_detail = {}
     try:
         raw_atmos, state_atmos = _cached("atmosfera_detalle", 180, atmos.fetch_profiles)
@@ -1627,7 +1678,7 @@ def build(dem: dict | None = None) -> dict:
             "modelos": points["modelos"] if points else [], "modelo_nombre": MODEL_NAME,
             "modelos_esperados": OM_MODELS,
             "puntos": resumen,
-            "series": points["puntos"] if points else {}, "perfil": prof, "atmosfera_detalle": atmos_detail,
+            "series": points["puntos"] if points else {}, "perfil": prof, "cota_paralela": paralela, "atmosfera_detalle": atmos_detail,
             "foehn": foehn_diag(points["puntos"] if points else None, pmap, prof.get("norte")),
             "regimen_diario": {k: fase.regimen_diario(v) for k, v in prof.items() if isinstance(v, list)},
             "orografia": relieve["orografia"], "cubeta_fria": relieve["cubeta_fria"],

@@ -36,6 +36,8 @@
 | `ax-experimental.yml` | `17 3 * * *` | experimento Ax (geo05) |
 | `nwp-proveedores.yml` | `47 9,21 * * *` | `scripts/provider_cycles.py`, que pide los metadatos de ciclo de los modelos (`pirineo_meta._meta_url`; que sea Open-Meteo es SUPUESTO) |
 
+Desde el 25-12-2026, `nowcast.py export` hace una petición más por ciclo para la [cota en paralelo](COTA-MALLA-ESTUDIO.md#cálculo-en-paralelo): cuatro columnas de ARPEGE, sin reintentos y después de las fuentes principales.
+
 Solo a mano (`workflow_dispatch`): `a1-ensemble-probe`, `alp-rc4-stations`, `atmos-fields`, `geo05-ax-e2`, `nwp-station-probe` y `temporadas-aemet`. El hub (`src/nowcast_hub.html`) también consulta Open-Meteo desde el navegador de cada visitante, fuera del CI.
 
 **Riesgo observado:** `deploy.yml` se ejecuta en casi cada push a `main`, porque casi todos tocan `src/`, `scripts/` o `tests/`. El 17-12 hubo decenas de fusiones, y cada una lanzó una adquisición completa que compartía la cuota de Open-Meteo con las capturas programadas. Que eso causara el 429 es **SUPUESTO**: Open-Meteo no informa de la cuota consumida.
