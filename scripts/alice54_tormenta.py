@@ -17,7 +17,7 @@ OESTE, SUR, ESTE, NORTE = -0.5, 37.6, 3.5, 40.6
 ANCHO, ALTO = 400, 300
 PORTINATX = (1.52, 39.11)
 # Marcas de la leyenda oficial: posición en píxeles y valor. Barra de x=149 a x=635.
-MARCAS_RAYOS = ((149, 1.0), (635, 20.0))                                        # destellos en 5 min; "20+"
+MARCAS_RAYOS = ((149, 1.0), (406, 10.0), (635, 20.0))     # destellos que cubren un píxel en 5 min; "20+"
 MARCAS_TEMP = ((149, -80.0), (238, -60.0), (369, -30.0), (495, 0.0), (635, 30.0))   # °C; satura en -80
 VENTANAS = (("2025-10-11T13:30", "2025-10-11T18:00"), ("2025-10-12T04:00", "2025-10-12T09:30"))
 
@@ -88,7 +88,8 @@ def analizar(origen):
     grados = np.array([interpolar(150 + int(np.abs(esc_ir - g).argmin()), MARCAS_TEMP) for g in range(256)])
     r = []
     for t in instantes(5):
-        o = {"utc": f"{t:%Y-%m-%dT%H:%M}Z", "destellos_max_15km": None, "nucleo_xy_km": None, "nube_min_15km_C": None}
+        o = {"utc": f"{t:%Y-%m-%dT%H:%M}Z", "destellos_max_15km": None, "nucleo_xy_km": None, "nube_min_15km_C": None,
+             "nube_mediana_15km_C": None}
         if (origen / nombre("li", t)).exists():
             a = abrir(nombre("li", t))
             n = np.zeros(d.shape)
@@ -98,12 +99,15 @@ def analizar(origen):
                 val = [interpolar(149 + int(((esc_li - c) ** 2).sum(1).argmin()), MARCAS_RAYOS) for c in col]
                 n[con] = np.array(val)[inv.ravel()]
             o["destellos_max_15km"] = round(float(n[d < 15].max()))
+            # Media de todos los píxeles activos: no es el seguimiento de una célula.
             nucleo = (n >= 10) & (d < 60)
             if nucleo.any():
                 o["nucleo_xy_km"] = [round(float(dx[nucleo].mean())), round(float(dy[nucleo].mean()))]
         if t.minute % 10 == 0 and (origen / nombre("ir", t)).exists():
             c = grados[abrir(nombre("ir", t))[..., 0]]
             o["nube_min_15km_C"] = round(float(np.percentile(c[d < 15], 5)))
+            o["nube_mediana_15km_C"] = round(float(np.median(c[d < 15])))
+            o["nube_bajo_m70C_120km_km2"] = round(float((c[d < 120] <= -70).sum() * km2), -2)
             o["nube_bajo_m50C_120km_km2"] = round(float((c[d < 120] <= -50).sum() * km2), -2)
         r.append(o)
     return r
@@ -116,9 +120,9 @@ def main():
     a = p.parse_args()
     if a.execute:
         descargar(a.datos)
-    print(json.dumps({"schema": "alice54-tormenta/1", "operational": False,
+    print(json.dumps({"schema": "alice54-tormenta/2", "operational": False,
                       "fuente": "EUMETView (EUMETSAT): LI AFA y FCI IR10.5; valores leídos de la escala de color",
-                      "limites": "satura en 20 destellos/5 min y en -80 °C; nubes sin corregir paralaje (10-15 km)",
+                      "limites": "el color más intenso de los mapas equivale a unos 18 destellos o más; temperatura satura en -80 °C; nubes sin corregir paralaje (10-15 km)",
                       "centro_lon_lat": PORTINATX, "serie": analizar(a.datos)}, ensure_ascii=False))
     return 0
 

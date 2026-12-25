@@ -15,7 +15,7 @@ class Tormenta(unittest.TestCase):
     def test_escalas(self):
         self.assertEqual(m.interpolar(495, m.MARCAS_TEMP), 0)
         self.assertEqual(m.interpolar(0, m.MARCAS_TEMP), -80)
-        self.assertAlmostEqual(m.interpolar(392, m.MARCAS_RAYOS), 10.5)
+        self.assertEqual(m.interpolar(406, m.MARCAS_RAYOS), 10)
         self.assertEqual(m.interpolar(999, m.MARCAS_RAYOS), 20)
 
     def test_serie_completa_y_ordenada(self):

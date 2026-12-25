@@ -14,6 +14,11 @@ class Hidrograma(unittest.TestCase):
         for i, mm in enumerate((26.8, 68.8, 70.2)):
             self.assertAlmostEqual(sum(s[24 * i:24 * i + 24]), mm, places=6)
 
+    def test_dias_utc_coinciden_con_la_prensa(self):
+        s = h.serie()           # hora local: el día UTC empieza dos etiquetas más tarde
+        self.assertAlmostEqual(sum(s[26:50]), 65.2, places=6)
+        self.assertAlmostEqual(sum(s[50:]), 70.2, places=6)
+
     def test_conserva_el_volumen(self):
         e = h.exceso(h.repartir(h.serie()), 30.8)
         q = h.hidrograma(e, 100.0, 1.0)

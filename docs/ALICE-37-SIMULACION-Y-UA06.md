@@ -180,7 +180,8 @@ gran socavón al ceder una acera en la entrada de la zona turística, pasarelas 
 arrastradas hasta el mar. [14-10-2025](https://www.periodicodeibiza.es/pitiusas/ibiza/2025/10/14/2490377/tiempo-ibiza-habia-visto-torrentada-asi-desde-1977.html):
 los vecinos no recordaban una torrentada así desde 1977. Un representante vecinal
 atribuyó el hundimiento de una acera a la circulación del agua. Que sea el del punto señalado es posible: la prensa habla
-de una acera, sin ubicarla, y el testimonio, de la carretera. Los medios dan 183 mm de jueves a domingo y 65,2 mm el sábado; la serie horaria da 68,8 mm. Sin resolver.
+de una acera, sin ubicarla, y el testimonio, de la carretera. Los medios dan 183 mm de jueves a domingo y 65,2 mm el sábado; la serie horaria da 68,8 mm. La
+diferencia se resuelve al pasar la serie de hora local a días UTC: da 65,2 mm.
 
 ## Fotos y vídeo aportados
 
