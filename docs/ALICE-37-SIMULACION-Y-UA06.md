@@ -9,11 +9,12 @@ inundaciones. Continúa [ALICE-31](ALICE-31-RELIEVE-Y-OBRA.md).
 |---|---|---|---|---|
 | Torrente principal | ~180 ha en el puente | Bancales, estrechamiento junto al hotel, playa | Modelo, vídeo, fotos, prensa y testimonio | Altura del agua con hora |
 | Ladera del este | ~4,5 ha | Socavón de la acera (hipótesis) | Modelo, foto y testimonio | Causa, drenaje, foto fechada |
-| Calle del oeste | ~12 ha | Aparcamiento (hipótesis) | Modelo, vídeo y testimonio | Imbornales, tubos, recorrido real |
+| Calle y ladera del sur | ~12 ha | Aparcamiento (hipótesis) | Modelo, vídeo y testimonio | Imbornales, tubos, recorrido real |
 
-Los dos últimos no pasan por el puente de la C-733: actuar solo sobre el cauce o el puente no los resolvería. Son
-conclusiones provisionales de una investigación experimental, no un estudio de inundabilidad ni un aviso. La vía de la
-calle no ha tenido verificación independiente.
+En el modelo, los dos últimos llegan al torrente aguas abajo del puente de la C-733. Si las hipótesis son correctas, actuar
+solo sobre el puente no los evitaría. En el socavón no se descarta la erosión del torrente, así que no se concluye nada
+sobre el cauce. Son conclusiones provisionales de una investigación experimental: no es un estudio de inundabilidad ni un
+aviso, y no sirve para atribuir responsabilidades ni para decidir obras.
 
 ## Simulación del cruce A según su abertura
 
@@ -171,8 +172,8 @@ lluvia, la respuesta de la cuenca y la recuperación del suelo. Contando solo el
 
 - **Compatible con el testimonio, pero no lo prueba:** con paso abierto, cualquier caudal de 4 a 40 m³/s dejaría más de
   2 m hasta la cota de la calzada (17,3 m; la cara inferior del tablero está más baja, UNKNOWN). No valida el caudal.
-- **Con toda la obra (SUPUESTO)**, la misma lluvia daría en el cruce un 34 % más de volumen (14–81 %) y un 15–18 % más de
-  caudal máximo (6–41 %).
+- **Con toda la obra (SUPUESTO)**, la misma lluvia daría en el cruce un 34 % más de volumen (14–81 %) y un 14–17 % más de
+  caudal máximo (5–43 %).
 
 **Prensa.** [Periódico de Ibiza, 13-10-2025](https://www.periodicodeibiza.es/pitiusas/ibiza/2025/10/13/2489601/alice-deja-litros-sant-joan-ceba-los-arenales-portinatx.html):
 gran socavón al ceder una acera en la entrada de la zona turística, pasarelas de s'Arenal Gros y Petit dañadas y piedras
@@ -188,26 +189,40 @@ derechos y privacidad. Que sean de Alice es testimonio de quien los aporta. Lo q
 
 | Archivo (SHA-256, inicio) | Observado | Interpretación |
 |---|---|---|
-| Socavón (`2abcfe5a3f87`) | Falta un tramo de **acera** en el borde exterior de una curva. Debajo hay arena, con conductos negros al aire. En el encuadre la calzada no se ve rota | Compatible con el punto señalado. Apoya arena sin contener bajo la acera; no dice de dónde vino el agua |
-| Pasarela (`1f12e277e8d2`) | Pasarela de madera torcida junto a un muro, con el terreno excavado bajo los apoyos | Erosión en el estrechamiento junto al hotel. El relieve de 2024 ya no describe ese fondo |
-| Playa (`98b63f26b09f`, `78e07c108446`) | Agua embalsada, cauce abierto en la arena y un chasis con ruedas arrastrado | Fuerza de arrastre alta; no da caudal |
-| Vídeo (`68b991641b12`) | Aparcamiento cubierto de agua marrón. Detrás, bancales inundados con agua cayendo de uno a otro | Ver abajo |
+| Socavón (`2abcfe5a3f87`) | Falta un tramo de **acera** en el borde exterior de una curva. Debajo hay arena, con conductos negros al aire. En el encuadre la calzada no se ve rota | Compatible con ese tramo de la curva, mirando al sureste; no fija el punto con menos de unas decenas de metros. Apoya arena sin contener bajo la acera; no dice de dónde vino el agua |
+| Pasarela (`1f12e277e8d2`) | Pasarela de madera torcida junto a un muro, con el terreno excavado bajo los apoyos | Erosión compatible con el estrechamiento junto al hotel; ubicación sin confirmar. Si es ahí, el relieve de 2024 puede no describir el fondo actual |
+| Playa (`98b63f26b09f`, `78e07c108446`) | Agua embalsada, cauce abierto en la arena y un chasis con ruedas entre restos | El agua movió o rodeó objetos; origen y distancia UNKNOWN; no da caudal |
+| Vídeo (`68b991641b12`) | Aparcamiento cubierto de agua marrón y, al principio, agua marrón sobre la propia calle. Detrás, bancales inundados con agua cayendo de uno a otro | Ver abajo |
 
-**Lugar del vídeo:** desde la calle, hacia el nordeste, sobre el aparcamiento de (371963, 4329722). Lo propuso este análisis
-a partir de la ortofoto y lo confirmó quien lo aporta.
+**Lugar del vídeo:** desde un punto elevado junto a la calle, hacia el nordeste, sobre un aparcamiento al oeste de los
+bancales. Lo propuso este análisis a partir de la ortofoto y lo confirmó quien lo aporta. En los datos de 2024 no se han
+localizado la torre eléctrica ni la pantalla verde que se ven en el vídeo. Se omiten las coordenadas por privacidad.
 
 - **Bancales del torrente:** se inundan donde lo hace el modelo. No sirve para elegir caudal: de 3,71 a 20,63 m³/s la zona
-  mojada pasa de 2.280 a 2.660 m² y la profundidad mediana de 0,24 a 0,49 m. Tampoco se sabe si es el momento máximo.
-- **Aparcamiento:** está a 18,2 m, unos 8 m por encima de esos bancales. El torrente no explica esa agua.
-- **Testimonio local (25-12-2026):** durante Alice bajaba mucha agua por esa calle. Respalda la vía, no la cantidad.
-- **Agua de la calle (hipótesis):** por la calle baja el agua de una ladera de unas 12 ha, al sur, y pasa a 10–20 m de allí.
-  En el relieve sin alterar entran en el aparcamiento solo 0,2 ha; al añadir errores de 5 a 20 cm, en 6 de 9 pruebas entran
-  entre 7 y 12 ha. Con el cálculo de referencia de Alice serían 0,8–2,7 m³/s. No se conocen imbornales, tubos ni bordillos:
-  UNKNOWN. Sin verificación independiente.
+  mojada pasa de unos 2.280 a 2.670 m² y la profundidad mediana de 0,24 a 0,49 m (recuadro x 372000–372064,
+  y 4329705–4329760, malla de 2 m, más de 0,1 m de agua). Tampoco se sabe si es el momento máximo.
+- **Aparcamiento:** está unos 8 m por encima de esos bancales. El torrente no explica esa agua. Hay dos explicaciones, que
+  el vídeo no permite separar:
+  1. **Lluvia propia.** Recoge unas 0,2 ha. Sin salida, la lluvia del día 12 bastaría para unos 20 cm (SUPUESTO).
+  2. **Agua de la calle (hipótesis).** La apoyan el agua sobre la calle en el vídeo y el testimonio local del 25-12-2026:
+     durante Alice bajaba mucha agua por ella. No dicen cuánta.
+- **Ruta en el relieve de 2024:** unas 8 ha de ladera, al sur, llegan por la C-733, cruzan un campo y alcanzan la calle;
+  con lo que se suma después son unas 12 ha. Desde un punto bajo de la calle el modelo saca el agua por un solar, a unos
+  10 m del borde del aparcamiento, y la lleva al torrente. Cunetas, bordillos, imbornales y obras posteriores pueden
+  cambiar esa ruta: UNKNOWN.
+- **¿Entra en el aparcamiento?** Sin alterar el relieve, no. Con errores supuestos de 5, 10 y 20 cm entran 7 ha o más en el
+  7, 42 y 72 % de 60 pruebas cada uno, casi siempre cruzando la calle y no bajando por ella. Con errores más suaves, el total
+  baja del 40 al 16 %. No es una probabilidad: el relieve no recoge bordillos ni muretes, y un murete de 50 cm lo cambia.
+- **Caudal por esa vía:** 1,3–2,2 m³/s con el cálculo de referencia (12 ha) y 0,9–2,6 al variar umbral, lluvia del día 9 y
+  reparto. Con la misma incertidumbre que los otros dos lugares, 0,2–2,7 m³/s (SUPUESTO). El verificador proponía 0,7–2,0,
+  pero con otras superficies y recorridos.
 
 **Verificación independiente (25-12-2026).** Reprodujo la aritmética y seis casos de la tabla del cruce, y obligó a corregir
 el desnivel del torrente (decía 6–9 m), el rango del caudal (9–17), los solapes de superficie y varias frases demasiado
-firmes. Las correcciones no han pasado una segunda verificación.
+firmes. **Segunda verificación (25-12-2026).** Confirmó esas correcciones y obligó a rehacer la vía de la calle, que se describía mal y
+con demasiada seguridad, y a rebajar la lectura de las fotos. Las cifras de las pruebas con errores del relieve son suyas.
+No repitió la simulación del cruce ni la de los bancales, ni contrastó la lluvia original de AEMET. Estos últimos cambios
+no se han vuelto a verificar.
 
 ## Estado de las prioridades
 

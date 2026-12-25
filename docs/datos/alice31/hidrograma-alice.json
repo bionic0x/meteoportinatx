@@ -128,6 +128,68 @@
         "volumen_m3": 2092
       }
     },
+    "calle_y_ladera_sur": {
+      "P0=20 previa=0 concentracion=1": {
+        "pico_m3s": 1.51,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 10326
+      },
+      "P0=20 previa=0 concentracion=4": {
+        "pico_m3s": 2.49,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 10326
+      },
+      "P0=20 previa=17.2 concentracion=1": {
+        "pico_m3s": 1.56,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 12062
+      },
+      "P0=20 previa=17.2 concentracion=4": {
+        "pico_m3s": 2.61,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 12062
+      },
+      "P0=30.8 previa=0 concentracion=1": {
+        "pico_m3s": 1.25,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 7530
+      },
+      "P0=30.8 previa=0 concentracion=4": {
+        "pico_m3s": 2.0,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 7530
+      },
+      "P0=30.8 previa=17.2 concentracion=1": {
+        "pico_m3s": 1.33,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 9033
+      },
+      "P0=30.8 previa=17.2 concentracion=4": {
+        "pico_m3s": 2.16,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 9033
+      },
+      "P0=50 previa=0 concentracion=1": {
+        "pico_m3s": 0.87,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 4377
+      },
+      "P0=50 previa=0 concentracion=4": {
+        "pico_m3s": 1.31,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 4377
+      },
+      "P0=50 previa=17.2 concentracion=1": {
+        "pico_m3s": 0.97,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 5515
+      },
+      "P0=50 previa=17.2 concentracion=4": {
+        "pico_m3s": 1.51,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 5515
+      }
+    },
     "ladera_con_obra_SUPUESTO": {
       "P0=20 previa=0 concentracion=1": {
         "pico_m3s": 0.61,

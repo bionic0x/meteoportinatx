@@ -24,7 +24,8 @@ LLUVIA = {
 # La prensa da 183 mm de jueves a domingo; la serie horaria empieza el viernes y suma 165,8.
 LLUVIA_DIA_9_MM = 17.2          # SUPUESTO: diferencia entre ambas cifras
 # Superficie (ha), recorrido más largo (km) y pendiente media, del MDT50cm de 2024.
-CUENCAS = {"torrente_en_puente": (179.7, 3.75, 0.081), "ladera_en_socavon": (4.53, 0.52, 0.091)}
+CUENCAS = {"torrente_en_puente": (179.7, 3.75, 0.081), "ladera_en_socavon": (4.53, 0.52, 0.091),
+           "calle_y_ladera_sur": (11.94, 0.716, 0.261)}
 # Calles y parcelas PROYECTADAS que vierten a la ladera según el relieve de 2024, sin contar dos veces los solapes.
 # Que estén ya asfaltadas o compactadas en su totalidad es un SUPUESTO.
 OBRA_LADERA_M2 = {"asfalto": 3027, "tierra_compactada": 11066}
