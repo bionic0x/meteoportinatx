@@ -13,7 +13,7 @@ forzamiento hidrológico certificado. Continúa ALICE-48 a 53 y [ALICE-37](ALICE
 | P0 | IMERG Late | **Pendiente.** 1.008 archivos catalogados; exige acceso con cuenta |
 | P1 | IMERG frente a ERA5-Land | Hecho con Early |
 | P1 | Preacondicionamiento por Ex-Gabrielle | Primera estimación, con ERA5-Land |
-| P1 | Regeneración convectiva con FCI y LI | **Pendiente.** Lo archivado es de 2026; hay que adquirirlo de EUMETSAT |
+| P1 | Regeneración convectiva con FCI y LI | Primera reconstrucción con imágenes públicas. **Faltan** los datos nativos |
 | P2 | Forzamientos a ANUGA–SWMM | **No procede aún:** ningún producto de lluvia supera el contraste |
 
 ## Datos
@@ -71,6 +71,39 @@ En el cálculo de referencia de ALICE-37, sumar 16–38 mm de lluvia previa:
 
 Es un efecto real pero secundario: con 95,6 mm caídos el 10 y el 11, el suelo ya estaba mojado. El umbral de 30,8 mm puede
 incluir una humedad media, así que sumarla podría contarla dos veces. Queda dentro del rango de 3–18 m³/s.
+
+## La tormenta vista por satélite
+
+Imágenes del visor público de EUMETSAT: rayos (LI, cada 5 min) y temperatura de nubes (FCI, cada 10 min). Los valores se
+leen de la escala de color y saturan en 20 destellos/5 min y en −80 °C. Programa `scripts/alice54_tormenta.py`; serie en
+`docs/datos/alice54/tormenta.json`. Las imágenes no se incluyen aquí.
+
+**12 de octubre, hora local (UTC+2). Distancias a Portinatx:**
+
+| Hora | Observado |
+|---|---|
+| 06:00–07:20 | Núcleo eléctrico al oeste, a 30–50 km, sobre el mar |
+| 07:35–09:45 | 10 o más destellos/5 min a menos de 15 km **sin interrupción**; saturado en buena parte del periodo |
+| 07:30–08:00 | La nube pasa de −60 °C a −80 °C o menos en media hora |
+| 08:00–09:00 | Centro del núcleo a 8–15 km al oeste y suroeste. Es la hora de los 57,4 mm en la estación |
+| 09:00–10:40 | El núcleo deriva al sur de la isla, a 15–30 km, con un repunte de 10:15 a 10:40 |
+| 11:00 | Sin rayos a menos de 15 km |
+
+La nube por debajo de −50 °C crece de unos 17.000 a 26.000 km² a menos de 120 km, mientras el núcleo apenas se aleja.
+
+**11 de octubre:** otra tormenta dejó núcleos cerca de 16:20 a 18:40 locales, primero al sur y luego al norte. Coincide con los
+43,6 mm que midió la estación de 17:00 a 19:00.
+
+**Interpretación (SUPUESTO):** un núcleo activo casi tres horas y casi anclado a Ibiza, bajo una nube que se expande, es
+**compatible con regeneración** sobre el mismo sitio. No lo demuestra: hacen falta el viento en altura, el radar o los
+destellos individuales para separar células nuevas de una sola que se mueve despacio.
+
+- Explica por qué IMERG acierta la hora y falla la cantidad: el núcleo mide decenas de km y cambia en minutos.
+- La lluvia estimada H60B da unos 37 mm el día 12 y 15 mm la tarde del 11 en Portinatx, también por debajo de la estación.
+- Las nubes aparecen desplazadas 10–15 km por el ángulo de visión (paralaje). No se ha corregido.
+
+**Datos nativos.** El catálogo de EUMETSAT tiene los destellos (LFL, unos 0,1 MB cada 10 min) y las imágenes FCI (1 GB cada
+10 min) de esas horas. Descargarlos exige cuenta.
 
 ## Límites
 
