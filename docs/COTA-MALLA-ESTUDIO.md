@@ -4,9 +4,9 @@
 
 ## Respuesta corta
 
-No hace falta una malla. Basta con **mover tres de las cuatro columnas** (norte, Aran y Pallars) a nodos bajos de ARPEGE, con el mismo número de peticiones. En las horas con precipitación se podría afirmar lluvia o nieve el 56 % de las veces, frente al 39 % de hoy. En los puntos de esos tres perfiles, donde hoy no se sabe casi nada, se pasaría del 4 al 38 %.
+No hace falta una malla. Basta con **mover tres de las cuatro columnas** (norte, Aran y Pallars) a nodos bajos de ARPEGE y pedirlas con su superficie real, sin prolongarlas y con el mismo número de peticiones. En las horas con precipitación se podría afirmar lluvia o nieve el 55 % de las veces, frente al 39 % de hoy. En los puntos de esos tres perfiles, donde hoy no se sabe casi nada, se pasaría del 4 al 36 %.
 
-Por encima de 1.500 m no hay señal de que se acierte menos. En los valles el error es mayor y tiende a cálido. En la vertiente norte francesa no se ha podido comprobar.
+Por encima de 1.500 m no hay señal de que se acierte menos. En los valles del sur nada cambia: el error seguiría siendo mayor y tendería a cálido. En la vertiente norte francesa no se ha podido comprobar.
 
 ## Qué pasa hoy
 
@@ -37,23 +37,26 @@ Horas con precipitación en los 46 puntos:
 | Motor de hoy | 39 % | 54 % | 0,62 °C | 69 % | 11,6 |
 | Las cuatro de hoy, con la superficie real | 34 % | 50 % | 0,55 °C | 92 % | 11,6 |
 | Control: las cuatro de hoy, llevadas a 1.200 m | 48 % | 90 % | 0,60 °C | 100 % | 11,6 |
-| **Tres recolocadas y prolongadas 150 m, sur igual** | 56 % | 92 % | 0,55 °C | 100 % | 11,6 |
+| **Tres recolocadas, sur igual** | 55 % | 89 % | 0,55 °C | 100 % | 11,6 |
+| Tres recolocadas y prolongadas 150 m, sur igual | 56 % | 92 % | 0,55 °C | 100 % | 11,6 |
 | Seis columnas bajas | 48 % | 84 % | 0,54 °C | 100 % | 17,4 |
 | Seis columnas bajas, prolongadas 150 m | 53 % | 92 % | 0,54 °C | 100 % | 17,4 |
 
-- **La cota conocida engaña:** el control muestra que se llega al 90 % solo con suponer un gradiente fijo hacia abajo, sin columnas mejores. Lo que aporta recolocar es suponer mucho menos (150 m, en vez de hasta 1.046) y afirmar más.
+- **La cota conocida engaña:** el control muestra que se llega al 90 % solo con suponer un gradiente fijo hacia abajo, sin columnas mejores. Recolocar permite afirmar más sin suponer nada en esas tres columnas, cuando el control las baja hasta 1.046 m.
+- **Prolongar no compensa:** con precipitación, 150 m añaden medio punto y borran capas cálidas. Solo Camurac perdería mucho sin ella: se quedaría en el 5 %, en vez del 27.
 - **El acierto es parecido, no mejor.** En las mismas 796 horas, 0,58 °C frente a 0,62; la diferencia es compatible con cero (IC del 95 %: de −0,19 a +0,02 °C). La columna sur es la misma en las dos.
 - **La cobertura sí aumenta:** entre 10 y 23 puntos más de horas en que se puede afirmar (IC del 95 % remuestreando episodios).
+- **El resultado depende del nodo, pero no de haberlo elegido bien:** con las 414 combinaciones de nodos bajos de la zona saldría entre el 52 y el 64 %, con una mediana del 58 %. La propuesta queda por debajo de la mediana. Más cobertura no es motivo para cambiar de nodo: sin estaciones no se sabe cuál acierta más.
 - **Más columnas no ayudan:** ni 8, ni 12, ni las 49 bajas reducen el error. El nodo propio de cada punto deja la cobertura en el 12 %, porque el terreno de ARPEGE es alto casi en todas partes.
 - **Lo que más limita ahora es el hielo de la nube**, no la cota: con cinco niveles de presión el motor a menudo no sabe si habrá copos.
 - Las unidades son puntos × variables / 10, con el viento por niveles. La malla de superficie que ya se pide cuesta unas 396.
 
 ## Condiciones para llevarlo al motor
 
-1. **La lluvia engelante se calcula con la columna sin prolongar.** Prolongarla templa el fondo y borra capas cálidas: en las seis columnas, con 150 m, de 601 horas-columna quedan 254, y de 10 con precipitación quedan 2.
-2. **La prolongación se declara y se limita a 150 m.** Con precipitación, 250 m no aportan casi nada más.
-3. **`elevation=nan` en las columnas recolocadas**, y guardar la superficie real junto al dato.
-4. **En la divisoria se afirmará menos:** en Envalira se pasa del 81 al 69 % y en Puymorens del 90 al 79 %, porque ahora cuentan de verdad los dos perfiles.
+1. **`elevation=nan` en las tres columnas recolocadas**, y guardar la superficie real junto al dato. Sin prolongarlas.
+2. **La lluvia engelante, siempre con la superficie real.** Prolongar una columna templa el fondo y borra capas cálidas. En las tres recolocadas, 150 m dejarían en 175 las 373 horas-columna con capa cálida, y en 0 las 2 que tienen precipitación.
+3. **El sur es una excepción que ya existe hoy.** Se deja como está para no perder los valles de la Cerdanya, pero va prolongada 232 m. Con la superficie real de ese nodo habría 63 horas con capa cálida; como se pide hoy quedan 7. Ninguna de las 63 tenía precipitación en estos datos. La engelante del sur también debería calcularse con la superficie real.
+4. **En la divisoria se afirmará menos:** en Envalira se pasa del 81 al 70 % y en Puymorens del 90 al 84 %, porque ahora cuentan de verdad los dos perfiles.
 5. **Primero en paralelo**, sin sustituir la cota actual, hasta compararla con días de nieve.
 
 Para pintar la nieve en el mapa, cada zona usaría la columna de su vertiente. Eso está por diseñar y no se ha evaluado aquí.
@@ -63,7 +66,7 @@ Para pintar la nieve en el mapa, cada zona usaría la columna de su vertiente. E
 - **No hay cotas de nieve observadas.** Se comprueba el bulbo húmedo; que el copo llegue unos 300 m por debajo de Tw = 0 °C es una convención del motor, sin calibrar.
 - **La vertiente norte francesa no se ha contrastado**, y ahí está buena parte de la mejora.
 - **Son 7 episodios, y uno aporta el 68 % de los datos con precipitación.** Los intervalos son orientativos.
-- **Valles:** prolongando la columna hasta cuatro estaciones situadas entre 106 y 242 m por debajo, el error con precipitación es de 1,20 °C, con +0,95 °C de sesgo. En Das llega a +2,02 °C. Allí se tiende a decir lluvia de más.
+- **Valles:** si se prolonga la columna hasta cuatro estaciones situadas entre 106 y 242 m por debajo, el error con precipitación es de 1,20 °C, con +0,95 °C de sesgo. En Das llega a +2,02 °C. Es lo que ocurre hoy en la columna sur, y allí se tiende a decir lluvia de más.
 - «Con precipitación» es la que da el modelo (0,1 mm o más), no la medida.
 - La API histórica encadena las primeras horas de cada ciclo: no mide el error a 48 o 72 horas.
 - Las tres columnas se eligieron a mano entre las seis, que salen de un criterio geométrico.

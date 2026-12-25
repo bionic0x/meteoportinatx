@@ -65,24 +65,42 @@ class CotaMalla(unittest.TestCase):
         result = json.loads((ROOT / "docs/datos/cota-malla/estudio.json").read_text(encoding="utf-8"))
         text = (ROOT / "docs/COTA-MALLA-ESTUDIO.md").read_text(encoding="utf-8")
         two = lambda v: f"{v:.2f}".replace(".", ",").replace("-", "−")
-        options = {"Motor de hoy": "hoy", "Las cuatro de hoy, con la superficie real": "hoy_superficie_real", "Control: las cuatro de hoy, llevadas a 1.200 m": "hoy_a_1200_m",
-                   "**Tres recolocadas y prolongadas 150 m, sur igual**": "tres_recolocadas", "Seis columnas bajas": "seis", "Seis columnas bajas, prolongadas 150 m": "seis_mas_150_m"}
-        for name, key in options.items():
+        whole = lambda v: f"{v:.0f}"
+        options = {"Motor de hoy": ("hoy", 4), "Las cuatro de hoy, con la superficie real": ("hoy_superficie_real", 4), "Control: las cuatro de hoy, llevadas a 1.200 m": ("hoy_a_1200_m", 4),
+                   "**Tres recolocadas, sur igual**": ("tres_recolocadas", 4), "Tres recolocadas y prolongadas 150 m, sur igual": ("tres_recolocadas_mas_150_m", 4),
+                   "Seis columnas bajas": ("seis", 6), "Seis columnas bajas, prolongadas 150 m": ("seis_mas_150_m", 6)}
+        for name, (key, columns) in options.items():
             row = result["opciones"][key]
             line = next(x for x in text.splitlines() if x.startswith(f"| {name} |"))
-            cells = [c.strip() for c in line.split("|")[2:6]]
             high = row["tw_estaciones_altas"]
-            self.assertEqual(cells, [f"{row['fase_afirmable_con_precipitacion_pct']:.0f} %", f"{row['cota_conocida_con_precipitacion_pct']:.0f} %",
-                                     f"{two(high['con_precipitacion']['eam_c'])} °C", f"{high['horas_con_dato_pct']:.0f} %"], name)
-        blind, valley, warm = result["perfiles_norte_aran_pallars"], result["valles_prolongando_hasta_la_estacion"]["con_precipitacion"], result["capa_calida"]
+            self.assertEqual([c.strip() for c in line.split("|")[2:7]],
+                             [f"{whole(row['fase_afirmable_con_precipitacion_pct'])} %", f"{whole(row['cota_conocida_con_precipitacion_pct'])} %",
+                              f"{two(high['con_precipitacion']['eam_c'])} °C", f"{whole(high['horas_con_dato_pct'])} %", f"{columns * 2.9:.1f}".replace(".", ",")], name)
+        main, today = result["opciones"]["tres_recolocadas"], result["opciones"]["hoy"]
+        blind, valleys, warm = result["perfiles_norte_aran_pallars"], result["valles_prolongando_hasta_la_estacion"], result["capa_calida_por_perfil"]
         low, high = result["episodios"]["ic95_error_tw_menos_hoy_c"]["tres_recolocadas"]
-        gain = result["episodios"]["ic95_fase_afirmable_menos_hoy"]["tres_recolocadas"]
-        same = result["mismas_horas_que_hoy"]
-        for claim in (f"del {blind['hoy']['fase_afirmable_con_precipitacion_pct']:.0f} al {blind['tres_recolocadas']['fase_afirmable_con_precipitacion_pct']:.0f} %",
-                      f"{two(valley['eam_c'])} °C, con +{two(valley['sesgo_c'])} °C", f"de {two(low)} a +{two(high)} °C", f"entre {gain[0]:.0f} y {gain[1]:.0f} puntos",
-                      f"mismas {same['hoy']['n']} horas, {two(same['tres_recolocadas']['eam_c'])} °C frente a {two(same['hoy']['eam_c'])}",
-                      f"de {warm['seis']['horas_columna']} horas-columna quedan {warm['seis_mas_150_m']['horas_columna']}, y de {warm['seis']['horas_columna_con_precipitacion']} con precipitación quedan {warm['seis_mas_150_m']['horas_columna_con_precipitacion']}",
-                      f"{result['episodios']['numero']} episodios, y uno aporta el {result['episodios']['mayor_pct']} %", f"{result['estaciones_con_datos']} estaciones", f"Das llega a +{two(result['valles_prolongando_hasta_la_estacion']['por_estacion']['DP']['sesgo_c'])} °C"):
+        gain, same, nodes = result["episodios"]["ic95_fase_afirmable_menos_hoy"]["tres_recolocadas"], result["mismas_horas_que_hoy"], result["sensibilidad_al_nodo"]
+        points, surfaces = result["fase_afirmable_por_punto_pct"], result["altitud_usada_y_superficie_del_nodo_m"]
+        thousands = lambda v: f"{v:,}".replace(",", ".")
+        gaps = [v["baja_m"] for v in valleys["por_estacion"].values()]
+        claims = [
+            f"lluvia o nieve el {whole(main['fase_afirmable_con_precipitacion_pct'])} % de las veces, frente al {whole(today['fase_afirmable_con_precipitacion_pct'])} % de hoy",
+            f"del {whole(blind['hoy']['fase_afirmable_con_precipitacion_pct'])} al {whole(blind['tres_recolocadas']['fase_afirmable_con_precipitacion_pct'])} %",
+            f"{two(valleys['con_precipitacion']['eam_c'])} °C, con +{two(valleys['con_precipitacion']['sesgo_c'])} °C", f"entre {min(gaps)} y {max(gaps)} m por debajo",
+            f"Das llega a +{two(valleys['por_estacion']['DP']['sesgo_c'])} °C", f"de {two(low)} a +{two(high)} °C", f"entre {whole(gain[0])} y {whole(gain[1])} puntos",
+            f"mismas {same['hoy']['n']} horas, {two(same['tres_recolocadas']['eam_c'])} °C frente a {two(same['hoy']['eam_c'])}",
+            f"dejarían en {warm['tres_recolocadas_mas_150_m']['horas_columna']} las {warm['tres_recolocadas']['horas_columna']} horas-columna",
+            f"en {warm['tres_recolocadas_mas_150_m']['horas_columna_con_precipitacion']} las {warm['tres_recolocadas']['horas_columna_con_precipitacion']} que tienen precipitación",
+            f"habría {warm['sur_con_superficie_real']['horas_columna']} horas con capa cálida; como se pide hoy quedan {warm['sur_como_hoy']['horas_columna']}",
+            f"las {nodes['combinaciones']} combinaciones", f"entre el {whole(nodes['min_pct'])} y el {whole(nodes['max_pct'])} %, con una mediana del {whole(nodes['mediana_pct'])} %",
+            f"Envalira se pasa del {points['envalira']['hoy']} al {points['envalira']['tres_recolocadas']} % y en Puymorens del {points['col_puymorens']['hoy']} al {points['col_puymorens']['tres_recolocadas']} %",
+            f"en el {points['camurac_esqui']['tres_recolocadas']} %, en vez del {points['camurac_esqui']['tres_recolocadas_mas_150_m']}",
+            f"en el {whole(result['nodo_propio']['fase_afirmable_con_precipitacion_pct'])} %", f"{result['episodios']['numero']} episodios, y uno aporta el {result['episodios']['mayor_pct']} %",
+            f"{thousands(result['horas_observadas'])} horas de bulbo húmedo", f"{result['estaciones_con_datos']} estaciones de Meteocat, {result['estaciones_altas']} de ellas",
+            f"{result['nodos']} nodos", f"las {result['nodos_bajos']} bajas", f"hasta {thousands(max(v['nodo_arpege_mas_cercano'] for v in surfaces.values()) - 1200)} m",
+            f"prolongada {surfaces['sur']['nodo_arpege_mas_cercano'] - surfaces['sur']['motor']} m"]
+        claims += [f"| {k.capitalize()} | {thousands(v['motor'])} m | {thousands(v['nodo_arpege_mas_cercano'])} m |" for k, v in surfaces.items()]
+        for claim in claims:
             self.assertIn(claim, text)
 
 

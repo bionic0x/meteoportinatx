@@ -27,6 +27,8 @@ EXTENSIONS_M = (150, 250)                                                  # pro
 CONTROL_M = 1200                                                           # control: las cuatro columnas de hoy, llevadas hasta aquí
 NORTH = {(42.7, 1.8), (42.8, .7), (42.8, 1.3), (42.8, 1.5), (42.8, 2.1)}   # nodos elegidos al norte de la divisoria
 MOVED = {"norte": (42.7, 1.8), "aran": (42.8, .7), "pallars": (42.5, 1.2)}  # opción mínima: elegidas a mano entre las seis; el sur no se toca
+REGION = {"norte": lambda n: n[0] >= 42.7 and n[1] >= 1.4, "aran": lambda n: n[0] >= 42.7 and n[1] <= 1.0,     # nodos bajos que podrían sustituirlas
+          "pallars": lambda n: n[0] <= 42.6 and n[1] <= 1.3}
 EPISODE_GAP_H = 24
 RESAMPLES = 2000
 
@@ -217,10 +219,11 @@ def study(data):
         longer = {n: moved(rows[n], surface[n] - meters) for n in chosen}
         longer_tw = {n: column_tw(c) for n, c in longer.items()}
         series[f"seis_mas_{meters}_m"], diffs[f"seis_mas_{meters}_m"] = table(longer), differences(lambda c, t=longer_tw: t[near(c, real)])
-    minimal = {"sur": today["sur"], **{k: moved(rows[n], surface[n] - EXTENSIONS_M[0]) for k, n in MOVED.items()}}
-    minimal_tw = {k: column_tw(c) for k, c in minimal.items()}
-    series["tres_recolocadas"], diffs["tres_recolocadas"] = engine_table(minimal), differences(lambda c: minimal_tw[STATION_PROFILE[c]])
-    best, compared = f"seis_mas_{EXTENSIONS_M[0]}_m", ("hoy_a_1200_m", f"seis_mas_{EXTENSIONS_M[0]}_m", "tres_recolocadas")
+    for name, meters in (("tres_recolocadas", 0), (f"tres_recolocadas_mas_{EXTENSIONS_M[0]}_m", EXTENSIONS_M[0])):
+        columns = {"sur": today["sur"], **{k: moved(rows[n], surface[n] - meters) if meters else rows[n] for k, n in MOVED.items()}}
+        table_tw = {k: column_tw(c) for k, c in columns.items()}
+        series[name], diffs[name] = engine_table(columns), differences(lambda c, t=table_tw: t[STATION_PROFILE[c]])
+    best, compared = f"seis_mas_{EXTENSIONS_M[0]}_m", ("hoy_a_1200_m", f"seis_mas_{EXTENSIONS_M[0]}_m", "tres_recolocadas", f"tres_recolocadas_mas_{EXTENSIONS_M[0]}_m")
 
     groups = episodes({i for flags in poi_wet.values() for i, w in enumerate(flags) if w})
 
@@ -236,6 +239,20 @@ def study(data):
             pairs = [(abs(diffs[name][c, i]), abs(diffs["hoy"][c, i])) for i in hours for c in keys[i]]
             return st.mean(a - b for a, b in pairs) if pairs else None
         return interval(groups, statistic)
+
+    def by_node():
+        """Cuánto depende la cobertura del nodo elegido: todas las combinaciones de nodos bajos de cada zona, sin prolongar."""
+        fixed = {k: diag(c) for k, c in today.items()}
+        group = {k: [p for p in pois if k in profiles_of(p)] for k in ("norte", "aran", "pallars")}
+        hits = lambda k, n: sum(affirmable(lowest([hourly_low[n][i]] + [fixed["sur"][i]] * ("sur" in profiles_of(p))), p[6]) for p in group[k] for i, w in enumerate(poi_wet[p[0]]) if w)
+        hourly_low = {n: diag(rows[n]) for n in low}
+        found = {k: {n: hits(k, n) for n in low if REGION[k](n)} for k in group}
+        rest = sum(affirmable(h, p[6]) for p in pois if profiles_of(p) == ("sur",) for h, w in zip(series["hoy"][p[0]], poi_wet[p[0]]) if w)
+        total = sum(sum(w) for w in poi_wet.values())
+        values = sorted(100 * (rest + a + b + c) / total for a in found["norte"].values() for b in found["aran"].values() for c in found["pallars"].values())
+        rainy = {k: sum(sum(poi_wet[p[0]]) for p in group[k]) for k in group}
+        return {"combinaciones": len(values), "min_pct": round(values[0], 1), "mediana_pct": round(st.median(values), 1), "max_pct": round(values[-1], 1),
+                "por_perfil_pct": {k: {"nodos": len(v), "min": round(100 * min(v.values()) / rainy[k], 1), "max": round(100 * max(v.values()) / rainy[k], 1), "elegido": round(100 * v[MOVED[k]] / rainy[k], 1)} for k, v in found.items()}}
 
     valley = []
     for code, (_, _, _, alt) in stations.items():
@@ -271,8 +288,10 @@ def study(data):
                       "ic95_error_tw_menos_hoy_c": {k: error_change(k) for k in compared}},
         "valles_prolongando_hasta_la_estacion": {**split(x for *_, rows_ in valley for x in rows_), "por_estacion": {c: {"alt_m": alt, "baja_m": round(gap), **split(rows_)["con_precipitacion"]} for c, alt, gap, rows_ in valley}},
         "capa_calida": {"seis": count(warm(real)), **{f"seis_mas_{m}_m": count(warm({n: moved(rows[n], surface[n] - m) for n in chosen})) for m in EXTENSIONS_M}},
-        "numero_de_columnas_sin_vertiente": more, "nodo_propio": coverage({p[0]: own[closest(nodes, p[2:4])] for p in pois}),
-        "fase_afirmable_por_punto_pct": {p[0]: {"alt_m": p[6], "perfil": "+".join(profiles_of(p)), **{k: round(100 * st.mean([affirmable(h, p[6]) for h, w in zip(series[k][p[0]], poi_wet[p[0]]) if w] or [0])) for k in ("hoy", *compared[1:])}} for p in pois}}
+        "capa_calida_por_perfil": {"tres_recolocadas": count(warm({n: rows[n] for n in MOVED.values()})), "tres_recolocadas_mas_150_m": count(warm({n: moved(rows[n], surface[n] - 150) for n in MOVED.values()})),
+                                   "sur_como_hoy": count(warm({home["sur"]: today["sur"]})), "sur_con_superficie_real": count(warm({home["sur"]: rows[home["sur"]]}))},
+        "sensibilidad_al_nodo": by_node(), "numero_de_columnas_sin_vertiente": more, "nodo_propio": coverage({p[0]: own[closest(nodes, p[2:4])] for p in pois}),
+        "fase_afirmable_por_punto_pct": {p[0]: {"alt_m": p[6], "perfil": "+".join(profiles_of(p)), **{k: round(100 * st.mean([affirmable(h, p[6]) for h, w in zip(series[k][p[0]], poi_wet[p[0]]) if w] or [0])) for k in ("hoy", "tres_recolocadas", f"tres_recolocadas_mas_{EXTENSIONS_M[0]}_m")}} for p in pois}}
 
 
 if __name__ == "__main__":
