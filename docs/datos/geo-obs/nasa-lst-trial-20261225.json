@@ -1,0 +1,457 @@
+{
+  "authorization_reference": null,
+  "authorized": false,
+  "frozen_utc": "2026-12-25T09:12:24Z",
+  "schema": "nasa-lst-trial/1",
+  "selection": {
+    "collection": "C2545314550-LPCLOUD",
+    "dates": [
+      {
+        "granules": {
+          "VNP21": {
+            "catalogue_size": 88.5791921615601,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2707131211-LPCLOUD",
+            "name": "VNP21.A2015099.1212.002.2023160184324.nc",
+            "temporal_extent": {
+              "BeginningDateTime": "2015-04-09T12:12:00.000Z",
+              "EndingDateTime": "2015-04-09T12:18:00.000Z"
+            }
+          }
+        },
+        "nominal_date": "2015-04-09",
+        "overpass_utc": "2015-04-09T12:15:00",
+        "stations_clear": 118,
+        "stations_n": 138,
+        "stations_sha256": "04366e559cc7805a6c600606739084e9d8c94a12e95d0346c324ef8552858f8e",
+        "wfj": {
+          "kt": 0.897,
+          "snow_c": 0.1,
+          "spread": 0.005
+        }
+      },
+      {
+        "granules": {
+          "VNP21": {
+            "catalogue_size": 82.6032886505127,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2706610710-LPCLOUD",
+            "name": "VNP21.A2015087.1236.002.2023160010229.nc",
+            "temporal_extent": {
+              "BeginningDateTime": "2015-03-28T12:36:00.000Z",
+              "EndingDateTime": "2015-03-28T12:42:00.000Z"
+            }
+          }
+        },
+        "nominal_date": "2015-03-28",
+        "overpass_utc": "2015-03-28T12:39:00",
+        "stations_clear": 133,
+        "stations_n": 138,
+        "stations_sha256": "95e7c9bf7633e2a936d23f4d1ff1366863fdaac11cbd4b07b5075c584ed1bcc9",
+        "wfj": {
+          "kt": 0.892,
+          "snow_c": -5.58,
+          "spread": 0.009
+        }
+      },
+      {
+        "granules": {
+          "VNP21": {
+            "catalogue_size": 86.6134090423584,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2843688861-LPCLOUD",
+            "name": "VNP21.A2014054.1154.002.2024020084906.nc",
+            "temporal_extent": {
+              "BeginningDateTime": "2014-02-23T11:54:00.000Z",
+              "EndingDateTime": "2014-02-23T12:00:00.000Z"
+            }
+          }
+        },
+        "nominal_date": "2014-02-23",
+        "overpass_utc": "2014-02-23T11:57:00",
+        "stations_clear": 66,
+        "stations_n": 66,
+        "stations_sha256": "52373a241bbf87b3fae375c03baa883e2a0fca3853ae3b3a427bc4f35ddc6a29",
+        "wfj": {
+          "kt": 0.921,
+          "snow_c": -9.6,
+          "spread": 0.0
+        }
+      },
+      {
+        "granules": {
+          "VNP21": {
+            "catalogue_size": 82.4692468643188,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2687857089-LPCLOUD",
+            "name": "VNP21.A2012053.1218.002.2023133014520.nc",
+            "temporal_extent": {
+              "BeginningDateTime": "2012-02-22T12:18:00.000Z",
+              "EndingDateTime": "2012-02-22T12:24:00.000Z"
+            }
+          }
+        },
+        "nominal_date": "2012-02-22",
+        "overpass_utc": "2012-02-22T12:21:00",
+        "stations_clear": 66,
+        "stations_n": 66,
+        "stations_sha256": "8d4cbb330b79b3f834606f88efaa2761f4e8ca535872a8bd2b8f44d4315129de",
+        "wfj": {
+          "kt": 0.902,
+          "snow_c": -5.36,
+          "spread": 0.002
+        }
+      },
+      {
+        "granules": {
+          "VNP21": {
+            "catalogue_size": 84.6970958709717,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2846347041-LPCLOUD",
+            "name": "VNP21.A2014107.1206.002.2024028060830.nc",
+            "temporal_extent": {
+              "BeginningDateTime": "2014-04-17T12:06:00.000Z",
+              "EndingDateTime": "2014-04-17T12:12:00.000Z"
+            }
+          }
+        },
+        "nominal_date": "2014-04-17",
+        "overpass_utc": "2014-04-17T12:09:00",
+        "stations_clear": 65,
+        "stations_n": 98,
+        "stations_sha256": "274e6193ec51fb9a2dc60b524da25beed79af6f78ffdc40e518a04e1dc98867d",
+        "wfj": {
+          "kt": 0.893,
+          "snow_c": -1.78,
+          "spread": 0.003
+        }
+      },
+      {
+        "granules": {
+          "VNP21": {
+            "catalogue_size": 81.7402629852295,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2839120749-LPCLOUD",
+            "name": "VNP21.A2017050.1218.002.2024018213821.nc",
+            "temporal_extent": {
+              "BeginningDateTime": "2017-02-19T12:18:00.000Z",
+              "EndingDateTime": "2017-02-19T12:24:00.000Z"
+            }
+          }
+        },
+        "nominal_date": "2017-02-19",
+        "overpass_utc": "2017-02-19T12:21:00",
+        "stations_clear": 63,
+        "stations_n": 142,
+        "stations_sha256": "afbe96ef0115ed966842fdf89af854dde67bb47a3f11747a9dadbc534878f1a2",
+        "wfj": {
+          "kt": 0.914,
+          "snow_c": -8.38,
+          "spread": 0.006
+        }
+      },
+      {
+        "granules": {
+          "VNP21": {
+            "catalogue_size": 85.2331066131592,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2716226022-LPCLOUD",
+            "name": "VNP21.A2013104.1200.002.2023171141455.nc",
+            "temporal_extent": {
+              "BeginningDateTime": "2013-04-14T12:00:00.000Z",
+              "EndingDateTime": "2013-04-14T12:06:00.000Z"
+            }
+          }
+        },
+        "nominal_date": "2013-04-14",
+        "overpass_utc": "2013-04-14T12:03:00",
+        "stations_clear": 64,
+        "stations_n": 64,
+        "stations_sha256": "566c6837f9bd2e1dbb2c6a176253bb0af557f168cff47f697b952bd4d6c67150",
+        "wfj": {
+          "kt": 0.871,
+          "snow_c": -0.26,
+          "spread": 0.004
+        }
+      },
+      {
+        "granules": {
+          "VNP21": {
+            "catalogue_size": 86.9612827301025,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2841417935-LPCLOUD",
+            "name": "VNP21.A2017075.1248.002.2024020154139.nc",
+            "temporal_extent": {
+              "BeginningDateTime": "2017-03-16T12:48:00.000Z",
+              "EndingDateTime": "2017-03-16T12:54:00.000Z"
+            }
+          }
+        },
+        "nominal_date": "2017-03-16",
+        "overpass_utc": "2017-03-16T12:51:00",
+        "stations_clear": 141,
+        "stations_n": 141,
+        "stations_sha256": "047258bc6848d8c66b549bbbd3900c71e72b21517559e68c31e6075d8a552f93",
+        "wfj": {
+          "kt": 0.883,
+          "snow_c": 0.38,
+          "spread": 0.004
+        }
+      },
+      {
+        "granules": {
+          "VNP21": {
+            "catalogue_size": 83.5300760269165,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2844585825-LPCLOUD",
+            "name": "VNP21.A2017097.1236.002.2024024042730.nc",
+            "temporal_extent": {
+              "BeginningDateTime": "2017-04-07T12:36:00.000Z",
+              "EndingDateTime": "2017-04-07T12:42:00.000Z"
+            }
+          }
+        },
+        "nominal_date": "2017-04-07",
+        "overpass_utc": "2017-04-07T12:39:00",
+        "stations_clear": 134,
+        "stations_n": 141,
+        "stations_sha256": "abd89e607492cadc16e5d7a1fb1ac215b982a8dea3cd2fefad69dc92155ffb85",
+        "wfj": {
+          "kt": 0.866,
+          "snow_c": -0.08,
+          "spread": 0.064
+        }
+      },
+      {
+        "granules": {
+          "VNP21": {
+            "catalogue_size": 88.3468055725098,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2716600875-LPCLOUD",
+            "name": "VNP21.A2013114.1212.002.2023172041156.nc",
+            "temporal_extent": {
+              "BeginningDateTime": "2013-04-24T12:12:00.000Z",
+              "EndingDateTime": "2013-04-24T12:18:00.000Z"
+            }
+          }
+        },
+        "nominal_date": "2013-04-24",
+        "overpass_utc": "2013-04-24T12:15:00",
+        "stations_clear": 49,
+        "stations_n": 64,
+        "stations_sha256": "bb7553674c2b279c0688a0e8a9f6b00310bb0d9d2c37a864eea612a03dfc0c7a",
+        "wfj": {
+          "kt": 0.877,
+          "snow_c": 0.1,
+          "spread": 0.001
+        }
+      },
+      {
+        "granules": {
+          "VNP21": {
+            "catalogue_size": 82.9524126052856,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2845141550-LPCLOUD",
+            "name": "VNP21.A2017110.1154.002.2024025122243.nc",
+            "temporal_extent": {
+              "BeginningDateTime": "2017-04-20T11:54:00.000Z",
+              "EndingDateTime": "2017-04-20T12:00:00.000Z"
+            }
+          }
+        },
+        "nominal_date": "2017-04-20",
+        "overpass_utc": "2017-04-20T11:57:00",
+        "stations_clear": 73,
+        "stations_n": 141,
+        "stations_sha256": "1b406f3a7fbc612a0568d326dd8f56b3cdc2b2571162978d4e8ee97b09b46c66",
+        "wfj": {
+          "kt": 0.924,
+          "snow_c": -8.08,
+          "spread": 0.01
+        }
+      },
+      {
+        "granules": {
+          "VNP21": {
+            "catalogue_size": 83.7204732894897,
+            "catalogue_size_unit": "MB",
+            "granule_id": "G2689398024-LPCLOUD",
+            "name": "VNP21.A2012074.1224.002.2023134125256.nc",
+            "temporal_extent": {
+              "BeginningDateTime": "2012-03-14T12:24:00.000Z",
+              "EndingDateTime": "2012-03-14T12:30:00.000Z"
+            }
+          }
+        },
+        "nominal_date": "2012-03-14",
+        "overpass_utc": "2012-03-14T12:27:00",
+        "stations_clear": 66,
+        "stations_n": 66,
+        "stations_sha256": "32695a99659bd88ca210f87540e581799897ef2a1e1d8aa00b044e78f5b7860d",
+        "wfj": {
+          "kt": 0.892,
+          "snow_c": -1.2,
+          "spread": 0.004
+        }
+      }
+    ],
+    "domains": {
+      "font-romeu": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/font-romeu.geojson",
+        "file_sha256": "a035ad99477504430241c9abbe6d9c2af0ea4c2b1363aad221cbcd0e654d56e2",
+        "licence": "ODbL",
+        "osm_id": "way/1254297385",
+        "osm_name": "Font-Romeu Pyr\u00e9n\u00e9es 2000",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "formigueres": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/formigueres.geojson",
+        "file_sha256": "6f79d6f928231bf0c533a92e1c6af3776c4fffe1881b8fa3687d945320787d69",
+        "licence": "ODbL",
+        "osm_id": "way/1254204569",
+        "osm_name": "Formigu\u00e8res",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "grandvalira": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/grandvalira.geojson",
+        "file_sha256": "60c5dc50b6d8cb6b5c23c077186db5c3c57fafe968b53325eff1b8f3fc79c02a",
+        "licence": "ODbL",
+        "osm_id": "way/1575511238",
+        "osm_name": "Grandvalira",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "la-molina": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/la-molina.geojson",
+        "file_sha256": "4efa4e454c39d957cd1c14dec227950337ff473f999753776b232d3c421182ad",
+        "licence": "ODbL",
+        "osm_id": "way/738132226",
+        "osm_name": "Estaci\u00f3 d'esqu\u00ed de la Molina",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "les-angles": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/les-angles.geojson",
+        "file_sha256": "cc7d80da58f583f31f31c05f5f480fe6e5526674df330122e00944248ab33fad",
+        "licence": "ODbL",
+        "osm_id": "way/863006804",
+        "osm_name": "Les Angles",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "masella": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/masella.geojson",
+        "file_sha256": "1c33ce6e6d4e4203f235bbf35abbf446798b921ba8f227c72a157f3c2eee08b2",
+        "licence": "ODbL",
+        "osm_id": "way/738140305",
+        "osm_name": "Estaci\u00f3 d'esqu\u00ed de Masella",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "ordino-arcalis": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/ordino-arcalis.geojson",
+        "file_sha256": "3daa74ec1e654993a35029c2bcdf7e3c483bcec100a190166b99da07a8fc3039",
+        "licence": "ODbL",
+        "osm_id": "way/987242424",
+        "osm_name": "Ordino-Arcal\u00eds",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "pal-arinsal": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/pal-arinsal.geojson",
+        "file_sha256": "b1a613fc89e00b18ea31ad47751c02525e40496bca9498f5b1fcf527128d8636",
+        "licence": "ODbL",
+        "osm_id": "way/987243867",
+        "osm_name": "Pal-Arinsal",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "porte-puymorens": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/porte-puymorens.geojson",
+        "file_sha256": "780a0423e4cc08d276e1c525b9aabaf11be51b74ef568f86863c40ed590dc9a3",
+        "licence": "ODbL",
+        "osm_id": "way/1254211862",
+        "osm_name": "Porte Puymorens",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "weissfluhjoch": {
+        "center": [
+          46.82962,
+          9.80934
+        ],
+        "radius_m": 1500,
+        "source": "scripts/geo_obs_wfj_sno_nocturnal_shadow.py",
+        "type": "disc"
+      }
+    },
+    "protocol": {
+      "dates": {
+        "exclude": "a menos de 8 d\u00edas de una fecha ya usada o ya elegida, o sin granule que cumpla la regla de cat\u00e1logo",
+        "min_gap_days": 8,
+        "min_transparency": 0.85,
+        "n": 12,
+        "order": "transparencia m\u00ednima de mediod\u00eda en los cuatro puntos de nasa_surface_dates.py; febrero a abril de 2012-2017"
+      },
+      "ground_clear": {
+        "kt": [
+          0.7,
+          1.1
+        ],
+        "spread": 0.08
+      },
+      "high_m": 1500,
+      "interval": "t de Student al 90 % de la media de los desplazamientos medianos por fecha; debe caber entero en el l\u00edmite",
+      "limits": {
+        "high_abs_median_c": 2.0,
+        "stations_interval_c": 2.0,
+        "wfj_abs_median_c": 2.0,
+        "wfj_extra_mae_c": 1.0
+      },
+      "match_altitude_m": 300,
+      "max_distance_m": 1200,
+      "rule": "se admite un p\u00edxel dudoso (calidad 1, nube 2, L1B 0, con LST) solo si el suelo mide cielo claro y estable en la pasada",
+      "support": {
+        "high_dates": 3,
+        "high_pairs": 15,
+        "pairs_per_date": 5,
+        "station_dates": 6,
+        "wfj_clean_pixels": 10,
+        "wfj_near_dates": 3,
+        "wfj_near_pixels": 10
+      }
+    },
+    "skipped": [
+      {
+        "date": "2012-03-24",
+        "reason": "VNP21 2012-03-24: 0 granules satisfy the frozen rule"
+      },
+      {
+        "date": "2014-03-17",
+        "reason": "VNP21 2014-03-17: 2 granules satisfy the frozen rule"
+      }
+    ],
+    "used_dates": [
+      "2014-02-01",
+      "2015-02-01",
+      "2016-02-01",
+      "2017-02-01",
+      "2014-03-08",
+      "2013-03-22",
+      "2015-03-06",
+      "2016-03-10"
+    ]
+  },
+  "selection_sha256": "b75b3623ffe1b0cbef65adaebe9a4b43897960ac24ceb92d3c0a6f312a00d45f"
+}
