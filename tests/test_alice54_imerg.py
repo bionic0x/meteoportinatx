@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import alice37_hidrograma as h  # noqa: E402
 import alice54_imerg as m  # noqa: E402
+import alice54_imerg_nativo as nativo  # noqa: E402
 
 DATOS = Path(__file__).resolve().parents[1] / "docs/datos/alice54/imerg-early.json"
 
@@ -63,6 +64,21 @@ class Imerg(unittest.TestCase):
         r = m.horario(json.loads(DATOS.read_text(encoding="utf-8"))["intensidad"]["oeste"])
         c = {d: m.correlacion(r[384 - d:456 - d], h.serie()) for d in range(-3, 5)}
         self.assertEqual(max(c, key=c.get), 2)
+
+    def test_late_completo_y_early_recuperado(self):
+        d = json.loads((DATOS.parent / "imerg-late.json").read_text(encoding="utf-8"))
+        e = json.loads(DATOS.read_text(encoding="utf-8"))["intensidad"]
+        for c, v in d["intensidad"].items():
+            self.assertEqual(len(v), 1008)
+            self.assertNotIn(None, v)
+            huecos = {str(i) for i, x in enumerate(e[c]) if x is None}
+            self.assertEqual(set(d["early_intervalos_recuperados"][c]), huecos)
+
+    def test_nombre_nativo(self):
+        n = "GPM_3IMERGHHL.07_3B-HHR-L.MS.MRG.3IMERG.20250924-S000000-E002959.0000.V07B_subsetted.nc4"
+        self.assertEqual(nativo.instante(n), ("L", m.ranuras()[0]))
+        with self.assertRaises(ValueError):
+            nativo.instante("otro.nc4")
 
 
 if __name__ == "__main__":
