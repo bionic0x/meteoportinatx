@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>MeteoPortinatx vNext</title>
+<meta name="teselas" content="../terrain/data/dem/">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600;700&family=Saira+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="estilo.css">
@@ -33,7 +34,13 @@
     <div id="oficial" class="suelto"></div>
     <div id="leyenda" class="suelto"></div>
     <p id="corta" class="suelto" data-t="corta"></p>
-    <div id="zoom" class="suelto"><button data-z="1.4" data-ta="acercar">+</button><button data-z=".714" data-ta="alejar">−</button></div>
+    <div id="zoom" class="suelto"><button data-z="1.4" data-ta="acercar">+</button><button data-z=".714" data-ta="alejar">−</button><button id="tres">3D</button></div>
+    <details id="mandos3d" class="suelto" hidden><summary data-t="mandos3d"></summary>
+      <div class="cruz"><button data-g="-15,0" data-ta="girarIzq">↺</button><button data-g="15,0" data-ta="girarDer">↻</button><button data-g="0,-8" data-ta="masAlto">⤒</button><button data-g="0,8" data-ta="masBajo">⤓</button></div>
+      <label class="fila"><span data-t="altura"></span><select id="exagera"><option value="1">1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></label>
+      <label class="fila"><input type="checkbox" id="cortar"> <span data-t="cortar"></span></label>
+    </details>
+    <p id="exagera-dice" class="suelto" hidden></p>
   </section>
   <aside id="panel">
     <section id="capas"><h2 data-t="capas"></h2><ul></ul></section>
@@ -55,6 +62,8 @@
 <script src="hoy.js"></script>
 <script src="motores.js"></script>
 <script src="capas.js"></script>
+<script src="escenarios.js"></script>
+<script src="relieve3d.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -174,7 +174,7 @@ await p.context().close();
   // Móvil: abre con la respuesta, sin desbordes, objetivos táctiles y CE-06
   for (const width of [390, 320]) {
    p = await abrir('', {viewport: {width, height: 780}, hasTouch: true, isMobile: true, reducedMotion: 'reduce'});
-   a.equal(await p.getAttribute('body', 'data-pantalla'), 'hoy'); a.match(await texto(p, '.respuesta'), /El modelo espera nieve en Font-Romeu desde el lunes a las 00:00 hasta las 15:00\./);
+   a.equal(await p.getAttribute('body', 'data-pantalla'), 'hoy'); a.match(await texto(p, '.respuesta'), /El modelo espera nieve en Font-Romeu desde el domingo a las 23:00 hasta el lunes a las 14:00\./);
    a.equal(await p.evaluate(() => VNext.reproduciendo), false); a.match(await texto(p, '#hoy .oficial'), /Font-Romeu está fuera de la zona avisada[\s\S]*Todavía no ha empezado/); a.match(await texto(p, '#hoy dl'), /13 mm[\s\S]*72 km\/h\s+o más/); a.match(await texto(p, '#hoy .fuentes'), /No sustituye a AEMET/);
    await p.focus('#punto-hoy'); await p.selectOption('#punto-hoy', 'ax'); a.equal(await p.evaluate(() => document.activeElement.id), 'punto-hoy'); a.match(await texto(p, '#hoy'), /no da nieve en Ax-les-Thermes en las próximas 48 horas[\s\S]*está dentro de la zona avisada[\s\S]*\b0 mm/); await p.selectOption('#punto-hoy', 'font_romeu');
    await p.evaluate(() => scrollTo(0, 900)); a.ok(await p.evaluate(() => document.querySelector('.ejemplo').getBoundingClientRect().top >= 0), 'el cartel acompaña'); await p.evaluate(() => scrollTo(0, 0));

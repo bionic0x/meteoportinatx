@@ -1,4 +1,4 @@
-# Prototipo vNext G2: el mapa como eje (#144)
+# Prototipo vNext: el mapa como eje (#144) y relieve 3D con animación (#145)
 
 Prototipo aislado de la dirección A con la pantalla «Hoy» en el móvil ([decisión](../../docs/ux-review/vNext/G1/README.md#registro-de-decisión-del-titular)). **No se publica en la web** y no cambia las consolas actuales.
 
@@ -10,7 +10,8 @@ Prototipo aislado de la dirección A con la pantalla «Hoy» en el móvil ([deci
 python3 -m http.server 8765      # desde la raíz del repositorio
 # http://localhost:8765/lab/vnext/                       motor propio
 # http://localhost:8765/lab/vnext/?motor=maplibre        MapLibre 5.24.1
-# http://localhost:8765/lab/vnext/?caso=desconocido      también error, relieve y ejecucion
+# http://localhost:8765/lab/vnext/?caso=desconocido      también error, relieve, ejecucion, ejecucion_tarde y sin3d
+# http://localhost:8765/lab/vnext/?3d                    abre con el relieve 3D
 ```
 
 `python3 scripts/build_vnext_preview.py --out <carpeta>` crea una copia autocontenida para enseñarla.
@@ -40,12 +41,14 @@ La naturaleza del dato se lee por la textura; el color solo dice cuánto. El nar
 | Observado | Relleno macizo: celdas de radar sin suavizar, lecturas en píldora blanca |
 | Pronóstico | Semitono: punto lleno para nieve, anillo para lluvia, aspa si no se sabe; flechas y líneas discontinuas |
 | Diagnóstico experimental | Rayado fino: terreno sobre la cota de nieve |
+| Interpolado | Solo mientras se reproduce: rótulo «Interpolado», las dos horas de las que sale y una aguja discontinua entre ellas |
+| Escenario esquemático | Relieve en azul de plano, trazo de tiza y tarjeta con borde discontinuo: «Escenario esquemático, no es previsión» |
 | Desconocido | Trama gris y la palabra «Desconocido». Si una capa activa no tiene dato a la hora elegida, la trama cubre el mapa |
 
 ## Qué funciona
 
 - Estado único del [contrato](../../docs/ux-review/vNext/CONTRATO-ESTADO-VISUAL.md) para mapa, línea de tiempo, inspector, corte y «Hoy», en `estado.js`, sin interfaz.
-- Una sola línea de tiempo: observado cada 10 minutos con su hueco, corte visible y pronóstico cada 3 horas. La reproducción no cruza el corte.
+- Una sola línea de tiempo: observado cada 10 minutos con su hueco, corte visible y pronóstico cada 3 horas. La reproducción no cruza el corte. La precipitación dice el intervalo que suma: desde una hora antes de la etiqueta hasta dos después, como el motor.
 - Una capa sin dato a la hora elegida lo dice, con la hora más próxima y su distancia. La medida de una estación no se arrastra a horas previstas.
 - Una sola regla de nieve (`fase` en `estado.js`) para la frase de «Hoy», los totales, el gráfico, la línea de tiempo y el mapa. El mapa la aplica con la altitud del relieve en cada marca; el resto, con la del punto, y junto a un pueblo de valle pueden diferir. Con horas sin dato, el titular lo dice y los totales se marcan como mínimos.
 - El aviso dice si está en vigor y, en «Hoy», si el punto queda fuera de la zona avisada.
@@ -64,7 +67,6 @@ Mismos datos, capas y encuadre; solo cambia quién dibuja el relieve. Medido con
 | Tiempo por fotograma al desplazar, ordenador | 17–27 ms | 31–51 ms |
 | Tiempo por fotograma al desplazar, móvil emulado | 35–64 ms | 88–92 ms |
 | Sin WebGL | Funciona | No funciona; el prototipo vuelve al motor propio |
-| Relieve en 3D, teselas y rotación | No | Sí |
 
 **Límite importante:** no había tarjeta gráfica y WebGL se dibujó por software, lo que perjudica a MapLibre. Los tiempos de descarga y arranque son indicativos; los de fotograma **no predicen** un móvil real.
 
@@ -81,16 +83,58 @@ El mapa de la consola (`src/pirineo_app.html`) también es canvas 2D, pero de en
 
 La consola recalcula el sombreado de cada píxel del relieve en cada cambio; el prototipo lo lleva ya dibujado en una imagen. La consola usó una copia de los datos publicados y el prototipo los inventados, y los mapas no miden lo mismo (el del prototipo es mayor), así que el orden de magnitud vale más que la cifra. Entre el motor propio y MapLibre la diferencia es ruido: al repetirlo dio 248 y 240 ms. Toda la consola pesa 76 kB (gzip) y hace mucho más que el prototipo: su peso no es comparable.
 
-**Propuesta para G3:** motor propio en 2D, por peso, arranque y funcionamiento sin WebGL, y MapLibre cargado solo al abrir el 3D. Hay que confirmarlo en móviles reales.
+**En G3** la propuesta de cargar MapLibre para el 3D se midió y se descartó: ver la comparación de abajo.
+
+## Relieve 3D y animación (G3)
+
+El botón «3D» cambia el dibujo, no el estado: foco, hora, capas y corte siguen igual al ir y volver. Nada del 3D se descarga hasta pulsarlo, salvo su código (12 kB).
+
+- **Terreno por teselas y niveles de detalle:** las de `lab/terrain` (z 8 a 10), decodificadas en el navegador. La vista general pide unos 1,3 MB; acercarse, hasta 4,5 MB. El DEM original de 337 MB no sale del laboratorio.
+- **Capas sobre el terreno:** radar, cota de nieve, precipitación, aviso oficial y zonas sin cobertura, con las mismas texturas y reglas que en el mapa. La fase de la precipitación se decide en cada marca con la altitud de la tesela. Viento y presión flotan encima; no son un nivel de presión real, porque los datos de ejemplo son de superficie.
+- **Corte:** abre el bloque por la línea elegida y levanta una cortina hasta 4.500 m con la cota de nieve. Las altitudes rotuladas son las reales.
+- **Exageración** 1×, 1,5× o 2×, siempre a la vista como «solo visual». No cambia ninguna altitud leída ni la fase de la nieve.
+- **Mandos:** arrastrar desplaza; botón derecho, Ctrl o Mayúsculas giran e inclinan; dos dedos en pantalla táctil; Mayúsculas y flechas en el teclado; y botones para todo.
+
+**Reproducción.** Qué se ve en cada tipo de fotograma:
+
+| Tramo | Qué hace |
+|---|---|
+| Observado | Pasa de una medida a la siguiente, sin transición. El hueco de las 17:30 se detiene, velado y rotulado como desconocido |
+| Observado → pronóstico | No se cruza: la reproducción acaba en la última medida |
+| Pronóstico | Se detiene en cada hora con dato. Entre dos horas contiguas de la misma ejecución, una transición rotulada «Interpolado». El inspector sigue en la hora con dato |
+| Falta un valor en una de las dos horas | Falta también durante la transición; si falta la capa entera, no hay transición |
+| Escenarios | Sin línea de tiempo, hora, modelo, valores ni aviso oficial |
+
+Si llega otra ejecución a mitad se avisa y se sigue con la que se estaba viendo. Con movimiento reducido no hay transiciones, los escenarios están quietos y nada arranca solo; en ningún caso hay reproducción automática.
+
+**Escenarios.** Dos dibujos a mano del aire frente a la sierra (GEO-07b): se bloquea o pasa por encima. No salen de ningún cálculo y no se atribuyen a ningún día. No hay frentes ni advección de ecos.
+
+**Sin 3D.** Si no hay WebGL 2, faltan las teselas o el navegador retira el contexto, se vuelve al mapa con el mismo estado y se explica. El corte del terreno del panel y el alzado de los escenarios no necesitan WebGL.
+
+### Motor propio, MapLibre o Three.js
+
+Misma zona, teselas, textura, cámara y precipitación (`scripts/medir_vnext_3d.cjs`, [datos](../../docs/datos/vnext/motores3d.json)); medianas de 3 aperturas, 24 giros y 15 cambios de hora:
+
+| | Motor propio (WebGL 2) | MapLibre 5.24.1 | Three.js 0.180 |
+|---|---:|---:|---:|
+| Código añadido (gzip) | 12 kB | 287 kB | 180 kB, más el código propio de teselas |
+| Teselas de la vista general | 1,3 MB | 0,3–0,6 MB | 3,2 MB, sin niveles de detalle en esta prueba |
+| Abrir, ordenador / móvil emulado | 1.515 / 1.711 ms | 776 / 3.859 ms | 568 / 1.597 ms |
+| Girar un paso, ordenador / móvil emulado | 83 / 280 ms | 102 / 560 ms | 250 / 533 ms |
+| Cambiar de hora, ordenador / móvil emulado | 85 / 275 ms | 233 / 1.110 ms | 283 / 650 ms |
+
+**No es una comparación de fluidez en un aparato real:** no había tarjeta gráfica y todo WebGL se dibujó por software. Además, el motor propio baja a media resolución mientras se mueve si no llega a unos 15 fotogramas por segundo, y los otros dos no; sin esa rebaja, girar en el ordenador costaba 270 ms.
+
+**Elección: motor propio.** Por peso, y sobre todo porque la honestidad de las capas depende de controlarlas: el velo de lo desconocido, las aspas de la fase sin saber y el corte se calculan en cada píxel del terreno. En MapLibre una capa propia se pega como imagen; al cambiar de hora, durante las pruebas, parte del terreno conservó la hora anterior hasta forzar el repintado de la capa, y no trae corte del terreno. A cambio, el código 3D es nuestro y hay que mantenerlo: unas 280 líneas densas. CesiumJS no se midió; el issue pedía Cesium o Three.js. Si un móvil real lo contradice, la interfaz común permite cambiar de motor.
 
 ## Lo que falta o no se sabe
 
 - **El motor del Pirineo no publica todo lo que esta pantalla necesita.** Faltan radar, presión, dirección del viento en rejilla, hora de la ejecución, contorno de los avisos (solo da el nombre o el código de la zona) y, sobre todo, la **cota de nieve horaria por punto o en rejilla**. Hoy publica 72 horas de cota para cuatro perfiles (norte, sur, Aran y Pallars, en `core.perfil`), y por punto solo ahora y el mínimo de 24 h. «Hoy» ya se apoya en ellos; el mapa y el corte de la vista Nieve necesitan la rejilla. Aquí todo eso va en `datos/extras.json` o en el aviso ficticio.
-- **Horas de la precipitación:** el motor suma cada bloque de 3 horas desde una hora antes de la etiqueta (`acumulado.semantica`). «Hoy» con datos reales lo respeta; el mapa de ejemplo lo dibuja desde la etiqueta y G3 debe corregirlo.
+- **El 3D no se ha probado con tarjeta gráfica ni en un móvil físico.** Tampoco la memoria que ocupa ni el gasto de batería.
 - Cambiar de vista aplica las capas de esa vista y descarta las elegidas a mano. Previsión, Atmósfera y Nieve saltan al primer paso previsto si se estaba en lo observado; «Ahora» vuelve a la última observación.
-- CE-05 solo enseña el mensaje de ejecución nueva; no simula la llegada durante la reproducción.
+- CE-05 se simula con `?caso=ejecucion_tarde`: el aviso llega a mitad de la reproducción, pero no hay una segunda ejecución de ejemplo que cargar.
 - Portinatx, Forense y SEPI no tienen contenido. La vista Atmósfera no tiene niveles de presión ni perfil: CE-01 se cumple para foco y para la hora prevista, no para 700 hPa.
-- CE-07 y CE-11 son de 3D y escenarios (G3). CE-10 lo cubre `public_fetch.js` con sus propias pruebas.
+- El enlace no guarda la cámara ni si se estaba en 3D: el contrato no lo incluye entre las claves permitidas. CE-10 lo cubre `public_fetch.js` con sus propias pruebas.
 - Sin probar: lector de pantalla real, dispositivo físico, lectura al sol, `forced-colors`, daltonismo y personas usuarias.
 - En pantallas de 320 px, la tarjeta del aviso y la leyenda tapan buena parte del mapa.
 - La cota de nieve del ejemplo es una regla simple para tener algo que dibujar, no el cálculo del motor.
