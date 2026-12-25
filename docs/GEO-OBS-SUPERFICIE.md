@@ -127,9 +127,9 @@ Con ella, las **cuatro fechas despejadas** alcanzarían la cobertura que exigía
 - En las estaciones se compara con el aire, no con el suelo, y no se controla si cada píxel tenía nieve.
 - Son fechas ya usadas y pocas pasadas. El resultado del piloto sigue siendo `UNKNOWN`; aplicar la regla sería una decisión nueva, y una prueba limpia pediría fechas no vistas.
 
-### Prueba con fechas nuevas (preparada, sin autorizar)
+### Prueba con fechas nuevas (autorizada)
 
-`scripts/nasa_lst_trial.py` comprueba la regla en fechas que no se han visto. La selección, los originales y los criterios están fijados en [`nasa-lst-trial-20261225.json`](datos/geo-obs/nasa-lst-trial-20261225.json). **No descarga nada hasta que el titular lo autorice** en ese archivo.
+`scripts/nasa_lst_trial.py` comprueba la regla en fechas que no se han visto. La selección, los originales y los criterios están fijados en [`nasa-lst-trial-20261225.json`](datos/geo-obs/nasa-lst-trial-20261225.json). El titular autorizó la descarga el 25-12-2026, en un único intento.
 
 **Regla que se prueba:** un píxel dudoso se admite solo si el suelo mide cielo claro y estable en la pasada.
 

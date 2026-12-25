@@ -1,6 +1,6 @@
 {
-  "authorization_reference": null,
-  "authorized": false,
+  "authorization_reference": "Autorizado por el titular el 2026-12-25 en la sesi\u00f3n de trabajo; intento \u00fanico de la selecci\u00f3n congelada",
+  "authorized": true,
   "frozen_utc": "2026-12-25T09:20:08Z",
   "schema": "nasa-lst-trial/1",
   "selection": {
