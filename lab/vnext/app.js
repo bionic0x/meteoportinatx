@@ -437,7 +437,7 @@
     $('#vistas').innerHTML = Object.keys(VISTAS).map(v => `<button data-v="${v}" aria-pressed="${S.valor.vista === v}" ${VISTAS[v] && core ? '' : `disabled title="${di('pendiente')}"`}>${di(v)}</button>`).join('');
     for (const [id, x] of [...avisos]) avisar(id, ...x);
     if (F) {
-      $('#calculo').innerHTML = enEscenario() ? '' : di('real.calculado', {x: di('hace', {x: lapso(F.edad())})}); $('#atribuciones').innerHTML = C.fuentes(core); if (caduco()) avisar('antiguo', 'real.mapaAntiguo', {x: lapso(F.edad())}); else quitarAviso('antiguo');
+      $('#calculo').innerHTML = enEscenario() ? '' : di('real.calculado', {x: di('hace', {x: lapso(F.edad())})}) + (/^https?:/.test(base) ? '' : ' ' + di('real.captura')); $('#atribuciones').innerHTML = C.fuentes(core); if (caduco()) avisar('antiguo', 'real.mapaAntiguo', {x: lapso(F.edad())}); else quitarAviso('antiguo');
     }
     if (!core) avisar('carga', falloReal || 'errorCarga', {}, () => location.reload());
     if (imagen.falta) avisar('relieve', 'errorRelieve');

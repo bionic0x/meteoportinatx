@@ -40,6 +40,8 @@ a.deepEqual([lee(g.fields.precipitation[1], 2.25, 42.5), lee(g.fields.precipitat
 // Cota: cada sitio toma el perfil del punto más próximo de su cuenca; el del Valira no pasa al Ariège, y donde cambia de perfil no se sabe
 const conNorte = () => { const q = conMalla(paquete({cota: (i, l) => ({cota_copo_m: l === 'norte' ? 900 : 1500})})); q.core.pois.push({id: 'ax', nombre: 'Ax', alt_dem: 720, zona: 'Ariège', lat: 42.72, lon: 1.838, tipo: 'pueblo'}); q.core.puntos.push({id: 'ax', vertiente: 'norte', cotas: {perfil: 'norte'}, modelos: {}}); q.series.ax = q.series.soldeu; return q; };
 F = abre(conNorte()); const cota = (lon, lat) => lee(F.copo[2], lon, lat), E1 = [F.perfil(2.075, 42.577), F.perfil(2.0392, 42.45), F.perfil(1.667, 42.576), F.perfil(1.8, 42.7), F.perfil(1.7, 42.66), F.perfil(1.1, 42.6)]; a.deepEqual(E1, ['norte', 'sur', 'sur', 'norte', null, null]);
+// Una cima está en el límite: no reparte su perfil
+const cima = conNorte(); cima.core.pois.at(-1).tipo = 'cima'; a.equal(abre(cima).perfil(1.8, 42.7), null);
 a.deepEqual([cota(2.075, 42.577), cota(2.0392, 42.45), cota(1.1, 42.6)], [900, 1500, null]); a.ok(F.copo[2].every(v => v == null || v === 900 || v === 1500)); for (let la = 42.31; la < 42.79; la += .004) for (let lo = 1; lo < 2.19; lo += .007) { const v = cota(lo, la); a.ok(v == null || Math.abs(v - 900) < 1e-6 || Math.abs(v - 1500) < 1e-6, `cota inventada entre perfiles ${lo} ${la} ${v}`); }
 a.deepEqual([F.ausentes, F.flechas[0].every(f => f.v === 40 && f.a === 270), F.pois.length], [['radar', 'presion'], true, 10]);
 // Generaciones: tres partes de la misma hora, y con todos los campos
@@ -54,12 +56,12 @@ PANTALLA = "const [chrome, root] = process.argv.slice(1);" + DATOS + MALLA + r''
 const {chromium} = require('playwright'), fs = require('node:fs'), path = require('node:path'), tipos = {html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png'};
 (async () => {
  const b = await chromium.launch({executablePath: chrome, headless: true, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
- async function abrir(datos, {width = 1280, hora = ahora, falla = false, q = ''} = {}) {
+ async function abrir(datos, {width = 1280, hora = ahora, falla = false, q = '', copia = false} = {}) {
   const x = await b.newContext({viewport: {width, height: 800}, timezoneId: 'America/New_York'}), p = await x.newPage(); p.setDefaultTimeout(9000); p.fallos = []; p.locales = []; p.on('pageerror', e => p.fallos.push(e.message));
   await p.clock.install({time: new Date(hora)});
   await p.route('**/*', r => { const u = new URL(r.request().url()), n = path.basename(u.pathname, '.json');
    if (u.host === 'bionic0x.github.io') return falla === n || falla === true ? r.abort() : r.fulfill({json: datos[n], headers: {'access-control-allow-origin': '*'}});
-   if (u.host !== 'vnext.test') return r.abort(); p.locales.push(u.pathname); const f = path.join(root, u.pathname); return fs.existsSync(f) ? r.fulfill({body: fs.readFileSync(f), contentType: tipos[f.split('.').pop()]}) : r.fulfill({status: 404}); });
+   if (u.host !== 'vnext.test') return r.abort(); p.locales.push(u.pathname); const f = path.join(root, u.pathname); if (copia && u.pathname.includes('/reales/')) return r.fulfill({json: datos[n]}); if (copia && f.endsWith('index.html')) return r.fulfill({contentType: 'text/html', body: fs.readFileSync(f, 'utf8').replace(/https:[^"]*pirineo\/api\//, 'datos/reales/')}); return fs.existsSync(f) ? r.fulfill({body: fs.readFileSync(f), contentType: tipos[f.split('.').pop()]}) : r.fulfill({status: 404}); });
   await p.goto('http://vnext.test/lab/vnext/index.html?reales' + q); await p.waitForSelector('html[data-listo]'); return p;
  }
  const texto = (p, s) => p.locator(s).innerText(), paso = (p, i) => p.click(`.p[data-i="${i}"]`), cerrar = async p => { a.deepEqual(p.fallos, []); await p.context().close(); };
@@ -91,6 +93,8 @@ const {chromium} = require('playwright'), fs = require('node:fs'), path = requir
   await p.click('[data-v=nieve]'); await p.click('#tres'); await p.waitForFunction(() => VNext.motor.tresD && VNext.motor.quieto()); a.match(await texto(p, '#leyenda'), /mezcla; aspa, no se sabe/);
   await p.click('#idioma'); a.doesNotMatch(await texto(p, 'body'), /Pronóstico|Desconocido|Observado|cálculo|aviso|publica|perfil/i); await cerrar(p);
 
+  // La copia para enseñar dice en la cabecera que es una copia; la página viva, no
+  p = await abrir(conMalla(paquete(nieve), {lluvia}), {copia: true}); a.match(await texto(p, '#ejemplo'), /Copia guardada: no se actualiza sola/); await cerrar(p); p = await abrir(conMalla(paquete(nieve), {lluvia})); a.doesNotMatch(await texto(p, '#ejemplo'), /Copia/); await cerrar(p);
   // Viejo: el mapa deja de pintar el cálculo y lo dice; los valores del panel siguen con su antigüedad. También si caduca con la página abierta
   p = await abrir(conMalla(paquete(nieve), {lluvia}), {hora: z(5.8)}); await p.click('[data-v=nieve]'); a.equal(await p.locator('#a-antiguo').count(), 0); await p.clock.fastForward(30 * 60e3); a.match(await texto(p, '#avisos-estado'), /El último cálculo es de hace 6 h: demasiado antiguo/); a.deepEqual(await p.evaluate(() => { const c = VNext.campos(); return [c.precip, c.cota, c.racha].map(f => f.every(v => v === null)); }), [true, true, true]); a.match(await texto(p, '#leyenda'), /Lluvia y nieve en 3 h\s+Sin dato/); a.ok((await p.locator('.p u').evaluateAll(l => l.map(e => e.className))).every(c => c === 'desconocido'), 'la línea de tiempo tampoco conserva la nieve'); a.match(await texto(p, '#inspector'), /dato antiguo/); a.match(await texto(p, '#oficial'), /No hay una consulta reciente/); await cerrar(p);
   // Cada flecha lleva el viento de su punto y de la hora elegida; el panel dice «o menos» bajo un perfil censurado

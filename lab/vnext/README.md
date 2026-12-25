@@ -39,7 +39,7 @@ Los límites de 6 horas, 3 km, 200 m y 2 °C son supuestos de este prototipo, si
 | En el mapa | De dónde sale |
 |---|---|
 | Lluvia y rachas | Malla con un valor de AROME HD cada 5 km (una muestra, no una media), interpolada entre nodos; fuera de ella, sin dato. La racha es la de esa hora, no la máxima de las tres |
-| Lluvia, mezcla o nieve | La misma regla que «Hoy», con la altitud del relieve y el perfil del pueblo o estación más próximo **de la misma cuenca**, hasta 12 km (supuesto). Las cuencas se calculan con el relieve. Donde cambia el perfil, o no hay punto cercano, no se sabe |
+| Lluvia, mezcla o nieve | La misma regla que «Hoy», con la altitud del relieve y el perfil del pueblo o estación más próximo **de la misma cuenca**, hasta 12 km (supuesto). Las cuencas se calculan con el relieve; en la del Segre, el motor da a Porté el perfil norte y el mapa lo respeta a su alrededor. Donde cambia el perfil, o no hay punto cercano, no se sabe |
 | Dirección del viento | Solo en los puntos con nombre: el motor no la publica en malla |
 | Estaciones | Las que representan a un punto, con las reglas de «Hoy» |
 | Avisos oficiales | Los del punto elegido, siempre «ahora» y sin contorno: el motor da el nombre de la zona |
