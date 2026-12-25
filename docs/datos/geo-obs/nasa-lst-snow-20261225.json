@@ -12,7 +12,13 @@
   "high_m": 1500,
   "snow_mm": 300,
   "melt_air_c": 4.0,
-  "tolerance_c": 2.0
+  "tolerance_c": 2.0,
+  "treeless_pct": 5,
+  "forest_pct": 25,
+  "same_altitude_m": [
+   2200,
+   2300
+  ]
  },
  "pixels": {
   "CLEAN": 16,
@@ -75,5 +81,58 @@
   "CLEAN": 1,
   "NEAR": 26
  },
- "attribution": "NASA LP DAAC VNP21 v002; Meteocat, XEMA; WSL/SLF WFJ_MOD v7"
+ "forest": {
+  "stations": {
+   "TREELESS": {
+    "VS": 2.0,
+    "Z1": 1.45,
+    "Z2": 1.45,
+    "Z5": 1.8,
+    "Z7": 2.2,
+    "ZB": 1.2,
+    "ZC": 0.9
+   },
+   "FOREST": {
+    "DG": 4.1,
+    "Z3": 2.55,
+    "Z6": 7.9,
+    "Z9": 3.0
+   }
+  },
+  "all": {
+   "TREELESS": {
+    "n": 22,
+    "median_c": 1.4,
+    "mae_c": 1.7,
+    "within_tolerance": 12,
+    "max_c": 3.3
+   },
+   "FOREST": {
+    "n": 20,
+    "median_c": 2.9,
+    "mae_c": 4.5,
+    "within_tolerance": 6,
+    "max_c": 14.7
+   }
+  },
+  "same_altitude": {
+   "TREELESS": {
+    "n": 9,
+    "median_c": 1.5,
+    "mae_c": 1.9,
+    "within_tolerance": 4,
+    "max_c": 3.3
+   },
+   "FOREST": {
+    "n": 11,
+    "median_c": 2.8,
+    "mae_c": 5.0,
+    "within_tolerance": 3,
+    "max_c": 14.7
+   }
+  },
+  "difference_c": 2.8,
+  "permutation_p": 0.003
+ },
+ "attribution": "NASA LP DAAC VNP21 v002; Meteocat, XEMA; WSL/SLF WFJ_MOD v7; ESA WorldCover 2021"
 }

@@ -46,6 +46,16 @@ class SnowTests(unittest.TestCase):
         self.assertEqual(out["melting"]["NEAR"], {"n": 2, "median_c": 3.5, "mae_c": 3.5, "within_tolerance": 1, "max_c": 6.})
         self.assertEqual((out["melting"]["CLEAN"], out["above_zero"]), ({"n": 0}, {"CLEAN": 0, "NEAR": 1}))
 
+    def test_forest_contrast_counts_stations_and_keeps_altitude_control(self):
+        terrain = {i: {"altitude_m": alt, "tree_pct": tree} for i, alt, tree in
+                   (("A", 2250, 0), ("B", 2500, 5), ("C", 2400, 1), ("D", 2230, 40), ("E", 1900, 60), ("M", 2250, 15))}
+        pixels = [{**pixel("d", "NEAR", v), "id": i} for i, v in (("A", 1.), ("B", 0.), ("C", 2.), ("D", 8.), ("D", 10.), ("E", 7.), ("M", 99.), ("Q", 99.))]
+        out = n.by_forest(pixels+[{**pixel("d", "NEAR", 99., 0.), "id": "A"}, {**pixel("d", "CLEAN", 99.), "id": "A"}], terrain)
+        self.assertEqual(out["stations"], {"TREELESS": {"A": 1., "B": 0., "C": 2.}, "FOREST": {"D": 9., "E": 7.}})
+        self.assertEqual((out["difference_c"], out["permutation_p"]), (7., .1))
+        self.assertEqual({k: v["n"] for k, v in out["same_altitude"].items()}, {"TREELESS": 1, "FOREST": 2})
+        self.assertIsNone(n.by_forest([], terrain)["permutation_p"])
+
     def test_reference_uses_clear_and_warm_noons_only(self):
         noon = datetime(2015, 4, 9, 11, 30)
         label = noon+timedelta(hours=1, minutes=15)
@@ -66,6 +76,8 @@ class SnowTests(unittest.TestCase):
     def test_published_result_is_marked_exploratory_and_uses_the_current_rule(self):
         doc = json.loads(RESULT.read_bytes())
         self.assertEqual((doc["exploratory"], doc["rule"]), (True, n.RULE))
+        terrain = json.loads(n.TERRAIN.read_bytes())["stations"]
+        self.assertLessEqual({i for g in doc["forest"]["stations"].values() for i in g}, set(terrain))
         self.assertGreater(doc["snow_to_snow"]["interval90_c"][1], n.RULE["tolerance_c"])
 
 

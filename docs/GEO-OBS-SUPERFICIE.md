@@ -204,10 +204,61 @@ El segundo es frágil porque seis de las diez fechas tienen un solo píxel limpi
 **Qué no se sabe**
 
 - **Si los limpios fallan igual.** Solo hay tres sobre nieve en fusión, así que no se puede culpar a la marca de nube.
-- **La causa.** Una hipótesis es que un píxel de unos 750 m mezcle nieve con roca o bosque calentados por el sol; entonces la temperatura sería correcta para el conjunto, pero no para la nieve. Encaja con que en Weissfluhjoch no ocurra, pero no está probada.
 - **Cuánta nieve hay en cada píxel.** El espesor se mide en un punto, y el centro del píxel puede estar a 1200 m.
 
 **Límites:** las fechas y los resultados ya se conocían y los umbrales se eligieron viéndolos. Es una exploración: no cambia el veredicto «parcial», pero desaconseja gastar otra descarga en confirmar la regla para montaña tal como está. El catálogo de Meteocat da el espesor en centímetros, pero los valores (hasta 3594) solo son verosímiles en milímetros; así se han leído.
+
+#### El calor se asocia a bosque o a menor altitud (exploración)
+
+`scripts/build_lst_terrain.py` calcula el bosque en una ventana de unos 850 m alrededor de cada estación, con el mapa ESA WorldCover de 2021. No usa datos de la NASA. La tabla está en [`nasa-lst-terrain-20261225.json`](datos/geo-obs/nasa-lst-terrain-20261225.json). Estos son los mismos 42 píxeles dudosos sobre nieve en fusión:
+
+| Entorno de la estación | Píxeles | Mediana | Error absoluto medio | Máximo |
+|---|---:|---:|---:|---:|
+| Sin bosque (5 % o menos; 7 estaciones, ventanas desde 2252 m) | 22 | +1,4 °C | 1,7 °C | +3,3 °C |
+| Con bosque (25 % o más; 4 estaciones, ventanas de 2045 a 2217 m) | 20 | +2,9 °C | 4,5 °C | +14,7 °C |
+
+- **Hay una asociación clara.** Se mantiene al quitar cualquier estación o fecha y dentro de la misma pasada.
+- **No se sabe si es el bosque o la altitud.** Las cuatro estaciones con bosque son también las cuatro más bajas, y con once estaciones no se pueden separar.
+- **La mezcla es físicamente posible.** Con copas o suelo a unos 20 °C, basta con que ocupen cerca del 10 % del píxel para la mediana general. Los valores extremos exigen que ocupen la mayor parte.
+- **Sin bosque queda un resto de +1,4 °C sin explicar.** Puede ser roca, error del producto o ambos.
+
+**Límites**
+
+- El factor se buscó después de ver los datos, entre varios. Repartiendo al azar la etiqueta «con bosque» entre las estaciones, solo 1 de cada 330 repartos da tanta diferencia; contando la búsqueda, la probabilidad ronda el 6 %.
+- El centro del píxel puede estar a 1200 m de la estación. Con una ventana de ese radio la asociación se debilita.
+- Solo vale con 300 mm o más de nieve. Con menos también hay valores muy altos sin bosque: 23,8 °C con 72 mm.
+- El mapa de bosque es de 2021 y las pasadas, de 2012 a 2017.
+
+**Qué supone para las estaciones de esquí.** Es la parte de cada dominio con 5 % de bosque o menos en la ventana:
+
+| Dominio | Sin bosque |
+|---|---:|
+| Grandvalira | 41 % |
+| Ordino-Arcalís | 39 % |
+| Porté-Puymorens | 37 % |
+| Pal-Arinsal | 23 % |
+| Masella y La Molina | 18 % |
+| Font-Romeu, Les Angles y Formiguères | 0 % |
+
+Fuentes: © ESA WorldCover project 2021, contiene datos Copernicus Sentinel modificados (CC BY 4.0); límites © OpenStreetMap contributors (ODbL).
+
+Si la causa fuera el bosque, el dato podría llegar a servir en la parte alta de algunas estaciones y no en otras. **No está validado:** antes hay que separar bosque y altitud, y después haría falta una prueba con fechas no vistas.
+
+#### Separar bosque, altitud y marca de nube (preparado)
+
+`scripts/nasa_lst_cause.py` lo comprueba píxel a píxel. Lee de Drive ocho originales ya archivados: las pasadas con cielo claro y nieve en fusión. No descarga nada de la NASA ni escribe en Drive. Las pasadas, las huellas y el método están fijados en [`nasa-lst-cause-20261225.json`](datos/geo-obs/nasa-lst-cause-20261225.json) antes de abrir ningún píxel de fuera de las estaciones.
+
+Compara píxeles entre 2000 y 2400 m que son iguales en todo menos en un factor:
+
+| Factor | Qué se compara | A igual |
+|---|---|---|
+| Bosque | 25 % o más frente a 5 % o menos | franja de 100 m, orientación y marca |
+| Altitud | 2000-2200 m frente a 2200-2400 m, sin bosque | orientación y marca |
+| Marca de nube | dudosos frente a limpios | franja, orientación y bosque |
+
+Cada factor es **relevante** si el intervalo al 90 % entre pasadas queda entero por encima de +1 °C, y **pequeño** si cabe entero entre −1 y +1 °C. En cualquier otro caso, o con menos de 6 pasadas, queda sin determinar.
+
+**Límites:** aquí no se mide la nieve de cada píxel, así que el factor «altitud» incluye que abajo haya menos nieve. El de «bosque» incluye todo lo que acompañe al bosque a la misma altura. Son fechas ya usadas: explica, no valida.
 
 Lo que sigue describe el diseño común y la primera selección.
 

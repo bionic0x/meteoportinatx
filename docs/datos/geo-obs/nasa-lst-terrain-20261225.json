@@ -1,0 +1,138 @@
+{
+ "schema": "nasa-lst-terrain/1",
+ "window": "3 x 3 celdas de 0,0025 x 0,0035 grados",
+ "stations": {
+  "DG": {
+   "altitude_m": 1971,
+   "window_altitude_m": 2045,
+   "tree_pct": 29
+  },
+  "VS": {
+   "altitude_m": 2245,
+   "window_altitude_m": 2252,
+   "tree_pct": 0
+  },
+  "YT": {
+   "altitude_m": 1691,
+   "window_altitude_m": 1699,
+   "tree_pct": 88
+  },
+  "Z1": {
+   "altitude_m": 2262,
+   "window_altitude_m": 2262,
+   "tree_pct": 5
+  },
+  "Z2": {
+   "altitude_m": 2537,
+   "window_altitude_m": 2449,
+   "tree_pct": 0
+  },
+  "Z3": {
+   "altitude_m": 2229,
+   "window_altitude_m": 2217,
+   "tree_pct": 37
+  },
+  "Z4": {
+   "altitude_m": 2364,
+   "window_altitude_m": 2358,
+   "tree_pct": 5
+  },
+  "Z5": {
+   "altitude_m": 2398,
+   "window_altitude_m": 2377,
+   "tree_pct": 1
+  },
+  "Z6": {
+   "altitude_m": 2226,
+   "window_altitude_m": 2104,
+   "tree_pct": 55
+  },
+  "Z7": {
+   "altitude_m": 2519,
+   "window_altitude_m": 2560,
+   "tree_pct": 0
+  },
+  "Z8": {
+   "altitude_m": 2316,
+   "window_altitude_m": 2313,
+   "tree_pct": 2
+  },
+  "Z9": {
+   "altitude_m": 2145,
+   "window_altitude_m": 2083,
+   "tree_pct": 42
+  },
+  "ZB": {
+   "altitude_m": 2451,
+   "window_altitude_m": 2408,
+   "tree_pct": 4
+  },
+  "ZC": {
+   "altitude_m": 2413,
+   "window_altitude_m": 2467,
+   "tree_pct": 0
+  },
+  "ZD": {
+   "altitude_m": 2478,
+   "window_altitude_m": 2450,
+   "tree_pct": 0
+  },
+  "ZE": {
+   "altitude_m": 2288,
+   "window_altitude_m": 2278,
+   "tree_pct": 7
+  }
+ },
+ "ski_domains": {
+  "masella": {
+   "cells": 85,
+   "mean_tree_pct": 41,
+   "treeless_pct": 18
+  },
+  "la-molina": {
+   "cells": 65,
+   "mean_tree_pct": 34,
+   "treeless_pct": 18
+  },
+  "grandvalira": {
+   "cells": 279,
+   "mean_tree_pct": 26,
+   "treeless_pct": 41
+  },
+  "ordino-arcalis": {
+   "cells": 41,
+   "mean_tree_pct": 16,
+   "treeless_pct": 39
+  },
+  "pal-arinsal": {
+   "cells": 53,
+   "mean_tree_pct": 47,
+   "treeless_pct": 23
+  },
+  "font-romeu": {
+   "cells": 88,
+   "mean_tree_pct": 53,
+   "treeless_pct": 0
+  },
+  "les-angles": {
+   "cells": 72,
+   "mean_tree_pct": 58,
+   "treeless_pct": 0
+  },
+  "formigueres": {
+   "cells": 29,
+   "mean_tree_pct": 59,
+   "treeless_pct": 0
+  },
+  "porte-puymorens": {
+   "cells": 46,
+   "mean_tree_pct": 24,
+   "treeless_pct": 37
+  }
+ },
+ "attribution": [
+  "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021), CC BY 4.0",
+  "Copernicus DEM GLO-30, © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, Copernicus (UE/ESA)",
+  "Límites de estaciones de esquí: © OpenStreetMap contributors, ODbL"
+ ]
+}

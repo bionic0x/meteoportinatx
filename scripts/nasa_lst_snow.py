@@ -3,11 +3,13 @@
 Usa las veinte pasadas ya evaluadas: no descarga nada de la NASA ni abre los originales. Las fechas y sus resultados ya
 se conocían y los umbrales se eligieron viéndolos, así que describe; no confirma ni cambia el veredicto de la prueba.
 
-Dos contrastes que no confunden nieve con suelo descubierto:
+Tres contrastes que no confunden nieve con suelo descubierto:
 1. Dudosos frente a limpios de la misma pasada, solo en estaciones con nieve medida.
 2. Nieve en fusión: con sol y aire templado su superficie está cerca de 0 °C, y nunca puede superarlos.
+3. Lo mismo, separando estaciones con y sin bosque alrededor (build_lst_terrain.py).
 """
 import argparse
+import itertools
 import json
 from collections import defaultdict
 from datetime import datetime, timedelta
@@ -18,7 +20,9 @@ import nasa_lst_review as review
 import nasa_lst_trial as trial
 
 # La XEMA declara centímetros, pero publica valores de hasta 3594 en alta montaña: solo son verosímiles en milímetros.
-RULE = {"high_m": 1500, "snow_mm": 300, "melt_air_c": 4.0, "tolerance_c": 2.0}
+RULE = {"high_m": 1500, "snow_mm": 300, "melt_air_c": 4.0, "tolerance_c": 2.0,
+        "treeless_pct": 5, "forest_pct": 25, "same_altitude_m": [2200, 2300]}
+TERRAIN = trial.pilot.ROOT / "docs/datos/geo-obs/nasa-lst-terrain-20261225.json"
 
 
 def snow_and_air(overpass, get=review.ask):
@@ -83,6 +87,33 @@ def summary(values):
             "within_tolerance": sum(abs(x) <= RULE["tolerance_c"] for x in values), "max_c": round(max(values), 1)} if values else {"n": 0}
 
 
+def by_forest(pixels, terrain):
+    """Píxeles dudosos sobre nieve en fusión, con y sin bosque alrededor de la estación.
+
+    La unidad es la estación, no el píxel: la permutación exacta reparte la etiqueta «con bosque» entre estaciones.
+    """
+    groups, medians = {"TREELESS": defaultdict(list), "FOREST": defaultdict(list)}, {"TREELESS": {}, "FOREST": {}}
+    for p in pixels:
+        if p["kind"] == "NEAR" and p["air_c"] >= RULE["melt_air_c"] and p["id"] in terrain:
+            tree = terrain[p["id"]]["tree_pct"]
+            if tree <= RULE["treeless_pct"] or tree >= RULE["forest_pct"]:
+                groups["TREELESS" if tree <= RULE["treeless_pct"] else "FOREST"][p["id"]].append(p["lst_c"])
+    for name, stations in groups.items():
+        medians[name] = {i: round(median(v), 2) for i, v in sorted(stations.items())}
+    low, high = RULE["same_altitude_m"]
+    out = {"stations": medians, "all": {n: summary([x for v in g.values() for x in v]) for n, g in groups.items()},
+           "same_altitude": {n: summary([x for i, v in g.items() if low <= terrain[i]["altitude_m"] <= high for x in v])
+                             for n, g in groups.items()}, "difference_c": None, "permutation_p": None}
+    values, k = {**medians["TREELESS"], **medians["FOREST"]}, len(medians["FOREST"])
+    if k and len(values) > k:
+        def gap(chosen):
+            return fmean(values[i] for i in chosen)-fmean(v for i, v in values.items() if i not in chosen)
+        seen = gap(tuple(medians["FOREST"]))
+        ways = [gap(c) for c in itertools.combinations(values, k)]
+        out |= {"difference_c": round(seen, 1), "permutation_p": round(sum(w >= seen-1e-9 for w in ways)/len(ways), 4)}
+    return out
+
+
 def analyse(pixels):
     by = defaultdict(lambda: defaultdict(list))
     for p in pixels:
@@ -112,8 +143,10 @@ def main():
     points = from_trial(json.loads(a.trial.read_bytes()), trial.load()["selection"]["dates"])
     points += from_review(a.review_log.read_text(encoding="utf-8").splitlines(),
                           review.with_stations(json.loads(review.MANIFEST.read_bytes())["granules"]))
+    pixels, terrain = on_snow(points), json.loads(TERRAIN.read_bytes())["stations"]
     result = {"schema": "nasa-lst-snow/1", "exploratory": True, "reference_wfj": reference(observations(source(a.wfj))[2]),
-              **analyse(on_snow(points)), "attribution": "NASA LP DAAC VNP21 v002; Meteocat, XEMA; WSL/SLF WFJ_MOD v7"}
+              **analyse(pixels), "forest": by_forest(pixels, terrain),
+              "attribution": "NASA LP DAAC VNP21 v002; Meteocat, XEMA; WSL/SLF WFJ_MOD v7; ESA WorldCover 2021"}
     a.out.write_text(json.dumps(result, indent=1, ensure_ascii=False)+"\n", encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False))
 
