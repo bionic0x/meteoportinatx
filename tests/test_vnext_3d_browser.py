@@ -23,7 +23,7 @@ const {chromium} = require('playwright'), fs = require('node:fs'), path = requir
 const [chrome, root] = process.argv.slice(1), tipos = {html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png'};
 let b;
 async function abrir(q = '', {sinTeselas, antes, rejilla, ...opciones} = {}) {
- const x = await b.newContext({viewport: {width: 1200, height: 760}, ...opciones}), p = await x.newPage(); p.setDefaultTimeout(12000); p.fallos = []; p.teselas = []; p.fuera = [];
+ const x = await b.newContext({viewport: {width: 1200, height: 760}, reducedMotion: 'no-preference', ...opciones}), p = await x.newPage(); p.setDefaultTimeout(12000); p.fallos = []; p.teselas = []; p.fuera = [];
  p.on('pageerror', e => p.fallos.push(e.message)); if (antes) await p.addInitScript(antes);
  await p.route('**/*', r => { const u = new URL(r.request().url()); if (u.host !== 'vnext.test') { p.fuera.push(u.host); return r.abort(); } const f = path.join(root, u.pathname);
   if (/\/dem\/\d+\//.test(u.pathname)) { p.teselas.push(u.pathname.split('/dem/')[1]); if (sinTeselas === 'cuelga') return; if (sinTeselas) return r.fulfill({status: 404}); }
@@ -87,7 +87,7 @@ CAPAS = r'''
    return p.evaluate(async ([f, v]) => { const i = new Image(); i.src = 'data:image/png;base64,' + f; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const en = v.filter(([x, y]) => x > 8 && y > 8 && x < i.width - 8 && y < i.height - 8); return en.filter(([x, y]) => { const d = g.getImageData(x - 4, y - 4, 9, 9).data; for (let k = 0; k < d.length; k += 4) if (d[k] > 225 && d[k + 1] > 110 && d[k + 1] < 175 && d[k + 2] < 110) return true; return false; }).length / en.length; }, [f, v]); };
   const lleno = await seguido(); await paso(p, 5); const rota = await seguido(); a.ok(lleno > .9 && rota > .4 && rota < .92, `marco seguido en vigor y a trazos antes: ${lleno} ${rota}`); await paso(p, 8); await solo('cota'); a.ok(await pinta(p, '(r, g, b) => r + g + b > 560') > .02);
   // Un vértice sin dato no se pinta como sequía: aspas
-  const aspas = '(r, g, b) => r > 165 && r < 190 && Math.abs(r - g) < 22 && b > 180 && b < 205'; await solo('precipitacion'); const s0 = await pinta(p, aspas);
+  const aspas = '(r, g, b) => r > 132 && r < 145 && g > 146 && g < 160 && b > 154 && b < 168'; await solo('precipitacion'); const s0 = await pinta(p, aspas);
   await p.evaluate(() => { const f = VNext.campos(); VNext.motor.datos({campos: {...f, precip: f.precip.map(() => null)}, precipitacion: true}); }); a.ok(await pinta(p, aspas) > s0 + .01, 'aspas');
   // Corte: se abre el terreno, con altitudes reales y la cota en la cara; el corte del panel sigue ahí para quien no vea el 3D
   await solo('cota'); const entero = await pinta(p, TODO); await p.click('#cortar'); await quieto(p); a.equal(await p.evaluate(() => VNext.estado.valor.cortar), true); a.ok(await p.evaluate(() => { const m = VNext.motor, c = VNext.estado.valor.corte; return m.rayo(m.proyectar(1.75, 42.3)[0], m.proyectar(1.75, 42.3)[1]) === null || !m.visible(1.75, 42.3); }), 'el lado cercano se ha retirado'); a.ok(entero > .2); const abierto = await pinta(p, TODO); await p.evaluate(() => VNext.motor.cortar(null)); a.ok(await pinta(p, TODO) > abierto + .1, 'el terreno cercano no se dibuja con el corte'); a.match(await texto(p, '#corte'), /Andorra la Vella[\s\S]*Font-Romeu/);
@@ -156,7 +156,9 @@ REPRODUCCION = r'''
   p = await abrir('', {reducedMotion: 'reduce'}); await p.evaluate(() => { window.entres = 0; const m = () => { entres += VNext.entre ? 1 : 0; requestAnimationFrame(m); }; m(); }); a.equal(await p.evaluate(() => VNext.reproduciendo), false); await p.click('[data-v=prevision]'); await p.click('#reproducir'); const t1 = await p.evaluate(() => VNext.estado.valor.tiempo.valido_utc); await p.waitForFunction(t => VNext.estado.valor.tiempo.valido_utc > t, t1); a.equal(await p.evaluate(() => entres), 0); await p.click('#reproducir');
   await p.click('[data-v=escenarios]'); const foto = async () => (await p.locator('#sobre').evaluate(c => c.toDataURL())); const f1 = await foto(); await p.waitForTimeout(300); a.equal(await foto(), f1, 'el esquema no se mueve'); await p.context().close();
   // En 3D la transición también se rotula y se puede parar
-  p = await abrir(); await en3d(p); await p.click('[data-v=nieve]'); await paso(p, 7); await p.click('#reproducir'); await p.waitForFunction(() => VNext.entre && VNext.entre.f > .1); a.match(await texto(p, '#ahora-dice'), /Interpolado/); await p.click('#reproducir'); await quieto(p); a.match(await texto(p, '#ahora-dice'), /Pronóstico/); a.deepEqual(p.fallos, []); await p.context().close();
+  p = await abrir(); await en3d(p); await p.click('[data-v=nieve]'); await paso(p, 7);
+  await p.evaluate(() => { window.traza = []; const t0 = performance.now(), m = t => { traza.push([Math.round(t - t0), VNext.reproduciendo, VNext.estado.valor.tiempo.valido_utc.slice(8, 13), VNext.entre && +VNext.entre.f.toFixed(2)].join()); if (traza.length < 400) requestAnimationFrame(m); }; requestAnimationFrame(m); });
+  await p.click('#reproducir'); await p.waitForFunction(() => VNext.entre && VNext.entre.f > .1).catch(async e => { throw new Error(e.message + ' movimiento reducido: ' + (await p.evaluate(() => VNext.quieto)) + ' traza: ' + (await p.evaluate(() => traza.slice(0, 60).join(' ')))); }); a.match(await texto(p, '#ahora-dice'), /Interpolado/); await p.click('#reproducir'); await quieto(p); a.match(await texto(p, '#ahora-dice'), /Pronóstico/); a.deepEqual(p.fallos, []); await p.context().close();
 '''
 
 ALTERNATIVAS = r'''

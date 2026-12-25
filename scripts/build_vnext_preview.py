@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LAB = ROOT / "lab/vnext"
 PUBLISHED = "https://bionic0x.github.io/meteoportinatx/pirineo/api/"
-CORE = ("issued", "pois", "modelos", "modelos_esperados", "modelo_nombre", "obs", "avisos", "avisos_cobertura", "atribuciones", "fuentes_edad_min")
+CORE = ("issued", "pois", "modelos", "modelos_esperados", "modelo_nombre", "obs", "avisos", "avisos_cobertura", "atribuciones", "fuentes_edad_min", "enlaces")
 HOUR = ("t", "cota_copo_m", "cota_cuajado_m", "cota_acum_m", "cota_estado", "cota_condicion", "capa_calida", "riesgo_engelante_estado")
 STATION = ("id", "red", "nombre", "lat", "lon", "alt", "t", "T", "viento")
 
@@ -34,7 +34,7 @@ EXAMPLE = ("Prototipo de consola meteorológica del Pirineo oriental con el mapa
 
 
 def build(out, about=EXAMPLE, *changes):
-    shutil.copytree(LAB, out, ignore=shutil.ignore_patterns("README.md", "hoy.html", "hoy-real.js"))
+    shutil.copytree(LAB, out, ignore=shutil.ignore_patterns("README*.md", "hoy.html", "hoy-real.js"))
     page(LAB / "index.html", out / "index.html", about, ("../terrain/data/dem/", "dem/"), *changes)
     box = json.loads((LAB / "datos/api/core.json").read_text(encoding="utf-8"))["box"]
     for zoom in (8, 9, 10):                                 # solo las teselas del 3D que tocan el recuadro

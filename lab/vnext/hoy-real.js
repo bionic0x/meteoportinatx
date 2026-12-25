@@ -2,11 +2,11 @@
 (async function () {
   'use strict';
   const E = window.VNextEstado, R = window.VNextReales, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-  let idioma = 'es', partes = null, fallo = null, id = 'font_romeu', pintado = 0, firma = '';
+  let idioma = window.VNextIdioma(), partes = null, fallo = null, id = (location.hash.match(/foco=(\w+)/) || [])[1] || 'font_romeu', pintado = 0, firma = '';
   const X = window.VNextTextoHtml(() => idioma), {esc, di, lapso, sello} = X, H = window.VNextHoy(X, () => idioma);
-  const base = $('meta[name=vnext-datos]').content, copia = !/^https?:/.test(base);
+  const base = $('meta[name=vnext-datos]').content, copia = !/^https?:/.test(base), mapa = $('meta[name=vnext-mapa]').content;      // vacío si se publica «Hoy» sola
 
-  const comun = window.VNextHoyReal(X, H);
+  const comun = window.VNextHoyReal(X, H, () => idioma);
   const calcular = () => R.punto(partes.core, partes.series, id, new Date().toISOString());
   /** Lo que obliga a repintar. La antigüedad avanza sola sin tocar el resto de la página. */
   const huella = d => JSON.stringify([d.serie[0] && d.serie[0].t, d.antiguo, d.medido && [d.medido.nombre, d.medido.viejo], d.avisos.consultado, d.avisos.lista.map(a => [a.area, a.desde, a.estado])]);
@@ -20,9 +20,9 @@
       if (fallo) { $('#otra').onclick = cargar; $('#anuncio').textContent = di('real.' + fallo); } return;
     }
     const {core} = partes, d = calcular();
-    $('#hoy').innerHTML = comun.html(core, d, {copia, acciones: copia ? '' : `<p><a href="index.html?reales">${di('real.aMapa')}</a></p>`,
+    $('#hoy').innerHTML = comun.html(core, d, {copia, acciones: copia ? '' : `${mapa ? `<p><a href="${esc(mapa)}${idioma === 'en' ? '&lang=en' : ''}#foco=${esc(id)}">${di('real.aMapa')}</a></p>` : ''}<p><a href="${esc(base.replace(/api\/$/, ''))}">${di('real.consola')}</a></p>`,
       opciones: core.pois.slice().sort((a, b) => a.nombre.localeCompare(b.nombre)).map(p => `<option value="${esc(p.id)}" ${p.id === id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')});
-    $('#punto-hoy').onchange = e => { id = e.target.value; pintar(true); };
+    $('#punto-hoy').onchange = e => { id = e.target.value; try { history.replaceState(null, '', '#foco=' + id); } catch (_) { /* página incrustada */ } pintar(true); };
     $$('#hoy details').forEach((e, i) => { e.open = !!abiertos[i] && !anunciar; });
     if (con && document.activeElement.id !== con && document.getElementById(con)) document.getElementById(con).focus({preventScroll: true});
     if (anunciar) $('#anuncio').textContent = $('.respuesta').textContent;
@@ -32,14 +32,16 @@
   async function cargar() {
     fallo = null; pintar();
     try {
-      const {parts} = await window.meteoLoadDomain('pirineo', ['core', 'series'], base);
+      const {parts} = await window.VNextPlazo(window.meteoLoadDomain('pirineo', ['core', 'series'], base));
       if (!R.coherente(parts.core, parts.series)) fallo = 'mezcla';
       else { partes = parts; if (!parts.core.pois.some(p => p.id === id)) id = parts.core.pois[0].id; pintar(true); }
     } catch (_) { partes = null; fallo = 'error'; }
     if (fallo) pintar();
     document.documentElement.dataset.listo = fallo || 'reales';
   }
-  $('#idioma').onclick = () => { idioma = idioma === 'es' ? 'en' : 'es'; pintar(true); };
+  $('#idioma').onclick = () => { idioma = idioma === 'es' ? 'en' : 'es'; window.VNextIdioma(idioma); pintar(true); };
+  window.VNextTipos();
+  addEventListener('hashchange', () => { const q = (location.hash.match(/foco=(\w+)/) || [])[1]; if (partes && partes.core.pois.some(p => p.id === q)) { id = q; pintar(true); } });
   setInterval(() => {
     if (!partes) return;
     if (huella(calcular()) !== firma) return pintar();

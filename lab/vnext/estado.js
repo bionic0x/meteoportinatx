@@ -34,8 +34,10 @@
     return i + 1 < lista.length && previsto(lista[i + 1]) === previsto(lista[i]) ? i + 1 : null;
   }
 
+  const formatos = new Map();                              // crear un formateador cuesta mucho más que usarlo
   function local(t, idioma, opciones) {
-    return new Intl.DateTimeFormat(idioma === 'en' ? 'en-GB' : 'es-ES', {timeZone: ZONA, ...opciones}).format(new Date(t));
+    const k = idioma + JSON.stringify(opciones); if (!formatos.has(k)) formatos.set(k, new Intl.DateTimeFormat(idioma === 'en' ? 'en-GB' : 'es-ES', {timeZone: ZONA, ...opciones}));
+    return formatos.get(k).format(new Date(t));
   }
   const hora = (t, idioma) => local(t, idioma, {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
   function desfase(t) {
