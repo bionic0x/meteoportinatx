@@ -187,6 +187,178 @@
       }
     }
   },
+  "urbanizacion_m3_SUPUESTO": {
+    "barranco_C1": {
+      "40": {
+        "pinar_m3": 14,
+        "obra_actual": {
+          "extra_m3": 78,
+          "aumento_pct": 554.1
+        },
+        "construido": {
+          "extra_m3": 35,
+          "aumento_pct": 253.3
+        },
+        "construido_con_suds": {
+          "extra_m3": 1,
+          "aumento_pct": 5.5
+        }
+      },
+      "60": {
+        "pinar_m3": 126,
+        "obra_actual": {
+          "extra_m3": 130,
+          "aumento_pct": 103.5
+        },
+        "construido": {
+          "extra_m3": 54,
+          "aumento_pct": 42.8
+        },
+        "construido_con_suds": {
+          "extra_m3": 2,
+          "aumento_pct": 1.8
+        }
+      },
+      "100": {
+        "pinar_m3": 579,
+        "obra_actual": {
+          "extra_m3": 213,
+          "aumento_pct": 36.7
+        },
+        "construido": {
+          "extra_m3": 81,
+          "aumento_pct": 14.0
+        },
+        "construido_con_suds": {
+          "extra_m3": 5,
+          "aumento_pct": 0.9
+        }
+      },
+      "150": {
+        "pinar_m3": 1404,
+        "obra_actual": {
+          "extra_m3": 286,
+          "aumento_pct": 20.3
+        },
+        "construido": {
+          "extra_m3": 104,
+          "aumento_pct": 7.4
+        },
+        "construido_con_suds": {
+          "extra_m3": 8,
+          "aumento_pct": 0.6
+        }
+      },
+      "255": {
+        "pinar_m3": 3589,
+        "obra_actual": {
+          "extra_m3": 379,
+          "aumento_pct": 10.6
+        },
+        "construido": {
+          "extra_m3": 133,
+          "aumento_pct": 3.7
+        },
+        "construido_con_suds": {
+          "extra_m3": 13,
+          "aumento_pct": 0.3
+        }
+      }
+    },
+    "torrente_principal": {
+      "40": {
+        "pinar_m3": 1090,
+        "obra_actual": {
+          "extra_m3": 403,
+          "aumento_pct": 37.0
+        },
+        "construido": {
+          "extra_m3": 492,
+          "aumento_pct": 45.1
+        },
+        "construido_con_suds": {
+          "extra_m3": 27,
+          "aumento_pct": 2.5
+        }
+      },
+      "60": {
+        "pinar_m3": 9778,
+        "obra_actual": {
+          "extra_m3": 677,
+          "aumento_pct": 6.9
+        },
+        "construido": {
+          "extra_m3": 760,
+          "aumento_pct": 7.8
+        },
+        "construido_con_suds": {
+          "extra_m3": 71,
+          "aumento_pct": 0.7
+        }
+      },
+      "100": {
+        "pinar_m3": 45076,
+        "obra_actual": {
+          "extra_m3": 1110,
+          "aumento_pct": 2.5
+        },
+        "construido": {
+          "extra_m3": 1168,
+          "aumento_pct": 2.6
+        },
+        "construido_con_suds": {
+          "extra_m3": 153,
+          "aumento_pct": 0.3
+        }
+      },
+      "150": {
+        "pinar_m3": 109269,
+        "obra_actual": {
+          "extra_m3": 1493,
+          "aumento_pct": 1.4
+        },
+        "construido": {
+          "extra_m3": 1521,
+          "aumento_pct": 1.4
+        },
+        "construido_con_suds": {
+          "extra_m3": 237,
+          "aumento_pct": 0.2
+        }
+      },
+      "255": {
+        "pinar_m3": 279239,
+        "obra_actual": {
+          "extra_m3": 1982,
+          "aumento_pct": 0.7
+        },
+        "construido": {
+          "extra_m3": 1967,
+          "aumento_pct": 0.7
+        },
+        "construido_con_suds": {
+          "extra_m3": 360,
+          "aumento_pct": 0.1
+        }
+      }
+    }
+  },
+  "ua06_m2": {
+    "barranco_C1": {
+      "calles": 1177,
+      "E-P2": 0,
+      "E-U2": 0,
+      "EQ-MD": 28
+    },
+    "torrente_principal": {
+      "calles": 5894,
+      "E-P2": 743,
+      "E-U2": 13682,
+      "EQ-MD": 1815
+    }
+  },
+  "p0_jardin_mm_SUPUESTO": 20.0,
+  "retencion_suds_mm_SUPUESTO": 25.0,
   "no_incluye": [
     "velocidad y tiempo de concentración",
     "arrastre de tierra",

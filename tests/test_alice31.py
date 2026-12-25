@@ -39,6 +39,17 @@ class Escorrentia(unittest.TestCase):
         with self.assertRaises(ValueError):
             esc.cambio({"total": 1, "obra": 2}, 100, 2)
 
+    def test_escenarios_de_urbanizacion(self):
+        self.assertEqual(esc.lamina(20, 30.8), 0)
+        self.assertAlmostEqual(esc.lamina(100, 20), 80 ** 2 / 180)
+        for c in esc.UA06_M2:
+            for p in esc.LLUVIAS_MM:
+                v = {e: esc.volumen(c, e, p) for e in ("pinar", *esc.ESCENARIOS)}
+                self.assertLess(v["pinar"], v["construido_con_suds"])
+                self.assertLess(v["construido_con_suds"], v["construido"])
+        with self.assertRaises(ValueError):
+            esc.superficies("barranco_C1", "otro")
+
     def test_resultado_publicado_al_dia(self):
         guardado = json.loads((ROOT / "docs/datos/alice31/escorrentia.json").read_text(encoding="utf-8"))
         self.assertEqual(guardado, json.loads(json.dumps(esc.informe())))

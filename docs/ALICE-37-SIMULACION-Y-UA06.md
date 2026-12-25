@@ -42,6 +42,42 @@ puente, aguas arriba (m, referencia vertical no declarada); el tablero está a u
 
 El reparto usa el relieve de 2024, anterior a la obra: una calle nueva puede desviar el agua.
 
+## Parcelas y escenarios de urbanización
+
+Superficies impresas en el plano AI-06, repartidas según el relieve de 2024. Las dibujadas difieren de las impresas un
+3,5 % como máximo.
+
+| Uso | Superficie | Vierte al torrente | De ella, al barranco lateral |
+|---|---|---|---|
+| Calles | 6.590 m² | 5.894 m² | 1.177 m² |
+| E-P2, plurifamiliar | 3.542 m² | 743 m² | 0 |
+| E-U2, diez unifamiliares | 13.683 m² | 13.682 m² | 0 |
+| Equipamiento | 1.815 m² | 1.815 m² | 28 m² |
+
+**Nada de esto vierte por encima del puente A: 0 m².** Según el relieve de 2024, el agua de la urbanización entra al
+torrente aguas abajo de ese cruce. Afecta al cruce B, a Ses Formigues y al tramo final, no al nivel bajo el puente.
+
+Escorrentía añadida en el episodio respecto al pinar, por el método del número de curva:
+
+| Lluvia | Pinar, torrente | Obra actual | Construido | Construido, con SUDS de 25 mm |
+|---|---|---|---|---|
+| 40 mm | 1.090 m³ | +400 m³ (+37 %) | +490 m³ (+45 %) | +30 m³ (+3 %) |
+| 60 mm | 9.780 m³ | +680 m³ (+7 %) | +760 m³ (+8 %) | +70 m³ (+1 %) |
+| 100 mm | 45.080 m³ | +1.110 m³ (+2,5 %) | +1.170 m³ (+2,6 %) | +150 m³ (+0,3 %) |
+| 255 mm | 279.240 m³ | +1.980 m³ (+0,7 %) | +1.970 m³ (+0,7 %) | +360 m³ (+0,1 %) |
+
+| Lluvia | Pinar, barranco C-1 | Obra actual | Construido |
+|---|---|---|---|
+| 40 mm | 14 m³ | +78 m³ (×6,5) | +35 m³ (×3,5) |
+| 100 mm | 579 m³ | +213 m³ (+37 %) | +81 m³ (+14 %) |
+| 255 mm | 3.589 m³ | +379 m³ (+11 %) | +133 m³ (+4 %) |
+
+- «Obra actual»: calles asfaltadas y el resto de lo alterado (Sentinel-2) como tierra compactada. «Construido»: calles,
+  edificios y todo lo que no es jardín, impermeable. En C-1, «construido» supone recuperar la vegetación fuera de las calles.
+- Los umbrales del jardín, la tierra y el asfalto y la retención de los SUDS son SUPUESTOS. El documento ambiental
+  recomienda SUDS pero no da dimensiones: no consta que existan.
+- Es volumen, no caudal punta ni calado. No incluye drenaje construido, desvíos por las calles nuevas ni arrastres.
+
 ## Estado de las prioridades
 
 | | Acción | Estado |
@@ -51,10 +87,10 @@ El reparto usa el relieve de 2024, anterior a la obra: una calle nueva puede des
 | P0 | Auditorías, actas y fotografías | No localizadas |
 | P0 | Obras existentes durante Alice | Sentinel-2: vegetación intacta el 18-10-2025. Ninguna obra visible a 10 m |
 | P0 | Georreferenciar la página 25 | Hecho |
-| P1 | Intersectar la UA-06PO con las subcuencas | Hecho para calles y zona verde; faltan las parcelas |
-| P1 | Digitalizar pavimentos y SUDS | Calles hechas según proyecto. SUDS: UNKNOWN, sin plano |
+| P1 | Intersectar la UA-06PO con las subcuencas | Hecho, incluidas las parcelas |
+| P1 | Digitalizar pavimentos y SUDS | Hechos según proyecto. SUDS: UNKNOWN, sin plano |
 | P1 | Conexiones con los cruces A y B | Trazado contrastado; tubos UNKNOWN |
-| P2 | Escenarios contrafactuales de urbanización | Sensibilidad previa en ALICE-31; falta con parcelas edificadas |
+| P2 | Escenarios contrafactuales de urbanización | Hecho en volumen; umbrales SUPUESTOS |
 
 Sin verificación independiente todavía. Datos: MDT50cm-cob3 CC BY 4.0 scne.es; Copernicus Sentinel modificados
 (2025-2026); plano AI-06 (octubre de 2021) del documento ambiental de la UA-06PO.
