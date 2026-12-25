@@ -50,6 +50,13 @@ class Escorrentia(unittest.TestCase):
         with self.assertRaises(ValueError):
             esc.superficies("barranco_C1", "otro")
 
+    def test_suds_no_retiene_mas_de_lo_declarado(self):
+        for c, a in esc.UA06_M2.items():
+            duro = a["calles"] + sum(a[n] * (1 - j) for n, (_, j) in esc.PARCELAS.items())
+            for p in esc.LLUVIAS_MM:
+                dif = esc.volumen(c, "construido", p) - esc.volumen(c, "construido_con_suds", p)
+                self.assertLessEqual(dif, duro * esc.RETENCION_SUDS_MM / 1000 + 1e-6)
+
     def test_resultado_publicado_al_dia(self):
         guardado = json.loads((ROOT / "docs/datos/alice31/escorrentia.json").read_text(encoding="utf-8"))
         self.assertEqual(guardado, json.loads(json.dumps(esc.informe())))

@@ -52,20 +52,21 @@ RETENCION_SUDS_MM = 25.0        # SUPUESTO: lámina retenida sobre lo impermeabl
 
 
 def superficies(cuenca, escenario):
-    """Lista de (m2, P0) que sustituye al pinar. El resto de la cuenca no cambia."""
+    """Lista de (m2, P0, lámina retenida) que sustituye al pinar. El resto de la cuenca no cambia."""
     a = UA06_M2[cuenca]
     if escenario == "pinar":
         return []
     if escenario == "obra_actual":
         # Sentinel-2: lo alterado fuera de las calles se trata como tierra compactada.
         resto = max(CUENCAS[cuenca]["obra"] * 1e4 - a["calles"], 0)
-        return [(a["calles"], P0_OBRA["asfalto"]), (resto, P0_OBRA["tierra_compactada"])]
+        return [(a["calles"], P0_OBRA["asfalto"], 0.0), (resto, P0_OBRA["tierra_compactada"], 0.0)]
     if escenario not in ("construido", "construido_con_suds"):
         raise ValueError("escenario desconocido")
-    duro = P0_OBRA["asfalto"] + (RETENCION_SUDS_MM if escenario == "construido_con_suds" else 0)
-    r = [(a["calles"], duro)]
+    ret = RETENCION_SUDS_MM if escenario == "construido_con_suds" else 0.0
+    duro = P0_OBRA["asfalto"]
+    r = [(a["calles"], duro, ret)]
     for n, (edificio, jardin) in PARCELAS.items():
-        r += [(a[n] * (1 - jardin), duro), (a[n] * jardin, P0_JARDIN)]
+        r += [(a[n] * (1 - jardin), duro, ret), (a[n] * jardin, P0_JARDIN, 0.0)]
     return r
 
 
@@ -78,10 +79,10 @@ def volumen(cuenca, escenario, p_mm):
     """Metros cúbicos de escorrentía del episodio en la cuenca entera."""
     total = CUENCAS[cuenca]["total"] * 1e4
     partes = superficies(cuenca, escenario)
-    resto = total - sum(m for m, _ in partes)
+    resto = total - sum(m for m, _, _ in partes)
     if resto < 0:
         raise ValueError("las superficies superan la cuenca")
-    return sum(m * lamina(p_mm, p0) for m, p0 in [*partes, (resto, P0_PINAR)]) / 1000
+    return sum(m * max(lamina(p_mm, p0) - ret, 0.0) for m, p0, ret in [*partes, (resto, P0_PINAR, 0.0)]) / 1000
 
 
 ESCENARIOS = ("obra_actual", "construido", "construido_con_suds")

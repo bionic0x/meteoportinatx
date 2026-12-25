@@ -36,7 +36,9 @@ def simular(z, dx, caudal, fuente, n=0.05, t_fin=3600.0, abiertos=(), pendiente=
         hf = np.maximum(np.maximum(eta_a, eta_b) - zf, 0)
         hs = np.maximum(hf, SECO)
         qn = (q - G * hs * dt * (eta_b - eta_a) / dx) / (1 + G * dt * n * n * np.abs(q) / hs ** (7 / 3))
-        tope = hf * np.sqrt(G * hf)                    # limita a régimen crítico
+        # Tope crítico; si la lámina aguas abajo no ahoga el umbral, el de vertedero en pared gruesa.
+        libre = np.minimum(eta_a, eta_b) - zf < 2 / 3 * hf
+        tope = hf * np.sqrt(G * hf) * np.where(libre, (2 / 3) ** 1.5, 1.0)
         return np.where(hf > SECO, np.clip(qn, -tope, tope), 0.0)
 
     while t < t_fin:
@@ -93,7 +95,7 @@ TABLERO = {"centro": (372133.0, 4329704.5), "eje": (0.49, 0.872), "largo": 54.0,
 CAUDALES = {"10 años": 3.71, "100 años": 12.83, "500 años": 20.63}     # impresos en el proyecto UA-06PO, pág. 48
 
 
-def cruce(mdt_1m, origen, caudal, abertura, dx=2, n=0.05, t_fin=5400.0):
+def cruce(mdt_1m, origen, caudal, abertura, dx=2, n=0.05, t_fin=5400.0, s_abertura=5.0):
     """abertura: None = terreno tal cual (paso abierto); 0 = cerrado; >0 = metros de hueco sin techo."""
     if abertura and abertura < 2 * dx:
         raise ValueError("la malla no resuelve ese hueco: usa dx <= abertura / 2")
@@ -104,7 +106,7 @@ def cruce(mdt_1m, origen, caudal, abertura, dx=2, n=0.05, t_fin=5400.0):
     y, x = np.mgrid[:f, :c]
     x, y = ZONA[0] + (x + .5) * dx, ZONA[3] - (y + .5) * dx
     zb, muro, s, t = barrera(z, x, y, TABLERO["centro"], TABLERO["eje"], TABLERO["largo"], TABLERO["ancho"],
-                             TABLERO["cota"], abertura or 0.0)
+                             TABLERO["cota"], abertura or 0.0, s_abertura)
     if abertura is None:
         zb = z
     borde = (x > ZONA[2] - 14) & (y < 4329660)
@@ -125,13 +127,14 @@ def main():
     p.add_argument("--origen", nargs=2, type=int, default=(371450, 4330400), help="esquina NO, EPSG:25831")
     p.add_argument("--caudal", type=float, required=True)
     p.add_argument("--abertura", default="abierto", help="'abierto', 0 (cerrado) o metros de hueco")
+    p.add_argument("--posicion", type=float, default=5.0, help="centro del hueco; 5 = surco más bajo")
     p.add_argument("--dx", type=int, default=2)
     p.add_argument("--n", type=float, default=0.05)
     p.add_argument("--t", type=float, default=5400)
     a = p.parse_args()
     ab = None if a.abertura == "abierto" else float(a.abertura)
-    r = cruce(np.load(a.mdt), a.origen, a.caudal, ab, a.dx, a.n, a.t)
-    print(json.dumps({"caudal": a.caudal, "abertura": a.abertura, "dx": a.dx, "n": a.n,
+    r = cruce(np.load(a.mdt), a.origen, a.caudal, ab, a.dx, a.n, a.t, a.posicion)
+    print(json.dumps({"caudal": a.caudal, "abertura": a.abertura, "posicion": a.posicion, "dx": a.dx, "n": a.n,
                       **{k: r[k] for k in ("nivel_arriba_m", "nivel_abajo_m", "t_calzada_s", "volumen_m3",
                                            "inundado_m2", "error_masa_m3")}, "salida_final_m3s": r["serie"][-1][2]}))
     return 0

@@ -200,8 +200,8 @@
           "aumento_pct": 253.3
         },
         "construido_con_suds": {
-          "extra_m3": 1,
-          "aumento_pct": 5.5
+          "extra_m3": 5,
+          "aumento_pct": 39.2
         }
       },
       "60": {
@@ -215,8 +215,8 @@
           "aumento_pct": 42.8
         },
         "construido_con_suds": {
-          "extra_m3": 2,
-          "aumento_pct": 1.8
+          "extra_m3": 24,
+          "aumento_pct": 18.9
         }
       },
       "100": {
@@ -230,8 +230,8 @@
           "aumento_pct": 14.0
         },
         "construido_con_suds": {
-          "extra_m3": 5,
-          "aumento_pct": 0.9
+          "extra_m3": 51,
+          "aumento_pct": 8.8
         }
       },
       "150": {
@@ -245,8 +245,8 @@
           "aumento_pct": 7.4
         },
         "construido_con_suds": {
-          "extra_m3": 8,
-          "aumento_pct": 0.6
+          "extra_m3": 74,
+          "aumento_pct": 5.3
         }
       },
       "255": {
@@ -260,8 +260,8 @@
           "aumento_pct": 3.7
         },
         "construido_con_suds": {
-          "extra_m3": 13,
-          "aumento_pct": 0.3
+          "extra_m3": 103,
+          "aumento_pct": 2.9
         }
       }
     },
@@ -277,8 +277,8 @@
           "aumento_pct": 45.1
         },
         "construido_con_suds": {
-          "extra_m3": 27,
-          "aumento_pct": 2.5
+          "extra_m3": 90,
+          "aumento_pct": 8.3
         }
       },
       "60": {
@@ -292,8 +292,8 @@
           "aumento_pct": 7.8
         },
         "construido_con_suds": {
-          "extra_m3": 71,
-          "aumento_pct": 0.7
+          "extra_m3": 359,
+          "aumento_pct": 3.7
         }
       },
       "100": {
@@ -307,8 +307,8 @@
           "aumento_pct": 2.6
         },
         "construido_con_suds": {
-          "extra_m3": 153,
-          "aumento_pct": 0.3
+          "extra_m3": 767,
+          "aumento_pct": 1.7
         }
       },
       "150": {
@@ -322,8 +322,8 @@
           "aumento_pct": 1.4
         },
         "construido_con_suds": {
-          "extra_m3": 237,
-          "aumento_pct": 0.2
+          "extra_m3": 1120,
+          "aumento_pct": 1.0
         }
       },
       "255": {
@@ -337,8 +337,8 @@
           "aumento_pct": 0.7
         },
         "construido_con_suds": {
-          "extra_m3": 360,
-          "aumento_pct": 0.1
+          "extra_m3": 1566,
+          "aumento_pct": 0.6
         }
       }
     }

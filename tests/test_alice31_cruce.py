@@ -30,6 +30,16 @@ class Cruce(unittest.TestCase):
         self.assertAlmostEqual(float(r["h"][2, 75]), teorico, delta=0.02 * teorico)
         self.assertAlmostEqual(r["serie"][-1][2], 10.0, delta=0.05)
 
+    def test_vertedero_en_pared_gruesa(self):
+        np = self.np
+        z = np.zeros((4, 60))
+        z[:, 25:35] = 2.0
+        f = np.zeros_like(z, bool)
+        f[:, 0] = True
+        r = self.m.simular(z, 2, 1.6 * 8, f, n=0.02, t_fin=1500, abiertos=("E",))
+        carga = float(r["h"][1, 20]) - 2.0
+        self.assertAlmostEqual(carga, (1.6 / 1.705) ** (2 / 3), delta=0.1)
+
     def test_masa_y_llenado(self):
         np = self.np
         z = np.zeros((20, 20))

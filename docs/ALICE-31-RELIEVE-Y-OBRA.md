@@ -52,7 +52,7 @@ proyecto corresponde al vial 1, una calle nueva, no a la carretera existente.
 ![Imágenes y evolución de la vegetación en la obra](datos/alice31/sentinel2-obra.png)
 
 - La vegetación seguía intacta el 18-10-2025, tras Alice. Baja desde mediados de noviembre de 2025 hasta febrero de 2026.
-- Superficie afectada: unas 2,6 ha (2,2–2,9 según el umbral). Unas 2,3 ha vierten al torrente y 0,4 ha a C-1, según el
+- Superficie afectada: unas 2,6 ha (2,2–2,9 según el umbral), de las que unas 1,8 ha están dentro de la UA-06PO. Unas 2,3 ha vierten al torrente y 0,4 ha a C-1, según el
   relieve de 2024.
 - Que haya asfalto es un testimonio local, pendiente de foto fechada: a 10 m no se distingue de tierra desnuda.
 
@@ -84,7 +84,7 @@ El segundo necesita `numpy`, `rasterio` y red. Con esas seis escenas da 2,70 ha.
 ## Verificación y límites
 
 - Un agente independiente recalculó relieve y LiDAR. Corrigió dos lecturas iniciales: «presa falsa» y «paso abierto».
-- La identidad de C-1, Sentinel-2 y la sensibilidad **no** tienen aún verificación independiente.
+- Sentinel-2 y la sensibilidad se verificaron el 25-12-2026. La identidad de C-1 sigue sin verificación independiente.
 - El LiDAR es 18 meses anterior a Alice. No se ha verificado el estado de los pasos el día del episodio.
 - Nada de esto atribuye daños ni acredita obra ejecutada o incumplimientos.
 

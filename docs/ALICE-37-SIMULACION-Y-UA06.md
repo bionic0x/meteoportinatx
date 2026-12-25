@@ -5,6 +5,9 @@ inundaciones. Continúa [ALICE-31](ALICE-31-RELIEVE-Y-OBRA.md).
 
 ## Simulación del cruce A según su abertura
 
+> **En revisión (25-12-2026).** La tabla se está recalculando: un verificador independiente mostró que el resultado
+> depende de la posición del hueco (aquí, solo en el surco más bajo) y que el vertido sobre la calzada estaba mal limitado.
+
 La abertura bajo la C-733 es UNKNOWN, así que se comparan hipótesis con caudal constante. Nivel del agua junto al
 puente, aguas arriba (m, referencia vertical no declarada); el tablero está a unos 17,3 m:
 
@@ -14,7 +17,8 @@ puente, aguas arriba (m, referencia vertical no declarada); el tablero está a u
 | 12,83 m³/s (100 años) | 14,5 | 14,6 | 14,7–14,8 | 15,7 | 17,6; en 21 min |
 | 20,63 m³/s (500 años) | 14,7 | 14,8 | 15,1–15,3 | más de 16,5 | 17,7; en 13 min |
 
-- **Con 4 m o más de hueco libre, la abertura apenas cambia el nivel** en estos caudales. Por debajo sube con rapidez.
+- **Un hueco de 4 m no garantiza nada por sí solo.** En el surco sube el nivel unos 0,2–0,7 m; en otra posición puede subir
+  más de 1 m. Además, el modelo no pone techo al hueco.
 - Cerrado, el agua pasa sobre la calzada. Es el caso límite de una obstrucción total, no una situación observada.
 - Cambiar la rugosidad (n de 0,035 a 0,08) mueve el nivel de aguas arriba unos 0,1 m. Mallas de 1 y 2 m coinciden en
   0,0 m con paso abierto y en 0,1–0,3 m con hueco de 4 m.
@@ -30,8 +34,9 @@ puente, aguas arriba (m, referencia vertical no declarada); el tablero está a u
 - Ajuste por semejanza con la curva de la C-733, la horquilla de Ses Formigues y la superficie impresa de la zona verde.
   Precisión estimada: 5–10 m.
 - Contraste independiente: el 100 % de los 66 píxeles de calle proyectada perdió vegetación entre los veranos de 2025 y
-  2026. Sentinel-2 no se usó en el ajuste. **Las calles se han abierto siguiendo ese trazado**; el pavimento no se
-  distingue a 10 m.
+  2026. Sentinel-2 no se usó en el ajuste. La pérdida de vegetación sigue ese trazado con unos
+  10 m de resolución. Con las calles desplazadas 10 m también se obtiene 94–99 % (67 % hacia el oeste): no prueba calles
+  terminadas ni pavimento.
 - El vial 1 cruza el barranco lateral cerca de (372180, 4329816), donde recoge 1,9 ha, y baja junto a él hasta salir a la
   C-733 al lado del cruce B.
 
@@ -54,17 +59,20 @@ Superficies impresas en el plano AI-06, repartidas según el relieve de 2024. La
 | E-U2, diez unifamiliares | 13.683 m² | 13.682 m² | 0 |
 | Equipamiento | 1.815 m² | 1.815 m² | 28 m² |
 
-**Nada de esto vierte por encima del puente A: 0 m².** Según el relieve de 2024, el agua de la urbanización entra al
-torrente aguas abajo de ese cruce. Afecta al cruce B, a Ses Formigues y al tramo final, no al nivel bajo el puente.
+**Con el relieve de 2024, nada de esto vierte por encima del puente A: 0 m².** El margen es pequeño: la divisoria está a
+unos 12 m de la salida del vial 1 a la C-733, y esa carretera baja hacia el puente. Un bordillo, una cuneta o un colector
+podrían cambiarlo. Con ese relieve, afecta al cruce B, a Ses Formigues y al tramo final.
+
+Las calles suman 6.590 m² impresos en el plano y unos 6.800 m² dibujados al georreferenciarlo.
 
 Escorrentía añadida en el episodio respecto al pinar, por el método del número de curva:
 
 | Lluvia | Pinar, torrente | Obra actual | Construido | Construido, con SUDS de 25 mm |
 |---|---|---|---|---|
-| 40 mm | 1.090 m³ | +400 m³ (+37 %) | +490 m³ (+45 %) | +30 m³ (+3 %) |
-| 60 mm | 9.780 m³ | +680 m³ (+7 %) | +760 m³ (+8 %) | +70 m³ (+1 %) |
-| 100 mm | 45.080 m³ | +1.110 m³ (+2,5 %) | +1.170 m³ (+2,6 %) | +150 m³ (+0,3 %) |
-| 255 mm | 279.240 m³ | +1.980 m³ (+0,7 %) | +1.970 m³ (+0,7 %) | +360 m³ (+0,1 %) |
+| 40 mm | 1.090 m³ | +400 m³ (+37 %) | +490 m³ (+45 %) | +90 m³ (+8 %) |
+| 60 mm | 9.780 m³ | +680 m³ (+7 %) | +760 m³ (+8 %) | +360 m³ (+4 %) |
+| 100 mm | 45.080 m³ | +1.110 m³ (+2,5 %) | +1.170 m³ (+2,6 %) | +770 m³ (+1,7 %) |
+| 255 mm | 279.240 m³ | +1.980 m³ (+0,7 %) | +1.970 m³ (+0,7 %) | +1.570 m³ (+0,6 %) |
 
 | Lluvia | Pinar, barranco C-1 | Obra actual | Construido |
 |---|---|---|---|
@@ -76,6 +84,8 @@ Escorrentía añadida en el episodio respecto al pinar, por el método del núme
   edificios y todo lo que no es jardín, impermeable. En C-1, «construido» supone recuperar la vegetación fuera de las calles.
 - Los umbrales del jardín, la tierra y el asfalto y la retención de los SUDS son SUPUESTOS. El documento ambiental
   recomienda SUDS pero no da dimensiones: no consta que existan.
+- Con 40 mm el porcentaje depende casi por completo del umbral supuesto para el pinar.
+- No comparar con ALICE-31: allí se usa el coeficiente de la 5.2-IC y aquí el número de curva.
 - Es volumen, no caudal punta ni calado. No incluye drenaje construido, desvíos por las calles nuevas ni arrastres.
 
 ## Estado de las prioridades
@@ -85,12 +95,13 @@ Escorrentía añadida en el episodio respecto al pinar, por el método del núme
 | P0 | Documento ambiental de marzo de 2024 | No localizado. El público es de octubre de 2023 |
 | P0 | Subsanación de octubre de 2024 | No localizada en el expediente público |
 | P0 | Auditorías, actas y fotografías | No localizadas |
-| P0 | Obras existentes durante Alice | Sentinel-2: vegetación intacta el 18-10-2025. Ninguna obra visible a 10 m |
+| P0 | Obras existentes durante Alice | Sentinel-2: vegetación intacta el 18-10-2025. Solo descarta un desbroce amplio |
 | P0 | Georreferenciar la página 25 | Hecho |
 | P1 | Intersectar la UA-06PO con las subcuencas | Hecho, incluidas las parcelas |
 | P1 | Digitalizar pavimentos y SUDS | Hechos según proyecto. SUDS: UNKNOWN, sin plano |
 | P1 | Conexiones con los cruces A y B | Trazado contrastado; tubos UNKNOWN |
 | P2 | Escenarios contrafactuales de urbanización | Hecho en volumen; umbrales SUPUESTOS |
 
-Sin verificación independiente todavía. Datos: MDT50cm-cob3 CC BY 4.0 scne.es; Copernicus Sentinel modificados
+Verificación independiente del 25-12-2026: confirma flujo, fechas, encaje y repartos; refutó la conclusión inicial sobre el
+hueco de 4 m y la retención de los SUDS, ya corregidas. Datos: MDT50cm-cob3 CC BY 4.0 scne.es; Copernicus Sentinel modificados
 (2025-2026); plano AI-06 (octubre de 2021) del documento ambiental de la UA-06PO.
