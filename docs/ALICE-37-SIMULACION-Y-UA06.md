@@ -25,6 +25,22 @@ surco más bajo a posiciones 5 y 15 m más al suroeste:
 - Validado con casos teóricos: agua en reposo, calado normal de Manning, conservación de masa, llenado y vertedero. **No** está
   validado con niveles observados. Esta tabla es posterior a la verificación independiente y no se ha vuelto a verificar.
 
+### Testimonio local
+
+Recogido el 25-12-2026, sin documento ni foto que lo acredite todavía:
+
+- El puente tiene unos 26 años (hacia el año 2000). Ya existía durante Alice y en el vuelo LiDAR de 2024. En la foto de
+  1989 la carretera ya cruzaba ahí, con un paso anterior de tipo UNKNOWN.
+- **Durante Alice el agua pasó por debajo del puente, no por encima.**
+
+Consecuencias, si se confirma:
+
+- El caso «cerrado» no representa lo ocurrido, salvo que el volumen de la crecida no llegara a llenar el embalse
+  (unos 17.000 m³ en el modelo).
+- No permite deducir la abertura ni el caudal por separado: un caudal moderado pasa con cualquiera de los huecos probados.
+- Con la altura máxima del agua junto al puente se podría acotar la combinación de caudal y abertura.
+- No garantiza el paso en otra crecida: pueden cambiar los arrastres, la vegetación y la obstrucción.
+
 ## Plano de la página 25 georreferenciado
 
 ![Proyecto UA-06PO sobre el relieve de 2024 y sobre Sentinel-2 de 2026](datos/alice31/ua06-sobre-terreno.png)
