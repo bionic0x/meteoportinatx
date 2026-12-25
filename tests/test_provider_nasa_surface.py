@@ -40,17 +40,21 @@ class Store:
         self.data[path] = raw
 
 
+def rows(doc):
+    return [r for stream in doc["selection"]["dates"].values() for r in stream]
+
+
 def approved():
     # Tamaños diminutos para no mover 90 MB por prueba; la huella congelada se comprueba aparte.
     doc = copy.deepcopy(DOC) | {"authorized": True}
-    for row in doc["selection"]["dates"]:
+    for row in rows(doc):
         for entry in row["granules"].values():
             entry["catalogue_size"] = 0.0001
     return doc
 
 
 def catalogue(change=None):
-    entries = {e["granule_id"]: (p, e) for r in DOC["selection"]["dates"] for p, e in r["granules"].items()}
+    entries = {e["granule_id"]: (p, e) for r in rows(DOC) for p, e in r["granules"].items()}
 
     def fetch(url):
         product, e = entries[re.search(r"concept_id=(G\d+-LPCLOUD)", url).group(1)]
@@ -99,17 +103,27 @@ class Frozen(unittest.TestCase):
         doc = s.load()
         self.assertEqual(doc["selection_sha256"], s.SELECTION_SHA256)
         sel = doc["selection"]
-        self.assertEqual([r["nominal_date"] for r in sel["dates"]], list(s.DATES))
+        self.assertEqual({k: tuple(r["nominal_date"] for r in v) for k, v in sel["dates"].items()}, s.DATES)
+        self.assertTrue(all(set(r["granules"]) == set(s.STREAMS[k]) for k, v in sel["dates"].items() for r in v))
         self.assertEqual(len(sel["domains"]), 10)
         self.assertEqual((sel["rule"], sel["collections"]), (s.RULE, s.COLLECTIONS))
-        for row in sel["dates"]:
+        for row in rows(doc):
             for product, e in row["granules"].items():
                 self.assertTrue(s.product_name(product, row["nominal_date"]).fullmatch(e["name"]))
                 self.assertLess(e["catalogue_size"] * 2**20, s.native.MAX_BYTES)
 
+    def test_dates_follow_the_ground_radiation_ranking(self):
+        """Mejor día de cada año, por puntuación; se saltan las dos fechas sin un granule único en el catálogo."""
+        ranked = json.loads((s.ROOT / "docs/datos/geo-obs/nasa-surface-dates-20261225.json").read_bytes())["candidates"]
+        skipped = {"2014-03-07", "2012-03-24"}
+        for stream, keys in (("LST", ("score",)), ("ALBEDO", ("clear_days_min", "clear_days_sum"))):
+            best = [next(c for c in v if c["date"] not in skipped) for v in ranked[stream].values()]
+            best.sort(key=lambda c: (*(-c[k] for k in keys), c["date"]))
+            self.assertEqual(tuple(c["date"] for c in best[:4]), s.DATES[stream])
+
     def test_any_change_to_the_selection_is_rejected(self):
         for change in (lambda x: x["selection"]["rule"].update(min_fraction=.1),
-                       lambda x: x["selection"]["dates"].reverse()):
+                       lambda x: x["selection"]["dates"]["LST"].reverse()):
             doc = copy.deepcopy(DOC)
             change(doc)
             with self.assertRaises(ValueError):
@@ -194,24 +208,24 @@ class Acquisition(unittest.TestCase):
 
     def test_first_date_that_passes_and_restore_from_archive_only(self):
         store, transfer = Store(), Transfer()
-        report = self.acquire("ALBEDO", store, s.DATES[1], transfer)
-        self.assertEqual((report["state"], report["chosen_date"]), ("PILOT_DECODED", s.DATES[1]))
+        report = self.acquire("ALBEDO", store, s.DATES["ALBEDO"][1], transfer)
+        self.assertEqual((report["state"], report["chosen_date"]), ("PILOT_DECODED", s.DATES["ALBEDO"][1]))
         self.assertEqual(len(transfer.names), 4)
         self.assertFalse(report["physically_validated"])
         self.assertIn("© OpenStreetMap contributors, ODbL", report["attribution"])
         self.assertEqual(report["boundaries"]["masella"]["licence"], "ODbL")
         self.assertFalse([k for k in s.native.TARGETS if k.startswith("surface:")])
-        self.assertEqual(s.restore("ALBEDO", approved(), store, decoder(s.DATES[1])), report)
+        self.assertEqual(s.restore("ALBEDO", approved(), store, decoder(s.DATES["ALBEDO"][1])), report)
 
         def fail(*args):
             self.fail("network used although archived")
-        self.assertEqual(self.acquire("ALBEDO", store, s.DATES[1], fail, fail), report)
+        self.assertEqual(self.acquire("ALBEDO", store, s.DATES["ALBEDO"][1], fail, fail), report)
         with self.assertRaises(ValueError):
-            s.restore("ALBEDO", approved(), store, decoder(s.DATES[0]))
+            s.restore("ALBEDO", approved(), store, decoder(s.DATES["ALBEDO"][0]))
         path = next(k for k in store.data if k.endswith(".hdf"))
         store.data[path] = store.data[path][:-1] + b"y"
         with self.assertRaises(ValueError):
-            s.restore("ALBEDO", approved(), store, decoder(s.DATES[1]))
+            s.restore("ALBEDO", approved(), store, decoder(s.DATES["ALBEDO"][1]))
 
     def test_no_date_passes_is_unknown(self):
         report = self.acquire("LST", Store(), None)
@@ -225,12 +239,12 @@ class Acquisition(unittest.TestCase):
             raise s.native.TransportFailure("HTTP_DOWNLOAD_REJECTED", 503)
         store = Store()
         with self.assertRaises(s.native.TransportFailure):
-            self.acquire("LST", store, s.DATES[0], broken)
+            self.acquire("LST", store, s.DATES["LST"][0], broken)
         self.assertEqual((len(calls), store.data), (1, {}))
 
     def test_changed_catalogue_partial_archive_and_size(self):
         def moved(umm):
-            umm["TemporalExtent"]["RangeDateTime"]["EndingDateTime"] = "2014-02-07T23:59:59.999Z"
+            umm["TemporalExtent"]["RangeDateTime"]["EndingDateTime"] = "2012-02-07T23:59:59.999Z"
 
         def host(umm):
             umm["RelatedUrls"][0]["URL"] = umm["RelatedUrls"][0]["URL"].replace(s.HOST, "evil.example")
@@ -247,7 +261,7 @@ class Acquisition(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.acquire("LST", Store(), None, Transfer(50))
         store = Store()
-        store.data[s.paths(DOC["selection"]["dates"][0]["granules"]["VNP21"])[0]] = b"x"
+        store.data[s.paths(DOC["selection"]["dates"]["LST"][0]["granules"]["VNP21"])[0]] = b"x"
         with self.assertRaises(ValueError):
             self.acquire("LST", store, None)
 
@@ -270,7 +284,7 @@ class Workflow(unittest.TestCase):
     def test_gates_and_secret_scope(self):
         head = self.text.split("\njobs:")[0]
         push = head.split("  push:")[1].split("permissions:")[0]
-        self.assertEqual(re.findall(r"- '(.*)'", push), ["docs/datos/geo-obs/nasa-surface-pilot-20261224.json"])
+        self.assertEqual(re.findall(r"- '(.*)'", push), ["docs/datos/geo-obs/nasa-surface-pilot-20261225.json"])
         self.assertIn("branches: [release/0.8.0-dev]", push)
         for banned in ("workflow_dispatch", "schedule", "pull_request_target"):
             self.assertNotIn(banned, self.text)

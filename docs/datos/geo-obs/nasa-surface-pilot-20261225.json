@@ -1,0 +1,287 @@
+{
+  "authorization_reference": "Autorizado por el titular el 2026-12-25 en la sesi\u00f3n de trabajo; intento \u00fanico de la selecci\u00f3n congelada",
+  "authorized": true,
+  "frozen_utc": "2026-12-25T00:49:45Z",
+  "schema": "nasa-surface-pilot/2",
+  "selection": {
+    "collections": {
+      "MCD43A2": "C2343116525-LPCLOUD",
+      "MCD43A3": "C2278860820-LPCLOUD",
+      "VNP21": "C2545314550-LPCLOUD"
+    },
+    "dates": {
+      "ALBEDO": [
+        {
+          "granules": {
+            "MCD43A2": {
+              "catalogue_size": 26.2599,
+              "catalogue_size_unit": "MB",
+              "granule_id": "G2456687613-LPCLOUD",
+              "name": "MCD43A2.A2012068.h18v04.061.2021205111754.hdf",
+              "temporal_extent": {
+                "BeginningDateTime": "2012-02-29T00:00:00.000Z",
+                "EndingDateTime": "2012-03-15T23:59:59.999Z"
+              }
+            },
+            "MCD43A3": {
+              "catalogue_size": 93.2814,
+              "catalogue_size_unit": "MB",
+              "granule_id": "G2326194282-LPCLOUD",
+              "name": "MCD43A3.A2012068.h18v04.061.2021205111754.hdf",
+              "temporal_extent": {
+                "BeginningDateTime": "2012-02-29T00:00:00.000Z",
+                "EndingDateTime": "2012-03-15T23:59:59.999Z"
+              }
+            }
+          },
+          "nominal_date": "2012-03-08"
+        },
+        {
+          "granules": {
+            "MCD43A2": {
+              "catalogue_size": 29.448,
+              "catalogue_size_unit": "MB",
+              "granule_id": "G2465364234-LPCLOUD",
+              "name": "MCD43A2.A2014073.h18v04.061.2021251112714.hdf",
+              "temporal_extent": {
+                "BeginningDateTime": "2014-03-06T00:00:00.000Z",
+                "EndingDateTime": "2014-03-21T23:59:59.999Z"
+              }
+            },
+            "MCD43A3": {
+              "catalogue_size": 90.9238,
+              "catalogue_size_unit": "MB",
+              "granule_id": "G2336956215-LPCLOUD",
+              "name": "MCD43A3.A2014073.h18v04.061.2021251112714.hdf",
+              "temporal_extent": {
+                "BeginningDateTime": "2014-03-06T00:00:00.000Z",
+                "EndingDateTime": "2014-03-21T23:59:59.999Z"
+              }
+            }
+          },
+          "nominal_date": "2014-03-14"
+        },
+        {
+          "granules": {
+            "MCD43A2": {
+              "catalogue_size": 27.3434,
+              "catalogue_size_unit": "MB",
+              "granule_id": "G2466629546-LPCLOUD",
+              "name": "MCD43A2.A2015098.h18v04.061.2021322131545.hdf",
+              "temporal_extent": {
+                "BeginningDateTime": "2015-03-31T00:00:00.000Z",
+                "EndingDateTime": "2015-04-15T23:59:59.999Z"
+              }
+            },
+            "MCD43A3": {
+              "catalogue_size": 87.8905,
+              "catalogue_size_unit": "MB",
+              "granule_id": "G2340437459-LPCLOUD",
+              "name": "MCD43A3.A2015098.h18v04.061.2021322131545.hdf",
+              "temporal_extent": {
+                "BeginningDateTime": "2015-03-31T00:00:00.000Z",
+                "EndingDateTime": "2015-04-15T23:59:59.999Z"
+              }
+            }
+          },
+          "nominal_date": "2015-04-08"
+        },
+        {
+          "granules": {
+            "MCD43A2": {
+              "catalogue_size": 26.0456,
+              "catalogue_size_unit": "MB",
+              "granule_id": "G2465822611-LPCLOUD",
+              "name": "MCD43A2.A2017051.h18v04.061.2021267063401.hdf",
+              "temporal_extent": {
+                "BeginningDateTime": "2017-02-12T00:00:00.000Z",
+                "EndingDateTime": "2017-02-27T23:59:59.999Z"
+              }
+            },
+            "MCD43A3": {
+              "catalogue_size": 96.5177,
+              "catalogue_size_unit": "MB",
+              "granule_id": "G2337354829-LPCLOUD",
+              "name": "MCD43A3.A2017051.h18v04.061.2021267063401.hdf",
+              "temporal_extent": {
+                "BeginningDateTime": "2017-02-12T00:00:00.000Z",
+                "EndingDateTime": "2017-02-27T23:59:59.999Z"
+              }
+            }
+          },
+          "nominal_date": "2017-02-20"
+        }
+      ],
+      "LST": [
+        {
+          "granules": {
+            "VNP21": {
+              "catalogue_size": 83.0069360733032,
+              "catalogue_size_unit": "MB",
+              "granule_id": "G2844255489-LPCLOUD",
+              "name": "VNP21.A2014067.1254.002.2024021081453.nc",
+              "temporal_extent": {
+                "BeginningDateTime": "2014-03-08T12:54:00.000Z",
+                "EndingDateTime": "2014-03-08T13:00:00.000Z"
+              }
+            }
+          },
+          "nominal_date": "2014-03-08"
+        },
+        {
+          "granules": {
+            "VNP21": {
+              "catalogue_size": 80.5128355026245,
+              "catalogue_size_unit": "MB",
+              "granule_id": "G2714900468-LPCLOUD",
+              "name": "VNP21.A2013081.1230.002.2023169190447.nc",
+              "temporal_extent": {
+                "BeginningDateTime": "2013-03-22T12:30:00.000Z",
+                "EndingDateTime": "2013-03-22T12:36:00.000Z"
+              }
+            }
+          },
+          "nominal_date": "2013-03-22"
+        },
+        {
+          "granules": {
+            "VNP21": {
+              "catalogue_size": 85.037205696106,
+              "catalogue_size_unit": "MB",
+              "granule_id": "G2706395436-LPCLOUD",
+              "name": "VNP21.A2015065.1248.002.2023158231641.nc",
+              "temporal_extent": {
+                "BeginningDateTime": "2015-03-06T12:48:00.000Z",
+                "EndingDateTime": "2015-03-06T12:54:00.000Z"
+              }
+            }
+          },
+          "nominal_date": "2015-03-06"
+        },
+        {
+          "granules": {
+            "VNP21": {
+              "catalogue_size": 81.3094491958618,
+              "catalogue_size_unit": "MB",
+              "granule_id": "G2724973578-LPCLOUD",
+              "name": "VNP21.A2016070.1206.002.2023183161409.nc",
+              "temporal_extent": {
+                "BeginningDateTime": "2016-03-10T12:06:00.000Z",
+                "EndingDateTime": "2016-03-10T12:12:00.000Z"
+              }
+            }
+          },
+          "nominal_date": "2016-03-10"
+        }
+      ]
+    },
+    "domains": {
+      "font-romeu": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/font-romeu.geojson",
+        "file_sha256": "a035ad99477504430241c9abbe6d9c2af0ea4c2b1363aad221cbcd0e654d56e2",
+        "licence": "ODbL",
+        "osm_id": "way/1254297385",
+        "osm_name": "Font-Romeu Pyr\u00e9n\u00e9es 2000",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "formigueres": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/formigueres.geojson",
+        "file_sha256": "6f79d6f928231bf0c533a92e1c6af3776c4fffe1881b8fa3687d945320787d69",
+        "licence": "ODbL",
+        "osm_id": "way/1254204569",
+        "osm_name": "Formigu\u00e8res",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "grandvalira": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/grandvalira.geojson",
+        "file_sha256": "60c5dc50b6d8cb6b5c23c077186db5c3c57fafe968b53325eff1b8f3fc79c02a",
+        "licence": "ODbL",
+        "osm_id": "way/1575511238",
+        "osm_name": "Grandvalira",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "la-molina": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/la-molina.geojson",
+        "file_sha256": "4efa4e454c39d957cd1c14dec227950337ff473f999753776b232d3c421182ad",
+        "licence": "ODbL",
+        "osm_id": "way/738132226",
+        "osm_name": "Estaci\u00f3 d'esqu\u00ed de la Molina",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "les-angles": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/les-angles.geojson",
+        "file_sha256": "cc7d80da58f583f31f31c05f5f480fe6e5526674df330122e00944248ab33fad",
+        "licence": "ODbL",
+        "osm_id": "way/863006804",
+        "osm_name": "Les Angles",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "masella": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/masella.geojson",
+        "file_sha256": "1c33ce6e6d4e4203f235bbf35abbf446798b921ba8f227c72a157f3c2eee08b2",
+        "licence": "ODbL",
+        "osm_id": "way/738140305",
+        "osm_name": "Estaci\u00f3 d'esqu\u00ed de Masella",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "ordino-arcalis": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/ordino-arcalis.geojson",
+        "file_sha256": "3daa74ec1e654993a35029c2bcdf7e3c483bcec100a190166b99da07a8fc3039",
+        "licence": "ODbL",
+        "osm_id": "way/987242424",
+        "osm_name": "Ordino-Arcal\u00eds",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "pal-arinsal": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/pal-arinsal.geojson",
+        "file_sha256": "b1a613fc89e00b18ea31ad47751c02525e40496bca9498f5b1fcf527128d8636",
+        "licence": "ODbL",
+        "osm_id": "way/987243867",
+        "osm_name": "Pal-Arinsal",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "porte-puymorens": {
+        "attribution": "\u00a9 OpenStreetMap contributors",
+        "file": "docs/datos/innivacion/osm/porte-puymorens.geojson",
+        "file_sha256": "780a0423e4cc08d276e1c525b9aabaf11be51b74ef568f86863c40ed590dc9a3",
+        "licence": "ODbL",
+        "osm_id": "way/1254211862",
+        "osm_name": "Porte Puymorens",
+        "retrieved_utc": "2026-11-30T19:47:15+00:00",
+        "type": "osm_polygon"
+      },
+      "weissfluhjoch": {
+        "center": [
+          46.82962,
+          9.80934
+        ],
+        "radius_m": 1500,
+        "source": "scripts/geo_obs_wfj_sno_nocturnal_shadow.py",
+        "type": "disc"
+      }
+    },
+    "rule": {
+      "min_fraction": 0.5,
+      "min_native_pixels": 4,
+      "min_stations_covered": 6,
+      "reference_domain": "weissfluhjoch"
+    }
+  },
+  "selection_sha256": "d3ef124c80bcc19953a75e9b3955f19680387b28cc1742d746d6b4d3aaef440f"
+}

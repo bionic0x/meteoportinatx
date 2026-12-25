@@ -8,13 +8,13 @@ on:
       - 'scripts/provider_nasa_native.py'
       - 'tests/test_provider_nasa_surface.py'
       - 'tests/test_nasa_surface_decode.py'
-      - 'docs/datos/geo-obs/nasa-surface-pilot-20261224.json'
+      - 'docs/datos/geo-obs/nasa-surface-pilot-20261225.json'
       - 'docs/datos/innivacion/osm/*.geojson'
       - '.github/workflows/provider-nasa-surface.yml'
   push:
     branches: [release/0.8.0-dev]
     paths:
-      - 'docs/datos/geo-obs/nasa-surface-pilot-20261224.json'
+      - 'docs/datos/geo-obs/nasa-surface-pilot-20261225.json'
 permissions:
   contents: read
 concurrency:

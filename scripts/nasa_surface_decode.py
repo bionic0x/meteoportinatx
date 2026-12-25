@@ -85,14 +85,16 @@ def albedo_pixel(a3, a2, first_day):
             out[f"{sky}_{name}"], reason = albedo_value(a3[f"Albedo_{sky}_{name}"], flag, full)
             if reason:
                 why[f"{sky}_{name}"] = reason
-    land = int(a2["BRDF_Albedo_LandWaterType"]) == 1
-    if not land:
+    surface = int(a2["BRDF_Albedo_LandWaterType"])
+    if surface != 1:
         out = dict.fromkeys(out)
-        why = dict.fromkeys(out, "NOT_LAND")
+        # 255 es relleno del propio campo: no dice que el píxel sea agua.
+        why = dict.fromkeys(out, "LAND_TYPE_FILL" if surface == 255 else "NOT_LAND")
     snow = {0: "SNOW_FREE", 1: "SNOW"}.get(int(a2["Snow_BRDF_Albedo"]), "UNKNOWN")
     zenith = int(a2["BRDF_Albedo_LocalSolarNoon"])
     ok = out["BSA_shortwave"] is not None and out["WSA_shortwave"] is not None
     return {"state": "ACCEPTED" if ok else "UNKNOWN", "albedo": out, "reasons": why, "snow_retrieval": snow,
+            "land_water_type": surface,
             "solar_noon_zenith_deg": zenith if zenith <= 90 else None,
             # Mide el muestreo angular de la inversión; no es la incertidumbre del albedo.
             "angular_sampling_index": scaled(a2[UNCERTAINTY], ALBEDO),
@@ -203,6 +205,8 @@ def summarize(stream, pixels, rule):
     else:
         out["rejections"] = dict(sorted(Counter(p["reasons"][k] for p in pixels for k in ("WSA_shortwave",)
                                                 if k in p["reasons"]).items()))
+        # Pasa de una fecha a otra en las mismas celdas: se registra para poder revisar el filtro sin descargar de nuevo.
+        out["land_water_type"] = {str(k): n for k, n in sorted(Counter(p["land_water_type"] for p in pixels).items())}
         out["snow_retrieval"] = dict(sorted(Counter(p["snow_retrieval"] for p in pixels).items()))
         out["accepted_by_layer"] = {k: sum(p["albedo"][k] is not None for p in pixels)
                                     for k in (pixels[0]["albedo"] if pixels else ())}

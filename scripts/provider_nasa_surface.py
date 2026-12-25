@@ -18,13 +18,15 @@ import provider_nasa_native as native
 import provider_public_native as public
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "docs/datos/geo-obs/nasa-surface-pilot-20261224.json"
+MANIFEST = ROOT / "docs/datos/geo-obs/nasa-surface-pilot-20261225.json"
 # Cambiar cualquier fecha, granule, dominio o umbral exige cambiar también esta huella en una revisión visible.
-SELECTION_SHA256 = "17e6a518210357cce90ac22ac5e4045c736dad8ab87dbb7672bea8c9154f123a"
+SELECTION_SHA256 = "d3ef124c80bcc19953a75e9b3955f19680387b28cc1742d746d6b4d3aaef440f"
 HOST = "data.lpdaac.earthdatacloud.nasa.gov"
 COLLECTIONS = {"VNP21": "C2545314550-LPCLOUD", "MCD43A3": "C2278860820-LPCLOUD", "MCD43A2": "C2343116525-LPCLOUD"}
 STREAMS = {"LST": ("VNP21",), "ALBEDO": ("MCD43A3", "MCD43A2")}
-DATES = ("2014-02-01", "2015-02-01", "2016-02-01", "2017-02-01")
+# Días despejados a la vez en WFJ y el Pirineo según radiación en tierra (nasa_surface_dates.py), sin consultar el satélite.
+DATES = {"LST": ("2014-03-08", "2013-03-22", "2015-03-06", "2016-03-10"),
+         "ALBEDO": ("2012-03-08", "2014-03-14", "2015-04-08", "2017-02-20")}
 OSM = "docs/datos/innivacion/osm/"
 STATIONS = ("masella", "la-molina", "grandvalira", "ordino-arcalis", "pal-arinsal", "font-romeu", "les-angles",
             "formigueres", "porte-puymorens")
@@ -40,7 +42,7 @@ def digest(selection):
 
 def load(path=MANIFEST, expected=None):
     doc = json.loads(Path(path).read_bytes(), object_pairs_hook=sat.unique_object)
-    if (doc.get("schema") != "nasa-surface-pilot/1" or type(doc.get("authorized")) is not bool
+    if (doc.get("schema") != "nasa-surface-pilot/2" or type(doc.get("authorized")) is not bool
             or digest(doc["selection"]) != (expected or SELECTION_SHA256)):
         raise ValueError("frozen manifest changed or invalid")
     if doc["authorized"] and not str(doc.get("authorization_reference") or "").strip():
@@ -95,10 +97,11 @@ def freeze(fetch=sat.get):
         south, west, north, east = dec.bounds(shape)
         corners += [(south, west), (south, east), (north, west), (north, east)]
     lats, lons = zip(*corners)
-    dates = []
-    for day in DATES:
+    dates = {stream: [] for stream in STREAMS}
+    for stream, day in ((x, d) for x in STREAMS for d in DATES[x]):
         row = {"nominal_date": day, "granules": {}}
-        for product, cid in COLLECTIONS.items():
+        for product in STREAMS[stream]:
+            cid = COLLECTIONS[product]
             box = (min(lons), min(lats), max(lons), max(lats))
             hits, items = public.page(fetch(public.cmr_url("granules", {
                 "collection_concept_id": cid, "temporal": f"{day}T00:00:00Z,{day}T23:59:59Z",
@@ -122,7 +125,7 @@ def freeze(fetch=sat.get):
                 "granule_id": item["meta"]["concept-id"], "name": file,
                 "temporal_extent": item["umm"]["TemporalExtent"]["RangeDateTime"],
                 "catalogue_size": size["Size"], "catalogue_size_unit": size["SizeUnit"]}
-        dates.append(row)
+        dates[stream].append(row)
     return {"collections": COLLECTIONS, "domains": domains, "rule": RULE, "dates": dates}
 
 
@@ -225,7 +228,7 @@ def evaluate(stream, selection, get_raw, decoder=decode, progress=None):
     """Primera fecha, en el orden congelado, que supera la cobertura QA. Si ninguna, UNKNOWN."""
     progress = progress if progress is not None else {}
     tried, chosen = [], None
-    for row in selection["dates"]:
+    for row in selection["dates"][stream]:
         progress["nominal_date"] = row["nominal_date"]
         raws = [get_raw(row["granules"][p], p, row["nominal_date"]) for p in STREAMS[stream]]
         progress["stage"] = "DECODE"
@@ -285,7 +288,7 @@ def main(argv=None):
             parser.error("freeze needs a new --out")
         selection = freeze()
         args.out.write_bytes(public.encode({
-            "schema": "nasa-surface-pilot/1", "authorized": False, "authorization_reference": None,
+            "schema": "nasa-surface-pilot/2", "authorized": False, "authorization_reference": None,
             "frozen_utc": public.iso(datetime.now(timezone.utc)), "selection_sha256": digest(selection),
             "selection": selection}))
         print(digest(selection))
