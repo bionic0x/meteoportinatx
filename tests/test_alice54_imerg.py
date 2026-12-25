@@ -1,10 +1,14 @@
 import copy
+import json
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import alice37_hidrograma as h  # noqa: E402
 import alice54_imerg as m  # noqa: E402
+
+DATOS = Path(__file__).resolve().parents[1] / "docs/datos/alice54/imerg-early.json"
 
 
 class Imerg(unittest.TestCase):
@@ -47,6 +51,18 @@ class Imerg(unittest.TestCase):
     def test_correlacion_ignora_huecos(self):
         self.assertEqual(m.correlacion([1, 2, 3, None], [2, 4, 6, 9]), 1.0)
         self.assertIsNone(m.correlacion([1, None], [1, 2]))
+
+    def test_datos_publicados(self):
+        r = json.loads(DATOS.read_text(encoding="utf-8"))["intensidad"]
+        for v in r.values():
+            self.assertEqual(len(v), 1008)
+            huecos = [i for i, x in enumerate(v) if x is None]
+            self.assertEqual(huecos, [36 + 48 * d for d in range(1, 21)])   # 18:00 UTC, desde el 25-09
+
+    def test_la_estacion_encaja_con_hora_local(self):
+        r = m.horario(json.loads(DATOS.read_text(encoding="utf-8"))["intensidad"]["oeste"])
+        c = {d: m.correlacion(r[384 - d:456 - d], h.serie()) for d in range(-3, 5)}
+        self.assertEqual(max(c, key=c.get), 2)
 
 
 if __name__ == "__main__":

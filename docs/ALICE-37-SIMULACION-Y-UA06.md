@@ -157,7 +157,7 @@ Este análisis no evalúa la estabilidad de la carretera: eso exige una inspecci
 ## Caudal estimado de Alice (12-10-2025)
 
 Lluvia horaria de la estación B908X, Sant Joan de Labritja: 57,4 mm en la hora publicada como 09:00 del día 12, tras
-95,6 mm entre los días 10 y 11. Es una **transcripción secundaria** (tutiempo.net), con huso horario sin verificar.
+95,6 mm entre los días 10 y 11. Es una **transcripción secundaria** (tutiempo.net), con huso horario sin documentar; [ALICE-54](ALICE-54-LLUVIA.md) infiere que es hora local.
 [AEMET publica](https://www.aemet.es/en/conocermas/borrascas/2025-2026/estudios_e_impactos/alice) 70,2 mm para el día 12, igual que la serie.
 
 | Lugar | Cálculo de referencia | Rango razonable (SUPUESTO) |
