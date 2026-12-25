@@ -54,7 +54,7 @@ Los límites de 6 horas, 3 km, 200 m y 2 °C son supuestos de este prototipo, si
 - **Pasadas 6 horas del cálculo** (supuesto) el mapa y la línea de tiempo dejan de pintarlo; cuenta la parte más vieja. El panel conserva los valores con su antigüedad.
 - **Si el motor publica sin perfiles** (pasó el 25-12-2026: el proveedor cortó por cuota), no hay cota en ningún sitio. La página lo explica y da cuándo y cuánta precipitación se espera, sin decir si será lluvia o nieve.
 - **Cuando acaba el modelo del punto** y el siguiente da precipitación después, «Hoy» lo dice, sin sumarla ni ponerle fase.
-- **Carga:** los datos no esperan al relieve, y en el móvil el mapa se calcula al abrirlo. Si en 15 s (supuesto) no han llegado, se ofrece reintentar.
+- **Carga:** los datos no esperan al relieve, y en el móvil el mapa se calcula al abrirlo. Si en 25 s (supuesto) no han llegado, se ofrece reintentar.
 - **Hora de la ejecución:** el motor no la publica; se dice la hora del cálculo.
 - La línea de tiempo empieza en el primer bloque posterior al cálculo: el que está en curso solo se ve en «Hoy». La página no descarga sola un cálculo nuevo.
 
@@ -88,7 +88,7 @@ Mismos datos, capas y encuadre; solo cambia quién dibuja el relieve. Medido con
 
 | | Motor propio (canvas) | MapLibre 5.24.1 |
 |---|---:|---:|
-| Descarga añadida (gzip) | 0 kB (va en el código propio: 35 kB en G2, unos 75 en G5) | 287 kB |
+| Descarga añadida (gzip) | 0 kB (va en el código propio: 35 kB en G2, unos 80 en G5) | 287 kB |
 | Arranque del mapa, ordenador | 66–67 ms | 504–515 ms |
 | Arranque del mapa, móvil emulado | 341–353 ms | 891–929 ms |
 | Tiempo por fotograma al desplazar, ordenador | 17–27 ms | 31–51 ms |

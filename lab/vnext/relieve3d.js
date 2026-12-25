@@ -253,6 +253,7 @@
       aCoordenadas(px, py) { return rayo(px, py) || [NaN, NaN]; },
       /** Ángulo en pantalla de quien se mueve hacia `grados` (rumbo geográfico) en ese punto. */
       angulo(lon, lat, grados) { const r = grados * Math.PI / 180, a = altitud(lon, lat) ?? 0, k = cam.d * .02, p = api.proyectar(lon, lat, a), q = api.proyectar(lon + Math.sin(r) * k / KX, lat + Math.cos(r) * k / KZ, a); return Math.atan2(q[1] - p[1], q[0] - p[0]); },
+      relieveNuevo() { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, relieve); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, imagen); gl.generateMipmap(gl.TEXTURE_2D); pide(); },
       medir(a, b) { const primera = w === 1; w = a; h = b; if (primera) { cam.d = (lados[2] - lados[0]) / 2 / Math.tan(FOV / 2) / Math.min(w / h, 1.75) * (w < 700 ? .55 : .9); cam.z = 2; } ajusta(); },
       centrar(lon, lat, s) { [cam.x, cam.z] = plano(lon, lat); if (s) cam.d = h / 2 / Math.tan(FOV / 2) / (s * 17.7); ajusta(); },
       /** Cámara de frente a un tramo, desde el lado sur salvo que el corte vaya de norte a sur. */

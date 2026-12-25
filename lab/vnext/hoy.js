@@ -10,7 +10,7 @@ window.VNextIdioma = function (nuevo) {
   return nuevo || (u.searchParams.get('lang') === 'en' ? 'en' : 'es');
 };
 /** Una descarga colgada no deja a nadie esperando: pasado el plazo se trata como fallo y se puede reintentar. */
-window.VNextPlazo = (promesa, ms = 15000) => Promise.race([promesa, new Promise((_, no) => setTimeout(() => no(new Error('plazo')), ms))]);
+window.VNextPlazo = (promesa, ms = 25000) => Promise.race([promesa, new Promise((_, no) => setTimeout(() => no(new Error('plazo')), ms))]);
 /** Las tipografías se piden después de pintar: si no llegan, la página se lee igual con las del sistema. */
 window.VNextTipos = function () {
   const l = document.createElement('link'); l.rel = 'stylesheet';

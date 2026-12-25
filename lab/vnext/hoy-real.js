@@ -22,7 +22,7 @@
     const {core} = partes, d = calcular();
     $('#hoy').innerHTML = comun.html(core, d, {copia, acciones: copia ? '' : `${mapa ? `<p><a href="${esc(mapa)}${idioma === 'en' ? '&lang=en' : ''}#foco=${esc(id)}">${di('real.aMapa')}</a></p>` : ''}<p><a href="${esc(base.replace(/api\/$/, ''))}">${di('real.consola')}</a></p>`,
       opciones: core.pois.slice().sort((a, b) => a.nombre.localeCompare(b.nombre)).map(p => `<option value="${esc(p.id)}" ${p.id === id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')});
-    $('#punto-hoy').onchange = e => { id = e.target.value; pintar(true); };
+    $('#punto-hoy').onchange = e => { id = e.target.value; try { history.replaceState(null, '', '#foco=' + id); } catch (_) { /* página incrustada */ } pintar(true); };
     $$('#hoy details').forEach((e, i) => { e.open = !!abiertos[i] && !anunciar; });
     if (con && document.activeElement.id !== con && document.getElementById(con)) document.getElementById(con).focus({preventScroll: true});
     if (anunciar) $('#anuncio').textContent = $('.respuesta').textContent;
@@ -41,6 +41,7 @@
   }
   $('#idioma').onclick = () => { idioma = idioma === 'es' ? 'en' : 'es'; window.VNextIdioma(idioma); pintar(true); };
   window.VNextTipos();
+  addEventListener('hashchange', () => { const q = (location.hash.match(/foco=(\w+)/) || [])[1]; if (partes && partes.core.pois.some(p => p.id === q)) { id = q; pintar(true); } });
   setInterval(() => {
     if (!partes) return;
     if (huella(calcular()) !== firma) return pintar();

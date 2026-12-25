@@ -16,12 +16,12 @@
 | Criterio | En `614b2748` | Tras las correcciones |
 |---|---|---|
 | WCAG 2.2 AA | No cumple: 13 criterios, uno de ellos descubierto en la segunda ronda | En `e26beca8` fallaban cinco, todos en el mapa y con arreglo corto; en `hoy.html`, ninguno conocido. Corregidos después. Falta un lector de pantalla real |
-| Rendimiento en móvil | «Hoy» del mapa, 7,8 s con 4G lenta; `hoy.html`, 3,3 s | 4,8 s y 3,1 s. **Falta un móvil físico** |
+| Rendimiento en móvil | «Hoy» del mapa, 7,9 s con 4G lenta; `hoy.html`, 3,3 s | 5,3 s y 3,4 s en `e26beca8`; 4,2 s y 3,0 s en la versión final. **Falta un móvil físico** |
 | Alternativa sin WebGL | Cumple | Cumple |
 | Ningún servicio externo sin control | No: Google Fonts podía dejar la página en blanco | Ya no bloquea ni retrasa, pero **sigue recibiendo la dirección IP**. Quitarlo es decisión del titular |
 | Documentación bilingüe | No: solo en español | README en inglés y resumen de este informe |
 
-Medidas con Chromium sin tarjeta gráfica, 390 × 844, procesador ×4 más lento y red «4G lenta» de DevTools; mediana de 3 a 5 cargas. En la segunda medida las tipografías de Google no llegaron, así que las cifras no son del todo comparables.
+Medidas con Chromium sin tarjeta gráfica, 390 × 844, procesador ×4 más lento y red «4G lenta» de DevTools; mediana de 3 a 5 cargas. Mismos datos y tipografías servidas en local. Las midió el revisor, salvo la versión final, que la midió el autor con el mismo guion (3 cargas).
 
 ## Qué se ha corregido
 
@@ -42,7 +42,7 @@ Medidas con Chromium sin tarjeta gráfica, 390 × 844, procesador ×4 más lento
 | No se explicaba por qué faltaba la cota | «No llegaron los datos de la atmósfera en altura» |
 | Dos modelos a la vez sin decirlo | Cada capa nombra el suyo y si es de respaldo |
 | «No da nieve en 45 horas» mientras otro modelo daba precipitación después | Se dice siempre cuándo acaba el modelo y qué dan los demás después, también si discrepan |
-| Los datos esperaban al relieve; sin estado de carga ni plazo | Descarga en paralelo, advertencia desde el primer momento y 15 s de plazo |
+| Los datos esperaban al relieve; sin estado de carga ni plazo | Descarga en paralelo, advertencia desde el primer momento y 25 s de plazo |
 | Sin JavaScript no se explicaba nada | Aviso en dos idiomas con enlaces oficiales |
 
 ## Qué queda

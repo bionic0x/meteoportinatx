@@ -11,10 +11,11 @@
   // El relieve pesa más que los datos y no hace falta para responder: se pinta un fondo liso y se completa cuando llega
   const imagen = document.createElement('canvas'); imagen.width = imagen.naturalWidth = 1952; imagen.height = imagen.naturalHeight = 1226;
   const fondo = imagen.getContext('2d'); fondo.fillStyle = '#22312f'; fondo.fillRect(0, 0, 1952, 1226);
-  const relieveListo = new Promise(ok => {
+  // Se pide después de los datos, para no quitarles sitio en una conexión lenta
+  let pideRelieve; const relieveListo = new Promise(ok => { pideRelieve = () => {
     const i = new Image(); i.src = caso === 'relieve' ? 'datos/no-existe.webp' : 'datos/relieve.webp';
     i.onload = () => { fondo.drawImage(i, 0, 0, 1952, 1226); imagen.src = i.src; ok(true); }; i.onerror = () => { imagen.src = imagen.toDataURL(); ok(false); };
-  });
+  }; });
   const BOX = {lat_s: 42.24, lat_n: 42.86, lon_w: .98, lon_e: 2.32};
   // Datos reales con ?reales o con la marca de la página. Si fallan no se enseña el ejemplo en su lugar
   const real = new URLSearchParams(location.search).has('reales') || $('meta[name=vnext-modo]').content === 'reales', base = $('meta[name=vnext-datos]').content;
@@ -33,6 +34,7 @@
     }
     alturas = new Uint16Array(Uint8Array.from(atob(dem.data), c => c.charCodeAt(0)).buffer);
   } catch (_) { core = null; if (real) falloReal = falloReal || 'real.error'; }
+  pideRelieve();
   if (core && caso === 'desconocido') {
     for (const k in grid.fields) grid.fields[k] = grid.fields[k].map(f => f.map(() => null));
     core.obs.forEach(o => { o.T = o.HR = o.viento = null; }); core.avisos = []; extra.cota.m = extra.cota.m.map(f => f.map(() => null));
@@ -101,10 +103,11 @@
     if (F) { v.altMalla = F.altitudMalla(p.lon, p.lat); if (v.altMalla == null || !(Math.abs(v.altMalla - p.alt_dem) <= F.DESNIVEL_M)) { v.sinTemp = v.temp != null; v.temp = null; } v.cuajado = leer(d.cuajado, p.lon, p.lat); v.tope = leer(d.tope, p.lon, p.lat); }
     return {...v, fase: d.fase(v.precip, v.cota, p.alt_dem, v.cuajado, v.tope)};
   }
+  /** «Hoy» solo sabe de puntos con nombre: en un sitio libre responde por el más próximo, y lo nombra. */
+  const cercano = () => { const f = S.valor.foco; let cerca = POI.get(CASA), mejor = 9; for (const p of POI.values()) { const x = Math.hypot((p.lon - f.lon) * .74, p.lat - f.lat); if (x < mejor) { mejor = x; cerca = p; } } return cerca; };
   const foco = () => {
     const f = S.valor.foco; if (f.id && POI.has(f.id)) return POI.get(f.id);
-    let cerca = null, mejor = 9; for (const p of POI.values()) { const x = Math.hypot((p.lon - f.lon) * .74, p.lat - f.lat); if (x < mejor) { mejor = x; cerca = p; } }
-    return {lon: f.lon, lat: f.lat, nombre: di('cerca', {p: cerca.nombre}), alt_dem: altitud(f.lon, f.lat)};
+    return {lon: f.lon, lat: f.lat, nombre: di('cerca', {p: cercano().nombre}), alt_dem: altitud(f.lon, f.lat)};
   };
 
   /** Transición de render entre dos horas previstas de la misma ejecución. No es un dato: no pasa por el estado ni por el panel.
@@ -367,14 +370,14 @@
   function pintarHoy() {
     if (!core) { $('#hoy').innerHTML = ''; return; }
     if (F) {
-      const p = S.valor.foco.id ? foco() : POI.get(CASA), d = F.hoy(p.id), abiertos = $$('#hoy details').map(e => e.open);
+      const p = S.valor.foco.id ? foco() : cercano(), d = F.hoy(p.id), abiertos = $$('#hoy details').map(e => e.open);
       pone('#hoy', C.html(core, d, {opciones: opcionesPoi(p.id), copia: !/^https?:/.test(base), acciones: `<button class="principal" id="ver-mapa">${di('verMapa')}</button>`}));
       $$('#hoy details').forEach((e, i) => { e.open = !!abiertos[i]; }); $('#punto-hoy').onchange = e => { S.cambiar({foco: {id: e.target.value}}); centrarFoco(); };
       const mal = d.serie.find(s => s.fase !== 'seco' && PASOS.some(q => q.t === s.t)) || {};
       $('#ver-mapa').onclick = () => { pantalla('mapa'); const t = mal.t || (PASOS.find(q => q.naturaleza === 'pronostico') || PASOS[0]).t; S.cambiar({foco: {id: p.id}, vista: 'nieve', capas: conVista('nieve'), tiempo: {valido_utc: t}}); motor.centrar(p.lon, p.lat, .8); caja.focus(); };
       return;
     }
-    const p = S.valor.foco.id ? foco() : POI.get('font_romeu'), o = OBS.get(p.id), m = modeloHoy(p), r = E.resumen(m.serie, p.alt_dem);
+    const p = S.valor.foco.id ? foco() : cercano(), o = OBS.get(p.id), m = modeloHoy(p), r = E.resumen(m.serie, p.alt_dem);
     $('#hoy').innerHTML = H.html({...m, opciones: opcionesPoi(p.id), avisos: avisoHtml(p), origen: di('ejecucion', {m: esc(MODELO), h: RUN}) + '.',
       medido: o && o.T != null ? {T: o.T, viento: o.viento, edad: o.edad_min, viejo: o.edad_min > 90} : null, sinMedida: o ? 'estNoDa' : 'sinEstacion',
       acciones: `<button class="principal" id="ver-mapa">${di('verMapa')}</button>`});
@@ -531,8 +534,10 @@
   angosto.addEventListener('change', e => { if (!e.matches) pantalla('mapa'); todo(); });
   window.VNextTipos(); if (estrecho && core) document.body.dataset.pantalla = 'hoy'; todo(); pantalla(estrecho && core ? 'hoy' : 'mapa'); new ResizeObserver(medir).observe(caja);
   if (estrecho && core) { const p = foco(); motor.centrar(p.lon, p.lat, .8); }
-  relieveListo.then(bien => { if (!bien) avisar('relieve', 'errorRelieve'); motor.desplazar(0, 0); });
+  relieveListo.then(bien => { if (!bien) avisar('relieve', 'errorRelieve'); if (motor.tresD) motor.relieveNuevo(); motor.desplazar(0, 0); });
   await motor.listo; pintarSobre();
+  // El mapa se prepara en un rato libre después de pintar «Hoy», para que abrirlo no cueste
+  if (F && estrecho) (window.requestIdleCallback || (f => setTimeout(f, 600)))(() => { campos(PASOS.at(-1).t); });
   if (new URLSearchParams(location.search).has('3d')) await $('#tres').onclick();
   window.VNext = {estado: S, get motor() { return motor; }, relieve, campos: camposVistos, get entre() { return entre; }, pasos: PASOS, quieto, get reproduciendo() { return !!reloj; }, base_ms: Math.round(performance.now() - tMotor)};
   document.documentElement.dataset.motor = motor.nombre; document.documentElement.dataset.listo = quiere === 'maplibre' && motor.nombre === 'maplibre' ? 'maplibre' : 'lienzo';
