@@ -20,8 +20,8 @@ async function medir({pila, MARCOS, HORAS}) {
   const pega = {aCoordenadas: (x, y) => [box.lon_w + x / W * (box.lon_e - box.lon_w), Math.atan(Math.sinh(Math.PI * (1 - 2 * (ar + y / H * (ab - ar))))) * 180 / Math.PI]};
   const pintar = t => { g.clearRect(0, 0, W, H); VNextCapas.semitono(g, pega, campos(t), W, H); };
   const w = caja.clientWidth, h = caja.clientHeight, ini = performance.now(); let girar, hora, fin;
-  if (pila === 'propio') {
-    const m = VNext3D.escena({caja, imagen, box, alMover() {}, alPulsar() {}, alPerder() {}, teselas: '/lab/terrain/data/dem/'}); m.medir(w, h); m.mirarA(1.65, 42.53, 159, 0, 46); m.camara.d = 159; await m.listo; m.datos({campos: campos(horas[0]), precipitacion: true});
+  if (pila.startsWith('propio')) {
+    const m = VNext3D.escena({caja, imagen, box, alMover() {}, alPulsar() {}, alPerder() {}, rebaja: pila === 'propio', teselas: '/lab/terrain/data/dem/'}); m.medir(w, h); m.mirarA(1.65, 42.53, 159, 0, 46); m.camara.d = 159; await m.listo; m.datos({campos: campos(horas[0]), precipitacion: true});
     fin = async () => { while (!m.quieto()) await marco(); }; girar = () => m.girar(3); hora = t => m.datos({campos: campos(t), precipitacion: true});
   } else if (pila === 'maplibre') {
     pintar(horas[0]); const esquinas = [[box.lon_w, box.lat_n], [box.lon_e, box.lat_n], [box.lon_e, box.lat_s], [box.lon_w, box.lat_s]];
@@ -44,15 +44,16 @@ async function medir({pila, MARCOS, HORAS}) {
     let a = 0; const pon = () => { c.position.set(-Math.sin(a) * 113, 112, Math.cos(a) * 113); c.lookAt(0, 0, 0); r.render(e, c); }; pon(); fin = async () => {}; girar = () => { a += .052; pon(); }; hora = t => { pintar(t); capa.needsUpdate = true; pon(); };
   }
   // Leer un píxel obliga a terminar el dibujo antes de parar el reloj
+  const lee = () => { const c = caja.querySelector('canvas'), g = c.getContext('webgl2'); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); };
   await fin(); await marco(); await marco(); const abrir = performance.now() - ini, giro = [], cambio = [];
-  for (let i = 0; i < MARCOS; i++) { const t = performance.now(); girar(); await marco(); await marco(); giro.push(performance.now() - t); } await fin();
-  for (let i = 0; i < HORAS; i++) { const t = performance.now(); hora(horas[(i + 1) % horas.length]); await marco(); await marco(); cambio.push(performance.now() - t); } await new Promise(r => setTimeout(r, 400)); await fin();
+  for (let i = 0; i < MARCOS; i++) { const t = performance.now(); girar(); await marco(); lee(); await marco(); giro.push(performance.now() - t); } await fin();
+  for (let i = 0; i < HORAS; i++) { const t = performance.now(); hora(horas[(i + 1) % horas.length]); await marco(); lee(); await marco(); cambio.push(performance.now() - t); } await new Promise(r => setTimeout(r, 400)); await fin();
   return {abrir, giro, cambio};
 }
 (async () => {
   const b = await chromium.launch({args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']}), filas = [];
   for (const [perfil, vista, cpu] of [['ordenador', {viewport: {width: 1084, height: 690}}, 1], ['movil_emulado', {viewport: {width: 390, height: 400}, deviceScaleFactor: 3, isMobile: true, hasTouch: true}, 4]]) if (!solo || solo === perfil)
-    for (const pila of ['propio', 'maplibre', 'three']) {
+    for (const pila of ['propio', 'propio_entero', 'maplibre', 'three']) {
       const abrir = [], giro = [], cambio = []; let bytes = 0, foto;
       for (let i = 0; i < REPETICIONES; i++) {
         const x = await b.newContext(vista), p = await x.newPage(); bytes = 0; p.on('pageerror', e => console.error(pila, e.message));

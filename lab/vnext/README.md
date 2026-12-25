@@ -90,10 +90,10 @@ La consola recalcula el sombreado de cada píxel del relieve en cada cambio; el 
 El botón «3D» cambia el dibujo, no el estado: foco, hora, capas y corte siguen igual al ir y volver. Nada del 3D se descarga hasta pulsarlo, salvo su código (12 kB).
 
 - **Terreno por teselas y niveles de detalle:** las de `lab/terrain` (z 8 a 10), decodificadas en el navegador. La vista general pide unos 1,3 MB; acercarse, hasta 4,5 MB. El DEM original de 337 MB no sale del laboratorio.
-- **Capas sobre el terreno:** radar, cota de nieve, precipitación, aviso oficial y zonas sin cobertura, con las mismas texturas y reglas que en el mapa. La fase de la precipitación se decide en cada marca con la altitud de la tesela. Viento y presión flotan encima; no son un nivel de presión real, porque los datos de ejemplo son de superficie.
+- **Capas sobre el terreno:** radar, cota de nieve, precipitación, aviso oficial y zonas sin cobertura, con las mismas texturas y reglas que en el mapa. La fase de la precipitación se decide en cada marca con la altitud de la tesela. El mapa 2D usa otro relieve, más grueso (cada 500 m): los dos se apartan 37 m de mediana y por eso la fase difiere en torno al 3 % de los puntos con precipitación, junto a la cota. Viento y presión flotan encima; no son un nivel de presión real, porque los datos de ejemplo son de superficie.
 - **Corte:** abre el bloque por la línea elegida y levanta una cortina hasta 4.500 m con la cota de nieve. Las altitudes rotuladas son las reales.
 - **Exageración** 1×, 1,5× o 2×, siempre a la vista como «solo visual». No cambia ninguna altitud leída ni la fase de la nieve.
-- **Mandos:** arrastrar desplaza; botón derecho, Ctrl o Mayúsculas giran e inclinan; dos dedos en pantalla táctil; Mayúsculas y flechas en el teclado; y botones para todo.
+- **Mandos:** arrastrar desplaza; botón derecho, Ctrl o Mayúsculas giran e inclinan; dos dedos en pantalla táctil; Mayúsculas y flechas en el teclado; y botones para todo. Una flecha marca el norte. La cámara se conserva al ir al mapa y volver.
 
 **Reproducción.** Qué se ve en cada tipo de fotograma:
 
@@ -101,31 +101,33 @@ El botón «3D» cambia el dibujo, no el estado: foco, hora, capas y corte sigue
 |---|---|
 | Observado | Pasa de una medida a la siguiente, sin transición. El hueco de las 17:30 se detiene, velado y rotulado como desconocido |
 | Observado → pronóstico | No se cruza: la reproducción acaba en la última medida |
-| Pronóstico | Se detiene en cada hora con dato. Entre dos horas contiguas de la misma ejecución, una transición rotulada «Interpolado». El inspector sigue en la hora con dato |
+| Pronóstico | Se detiene en cada hora con dato. Entre dos horas contiguas de la misma ejecución, una transición rotulada «Interpolado» en la línea de tiempo, la leyenda y la lista de capas. El inspector sigue en la hora con dato |
 | Falta un valor en una de las dos horas | Falta también durante la transición; si falta la capa entera, no hay transición |
 | Escenarios | Sin línea de tiempo, hora, modelo, valores ni aviso oficial |
 
-Si llega otra ejecución a mitad se avisa y se sigue con la que se estaba viendo. Con movimiento reducido no hay transiciones, los escenarios están quietos y nada arranca solo; en ningún caso hay reproducción automática.
+Tocar la hora o la vista durante la reproducción la para; tocar las capas corta la transición. Si llega otra ejecución a mitad se avisa y se sigue con la que se estaba viendo. Con movimiento reducido no hay transiciones, los escenarios están quietos y nada arranca solo; en ningún caso hay reproducción automática.
 
 **Escenarios.** Dos dibujos a mano del aire frente a la sierra (GEO-07b): se bloquea o pasa por encima. No salen de ningún cálculo y no se atribuyen a ningún día. No hay frentes ni advección de ecos.
 
-**Sin 3D.** Si no hay WebGL 2, faltan las teselas o el navegador retira el contexto, se vuelve al mapa con el mismo estado y se explica. El corte del terreno del panel y el alzado de los escenarios no necesitan WebGL.
+**Sin 3D.** El mapa sigue delante mientras carga el relieve. Si no hay WebGL 2, las teselas fallan o tardan más de 12 s (supuesto), o el navegador retira el contexto, se vuelve al mapa con el mismo estado y se explica. El corte del terreno del panel y el alzado de los escenarios no necesitan WebGL.
 
 ### Motor propio, MapLibre o Three.js
 
 Misma zona, teselas, textura, cámara y precipitación (`scripts/medir_vnext_3d.cjs`, [datos](../../docs/datos/vnext/motores3d.json)); medianas de 3 aperturas, 24 giros y 15 cambios de hora:
 
-| | Motor propio (WebGL 2) | MapLibre 5.24.1 | Three.js 0.180 |
-|---|---:|---:|---:|
-| Código añadido (gzip) | 12 kB | 287 kB | 180 kB, más el código propio de teselas |
-| Teselas de la vista general | 1,3 MB | 0,3–0,6 MB | 3,2 MB, sin niveles de detalle en esta prueba |
-| Abrir, ordenador / móvil emulado | 1.515 / 1.711 ms | 776 / 3.859 ms | 568 / 1.597 ms |
-| Girar un paso, ordenador / móvil emulado | 83 / 280 ms | 102 / 560 ms | 250 / 533 ms |
-| Cambiar de hora, ordenador / móvil emulado | 85 / 275 ms | 233 / 1.110 ms | 283 / 650 ms |
+| | Propio, tal cual | Propio, resolución completa | MapLibre 5.24.1 | Three.js 0.180 |
+|---|---:|---:|---:|---:|
+| Código añadido (gzip) | 12 kB | 12 kB | 287 kB | 180 kB, más el código propio de teselas |
+| Teselas de la vista general | 1,3 MB | 1,3 MB | 0,3–0,6 MB | 3,2 MB, sin niveles de detalle en esta prueba |
+| Abrir, ordenador / móvil emulado | 1.311 / 1.903 ms | 656 / 1.906 ms | 769 / 3.754 ms | 626 / 1.575 ms |
+| Girar un paso, ordenador / móvil emulado | 84 / 261 ms | 165 / 376 ms | 105 / 558 ms | 250 / 532 ms |
+| Cambiar de hora, ordenador / móvil emulado | 85 / 277 ms | 155 / 389 ms | 232 / 1.104 ms | 283 / 663 ms |
 
-**No es una comparación de fluidez en un aparato real:** no había tarjeta gráfica y todo WebGL se dibujó por software. Además, el motor propio baja a media resolución mientras se mueve si no llega a unos 15 fotogramas por segundo, y los otros dos no; sin esa rebaja, girar en el ordenador costaba 270 ms.
+**Compárese la segunda columna con las otras dos.** «Tal cual» baja a media resolución cuando el equipo no llega a unos 15 fotogramas por segundo, al moverse y al encadenar cambios de hora, y recupera la nitidez al parar; los otros motores no lo hacen. A igual resolución, girar en el ordenador es más lento que en MapLibre.
 
-**Elección: motor propio.** Por peso, y sobre todo porque la honestidad de las capas depende de controlarlas: el velo de lo desconocido, las aspas de la fase sin saber y el corte se calculan en cada píxel del terreno. En MapLibre una capa propia se pega como imagen; al cambiar de hora, durante las pruebas, parte del terreno conservó la hora anterior hasta forzar el repintado de la capa, y no trae corte del terreno. A cambio, el código 3D es nuestro y hay que mantenerlo: unas 280 líneas densas. CesiumJS no se midió; el issue pedía Cesium o Three.js. Si un móvil real lo contradice, la interfaz común permite cambiar de motor.
+**No predice la fluidez en un aparato real:** no había tarjeta gráfica y todo WebGL se dibujó por software.
+
+**Elección: motor propio.** Por peso, y sobre todo porque la honestidad de las capas depende de controlarlas: el velo de lo desconocido, las aspas de la fase sin saber y el corte se calculan en cada píxel del terreno. En MapLibre una capa propia se pega como imagen; al cambiar de hora, durante las pruebas, parte del terreno conservó la hora anterior hasta forzar el repintado de la capa, y no trae corte del terreno. A cambio, el código 3D es nuestro y hay que mantenerlo: unas 290 líneas densas. CesiumJS no se midió; el issue pedía Cesium o Three.js. Si un móvil real lo contradice, la interfaz común permite cambiar de motor.
 
 ## Lo que falta o no se sabe
 

@@ -88,7 +88,7 @@
     try { const g = document.createElement('canvas').getContext('webgl2'); if (!g) return false; const e = g.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); return true; } catch (_) { return false; }
   }
 
-  function escena({caja, imagen, box, alMover, alPulsar, alPerder, teselas}) {
+  function escena({caja, imagen, box, alMover, alPulsar, alPerder, teselas, rebaja = true}) {
     const c = document.createElement('canvas'), gl = c.getContext('webgl2', {antialias: true, alpha: false}); if (!gl) throw new Error('sin WebGL 2');
     c.className = 'base'; caja.prepend(c);
     const fin = new AbortController(), oye = (e, t, f, o = {}) => e.addEventListener(t, f, {...o, signal: fin.signal});
@@ -195,7 +195,7 @@
       espera = 0; if (!vivo || gl.isContextLost()) return;
       // Si el equipo no llega a unos 15 fotogramas por segundo, mientras se mueve dibuja a media resolución; al parar, entera
       const ya = performance.now(), hueco = ya - previo; previo = ya; if (hueco > 66 && hueco < 1200) lenta = true; clearTimeout(nitido); nitido = 0;
-      const media = lenta && hueco < 1200; if (media) nitido = setTimeout(() => { nitido = 0; previo = 0; pide(); }, 220);
+      const media = rebaja && lenta && hueco < 1200; if (media) nitido = setTimeout(() => { nitido = 0; previo = 0; pide(); }, 220);
       const d = Math.min(devicePixelRatio || 1, 2) * (media ? .5 : 1), W = Math.round(w * d), H = Math.round(h * d); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
       mirar(); const q = lateral(), lado = q ? q.n.map(k => k.toFixed(3)).join() : ''; if (!muros || muros.lado !== lado) levantar(q);
       gl.viewport(0, 0, W, H); gl.clearColor(.051, .078, .09, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
@@ -215,7 +215,7 @@
       gl.bindVertexArray(null); api.detalle = eleg.map(t => t.z).sort(); alMover();
     }
     function pide() { if (!espera && vivo) espera = requestAnimationFrame(dibuja); }
-    const ajusta = () => { cam.x = Math.min(Math.max(cam.x, lados[0]), lados[2]); cam.z = Math.min(Math.max(cam.z, lados[1]), lados[3]); cam.d = Math.min(Math.max(cam.d, 9), 260); cam.inclinacion = Math.min(Math.max(cam.inclinacion, 0), 80); cam.rumbo = (cam.rumbo % 360 + 360) % 360; pide(); };
+    const ajusta = () => { cam.x = Math.min(Math.max(cam.x, lados[0]), lados[2]); cam.z = Math.min(Math.max(cam.z, lados[1]), lados[3]); cam.d = Math.min(Math.max(cam.d, 9), 260); cam.inclinacion = Math.min(Math.max(cam.inclinacion, 3), 80); cam.rumbo = (cam.rumbo % 360 + 360) % 360; pide(); };
     const porKm = () => h / 2 / Math.tan(FOV / 2) / cam.d;
     function mueve(dx, dy) { const a = cam.rumbo * Math.PI / 180, k = 1 / porKm(), x = dx * k, y = dy * k / Math.max(Math.cos(cam.inclinacion * Math.PI / 180), .35); cam.x += Math.cos(a) * x - Math.sin(a) * y; cam.z += Math.sin(a) * x + Math.cos(a) * y; ajusta(); }
     const alPlano = (x, y, z) => { const k = VP[3] * x + VP[7] * y + VP[11] * z + VP[15]; return [((VP[0] * x + VP[4] * y + VP[8] * z + VP[12]) / k + 1) * w / 2, (1 - (VP[1] * x + VP[5] * y + VP[9] * z + VP[13]) / k) * h / 2, k]; };

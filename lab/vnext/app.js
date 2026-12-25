@@ -52,6 +52,8 @@
   const S = E.almacen(inicio);
   const paso = () => Math.max(0, PASOS.findIndex(p => p.t === S.valor.tiempo.valido_utc));
   const activa = id => S.valor.capas.some(c => c.id === id && c.visible);
+  const avisos = new Map();
+  const PLAZO_3D = 12000;                                  // supuesto: más espera sin relieve no aporta
   const irA = i => S.cambiar({tiempo: {valido_utc: PASOS[i].t}});
 
   function altitud(lon, lat) {
@@ -94,19 +96,29 @@
   if (!motor) { motor = window.VNextMotores.lienzo(opciones); if (quiere === 'maplibre') avisar('webgl', 'sinWebgl'); }
 
   /** Cambia entre el mapa y la maqueta sin tocar el estado. Sin WebGL 2 o si faltan las teselas se queda el mapa, y se dice. */
+  let cargando = false, camara = null;
+  const vistaCamara = () => [enEscenario() && S.valor.escenario, S.valor.cortar, S.valor.corte.a, S.valor.corte.b].join();
   async function relieve(si) {
-    if (si === !!motor.tresD) return true;
-    const p = enEscenario() ? {lon: 1.65, lat: 42.55} : foco(); let nuevo = null;
-    if (si) {
-      if (caso === 'sin3d' || !window.VNext3D.disponible()) { avisar('tresd', 'sin3d'); pintar3d(); return false; }
-      try { nuevo = window.VNext3D.escena({...opciones, teselas: $('meta[name=teselas]').content, alPerder: () => { relieve(false); avisar('tresd', 'perdido3d'); }}); } catch (_) { avisar('tresd', 'sin3d'); pintar3d(); return false; }
-    } else nuevo = window.VNextMotores.lienzo(opciones);
-    motor.destruir(); motor = nuevo; motor.medir(ancho, alto); document.getElementById('a-tresd')?.remove();
-    if (motor.tresD) { const c = S.valor.camara3d; motor.exagerar(c.exageracion); motor.camara.rumbo = c.rumbo; motor.camara.inclinacion = c.inclinacion; }
-    else if (S.valor.foco.id !== 'font_romeu' || ancho < 700) motor.centrar(p.lon, p.lat);
-    document.documentElement.dataset.motor = motor.nombre; todo();
-    try { await motor.listo; } catch (_) { if (motor === nuevo) { await relieve(false); avisar('tresd', 'sinTeselas'); } return false; }
-    if (motor === nuevo) { if (motor.tresD && (enEscenario() || S.valor.cortar)) encuadrar(); pintarSobre(); } return true;
+    if (cargando || si === !!motor.tresD) return true;
+    let nuevo = null, perdido = false;
+    if (si) {                                              // el mapa sigue delante hasta que hay relieve que enseñar
+      cargando = true; avisar('tresd', 'cargando3d'); let error = 'sin3d';
+      try {
+        if (caso === 'sin3d' || !window.VNext3D.disponible()) throw 0;
+        nuevo = window.VNext3D.escena({...opciones, alMover: () => motor === nuevo && pintarSobre(), alPulsar: (...x) => motor === nuevo && opciones.alPulsar(...x), teselas: $('meta[name=teselas]').content, alPerder: () => { perdido = true; if (motor === nuevo) { relieve(false); avisar('tresd', 'perdido3d'); } }});
+        nuevo.medir(ancho, alto); error = 'sinTeselas'; await Promise.race([nuevo.listo, new Promise((_, no) => setTimeout(no, PLAZO_3D))]); if (perdido) { error = 'perdido3d'; throw 0; }
+      } catch (_) { if (nuevo) nuevo.destruir(); cargando = false; avisar('tresd', error); pintar3d(); return false; }
+      cargando = false;
+    } else {
+      camara = {...motor.camara, vista: vistaCamara()}; const conMapLibre = quiere === 'maplibre' && window.maplibregl;
+      nuevo = window.VNextMotores[conMapLibre ? 'maplibre' : 'lienzo'](opciones);
+    }
+    const p = enEscenario() ? {lon: 1.65, lat: 42.55} : foco(); motor.destruir(); motor = nuevo; motor.medir(ancho, alto); quitarAviso('tresd');
+    if (motor.tresD) {
+      const c = S.valor.camara3d; motor.exagerar(c.exageracion); motor.camara.rumbo = c.rumbo; motor.camara.inclinacion = c.inclinacion;
+      if (camara && camara.vista === vistaCamara()) { const {vista, exag, ...q} = camara; Object.assign(motor.camara, q); motor.girar(0); } else if (enEscenario() || S.valor.cortar) encuadrar();
+    } else if (S.valor.foco.id !== 'font_romeu' || ancho < 700) motor.centrar(p.lon, p.lat);
+    document.documentElement.dataset.motor = motor.nombre; todo(); return true;
   }
   /** Encuadre por lo que se quiere enseñar: el corte de frente, el escenario desde donde se entiende; si no, la vista general. */
   function encuadrar() {
@@ -125,7 +137,7 @@
   }
 
   function pintarSobre() {
-    if (!motor) return;
+    if (!motor) return; norte();
     const d = Math.min(devicePixelRatio || 1, 2);
     if (sobre.width !== Math.round(ancho * d) || sobre.height !== Math.round(alto * d)) { sobre.width = Math.round(ancho * d); sobre.height = Math.round(alto * d); }
     g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, ancho, alto);
@@ -158,7 +170,7 @@
     const {a, b} = S.valor.corte, A = POI.get(a), B = POI.get(b); g.font = '600 13px "Public Sans", system-ui, sans-serif'; g.textBaseline = 'middle';
     const cartel = (x, y, t, c) => { const n = g.measureText(t).width + 12; g.textAlign = 'center'; g.fillStyle = 'rgba(8,16,18,.86)'; g.fillRect(x - n / 2, y - 10, n, 20); g.fillStyle = c; g.fillText(t, x, y + 1); };
     for (const m of [1000, 2000, 3000, 4000]) { const [x, y] = motor.proyectar(A.lon - (B.lon - A.lon) * .06, A.lat - (B.lat - A.lat) * .06, m); cartel(Math.max(x, 34), y, num(m) + ' m', '#cfe0e0'); }
-    for (const p of [A, B]) { const [x, y] = motor.proyectar(p.lon, p.lat, (motor.altitud(p.lon, p.lat) ?? p.alt_dem) + 60); g.fillStyle = '#5fd0c4'; g.strokeStyle = '#0a1113'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.stroke(); cartel(x, y - 20, p.nombre, '#5fd0c4'); }
+    for (const p of [A, B]) { const [x, y] = motor.proyectar(p.lon, p.lat, (motor.altitud(p.lon, p.lat) ?? p.alt_dem) + 60); g.fillStyle = '#5fd0c4'; g.strokeStyle = '#0a1113'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.stroke(); cartel(x, y + 20, p.nombre, '#5fd0c4'); }
   }
 
   /** Rótulos en HTML, nunca dentro del lienzo: tamaño legible, foco de teclado y sin solaparse. */
@@ -206,12 +218,14 @@
     return id === 'sin_cobertura' ? di('estatico') : frase(lectura(id));
   }
 
+  /** Durante la transición, las capas que se están dibujando entre dos horas lo dicen también en la leyenda y en la lista. */
+  const dibujada = id => activa(id) && PREVISTAS.includes(id) ? `<span class="con-entre">${T().n.interpolado}</span>` : '';
   function pintarCapas() {
     $('#capas').hidden = enEscenario(); if (enEscenario()) { $('#leyenda').innerHTML = `<p><i class="muestra escenario"></i><span>${di('esc.leyenda')}<small>${T().n.escenario}</small></span></p>`; $('#leyenda').hidden = false; return; }
     $('#capas ul').innerHTML = !core ? '' : Object.keys(CAPAS).map(id => `<li class="${conDato(id) ? '' : 'sin'}"><label><input type="checkbox" id="c-${id}" ${activa(id) ? 'checked' : ''}>
-      <i class="muestra ${CAPAS[id].naturaleza} ${id}"></i><span><b>${T().c[id]}</b><small>${T().n[CAPAS[id].naturaleza]} · ${situacion(id)}</small></span></label></li>`).join('');
+      <i class="muestra ${CAPAS[id].naturaleza} ${id}"></i><span><b>${T().c[id]}</b><small>${dibujada(id)}<span class="sin-entre">${T().n[CAPAS[id].naturaleza]} · ${situacion(id)}</span></small></span></label></li>`).join('');
     const l = S.valor.capas.filter(c => c.visible && c.id !== 'aviso' && c.id !== 'estaciones').map(c => c.id);
-    $('#leyenda').innerHTML = !core ? '' : l.map(id => `<p><i class="muestra ${conDato(id) ? CAPAS[id].naturaleza + ' ' + id : 'desconocido'}"></i><span>${T().c[id]}<small>${conDato(id) ? T().n[CAPAS[id].naturaleza] + (T().escala[id] ? ' · ' + T().escala[id] : '') : situacion(id)}</small></span></p>`).join('');
+    $('#leyenda').innerHTML = !core ? '' : l.map(id => `<p><i class="muestra ${conDato(id) ? CAPAS[id].naturaleza + ' ' + id : 'desconocido'}"></i><span>${T().c[id]}<small>${dibujada(id)}<span class="sin-entre">${conDato(id) ? T().n[CAPAS[id].naturaleza] : situacion(id)}</span>${conDato(id) && T().escala[id] ? ' · ' + T().escala[id] : ''}</small></span></p>`).join('');
     $('#leyenda').hidden = !core || !l.length;
   }
 
@@ -280,7 +294,7 @@
       if (activa('aviso')) l.push(a ? di('textoAviso', {n: (T().nivel[a.nivel] || a.nivel).toLowerCase(), e: (T().evento[a.evento] || a.evento).toLowerCase(), z: T().ej[a.area] || a.area, v: di('siempre', {a: hora(a.desde), b: hora(a.hasta)})}) : di('avisoNo'));
       if (activa('estaciones')) l.push(di('textoEst', {l: est ? core.obs.map(o => `${o.nombre} ${o.T == null ? di('desc').toLowerCase() : num(o.T, 1) + ' °C'}${o.edad_min > 90 ? ` (${di('viejo')}, ${di('hace', {x: lapso(o.edad_min)})})` : ''}`).join('; ') : di('sinEje').toLowerCase()}));
       for (const [id, campo, un, d] of [['precipitacion', f.precip, 'mm', 1], ['viento', f.racha, 'km/h', 0], ['presion', f.hpa, 'hPa', 0], ['cota', f.cota, 'm', 0]]) if (activa(id)) {
-        const v = (campo || []).filter(x => x != null); l.push(di('textoCapa', {c: T().c[id], x: v.length ? di('maxCampo', {v: num(Math.max(...v), d), w: num(v.reduce((s, x) => s + x, 0) / v.length, d), u: un}) : situacion(id)}));
+        const v = (campo || []).filter(x => x != null); l.push(di('textoCapa', {c: T().c[id], x: v.length ? di('maxCampo', {v: num(Math.max(...v), d), w: num(v.reduce((s, x) => s + x, 0) / v.length, d), u: un}) + (id === 'precipitacion' ? ', ' + situacion(id) : '') : situacion(id)}));
       }
       if (activa('radar')) { const r = E.datoEn(ejeRadar, t); l.push(di('textoCapa', {c: T().c.radar, x: r.hay ? di('maxCampo', {v: Math.max(...extra.radar.frames[r.indice].dbz), w: num(extra.radar.frames[r.indice].dbz.reduce((s, v) => s + v, 0) / extra.radar.frames[r.indice].dbz.length), u: 'dBZ'}) : frase(r)})); }
       if (activa('sin_cobertura')) l.push(di('textoSin'));
@@ -314,7 +328,7 @@
     const hayPrevision = core && PREVISTAS.some(conDato), vacio = p.naturaleza === 'observado' ? !hayMedida : p.naturaleza === 'pronostico' && !hayPrevision;
     const dice = p.naturaleza === 'observado' ? di(!hayMedida ? 'leeNada' : mixto ? 'leeMixto' : 'leeAhora', cual) : p.naturaleza === 'pronostico' ? di(hayPrevision ? 'leePro' : 'leeNada', cual) : di('leeHueco', cual);
     $('#ahora-dice').innerHTML = `<b class="reloj">${hora(p.t)}</b><span>${vacio ? sello('desconocido') : sello(p.naturaleza) + (p.naturaleza === 'observado' && mixto ? ' ' + sello('pronostico') : '')}<small class="solo-ancho">${esc(dice)} (${cual.z})</small><small class="solo-movil">${dia(p.t)}, ${cual.z}${p.naturaleza === 'pronostico' ? ', ' + di('ejecucion', {m: esc(cual.m), h: RUN}) : ''}</small></span>`;
-    if (entre) pintarEntre(); else $('#cabezal')?.remove();
+    document.body.classList.toggle('en-transicion', !!entre); if (entre) pintarEntre(); else $('#cabezal')?.remove();
     b.setAttribute('aria-valuemax', PASOS.length - 1); b.setAttribute('aria-valuenow', i);
     b.setAttribute('aria-valuetext', `${E.local(p.t, idioma, {day: 'numeric', month: 'long'})}, ${hora(p.t)}, ${cual.z}. ${dice}` + (p.naturaleza === 'pronostico' ? `, ${di('ejecucion', {m: cual.m, h: RUN})}` : ''));
     const es = b.querySelector('.es'); if (es && b.scrollWidth > b.clientWidth) b.scrollLeft = es.offsetLeft - b.clientWidth / 2;
@@ -323,24 +337,32 @@
   }
   /** Mientras dura la transición: sello propio, las dos horas de las que sale y una aguja entre ellas. El panel sigue en la hora válida. */
   function pintarEntre() {
+    document.body.classList.add('en-transicion');
     const v = {a: hora(entre.a), b: hora(entre.b)}, i = paso(), a = $(`.p[data-i="${i}"]`), b = $(`.p[data-i="${i + 1}"]`); let q = $('#cabezal');
     if (!q) { q = document.createElement('i'); q.id = 'cabezal'; $('#barra').append(q); } q.style.left = a.offsetLeft + a.offsetWidth / 2 + (b.offsetLeft - a.offsetLeft + (b.offsetWidth - a.offsetWidth) / 2) * entre.f + 'px';
     if (!$('#ahora-dice .interpolado')) $('#ahora-dice').innerHTML = `<b class="reloj entre">${v.a}</b><span>${sello('interpolado')}<small class="solo-ancho">${di('leeEntre', v)}</small><small class="solo-movil">${v.a} → ${v.b}. ${di('noDato')}</small></span>`;
   }
   const parar = () => { clearTimeout(reloj); cancelAnimationFrame(cuadro); reloj = cuadro = 0; const habia = entre; entre = null; if (habia) todo(); else pintarTiempo(); };
-  let cuadro = 0;
+  let cuadro = 0, sigue = null, propio = false;
+  const avanzar = n => { propio = true; irA(n); propio = false; };
+  /** Si alguien toca la hora o la vista durante la reproducción, se para. Si toca las capas, la transición se corta y se vuelve a decidir con las nuevas. */
+  function alCambiar(_, parcial) {
+    if (reloj && !propio && (parcial.tiempo || parcial.vista)) { clearTimeout(reloj); cancelAnimationFrame(cuadro); reloj = 0; entre = null; }
+    else if (entre && parcial.capas) { cancelAnimationFrame(cuadro); entre = null; reloj = setTimeout(sigue, 700); }
+    todo();
+  }
   /** Observado: fotogramas medidos, uno tras otro y con sus huecos. Pronóstico: cada hora se detiene y entre dos horas hay una
       transición dibujada, solo si las capas a la vista tienen dato en las dos. Con movimiento reducido, sin transición. */
   function reproducir() {
     if (reloj) return parar();
     if (E.siguiente(PASOS, paso()) == null) irA(PASOS.findIndex(p => (p.naturaleza === 'pronostico') === (PASOS[paso()].naturaleza === 'pronostico')));
-    const sigue = () => {
+    sigue = () => {
       const i = paso(), n = E.siguiente(PASOS, i); if (n == null) return parar();
       const previstas = S.valor.capas.filter(c => c.visible && PREVISTAS.includes(c.id)).map(c => c.id), con = k => { const f = campos(PASOS[k].t); return previstas.every(id => { const v = {precipitacion: f.precip, viento: f.racha, presion: f.hpa, cota: f.cota}[id]; return v && v.some(x => x != null); }); };
-      if (quieto || PASOS[i].naturaleza !== 'pronostico' || !previstas.length || !con(i) || !con(n)) { irA(n); reloj = setTimeout(sigue, 800); return; }
+      if (quieto || PASOS[i].naturaleza !== 'pronostico' || !previstas.length || !con(i) || !con(n)) { avanzar(n); reloj = setTimeout(sigue, 800); return; }
       const ini = performance.now(), paso1 = ya => {
         const f = (ya - ini) / 1400; if (!reloj) return;
-        if (f >= 1) { entre = null; irA(n); reloj = setTimeout(sigue, 700); return; }
+        if (f >= 1) { entre = null; avanzar(n); reloj = setTimeout(sigue, 700); return; }
         if (caso === 'ejecucion_tarde') avisar('ejecucion', 'masReciente', {h: '12', v: RUN});      // se avisa y se sigue con la misma ejecución: no se empalman
         entre = {a: PASOS[i].t, b: PASOS[n].t, f: Math.max(f, 0)}; pintarEntre(); motor.tresD ? motor.datos(datosMapa()) : pintarSobre(); cuadro = requestAnimationFrame(paso1);
       };
@@ -350,15 +372,22 @@
   }
 
   // ── Controles ───────────────────────────────────────────────────────────────────────────────────────────────
-  function avisar(id, clave, v = {}, boton) {
+  function avisar(id, clave, v = {}, boton) {              // solo se escribe si cambia: es un role=alert
+    avisos.set(id, [clave, v, boton]); const t = di(clave, v);
     let n = document.getElementById('a-' + id); if (!n) { n = document.createElement('p'); n.id = 'a-' + id; $('#avisos-estado').append(n); }
-    n.textContent = di(clave, v); if (boton) { const b = document.createElement('button'); b.textContent = di('reintentar'); b.onclick = boton; n.append(' ', b); }
+    if (n.dataset.dicho === t) return; n.dataset.dicho = t;
+    n.textContent = t; if (boton) { const b = document.createElement('button'); b.textContent = di('reintentar'); b.onclick = boton; n.append(' ', b); }
   }
+  const quitarAviso = id => { avisos.delete(id); document.getElementById('a-' + id)?.remove(); };
   function pantalla(p) { document.body.dataset.pantalla = p; $$('#abajo button').forEach(b => b.setAttribute('aria-current', b.dataset.p === p)); medir(); scrollTo(0, 0); }
   /** Mandos de la maqueta. La exageración se declara siempre como lo que es. */
+  function norte() {
+    const n = $('#norte'); if (!n || !motor.tresD) return; const g = Math.round(motor.camara.rumbo) % 360; if (n.dataset.g === String(g)) return; n.dataset.g = g;
+    n.firstChild.style.transform = `rotate(${-g}deg)`; n.setAttribute('aria-label', di('miraAl', {r: T().rumbos[Math.round(g / 45) % 8]}));
+  }
   function pintar3d() {
     const si = !!motor.tresD, c = S.valor.camara3d; $('#tres').setAttribute('aria-pressed', si); $('#tres').textContent = si ? '2D' : '3D'; $('#tres').setAttribute('aria-label', di(si ? 'verMapa2d' : 'verMaqueta')); $('#mandos3d').hidden = $('#exagera-dice').hidden = !si; $('#mapa').classList.toggle('en-3d', si); if (!si) return;
-    $('#exagera').value = String(c.exageracion); $('#exagera-dice').textContent = c.exageracion === 1 ? di('sinExagerar') : di('exageracion', {n: num(c.exageracion, c.exageracion % 1 ? 1 : 0)});
+    $('#exagera').value = String(c.exageracion); $('#exagera-dice').innerHTML = `<b id="norte" role="img"><i>↑</i> N</b> ${c.exageracion === 1 ? di('sinExagerar') : di('exageracion', {n: num(c.exageracion, c.exageracion % 1 ? 1 : 0)})}`; norte();
     $('#cortar').checked = !!S.valor.cortar; $('#cortar').closest('label').hidden = enEscenario();
   }
   function rotulos() {
@@ -366,6 +395,7 @@
     $$('[data-t]').forEach(e => { e.textContent = di(e.dataset.t); }); $$('[data-ta]').forEach(e => e.setAttribute('aria-label', di(e.dataset.ta)));
     $('#idioma').textContent = idioma === 'es' ? 'EN' : 'ES'; $('#idioma').lang = idioma === 'es' ? 'en' : 'es'; $('#idioma').setAttribute('aria-label', idioma === 'es' ? 'Switch to English' : 'Cambiar a español');
     $('#vistas').innerHTML = Object.keys(VISTAS).map(v => `<button data-v="${v}" aria-pressed="${S.valor.vista === v}" ${VISTAS[v] && core ? '' : `disabled title="${di('pendiente')}"`}>${di(v)}</button>`).join('');
+    for (const [id, x] of [...avisos]) avisar(id, ...x);
     if (!core) avisar('carga', 'errorCarga', {}, () => location.reload());
     if (imagen.falta) avisar('relieve', 'errorRelieve');
     if (caso === 'ejecucion') avisar('ejecucion', 'masReciente', {h: '12', v: RUN});
@@ -396,7 +426,7 @@
   $('#barra').onkeydown = e => { const n = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1}[e.key]; if (n) irA(Math.min(PASOS.length - 1, Math.max(0, paso() + n))); else if (e.key === 'Home') irA(0); else if (e.key === 'End') irA(PASOS.length - 1); else if (e.key === ' ') reproducir(); else return; e.preventDefault(); };
   caja.onkeydown = e => { if (e.target !== caja) return; const d = {ArrowLeft: [-70, 0], ArrowRight: [70, 0], ArrowUp: [0, -70], ArrowDown: [0, 70]}[e.key]; if (d && e.shiftKey && motor.tresD) motor.girar(d[0] * .2, d[1] * -.08); else if (d) motor.desplazar(...d); else if (e.key === '+') motor.zoom(1.4); else if (e.key === '-') motor.zoom(.714); else return; e.preventDefault(); };
   $('#abajo').onclick = e => e.target.dataset.p && pantalla(e.target.dataset.p);
-  S.escuchar(() => todo());
+  S.escuchar(alCambiar);
 
   const angosto = matchMedia('(max-width: 820px)'), estrecho = angosto.matches; document.body.classList.toggle('sin-datos', !core);
   angosto.addEventListener('change', e => { if (!e.matches) pantalla('mapa'); });
