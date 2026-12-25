@@ -1,0 +1,104 @@
+{
+ "schema": "nasa-lst-review/1",
+ "protocol": {
+  "classes": {
+   "CLEAN": "calidad obligatoria 0, nube 0, L1B 0",
+   "NEAR": "calidad obligatoria 1, nube 2, L1B 0, con LST"
+  },
+  "clear_kt": [
+   0.7,
+   1.1
+  ],
+  "steady": 0.08,
+  "cloudy_kt": 0.4,
+  "high_m": 1500,
+  "max_distance_m": 1200,
+  "match_altitude_m": 300,
+  "min_pairs_per_date": 5,
+  "wfj": "píxeles a 1,5 km o menos frente a la temperatura de la nieve medida, interpolada a la hora de la pasada",
+  "stations": "píxel más cercano a cada estación XEMA con sol medido estable; LST menos temperatura del aire de cada dudosa, menos la mediana de las limpias de la misma pasada a 300 m de altitud o menos",
+  "usable": {
+   "wfj_min_pixels": 10,
+   "wfj_min_dates": 3,
+   "wfj_abs_median_c": 2.0,
+   "wfj_extra_mae_c": 1.0,
+   "stations_min_dates": 3,
+   "stations_abs_shift_c": 2.0
+  }
+ },
+ "granules": [
+  {
+   "overpass_utc": "2014-02-01T12:09:00",
+   "granule_id": "G2840795456-LPCLOUD",
+   "name": "VNP21.A2014032.1206.002.2024019032318.nc",
+   "selection_sha256": "17e6a518210357cce90ac22ac5e4045c736dad8ab87dbb7672bea8c9154f123a",
+   "sha256": "8af561c9cf400390c5e7a49479071446c7cbdc5a684000802b2c8afa1155d737",
+   "wfj_snow_c": -2.97,
+   "stations_sha256": "2f8d923effe35ad513e79d011918ecf42db175931b4ca73882d0c6cc6c505a1e"
+  },
+  {
+   "overpass_utc": "2015-02-01T13:09:00",
+   "granule_id": "G2901663547-LPCLOUD",
+   "name": "VNP21.A2015032.1306.002.2024065093526.nc",
+   "selection_sha256": "17e6a518210357cce90ac22ac5e4045c736dad8ab87dbb7672bea8c9154f123a",
+   "sha256": "3df752e5641e27a6d364dc00cb53c48881f203cbd236948b55ed2d3250e9d957",
+   "wfj_snow_c": -14.3,
+   "stations_sha256": "dc55cfa7651e02277875f63c6d96900326f282b7dc1aa9de701e8952d4217f65"
+  },
+  {
+   "overpass_utc": "2016-02-01T12:21:00",
+   "granule_id": "G2723534656-LPCLOUD",
+   "name": "VNP21.A2016032.1218.002.2023181071140.nc",
+   "selection_sha256": "17e6a518210357cce90ac22ac5e4045c736dad8ab87dbb7672bea8c9154f123a",
+   "sha256": "b751baba04cbac9b0ebd4f2b648358df14153446976dfb7d7f47a26ab1cbed44",
+   "wfj_snow_c": -2.08,
+   "stations_sha256": "97969888156d371660a56ccba80e7451646ae695c1377bfdbe21baed5628901a"
+  },
+  {
+   "overpass_utc": "2017-02-01T12:57:00",
+   "granule_id": "G2838292947-LPCLOUD",
+   "name": "VNP21.A2017032.1254.002.2024017162145.nc",
+   "selection_sha256": "17e6a518210357cce90ac22ac5e4045c736dad8ab87dbb7672bea8c9154f123a",
+   "sha256": "76a51f76693ec7a7e6da6760240fa348e48741af63ee0665d554ae65110900d5",
+   "wfj_snow_c": -1.39,
+   "stations_sha256": "99f8de75b98b5e11ad62f7997171201d9fb99a8b5170eced816f0b2fc5daaab9"
+  },
+  {
+   "overpass_utc": "2014-03-08T12:57:00",
+   "granule_id": "G2844255489-LPCLOUD",
+   "name": "VNP21.A2014067.1254.002.2024021081453.nc",
+   "selection_sha256": "d3ef124c80bcc19953a75e9b3955f19680387b28cc1742d746d6b4d3aaef440f",
+   "sha256": "3879c43a989c44e963269e04ba6f76631c54643451827f59cd358125828b7469",
+   "wfj_snow_c": -2.3,
+   "stations_sha256": "bf49a85b4b2ca400fa1160a0955ce57964c31f192f866f2eb232326f53d4239f"
+  },
+  {
+   "overpass_utc": "2013-03-22T12:33:00",
+   "granule_id": "G2714900468-LPCLOUD",
+   "name": "VNP21.A2013081.1230.002.2023169190447.nc",
+   "selection_sha256": "d3ef124c80bcc19953a75e9b3955f19680387b28cc1742d746d6b4d3aaef440f",
+   "sha256": "3526b56f7aa0496e9d246818c6995c23840c6db169aa1e36bbc5ab41542f7c62",
+   "wfj_snow_c": -2.62,
+   "stations_sha256": "178c410e84560427bc4ee768f9e9cd77b225ea4540e3622110a4997f14bbdd7a"
+  },
+  {
+   "overpass_utc": "2015-03-06T12:51:00",
+   "granule_id": "G2706395436-LPCLOUD",
+   "name": "VNP21.A2015065.1248.002.2023158231641.nc",
+   "selection_sha256": "d3ef124c80bcc19953a75e9b3955f19680387b28cc1742d746d6b4d3aaef440f",
+   "sha256": "dd94ab56438a91872de4afd26c6b6a5720aaa30f6cb2398ba793dd0228298e27",
+   "wfj_snow_c": -7.02,
+   "stations_sha256": "c755beae88efc859c5b30bcdf7722e7500981a2dfe6fd3e78244f4641ffa4a94"
+  },
+  {
+   "overpass_utc": "2016-03-10T12:09:00",
+   "granule_id": "G2724973578-LPCLOUD",
+   "name": "VNP21.A2016070.1206.002.2023183161409.nc",
+   "selection_sha256": "d3ef124c80bcc19953a75e9b3955f19680387b28cc1742d746d6b4d3aaef440f",
+   "sha256": "0d31374196c1c8bad3af16c227cc41fcb2d4a5e4d43ce734d12d0f8870afbc10",
+   "wfj_snow_c": -4.68,
+   "stations_sha256": "ce077634bc59393c9c8dffa7df1d8f3bbbd62fc08568fdce31956bec40c093d7"
+  }
+ ],
+ "attribution": "Meteocat, XEMA; WSL/SLF WFJ_MOD v7, DOI 10.16904/1.7 (ODbL/DbCL)"
+}
