@@ -143,6 +143,30 @@ umbrales supuestos):
 Volúmenes con los mismos SUPUESTOS que las tablas anteriores; el pinar como referencia ignora las casas ya existentes.
 Sin verificación independiente. Este análisis no evalúa la estabilidad de la carretera: eso exige una inspección técnica.
 
+## Caudal estimado de Alice (12-10-2025)
+
+Lluvia horaria de la estación B908X, Sant Joan de Labritja: 57,4 mm en la hora publicada como 09:00 del día 12, tras
+95,6 mm entre los días 10 y 11. Es una **transcripción secundaria** (tutiempo.net), con huso horario sin verificar.
+AEMET publica 70,2 mm para el día 12, igual que la serie.
+
+| Lugar | Caudal máximo estimado | Rango calculado |
+|---|---|---|
+| Torrente en el puente (180 ha) | 13–14 m³/s | 9–17 m³/s |
+| Ladera en el socavón (4,5 ha) | 0,5–0,8 m³/s | 0,3–1,0 m³/s |
+
+Es una reconstrucción con SUPUESTOS (`scripts/alice37_hidrograma.py`), no un aforo. El rango cubre umbral del suelo,
+lluvia del día 9 y reparto dentro de la hora. No cubre que la tormenta fuera distinta en Portinatx, ni que el suelo
+recuperase capacidad entre chubascos: contando solo la lluvia del día 12 con suelo húmedo saldrían unos 6 m³/s.
+
+- **Coherente con el testimonio:** con 12,83 m³/s y paso abierto, la simulación deja unos 2,7 m bajo el tablero.
+- **Con la obra actual**, la misma lluvia daría en el socavón un 35 % más de volumen y un 15–18 % más de caudal máximo.
+
+**Prensa.** [Periódico de Ibiza, 13-10-2025](https://www.periodicodeibiza.es/pitiusas/ibiza/2025/10/13/2489601/alice-deja-litros-sant-joan-ceba-los-arenales-portinatx.html):
+gran socavón al ceder una acera en la entrada de la zona turística, pasarelas de s'Arenal Gros y Petit dañadas y piedras
+arrastradas hasta el mar. [14-10-2025](https://www.periodicodeibiza.es/pitiusas/ibiza/2025/10/14/2490377/tiempo-ibiza-habia-visto-torrentada-asi-desde-1977.html):
+los vecinos no recordaban una torrentada así desde 1977. Que ese socavón sea el del punto señalado es probable, no
+confirmado. Los medios dan 183 mm de jueves a domingo y 65,2 mm el sábado; la serie horaria da 68,8 mm. Sin resolver.
+
 ## Estado de las prioridades
 
 | | Acción | Estado |

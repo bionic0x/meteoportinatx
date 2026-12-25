@@ -1,0 +1,144 @@
+{
+  "schema": "alice37-hidrograma/1",
+  "operational": false,
+  "physical_validation": false,
+  "lluvia": "transcripción secundaria de B908X; huso sin verificar",
+  "resultados": {
+    "torrente_en_puente": {
+      "P0=20 previa=0 concentracion=1": {
+        "pico_m3s": 15.8,
+        "hora_publicada": "12 oct 9.5 h",
+        "volumen_m3": 155411
+      },
+      "P0=20 previa=0 concentracion=4": {
+        "pico_m3s": 16.58,
+        "hora_publicada": "12 oct 9.3 h",
+        "volumen_m3": 155411
+      },
+      "P0=20 previa=17.2 concentracion=1": {
+        "pico_m3s": 16.53,
+        "hora_publicada": "12 oct 9.5 h",
+        "volumen_m3": 181538
+      },
+      "P0=20 previa=17.2 concentracion=4": {
+        "pico_m3s": 17.39,
+        "hora_publicada": "12 oct 9.3 h",
+        "volumen_m3": 181538
+      },
+      "P0=30.8 previa=0 concentracion=1": {
+        "pico_m3s": 12.79,
+        "hora_publicada": "12 oct 9.5 h",
+        "volumen_m3": 113323
+      },
+      "P0=30.8 previa=0 concentracion=4": {
+        "pico_m3s": 13.34,
+        "hora_publicada": "12 oct 9.3 h",
+        "volumen_m3": 113323
+      },
+      "P0=30.8 previa=17.2 concentracion=1": {
+        "pico_m3s": 13.78,
+        "hora_publicada": "12 oct 9.5 h",
+        "volumen_m3": 135948
+      },
+      "P0=30.8 previa=17.2 concentracion=4": {
+        "pico_m3s": 14.43,
+        "hora_publicada": "12 oct 9.3 h",
+        "volumen_m3": 135948
+      },
+      "P0=50 previa=0 concentracion=1": {
+        "pico_m3s": 8.57,
+        "hora_publicada": "12 oct 9.6 h",
+        "volumen_m3": 65875
+      },
+      "P0=50 previa=0 concentracion=4": {
+        "pico_m3s": 8.81,
+        "hora_publicada": "12 oct 9.3 h",
+        "volumen_m3": 65875
+      },
+      "P0=50 previa=17.2 concentracion=1": {
+        "pico_m3s": 9.74,
+        "hora_publicada": "12 oct 9.5 h",
+        "volumen_m3": 82995
+      },
+      "P0=50 previa=17.2 concentracion=4": {
+        "pico_m3s": 10.11,
+        "hora_publicada": "12 oct 9.3 h",
+        "volumen_m3": 82995
+      }
+    },
+    "ladera_en_socavon": {
+      "P0=20 previa=0 concentracion=1": {
+        "pico_m3s": 0.57,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 3918
+      },
+      "P0=20 previa=0 concentracion=4": {
+        "pico_m3s": 0.96,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 3918
+      },
+      "P0=20 previa=17.2 concentracion=1": {
+        "pico_m3s": 0.59,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 4576
+      },
+      "P0=20 previa=17.2 concentracion=4": {
+        "pico_m3s": 1.01,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 4576
+      },
+      "P0=30.8 previa=0 concentracion=1": {
+        "pico_m3s": 0.47,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 2857
+      },
+      "P0=30.8 previa=0 concentracion=4": {
+        "pico_m3s": 0.77,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 2857
+      },
+      "P0=30.8 previa=17.2 concentracion=1": {
+        "pico_m3s": 0.5,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 3427
+      },
+      "P0=30.8 previa=17.2 concentracion=4": {
+        "pico_m3s": 0.84,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 3427
+      },
+      "P0=50 previa=0 concentracion=1": {
+        "pico_m3s": 0.33,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 1661
+      },
+      "P0=50 previa=0 concentracion=4": {
+        "pico_m3s": 0.51,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 1661
+      },
+      "P0=50 previa=17.2 concentracion=1": {
+        "pico_m3s": 0.37,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 2092
+      },
+      "P0=50 previa=17.2 concentracion=4": {
+        "pico_m3s": 0.58,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 2092
+      }
+    },
+    "ladera_con_obra_actual": {
+      "concentracion=1": {
+        "pico_m3s": 0.54,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 3860
+      },
+      "concentracion=4": {
+        "pico_m3s": 0.91,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 3860
+      }
+    }
+  }
+}
