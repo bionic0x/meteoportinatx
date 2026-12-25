@@ -218,7 +218,7 @@ El segundo es frágil porque seis de las diez fechas tienen un solo píxel limpi
 | Con bosque (25 % o más; 4 estaciones, ventanas de 2045 a 2217 m) | 20 | +2,9 °C | 4,5 °C | +14,7 °C |
 
 - **Hay una asociación clara.** Se mantiene al quitar cualquier estación o fecha y dentro de la misma pasada.
-- **No se sabe si es el bosque o la altitud.** Las cuatro estaciones con bosque son también las cuatro más bajas, y con once estaciones no se pueden separar.
+- **Con las estaciones no se sabe si es el bosque o la altitud** (lo separa el apartado siguiente). Las cuatro estaciones con bosque son también las cuatro más bajas, y con once estaciones no se pueden separar.
 - **La mezcla es físicamente posible.** Con copas o suelo a unos 20 °C, basta con que ocupen cerca del 10 % del píxel para la mediana general. Los valores extremos exigen que ocupen la mayor parte.
 - **Sin bosque queda un resto de +1,4 °C sin explicar.** Puede ser roca, error del producto o ambos.
 
@@ -242,9 +242,9 @@ El segundo es frágil porque seis de las diez fechas tienen un solo píxel limpi
 
 Fuentes: © ESA WorldCover project 2021, contiene datos Copernicus Sentinel modificados (CC BY 4.0); límites © OpenStreetMap contributors (ODbL).
 
-Si la causa fuera el bosque, el dato podría llegar a servir en la parte alta de algunas estaciones y no en otras. **No está validado:** antes hay que separar bosque y altitud, y después haría falta una prueba con fechas no vistas.
+Si la causa fuera el bosque, el dato podría llegar a servir en la parte alta de algunas estaciones y no en otras. **No está validado:** haría falta una prueba con fechas no vistas.
 
-#### Separar bosque, altitud y marca de nube (preparado)
+#### Separar bosque, altitud y marca de nube (ejecutado)
 
 `scripts/nasa_lst_cause.py` lo comprueba píxel a píxel. Lee de Drive ocho originales ya archivados: las pasadas con cielo claro y nieve en fusión. No descarga nada de la NASA ni escribe en Drive. Las pasadas, las huellas y el método están fijados en [`nasa-lst-cause-20261225.json`](datos/geo-obs/nasa-lst-cause-20261225.json) antes de abrir ningún píxel de fuera de las estaciones.
 
@@ -265,6 +265,31 @@ Cada factor es **relevante** si el intervalo al 90 % entre pasadas queda entero 
 - La marca de nube puede coincidir con más o menos nieve; tampoco se controla.
 - La elección de pasadas tiene bordes: el 9-4-2015 entra con 4,0 °C justos y el 22-3-2013 queda fuera con 3,7.
 - Son fechas ya usadas: explica, no valida.
+
+##### Resultado (25-12-2026): el bosque es relevante
+
+Ejecución [51816586920](https://github.com/bionic0x/meteoportinatx/actions/runs/51816586920), con ocho pasadas y todas las casillas en [`nasa-lst-cause-result-20261225.json`](datos/geo-obs/nasa-lst-cause-result-20261225.json).
+
+| Factor | Media | Intervalo al 90 % | Pasadas | Lectura fijada |
+|---|---:|---:|---:|---|
+| Bosque (con menos sin) | +4,1 °C | +2,6 a +5,6 | 8 | Relevante |
+| Altitud (abajo menos arriba, sin bosque) | +4,1 °C | +1,6 a +6,5 | 8 | Relevante |
+| Marca (dudosos menos limpios) | −2,9 °C | −4,2 a −1,7 | 7 | Contrario |
+
+- **Bosque.** En los píxeles dudosos, los de bosque son más cálidos en las 28 casillas comparables, entre +1,2 y +13,1 °C, a la misma franja de 100 m y orientación. La única casilla comparable de píxeles limpios va al revés: −5,9 °C el 14-3-2012.
+- **Altitud.** Todo el efecto está en las laderas sur, sobre todo en primavera. En las norte, los dudosos cambian solo de +0,3 a +0,8 °C en las ocho pasadas. Encaja con que abajo y al sur falte nieve, no con un efecto propio de la altura.
+- **Marca de nube.** Los dudosos no son más cálidos, sino más fríos que los limpios. La única casilla con datos en seis pasadas o más es de bosque, así que la media vale solo para ahí.
+
+**Exploración posterior.** El 8-3-2014, con la nieve más continua, dudosos y limpios sin bosque difieren entre −0,4 y +0,5 °C en siete casillas. En dos fechas hay limpios sin bosque más de 15 °C por encima de los dudosos: seis de siete casillas el 14-3-2012 y una de cuatro el 9-4-2015. Una hipótesis es que la máscara marque más a menudo como dudosa la nieve que el suelo descubierto. No está probada: el 8-3-2014 hubo 302 píxeles limpios sin bosque.
+
+**Qué se deduce:** el calor se asocia al bosque a igual altura, y no hay indicio de que la marca de nube vaya unida a más calor.
+
+**Dos explicaciones siguen abiertas:** que las copas y el suelo se calienten dentro del píxel, o que a la misma altura haya menos nieve donde hay bosque. Para distinguirlas haría falta conocer la nieve de cada píxel.
+
+**Qué no se deduce**
+
+- Que la temperatura sin bosque sea correcta: ahí no se midió la nieve de cada píxel, y el 37 % de los dudosos de 2200 a 2400 m pasa de +2 °C.
+- Que la regla valga para montaña: son ocho fechas ya usadas. El veredicto sigue siendo «parcial».
 
 Lo que sigue describe el diseño común y la primera selección.
 

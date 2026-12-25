@@ -101,7 +101,7 @@ def cells(pixels, name):
 
 
 def contrast(by_pass, name):
-    """Las mismas casillas en todas las pasadas: así la media no cambia de composición de una a otra."""
+    """Solo casillas con datos en 6 pasadas o más: limita, sin eliminarlo, que la media cambie de composición."""
     table = {d: cells(p, name) for d, p in by_pass.items()}
     count = Counter(k for t in table.values() for k in t)
     used = sorted(k for k, v in count.items() if v >= PROTOCOL["min_passes"])
