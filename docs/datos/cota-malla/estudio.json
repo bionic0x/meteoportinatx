@@ -1,0 +1,841 @@
+{
+ "sha256_sonda": "1c93039bc80d9cf4f4c35db2f0c363183930578938161815b2e819c0e568a74d",
+ "modelo": "meteofrance_arpege_europe",
+ "desde": "2026-11-26T00:00",
+ "hasta": "2026-12-23T23:00",
+ "horas": 672,
+ "nodos": 126,
+ "nodos_bajos": 49,
+ "horas_observadas": 15425,
+ "estaciones_con_datos": 23,
+ "estaciones_altas": 13,
+ "altitud_usada_y_superficie_del_nodo_m": {
+  "norte": {
+   "motor": 2282,
+   "nodo_arpege_mas_cercano": 1979
+  },
+  "sur": {
+   "motor": 1088,
+   "nodo_arpege_mas_cercano": 1320
+  },
+  "aran": {
+   "motor": 2117,
+   "nodo_arpege_mas_cercano": 1571
+  },
+  "pallars": {
+   "motor": 2633,
+   "nodo_arpege_mas_cercano": 2246
+  }
+ },
+ "seis_columnas": [
+  [
+   42.5,
+   1.2,
+   1197
+  ],
+  [
+   42.4,
+   1.9,
+   1320
+  ],
+  [
+   42.5,
+   0.5,
+   1373
+  ],
+  [
+   42.7,
+   1.8,
+   1352
+  ],
+  [
+   42.8,
+   0.7,
+   1243
+  ],
+  [
+   42.4,
+   0.8,
+   1389
+  ]
+ ],
+ "opciones": {
+  "hoy": {
+   "fase_afirmable_con_precipitacion_pct": 39.2,
+   "cota_conocida_con_precipitacion_pct": 54.2,
+   "cota_conocida_todas_pct": 61.8,
+   "tw_estaciones_altas": {
+    "todas": {
+     "n": 6017,
+     "sesgo_c": -0.27,
+     "eam_c": 1.16
+    },
+    "con_precipitacion": {
+     "n": 796,
+     "sesgo_c": 0.04,
+     "eam_c": 0.62
+    },
+    "horas_con_dato_pct": 69.1
+   }
+  },
+  "hoy_superficie_real": {
+   "fase_afirmable_con_precipitacion_pct": 34.1,
+   "cota_conocida_con_precipitacion_pct": 49.7,
+   "cota_conocida_todas_pct": 49.8,
+   "tw_estaciones_altas": {
+    "todas": {
+     "n": 8033,
+     "sesgo_c": -0.12,
+     "eam_c": 1.04
+    },
+    "con_precipitacion": {
+     "n": 1132,
+     "sesgo_c": 0.06,
+     "eam_c": 0.55
+    },
+    "horas_con_dato_pct": 92.3
+   }
+  },
+  "hoy_a_1200_m": {
+   "fase_afirmable_con_precipitacion_pct": 47.8,
+   "cota_conocida_con_precipitacion_pct": 90.0,
+   "cota_conocida_todas_pct": 90.3,
+   "tw_estaciones_altas": {
+    "todas": {
+     "n": 8705,
+     "sesgo_c": 0.46,
+     "eam_c": 1.03
+    },
+    "con_precipitacion": {
+     "n": 1269,
+     "sesgo_c": 0.12,
+     "eam_c": 0.6
+    },
+    "horas_con_dato_pct": 100.0
+   }
+  },
+  "seis": {
+   "fase_afirmable_con_precipitacion_pct": 48.5,
+   "cota_conocida_con_precipitacion_pct": 84.0,
+   "cota_conocida_todas_pct": 73.7,
+   "tw_estaciones_altas": {
+    "todas": {
+     "n": 8705,
+     "sesgo_c": 0.23,
+     "eam_c": 0.95
+    },
+    "con_precipitacion": {
+     "n": 1269,
+     "sesgo_c": 0.0,
+     "eam_c": 0.54
+    },
+    "horas_con_dato_pct": 100.0
+   }
+  },
+  "seis_mas_150_m": {
+   "fase_afirmable_con_precipitacion_pct": 53.3,
+   "cota_conocida_con_precipitacion_pct": 91.6,
+   "cota_conocida_todas_pct": 89.7,
+   "tw_estaciones_altas": {
+    "todas": {
+     "n": 8705,
+     "sesgo_c": 0.23,
+     "eam_c": 0.95
+    },
+    "con_precipitacion": {
+     "n": 1269,
+     "sesgo_c": 0.01,
+     "eam_c": 0.54
+    },
+    "horas_con_dato_pct": 100.0
+   }
+  },
+  "seis_mas_250_m": {
+   "fase_afirmable_con_precipitacion_pct": 53.6,
+   "cota_conocida_con_precipitacion_pct": 92.6,
+   "cota_conocida_todas_pct": 95.9,
+   "tw_estaciones_altas": {
+    "todas": {
+     "n": 8705,
+     "sesgo_c": 0.23,
+     "eam_c": 0.95
+    },
+    "con_precipitacion": {
+     "n": 1269,
+     "sesgo_c": 0.01,
+     "eam_c": 0.54
+    },
+    "horas_con_dato_pct": 100.0
+   }
+  },
+  "tres_recolocadas": {
+   "fase_afirmable_con_precipitacion_pct": 55.3,
+   "cota_conocida_con_precipitacion_pct": 89.3,
+   "cota_conocida_todas_pct": 87.9,
+   "tw_estaciones_altas": {
+    "todas": {
+     "n": 8705,
+     "sesgo_c": 0.22,
+     "eam_c": 0.94
+    },
+    "con_precipitacion": {
+     "n": 1269,
+     "sesgo_c": 0.02,
+     "eam_c": 0.55
+    },
+    "horas_con_dato_pct": 100.0
+   }
+  },
+  "tres_recolocadas_mas_150_m": {
+   "fase_afirmable_con_precipitacion_pct": 55.9,
+   "cota_conocida_con_precipitacion_pct": 92.0,
+   "cota_conocida_todas_pct": 93.3,
+   "tw_estaciones_altas": {
+    "todas": {
+     "n": 8705,
+     "sesgo_c": 0.22,
+     "eam_c": 0.94
+    },
+    "con_precipitacion": {
+     "n": 1269,
+     "sesgo_c": 0.02,
+     "eam_c": 0.55
+    },
+    "horas_con_dato_pct": 100.0
+   }
+  }
+ },
+ "mismas_horas_que_hoy": {
+  "hoy": {
+   "n": 796,
+   "sesgo_c": 0.04,
+   "eam_c": 0.62
+  },
+  "hoy_a_1200_m": {
+   "n": 796,
+   "sesgo_c": 0.0,
+   "eam_c": 0.59
+  },
+  "seis_mas_150_m": {
+   "n": 796,
+   "sesgo_c": -0.07,
+   "eam_c": 0.57
+  },
+  "tres_recolocadas": {
+   "n": 796,
+   "sesgo_c": -0.04,
+   "eam_c": 0.58
+  },
+  "tres_recolocadas_mas_150_m": {
+   "n": 796,
+   "sesgo_c": -0.04,
+   "eam_c": 0.58
+  }
+ },
+ "perfil_sur": {
+  "hoy": {
+   "fase_afirmable_con_precipitacion_pct": 76.0,
+   "cota_conocida_con_precipitacion_pct": 96.2,
+   "cota_conocida_todas_pct": 94.6
+  },
+  "hoy_a_1200_m": {
+   "fase_afirmable_con_precipitacion_pct": 74.8,
+   "cota_conocida_con_precipitacion_pct": 95.1,
+   "cota_conocida_todas_pct": 85.8
+  },
+  "seis_mas_150_m": {
+   "fase_afirmable_con_precipitacion_pct": 69.0,
+   "cota_conocida_con_precipitacion_pct": 95.3,
+   "cota_conocida_todas_pct": 87.3
+  },
+  "tres_recolocadas": {
+   "fase_afirmable_con_precipitacion_pct": 76.0,
+   "cota_conocida_con_precipitacion_pct": 96.2,
+   "cota_conocida_todas_pct": 94.6
+  },
+  "tres_recolocadas_mas_150_m": {
+   "fase_afirmable_con_precipitacion_pct": 76.0,
+   "cota_conocida_con_precipitacion_pct": 96.2,
+   "cota_conocida_todas_pct": 94.6
+  }
+ },
+ "perfiles_norte_aran_pallars": {
+  "hoy": {
+   "fase_afirmable_con_precipitacion_pct": 4.2,
+   "cota_conocida_con_precipitacion_pct": 15.0,
+   "cota_conocida_todas_pct": 14.8
+  },
+  "hoy_a_1200_m": {
+   "fase_afirmable_con_precipitacion_pct": 25.1,
+   "cota_conocida_con_precipitacion_pct": 84.8,
+   "cota_conocida_todas_pct": 95.2
+  },
+  "seis_mas_150_m": {
+   "fase_afirmable_con_precipitacion_pct": 38.1,
+   "cota_conocida_con_precipitacion_pct": 87.8,
+   "cota_conocida_todas_pct": 91.9
+  },
+  "tres_recolocadas": {
+   "fase_afirmable_con_precipitacion_pct": 36.1,
+   "cota_conocida_con_precipitacion_pct": 82.6,
+   "cota_conocida_todas_pct": 78.0
+  },
+  "tres_recolocadas_mas_150_m": {
+   "fase_afirmable_con_precipitacion_pct": 37.5,
+   "cota_conocida_con_precipitacion_pct": 87.7,
+   "cota_conocida_todas_pct": 91.1
+  }
+ },
+ "episodios": {
+  "numero": 7,
+  "puntos_hora": 3733,
+  "mayor_pct": 68,
+  "ic95_fase_afirmable_menos_hoy": {
+   "hoy_a_1200_m": [
+    3.27,
+    13.67
+   ],
+   "seis_mas_150_m": [
+    6.38,
+    19.96
+   ],
+   "tres_recolocadas": [
+    9.56,
+    22.6
+   ],
+   "tres_recolocadas_mas_150_m": [
+    9.59,
+    22.79
+   ]
+  },
+  "ic95_cota_conocida_menos_hoy": {
+   "hoy_a_1200_m": [
+    15.09,
+    42.68
+   ],
+   "seis_mas_150_m": [
+    21.68,
+    43.06
+   ],
+   "tres_recolocadas": [
+    21.87,
+    40.06
+   ],
+   "tres_recolocadas_mas_150_m": [
+    21.98,
+    43.26
+   ]
+  },
+  "ic95_error_tw_menos_hoy_c": {
+   "hoy_a_1200_m": [
+    -0.21,
+    0.0
+   ],
+   "seis_mas_150_m": [
+    -0.17,
+    0.03
+   ],
+   "tres_recolocadas": [
+    -0.19,
+    0.02
+   ],
+   "tres_recolocadas_mas_150_m": [
+    -0.19,
+    0.02
+   ]
+  }
+ },
+ "valles_prolongando_hasta_la_estacion": {
+  "todas": {
+   "n": 2688,
+   "sesgo_c": 0.39,
+   "eam_c": 1.35
+  },
+  "con_precipitacion": {
+   "n": 247,
+   "sesgo_c": 0.95,
+   "eam_c": 1.2
+  },
+  "por_estacion": {
+   "YG": {
+    "alt_m": 955.0,
+    "baja_m": 242,
+    "n": 49,
+    "sesgo_c": 0.97,
+    "eam_c": 1.38
+   },
+   "DP": {
+    "alt_m": 1096.0,
+    "baja_m": 224,
+    "n": 27,
+    "sesgo_c": 2.02,
+    "eam_c": 2.05
+   },
+   "YN": {
+    "alt_m": 1029.0,
+    "baja_m": 214,
+    "n": 144,
+    "sesgo_c": 0.76,
+    "eam_c": 1.02
+   },
+   "YA": {
+    "alt_m": 1214.0,
+    "baja_m": 106,
+    "n": 27,
+    "sesgo_c": 0.87,
+    "eam_c": 1.03
+   }
+  }
+ },
+ "capa_calida": {
+  "seis": {
+   "horas_columna": 601,
+   "horas_distintas": 279,
+   "horas_columna_con_precipitacion": 10
+  },
+  "seis_mas_150_m": {
+   "horas_columna": 254,
+   "horas_distintas": 153,
+   "horas_columna_con_precipitacion": 2
+  },
+  "seis_mas_250_m": {
+   "horas_columna": 107,
+   "horas_distintas": 72,
+   "horas_columna_con_precipitacion": 0
+  }
+ },
+ "capa_calida_por_perfil": {
+  "tres_recolocadas": {
+   "horas_columna": 373,
+   "horas_distintas": 227,
+   "horas_columna_con_precipitacion": 2
+  },
+  "tres_recolocadas_mas_150_m": {
+   "horas_columna": 175,
+   "horas_distintas": 122,
+   "horas_columna_con_precipitacion": 0
+  },
+  "sur_como_hoy": {
+   "horas_columna": 7,
+   "horas_distintas": 7,
+   "horas_columna_con_precipitacion": 0
+  },
+  "sur_con_superficie_real": {
+   "horas_columna": 63,
+   "horas_distintas": 63,
+   "horas_columna_con_precipitacion": 0
+  }
+ },
+ "sensibilidad_al_nodo": {
+  "combinaciones": 414,
+  "min_pct": 51.9,
+  "mediana_pct": 58.2,
+  "max_pct": 63.5,
+  "por_perfil_pct": {
+   "norte": {
+    "nodos": 9,
+    "min": 32.8,
+    "max": 52.7,
+    "elegido": 35.7
+   },
+   "aran": {
+    "nodos": 2,
+    "min": 34.8,
+    "max": 41.5,
+    "elegido": 41.5
+   },
+   "pallars": {
+    "nodos": 23,
+    "min": 38.3,
+    "max": 62.1,
+    "elegido": 52.5
+   }
+  }
+ },
+ "numero_de_columnas_sin_vertiente": {
+  "4": {
+   "fase_afirmable_con_precipitacion_pct": 43.0,
+   "cota_conocida_con_precipitacion_pct": 80.9,
+   "cota_conocida_todas_pct": 72.0,
+   "tw_estaciones_altas_con_precipitacion": {
+    "n": 1269,
+    "sesgo_c": 0.08,
+    "eam_c": 0.55
+   },
+   "km_maximo_a_una_columna": 44
+  },
+  "6": {
+   "fase_afirmable_con_precipitacion_pct": 42.1,
+   "cota_conocida_con_precipitacion_pct": 80.3,
+   "cota_conocida_todas_pct": 72.1,
+   "tw_estaciones_altas_con_precipitacion": {
+    "n": 1269,
+    "sesgo_c": 0.0,
+    "eam_c": 0.55
+   },
+   "km_maximo_a_una_columna": 36
+  },
+  "8": {
+   "fase_afirmable_con_precipitacion_pct": 42.6,
+   "cota_conocida_con_precipitacion_pct": 78.8,
+   "cota_conocida_todas_pct": 72.3,
+   "tw_estaciones_altas_con_precipitacion": {
+    "n": 1269,
+    "sesgo_c": -0.03,
+    "eam_c": 0.56
+   },
+   "km_maximo_a_una_columna": 35
+  },
+  "12": {
+   "fase_afirmable_con_precipitacion_pct": 43.2,
+   "cota_conocida_con_precipitacion_pct": 78.9,
+   "cota_conocida_todas_pct": 73.3,
+   "tw_estaciones_altas_con_precipitacion": {
+    "n": 1269,
+    "sesgo_c": -0.03,
+    "eam_c": 0.56
+   },
+   "km_maximo_a_una_columna": 29
+  },
+  "49": {
+   "fase_afirmable_con_precipitacion_pct": 47.9,
+   "cota_conocida_con_precipitacion_pct": 80.8,
+   "cota_conocida_todas_pct": 74.3,
+   "tw_estaciones_altas_con_precipitacion": {
+    "n": 1269,
+    "sesgo_c": 0.02,
+    "eam_c": 0.56
+   },
+   "km_maximo_a_una_columna": 28
+  }
+ },
+ "nodo_propio": {
+  "fase_afirmable_con_precipitacion_pct": 12.4,
+  "cota_conocida_con_precipitacion_pct": 29.7,
+  "cota_conocida_todas_pct": 38.6
+ },
+ "fase_afirmable_por_punto_pct": {
+  "andorra_vella": {
+   "alt_m": 1023,
+   "perfil": "sur",
+   "hoy": 53,
+   "tres_recolocadas": 53,
+   "tres_recolocadas_mas_150_m": 53
+  },
+  "escaldes": {
+   "alt_m": 1050,
+   "perfil": "sur",
+   "hoy": 53,
+   "tres_recolocadas": 53,
+   "tres_recolocadas_mas_150_m": 53
+  },
+  "la_massana": {
+   "alt_m": 1240,
+   "perfil": "sur",
+   "hoy": 76,
+   "tres_recolocadas": 76,
+   "tres_recolocadas_mas_150_m": 76
+  },
+  "ordino": {
+   "alt_m": 1300,
+   "perfil": "sur",
+   "hoy": 83,
+   "tres_recolocadas": 83,
+   "tres_recolocadas_mas_150_m": 83
+  },
+  "arcalis": {
+   "alt_m": 2300,
+   "perfil": "sur",
+   "hoy": 83,
+   "tres_recolocadas": 83,
+   "tres_recolocadas_mas_150_m": 83
+  },
+  "pal_arinsal": {
+   "alt_m": 1550,
+   "perfil": "sur",
+   "hoy": 83,
+   "tres_recolocadas": 83,
+   "tres_recolocadas_mas_150_m": 83
+  },
+  "encamp": {
+   "alt_m": 1260,
+   "perfil": "sur",
+   "hoy": 78,
+   "tres_recolocadas": 78,
+   "tres_recolocadas_mas_150_m": 78
+  },
+  "canillo": {
+   "alt_m": 1530,
+   "perfil": "sur",
+   "hoy": 86,
+   "tres_recolocadas": 86,
+   "tres_recolocadas_mas_150_m": 86
+  },
+  "soldeu": {
+   "alt_m": 1825,
+   "perfil": "sur",
+   "hoy": 87,
+   "tres_recolocadas": 87,
+   "tres_recolocadas_mas_150_m": 87
+  },
+  "grau_roig": {
+   "alt_m": 2100,
+   "perfil": "sur",
+   "hoy": 81,
+   "tres_recolocadas": 81,
+   "tres_recolocadas_mas_150_m": 81
+  },
+  "envalira": {
+   "alt_m": 2408,
+   "perfil": "norte+sur",
+   "hoy": 81,
+   "tres_recolocadas": 70,
+   "tres_recolocadas_mas_150_m": 69
+  },
+  "pas_casa": {
+   "alt_m": 2080,
+   "perfil": "norte",
+   "hoy": 0,
+   "tres_recolocadas": 41,
+   "tres_recolocadas_mas_150_m": 41
+  },
+  "porte": {
+   "alt_m": 1600,
+   "perfil": "norte",
+   "hoy": 0,
+   "tres_recolocadas": 35,
+   "tres_recolocadas_mas_150_m": 35
+  },
+  "col_puymorens": {
+   "alt_m": 1915,
+   "perfil": "norte+sur",
+   "hoy": 90,
+   "tres_recolocadas": 84,
+   "tres_recolocadas_mas_150_m": 79
+  },
+  "carlit": {
+   "alt_m": 2921,
+   "perfil": "norte",
+   "hoy": 20,
+   "tres_recolocadas": 32,
+   "tres_recolocadas_mas_150_m": 34
+  },
+  "font_romeu": {
+   "alt_m": 1800,
+   "perfil": "sur",
+   "hoy": 81,
+   "tres_recolocadas": 81,
+   "tres_recolocadas_mas_150_m": 81
+  },
+  "bolquere": {
+   "alt_m": 1620,
+   "perfil": "sur",
+   "hoy": 74,
+   "tres_recolocadas": 74,
+   "tres_recolocadas_mas_150_m": 74
+  },
+  "saillagouse": {
+   "alt_m": 1310,
+   "perfil": "sur",
+   "hoy": 81,
+   "tres_recolocadas": 81,
+   "tres_recolocadas_mas_150_m": 81
+  },
+  "cambre_aze": {
+   "alt_m": 2711,
+   "perfil": "sur",
+   "hoy": 74,
+   "tres_recolocadas": 74,
+   "tres_recolocadas_mas_150_m": 74
+  },
+  "les_angles": {
+   "alt_m": 1600,
+   "perfil": "norte",
+   "hoy": 0,
+   "tres_recolocadas": 28,
+   "tres_recolocadas_mas_150_m": 28
+  },
+  "matemale": {
+   "alt_m": 1500,
+   "perfil": "norte",
+   "hoy": 0,
+   "tres_recolocadas": 28,
+   "tres_recolocadas_mas_150_m": 28
+  },
+  "formigueres": {
+   "alt_m": 1500,
+   "perfil": "norte",
+   "hoy": 0,
+   "tres_recolocadas": 28,
+   "tres_recolocadas_mas_150_m": 28
+  },
+  "ax3d_esqui": {
+   "alt_m": 1400,
+   "perfil": "norte",
+   "hoy": 0,
+   "tres_recolocadas": 26,
+   "tres_recolocadas_mas_150_m": 26
+  },
+  "ascou_esqui": {
+   "alt_m": 1500,
+   "perfil": "norte",
+   "hoy": 0,
+   "tres_recolocadas": 31,
+   "tres_recolocadas_mas_150_m": 31
+  },
+  "mijanes_esqui": {
+   "alt_m": 1530,
+   "perfil": "norte",
+   "hoy": 0,
+   "tres_recolocadas": 31,
+   "tres_recolocadas_mas_150_m": 31
+  },
+  "camurac_esqui": {
+   "alt_m": 1219,
+   "perfil": "norte",
+   "hoy": 0,
+   "tres_recolocadas": 5,
+   "tres_recolocadas_mas_150_m": 27
+  },
+  "puyvalador_esqui": {
+   "alt_m": 1700,
+   "perfil": "norte",
+   "hoy": 0,
+   "tres_recolocadas": 28,
+   "tres_recolocadas_mas_150_m": 28
+  },
+  "mauri": {
+   "alt_m": 2412,
+   "perfil": "norte",
+   "hoy": 24,
+   "tres_recolocadas": 29,
+   "tres_recolocadas_mas_150_m": 29
+  },
+  "llaret": {
+   "alt_m": 2376,
+   "perfil": "norte",
+   "hoy": 23,
+   "tres_recolocadas": 31,
+   "tres_recolocadas_mas_150_m": 31
+  },
+  "llivia": {
+   "alt_m": 1224,
+   "perfil": "sur",
+   "hoy": 81,
+   "tres_recolocadas": 81,
+   "tres_recolocadas_mas_150_m": 81
+  },
+  "bourg_madame": {
+   "alt_m": 1140,
+   "perfil": "sur",
+   "hoy": 59,
+   "tres_recolocadas": 59,
+   "tres_recolocadas_mas_150_m": 59
+  },
+  "puigcerda": {
+   "alt_m": 1202,
+   "perfil": "sur",
+   "hoy": 59,
+   "tres_recolocadas": 59,
+   "tres_recolocadas_mas_150_m": 59
+  },
+  "bellver": {
+   "alt_m": 1060,
+   "perfil": "sur",
+   "hoy": 64,
+   "tres_recolocadas": 64,
+   "tres_recolocadas_mas_150_m": 64
+  },
+  "das": {
+   "alt_m": 1100,
+   "perfil": "sur",
+   "hoy": 59,
+   "tres_recolocadas": 59,
+   "tres_recolocadas_mas_150_m": 59
+  },
+  "alp": {
+   "alt_m": 1158,
+   "perfil": "sur",
+   "hoy": 59,
+   "tres_recolocadas": 59,
+   "tres_recolocadas_mas_150_m": 59
+  },
+  "masella": {
+   "alt_m": 1600,
+   "perfil": "sur",
+   "hoy": 59,
+   "tres_recolocadas": 59,
+   "tres_recolocadas_mas_150_m": 59
+  },
+  "la_molina": {
+   "alt_m": 1700,
+   "perfil": "sur",
+   "hoy": 72,
+   "tres_recolocadas": 72,
+   "tres_recolocadas_mas_150_m": 72
+  },
+  "tossa_alp": {
+   "alt_m": 2531,
+   "perfil": "sur",
+   "hoy": 72,
+   "tres_recolocadas": 72,
+   "tres_recolocadas_mas_150_m": 72
+  },
+  "toses": {
+   "alt_m": 1800,
+   "perfil": "sur",
+   "hoy": 76,
+   "tres_recolocadas": 76,
+   "tres_recolocadas_mas_150_m": 76
+  },
+  "puigmal": {
+   "alt_m": 2913,
+   "perfil": "sur",
+   "hoy": 79,
+   "tres_recolocadas": 79,
+   "tres_recolocadas_mas_150_m": 79
+  },
+  "baqueira": {
+   "alt_m": 1538,
+   "perfil": "aran",
+   "hoy": 3,
+   "tres_recolocadas": 41,
+   "tres_recolocadas_mas_150_m": 41
+  },
+  "cerler": {
+   "alt_m": 1504,
+   "perfil": "pallars",
+   "hoy": 0,
+   "tres_recolocadas": 52,
+   "tres_recolocadas_mas_150_m": 52
+  },
+  "boi_taull": {
+   "alt_m": 2025,
+   "perfil": "pallars",
+   "hoy": 0,
+   "tres_recolocadas": 44,
+   "tres_recolocadas_mas_150_m": 44
+  },
+  "espot": {
+   "alt_m": 1501,
+   "perfil": "pallars",
+   "hoy": 0,
+   "tres_recolocadas": 52,
+   "tres_recolocadas_mas_150_m": 52
+  },
+  "port_aine": {
+   "alt_m": 1650,
+   "perfil": "pallars",
+   "hoy": 0,
+   "tres_recolocadas": 33,
+   "tres_recolocadas_mas_150_m": 33
+  },
+  "tavascan": {
+   "alt_m": 1749,
+   "perfil": "pallars",
+   "hoy": 0,
+   "tres_recolocadas": 67,
+   "tres_recolocadas_mas_150_m": 67
+  }
+ }
+}
