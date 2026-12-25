@@ -1,12 +1,40 @@
 # Piloto de superficie: temperatura (LST) y albedo
 
-**Experimental.** No es un aviso, no está validado físicamente y no alimenta ningún producto. A 24-12-2026 **no se ha descargado ningún archivo protegido**: solo existen el código, las pruebas sintéticas y una selección congelada.
+**Experimental.** No es un aviso, no está validado físicamente y no alimenta ningún producto. El primer intento (24-12-2026) descargó 12 archivos y ninguna fecha alcanzó la cobertura exigida. El segundo, con otras fechas, está autorizado y se ejecuta una sola vez al fusionarse.
+
+## Segunda selección (25-12-2026)
+
+**Por qué falló la primera.** Fijaba el 1 de febrero de cada año sin mirar el cielo. Los cuatro días estaban nublados en el Pirineo: a mediodía llegaba entre el 8 y el 45 % de la radiación de un día despejado. El decodificador sí funciona: el 1-2-2016 aceptó el 100 % de los píxeles de temperatura en Weissfluhjoch.
+
+| Primer intento | 2014 | 2015 | 2016 | 2017 |
+|---|---:|---:|---:|---:|
+| Transparencia a mediodía, Weissfluhjoch | 0,52 | 0,54 | 0,75 | 0,30 |
+| Transparencia a mediodía, Pirineo | 0,08 | 0,26 | 0,30 | 0,45 |
+| Estaciones cubiertas, temperatura | 0 | 0 | 0 | 2 |
+| Estaciones cubiertas, albedo | 0 | 0 | 0 | 0 |
+
+**Cómo se eligen ahora.** `scripts/nasa_surface_dates.py` ordena los días por **radiación solar medida en tierra** en Weissfluhjoch y en Malniu, Cadí Nord y Ulldeter (XEMA). No consulta nada del satélite: ni valores, ni calidad, ni nubes. El orden y la regla exacta están en [`nasa-surface-dates-20261225.json`](datos/geo-obs/nasa-surface-dates-20261225.json).
+
+| Orden | Temperatura (VNP21) | Transparencia mínima | Albedo (MCD43) | Días despejados de 16, en el peor macizo |
+|---:|---|---:|---|---:|
+| 1 | 8-3-2014 | 0,92 | 8-3-2012 | 10 |
+| 2 | 9-4-2015 | 0,92 | 14-3-2014 | 10 |
+| 3 | 10-3-2016 | 0,91 | 20-2-2017 | 8 |
+| 4 | 29-3-2017 | 0,91 | 8-4-2015 | 7 |
+
+- Se toma el mejor día de cada año y se ordenan los años por puntuación. El 7-3-2014 puntuaba más, pero el catálogo ofrecía dos archivos válidos y la regla exige uno solo.
+- Cada producto tiene ahora sus propias fechas: la temperatura necesita un mediodía despejado; el albedo, dos semanas.
+- Los dominios, los umbrales de cobertura y el tope de 128 MiB por archivo **no cambian**. El peor caso son 12 archivos y unos 816 MB.
+- Que el suelo reciba sol no garantiza que el algoritmo acepte el píxel: la nieve puede confundirse con nube. Si ninguna fecha cumple, el resultado vuelve a ser `UNKNOWN`.
+- Los rechazos del albedo sin inversión se llaman ahora `NO_RETRIEVAL`. Antes figuraban como `NOT_LAND`, que sugería agua.
+
+Lo que sigue describe el diseño común y la primera selección.
 
 ## Qué se elegirá y por qué no se puede elegir a posteriori
 
 El manifiesto [`nasa-surface-pilot-20261224.json`](datos/geo-obs/nasa-surface-pilot-20261224.json) fija los granules exactos. El código lleva la huella SHA-256 de esa selección: cambiar una fecha, un dominio o un umbral hace fallar la carga.
 
-- **Fechas, en este orden:** 1 de febrero de 2014, 2015, 2016 y 2017.
+- **Fechas de la primera selección, en este orden:** 1 de febrero de 2014, 2015, 2016 y 2017.
 - **Productos:** VNP21 v002 (L2, 750 m nominales, pasada diurna), MCD43A3 v061 y MCD43A2 v061 (500 m nominales, tesela h18v04).
 - **Dominios:** las nueve estaciones (Masella, La Molina, Grandvalira, Ordino Arcalís, Pal Arinsal, Font-Romeu, Les Angles, Formiguères y Porté-Puymorens) son su límite OSM versionado. Weissfluhjoch, que no es una estación de esquí en esos datos, es un disco de 1,5 km alrededor del punto de medida.
 - **Píxeles de un dominio:** los píxeles nativos cuyo centro cae dentro. La misma regla vale para todos.
@@ -106,6 +134,6 @@ Los nombres internos, los atributos y los metadatos incrustados de los archivos 
 3. Las variables `GDRIVE_ARCHIVE` y `NASA_NATIVE_ACQUIRE` deben valer `activo`. La segunda también habilita `provider-nasa-native.yml`.
 4. La fusión en `release/0.8.0-dev` lanza [`provider-nasa-surface.yml`](../.github/workflows/provider-nasa-surface.yml), que solo reacciona en push a cambios del manifiesto.
 
-El peor caso son 12 archivos y unos 780 MB según CMR, con un tope de 128 MiB cada uno. Se para en cuanto una fecha cumple. Un fallo de red termina en `UNKNOWN`: sin reintento en la descarga y sin saltar a otra fecha. CMR no publica suma de control para estos granules; la integridad se apoya en el tamaño, la firma del formato y el SHA-256 propio calculado tras la descarga.
+En la primera selección, el peor caso eran 12 archivos y unos 780 MB según CMR, con un tope de 128 MiB cada uno. Se para en cuanto una fecha cumple. Un fallo de red termina en `UNKNOWN`: sin reintento en la descarga y sin saltar a otra fecha. CMR no publica suma de control para estos granules; la integridad se apoya en el tamaño, la firma del formato y el SHA-256 propio calculado tras la descarga.
 
 La restauración va en otro trabajo, sin credencial de NASA: lee solo de Drive, repite la decodificación y exige un recibo idéntico. Usa el mismo código, así que prueba la conservación y la repetibilidad, no una implementación independiente.

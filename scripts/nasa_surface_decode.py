@@ -85,10 +85,11 @@ def albedo_pixel(a3, a2, first_day):
             out[f"{sky}_{name}"], reason = albedo_value(a3[f"Albedo_{sky}_{name}"], flag, full)
             if reason:
                 why[f"{sky}_{name}"] = reason
-    land = int(a2["BRDF_Albedo_LandWaterType"]) == 1
-    if not land:
+    surface = int(a2["BRDF_Albedo_LandWaterType"])
+    if surface != 1:
         out = dict.fromkeys(out)
-        why = dict.fromkeys(out, "NOT_LAND")
+        # 255 es relleno: no hubo inversión, no que el píxel sea agua.
+        why = dict.fromkeys(out, "NO_RETRIEVAL" if surface == 255 else "NOT_LAND")
     snow = {0: "SNOW_FREE", 1: "SNOW"}.get(int(a2["Snow_BRDF_Albedo"]), "UNKNOWN")
     zenith = int(a2["BRDF_Albedo_LocalSolarNoon"])
     ok = out["BSA_shortwave"] is not None and out["WSA_shortwave"] is not None
