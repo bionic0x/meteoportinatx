@@ -146,7 +146,11 @@ def compare(rows, accepted):
 
 def day_shifts(rows, accepted, days=range(-3, 4)):
     """La misma comparación corriendo la tabla días enteros. Exploratorio: no sustituye al veredicto sin desfase."""
-    return {f"{d:+d}": {k: v for k, v in compare(rows, [t+timedelta(days=d) for t in accepted]).items() if k != "accepted"} for d in days}
+    stamps, out = {r["utc"] for r in rows}, {}
+    for d in days:
+        moved = [t+timedelta(days=d) for t in accepted]
+        out[f"{d:+d}"] = {**{k: v for k, v in compare(rows, moved).items() if k != "accepted"}, "same_second": sum(t in stamps for t in moved)}
+    return out
 
 
 def accepted_times(text):

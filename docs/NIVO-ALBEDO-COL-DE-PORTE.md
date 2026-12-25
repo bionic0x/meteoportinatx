@@ -1,6 +1,6 @@
 # Albedo espectral de Col de Porte: control de calidad
 
-Experimental. No calibra ningún modelo ni cambia avisos. Fuente: Picard, Arnaud y Dumont (2017), [DOI 10.1594/PANGAEA.874272](https://doi.org/10.1594/PANGAEA.874272), CC BY 3.0. Original archivado: `Calibrated_snow_surface_albedo.nc`, SHA-256 `630236e1c78e598e204fad0a331fa1d88c271918ce60091ef8c53e33be807c52`.
+Experimental. No calibra ningún modelo ni cambia avisos. Fuente: Picard, G., Arnaud, L. y Dumont, M. (2017), *Time-series of snow spectral albedo and superficial snow specific surface area and impurity content at Col de Porte, French Alps, 2014*, PANGAEA, [DOI 10.1594/PANGAEA.874272](https://doi.org/10.1594/PANGAEA.874272), licencia [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Las clasificaciones y los resúmenes de esta ficha son un derivado propio, no de los autores. Original archivado: `Calibrated_snow_surface_albedo.nc`, SHA-256 `630236e1c78e598e204fad0a331fa1d88c271918ce60091ef8c53e33be807c52`.
 
 ## Por qué estaba en cuarentena
 
@@ -10,7 +10,7 @@ El original tiene 846 espectros de 1480 longitudes de onda (enero a abril de 201
 
 **El proveedor no los filtró.** Su ficha dice que el archivo contiene el albedo calibrado con el sol a menos de 75° del cenit. Los controles de calidad que describe (error del ajuste y día despejado) se aplicaron solo a la tabla de superficie específica e impurezas.
 
-**Causa probable:** nieve sobre el sensor que mira al cielo. Recibiría menos luz de la real y el cociente saldría demasiado alto. Encaja con que ocurra en rachas de días y con que el infrarrojo salga más brillante que el visible. Es una inferencia: no se ha contrastado con el diario de la estación.
+**Causa posible de los casos extremos:** nieve sobre el sensor que mira al cielo. Recibiría menos luz de la real y el cociente saldría demasiado alto. Encaja con que ocurra en rachas de días y con que en 136 de los 285 espectros imposibles el infrarrojo salga más brillante que el visible. No explica todos y no se ha contrastado con el diario de la estación.
 
 ## Reglas
 
@@ -49,24 +49,31 @@ La [tabla de PANGAEA](https://doi.pangaea.de/10.1594/PANGAEA.874272?format=textf
 
 **Veredicto: incoherente.** Y no parece que fallen las reglas: a horas que los autores dan por buenas, el archivo contiene albedos de 2 a 6, incompatibles con un ajuste de error menor de 0,022.
 
-### Los dos ficheros parecen desfasados un día (exploración)
+### Los dos ficheros están desfasados un día
 
 Se repitió la comparación corriendo la tabla días enteros, sin tocar las reglas:
 
-| Tabla corrida | No «imposible» | «Utilizable» | ¿Cumple los dos? |
-|---:|---:|---:|---|
-| −1 día | 85,4 % | 77,4 % | No |
-| 0 | 89,1 % | 79,8 % | No |
-| **+1 día** | **97,8 %** | **90,2 %** | **Sí** |
-| +2 días | 92,1 % | 86,6 % | No |
+| Tabla corrida | Horas en el mismo segundo que un espectro | No «imposible» | «Utilizable» |
+|---:|---:|---:|---:|
+| −1 día | 35 | 85,4 % | 77,4 % |
+| 0 | 31 | 89,1 % | 79,8 % |
+| **+1 día** | **315** | **97,8 %** | **90,2 %** |
+| +2 días | 27 | 92,1 % | 86,6 % |
 
-De −3 a +3 días, solo +1 cumple. También mejora la relación entre el infrarrojo del archivo y la superficie específica de los autores: de 0,82 a 0,89 en medianas diarias.
+**El desfase es seguro.** Con +1 día, las 315 horas emparejadas coinciden al segundo con un espectro, en los cuatro meses. Con cualquier otro desfase de hasta tres días son unas 30, lo esperable por azar.
 
-**No se sabe cuál de los dos lleva la fecha mal.** Se comparó con la meteorología de 2014 a ambos lados de Col de Porte. En Weissfluhjoch encaja mejor el archivo sin correr; en el Pirineo, la tabla. Es lo que se esperaría si los temporales tardan en cruzar, y no decide. Falta un dato en el propio lugar.
+**Muy probablemente la fecha corrida es la de la tabla**, que iría un día antes de la real. El proveedor filtró por ángulo solar (75°), y ese corte se puede reconstruir:
+
+- Con las fechas del archivo separa sin ningún fallo la primera medida de cada mañana de la que faltaría justo antes, a 75,05°. Retrasando el archivo un día hay al menos 2 fallos.
+- Con sus propias fechas, 5 horas de la tabla superan ese corte. Corrida +1 día, ninguna.
+
+Supone que el filtro se aplicó con la fecha real. Falta confirmarlo con la meteorología del propio lugar o con los autores.
+
+**El veredicto no cambia.** Con +1 día se cumplirían los dos límites, pero el de «utilizable» por un solo espectro (284 de 315), y en enero se queda en el 57 %. Además, el desfase se encontró después de ver los datos.
 
 ## Límites
 
-- **Las fechas no son fiables a un día.** Mientras no se aclare, no debe cruzarse con fechas de polvo, nevadas o satélite.
+- **Las fechas de la tabla de los autores no deben usarse tal cual.** Las del archivo de albedo parecen correctas, pero conviene confirmarlas antes de cruzarlas con polvo, nevadas o satélite.
 - «Utilizable» significa que no hay señal de error, no que el valor sea correcto. Falta una medida independiente.
 - Es un solo lugar (1325 m, Alpes franceses) y un solo invierno.
 - No se ha aplicado el factor de escala de 0,943 que los autores estiman para su ajuste.

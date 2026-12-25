@@ -94,43 +94,50 @@
     "matched": 326,
     "not_impossible": 0.773,
     "usable": 0.684,
-    "verdict": "INCONSISTENT"
+    "verdict": "INCONSISTENT",
+    "same_second": 33
    },
    "-2": {
     "matched": 328,
     "not_impossible": 0.823,
     "usable": 0.716,
-    "verdict": "INCONSISTENT"
+    "verdict": "INCONSISTENT",
+    "same_second": 23
    },
    "-1": {
     "matched": 328,
     "not_impossible": 0.854,
     "usable": 0.774,
-    "verdict": "INCONSISTENT"
+    "verdict": "INCONSISTENT",
+    "same_second": 35
    },
    "+0": {
     "matched": 321,
     "not_impossible": 0.891,
     "usable": 0.798,
-    "verdict": "INCONSISTENT"
+    "verdict": "INCONSISTENT",
+    "same_second": 31
    },
    "+1": {
     "matched": 315,
     "not_impossible": 0.978,
     "usable": 0.902,
-    "verdict": "CONSISTENT"
+    "verdict": "CONSISTENT",
+    "same_second": 315
    },
    "+2": {
     "matched": 305,
     "not_impossible": 0.921,
     "usable": 0.866,
-    "verdict": "INCONSISTENT"
+    "verdict": "INCONSISTENT",
+    "same_second": 27
    },
    "+3": {
     "matched": 295,
     "not_impossible": 0.854,
     "usable": 0.783,
-    "verdict": "INCONSISTENT"
+    "verdict": "INCONSISTENT",
+    "same_second": 30
    }
   }
  },

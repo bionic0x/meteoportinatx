@@ -95,6 +95,7 @@ class AlbedoTests(unittest.TestCase):
         rows = n.classify([row(10*i+1440*d, **({} if d % 2 else {"vis": 4., "high": 6.})) for d in range(6) for i in range(40)])
         times = [r["utc"]-timedelta(days=1) for r in rows if r["state"] == "USABLE"]
         out = n.day_shifts(rows, times, (0, 1))
+        self.assertEqual((len(times), out["+1"]["same_second"]), (120, 120))
         self.assertEqual((out["+0"]["verdict"], out["+1"]["usable"]), ("INCONSISTENT", 1.))
 
     def test_pangaea_table_is_not_confused_with_a_web_page(self):
@@ -107,6 +108,7 @@ class AlbedoTests(unittest.TestCase):
         # La comparación fijada de antemano no se superó; el desfase exploratorio no la reescribe.
         self.assertEqual((RESULT["authors"]["verdict"], RESULT["authors"]["matched"]), ("INCONSISTENT", 321))
         self.assertEqual(RESULT["authors"]["exploratory_table_shift_days"]["+0"]["verdict"], "INCONSISTENT")
+        self.assertEqual(max(shifts := RESULT["authors"]["exploratory_table_shift_days"], key=lambda d: shifts[d]["same_second"]), "+1")
         self.assertEqual(len(RESULT["spectra"]), 846)
         self.assertEqual(sum(RESULT["summary"]["states"].values()), 846)
         for _, state, reasons, *_ in RESULT["spectra"]:
