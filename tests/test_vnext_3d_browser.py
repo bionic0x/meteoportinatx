@@ -156,7 +156,9 @@ REPRODUCCION = r'''
   p = await abrir('', {reducedMotion: 'reduce'}); await p.evaluate(() => { window.entres = 0; const m = () => { entres += VNext.entre ? 1 : 0; requestAnimationFrame(m); }; m(); }); a.equal(await p.evaluate(() => VNext.reproduciendo), false); await p.click('[data-v=prevision]'); await p.click('#reproducir'); const t1 = await p.evaluate(() => VNext.estado.valor.tiempo.valido_utc); await p.waitForFunction(t => VNext.estado.valor.tiempo.valido_utc > t, t1); a.equal(await p.evaluate(() => entres), 0); await p.click('#reproducir');
   await p.click('[data-v=escenarios]'); const foto = async () => (await p.locator('#sobre').evaluate(c => c.toDataURL())); const f1 = await foto(); await p.waitForTimeout(300); a.equal(await foto(), f1, 'el esquema no se mueve'); await p.context().close();
   // En 3D la transición también se rotula y se puede parar
-  p = await abrir(); await en3d(p); await p.click('[data-v=nieve]'); await paso(p, 7); await p.click('#reproducir'); await p.waitForFunction(() => VNext.entre && VNext.entre.f > .1); a.match(await texto(p, '#ahora-dice'), /Interpolado/); await p.click('#reproducir'); await quieto(p); a.match(await texto(p, '#ahora-dice'), /Pronóstico/); a.deepEqual(p.fallos, []); await p.context().close();
+  p = await abrir(); await en3d(p); await p.click('[data-v=nieve]'); await paso(p, 7);
+  await p.evaluate(() => { window.traza = []; const t0 = performance.now(), m = t => { traza.push([Math.round(t - t0), VNext.reproduciendo, VNext.estado.valor.tiempo.valido_utc.slice(8, 13), VNext.entre && +VNext.entre.f.toFixed(2)].join()); if (traza.length < 400) requestAnimationFrame(m); }; requestAnimationFrame(m); });
+  await p.click('#reproducir'); await p.waitForFunction(() => VNext.entre && VNext.entre.f > .1).catch(async e => { throw new Error(e.message + ' traza: ' + (await p.evaluate(() => traza.slice(0, 60).join(' ')))); }); a.match(await texto(p, '#ahora-dice'), /Interpolado/); await p.click('#reproducir'); await quieto(p); a.match(await texto(p, '#ahora-dice'), /Pronóstico/); a.deepEqual(p.fallos, []); await p.context().close();
 '''
 
 ALTERNATIVAS = r'''
