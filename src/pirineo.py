@@ -420,7 +420,7 @@ def parallel_levels(raw: dict | None, state: str, age_min: float | None = None) 
         rows = profile_diag({**{f"wind_{v}_{p}hPa": void for v in ("speed", "direction") for p in LEVELS}, **h})
         lat, lon = PARALLEL_POINTS[name]
         out["columnas"][name] = {"estado": "OK", "lat": lat, "lon": lon, "superficie_m": _r(surface, 0), "desde": times[0], "horas": len(times),
-                                 **{f: [x[f] for x in rows] for f in PARALLEL_FIELDS}, "capa_calida": [bool(x["capa_calida"]) for x in rows]}
+                                 **{f: [x[f] if isinstance(x[f], str) else finite(x[f]) for x in rows] for f in PARALLEL_FIELDS}, "capa_calida": [bool(x["capa_calida"]) for x in rows]}
     if raw and all(c["estado"] == "UNKNOWN" for c in out["columnas"].values()):
         out["estado"] = "UNKNOWN"
     return out

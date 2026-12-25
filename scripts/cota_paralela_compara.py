@@ -9,6 +9,7 @@ import argparse
 import gzip
 import json
 import sys
+import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -28,7 +29,7 @@ def load(paths):
         try:
             raw = f.read_bytes()
             core = json.loads(gzip.decompress(raw) if f.suffix == ".gz" else raw)
-        except (OSError, EOFError, ValueError):
+        except (OSError, EOFError, ValueError, zlib.error):
             skipped["ilegible"] += 1
             continue
         if not isinstance(core, dict) or "perfil" not in core or "pois" not in core:

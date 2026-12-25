@@ -75,6 +75,8 @@ class Block(unittest.TestCase):
         block = pirineo.parallel_levels({"norte": dirty}, "ok", 0)
         json.dumps(block, allow_nan=False)
         self.assertEqual(block["columnas"]["norte"]["pr_mm"], [None, None, None, 1.0])
+        huge = {**column(300), "temperature_2m": [1e308] * 4}                     # finito, pero desborda al interpolar
+        json.dumps(pirineo.parallel_levels({"norte": huge}, "ok", 0), allow_nan=False)
 
     def test_place_and_warm_layer_are_reported_as_they_are(self):
         frozen = column(1352, t2=-2.0)
@@ -199,16 +201,18 @@ class Compare(unittest.TestCase):
         good = self.cycle({"norte": hour(self.HOUR, 1300)}, {"norte": hour(self.HOUR, 1300)})
         with TemporaryDirectory() as folder:
             root = Path(folder)
+            broken = gzip.compress(json.dumps(good).encode())
+            broken = broken[:12] + b"\xff" * 20 + broken[32:]
             texts = {"a": json.dumps(good), "viejo": json.dumps({k: v for k, v in good.items() if k != "cota_paralela"}),
                      "caida": json.dumps({**good, "cota_paralela": {"estado": "UNKNOWN"}}), "portinatx": "{}", "roto": "{"}
             for name, text in texts.items():
                 (root / name).mkdir()
                 (root / name / "core.json").write_text(text, encoding="utf-8")
-            for name, data in (("b", gzip.compress(json.dumps(good).encode())), ("roto_gz", b"no es gzip")):
+            for name, data in (("b", gzip.compress(json.dumps(good).encode())), ("roto_gz", b"no es gzip"), ("roto_dentro", broken)):
                 (root / name).mkdir()
                 (root / name / "core.json.gz").write_bytes(data)
             cycles, skipped = compara.load([root])
-        self.assertEqual((len(cycles), skipped), (1, {"anterior_a_la_cota_paralela": 1, "fuente_paralela_caida": 1, "otro_dominio": 1, "ilegible": 2}))
+        self.assertEqual((len(cycles), skipped), (1, {"anterior_a_la_cota_paralela": 1, "fuente_paralela_caida": 1, "otro_dominio": 1, "ilegible": 3}))
         self.assertEqual(compara.compare([])["ciclos"], 0)
 
 
