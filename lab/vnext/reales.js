@@ -118,5 +118,5 @@
     return !!(c.puntos || c.perfil) || a.every(t => t === b[0]);
   }
 
-  return {punto, faseHora, faseBloque, estadoAviso, coherente, CERCA_KM, CERCA_M};
+  return {punto, perfilesDe, faseHora, faseBloque, estadoAviso, coherente, CERCA_KM, CERCA_M};
 });

@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>MeteoPortinatx vNext</title>
+<meta name="vnext-modo" content="ejemplo">
+<meta name="vnext-datos" content="https://bionic0x.github.io/meteoportinatx/pirineo/api/">
 <meta name="teselas" content="../terrain/data/dem/">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600;700&family=Saira+Condensed:wght@500;600;700&display=swap">
@@ -16,7 +18,7 @@
   <pattern id="ry" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.2" height="5" fill="#eaf6ff" opacity=".7"/></pattern>
 </defs></svg>
 <a class="salto" href="#tiempo" data-t="saltar"></a>
-<p class="ejemplo" id="ejemplo" data-t="ejemplo"></p>
+<p class="ejemplo" id="ejemplo"><span data-t="ejemplo"></span> <span id="calculo"></span></p>
 <header>
   <h1>MeteoPortinatx</h1>
   <label class="solo-ancho"><span class="oculto" data-t="territorio"></span>
@@ -47,7 +49,7 @@
     <section id="inspector"></section>
     <section id="corte"></section>
     <details id="texto"><summary data-t="equivalente"></summary><div></div></details>
-    <p class="fuentes"><b data-t="sustituye"></b> <span data-t="fuentes"></span></p>
+    <p class="fuentes"><b data-t="sustituye"></b> <span data-t="fuentes"></span> <span id="atribuciones"></span></p>
   </aside>
 </main>
 <footer id="tiempo">
@@ -59,7 +61,10 @@
 <script src="../../src/public_fetch.js"></script>
 <script src="textos.js"></script>
 <script src="estado.js"></script>
+<script src="reales.js"></script>
+<script src="mapa-real.js"></script>
 <script src="hoy.js"></script>
+<script src="hoy-comun.js"></script>
 <script src="motores.js"></script>
 <script src="capas.js"></script>
 <script src="escenarios.js"></script>

@@ -11,10 +11,11 @@ python3 -m http.server 8765      # desde la raíz del repositorio
 # http://localhost:8765/lab/vnext/                       motor propio
 # http://localhost:8765/lab/vnext/?motor=maplibre        MapLibre 5.24.1
 # http://localhost:8765/lab/vnext/?caso=desconocido      también error, relieve, ejecucion, ejecucion_tarde y sin3d
+# http://localhost:8765/lab/vnext/?reales                el mapa con lo que publica el motor
 # http://localhost:8765/lab/vnext/?3d                    abre con el relieve 3D
 ```
 
-`python3 scripts/build_vnext_preview.py --out <carpeta>` crea una copia autocontenida para enseñarla.
+`python3 scripts/build_vnext_preview.py --out <carpeta>` crea una copia autocontenida para enseñarla; con `--mapa`, la del mapa con datos reales, y con `--hoy`, la de «Hoy».
 
 ## «Hoy» con datos reales
 
@@ -30,6 +31,25 @@ python3 -m http.server 8765      # desde la raíz del repositorio
 - **Generaciones:** si `core` y `series` empiezan a horas distintas no se usan. Dos generaciones de la misma hora no se pueden distinguir con lo que hoy se publica, ni las de horas distintas si el motor declara la previsión en caché.
 
 Los límites de 6 horas, 3 km, 200 m y 2 °C son supuestos de este prototipo, sin validar.
+
+## El mapa con datos reales (G4)
+
+`index.html?reales` usa `core`, `grid` y `series` publicados, en una sola descarga por dominio (`public_fetch.js`). Si falta una parte o empiezan a horas distintas no se pinta nada, y nunca se enseña el ejemplo en su lugar. No hay rutas GPX en el prototipo, así que nada del usuario sale del navegador.
+
+| En el mapa | De dónde sale |
+|---|---|
+| Lluvia y rachas | Malla de AROME HD cada 5 km, interpolada entre nodos; fuera de ella, sin dato |
+| Lluvia, mezcla o nieve | La misma regla que «Hoy», con la altitud del relieve y el perfil de ARPEGE del punto del motor más próximo, hasta 12 km (supuesto). El salto entre zonas es un cambio de perfil, no una frontera real |
+| Dirección del viento | Solo en los puntos con nombre: el motor no la publica en malla |
+| Estaciones | Las que representan a un punto, con las reglas de «Hoy» |
+| Avisos oficiales | Los del punto elegido, siempre «ahora» y sin contorno: el motor da el nombre de la zona |
+| Radar, presión | **No se publican para el Pirineo.** Se dice en la lista de capas y en la leyenda |
+
+- **Inspector:** en un punto con nombre salen sus propios valores, los mismos que en «Hoy»; en otro sitio, los de la malla. Ahí la temperatura es la de la altitud del modelo.
+- **Bajo un perfil que no ve más abajo** el mapa se queda en «no se sabe»; si las tres horas no coinciden puede callar donde «Hoy» dice mezcla. Nunca afirma algo distinto.
+- **Pasadas 6 horas del cálculo** (supuesto) el mapa deja de pintarlo; el panel conserva los valores con su antigüedad.
+- **Hora de la ejecución:** el motor no la publica; se dice la hora del cálculo.
+- La línea de tiempo empieza en el primer bloque posterior al cálculo: el que está en curso solo se ve en «Hoy». La página no descarga sola un cálculo nuevo.
 
 ## Lenguaje visual
 
