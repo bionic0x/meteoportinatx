@@ -111,6 +111,9 @@ class ReviewTests(unittest.TestCase):
         self.assertNotIn("EARTHDATA", text)
         self.assertNotIn("secrets.", text.split("  review:")[0])
         self.assertIn("github.event_name == 'push'", text.split("  review:")[1])
+        # Los dos puntos y espacio de «:all: » en una sola línea dejan el archivo sin validez y GitHub no lo ejecuta.
+        for line in text.splitlines():
+            self.assertFalse(re.match(r"\s*- run: [^|].*: ", line), line)
         for use in re.findall(r"uses: (\S+)", text):
             self.assertRegex(use, r"@[0-9a-f]{40}$")
 
