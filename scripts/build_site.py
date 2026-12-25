@@ -79,6 +79,18 @@ def stage_ski_report(home: Path, api: Path) -> str:
     return "PUBLICADO"
 
 
+def stage_preview(out: Path) -> str:
+    """Vista previa experimental de «Hoy». Un fallo suyo nunca impide publicar las consolas."""
+    try:
+        from build_vnext_preview import stage_today
+        stage_today(out)
+    except (Exception, SystemExit) as exc:
+        shutil.rmtree(out, ignore_errors=True)
+        print(f"::warning::Vista previa «Hoy» no publicada: {exc}")
+        return "NO_PUBLICADA"
+    return "PUBLICADA"
+
+
 def build_site(port_home: Path, pir_home: Path, target: Path, max_age_h: float = 24) -> dict:
     # Validate *both* domains before changing output; no partial release.
     specs = {"portinatx": (port_home, PORT, "portinatx_app.html"),
@@ -126,6 +138,7 @@ def build_site(port_home: Path, pir_home: Path, target: Path, max_age_h: float =
                 (dest / "clasica").mkdir()
                 shutil.copy2(ROOT / "src" / "pirineo_clasica.html", dest / "clasica" / "index.html")
                 reports[domain]["esqui"] = stage_ski_report(home, dest / "api")
+                reports[domain]["hoy"] = stage_preview(dest / "hoy")
                 (dest / "ruta").mkdir()
                 shutil.copy2(ROOT / "src" / "pirineo_ruta.html", dest / "ruta" / "index.html")
                 shutil.copy2(ROOT / "src" / "route_engine.js", dest / "ruta" / "route_engine.js")

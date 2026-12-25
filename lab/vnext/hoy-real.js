@@ -4,7 +4,7 @@
   const E = window.VNextEstado, R = window.VNextReales, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   let idioma = window.VNextIdioma(), partes = null, fallo = null, id = (location.hash.match(/foco=(\w+)/) || [])[1] || 'font_romeu', pintado = 0, firma = '';
   const X = window.VNextTextoHtml(() => idioma), {esc, di, lapso, sello} = X, H = window.VNextHoy(X, () => idioma);
-  const base = $('meta[name=vnext-datos]').content, copia = !/^https?:/.test(base), mapa = $('meta[name=vnext-mapa]').content;      // vacío si se publica «Hoy» sola
+  const base = $('meta[name=vnext-datos]').content, copia = !/^(https?:|\.\.\/api\/)/.test(base), mapa = $('meta[name=vnext-mapa]').content;      // vacío si se publica «Hoy» sola
 
   const comun = window.VNextHoyReal(X, H, () => idioma);
   const calcular = () => R.punto(partes.core, partes.series, id, new Date().toISOString());
@@ -16,7 +16,7 @@
     document.documentElement.lang = idioma; $('#ejemplo').textContent = di('real.cartel');
     $('#idioma').textContent = idioma === 'es' ? 'EN' : 'ES'; $('#idioma').lang = idioma === 'es' ? 'en' : 'es'; $('#idioma').setAttribute('aria-label', idioma === 'es' ? 'Switch to English' : 'Cambiar a español');
     if (!partes) {
-      $('#hoy').innerHTML = `<h2>${di('real.titulo')}</h2><p class="${fallo ? 'vacio' : ''}">${fallo ? sello('desconocido') + ' ' : ''}${di('real.' + (fallo || 'cargando'))}</p>${fallo ? `<button class="principal" id="otra">${di('reintentar')}</button>` : ''}`;
+      $('#hoy').innerHTML = `<h2>${di('real.titulo')}</h2><p class="${fallo ? 'vacio' : ''}">${fallo ? sello('desconocido') + ' ' : ''}${di('real.' + (fallo || 'cargando'))}</p>${fallo ? `<button class="principal" id="otra">${di('reintentar')}</button><p>${comun.oficiales()}</p>${copia ? '' : `<p><a href="${esc(base.replace(/api\/$/, ''))}">${di('real.consola')}</a></p>`}` : ''}`;
       if (fallo) { $('#otra').onclick = cargar; $('#anuncio').textContent = di('real.' + fallo); } return;
     }
     const {core} = partes, d = calcular();

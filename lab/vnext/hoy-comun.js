@@ -13,7 +13,9 @@ window.VNextHoyReal = function (X, H, idioma) {
       <p class="vigor">${zona(a, d.p)}</p><p>${plazo(a)}</p>
       <p class="vigor">${di('real.horas.' + a.estado)}</p>${tipo ? `<p><small>${di('real.original', {t: `<span lang="en">${esc(a.evento)}</span>`})}</small></p>` : ''}</div>`;
   }
-  const caja = t => `<p class="vacio">${sello('desconocido')} ${t}</p>`;
+  /** Sin consulta propia de avisos, siempre a mano las fuentes oficiales. */
+  const oficiales = () => `${di('real.oficiales')} <a href="https://www.aemet.es/es/eltiempo/prediccion/avisos">AEMET</a>, <a href="https://vigilance.meteofrance.fr/">Météo-France</a>, <a href="https://www.meteo.ad/">Andorra</a>.`;
+  const caja = t => `<p class="vacio">${sello('desconocido')} ${t} ${oficiales()}</p>`;
   function vacio(v) {                                      // lo que se dice antes de la lista: zona sin consulta, consulta vieja o ningún aviso
     if (!v.pais || v.sinConsulta) return caja(di('real.sinZona', {z: v.sinConsulta || di('real.estaZona')}));
     const z = di('real.zona.' + v.zona); if (!v.consultado) return caja(di('real.noConsulta', {z}));
@@ -38,7 +40,8 @@ window.VNextHoyReal = function (X, H, idioma) {
   /** Siempre se dice dónde acaba el plazo, y qué dan después los otros modelos. */
   function despues(d) {
     const {fin, otros} = d.despues; if (!fin) return ''; const hay = otros.some(o => o.hay), b = otros.length ? largo(otros.map(o => o.hasta).sort()[0]) : '';
-    return di('real.finPlazo', {m: esc(nombreModelo(d.modeloNombre)), a: largo(fin)}) + (!otros.length ? '' : hay ? ` <b>${di('real.despuesDa', {b, l: otros.map(o => `${esc(nombreModelo(o.nombre))}, ${o.hay ? num(o.mm, o.mm < 10 ? 1 : 0) + ' mm' : di('real.nadaApreciable')}`).join('; ')})}</b>` : ' ' + di('real.despuesSeco', {b}));
+    const otro = d.discrepan.length ? `<b>${di('real.discrepan', {l: d.discrepan.map(o => `${esc(nombreModelo(o.nombre))}, ${num(o.mm, o.mm < 10 ? 1 : 0)} mm`).join('; ')})}</b> ` : '';
+    return otro + di('real.finPlazo', {m: esc(nombreModelo(d.modeloNombre)), a: largo(fin)}) + (!otros.length ? '' : hay ? ` <b>${di('real.despuesDa', {b, l: otros.map(o => `${esc(nombreModelo(o.nombre))}, ${o.hay ? num(o.mm, o.mm < 10 ? 1 : 0) + ' mm' : di('real.nadaApreciable')}`).join('; ')})}</b>` : ' ' + di('real.despuesSeco', {b}));
   }
   const ALUDES = {andorra: 'aludes_andorra', spain: 'aludes_meteocat', france: 'aludes_meteofrance'};
   const aludes = (core, d) => { const u = d.p.zona === 'Ribagorza' ? '' : (core.enlaces || {})[ALUDES[d.avisos.pais]]; return /^https:\/\//.test(u || '') ? u : ''; };
@@ -50,5 +53,5 @@ window.VNextHoyReal = function (X, H, idioma) {
       avisos: avisosHtml(d), dias: dias(d), despues: despues(d), aludes: aludes(core, d), sinCota: d.sinPerfil ? di(llueve ? 'real.faltaCotaLarga' : 'real.faltaCotaSeco') : '', origen: d.modelo ? di(pf ? 'real.origen' : 'real.sinPerfil', {m: esc(nombreModelo(d.modeloNombre)), v: pf}) : '',
       medido: o && {...o, donde: donde(o)}, sinMedida: 'real.sinEstacion', noSabe: llueve ? [di('real.hielo')] : [], acciones, fuentes: fuentes(core, d.modelo)});
   }
-  return {html, avisosHtml, avisoMapa, avisoLinea, titulo: a => { const t = tipoDe(a); return `${nivel(a)}. ${t ? di('avisoPor', {t}) : a.evento || di('real.sinTipo')}`; }, donde, fuentes, perfil};
+  return {html, oficiales, avisosHtml, avisoMapa, avisoLinea, titulo: a => { const t = tipoDe(a); return `${nivel(a)}. ${t ? di('avisoPor', {t}) : a.evento || di('real.sinTipo')}`; }, donde, fuentes, perfil};
 };

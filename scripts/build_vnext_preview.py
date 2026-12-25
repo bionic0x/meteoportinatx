@@ -16,12 +16,17 @@ LAB = ROOT / "lab/vnext"
 PUBLISHED = "https://bionic0x.github.io/meteoportinatx/pirineo/api/"
 CORE = ("issued", "pois", "modelos", "modelos_esperados", "modelo_nombre", "obs", "avisos", "avisos_cobertura", "atribuciones", "fuentes_edad_min", "enlaces")
 HOUR = ("t", "cota_copo_m", "cota_cuajado_m", "cota_acum_m", "cota_estado", "cota_condicion", "capa_calida", "riesgo_engelante_estado")
+TODAY = ("estilo.css", "textos.js", "estado.js", "reales.js", "hoy.js", "hoy-comun.js", "hoy-real.js")
+# La página publicada solo puede hablar con su propia web: ni terceros ni código incrustado
+POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
 STATION = ("id", "red", "nombre", "lat", "lon", "alt", "t", "T", "viento")
 
 
 def page(source, target, about, *changes):
     text = source.read_text(encoding="utf-8")
-    changes += (("</title>", f'</title>\n<meta name="claude:search" content="{about}">'), ("../../src/public_fetch.js", "public_fetch.js"))
+    changes += (("../../src/public_fetch.js", "public_fetch.js"),)
+    if about:
+        changes += (("</title>", f'</title>\n<meta name="claude:search" content="{about}">'),)
     for old, new in changes:
         if text.count(old) != 1:
             raise SystemExit(f"no encontrado una sola vez en {source.name}: {old}")
@@ -91,11 +96,25 @@ def build_map(out, base):
     save(out / "datos/reales", core=small, series=series, grid=grid)
 
 
+def copy_today(out):
+    for name in TODAY:
+        shutil.copy(LAB / name, out)
+    shutil.copytree(LAB / "tipos", out / "tipos")
+
+
+def stage_today(out):
+    """«Hoy» para la web pública, en /pirineo/hoy/: lee los datos publicados junto a la consola y no enlaza al mapa."""
+    out.mkdir()
+    copy_today(out)
+    shutil.copy(ROOT / "src/public_fetch.js", out)
+    page(LAB / "hoy.html", out / "index.html", None, (PUBLISHED, "../api/"), ('content="index.html?reales"', 'content=""'),
+         ('<meta name="robots"', f'<meta http-equiv="Content-Security-Policy" content="{POLICY}">\n<meta name="robots"'))
+
+
 def build_today(out, base):
     small, rain = published(base)
     save(out / "datos", core=small, series=rain)
-    for name in ("estilo.css", "textos.js", "estado.js", "reales.js", "hoy.js", "hoy-comun.js", "hoy-real.js"):
-        shutil.copy(LAB / name, out)
+    copy_today(out)
     page(LAB / "hoy.html", out / "index.html",
          "Respuesta breve para un punto del Pirineo oriental: si el modelo da nieve, avisos oficiales, cota de nieve y lo medido. "
          "Prototipo con una copia de datos reales que no se actualiza sola.", (PUBLISHED, "datos/"))

@@ -11,6 +11,16 @@ on:
       # Independent ALP pressure research: never used by the static product.
       - '!scripts/alp_pressure_reference_probe.py'
       - 'lab/v07/asi.js'
+      # Vista previa «Hoy» (/pirineo/hoy/): solo los archivos que se publican
+      - 'lab/vnext/hoy.html'
+      - 'lab/vnext/estilo.css'
+      - 'lab/vnext/textos.js'
+      - 'lab/vnext/estado.js'
+      - 'lab/vnext/reales.js'
+      - 'lab/vnext/hoy.js'
+      - 'lab/vnext/hoy-comun.js'
+      - 'lab/vnext/hoy-real.js'
+      - 'lab/vnext/tipos/**'
       - '.github/workflows/deploy.yml'
       - 'docs/ZONAS-MODULARES.md'
       - 'docs/FORECAST-LEDGER-P0.md'

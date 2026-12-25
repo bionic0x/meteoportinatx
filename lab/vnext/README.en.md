@@ -39,7 +39,7 @@ If one part is missing or the parts do not match, nothing is drawn. Made-up data
 ## Third parties and privacy
 
 - Data come from this project's GitHub Pages site.
-- Fonts are requested from Google after the page has been painted, so they cannot block it. **Google still receives the visitor's IP address.**
+- Fonts are served from this site (`tipos/`, SIL OFL 1.1) and requested after the page has been painted. Google receives nothing. The current consoles still use Google Fonts.
 - MapLibre is only requested from jsDelivr with `?motor=maplibre`, at a fixed version with an integrity check.
 - No cookies and no local storage. The language is kept in the address. A shared link carries the chosen place, or a free point to about 100 m.
 
