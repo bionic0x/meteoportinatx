@@ -11,7 +11,7 @@ SOURCES = {
     "ecocarto": ("https://www.miteco.gob.es/content/dam/miteco/es/costas/temas/proteccion-costa/batimetria_ibiza_tcm30-288160.zip", "batimetria_ibiza_tcm30-288160.zip", 40),
     "fondeos": ("https://www.miteco.gob.es/content/dam/miteco/es/biodiversidad/participacion-publica/anexos/informacion_publica/fondeosbaleares/L8-PC_PORTINATX_v2b_f.pdf", "L8-PC_PORTINATX_v2b_f.pdf", 96),
     "ports": ("https://intranet.caib.es/sites/serveiassessoramentambiental/f/571963", "portsib-plan-dragados.pdf", 96),
-    "ua06": ("https://apps.caib.es/sites/serveiassessoramentambiental/ca/120a2022_projecte_urbanitzacia_i_dotacia_de_serveis_de_la_ua-06_po_de_les_ns_de_sant_joan/archivopub.do?ctrl=MCRST7085ZI398011&id=398011", "UA06PO-memoria-anejo.pdf", 48),
+    "ua06": ("https://www.caib.es/sites/serveiassessoramentambiental/ca/120a2022_projecte_urbanitzacia_i_dotacia_de_serveis_de_la_ua-06_po_de_les_ns_de_sant_joan/archivopub.do?ctrl=MCRST7085ZI398011&id=398011", "UA06PO-memoria-anejo.pdf", 48),
 }
 MIB=1024**2
 
