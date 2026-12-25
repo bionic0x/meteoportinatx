@@ -133,7 +133,7 @@ Con ella, las **cuatro fechas despejadas** alcanzarían la cobertura que exigía
 
 **Regla que se prueba:** un píxel dudoso se admite solo si el suelo mide cielo claro y estable en la pasada.
 
-**Fechas:** 22-2-2012, 14-3-2012, 14-4-2013, 24-4-2013, 23-2-2014, 17-4-2014, 28-3-2015, 9-4-2015, 19-2-2017, 16-3-2017, 7-4-2017, 20-4-2017. Son doce, unos 1000 MB en total. Se eligieron solo con el sol medido en tierra en Weissfluhjoch y en tres estaciones altas del Pirineo, separadas al menos 8 días entre sí y de las ya usadas. Se saltaron el 24-3-2012, sin original que cubra los dos lugares, y el 17-3-2014, con dos.
+**Fechas:** 22-2-2012, 14-3-2012, 14-4-2013, 24-4-2013, 23-2-2014, 17-4-2014, 28-3-2015, 9-4-2015, 19-2-2017, 16-3-2017, 7-4-2017, 20-4-2017. Son doce, unos 1000 MB en total. Se eligieron solo con el sol medido en tierra en Weissfluhjoch y en tres estaciones altas del Pirineo, separadas al menos 8 días entre sí y de las ya usadas para temperatura. Tres quedan a pocos días de fechas del piloto de albedo, que es otro producto y no dio valores. Se saltaron el 24-3-2012, sin original que cubra los dos lugares, y el 17-3-2014, con dos.
 
 Se evalúan **las doce**, sin parar en la primera buena ni sustituir ninguna.
 
@@ -142,11 +142,24 @@ Se evalúan **las doce**, sin parar en la primera buena ni sustituir ninguna.
 | Weissfluhjoch: mediana de la diferencia de los dudosos con la nieve medida | ±2 °C | 10 píxeles de 3 fechas |
 | Weissfluhjoch: error absoluto medio de los dudosos | el de los limpios más 1 °C | 10 limpios |
 | Estaciones: intervalo al 90 % del desplazamiento medio por fecha, a altitud parecida | entero dentro de ±2 °C | 6 fechas con 5 parejas |
-| Estaciones desde 1500 m: mediana del desplazamiento | ±2 °C | 15 parejas de 3 fechas |
+| Estaciones desde 1500 m: el mismo intervalo, solo con ellas | entero dentro de ±2 °C | 6 fechas con 3 parejas |
 
-Con menos muestra, el resultado es `UNKNOWN`; con muestra y algún límite incumplido, «no confirmada».
+| Veredicto | Cuándo |
+|---|---|
+| Confirmada | Se cumple todo |
+| Parcial | Se cumplen los tres primeros, pero desde 1500 m el intervalo no cabe o falta muestra. **No valdría para montaña** |
+| No confirmada | Falla uno de los tres primeros o el intervalo de montaña queda entero fuera |
+| `UNKNOWN` | Falta muestra en los tres primeros |
 
-**Por qué doce fechas.** Es una simulación con la dispersión de la relectura, no una garantía. El contraste de las estaciones aprobaría un sesgo real de 2 °C el 3 % de las veces y uno de 0,7 °C, el 99 %. En Weissfluhjoch solo hubo píxeles dudosos en 2 de las 5 fechas despejadas; si se repite esa proporción, la probabilidad de reunir tres fechas es del 92 %.
+Una revisión independiente avisó de que el primer límite de montaña, una mediana sin intervalo, aprobaría un sesgo real de 2 °C la mitad de las veces. Se cambió antes de descargar nada, porque es donde se usaría la regla.
+
+Si falla el transporte, se puede reanudar con la misma selección y otra autorización del titular. El fallo no muestra ningún resultado.
+
+**Por qué doce fechas.** Son simulaciones con la dispersión de la relectura, no garantías:
+
+- **Todas las estaciones:** aprobaría un sesgo real de 2 °C entre el 3 y el 5 % de las veces, y uno de 0,7 °C, entre el 95 y el 99 %.
+- **Desde 1500 m:** aprobaría uno de 2 °C el 5 % de las veces y uno de 0,7 °C, el 68 %. En la relectura, ese desplazamiento cambió de −2,2 a +2,7 °C según la fecha, así que un resultado parcial es muy posible.
+- **Weissfluhjoch:** solo hubo píxeles dudosos en 2 de las 5 fechas despejadas. La probabilidad de reunir tres fechas ronda el 82 %, contando lo incierta que es esa proporción.
 
 **Qué no prueba**
 

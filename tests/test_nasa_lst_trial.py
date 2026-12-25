@@ -60,13 +60,13 @@ def transfer(key, url, token, target):
 
 
 def date(day, ground=CLEAR, sky=CLEAR):
-    stations = [{"id": f"C{i}", "alt": 1600, "air_c": 0., **sky} for i in range(12)]
-    stations += [{"id": i, "alt": 2200, "air_c": 0., **sky} for i in n.HIGH]
+    stations = [{"id": f"C{i}", "alt": 1400, "air_c": 0., **sky} for i in range(12)]
+    stations += [{"id": i, "alt": 1650, "air_c": 0., **sky} for i in n.HIGH]
     return {"nominal_date": day, "wfj": None if ground is None else {**ground, "snow_c": -5.}, "stations": stations}
 
 
-def sampled(shift=0., error=0., near=4):
-    at = {f"C{i}": ["NEAR", 5.+shift] if i % 2 else ["CLEAN", 5.] for i in range(12)} | {i: ["CLOUD", None] for i in n.HIGH}
+def sampled(shift=0., error=0., near=4, high=0.):
+    at = {f"C{i}": ["NEAR", 5.+shift] if i % 2 else ["CLEAN", 5.] for i in range(12)} | {i: ["NEAR", 5.+high] for i in n.HIGH}
     domains = {name: [["NEAR", 0.]]*6 for name in n.pilot.STATIONS}
     domains["weissfluhjoch"] = [["CLEAN", -5.5]]*4+[["NEAR", -5.+error]]*near
     return {"stations": at, "domains": domains}
@@ -86,6 +86,19 @@ class Decision(unittest.TestCase):
         wide = self.run_case(shifts=(5., -4.)*6)
         self.assertEqual((wide["checks"]["stations_interval"], wide["verdict"]), (False, "NOT_CONFIRMED"))
 
+    def test_mountain_needs_its_own_interval(self):
+        """Un buen resultado general no se extiende a la montaña si allí varía demasiado o falta muestra."""
+        def verdict(highs):
+            out = n.analyse([date(f"d{i}") for i in range(12)], [sampled(high=h) for h in highs])
+            return out["verdict"], out["checks"]["high_interval"]
+        self.assertEqual(verdict([1.]*12), ("CONFIRMED", True))
+        self.assertEqual(verdict([4., -3.]*6), ("PARTIAL", False))
+        self.assertEqual(verdict([6.]*12), ("NOT_CONFIRMED", False))
+        few = [date(f"d{i}") for i in range(12)]
+        for g in few[5:]:
+            g["stations"] = [p for p in g["stations"] if p["id"] != "Z3"]
+        self.assertEqual(n.analyse(few, [sampled()]*12)["verdict"], "PARTIAL")
+
     def test_little_support_is_unknown_even_if_values_look_good_or_bad(self):
         self.assertEqual(self.run_case(shifts=(0.,)*5)["verdict"], "UNKNOWN")
         self.assertEqual(self.run_case(near=0)["verdict"], "UNKNOWN")
@@ -96,7 +109,7 @@ class Decision(unittest.TestCase):
             out = self.run_case(ground=ground)
             self.assertEqual((out["wfj"]["NEAR"]["n"], out["verdict"], out["coverage"]["with_rule"]), (0, "UNKNOWN", 0))
         out = self.run_case(sky=DULL)
-        self.assertEqual((out["stations"]["dates"], out["high"]["n"], out["coverage"]["with_rule"]), (0, 0, 0))
+        self.assertEqual((out["stations"]["dates"], out["high"]["dates"], out["coverage"]["with_rule"]), (0, 0, 0))
 
     def test_interval_is_student_t(self):
         self.assertEqual(n.interval([1., 2., 3., 4., 5., 6.]), [1.96, 5.04])

@@ -22,7 +22,7 @@ import provider_public_native as public
 
 MANIFEST = pilot.ROOT / "docs/datos/geo-obs/nasa-lst-trial-20261225.json"
 # Cambiar cualquier fecha, granule, medida en tierra o criterio exige cambiar esta huella en una revisión visible.
-SELECTION_SHA256 = "b75b3623ffe1b0cbef65adaebe9a4b43897960ac24ceb92d3c0a6f312a00d45f"
+SELECTION_SHA256 = "760a024395b6fa3713bd260e1ce8bfe913150e0345966cea59d8f4e7c8d863d4"
 USED = ("2014-02-01", "2015-02-01", "2016-02-01", "2017-02-01", "2014-03-08", "2013-03-22", "2015-03-06", "2016-03-10")
 HIGH = ("Z3", "Z9", "ZC")
 PROTOCOL = {
@@ -33,10 +33,13 @@ PROTOCOL = {
               "exclude": "a menos de 8 días de una fecha ya usada o ya elegida, o sin granule que cumpla la regla de catálogo"},
     "max_distance_m": review.PROTOCOL["max_distance_m"], "match_altitude_m": review.PROTOCOL["match_altitude_m"],
     "support": {"wfj_near_pixels": 10, "wfj_near_dates": 3, "wfj_clean_pixels": 10, "pairs_per_date": 5, "station_dates": 6,
-                "high_pairs": 15, "high_dates": 3},
-    "limits": {"wfj_abs_median_c": 2.0, "wfj_extra_mae_c": 1.0, "stations_interval_c": 2.0, "high_abs_median_c": 2.0},
+                "high_pairs_per_date": 3},
+    "limits": {"wfj_abs_median_c": 2.0, "wfj_extra_mae_c": 1.0, "stations_interval_c": 2.0, "high_interval_c": 2.0},
     "high_m": 1500,
-    "interval": "t de Student al 90 % de la media de los desplazamientos medianos por fecha; debe caber entero en el límite"}
+    "interval": "t de Student al 90 % de la media de los desplazamientos medianos por fecha; debe caber entero en el límite",
+    "verdicts": {"UNKNOWN": "falta muestra en Weissfluhjoch o en las estaciones", "NOT_CONFIRMED": "un límite general falla o el intervalo de montaña queda entero fuera",
+                 "PARTIAL": "lo general se cumple, pero desde 1500 m el intervalo no cabe o falta muestra: no vale para montaña", "CONFIRMED": "todo se cumple"},
+    "resume": "solo tras un fallo de transporte, con esta misma huella y otra autorización del titular"}
 T95 = {6: 2.015, 7: 1.943, 8: 1.895, 9: 1.860, 10: 1.833, 11: 1.812, 12: 1.796}
 
 
@@ -124,7 +127,7 @@ def interval(values):
 
 def analyse(dates, samples):
     need, limit = PROTOCOL["support"], PROTOCOL["limits"]
-    wfj, near_dates, shifts, high, per_date = defaultdict(list), set(), [], {}, []
+    wfj, near_dates, shifts, high, per_date = defaultdict(list), set(), [], [], []
     for g, s in zip(dates, samples, strict=True):
         day, ground = g["nominal_date"], g["wfj"]
         row = {"date": day, "wfj_clear": bool(ground and is_clear(ground))}
@@ -144,32 +147,38 @@ def analyse(dates, samples):
                     air[kind].append((p["alt"], lst-p["air_c"]))
         pairs = review.matched(air["NEAR"], air["CLEAN"])
         top = review.matched([x for x in air["NEAR"] if x[0] >= PROTOCOL["high_m"]], air["CLEAN"])
-        if top:
-            high[day] = top
         row |= {"pairs": len(pairs), "high_pairs": len(top), "high_clear_stations": dict(sorted(kinds.items()))}
         if len(pairs) >= need["pairs_per_date"]:
             row["shift_c"] = round(median(pairs), 2)
             shifts.append(row["shift_c"])
+        if len(top) >= need["high_pairs_per_date"]:
+            row["high_shift_c"] = round(median(top), 2)
+            high.append(row["high_shift_c"])
         clear = {p["id"] for p in g["stations"] if is_clear(p)}
         row["pyrenees_clear"] = clear >= set(HIGH)
         # La cobertura con la regla solo cuenta si el suelo confirma cielo claro en los dos lugares.
         row["coverage"] = review.coverage_of(s["domains"])
         row["covered_with_rule"] = row["coverage"]["with_near"]["passed"] is True and row["pyrenees_clear"] and row["wfj_clear"]
         per_date.append(row)
-    clean, near, pooled = review.spread(wfj["CLEAN"]), review.spread(wfj["NEAR"]), [x for v in high.values() for x in v]
-    band = interval(shifts)
+    clean, near = review.spread(wfj["CLEAN"]), review.spread(wfj["NEAR"])
+    band, top_band = interval(shifts), interval(high)
+
+    def fits(values, bound):
+        return -bound <= values[0] and values[1] <= bound if values else None
     enough = {"wfj_near_pixels": near["n"] >= need["wfj_near_pixels"], "wfj_near_dates": len(near_dates) >= need["wfj_near_dates"],
-              "wfj_clean_pixels": clean["n"] >= need["wfj_clean_pixels"], "station_dates": band is not None,
-              "high_pairs": len(pooled) >= need["high_pairs"] and len(high) >= need["high_dates"]}
+              "wfj_clean_pixels": clean["n"] >= need["wfj_clean_pixels"], "station_dates": band is not None}
     checks = {
         "wfj_median": abs(near["median"]) <= limit["wfj_abs_median_c"] if near["n"] else None,
         "wfj_mae": near["mae"] <= clean["mae"]+limit["wfj_extra_mae_c"] if near["n"] and clean["n"] else None,
-        "stations_interval": -limit["stations_interval_c"] <= band[0] and band[1] <= limit["stations_interval_c"] if band else None,
-        "high_median": abs(median(pooled)) <= limit["high_abs_median_c"] if pooled else None}
-    verdict = "UNKNOWN" if not all(enough.values()) else "CONFIRMED" if all(checks.values()) else "NOT_CONFIRMED"
-    return {"verdict": verdict, "support": enough, "checks": checks, "wfj": {"CLEAN": clean, "NEAR": near, "near_dates": sorted(near_dates)},
+        "stations_interval": fits(band, limit["stations_interval_c"])}
+    mountain = fits(top_band, limit["high_interval_c"])
+    outside = top_band is not None and (top_band[0] > limit["high_interval_c"] or top_band[1] < -limit["high_interval_c"])
+    verdict = ("UNKNOWN" if not all(enough.values()) else "NOT_CONFIRMED" if not all(checks.values()) or outside
+               else "CONFIRMED" if mountain else "PARTIAL")
+    return {"verdict": verdict, "support": enough, "checks": {**checks, "high_interval": mountain},
+            "wfj": {"CLEAN": clean, "NEAR": near, "near_dates": sorted(near_dates)},
             "stations": {"dates": len(shifts), "mean_shift_c": round(fmean(shifts), 2) if shifts else None, "interval90_c": band},
-            "high": {"dates": len(high), **review.spread(pooled)},
+            "high": {"dates": len(high), "mean_shift_c": round(fmean(high), 2) if high else None, "interval90_c": top_band},
             "coverage": {"strict": sum(r["coverage"]["strict"]["passed"] is True for r in per_date),
                          "with_rule": sum(r["covered_with_rule"] for r in per_date), "of": len(per_date)},
             "per_date": per_date}
