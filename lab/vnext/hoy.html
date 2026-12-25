@@ -6,8 +6,6 @@
 <meta name="robots" content="noindex">
 <meta name="vnext-datos" content="https://bionic0x.github.io/meteoportinatx/pirineo/api/">
 <title>MeteoPortinatx Hoy</title>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600;700&family=Saira+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body class="solo-hoy" data-pantalla="hoy">
@@ -15,9 +13,10 @@
   <pattern id="tr" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#34403f"/><rect width="3" height="7" fill="#5d6b70"/></pattern>
   <pattern id="ry" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.2" height="5" fill="#eaf6ff" opacity=".7"/></pattern>
 </defs></svg>
-<div class="ejemplo" id="ejemplo" role="region" aria-labelledby="ejemplo"></div>
+<div class="ejemplo" id="ejemplo" role="region" aria-labelledby="ejemplo">Prototipo experimental. No es un aviso oficial. <span lang="en">Experimental prototype, not an official warning.</span></div>
 <header><h1>MeteoPortinatx</h1><button id="idioma" lang="en" aria-label="Switch to English">EN</button></header>
-<main><section id="hoy"></section></main>
+<noscript><div class="vacio"><p>Esta página necesita JavaScript. Mientras tanto: <a href="https://bionic0x.github.io/meteoportinatx/pirineo/">consola del Pirineo</a>, <a href="https://www.aemet.es/es/eltiempo/prediccion/avisos">avisos de AEMET</a>, <a href="https://vigilance.meteofrance.fr/">avisos de Météo-France</a> y <a href="https://www.meteo.ad/">servicio de Andorra</a>.</p><p lang="en">This page needs JavaScript. Meanwhile, use the official services linked above.</p></div></noscript>
+<main><section id="hoy"><p>Descargando los datos… <span lang="en">Loading the data…</span></p></section></main>
 <p class="oculto" id="anuncio" role="status"></p>
 <script src="../../src/public_fetch.js"></script>
 <script src="textos.js"></script>

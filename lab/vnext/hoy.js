@@ -1,5 +1,22 @@
 /* Pantalla «Hoy»: una sola implementación para el ejemplo (index.html) y para los datos reales (hoy.html).
    Recibe un modelo ya calculado y devuelve HTML. No descarga nada ni decide nada meteorológico. */
+/** El idioma va en la dirección, no guardado en el navegador: se conserva al recargar, al compartir y entre las dos páginas. */
+window.VNextIdioma = function (nuevo) {
+  const u = new URL(location.href);
+  if (nuevo) {
+    if (nuevo === 'en') u.searchParams.set('lang', 'en'); else u.searchParams.delete('lang');
+    try { history.replaceState(null, '', u.href.replace(/=(?=&|#|$)/g, '')); } catch (_) { /* página incrustada: el idioma vale hasta recargar */ }
+  }
+  return nuevo || (u.searchParams.get('lang') === 'en' ? 'en' : 'es');
+};
+/** Una descarga colgada no deja a nadie esperando: pasado el plazo se trata como fallo y se puede reintentar. */
+window.VNextPlazo = (promesa, ms = 15000) => Promise.race([promesa, new Promise((_, no) => setTimeout(() => no(new Error('plazo')), ms))]);
+/** Las tipografías se piden después de pintar: si no llegan, la página se lee igual con las del sistema. */
+window.VNextTipos = function () {
+  const l = document.createElement('link'); l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600;700&family=Saira+Condensed:wght@500;600;700&display=swap';
+  document.head.append(l);
+};
 window.VNextTextoHtml = function (idioma) {
   'use strict';
   const E = window.VNextEstado, T = () => window.VNextTextos[idioma()];

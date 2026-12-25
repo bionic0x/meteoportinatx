@@ -201,7 +201,7 @@ class HoyReal(unittest.TestCase):
             self.assertEqual(json.loads((out / "datos/series.json").read_text(encoding="utf-8"))["a"]["m"], {"x": {"precipitation": [0]}})
             page = (out / "index.html").read_text(encoding="utf-8")
             self.assertIn('content="datos/"', page)
-            self.assertNotIn("github.io", page)
+            self.assertNotIn("pirineo/api/", page)
 
 
 if __name__ == "__main__":

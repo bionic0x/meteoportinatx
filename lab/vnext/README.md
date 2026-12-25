@@ -1,8 +1,10 @@
 # Prototipo vNext: el mapa como eje (#144) y relieve 3D con animación (#145)
 
+[English](README.en.md)
+
 Prototipo aislado de la dirección A con la pantalla «Hoy» en el móvil ([decisión](../../docs/ux-review/vNext/G1/README.md#registro-de-decisión-del-titular)). **No se publica en la web** y no cambia las consolas actuales.
 
-**El relieve es real; toda la meteorología, las estaciones y los avisos son inventados.** No es una previsión ni un aviso.
+**El relieve es real; sin `?reales`, toda la meteorología, las estaciones y los avisos son inventados.** No es una previsión ni un aviso. La [revisión de calidad de G5](../../docs/ux-review/vNext/G5/INFORME-QA.md) recomienda no sustituir la consola.
 
 ## Verlo
 
@@ -34,11 +36,11 @@ Los límites de 6 horas, 3 km, 200 m y 2 °C son supuestos de este prototipo, si
 
 ## El mapa con datos reales (G4)
 
-`index.html?reales` usa `core`, `grid` y `series` publicados, en una sola descarga por dominio (`public_fetch.js`). Si falta una parte o empiezan a horas distintas no se pinta nada, y nunca se enseña el ejemplo en su lugar. No hay rutas GPX en el prototipo, así que nada del usuario sale del navegador.
+`index.html?reales` usa `core`, `grid` y `series` publicados, en una sola descarga por dominio (`public_fetch.js`). Si falta una parte o empiezan a horas distintas no se pinta nada, y nunca se enseña el ejemplo en su lugar. No hay rutas GPX, cookies ni almacenamiento local. **Terceros:** los datos vienen de GitHub Pages y las tipografías, de Google, que recibe la dirección IP; se piden después de pintar, así que no bloquean la página. El enlace compartido lleva el punto elegido; si es un sitio libre, con unos 100 m de precisión.
 
 | En el mapa | De dónde sale |
 |---|---|
-| Lluvia y rachas | Malla con un valor de AROME HD cada 5 km (una muestra, no una media), interpolada entre nodos; fuera de ella, sin dato. La racha es la de esa hora, no la máxima de las tres |
+| Lluvia y rachas | Malla con un valor de AROME HD cada 5 km (una muestra, no una media), interpolada entre nodos. Si el motor usa una de respaldo (el 25-12-2026, ICON-EU cada 0,08°), la pantalla nombra el modelo y avisa de que el mapa y el punto pueden no coincidir; fuera de ella, sin dato. La racha es la de esa hora, no la máxima de las tres |
 | Lluvia, mezcla o nieve | La misma regla que «Hoy», con la altitud del relieve y el perfil del pueblo o estación más próximo **de la misma cuenca**, hasta 12 km (supuesto). Las cuencas se calculan con el relieve; en la del Segre, el motor da a Porté el perfil norte y el mapa lo respeta a su alrededor. Donde cambia el perfil, o no hay punto cercano, no se sabe |
 | Dirección del viento | Solo en los puntos con nombre: el motor no la publica en malla |
 | Estaciones | Las que representan a un punto, con las reglas de «Hoy» |
@@ -50,6 +52,9 @@ Los límites de 6 horas, 3 km, 200 m y 2 °C son supuestos de este prototipo, si
 - **El perfil viene de lejos:** la columna de ARPEGE queda a 19 km de mediana y hasta 44. Con las cotas del 25-12-2026, 100 m de error cambiarían la fase en el 18 % de lo que el mapa afirma. El límite dibujado es más fino que lo que se sabe.
 - **Revisión científica:** [informe y respuesta](../../docs/ux-review/vNext/G4/REVISION-CIENTIFICA.md). Defendible con condiciones; la hizo un agente automático, no una persona experta.
 - **Pasadas 6 horas del cálculo** (supuesto) el mapa y la línea de tiempo dejan de pintarlo; cuenta la parte más vieja. El panel conserva los valores con su antigüedad.
+- **Si el motor publica sin perfiles** (pasó el 25-12-2026: el proveedor cortó por cuota), no hay cota en ningún sitio. La página lo explica y da cuándo y cuánta precipitación se espera, sin decir si será lluvia o nieve.
+- **Cuando acaba el modelo del punto** y el siguiente da precipitación después, «Hoy» lo dice, sin sumarla ni ponerle fase.
+- **Carga:** los datos no esperan al relieve, y en el móvil el mapa se calcula al abrirlo. Si en 15 s (supuesto) no han llegado, se ofrece reintentar.
 - **Hora de la ejecución:** el motor no la publica; se dice la hora del cálculo.
 - La línea de tiempo empieza en el primer bloque posterior al cálculo: el que está en curso solo se ve en «Hoy». La página no descarga sola un cálculo nuevo.
 
@@ -61,7 +66,7 @@ La naturaleza del dato se lee por la textura; el color solo dice cuánto. El nar
 |---|---|
 | Aviso oficial | Tarjeta blanca con marco naranja y contorno doble; discontinuo si no está en vigor a la hora elegida |
 | Observado | Relleno macizo: celdas de radar sin suavizar, lecturas en píldora blanca |
-| Pronóstico | Semitono: punto lleno para nieve, anillo para lluvia, aspa si no se sabe; flechas y líneas discontinuas |
+| Pronóstico | Semitono: punto lleno para nieve, anillo para lluvia, aspa si no se sabe cuál, mayor cuanto más llueve, y raya si no hay dato; flechas y líneas discontinuas |
 | Diagnóstico experimental | Rayado fino: terreno sobre la cota de nieve |
 | Interpolado | Solo mientras se reproduce: rótulo «Interpolado», las dos horas de las que sale y una aguja discontinua entre ellas |
 | Escenario esquemático | Relieve en azul de plano, trazo de tiza y tarjeta con borde discontinuo: «Escenario esquemático, no es previsión» |
@@ -83,7 +88,7 @@ Mismos datos, capas y encuadre; solo cambia quién dibuja el relieve. Medido con
 
 | | Motor propio (canvas) | MapLibre 5.24.1 |
 |---|---:|---:|
-| Descarga añadida (gzip) | 0 kB (incluido en 35 kB de código) | 287 kB |
+| Descarga añadida (gzip) | 0 kB (va en el código propio: 35 kB en G2, unos 75 en G5) | 287 kB |
 | Arranque del mapa, ordenador | 66–67 ms | 504–515 ms |
 | Arranque del mapa, móvil emulado | 341–353 ms | 891–929 ms |
 | Tiempo por fotograma al desplazar, ordenador | 17–27 ms | 31–51 ms |
@@ -103,7 +108,7 @@ El mapa de la consola (`src/pirineo_app.html`) también es canvas 2D, pero de en
 | Ordenador | 120 ms | 65 ms | 68 ms |
 | Móvil emulado | 992 ms | 201 ms | 206 ms |
 
-La consola recalcula el sombreado de cada píxel del relieve en cada cambio; el prototipo lo lleva ya dibujado en una imagen. La consola usó una copia de los datos publicados y el prototipo los inventados, y los mapas no miden lo mismo (el del prototipo es mayor), así que el orden de magnitud vale más que la cifra. Entre el motor propio y MapLibre la diferencia es ruido: al repetirlo dio 248 y 240 ms. Toda la consola pesa 76 kB (gzip) y hace mucho más que el prototipo: su peso no es comparable.
+La consola recalcula el sombreado de cada píxel del relieve en cada cambio; el prototipo lo lleva ya dibujado en una imagen. La consola usó una copia de los datos publicados y el prototipo los inventados, y los mapas no miden lo mismo (el del prototipo es mayor), así que el orden de magnitud vale más que la cifra. Entre el motor propio y MapLibre la diferencia es ruido: al repetirlo dio 248 y 240 ms. Toda la consola pesa unos 83 kB (gzip; `motores.json` dice 76 porque omite `pirineo_asi.js`) y hace mucho más que el prototipo: su peso no es comparable.
 
 **En G3** la propuesta de cargar MapLibre para el 3D se midió y se descartó: ver la comparación de abajo.
 
@@ -157,10 +162,10 @@ Misma zona, teselas, textura, cámara y precipitación (`scripts/medir_vnext_3d.
 - **El 3D no se ha probado con tarjeta gráfica ni en un móvil físico.** Tampoco la memoria que ocupa ni el gasto de batería.
 - Cambiar de vista aplica las capas de esa vista y descarta las elegidas a mano. Previsión, Atmósfera y Nieve saltan al primer paso previsto si se estaba en lo observado; «Ahora» vuelve a la última observación.
 - CE-05 se simula con `?caso=ejecucion_tarde`: el aviso llega a mitad de la reproducción, pero no hay una segunda ejecución de ejemplo que cargar.
-- Portinatx, Forense y SEPI no tienen contenido. La vista Atmósfera no tiene niveles de presión ni perfil: CE-01 se cumple para foco y para la hora prevista, no para 700 hPa.
+- Portinatx no tiene contenido; Forense y SEPI se han quitado de la barra hasta que lo tengan, y Atmósfera no sale con datos reales. La vista Atmósfera no tiene niveles de presión ni perfil: CE-01 se cumple para foco y para la hora prevista, no para 700 hPa.
 - El enlace no guarda la cámara ni si se estaba en 3D: el contrato no lo incluye entre las claves permitidas. CE-10 lo cubre `public_fetch.js` con sus propias pruebas.
-- Sin probar: lector de pantalla real, dispositivo físico, lectura al sol, `forced-colors`, daltonismo y personas usuarias.
-- En pantallas pequeñas (hasta 360 × 640) la tarjeta del aviso tapa la leyenda entera o en parte, y a 320 × 568 puede cortarse la propia tarjeta. Las capas y su naturaleza están en «Capas y punto».
+- Sin probar: lector de pantalla real, dispositivo físico, lectura al sol, daltonismo y personas usuarias.
+- En el móvil, el aviso y la leyenda se pliegan a una línea; al abrir uno se cierra el otro. Con poca altura (zoom del 200 %, móvil en horizontal) la página se desplaza.
 - La cota de nieve del ejemplo es una regla simple para tener algo que dibujar, no el cálculo del motor.
 
 ## Regenerar los datos

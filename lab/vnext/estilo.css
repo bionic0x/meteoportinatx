@@ -99,3 +99,6 @@ body.solo-hoy{display:block;height:auto;overflow:auto;padding:0}.solo-hoy main{d
 /* Poca altura (zoom del 200 %, móvil en horizontal): la página se desplaza y nada queda fijo encima */
 @media(max-height:560px){html,body{height:auto}body,body[data-pantalla=mapa]{display:block;height:auto;overflow:auto;padding-bottom:0}main,body[data-pantalla=mapa] main{min-height:0}#mapa{height:max(260px,70vh)}#panel{overflow:visible}.ejemplo,#abajo{position:static!important}html{scroll-padding:8px 0}.solo-hoy .ejemplo{position:static}}
 @media(forced-colors:active){#vistas button[aria-pressed=false]{border-color:Canvas}}
+/* Mientras carga: la advertencia y el estado se ven; los mandos, no, hasta que sirven para algo */
+main{position:relative}#carga{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--control);padding:14px 20px;font-weight:600;z-index:3}[data-listo] #carga{display:none}
+html:not([data-listo]) :is(#abajo,#tiempo,#zoom,#idioma,#territorio,.enlace,.salto,#exagera-dice){visibility:hidden}

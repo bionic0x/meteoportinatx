@@ -4,13 +4,16 @@
   const caso = new URLSearchParams(location.search).get('caso'), quiere = new URLSearchParams(location.search).get('motor');
   const angosto = matchMedia('(max-width: 820px)');
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let idioma = 'es';
+  let idioma = window.VNextIdioma();
   const X = window.VNextTextoHtml(() => idioma), {T, esc, di, num, hora, dia, lapso, sello, nombreModelo} = X, H = window.VNextHoy(X, () => idioma), C = window.VNextHoyReal(X, H);
 
   // ── Datos: una sola generación, con el cargador del producto ────────────────────────────────────────────────
-  const imagen = await new Promise(ok => {
-    const i = new Image(); i.onload = () => ok(i); i.src = caso === 'relieve' ? 'datos/no-existe.webp' : 'datos/relieve.webp';
-    i.onerror = () => { const c = document.createElement('canvas'); c.width = 1952; c.height = 1226; const x = c.getContext('2d'); x.fillStyle = '#22312f'; x.fillRect(0, 0, 1952, 1226); ok(Object.assign(c, {naturalWidth: 1952, naturalHeight: 1226, falta: true, src: c.toDataURL()})); };
+  // El relieve pesa más que los datos y no hace falta para responder: se pinta un fondo liso y se completa cuando llega
+  const imagen = document.createElement('canvas'); imagen.width = imagen.naturalWidth = 1952; imagen.height = imagen.naturalHeight = 1226;
+  const fondo = imagen.getContext('2d'); fondo.fillStyle = '#22312f'; fondo.fillRect(0, 0, 1952, 1226);
+  const relieveListo = new Promise(ok => {
+    const i = new Image(); i.src = caso === 'relieve' ? 'datos/no-existe.webp' : 'datos/relieve.webp';
+    i.onload = () => { fondo.drawImage(i, 0, 0, 1952, 1226); imagen.src = i.src; ok(true); }; i.onerror = () => { imagen.src = imagen.toDataURL(); ok(false); };
   });
   const BOX = {lat_s: 42.24, lat_n: 42.86, lon_w: .98, lon_e: 2.32};
   // Datos reales con ?reales o con la marca de la página. Si fallan no se enseña el ejemplo en su lugar
@@ -19,10 +22,10 @@
   try {
     if (caso === 'error') throw new Error('caso de prueba');
     if (real) {
-      const [{parts}, r] = await Promise.all([window.meteoLoadDomain('pirineo', ['core', 'grid', 'series'], base), fetch('datos/api/dem.json')]); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const [{parts}, r] = await window.VNextPlazo(Promise.all([window.meteoLoadDomain('pirineo', ['core', 'grid', 'series'], base), fetch('datos/api/dem.json')])); if (!r.ok) throw new Error('HTTP ' + r.status);
       if (!window.VNextMapaReal.coherente(parts.core, parts.grid, parts.series)) { falloReal = 'real.mezcla'; throw new Error('generaciones'); }
       dem = await r.json(); F = window.VNextMapaReal.fuente(parts, BOX, () => Date.now(), {...dem, alturas: new Uint16Array(Uint8Array.from(atob(dem.data), c => c.charCodeAt(0)).buffer)}); core = {...parts.core, pois: F.pois, obs: F.medidas(), avisos: []}; grid = F.rejilla;
-      extra = {cota: {time: grid.time, m: F.copo}, radar: {frames: [], huecos: []}};
+      extra = {cota: {time: grid.time}, radar: {frames: [], huecos: []}};
     } else {
       const paquete = await window.meteoLoadDomain('pirineo', ['core', 'dem', 'grid'], 'datos/api/');
       ({core, dem, grid} = paquete.parts);
@@ -119,7 +122,7 @@
   const caja = $('#mapa'), sobre = $('#sobre'), g = sobre.getContext('2d');
   let ancho = 1, alto = 1, motor = null, tMotor = performance.now(), avance = 0;
   const opciones = {caja, imagen, box: BOX, alMover: () => pintarSobre(), alPulsar: (lon, lat) => core && !enEscenario() && !Number.isNaN(altitud(lon, lat)) && S.cambiar({foco: {lon, lat}})};
-  if (quiere === 'maplibre') await window.VNextMotores.cargarMaplibre().catch(() => {});
+  if (quiere === 'maplibre') await relieveListo.then(() => window.VNextMotores.cargarMaplibre()).catch(() => {});
   if (quiere === 'maplibre' && window.maplibregl) try { motor = window.VNextMotores.maplibre(opciones); } catch (_) { motor = null; }
   if (!motor) { motor = window.VNextMotores.lienzo(opciones); if (quiere === 'maplibre') avisar('webgl', 'sinWebgl'); }
 
@@ -130,7 +133,7 @@
     if (cargando || si === !!motor.tresD) return true;
     let nuevo = null, perdido = false;
     if (si) {                                              // el mapa sigue delante hasta que hay relieve que enseñar
-      cargando = true; avisar('tresd', 'cargando3d'); let error = 'sin3d';
+      cargando = true; avisar('tresd', 'cargando3d'); let error = 'sin3d'; if (window.VNext3D.disponible()) await Promise.race([relieveListo, new Promise(r => setTimeout(r, 4000))]);
       try {
         if (caso === 'sin3d' || !window.VNext3D.disponible()) throw 0;
         nuevo = window.VNext3D.escena({...opciones, alMover: () => motor === nuevo && pintarSobre(), alPulsar: (...x) => motor === nuevo && opciones.alPulsar(...x), teselas: $('meta[name=teselas]').content, alPerder: () => { perdido = true; if (motor === nuevo) { relieve(false); avisar('tresd', 'perdido3d'); } }});
@@ -165,7 +168,7 @@
   }
 
   function pintarSobre() {
-    if (!motor) return; norte();
+    if (!motor || F && angosto.matches && document.body.dataset.pantalla === 'hoy') return; norte();
     const d = Math.min(devicePixelRatio || 1, 2);
     if (sobre.width !== Math.round(ancho * d) || sobre.height !== Math.round(alto * d)) { sobre.width = Math.round(ancho * d); sobre.height = Math.round(alto * d); }
     g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, ancho, alto);
@@ -385,9 +388,10 @@
     document.body.classList.toggle('en-escenario', enEscenario());
     b.innerHTML = PASOS.map((x, j) => {
       const h = hora(x.t), cambia = k => k > corteEn && PASOS[k] && hora(PASOS[k].t) < hora(PASOS[k - 1].t), nuevo = j === corteEn ? !cambia(j + 1) : cambia(j); let marca = '';
-      if (q && x.naturaleza === 'pronostico') { const w = valores(q, x.t), v = w.precip, k = caduco() ? 'desconocido' : w.fase; marca = k === 'seco' ? '' : `<u class="${k}" style="--r:${Math.min(16, 5 + Math.sqrt(v || 0) * 4).toFixed(0)}px"></u>`; }
+      if (q && x.naturaleza === 'pronostico') { const w = valores(q, x.t), v = w.precip, k = caduco() ? 'desconocido' : w.fase; marca = k === 'seco' ? '' : `<u class="${k}" data-r="${Math.min(16, 5 + Math.sqrt(v || 0) * 4).toFixed(0)}"></u>`; }
       return `<span class="p ${x.naturaleza} ${j === i ? 'es' : ''} ${j === corteEn ? 'corte' : ''}" data-i="${j}">${nuevo ? `<s>${dia(x.t)}</s>` : ''}${marca}<time>${x.naturaleza === 'pronostico' ? h.slice(0, 2) : h}</time></span>`;
     }).join('');
+    $$('#barra u[data-r]').forEach(e => e.style.setProperty('--r', e.dataset.r + 'px'));        // por CSSOM: una política de contenido estricta no admite estilos en el HTML
     const cual = {d: dia(p.t, true), h: hora(p.t), m: nombreModelo(MODELO), z: E.desfase(p.t)};
     const mixto = core && PREVISTAS.some(id => activa(id) && conDato(id)), hayMedida = core && (!F && conDato('radar') || conDato('estaciones'));
     const hayPrevision = core && PREVISTAS.some(conDato), vacio = p.naturaleza === 'observado' ? !hayMedida : p.naturaleza === 'pronostico' && !hayPrevision;
@@ -449,7 +453,7 @@
     n.textContent = t; if (boton) { const b = document.createElement('button'); b.textContent = di('reintentar'); b.onclick = boton; n.append(' ', b); }
   }
   const quitarAviso = id => { avisos.delete(id); document.getElementById('a-' + id)?.remove(); };
-  function pantalla(p) { document.body.dataset.pantalla = p; $$('#abajo button').forEach(b => b.setAttribute('aria-current', b.dataset.p === p)); medir(); scrollTo(0, 0); }
+  function pantalla(p) { const antes = document.body.dataset.pantalla; document.body.dataset.pantalla = p; if (F && antes === 'hoy' && p !== 'hoy') todo(); $$('#abajo button').forEach(b => b.setAttribute('aria-current', b.dataset.p === p)); medir(); scrollTo(0, 0); }
   /** Mandos de la maqueta. La exageración se declara siempre como lo que es. */
   function norte() {
     const n = $('#norte'); if (!n || !motor.tresD) return; const g = Math.round(motor.camara.rumbo) % 360; if (n.dataset.g === String(g)) return; n.dataset.g = g;
@@ -472,22 +476,31 @@
       $('#calculo').innerHTML = enEscenario() ? '' : di('real.calculado', {x: di('hace', {x: lapso(F.edad())})}) + (/^https?:/.test(base) ? '' : ' ' + di('real.captura')); $('#atribuciones').innerHTML = C.fuentes(core); if (caduco()) avisar('antiguo', 'real.mapaAntiguo', {x: lapso(F.edad())}); else quitarAviso('antiguo');
     }
     if (!core) avisar('carga', falloReal || 'errorCarga', {}, () => location.reload());
-    if (imagen.falta) avisar('relieve', 'errorRelieve');
     if (caso === 'ejecucion') avisar('ejecucion', 'masReciente', {h: '12', v: RUN});
   }
   /** Repintar no puede quitar el foco del teclado: si el control se ha rehecho, vuelve a él. */
+  let animado = 0;
+  /** El temporizador de las líneas solo existe mientras se mueven. */
+  function animar() {
+    const si = moviendo && enEscenario();
+    if (si && !animado) animado = setInterval(() => { if (!document.hidden) { avance = (avance + 2) % 100; pintarSobre(); } }, 60);
+    else if (!si && animado) { clearInterval(animado); animado = 0; }
+  }
   function todo() {
+    animar();
     const con = document.activeElement && document.activeElement.id;
-    rotulos(); pintarCapas(); pintarInspector(); pintarCorte(); pintarTexto(); pintarHoy(); pintarTiempo();
+    rotulos(); pintarHoy(); if (document.body.dataset.pantalla === 'hoy' && angosto.matches && F) return vuelve(con);     // en el móvil, «Hoy» no espera al mapa
+    pintarCapas(); pintarInspector(); pintarCorte(); pintarTexto(); pintarTiempo();
     pone('#oficial', enEscenario() ? `<p class="esquema">${sello('escenario')} ${di('esc.aviso')}</p>` : core && activa('aviso') ? plegable('aviso', resumenAviso(), avisoHtml()) : ''); pintar3d();
     if (motor.tresD) { const q = S.valor.corte; motor.cortar(core && S.valor.cortar && !enEscenario() ? {a: POI.get(q.a), b: POI.get(q.b)} : null); motor.datos(datosMapa()); } pintarSobre();
-    if (con && document.activeElement.id !== con) { const e = document.getElementById(con); if (e) e.focus({preventScroll: true}); }
+    vuelve(con);
   }
+  function vuelve(con) { if (con && document.activeElement.id !== con) { const e = document.getElementById(con); if (e) e.focus({preventScroll: true}); } }
   function medir() { const r = caja.getBoundingClientRect(); if (!r.width) return; ancho = r.width; alto = r.height; motor.medir(ancho, alto); pintarSobre(); }
 
   $('#vistas').onclick = e => { const v = e.target.closest('[data-v]:not(:disabled)'); if (v) { if (reloj) parar(); const n = v.dataset.v, antes = enEscenario(), prevista = VISTAS[n].some(id => PREVISTAS.includes(id)) && PASOS[paso()].naturaleza !== 'pronostico'; S.cambiar({vista: n, capas: conVista(n), ...(prevista ? {tiempo: {valido_utc: PASOS.find(p => p.naturaleza === 'pronostico').t}} : n === 'ahora' && PASOS[paso()].naturaleza === 'pronostico' ? {tiempo: {valido_utc: AHORA}} : {})}); $(`[data-v=${v.dataset.v}]`).focus(); if (antes || enEscenario()) encuadrar(); } };
   $('#capas').onchange = e => { const id = e.target.id.slice(2); S.cambiar({capas: S.valor.capas.map(c => c.id === id ? {...c, visible: e.target.checked} : c)}); $('#c-' + id).focus(); };
-  $('#idioma').onclick = () => { idioma = idioma === 'es' ? 'en' : 'es'; todo(); };
+  $('#idioma').onclick = () => { idioma = idioma === 'es' ? 'en' : 'es'; window.VNextIdioma(idioma); todo(); };
   for (const b of $$('.enlace')) b.onclick = async e => { const u = location.href.split('#')[0] + '#' + E.aEnlace(S.valor); try { await navigator.clipboard.writeText(u); e.target.textContent = di('copiado'); anunciar(di('copiado')); } catch (_) { location.hash = E.aEnlace(S.valor); anunciar(di('enBarra')); } };
   $('#mapa').addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.pliega; if (k) { abierto[k] = e.target.open; if (e.target.open) $$('#mapa details[data-pliega]').forEach(d => { if (d !== e.target) d.open = false; }); pintarSobre(); } }, true);
   $('#centra').onclick = centrarFoco;
@@ -497,7 +510,6 @@
   $('#exagera').onchange = e => { motor.exagerar(+e.target.value); S.cambiar({camara3d: {...S.valor.camara3d, exageracion: +e.target.value, rumbo: motor.camara.rumbo, inclinacion: motor.camara.inclinacion}}); };
   $('#cortar').onchange = e => { S.cambiar({cortar: e.target.checked}); encuadrar(); };
   // Las líneas del escenario avanzan solo si se admite movimiento; las flechas ya dicen el sentido
-  setInterval(() => { if (moviendo && enEscenario() && !document.hidden) { avance = (avance + 2) % 100; pintarSobre(); } }, 60);
   $('#barra').onclick = e => { const p = e.target.closest('.p'); if (p) { if (reloj) parar(); irA(+p.dataset.i); } };
   $('#antes').onclick = () => irA(Math.max(0, paso() - 1)); $('#despues').onclick = () => irA(Math.min(PASOS.length - 1, paso() + 1)); $('#reproducir').onclick = reproducir;
   $('#barra').onkeydown = e => { const n = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1}[e.key]; if (n) irA(Math.min(PASOS.length - 1, Math.max(0, paso() + n))); else if (e.key === 'Home') irA(0); else if (e.key === 'End') irA(PASOS.length - 1); else if (e.key === ' ') reproducir(); else return; e.preventDefault(); };
@@ -509,8 +521,9 @@
 
   const estrecho = angosto.matches; document.body.classList.toggle('sin-datos', !core);
   angosto.addEventListener('change', e => { if (!e.matches) pantalla('mapa'); todo(); });
-  todo(); pantalla(estrecho && core ? 'hoy' : 'mapa'); new ResizeObserver(medir).observe(caja);
+  window.VNextTipos(); if (estrecho && core) document.body.dataset.pantalla = 'hoy'; todo(); pantalla(estrecho && core ? 'hoy' : 'mapa'); new ResizeObserver(medir).observe(caja);
   if (estrecho && core) { const p = foco(); motor.centrar(p.lon, p.lat, .8); }
+  relieveListo.then(bien => { if (!bien) avisar('relieve', 'errorRelieve'); motor.desplazar(0, 0); });
   await motor.listo; pintarSobre();
   if (new URLSearchParams(location.search).has('3d')) await $('#tres').onclick();
   window.VNext = {estado: S, get motor() { return motor; }, relieve, campos: camposVistos, get entre() { return entre; }, pasos: PASOS, quieto, get reproduciendo() { return !!reloj; }, base_ms: Math.round(performance.now() - tMotor)};

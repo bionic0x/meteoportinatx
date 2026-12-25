@@ -44,6 +44,24 @@ ACCESO = r'''
   a.match(await texto(p, '#inspector'), /Viento del (norte|noroeste|noreste|sur|suroeste|sureste|este|oeste)/); a.match(await texto(p, '#inspector'), /Presión\s+\d{3,4}\s+hPa/); await p.click('[data-v=ahora]'); a.match(await texto(p, '#inspector'), /Radar\s+/); await cerrar(p);
 '''
 
+CARGA = r'''
+  // Con el relieve colgado se responde igual: los datos no esperan a la imagen
+  const datos = conMalla(paquete({lluvia: {arome: bloques(15, {2: 4})}}), {lluvia: [0, 0, 4]}), monta = async (pagina, cuelga, op = {}) => { const x = await b.newContext({viewport: {width: 390, height: 800}, ...op}), p = await x.newPage(); p.setDefaultTimeout(9000); p.fuera = []; p.fallos = []; p.on('pageerror', e => p.fallos.push(e.message)); await p.clock.install({time: new Date(ahora)});
+   await p.route('**/*', r => { const u = new URL(r.request().url()); if (cuelga.test(u.href)) return; if (u.host === 'bionic0x.github.io') return r.fulfill({json: datos[path.basename(u.pathname, '.json')], headers: {'access-control-allow-origin': '*'}}); if (u.host !== 'vnext.test') { p.fuera.push(u.host); return r.abort(); } const f = path.join(root, u.pathname); return fs.existsSync(f) ? r.fulfill({body: fs.readFileSync(f), contentType: tipos[f.split('.').pop()]}) : r.fulfill({status: 404}); });
+   await p.goto('http://vnext.test/lab/vnext/' + pagina, {waitUntil: 'commit'}); return p; };
+  let p = await monta('index.html?reales', /relieve\.webp/); await p.waitForSelector('.respuesta'); a.match(await texto(p, '#hoy'), /El modelo espera nieve en Font-Romeu/); await cerrar(p);
+  // Google Fonts colgado: la página se pinta y funciona; es el único tercero, y se pide después
+  for (const pagina of ['index.html?reales', 'hoy.html']) { p = await monta(pagina, /fonts\.googleapis/); await p.waitForSelector('.respuesta'); a.deepEqual(p.fuera, []); a.equal(await p.evaluate(() => document.fonts.size), 0); a.deepEqual(await p.evaluate(() => [document.cookie, localStorage.length, sessionStorage.length]), ['', 0, 0]); await cerrar(p); }
+  // Datos colgados: desde el principio se advierte y se dice que carga; pasado el plazo, fallo y «Reintentar»
+  for (const pagina of ['index.html?reales', 'hoy.html']) { p = await monta(pagina, /core\.json/); await p.waitForSelector('#ejemplo'); a.match(await texto(p, 'body'), /No es un aviso oficial[\s\S]*Descargando/i); a.equal(await p.evaluate(() => [...document.querySelectorAll('button')].filter(e => e.offsetParent && getComputedStyle(e).visibility === 'visible' && !e.textContent.trim() && !e.getAttribute('aria-label')).length), 0, 'sin botones mudos'); await p.waitForTimeout(150); await p.clock.fastForward(16000); await p.waitForSelector('html[data-listo]'); a.match(await texto(p, 'body'), /No se han podido cargar los datos publicados[\s\S]*Reintentar/); await cerrar(p); }
+  // Sin JavaScript: se explica, en los dos idiomas y con salida a los servicios oficiales
+  for (const pagina of ['index.html', 'hoy.html']) { p = await monta(pagina, /nada/, {javaScriptEnabled: false}); await p.waitForSelector('noscript >> visible=true', {timeout: 3000}).catch(() => {}); const t = await p.locator('body').innerText(); a.match(t, /necesita JavaScript[\s\S]*AEMET[\s\S]*needs JavaScript/); await p.context().close(); }
+  // Idioma y punto se conservan al recargar y al pasar de una página a otra, sin guardar nada
+  p = await monta('hoy.html', /nada/); await p.waitForSelector('.respuesta'); await p.click('#idioma'); await p.selectOption('#punto-hoy', 'soldeu'); await p.click('#hoy a[href^="index.html"]'); await p.waitForSelector('html[lang=en] .respuesta'); a.match(await texto(p, '.respuesta'), /Soldeu/); a.equal(await p.getAttribute('html', 'lang'), 'en'); await p.reload(); await p.waitForSelector('.respuesta'); a.equal(await p.getAttribute('html', 'lang'), 'en'); await cerrar(p);
+  // Contenido estricto: con una política sin estilos ni guiones en línea no se bloquea nada
+  p = await monta('index.html?reales', /nada/); await p.waitForSelector('.respuesta'); a.equal(await p.evaluate(() => fetch('app.js').then(r => r.text()).then(t => /style="/.test(t))), false); await cerrar(p);
+'''
+
 CLARIDAD = r'''
   const lluvia = [0, 0, 4, 2.5], base = {lluvia: {arome: bloques(15, {2: 4, 3: 2.5}), icon: bloques(24, {2: 1, 17: 3, 18: 5})}, avisos: [aviso('france', 'Pyrénées-Orientales', -1, 9)]};
   // El motor publica sin perfiles y con una malla de respaldo: se dice qué falta, por qué, y que el mapa y el punto usan modelos distintos
@@ -69,6 +87,9 @@ class Calidad(unittest.TestCase):
 
     def test_accesible_con_zoom_teclado_y_sin_arrastrar(self):
         self.browser(ACCESO)
+
+    def test_carga_sin_esperas_ni_terceros_que_bloqueen(self):
+        self.browser(CARGA)
 
     def test_dice_que_falta_y_por_que(self):
         self.browser(CLARIDAD)

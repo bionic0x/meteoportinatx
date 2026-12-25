@@ -52,6 +52,10 @@
     const lats = [], lons = []; for (let v = grid.lats[0]; v < grid.lats.at(-1) + 1e-6; v = red(v + PASO)) lats.push(red(v));
     for (let v = grid.lons[0]; v < grid.lons.at(-1) + 1e-6; v = red(v + PASO)) if (v > caja.lon_w - PASO && v < caja.lon_e + PASO) lons.push(red(v));
     const E9 = 1e-7, fino = f => lats.flatMap(la => lons.map(lo => E.enRejilla(grid.lats, grid.lons, f, Math.min(lo, grid.lons.at(-1) - E9), Math.min(la, grid.lats.at(-1) - E9))));
+    // Las cuencas y las cotas de toda la malla son lo más caro: se calculan la primera vez que se enseña el mapa, no al abrir «Hoy»
+    const W = lons.length; let deNodo = null, cotas = null;
+    function prepara() {
+    if (cotas) return;
     // Cada nodo toma el perfil del pueblo o estación más próximo de su misma cuenca; sin ninguno a LEJOS_KM, no se sabe.
     // Cimas y collados no cuentan: están en el límite. Donde cambia el perfil queda una franja sin dato: no hay cota intermedia
     const cuenca = cuencas(dem.alturas, dem.nlon, dem.nlat), en1 = (lon, lat) => { const y = Math.round((dem.lat_n - lat) / dem.step), x = Math.round((lon - dem.lon_w) / dem.step); return y < 0 || x < 0 || y >= dem.nlat || x >= dem.nlon ? -1 : cuenca[y * dem.nlon + x]; };
@@ -59,19 +63,22 @@
     const nombre = lats.flatMap(lat => lons.map(lon => {
       const c = en1(lon, lat); let q = null, d = LEJOS_KM; if (c < 0) return null; for (const g of guias) if (g.c === c) { const x = km(g.p, {lon, lat}); if (x <= d) { d = x; q = g; } } if (!q) return null;
       const k = q.perfil.nombres.join('+'); if (!k) return null; if (!grupos.has(k)) grupos.set(k, q.perfil); return k; }));
-    const W = lons.length, deNodo = nombre.map((k, i) => [i % W ? i - 1 : i, (i + 1) % W ? i + 1 : i, i - W, i + W].some(v => nombre[v] && nombre[v] !== k) ? null : k);
-    const cotas = eje.map(t => { const g = new Map([...grupos].map(([k, p]) => [k, cotasBloque(p, E.ms(t))])); return ['copo', 'cuajado', 'tope'].map(c => deNodo.map(k => k == null ? null : g.get(k)[c])); });
+    deNodo = nombre.map((k, i) => [i % W ? i - 1 : i, (i + 1) % W ? i + 1 : i, i - W, i + W].some(v => nombre[v] && nombre[v] !== k) ? null : k);
+    cotas = eje.map(t => { const g = new Map([...grupos].map(([k, p]) => [k, cotasBloque(p, E.ms(t))])); return ['copo', 'cuajado', 'tope'].map(c => deNodo.map(k => k == null ? null : g.get(k)[c])); });
+    }
+    const cota = k => { prepara(); return cotas.map(c => c[k]); }, una = f => { let v; return () => v || (v = f()); };
+    const campos = una(() => ({precipitation: grid.fields.precipitation.map(fino), wind_gusts_10m: grid.fields.wind_gusts_10m.map(fino), temperature_2m: grid.fields.temperature_2m.map(fino)})), copo = una(() => cota(0)), cuajado = una(() => cota(1)), tope = una(() => cota(2));
     const guarda = new Map(), en = (id, t = ahora()) => { const k = id + Math.floor(t / 6e4); if (!guarda.has(k)) { if (guarda.size > 80) guarda.clear(); guarda.set(k, R.punto(core, series, id, E.iso(t))); } return guarda.get(k); };
     const campo = (id, n) => { const m = en(id).modelo, s = series[id]; return m ? (s.m[m] || {})[n] || [] : []; };
-    const flechas = eje.map(t => pois.map(p => { const s = series[p.id], i = s ? s.time.findIndex(x => E.utc(x) === t) : -1; return {lon: p.lon, lat: p.lat, v: i < 0 ? null : campo(p.id, 'wind_gusts_10m')[i] ?? null, a: i < 0 ? null : campo(p.id, 'wind_direction_10m')[i] ?? null}; }));
+    const flechas = una(() => eje.map(t => pois.map(p => { const s = series[p.id], i = s ? s.time.findIndex(x => E.utc(x) === t) : -1; return {lon: p.lon, lat: p.lat, v: i < 0 ? null : campo(p.id, 'wind_gusts_10m')[i] ?? null, a: i < 0 ? null : campo(p.id, 'wind_direction_10m')[i] ?? null}; })));
     const min = t => Math.max(0, Math.round((ahora() - E.ms(t)) / 6e4)), edad = () => min(core.issued) + cache;
     const columna = (nombres, p) => nombres.length ? Math.min(...nombres.filter(n => COLUMNA[n]).map(n => km(p, {lat: COLUMNA[n][0], lon: COLUMNA[n][1]}))) : null;
     return {
-      real: true, sinPerfil: R.sinPerfil(core), respaldo: grid.respaldo === true, modeloPuntos: () => [...new Set(pois.map(p => en(p.id).modelo && en(p.id).modeloNombre).filter(Boolean))].join(', '), perfil: (lon, lat) => { const x = Math.round((lon - lons[0]) / PASO), y = Math.round((lat - lats[0]) / PASO); return x < 0 || y < 0 || x >= W || y >= lats.length ? null : deNodo[y * W + x]; },
+      real: true, sinPerfil: R.sinPerfil(core), respaldo: grid.respaldo === true, modeloPuntos: () => [...new Set(pois.map(p => en(p.id).modelo && en(p.id).modeloNombre).filter(Boolean))].join(', '), perfil: (lon, lat) => { prepara(); const x = Math.round((lon - lons[0]) / PASO), y = Math.round((lat - lats[0]) / PASO); return x < 0 || y < 0 || x >= W || y >= lats.length ? null : deNodo[y * W + x]; },
       /** La temperatura de la malla es la del terreno de cada nodo: solo vale si el sitio está a una altitud parecida. */
-      altitudMalla: (lon, lat) => E.enRejilla(grid.lats, grid.lons, grid.elev || [], lon, lat), DESNIVEL_M, distancia: (id, p) => { const c = columna(id ? en(id).perfiles : [], p); return Number.isFinite(c) ? c : null; }, ausentes: AUSENTES, pois, eje, flechas, edad, caducado: () => edad() > ANTIGUO_MIN, fase, avisos: id => en(id).avisos, hoy: id => en(id),
-      rejilla: {time: grid.time, lats, lons, fields: {precipitation: grid.fields.precipitation.map(fino), wind_gusts_10m: grid.fields.wind_gusts_10m.map(fino), temperature_2m: grid.fields.temperature_2m.map(fino)}},
-      copo: cotas.map(c => c[0]), cuajado: cotas.map(c => c[1]), tope: cotas.map(c => c[2]),
+      altitudMalla: (lon, lat) => E.enRejilla(grid.lats, grid.lons, grid.elev || [], lon, lat), DESNIVEL_M, distancia: (id, p) => { const c = columna(id ? en(id).perfiles : [], p); return Number.isFinite(c) ? c : null; }, ausentes: AUSENTES, pois, eje, get flechas() { return flechas(); }, edad, caducado: () => edad() > ANTIGUO_MIN, fase, avisos: id => en(id).avisos, hoy: id => en(id),
+      rejilla: {time: grid.time, lats, lons, get fields() { return campos(); }},
+      get copo() { return copo(); }, get cuajado() { return cuajado(); }, get tope() { return tope(); },
       modelo: (core.modelo_nombre || {})[grid.modelo] || grid.modelo,
       /** Estación que representa a cada punto, con las reglas de «Hoy». */
       medidas: () => pois.map(p => { const o = en(p.id).medido; return o && {id: p.id, nombre: o.nombre, red: o.red, T: o.T, viento: o.viento, edad_min: o.edad, km: o.km, desnivel: o.desnivel, aproximada: o.aproximada}; }).filter(Boolean),

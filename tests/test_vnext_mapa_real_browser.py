@@ -154,7 +154,7 @@ class MapaReal(unittest.TestCase):
             self.assertNotIn("cloud_cover", json.loads((out / "datos/reales/series.json").read_text(encoding="utf-8"))["a"]["m"]["x"])
             page = (out / "index.html").read_text(encoding="utf-8")
             self.assertIn('name="vnext-modo" content="reales"', page)
-            self.assertNotIn("github.io", page)
+            self.assertNotIn("pirineo/api/", page)
 
 
 if __name__ == "__main__":

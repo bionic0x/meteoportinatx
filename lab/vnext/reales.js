@@ -102,7 +102,7 @@
   function avisos(core, p, ahora) {
     const z = PUNTO[p.id] || ZONA[p.zona] || {pais: null, area: null}, a = avisosDe(core, z, ahora); if (!z.frontera) return a;
     const b = avisosDe(core, z.frontera, ahora);
-    return {...a, zona: 'frontera', lista: [...a.lista, ...b.lista].sort(porNivel), edad: Math.max(a.edad, b.edad), consultado: a.consultado && b.consultado, fuente: [a.fuente, b.fuente].filter(Boolean).join(' y ')};
+    return {...a, zona: 'frontera', lista: [...a.lista, ...b.lista].sort(porNivel), edad: Math.max(a.edad, b.edad), consultado: a.consultado && b.consultado, fuente: [a.fuente, b.fuente].filter(Boolean).join(' + ')};
   }
   const ORDEN = {vigor: 0, sinFin: 0, posible: 1, antes: 2, antesDudoso: 2};
   const porNivel = (a, b) => (NIVEL[b.nivel] ?? 4) - (NIVEL[a.nivel] ?? 4) || ORDEN[a.estado] - ORDEN[b.estado] || (E.ms(a.desde) || 0) - (E.ms(b.desde) || 0);
