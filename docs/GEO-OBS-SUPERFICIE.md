@@ -1,6 +1,6 @@
 # Piloto de superficie: temperatura (LST) y albedo
 
-**Experimental.** No es un aviso, no está validado físicamente y no alimenta ningún producto. El primer intento (24-12-2026) descargó 12 archivos y ninguna fecha alcanzó la cobertura exigida. El segundo, con otras fechas, está autorizado y se ejecuta una sola vez al fusionarse.
+**Experimental.** No es un aviso, no está validado físicamente y no alimenta ningún producto. El primer intento (24-12-2026) descargó 12 archivos y ninguna fecha alcanzó la cobertura exigida. El segundo (25-12-2026), con días despejados, tampoco, aunque se quedó cerca en temperatura. Los 24 originales están archivados en el Drive privado.
 
 ## Segunda selección (25-12-2026)
 
@@ -30,6 +30,40 @@
 - **Riesgo en el albedo.** El filtro exige que el producto marque el píxel como tierra. En el primer intento descartó en Weissfluhjoch píxeles que sí tenían observaciones, y un número distinto cada año. No se sabe aún qué valor traían. El filtro no cambia, pero el recibo cuenta ahora los valores encontrados (`land_water_type`): si vuelve a fallar por esto, se podrá revisar con los originales archivados, sin descargar de nuevo.
 - El relleno de ese campo se llama ahora `LAND_TYPE_FILL`. Antes figuraba como `NOT_LAND`, que sugería agua.
 - Una revisión independiente detectó antes de fusionar que el primer cálculo usaba para Weissfluhjoch años fuera de 2012–2017. Corregirlo cambió dos fechas de temperatura.
+
+### Resultado del segundo intento
+
+Ejecución [51704718853](https://github.com/bionic0x/meteoportinatx/actions/runs/51704718853): 12 archivos descargados, archivados y releídos en otra máquina con el mismo resultado. **Estado: `UNKNOWN` en los dos productos.**
+
+**Temperatura: cerca, y ya no es la nubosidad real.** Se exigen 6 estaciones cubiertas, una media del 50 % y Weissfluhjoch.
+
+| Fecha | Estaciones cubiertas | Media de las estaciones | Weissfluhjoch |
+|---|---:|---:|---:|
+| 8-3-2014 | 1 | 9 % | 0 % |
+| 22-3-2013 | 0 | 9 % | 50 % |
+| 6-3-2015 | 3 | 19 % | 100 % |
+| 10-3-2016 | **5** | **46 %** | 100 % |
+
+La mayoría de los píxeles rechazados llevan el código de nube 2 y sí traen temperatura. Coincide siempre con la calidad obligatoria 1, lo que encaja con «cerca de una nube» en los extractos de la guía. Con el sol medido en tierra por encima del 90 % del máximo, lo más probable es que el producto confunda nieve o relieve con nube y descarte también lo que la rodea. Falta confirmarlo.
+
+**Contraste con el suelo.** En las cuatro pasadas en que Weissfluhjoch tiene al menos la mitad de los píxeles aceptados, la mediana del satélite se parece a la temperatura medida de la nieve:
+
+| Pasada (UTC) | Píxeles | Satélite (°C) | Medido (°C) | Diferencia (°C) |
+|---|---:|---:|---:|---:|
+| 22-3-2013, 12:30 | 4 | −3,2 | −2,6 | −0,6 |
+| 6-3-2015, 12:48 | 7 | −5,8 | −7,0 | +1,2 |
+| 1-2-2016, 12:18 | 14 | −2,4 | −2,1 | −0,3 |
+| 10-3-2016, 12:06 | 11 | −5,3 | −4,7 | −0,6 |
+
+La diferencia media es de −0,1 °C y el error absoluto medio, de 0,7. Son cuatro casos de un solo lugar, y se compara un punto con píxeles de 750 m o más: es una señal favorable, no una validación.
+
+**Albedo: este producto no sirve aquí con la calidad exigida.** Ninguna fecha pasó de una estación cubierta, ni siquiera con 10 u 11 días de observación en Weissfluhjoch.
+
+- La causa principal es `MANDATORY_QA`: el producto recurre a la inversión de magnitud, menos fiable, casi siempre.
+- El tipo de superficie **no** es el problema. Los valores son tierra (1), algunos bordes de agua (2) y relleno (255). El relleno coincide exactamente con los píxeles sin estado de nieve: ahí no hubo ninguna inversión. En Ordino Arcalís pasa en todos los píxeles tres de las cuatro fechas.
+- Repetir con otras fechas no lo arreglaría. Haría falta otra fuente, por ejemplo Sentinel-2, o aceptar una calidad menor y declararlo.
+
+**Siguiente paso posible, sin descargar nada:** volver a leer los originales de temperatura y comprobar en Weissfluhjoch si los píxeles «cerca de una nube» son fiables. Sería análisis de desarrollo, no una prueba inédita.
 
 Lo que sigue describe el diseño común y la primera selección.
 
