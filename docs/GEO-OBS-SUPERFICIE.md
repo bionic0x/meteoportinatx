@@ -184,14 +184,30 @@ Ejecución [51769972981](https://github.com/bionic0x/meteoportinatx/actions/runs
 
 Por eso la regla **no se aplica** a las estaciones de esquí. Con ella, 10 de las 12 fechas alcanzarían la cobertura del piloto, y sin ella ninguna; pero esa cuenta solo tendría valor con el veredicto «confirmada».
 
-**Por qué falla el contraste de montaña (exploración posterior, no cambia el veredicto).** Lo que parece variar no es la nube, sino la nieve. Es la diferencia mediana entre el satélite y el aire, en estaciones desde 1500 m con espesor de nieve medido:
+#### Contraste de montaña sobre nieve medida (exploración)
 
-| Suelo medido | Píxeles limpios | Píxeles dudosos |
-|---|---:|---:|
-| Con nieve (100 mm o más) | −2,1 °C (12) | −3,1 °C (53) |
-| Sin nieve | +11,2 °C (8) | +7,1 °C (11) |
+El contraste de la prueba emparejaba por altitud, pero no por nieve, y mezclaba nieve con suelo descubierto. `scripts/nasa_lst_snow.py` lo repite solo en estaciones desde 1500 m con 300 mm o más de nieve medida, en las veinte pasadas ya evaluadas. No descarga nada de la NASA. Resultado en [`nasa-lst-snow-20261225.json`](datos/geo-obs/nasa-lst-snow-20261225.json).
 
-El contraste emparejaba por altitud, pero no por nieve: comparaba a veces nieve con terreno descubierto. Aun con nieve medida quedan diferencias grandes en algunas fechas, con muy pocos píxeles limpios para comparar, así que esta explicación es probable y no está probada. El catálogo de Meteocat da el espesor en centímetros, pero los valores (hasta 3360) solo son verosímiles en milímetros; así se han leído.
+**Sobre nieve en fusión, los píxeles dudosos del Pirineo superan a menudo los 0 °C que la nieve no puede pasar.**
+
+| Contraste | Resultado | Solidez |
+|---|---|---|
+| Dudosos sobre nieve en fusión (42 píxeles, 12 fechas) | mediana +2,2 °C; 18 a 2 °C o menos de cero; máximo +14,7 °C | Aguanta: mediana de 2,0 a 2,2 °C al quitar cualquier estación y de 1,5 a 2,5 °C con otros umbrales |
+| Dudosos menos limpios, solo sobre nieve (10 fechas) | +2,0 °C de media; intervalo de +0,6 a +3,3 °C | Frágil: solo un indicio |
+
+El primero usa una referencia física: con sol y el aire a 4 °C o más, la superficie de la nieve está cerca de cero. En Weissfluhjoch, con esas condiciones, el 89 % de 304 medidas está a 2 °C o menos de cero.
+
+El segundo es frágil porque seis de las diez fechas tienen un solo píxel limpio y no se empareja la altitud. Con un metro o más de nieve baja a +0,9 °C (de −0,8 a +2,5) y, restando la temperatura del aire, a +1,6 °C (de −0,8 a +4,0).
+
+**Qué se deduce:** en estas estaciones del Pirineo, la temperatura de un píxel dudoso no puede tomarse como temperatura de la nieve cuando hay fusión.
+
+**Qué no se sabe**
+
+- **Si los limpios fallan igual.** Solo hay tres sobre nieve en fusión, así que no se puede culpar a la marca de nube.
+- **La causa.** Una hipótesis es que un píxel de unos 750 m mezcle nieve con roca o bosque calentados por el sol; entonces la temperatura sería correcta para el conjunto, pero no para la nieve. Encaja con que en Weissfluhjoch no ocurra, pero no está probada.
+- **Cuánta nieve hay en cada píxel.** El espesor se mide en un punto, y el centro del píxel puede estar a 1200 m.
+
+**Límites:** las fechas y los resultados ya se conocían y los umbrales se eligieron viéndolos. Es una exploración: no cambia el veredicto «parcial», pero desaconseja gastar otra descarga en confirmar la regla para montaña tal como está. El catálogo de Meteocat da el espesor en centímetros, pero los valores (hasta 3594) solo son verosímiles en milímetros; así se han leído.
 
 Lo que sigue describe el diseño común y la primera selección.
 
