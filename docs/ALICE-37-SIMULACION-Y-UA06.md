@@ -3,6 +3,18 @@
 Estado a 25 de diciembre de 2026. **Investigación experimental**: no es un aviso, no reconstruye Alice y no predice
 inundaciones. Continúa [ALICE-31](ALICE-31-RELIEVE-Y-OBRA.md).
 
+## Resumen: tres caminos del agua en Alice
+
+| Camino | Superficie | Daños asociados | Apoyo | Falta |
+|---|---|---|---|---|
+| Torrente principal | ~180 ha en el puente | Bancales, estrechamiento junto al hotel, playa | Modelo, vídeo, fotos, prensa y testimonio | Altura del agua con hora |
+| Ladera del este | ~4,5 ha | Socavón de la acera (hipótesis) | Modelo, foto y testimonio | Causa, drenaje, foto fechada |
+| Calle del oeste | ~12 ha | Aparcamiento (hipótesis) | Modelo, vídeo y testimonio | Imbornales, tubos, recorrido real |
+
+Los dos últimos no pasan por el puente de la C-733: actuar solo sobre el cauce o el puente no los resolvería. Son
+conclusiones provisionales de una investigación experimental, no un estudio de inundabilidad ni un aviso. La vía de la
+calle no ha tenido verificación independiente.
+
 ## Simulación del cruce A según su abertura
 
 La abertura bajo la C-733 es UNKNOWN, así que se comparan hipótesis con caudal constante. Nivel del agua junto al
@@ -187,6 +199,7 @@ a partir de la ortofoto y lo confirmó quien lo aporta.
 - **Bancales del torrente:** se inundan donde lo hace el modelo. No sirve para elegir caudal: de 3,71 a 20,63 m³/s la zona
   mojada pasa de 2.280 a 2.660 m² y la profundidad mediana de 0,24 a 0,49 m. Tampoco se sabe si es el momento máximo.
 - **Aparcamiento:** está a 18,2 m, unos 8 m por encima de esos bancales. El torrente no explica esa agua.
+- **Testimonio local (25-12-2026):** durante Alice bajaba mucha agua por esa calle. Respalda la vía, no la cantidad.
 - **Agua de la calle (hipótesis):** por la calle baja el agua de una ladera de unas 12 ha, al sur, y pasa a 10–20 m de allí.
   En el relieve sin alterar entran en el aparcamiento solo 0,2 ha; al añadir errores de 5 a 20 cm, en 6 de 9 pruebas entran
   entre 7 y 12 ha. Con el cálculo de referencia de Alice serían 0,8–2,7 m³/s. No se conocen imbornales, tubos ni bordillos:
