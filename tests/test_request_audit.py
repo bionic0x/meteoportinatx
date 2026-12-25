@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -123,6 +124,46 @@ class Report(unittest.TestCase):
         self.assertEqual(out["observed_utc_hour"]["jobs_with_hourly_annotations"], 1)
         self.assertEqual(out["observed_utc_hour"]["total"], 30)
         self.assertEqual(out["observed_utc_hour"]["max_per_hour"], 20)
+
+
+class Resilience(unittest.TestCase):
+    def test_api_retries_transient_failures_then_succeeds(self):
+        calls = []
+        def fake_run(cmd, **kw):
+            calls.append(cmd)
+            class R:
+                returncode = 1 if len(calls) < 3 else 0
+                stdout = "" if len(calls) < 3 else '{"ok": true}'
+                stderr = "HTTP 502"
+            return R
+        waits = []
+        with mock.patch.object(ra.subprocess, "run", fake_run):
+            self.assertEqual(ra._api("repos/o/r/x", sleep=waits.append), {"ok": True})
+        self.assertEqual((len(calls), waits), (3, [2, 4]))
+
+    def test_api_gives_up_with_a_clear_error(self):
+        class R:
+            returncode, stdout, stderr = 1, "", "HTTP 502 Bad Gateway"
+        with mock.patch.object(ra.subprocess, "run", lambda *a, **k: R), \
+             self.assertRaisesRegex(ra.ApiError, "HTTP 502"):
+            ra._api("repos/o/r/x?per_page=1", attempts=2, sleep=lambda s: None)
+
+    def test_report_declares_gaps_instead_of_counting_them_as_zero(self):
+        def api(path):
+            if "/workflows/deploy.yml/runs" in path:
+                return {"workflow_runs": [{"id": 1, "created_at": "2026-12-18T10:05:00Z"}, {"id": 2, "created_at": "2026-12-18T11:05:00Z"}]}
+            if "/workflows/" in path:
+                return {"workflow_runs": []}
+            if "/runs/1/jobs" in path:
+                raise ra.ApiError("jobs: HTTP 502")
+            if "/runs/2/jobs" in path:
+                return {"jobs": [{"id": 22, "started_at": "2026-12-18T11:06:00Z"}]}
+            if "/22/annotations" in path:
+                return [{"title": ra.TITLE, "message": "api.open-meteo.com=20"}]
+            raise AssertionError(path)
+        out = ra.report("o/r", 7, "api.open-meteo.com", api=api, now=datetime(2026, 12, 18, 12, tzinfo=timezone.utc))
+        self.assertEqual((out["runs"], out["total"], out["api_errors"], out["complete"]), (2, 20, 1, False))
+        self.assertIn("HTTP 502", out["api_error_samples"][0])
 
 
 class Wiring(unittest.TestCase):
