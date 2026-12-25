@@ -48,7 +48,7 @@ Horas con temperatura húmeda estimada de −4 °C o menos, con control propio:
 
 ## Captura
 
-Se piden lecturas por identificador exacto, de 150 en 150, porque las consultas por rango agotan el tiempo de espera. Cada petición se reintenta una vez y tras tres meses fallidos seguidos se deja de preguntar. Un mes con una respuesta perdida no se usa y deja su año en `UNKNOWN`. Se guarda la huella de cada respuesta.
+Se piden lecturas por identificador exacto, de 450 en 450, porque las consultas por rango agotan el tiempo de espera. Cada petición tiene tres intentos de 20 segundos. Tras tres meses fallidos seguidos, o 35 minutos, se deja de preguntar y se publica lo que haya. Un mes con una respuesta perdida no se usa y deja su año en `UNKNOWN`. Se guarda la huella de cada respuesta.
 
 ## Límites
 

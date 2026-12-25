@@ -19,7 +19,9 @@ from urllib.parse import urlencode
 import nivo_observed_sources as base
 
 NEIGHBOUR = "Z1"     # Bonaigua, 2262 m: only a reference for the daily difference
-CHUNK = 150
+CHUNK = 450
+ATTEMPTS, TIMEOUT_SECONDS = 3, 20   # a stalled connection is dropped early and asked again
+BUDGET_SECONDS = 2100               # stop asking before the CI limit, so there is always a report
 MAX_FAILURES = 3     # consecutive failed requests: stop asking an unavailable service
 HALF = timedelta(minutes=30)
 VARIABLES = "https://analisi.transparenciacatalunya.cat/resource/4fb2-n3yi.json?"+urlencode({"$limit": 5000})
@@ -47,18 +49,18 @@ def url(ids):
 
 
 def fetch(address):
-    """One retry; public access, no credentials."""
-    for attempt in (1, 2):
+    """Bounded retries; public access, no credentials."""
+    for attempt in range(1, ATTEMPTS+1):
         try:
-            with base.urlopen(base.Request(address, headers={"User-Agent": "MeteoPortinatx research, bounded public access"}), timeout=60) as r:
+            with base.urlopen(base.Request(address, headers={"User-Agent": "MeteoPortinatx research, bounded public access"}), timeout=TIMEOUT_SECONDS) as r:
                 raw = r.read(2_000_001)
             if len(raw) > 2_000_000:
                 raise ValueError("response cap")
             return raw
         except (OSError, ValueError):
-            if attempt == 2:
+            if attempt == ATTEMPTS:
                 return None
-            time.sleep(4)
+            time.sleep(2*attempt)
 
 
 def parse(raw, asked):
@@ -71,14 +73,14 @@ def parse(raw, asked):
     return rows
 
 
-def capture(out, get=fetch):
+def capture(out, get=fetch, clock=time.monotonic):
     """{(station, year, month): rows}; a month missing any answer is absent, never partial."""
     wanted = [(s, y, m) for y in base.YEARS for m in range(1, 13) for s in (*base.STATIONS, NEIGHBOUR)]
-    months, sources, failures = {}, {}, 0
+    months, sources, failures, began = {}, {}, 0, clock()
     with ThreadPoolExecutor(4) as pool:
         for key in wanted:
             name = "xema-{}-{}-{:02d}.json".format(*key)
-            if failures >= MAX_FAILURES:
+            if failures >= MAX_FAILURES or clock()-began > BUDGET_SECONDS:
                 sources[name] = {"status": "NOT_REQUESTED"}
                 continue
             ids = month_ids(*key)
@@ -97,6 +99,8 @@ def capture(out, get=fetch):
             (out/name).write_text(json.dumps(rows, ensure_ascii=False)+"\n", encoding="utf-8")
             row.update(status="CAPTURED", readings=len(rows))
             months[key] = rows
+            if key[0] == NEIGHBOUR:
+                print(f"captured {key[1]}-{key[2]:02d} at {clock()-began:.0f} s", flush=True)
     return months, sources
 
 

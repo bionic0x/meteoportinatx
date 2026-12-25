@@ -105,6 +105,13 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(len(set(calls)), m.MAX_FAILURES)
         self.assertEqual(sum(v["status"] == "NOT_REQUESTED" for v in sources.values()), 33)
 
+    def test_time_budget_leaves_a_report(self):
+        ticks = iter(range(0, 10**6, 200))
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(m.base, "YEARS", (2023,)):
+            months, sources = m.capture(Path(d), lambda address: b"[]", lambda: next(ticks))
+        self.assertEqual({v["status"] for v in sources.values()}, {"CAPTURED", "NOT_REQUESTED"})
+        self.assertEqual((len(sources), months[("YN", 2023, 1)]), (36, []))
+
     def test_both_results_are_reported(self):
         months, _, _ = self.run_capture(unlabelled={(s, "23", "07") for s in ("YN", "VS", "Z1")})
         with mock.patch.dict(m.QC, stuck={"32": 10**6, "33": 10**6}, daily_difference={"YN": {"32": (-99, 99), "33": (-99, 99)}}):
