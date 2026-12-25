@@ -30,3 +30,13 @@ Previous exact head b462b27592a5ac14d38f765eb45312231e706445: separate macOS run
 
 ## ALICE-20
 Reconciled previous 589a9f8 onto 5ec15f88f869a6d5732c44753598d25469c0cbcb preserving 19 exact paths (bf13e68706aec994ab53af549b6b871c9216a270); previous macOS job cancelled, not a proven code failure. Four fixed public GETs from official MITECO/CAIB pages, no redirects or authentication, bounded bytes, no repeat of CNIG/OPERA blocked calls. Ecocartography Ibiza 2008 distribution is a public visualization product (KMZ archive), not hydrographic raw soundings or 2025 datum. Fondeos Portinatx project includes 2024 geophysical work but cites ecocartography for bathymetry; Ports IB draft plan identifies 2019 Sant Antoni bathymetry; UA06PO design does not establish as-built. Archive documents separately from measured fields, no automatic cotas/datum transfer. Independent published 16.7 min fundamental inner-bay mode (doi:10.3390/jmse8110933), consistent with 16 min observational peak, not attribution of excitation. Preserve all earlier negative receipts and physical NO_GO. No authenticated evaporation dispatch, no administrative submission or fee authorization.
+
+### UA06: qué se consiguió y qué no (25-12-2026)
+
+- **La descarga automática no es posible ya.** Las Partes I, II y VII del expediente 120a/2022 (398011, 398012 y 398017) responden 404 en el portal del Govern. La dirección larga `archivopub.do`, que dio 302 en dos ejecuciones, solo redirige a esos mismos enlaces. Los tres intentos quedan como `UNKNOWN` en la ejecución [51821289576](https://github.com/bionic0x/meteoportinatx/actions/runs/51821289576).
+- **Parte I: disponible.** Es la copia auténtica imprimible que entregó el titular: 51 páginas, 9.423.498 bytes, SHA-256 `a067647037008954c2615f50e285afa0e9fa0bcd81dfdc9a9f99d08a6dced164`, comprobada de nuevo en el archivo privado. No es una descarga automática correcta.
+- **Expediente posterior 93a/2024:** el portal solo publica el [estudio ambiental](https://apps.caib.es/sites/serveiassessoramentambiental/f/465256) de 109 páginas, SHA-256 `472460c9e574cec1d9dada21115ca41edb27cde9458a150570c2e99a676acc6f`. Es idéntico al ya archivado. Menciona las pluviales, pero no trae los planos de la red.
+- **Partes II y VII: no conseguidas.** Son los planos de la red de pluviales, los perfiles y las bocas. Habría que pedirlas al Govern o al Ayuntamiento de Sant Joan de Labritja.
+- **Obra ejecutada: `UNKNOWN`.** Nada de lo anterior la acredita. El cálculo hidráulico sigue en NO GO.
+
+La descarga estaba atada a un solo commit, así que no se repite en los siguientes. Que el CI salga en verde después **no significa** que estos documentos se hayan conseguido.

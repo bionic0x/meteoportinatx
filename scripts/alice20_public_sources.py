@@ -11,7 +11,8 @@ SOURCES = {
     "ecocarto": ("https://www.miteco.gob.es/content/dam/miteco/es/costas/temas/proteccion-costa/batimetria_ibiza_tcm30-288160.zip", "batimetria_ibiza_tcm30-288160.zip", 40),
     "fondeos": ("https://www.miteco.gob.es/content/dam/miteco/es/biodiversidad/participacion-publica/anexos/informacion_publica/fondeosbaleares/L8-PC_PORTINATX_v2b_f.pdf", "L8-PC_PORTINATX_v2b_f.pdf", 96),
     "ports": ("https://intranet.caib.es/sites/serveiassessoramentambiental/f/571963", "portsib-plan-dragados.pdf", 96),
-    # Enlace corto oficial, como "ports": la dirección archivopub.do respondió HTTP 302 dos veces.
+    # Expediente 120a/2022: el portal retiró estos archivos (HTTP 404 el 25-12-2026, ejecución 51821289576).
+    # archivopub.do solo redirige a este mismo enlace corto. No repetir; ver docs/ALICE-15-NATIVE-FORCINGS.md.
     "ua06": ("https://intranet.caib.es/sites/serveiassessoramentambiental/f/398011", "UA06PO-memoria-anejo.pdf", 48),
     "ua06-ii": ("https://intranet.caib.es/sites/serveiassessoramentambiental/f/398012", "UA06PO-parte-II-planos.pdf", 96),
     "ua06-vii": ("https://intranet.caib.es/sites/serveiassessoramentambiental/f/398017", "UA06PO-parte-VII-planos.pdf", 96),
