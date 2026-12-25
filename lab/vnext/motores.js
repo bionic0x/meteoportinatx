@@ -10,7 +10,7 @@
     c.className = 'base'; caja.prepend(c);
     const fin = new AbortController(), signal = fin.signal;
     const iw = imagen.naturalWidth, ih = imagen.naturalHeight, arriba = merc(box.lat_n), abajo = merc(box.lat_s);
-    let w = 1, h = 1, k = 1, x0 = 0, y0 = 0, espera = 0;      // k: px de pantalla por px de imagen
+    let w = 1, h = 1, k = 1, x0 = 0, y0 = 0, espera = 0, puesto = false;      // k: px de pantalla por px de imagen
     const aImagen = (lon, lat) => [(lon - box.lon_w) / (box.lon_e - box.lon_w) * iw, (merc(lat) - arriba) / (abajo - arriba) * ih];
     const minimo = () => Math.max(w / iw, h / ih);
     function pintar() {
@@ -64,11 +64,11 @@
         return [box.lon_w + x / iw * (box.lon_e - box.lon_w), deMerc(arriba + y / ih * (abajo - arriba))];
       },
       medir(nw, nh) {
-        const primera = w === 1, cx = x0 + w / k / 2, cy = y0 + h / k / 2; w = nw; h = nh;
+        const primera = w === 1 && !puesto, cx = x0 + w / k / 2, cy = y0 + h / k / 2; w = nw; h = nh;
         if (primera) { k = minimo(); x0 = (iw - w / k) / 2; y0 = (ih - h / k) / 2; } else { k = Math.max(k, minimo()); x0 = cx - w / k / 2; y0 = cy - h / k / 2; }
         mover();
       },
-      centrar(lon, lat, escala) { if (escala) k = Math.max(escala, minimo()); const [x, y] = aImagen(lon, lat); x0 = x - w / k / 2; y0 = y - h / k / 2; mover(); }
+      centrar(lon, lat, escala) { puesto = true; if (escala) k = Math.max(escala, minimo()); const [x, y] = aImagen(lon, lat); x0 = x - w / k / 2; y0 = y - h / k / 2; mover(); }
     };
     return api;
   }

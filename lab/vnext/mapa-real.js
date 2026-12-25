@@ -67,7 +67,7 @@
     const min = t => Math.max(0, Math.round((ahora() - E.ms(t)) / 6e4)), edad = () => min(core.issued) + cache;
     const columna = (nombres, p) => nombres.length ? Math.min(...nombres.filter(n => COLUMNA[n]).map(n => km(p, {lat: COLUMNA[n][0], lon: COLUMNA[n][1]}))) : null;
     return {
-      real: true, perfil: (lon, lat) => { const x = Math.round((lon - lons[0]) / PASO), y = Math.round((lat - lats[0]) / PASO); return x < 0 || y < 0 || x >= W || y >= lats.length ? null : deNodo[y * W + x]; },
+      real: true, sinPerfil: R.sinPerfil(core), respaldo: grid.respaldo === true, modeloPuntos: () => [...new Set(pois.map(p => en(p.id).modelo && en(p.id).modeloNombre).filter(Boolean))].join(', '), perfil: (lon, lat) => { const x = Math.round((lon - lons[0]) / PASO), y = Math.round((lat - lats[0]) / PASO); return x < 0 || y < 0 || x >= W || y >= lats.length ? null : deNodo[y * W + x]; },
       /** La temperatura de la malla es la del terreno de cada nodo: solo vale si el sitio está a una altitud parecida. */
       altitudMalla: (lon, lat) => E.enRejilla(grid.lats, grid.lons, grid.elev || [], lon, lat), DESNIVEL_M, distancia: (id, p) => { const c = columna(id ? en(id).perfiles : [], p); return Number.isFinite(c) ? c : null; }, ausentes: AUSENTES, pois, eje, flechas, edad, caducado: () => edad() > ANTIGUO_MIN, fase, avisos: id => en(id).avisos, hoy: id => en(id),
       rejilla: {time: grid.time, lats, lons, fields: {precipitation: grid.fields.precipitation.map(fino), wind_gusts_10m: grid.fields.wind_gusts_10m.map(fino), temperature_2m: grid.fields.temperature_2m.map(fino)}},

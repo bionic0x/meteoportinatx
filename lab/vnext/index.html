@@ -18,16 +18,17 @@
   <pattern id="ry" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.2" height="5" fill="#eaf6ff" opacity=".7"/></pattern>
 </defs></svg>
 <a class="salto" href="#tiempo" data-t="saltar"></a>
-<p class="ejemplo" id="ejemplo"><span data-t="ejemplo"></span> <span id="calculo"></span></p>
+<div class="ejemplo" id="ejemplo" role="region" data-ta="sobreDatos"><span data-t="ejemplo"></span> <span id="calculo"></span></div>
 <header>
   <h1>MeteoPortinatx</h1>
   <label class="solo-ancho"><span class="oculto" data-t="territorio"></span>
     <select id="territorio"><option value="pirineo" data-t="pirineo"></option><option disabled data-t="portinatx"></option></select></label>
   <nav id="vistas" data-ta="vistas"></nav>
-  <button id="enlace" class="solo-ancho" data-t="copiar"></button>
+  <button id="enlace" class="enlace solo-ancho" data-t="copiar"></button>
   <button id="idioma" lang="en" aria-label="Switch to English">EN</button>
 </header>
 <div id="avisos-estado" role="alert"></div>
+<p id="anuncio" class="oculto" role="status"></p>
 <main>
   <section id="hoy" data-ta="hoy"></section>
   <section id="mapa" tabindex="0" role="group" data-ta="mapa">
@@ -36,7 +37,7 @@
     <div id="oficial" class="suelto"></div>
     <div id="leyenda" class="suelto"></div>
     <p id="corta" class="suelto" data-t="corta"></p>
-    <div id="zoom" class="suelto"><button data-z="1.4" data-ta="acercar">+</button><button data-z=".714" data-ta="alejar">−</button><button id="tres">3D</button></div>
+    <div id="zoom" class="suelto"><button data-z="1.4" data-ta="acercar">+</button><button data-z=".714" data-ta="alejar">−</button><button id="tres">3D</button><button id="centra" data-ta="centrar">⌖</button></div>
     <details id="mandos3d" class="suelto" hidden><summary data-t="mandos3d"></summary>
       <div class="cruz"><button data-g="-15,0" data-ta="girarIzq">↺</button><button data-g="15,0" data-ta="girarDer">↻</button><button data-g="0,-8" data-ta="masAlto">⤒</button><button data-g="0,8" data-ta="masBajo">⤓</button></div>
       <label class="fila"><span data-t="altura"></span><select id="exagera"><option value="1">1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></label>
@@ -45,10 +46,11 @@
     <p id="exagera-dice" class="suelto" hidden></p>
   </section>
   <aside id="panel">
-    <section id="capas"><h2 data-t="capas"></h2><ul></ul></section>
     <section id="inspector"></section>
+    <section id="capas"><h2 data-t="capas"></h2><ul></ul></section>
     <section id="corte"></section>
     <details id="texto"><summary data-t="equivalente"></summary><div></div></details>
+    <button class="enlace solo-movil-bloque" data-t="copiar"></button>
     <p class="fuentes"><b data-t="sustituye"></b> <span data-t="fuentes"></span> <span id="atribuciones"></span></p>
   </aside>
 </main>

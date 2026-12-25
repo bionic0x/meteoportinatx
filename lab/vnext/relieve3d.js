@@ -49,7 +49,7 @@
     c *= .86 + .3 * dot(n, normalize(vec3(-.55, .7, -.45))); vec2 ll = geo(vPos.xz);
     if (uPlano) { float l = dot(c, vec3(.3, .55, .15)); c = mix(vec3(.05, .15, .2), vec3(.72, .84, .88), smoothstep(.05, .75, l)); }
     if (uCota) { vec4 qc = campo(ll); float q = qc.y; if (q > FALTA && !(vAlt < q && qc.w > 0.)) { float e = vAlt - q, px = e / max(fwidth(e), 1e-3);
-      if (e >= 0.) c = mix(c, vec3(.92, .97, 1.), .5 * (1. - smoothstep(.35, 1.2, abs(mod(gl_FragCoord.x - gl_FragCoord.y, 7.) - 3.5))));
+      if (e >= 0.) c = mix(c, vec3(.92, .97, 1.), (uPrecip ? .26 : .5) * (1. - smoothstep(.35, 1.2, abs(mod(gl_FragCoord.x - gl_FragCoord.y, 7.) - 3.5))));
       c = mix(c, vec3(.95, .99, 1.), 1. - smoothstep(.8, 1.9, abs(px))); } else c = mix(c, vec3(.4, .46, .49), .75 * trama(14., 3.)); }
     if (uHayRadar) { ivec2 i = ivec2(floor(vec2((ll.x - uRad.x) / uRad.z, (uRad.y - ll.y) / uRad.z))); if (i.x >= 0 && i.y >= 0 && i.x < int(uRadN.x) && i.y < int(uRadN.y)) { float v = texelFetch(uRadar, i, 0).r;
       if (v > 0.) c = mix(c, v < 20. ? vec3(.137, .278, .624) : v < 30. ? vec3(.184, .42, .918) : v < 40. ? vec3(.353, .616, 1.) : vec3(.561, .824, 1.), .84); } }
@@ -58,7 +58,7 @@
     if (uPrecip) {                                         // semitono apoyado en el terreno: lleno nieve, anillo lluvia, aspa si no se sabe
       float fila = round(vPos.z / (uPaso * .866)), des = .5 * mod(fila, 2.), col = round(vPos.x / uPaso - des); vec2 o = vec2((col + des) * uPaso, fila * uPaso * .866), r = (vPos.xz - o) / uPaso, lo = geo(o); vec4 q = campo(lo);
       vec2 uvc = clamp(vUV + vec2((lo.x - ll.x) / (uLon.y - uLon.x), (ll.y - lo.y) / (uLat.x - uLat.z)), 0., 1.); float alt = alturaEn(uvc), l = length(r), w = max(fwidth(l), .004), k = 0.;
-      if (q.x < FALTA || (q.x >= .3 && (q.y < FALTA || (alt >= q.y ? q.z < FALTA : q.w > 0.)))) { float x = min(abs(r.x - r.y), abs(r.x + r.y)) * .707; k = (1. - smoothstep(.05, .05 + w, x)) * (1. - smoothstep(.3, .3 + w, l)); c = mix(c, vec3(.7, .75, .77), k); }
+      if (q.x < FALTA || (q.x >= .3 && (q.y < FALTA || (alt >= q.y ? q.z < FALTA : q.w > 0.)))) { bool nada = q.x < FALTA; float x = (nada ? abs(r.x + r.y) : min(abs(r.x - r.y), abs(r.x + r.y))) * .707, L = nada ? .28 : min(.42, .24 + q.x * .02); k = (1. - smoothstep(.05, .05 + w, x)) * (1. - smoothstep(L, L + w, l)); c = mix(c, nada ? vec3(.54, .6, .63) : vec3(.83, .87, .88), k); }
       else if (q.x >= .3) { float R = min(.44, .13 + q.x * .034); if (alt >= q.z) c = mix(c, vec3(.945, .985, 1.), 1. - smoothstep(R - w, R + w, l)); else { if (alt >= q.y) c = mix(c, vec3(.945, .985, 1.), 1. - smoothstep(.07, .07 + w, l)); c = mix(c, vec3(.56, .824, 1.), 1. - smoothstep(.055, .055 + w, abs(l - max(alt >= q.y ? .2 : .15, R - .05)))); } } }
     if (uNAviso > 2) { vec3 q = poligono(vPos.xz, uAviso, uNAviso); float px = q.y / max(fwidth(q.y), 1e-5); if (uVigente || fract(q.z / (uPaso * 3.4)) < .6) c = px < 1. ? vec3(.04, .067, .075) : px < 3.4 ? vec3(1., .58, .28) : px < 5. ? vec3(.04, .067, .075) : c; }
     float niebla = smoothstep(uLejos * .9, uLejos * 2.6, distance(vPos, uOjo)); color = vec4(mix(c, vec3(.075, .115, .13), niebla * .55), 1.);

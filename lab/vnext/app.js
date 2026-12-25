@@ -2,9 +2,10 @@
   'use strict';
   const E = window.VNextEstado, D = window.VNextCapas, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const caso = new URLSearchParams(location.search).get('caso'), quiere = new URLSearchParams(location.search).get('motor');
+  const angosto = matchMedia('(max-width: 820px)');
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let idioma = 'es';
-  const X = window.VNextTextoHtml(() => idioma), {T, esc, di, num, hora, dia, lapso, sello} = X, H = window.VNextHoy(X, () => idioma), C = window.VNextHoyReal(X, H);
+  const X = window.VNextTextoHtml(() => idioma), {T, esc, di, num, hora, dia, lapso, sello, nombreModelo} = X, H = window.VNextHoy(X, () => idioma), C = window.VNextHoyReal(X, H);
 
   // ── Datos: una sola generación, con el cargador del producto ────────────────────────────────────────────────
   const imagen = await new Promise(ok => {
@@ -37,7 +38,7 @@
   const ejeModelo = core ? grid.time.map(E.utc) : [], ejeCota = core ? extra.cota.time.map(E.utc) : [];
   const ejeRadar = core ? extra.radar.frames.map(f => f.t) : [];
   const AHORA = core ? E.utc(new Date(core.issued).toISOString().slice(0, 19) + 'Z') : '2026-11-29T17:00:00Z', RUN = core && !real ? extra.ejecucion_utc.slice(11, 13) : '', MODELO = F ? F.modelo : core ? core.modelo_nombre[core.modelos[0]] : '';
-  const origen = () => F ? di('real.ejecucion', {m: esc(MODELO), h: hora(AHORA)}) : di('ejecucion', {m: esc(MODELO), h: RUN});
+  const origen = () => F ? di('real.ejecucion', {m: esc(nombreModelo(MODELO)), h: hora(AHORA)}) : di('ejecucion', {m: esc(MODELO), h: RUN});
   const ejeVisto = F ? ejeModelo.filter(t => t > AHORA && E.ms(t) + 2 * 36e5 > Date.now()) : ejeModelo;      // bloques que aún no han terminado
   const PASOS = E.pasos(caso === 'desconocido' || F ? [AHORA] : ejeRadar, core ? extra.radar.huecos : [], ejeVisto);
   const POI = new Map((core ? core.pois : []).map(p => [p.id, p])), OBS = new Map((core ? core.obs : []).map(o => [o.id, o]));
@@ -52,6 +53,7 @@
   const DE_AREA = ['radar', 'precipitacion', 'viento', 'presion', 'cota'], PREVISTAS = ['precipitacion', 'viento', 'presion', 'cota'];
   const VISTAS = {ahora: ['aviso', 'estaciones', 'radar', 'sin_cobertura'], prevision: ['aviso', 'precipitacion', 'viento'], atmosfera: ['viento', 'presion'],
     terreno: ['estaciones'], nieve: ['aviso', 'cota', 'precipitacion'], escenarios: [], forense: null, sepi: null};
+  if (F) VISTAS.atmosfera = null;                          // sin presión ni niveles en altura sería una copia de «Previsión»
   const conVista = v => Object.keys(CAPAS).map(id => ({id, visible: VISTAS[v].includes(id)}));
 
   const enlace = E.deEnlace(location.hash.slice(1));
@@ -78,7 +80,7 @@
   const leer = (campo, lon, lat) => campo ? E.enRejilla(grid.lats, grid.lons, campo, lon, lat) : null;
   function campos(t) {
     const m = E.datoEn(ejeModelo, t), c = E.datoEn(ejeCota, t), f = n => m.hay ? grid.fields[n][m.indice] : null;
-    if (F) return caduco() ? {...NADA, lats: grid.lats, lons: grid.lons, leer, altitud, fase: F.fase, hpa: null, flechas: null} : {lats: grid.lats, lons: grid.lons, leer, altitud, fase: F.fase, precip: f('precipitation'), racha: f('wind_gusts_10m'), temp: f('temperature_2m'), dir: null, hpa: null,
+    if (F) return caduco() ? {...NADA, lats: grid.lats, lons: grid.lons, leer, altitud, fase: F.fase, hpa: null, flechas: []} : {lats: grid.lats, lons: grid.lons, leer, altitud, fase: F.fase, precip: f('precipitation'), racha: f('wind_gusts_10m'), temp: f('temperature_2m'), dir: null, hpa: null,
       cota: m.hay ? F.copo[m.indice] : null, cuajado: m.hay ? F.cuajado[m.indice] : null, tope: m.hay ? F.tope[m.indice] : null, flechas: m.hay ? F.flechas[m.indice] : null};
     return {lats: grid.lats, lons: grid.lons, leer, altitud, fase: E.fase, precip: f('precipitation'), racha: f('wind_gusts_10m'), temp: f('temperature_2m'),
       dir: m.hay ? extra.viento_dir.grados[m.indice] : null, hpa: m.hay ? extra.presion.hpa[m.indice] : null, cota: c.hay ? extra.cota.m[c.indice] : null};
@@ -92,6 +94,7 @@
   function valores(p, t) {
     if (F && p.id) { const v = F.punto(p.id, t); return {...v, fase: v.fase || F.fase(v.precip, null, p.alt_dem)}; }
     const d = campos(t), v = {precip: leer(d.precip, p.lon, p.lat), racha: leer(d.racha, p.lon, p.lat), temp: leer(d.temp, p.lon, p.lat), cota: leer(d.cota, p.lon, p.lat)};
+    if (d.dir) { const i = Math.round((p.lat - grid.lats[0]) / (grid.lats[1] - grid.lats[0])), j = Math.round((p.lon - grid.lons[0]) / (grid.lons[1] - grid.lons[0])); v.dir = d.dir[i * grid.lons.length + j] ?? null; }
     if (F) { v.altMalla = F.altitudMalla(p.lon, p.lat); if (v.altMalla == null || !(Math.abs(v.altMalla - p.alt_dem) <= F.DESNIVEL_M)) { v.sinTemp = v.temp != null; v.temp = null; } v.cuajado = leer(d.cuajado, p.lon, p.lat); v.tope = leer(d.tope, p.lon, p.lat); }
     return {...v, fase: d.fase(v.precip, v.cota, p.alt_dem, v.cuajado, v.tope)};
   }
@@ -143,7 +146,7 @@
       const c = S.valor.camara3d; motor.exagerar(c.exageracion); motor.camara.rumbo = c.rumbo; motor.camara.inclinacion = c.inclinacion;
       if (camara && camara.vista === vistaCamara()) { const {vista, exag, ...q} = camara; Object.assign(motor.camara, q); motor.girar(0); } else if (enEscenario() || S.valor.cortar) encuadrar();
     } else if (S.valor.foco.id !== 'font_romeu' || ancho < 700) motor.centrar(p.lon, p.lat);
-    document.documentElement.dataset.motor = motor.nombre; todo(); return true;
+    document.documentElement.dataset.motor = motor.nombre; todo(); anunciar(di(motor.tresD ? 'listo3d' : 'listo2d')); return true;
   }
   /** Encuadre por lo que se quiere enseñar: el corte de frente, el escenario desde donde se entiende; si no, la vista general. */
   function encuadrar() {
@@ -174,7 +177,7 @@
       if (S.valor.cortar) rotularCorte();
     } else if (core) {
       const t = S.valor.tiempo.valido_utc, f = camposVistos();
-      if (activa('cota') && f.cota) D.cota(g, motor, f, ancho, alto);
+      if (activa('cota') && f.cota) D.cota(g, motor, f, ancho, alto, activa('precipitacion'));
       if (activa('radar')) { const r = E.datoEn(ejeRadar, t); if (r.hay) D.radar(g, motor, extra.radar, extra.radar.frames[r.indice].dbz); }
       if (S.valor.capas.some(c => c.visible && DE_AREA.includes(c.id) && !conDato(c.id))) D.velo(g, ancho, alto);
       if (activa('sin_cobertura')) D.desconocido(g, motor, extra.radar.sin_cobertura, ancho, alto);
@@ -203,7 +206,7 @@
   function marcas() {
     if (!core || enEscenario()) { for (const b of nodos.values()) b.remove(); nodos.clear(); $('#reticula')?.remove(); return; }
     const t = S.valor.tiempo.valido_utc, est = activa('estaciones'), obs = E.datoEn(CAPAS.estaciones.eje, t).hay, k = motor.escala(), puestos = [];
-    const orden = [...POI.values()].map(p => ({p, o: est && OBS.get(p.id), f: S.valor.foco.id === p.id}))
+    const orden = [...POI.values()].map(p => ({p, o: est && obs && OBS.get(p.id), f: S.valor.foco.id === p.id}))
       .map(x => ({...x, n: x.f ? 0 : x.o ? 1 : x.p.tipo === 'estacion' ? 2 : x.p.tipo === 'pueblo' ? 3 : 4}))
       .filter(x => x.n < 3 || !(motor.tresD && S.valor.cortar) && k > (x.n === 3 ? .62 : .9)).sort((a, b) => a.n - b.n);
     const vivos = new Set(), estorban = $$('#mapa .suelto').filter(e => e.offsetWidth).map(e => [e.offsetLeft, e.offsetTop, e.offsetLeft + e.offsetWidth, e.offsetTop + e.offsetHeight]);
@@ -214,16 +217,16 @@
       if ([...puestos, ...estorban].some(b => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1])) { if (!f) continue; }
       puestos.push(a); vivos.add(p.id);
       let b = nodos.get(p.id);
-      if (!b) { b = document.createElement('button'); b.type = 'button'; b.onclick = () => S.cambiar({foco: {id: p.id}}); $('#marcas').append(b); nodos.set(p.id, b); }
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'm-' + p.id; b.onclick = () => S.cambiar({foco: {id: p.id}}); $('#marcas').append(b); nodos.set(p.id, b); }
       const clase = ['m', p.tipo, o && 'est', o && (!obs || o.T == null) && 'fuera', o && obs && o.edad_min > 90 && 'viejo', f && 'foco'].filter(Boolean).join(' ');
       const valor = o ? (obs && o.T != null ? num(o.T, 1) + '°' : '?') : '', firma = clase + valor + idioma;
       if (b.dataset.f !== firma) {
         b.dataset.f = firma; b.className = clase; b.innerHTML = (o ? `<b>${valor}</b>` : '<i></i>') + `<span>${esc(p.nombre)}</span>`;
         b.setAttribute('aria-label', `${p.nombre}, ${num(p.alt_dem)} m` + (o ? `. ${F ? esc(o.nombre) + '. ' : ''}${T().n[obs && o.T != null ? 'observado' : 'desconocido']}${obs && o.T != null ? ': ' + num(o.T, 1) + ' °C, ' + di('hace', {x: lapso(o.edad_min)}) : ''}` : ''));
       }
-      b.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-${o ? 17 : 6}px)`;
+      b.setAttribute('aria-pressed', !!f); b.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-${o ? 17 : 6}px)`;
     }
-    for (const [id, b] of nodos) if (!vivos.has(id)) { b.remove(); nodos.delete(id); }
+    for (const [id, b] of nodos) if (!vivos.has(id)) { const tenia = document.activeElement === b; b.remove(); nodos.delete(id); if (tenia) caja.focus({preventScroll: true}); }
     let r = $('#reticula'); const f = S.valor.foco;
     if (!f.id) { if (!r) { r = document.createElement('i'); r.id = 'reticula'; $('#marcas').append(r); } const [x, y] = motor.proyectar(f.lon, f.lat); r.style.transform = `translate(${x}px,${y}px)`; } else if (r) r.remove();
   }
@@ -243,21 +246,34 @@
     if (id === 'precipitacion' && conDato(id)) { const [a, b] = bloque(S.valor.tiempo.valido_utc); return di('entreHoras', {a: hora(a), b: hora(b)}); }
     if (id === 'aviso' && F) { const p = foco(), v = p.id && F.avisos(p.id); return di(avisosPunto().length ? 'real.sinContorno' : v && v.consultado ? 'real.ningunAviso' : 'sinEje'); }
     if (id === 'estaciones' && F && conDato(id)) return di('real.ultima');
+    if (id === 'cota' && F && F.sinPerfil) return di('real.faltaCota');
     if (id === 'aviso') { const a = core.avisos[0]; return a ? di('siempre', {a: hora(a.desde), b: hora(a.hasta)}) : di('sinEje'); }
     return id === 'sin_cobertura' ? di('estatico') : frase(lectura(id));
   }
 
+  /** Con poco sitio, la tarjeta y la leyenda se pliegan a una línea que ya dice lo esencial. */
+  const abierto = {};
+  const plegable = (id, linea, html) => angosto.matches ? `<details data-pliega="${id}" ${abierto[id] ? 'open' : ''}><summary>${linea}</summary>${html}</details>` : html;
+  const claseAviso = () => { const a = F && avisosPunto()[0]; return a ? {amarillo: 'n-amarillo', rojo: 'n-rojo', naranja: ''}[a.nivel] ?? 'n-otro' : ''; };
+  /** Qué modelo pinta cada capa: el mapa puede ir con uno de respaldo y los puntos con otro. */
+  const modeloDe = id => id === 'cota' ? '' : ' · ' + esc(nombreModelo(id === 'viento' ? F.modeloPuntos() : MODELO)) + (id !== 'viento' && F.respaldo ? ` (${di('real.respaldo')})` : '');
   /** Durante la transición, las capas que se están dibujando entre dos horas lo dicen también en la leyenda y en la lista. */
   const dibujada = id => activa(id) && PREVISTAS.includes(id) ? `<span class="con-entre">${T().n.interpolado}</span>` : '';
   function pintarCapas() {
-    $('#capas').hidden = enEscenario(); if (enEscenario()) { $('#leyenda').innerHTML = `<p><i class="muestra escenario"></i><span>${di('esc.leyenda')}<small>${T().n.escenario}</small></span></p>`; $('#leyenda').hidden = false; return; }
-    $('#capas ul').innerHTML = !core ? '' : Object.keys(CAPAS).map(id => `<li class="${conDato(id) ? '' : 'sin'}"><label><input type="checkbox" id="c-${id}" ${activa(id) ? 'checked' : ''}>
-      <i class="muestra ${CAPAS[id].naturaleza} ${id}"></i><span><b>${T().c[id]}</b><small>${dibujada(id)}<span class="sin-entre">${T().n[CAPAS[id].naturaleza]} · ${situacion(id)}</span></small></span></label></li>`).join('') + ausentes.map(id => `<li class="sin ausente"><i class="muestra desconocido"></i><span><b>${T().c[id]}</b><small>${di('real.ausente')}</small></span></li>`).join('');
+    $('#capas').hidden = enEscenario(); if (enEscenario()) { pone('#leyenda', `<p><i class="muestra escenario"></i><span>${di('esc.leyenda')}<small>${T().n.escenario}</small></span></p>`); $('#leyenda').hidden = false; return; }
+    pone('#capas ul', !core ? '' : Object.keys(CAPAS).map(id => `<li class="${conDato(id) ? '' : 'sin'}"><label><input type="checkbox" id="c-${id}" ${activa(id) ? 'checked' : ''}>
+      <i class="muestra ${CAPAS[id].naturaleza} ${id} ${id === 'aviso' ? claseAviso() : ''}"></i><span><b>${T().c[id]}</b><small>${dibujada(id)}<span class="sin-entre">${T().n[CAPAS[id].naturaleza]} · ${situacion(id)}</span></small></span></label></li>`).join('') + ausentes.map(id => `<li class="sin ausente"><i class="muestra desconocido"></i><span><b>${T().c[id]}</b><small>${di('real.ausente')}</small></span></li>`).join(''));
     const l = S.valor.capas.filter(c => c.visible && c.id !== 'aviso' && c.id !== 'estaciones').map(c => c.id);
-    $('#leyenda').innerHTML = !core ? '' : l.map(id => `<p><i class="muestra ${conDato(id) ? CAPAS[id].naturaleza + ' ' + id : 'desconocido'}"></i><span>${T().c[id]}<small>${dibujada(id)}<span class="sin-entre">${conDato(id) ? T().n[CAPAS[id].naturaleza] : situacion(id)}</span>${conDato(id) && (F && T().real.escala[id] || T().escala[id]) ? ' · ' + (F && T().real.escala[id] || T().escala[id]) : ''}</small></span></p>`).join('') + (F && activa('estaciones') && conDato('estaciones') ? `<p><i class="muestra observado estaciones"></i><span>${T().c.estaciones}<small>${di('real.estacionPie')}</small></span></p>` : '') + (F && S.valor.vista === 'ahora' ? `<p><i class="muestra desconocido"></i><span>${di('real.sinRadar')}<small>${di('real.sinRadarPie')}</small></span></p>` : '');
+    const filas = !core ? '' : l.map(id => `<p><i class="muestra ${conDato(id) ? CAPAS[id].naturaleza + ' ' + id : 'desconocido'}"></i><span>${T().c[id]}<small>${dibujada(id)}<span class="sin-entre">${conDato(id) ? T().n[CAPAS[id].naturaleza] : situacion(id)}</span>${conDato(id) && (F && T().real.escala[id] || T().escala[id]) ? ' · ' + (F && T().real.escala[id] || T().escala[id]) : ''}${F && conDato(id) ? modeloDe(id) : ''}</small></span></p>`).join('') + (F && activa('estaciones') && conDato('estaciones') ? `<p><i class="muestra observado estaciones"></i><span>${T().c.estaciones}<small>${di('real.estacionPie')}</small></span></p>` : '') + (F && S.valor.vista === 'ahora' ? `<p><i class="muestra desconocido"></i><span>${di('real.sinRadar')}<small>${di('real.sinRadarPie')}</small></span></p>` : '');
+    pone('#leyenda', filas && plegable('leyenda', di('leyenda') + (F && S.valor.vista === 'ahora' ? '. ' + di('real.sinRadar') : ''), filas));
     $('#leyenda').hidden = !core || !$('#leyenda').innerHTML;
   }
 
+  /** La línea plegada dice nivel, tipo y vigencia: lo que no puede quedar escondido. */
+  function resumenAviso() {
+    if (F) { const p = foco(); return p.id ? C.avisoLinea(F.hoy(p.id)) : `${sello('desconocido')} ${di('real.libreCorto')}`; }
+    const a = core.avisos[0]; return a ? `<b class="linea-aviso">${esc(T().nivel[a.nivel] || a.nivel)}. ${esc(T().evento[a.evento] || a.evento)}</b> <span class="vigor">${di('vig.' + E.vigencia(a, S.valor.tiempo.valido_utc))}</span>` : `${sello('desconocido')} ${di('avisoCorto')}`;
+  }
   function avisoHtml(lugar) {
     if (F) { const p = foco(); return p.id ? C.avisoMapa(F.hoy(p.id)) : `<p class="vacio">${sello('desconocido')} ${di('real.libre')}</p>`; }
     const a = core && core.avisos[0], trad = x => T().ej[x] || x;
@@ -276,26 +292,35 @@
     const monte = 'M0 120L60 116L110 96L150 44L165 34L182 48L215 92L262 112L320 118L320 132L0 132Z', filas = [0, 1, 2, 3].map(i => cual === 'paso' ? `M6 ${100 - i * 15}C70 ${100 - i * 15} 110 ${74 - i * 15} 165 ${26 - i * 6}S232 ${86 - i * 15} 262 ${84 - i * 15}S300 ${92 - i * 15} 314 ${88 - i * 15}` : i < 3 ? `M6 ${104 - i * 17}C50 ${104 - i * 17} ${74 + i * 6} ${102 - i * 17} ${92 + i * 8} ${96 - i * 17}` : 'M6 30C80 30 120 22 165 20S260 30 314 30');
     return `<svg viewBox="0 0 320 132" role="img" aria-label="${esc(di('esc.' + cual + '.dice'))}"><path d="${monte}" class="suelo"/>${filas.map((d, i) => `<path d="${d}" class="tiza"/>${cual === 'bloqueo' && i < 3 ? `<circle cx="${100 + i * 8}" cy="${96 - i * 17}" r="6" class="tiza lleno"/><path d="M${96 + i * 8} ${92 - i * 17}l8 8m0-8l-8 8" class="tiza fina"/>` : ''}`).join('')}<text x="8" y="14" class="izq">N</text><text x="312" y="14" class="rot">S</text></svg>`;
   }
+  let moviendo = !quieto;                                  // con movimiento reducido empieza parado; siempre se puede parar
   function pintarEscenario() {
-    $('#inspector').innerHTML = `<h2>${di('esc.titulo')}</h2><p class="sello-largo">${sello('escenario')} ${di('esc.aviso')}</p><div class="dos-opciones" role="group" aria-label="${di('esc.titulo')}">${window.VNextEscenarios.IDS.map(k => `<button id="esc-${k}" aria-pressed="${S.valor.escenario === k}">${di('esc.' + k + '.nombre')}</button>`).join('')}</div>
-      <p>${di('esc.' + S.valor.escenario + '.dice')}</p>${esquema(S.valor.escenario)}<p class="pie">${di('esc.' + S.valor.escenario + '.pie')}</p><h3>${di('esc.noDice')}</h3><p>${di('esc.limites')}</p>`;
+    pone('#inspector', `<h2>${di('esc.titulo')}</h2><p class="sello-largo">${sello('escenario')} ${di('esc.aviso')}</p><div class="dos-opciones" role="group" aria-label="${di('esc.titulo')}">${window.VNextEscenarios.IDS.map(k => `<button id="esc-${k}" aria-pressed="${S.valor.escenario === k}">${di('esc.' + k + '.nombre')}</button>`).join('')}</div>
+      <p>${di('esc.' + S.valor.escenario + '.dice')}</p>${esquema(S.valor.escenario)}<p class="pie">${di('esc.' + S.valor.escenario + '.pie')}</p><button id="esc-mueve">${di(moviendo ? 'esc.para' : 'esc.mueve')}</button><h3>${di('esc.noDice')}</h3><p>${di('esc.limites')}</p>`);
+    $('#esc-mueve').onclick = () => { moviendo = !moviendo; todo(); };
     for (const k of window.VNextEscenarios.IDS) $('#esc-' + k).onclick = () => { S.cambiar({escenario: k}); encuadrar(); $('#esc-' + k).focus(); };
   }
+  const may = t => t ? t[0].toUpperCase() + t.slice(1) : '';
   function pintarInspector() {
     if (enEscenario()) return pintarEscenario();
-    if (!core) { $('#inspector').innerHTML = ''; return; }
+    if (!core) { pone('#inspector', ''); return; }
     const p = foco(), t = S.valor.tiempo.valido_utc, f = campos(t), o = OBS.get(p.id), v = c => leer(c, p.lon, p.lat);
     const m = E.datoEn(ejeVisto, t), c = E.datoEn(CAPAS.cota.eje, t), run = origen(), x = valores(p, t), antiguo = caduco() ? '. ' + di('viejo') : '';
-    const notaM = (m.hay ? F && p.id ? di('real.ejecucion', {m: esc(x.modelo || MODELO), h: hora(AHORA)}) : run : frase(m)) + antiguo, pre = x.precip;
-    $('#inspector').innerHTML = `<div class="cab"><h2>${esc(p.nombre)}</h2><span>${num(p.alt_dem)} m</span></div>
+    const deModelo = F && p.id ? di('real.ejecucion', {m: esc(nombreModelo(x.modelo || MODELO)), h: hora(AHORA)}) : run, notaM = m.hay ? caduco() ? may(di('viejo')) : '' : frase(m), pre = x.precip;
+    const conNota = (...l) => may(l.filter(Boolean).join('. ')), rumbo = g => T().rumbos[Math.round(g / 45) % 8], quePre = pre == null ? '' : di('fase.' + x.fase), rad = !F && E.datoEn(ejeRadar, t).hay ? radarEn(p, t) : undefined;
+    pone('#inspector', `<div class="cab"><h2>${esc(p.nombre)}</h2><span>${num(p.alt_dem)} m</span></div>
       <label class="oculto" for="punto">${di('cambiarPunto')}</label><select id="punto">${S.valor.foco.id ? '' : `<option selected>${esc(p.nombre)}</option>`}${opcionesPoi(S.valor.foco.id)}</select>
-      <table><tbody>${fila(di('temperatura'), o && t === AHORA ? u(o.T, 1, '°C') : null, 'observado', !o ? di('sinEstacion') : t !== AHORA ? frase(E.datoEn([o.t], t)) : o.T == null ? di('estNoDa') : di('hace', {x: lapso(o.edad_min)}) + (o.edad_min > 90 ? ', ' + di('viejo') : '') + (F ? '. ' + C.donde(o) : ''))}
-      ${fila(di('temperatura'), u(x.temp, 1, '°C'), 'pronostico', x.sinTemp ? di(x.altMalla == null ? 'sinEje' : 'real.otraAltitud', {z: num(x.altMalla)}) : notaM)}${fila(di('precipitacion'), u(pre, 1, 'mm'), 'pronostico', m.hay ? di('entreHoras', {a: hora(bloque(t)[0]), b: hora(bloque(t)[1])}) + '. ' + notaM : notaM)}${fila(di('racha'), u(x.racha, 0, 'km/h'), 'pronostico', notaM)}
-      ${fila(di('cota'), x.cota == null ? null : u(x.cota, 0, 'm') + (x.tope ? ` ${di('oMenos')}` : ''), 'diagnostico', (c.hay ? F ? di('real.cotaDe') + (p.id && F.distancia(p.id, p) != null ? di('real.columna', {k: num(F.distancia(p.id, p))}) : '') : '' : frase(c)) + (c.hay ? antiguo : ''))}</tbody></table>
-      ${F && !p.id ? `<p class="pie">${di('real.libreCota')}</p>` : `<h3>${di('cotaPunto', {p: esc(p.nombre)})}</h3>${H.grafico(modeloHoy(p))}<p class="pie">${di('cotaPie', {a: num(p.alt_dem)})}${F && F.hoy(p.id).cotas.some(q => q.tope) ? ' ' + di('cotaTope') : ''}</p>`}`;
-    $('#punto').onchange = e => S.cambiar({foco: {id: e.target.value}});
+      <table><thead class="oculto"><tr><th scope="col">${di('variable')}</th><th scope="col">${di('valor')}</th><th scope="col">${di('origen')}</th></tr></thead><tbody>${F && !o ? '' : fila(di('tempMedida'), o && t === AHORA ? u(o.T, 1, '°C') : null, 'observado', !o ? di('sinEstacion') : t !== AHORA ? frase(E.datoEn([o.t], t)) : o.T == null ? di('estNoDa') : di('hace', {x: lapso(o.edad_min)}) + (o.edad_min > 90 ? ', ' + di('viejo') : '') + (F ? '. ' + C.donde(o) : ''))}
+      ${fila(di('tempPrevista'), u(x.temp, 1, '°C'), 'pronostico', x.sinTemp ? di(x.altMalla == null ? 'sinEje' : 'real.otraAltitud', {z: num(x.altMalla)}) : notaM)}${fila(di('precipitacion'), u(pre, 1, 'mm'), 'pronostico', m.hay ? conNota([quePre, di('entreHoras', {a: hora(bloque(t)[0]), b: hora(bloque(t)[1])})].filter(Boolean).join(', '), notaM) : notaM)}${fila(di('racha'), u(x.racha, 0, 'km/h'), 'pronostico', conNota(x.racha != null && x.dir != null && di('vientoDel', {r: rumbo(x.dir)}), notaM))}${!F && f.hpa ? fila(di('presion'), u(v(f.hpa), 0, 'hPa'), 'pronostico', notaM) : ''}${rad === undefined ? '' : fila('Radar', rad == null ? null : u(rad, 0, 'dBZ'), 'observado', rad == null ? di('radarFuera') : '')}
+      ${fila(di('cota'), x.cota == null ? null : u(x.cota, 0, 'm') + (x.tope ? ` ${di('oMenos')}` : ''), 'diagnostico', (F && F.sinPerfil ? may(di('real.faltaCota')) : c.hay ? F ? di('real.cotaDe') + (p.id && F.distancia(p.id, p) != null ? di('real.columna', {k: num(F.distancia(p.id, p))}) : '') : '' : frase(c)) + (c.hay ? antiguo : ''))}</tbody></table>${m.hay ? `<p class="pie">${di('previsionDe', {o: deModelo})}</p>` : ''}${F && F.sinPerfil ? `<p class="pie">${di('real.faltaCotaLarga')}</p>` : ''}${F && F.respaldo && p.id && m.hay ? `<p class="pie">${di('real.otroModelo', {m: esc(nombreModelo(MODELO)), p: esc(nombreModelo(x.modelo || ''))})}</p>` : ''}
+      ${F && F.sinPerfil ? '' : F && !p.id ? `<p class="pie">${di('real.libreCota')}</p>` : `<h3>${di('cotaPunto', {p: esc(p.nombre)})}</h3>${H.grafico(modeloHoy(p))}<p class="pie">${di('cotaPie', {a: num(p.alt_dem)})}${F && F.hoy(p.id).cotas.some(q => q.tope) ? ' ' + di('cotaTope') : ''}</p>`}${F && /^https:/.test(base) ? `<p><a href="${esc(base.replace(/api\/$/, ''))}">${di('real.consola')}</a></p>` : ''}`);
+    $('#punto').onchange = e => { S.cambiar({foco: {id: e.target.value}}); centrarFoco(); };
   }
 
+  function radarEn(p, t) {                               // eco de la celda; null si el radar no la ve
+    const r = extra.radar, i = Math.floor((r.lat_n - p.lat) / r.step), j = Math.floor((p.lon - r.lon_w) / r.step); if (E.dentro(r.sin_cobertura, p.lon, p.lat) || i < 0 || j < 0 || i >= r.nlat || j >= r.nlon) return null;
+    return r.frames[E.datoEn(ejeRadar, t).indice].dbz[i * r.nlon + j] || 0;
+  }
+  const centrarFoco = () => { const p = foco(); motor.centrar(p.lon, p.lat); pintarSobre(); };
   /** Lo mismo que recibe la pantalla con datos reales, aquí desde el ejemplo. */
   function modeloHoy(p) {
     if (F) return {...F.hoy(p.id), marca: E.ms(S.valor.tiempo.valido_utc)};
@@ -304,17 +329,17 @@
   }
 
   function pintarCorte() {
-    if (!core || enEscenario()) { $('#corte').innerHTML = ''; return; }
+    if (!core || enEscenario()) { pone('#corte', ''); return; }
     const {a, b} = S.valor.corte, A = POI.get(a), B = POI.get(b), f = campos(S.valor.tiempo.valido_utc), n = 160, W = 320, H = 130;
     const km = Math.hypot((B.lon - A.lon) * 82, (B.lat - A.lat) * 111.2), q = [...Array(n)].map((_, i) => { const u = i / (n - 1), lon = A.lon + (B.lon - A.lon) * u, lat = A.lat + (B.lat - A.lat) * u; return [altitud(lon, lat), leer(f.cota, lon, lat)]; });
     const lo = Math.floor(Math.min(...q.map(v => Math.min(v[0], v[1] ?? 9999))) / 500) * 500, hi = Math.max(3000, ...q.map(v => v[0])), x = i => 36 + i / (n - 1) * (W - 44), y = z => 8 + (hi - z) / (hi - lo) * (H - 28);
     const suelo = q.map((v, i) => `${x(i).toFixed(1)} ${y(v[0]).toFixed(1)}`).join('L'), hay = q.every(v => v[1] != null) && !(f.tope && f.tope.some(v => v > 0));
     const nieve = hay ? `<path d="M${q.map((v, i) => `${x(i).toFixed(1)} ${y(Math.max(v[0], v[1])).toFixed(1)}`).join('L')}L${q.map((v, i) => `${x(i).toFixed(1)} ${y(v[1]).toFixed(1)}`).reverse().join('L')}Z" fill="url(#ry)"/><path d="M${q.map((v, i) => `${x(i).toFixed(1)} ${y(v[1]).toFixed(1)}`).join('L')}" class="linea"/>` : '';
-    $('#corte').innerHTML = `<h2>${di('corte')}</h2><div class="dos"><label>${di('de')} <select id="ca">${opcionesPoi(a)}</select></label><label>${di('a')} <select id="cb">${opcionesPoi(b)}</select></label></div>
+    pone('#corte', `<h2>${di('corte')}</h2><div class="dos"><label>${di('de')} <select id="ca">${opcionesPoi(a)}</select></label><label>${di('a')} <select id="cb">${opcionesPoi(b)}</select></label></div>
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${A.nombre} – ${B.nombre}, ${num(km)} km, ${num(Math.min(...q.map(v => v[0])))}–${num(Math.max(...q.map(v => v[0])))} m`)}">
       ${[1000, 2000, 3000].filter(z => z >= lo && z <= hi).map(z => `<text x="31" y="${y(z) + 4}" class="eje">${z}</text><line x1="36" x2="${W - 8}" y1="${y(z)}" y2="${y(z)}" class="rejilla"/>`).join('')}
       <path d="M36 ${H - 20}L${suelo}L${W - 8} ${H - 20}Z" class="suelo"/>${nieve}<text x="36" y="${H - 4}" class="izq">${esc(A.nombre)}</text><text x="${W - 8}" y="${H - 4}" class="rot">${esc(B.nombre)}, ${num(km)} km</text></svg>
-      <p class="pie">${di(hay ? 'cortePie' : 'corteSin')}</p>`;
+      <p class="pie">${di(hay ? 'cortePie' : 'corteSin')}</p>`);
     $('#ca').onchange = e => S.cambiar({corte: {a: e.target.value, b}}); $('#cb').onchange = e => S.cambiar({corte: {a, b: e.target.value}});
   }
 
@@ -322,7 +347,7 @@
     const l = [], t = S.valor.tiempo.valido_utc;
     if (core) {
       const f = campos(t), a = core.avisos[0], est = E.datoEn(CAPAS.estaciones.eje, t).hay;
-      if (activa('aviso') && F) { const p = foco(), v = p.id && F.avisos(p.id).lista[0]; l.push(v ? di('real.textoAviso', {n: T().nivel[v.nivel] || v.nivel, z: v.area, p: p.nombre}) : di('avisoNo')); }
+      if (activa('aviso') && F) { const p = foco(), v = p.id && F.avisos(p.id).lista[0]; l.push(v ? di('real.textoAviso', {n: C.titulo(v), z: v.area, p: p.nombre}) : di('avisoNo')); }
       else if (activa('aviso')) l.push(a ? di('textoAviso', {n: (T().nivel[a.nivel] || a.nivel).toLowerCase(), e: (T().evento[a.evento] || a.evento).toLowerCase(), z: T().ej[a.area] || a.area, v: di('siempre', {a: hora(a.desde), b: hora(a.hasta)})}) : di('avisoNo'));
       if (activa('estaciones')) l.push(di('textoEst', {l: est ? core.obs.map(o => `${o.nombre} ${o.T == null ? di('desc').toLowerCase() : num(o.T, 1) + ' °C'}${o.edad_min > 90 ? ` (${di('viejo')}, ${di('hace', {x: lapso(o.edad_min)})})` : ''}`).join('; ') : di('sinEje').toLowerCase()}));
       for (const [id, campo, un, d] of [['precipitacion', f.precip, 'mm', 1], ['viento', f.racha, 'km/h', 0], ['presion', f.hpa, 'hPa', 0], ['cota', f.cota, 'm', 0]]) if (activa(id)) {
@@ -338,8 +363,8 @@
     if (!core) { $('#hoy').innerHTML = ''; return; }
     if (F) {
       const p = S.valor.foco.id ? foco() : POI.get(CASA), d = F.hoy(p.id), abiertos = $$('#hoy details').map(e => e.open);
-      $('#hoy').innerHTML = C.html(core, d, {opciones: opcionesPoi(p.id), copia: !/^https?:/.test(base), acciones: `<button class="principal" id="ver-mapa">${di('verMapa')}</button>`});
-      $$('#hoy details').forEach((e, i) => { e.open = !!abiertos[i]; }); $('#punto-hoy').onchange = e => S.cambiar({foco: {id: e.target.value}});
+      pone('#hoy', C.html(core, d, {opciones: opcionesPoi(p.id), copia: !/^https?:/.test(base), acciones: `<button class="principal" id="ver-mapa">${di('verMapa')}</button>`}));
+      $$('#hoy details').forEach((e, i) => { e.open = !!abiertos[i]; }); $('#punto-hoy').onchange = e => { S.cambiar({foco: {id: e.target.value}}); centrarFoco(); };
       const mal = d.serie.find(s => s.fase !== 'seco' && PASOS.some(q => q.t === s.t)) || {};
       $('#ver-mapa').onclick = () => { pantalla('mapa'); const t = mal.t || (PASOS.find(q => q.naturaleza === 'pronostico') || PASOS[0]).t; S.cambiar({foco: {id: p.id}, vista: 'nieve', capas: conVista('nieve'), tiempo: {valido_utc: t}}); motor.centrar(p.lon, p.lat, .8); caja.focus(); };
       return;
@@ -348,7 +373,7 @@
     $('#hoy').innerHTML = H.html({...m, opciones: opcionesPoi(p.id), avisos: avisoHtml(p), origen: di('ejecucion', {m: esc(MODELO), h: RUN}) + '.',
       medido: o && o.T != null ? {T: o.T, viento: o.viento, edad: o.edad_min, viejo: o.edad_min > 90} : null, sinMedida: o ? 'estNoDa' : 'sinEstacion',
       acciones: `<button class="principal" id="ver-mapa">${di('verMapa')}</button>`});
-    $('#punto-hoy').onchange = e => S.cambiar({foco: {id: e.target.value}});
+    $('#punto-hoy').onchange = e => { S.cambiar({foco: {id: e.target.value}}); centrarFoco(); };
     $('#ver-mapa').onclick = () => { pantalla('mapa'); S.cambiar({vista: 'nieve', capas: conVista('nieve'), ...(r.nieva ? {tiempo: {valido_utc: m.serie[r.fases.indexOf('nieve')].t}} : {})}); const q = foco(); motor.centrar(q.lon, q.lat, .8); caja.focus(); };
   }
 
@@ -363,7 +388,7 @@
       if (q && x.naturaleza === 'pronostico') { const w = valores(q, x.t), v = w.precip, k = caduco() ? 'desconocido' : w.fase; marca = k === 'seco' ? '' : `<u class="${k}" style="--r:${Math.min(16, 5 + Math.sqrt(v || 0) * 4).toFixed(0)}px"></u>`; }
       return `<span class="p ${x.naturaleza} ${j === i ? 'es' : ''} ${j === corteEn ? 'corte' : ''}" data-i="${j}">${nuevo ? `<s>${dia(x.t)}</s>` : ''}${marca}<time>${x.naturaleza === 'pronostico' ? h.slice(0, 2) : h}</time></span>`;
     }).join('');
-    const cual = {d: dia(p.t, true), h: hora(p.t), m: MODELO, z: E.desfase(p.t)};
+    const cual = {d: dia(p.t, true), h: hora(p.t), m: nombreModelo(MODELO), z: E.desfase(p.t)};
     const mixto = core && PREVISTAS.some(id => activa(id) && conDato(id)), hayMedida = core && (!F && conDato('radar') || conDato('estaciones'));
     const hayPrevision = core && PREVISTAS.some(conDato), vacio = p.naturaleza === 'observado' ? !hayMedida : p.naturaleza === 'pronostico' && !hayPrevision;
     const dice = p.naturaleza === 'observado' ? di(!hayMedida ? 'leeNada' : F ? 'real.leeAhora' : mixto ? 'leeMixto' : 'leeAhora', cual) : p.naturaleza === 'pronostico' ? di(hayPrevision ? 'leePro' : 'leeNada', cual) : di('leeHueco', cual);
@@ -386,10 +411,15 @@
   let cuadro = 0, sigue = null, propio = false;
   const avanzar = n => { propio = true; irA(n); propio = false; };
   /** Si alguien toca la hora o la vista durante la reproducción, se para. Si toca las capas, la transición se corta y se vuelve a decidir con las nuevas. */
+  let espera = 0;
+  /** Un cambio hecho por la persona se anuncia una vez, con hora y naturaleza. Durante la reproducción no se lee cada paso. */
+  function anunciar(t) { clearTimeout(espera); espera = setTimeout(() => { $('#anuncio').textContent = t; }, 250); }
   function alCambiar(_, parcial) {
     if (reloj && !propio && (parcial.tiempo || parcial.vista)) { clearTimeout(reloj); cancelAnimationFrame(cuadro); reloj = 0; entre = null; }
     else if (entre && parcial.capas) { cancelAnimationFrame(cuadro); entre = null; reloj = setTimeout(sigue, 700); }
     todo();
+    if (!reloj && core && !enEscenario() && (parcial.tiempo || parcial.foco || parcial.vista || parcial.cortar != null)) anunciar([parcial.vista && di(parcial.vista), parcial.foco && foco().nombre, parcial.cortar != null && di(parcial.cortar ? 'cortado' : 'sinCortar'), $('#barra').getAttribute('aria-valuetext')].filter(Boolean).join('. '));
+    else if (parcial.vista || parcial.escenario) anunciar(di('esc.' + S.valor.escenario + '.nombre') + '. ' + T().n.escenario);
   }
   /** Observado: fotogramas medidos, uno tras otro y con sus huecos. Pronóstico: cada hora se detiene y entre dos horas hay una
       transición dibujada, solo si las capas a la vista tienen dato en las dos. Con movimiento reducido, sin transición. */
@@ -426,15 +456,17 @@
     n.firstChild.style.transform = `rotate(${-g}deg)`; n.setAttribute('aria-label', di('miraAl', {r: T().rumbos[Math.round(g / 45) % 8]}));
   }
   function pintar3d() {
-    const si = !!motor.tresD, c = S.valor.camara3d; $('#tres').setAttribute('aria-pressed', si); $('#tres').textContent = si ? '2D' : '3D'; $('#tres').setAttribute('aria-label', di(si ? 'verMapa2d' : 'verMaqueta')); $('#mandos3d').hidden = $('#exagera-dice').hidden = !si; $('#mapa').classList.toggle('en-3d', si); if (!si) return;
+    const si = !!motor.tresD, c = S.valor.camara3d; $('#tres').setAttribute('aria-pressed', si); $('#tres').textContent = '3D'; $('#tres').setAttribute('aria-label', di('verMaqueta')); $('#mandos3d').hidden = $('#exagera-dice').hidden = !si; $('#mapa').classList.toggle('en-3d', si); if (!si) return;
     $('#exagera').value = String(c.exageracion); $('#exagera-dice').innerHTML = `<b id="norte" role="img"><i>↑</i> N</b> ${c.exageracion === 1 ? di('sinExagerar') : di('exageracion', {n: num(c.exageracion, c.exageracion % 1 ? 1 : 0)}).replace(/\)(\..*)$/, ')<span class="solo-ancho">$1</span>')}`; norte();
     $('#cortar').checked = !!S.valor.cortar; $('#cortar').closest('label').hidden = enEscenario();
   }
+  /** Repinta solo si cambia: rehacer lo mismo quita el foco y la posición de lectura. */
+  const puesto = new Map(), pone = (s, html) => { const e = $(s); if (puesto.get(s) === html && e.childNodes.length) return; puesto.set(s, html); e.innerHTML = html; };
   function rotulos() {
     document.documentElement.lang = idioma;
     $$('[data-t]').forEach(e => { e.textContent = di(real && e.dataset.t === 'ejemplo' ? enEscenario() ? 'real.cartelEsc' : 'real.cartelMapa' : e.dataset.t); }); $$('[data-ta]').forEach(e => e.setAttribute('aria-label', di(e.dataset.ta)));
     $('#idioma').textContent = idioma === 'es' ? 'EN' : 'ES'; $('#idioma').lang = idioma === 'es' ? 'en' : 'es'; $('#idioma').setAttribute('aria-label', idioma === 'es' ? 'Switch to English' : 'Cambiar a español');
-    $('#vistas').innerHTML = Object.keys(VISTAS).map(v => `<button data-v="${v}" aria-pressed="${S.valor.vista === v}" ${VISTAS[v] && core ? '' : `disabled title="${di('pendiente')}"`}>${di(v)}</button>`).join('');
+    pone('#vistas', Object.keys(VISTAS).filter(v => VISTAS[v]).map(v => `<button id="v-${v}" data-v="${v}" aria-pressed="${S.valor.vista === v}" ${core ? '' : 'disabled'}>${di(v)}</button>`).join(''));
     for (const [id, x] of [...avisos]) avisar(id, ...x);
     if (F) {
       $('#calculo').innerHTML = enEscenario() ? '' : di('real.calculado', {x: di('hace', {x: lapso(F.edad())})}) + (/^https?:/.test(base) ? '' : ' ' + di('real.captura')); $('#atribuciones').innerHTML = C.fuentes(core); if (caduco()) avisar('antiguo', 'real.mapaAntiguo', {x: lapso(F.edad())}); else quitarAviso('antiguo');
@@ -447,7 +479,7 @@
   function todo() {
     const con = document.activeElement && document.activeElement.id;
     rotulos(); pintarCapas(); pintarInspector(); pintarCorte(); pintarTexto(); pintarHoy(); pintarTiempo();
-    $('#oficial').innerHTML = enEscenario() ? `<p class="esquema">${sello('escenario')} ${di('esc.aviso')}</p>` : core && activa('aviso') ? avisoHtml() : ''; pintar3d();
+    pone('#oficial', enEscenario() ? `<p class="esquema">${sello('escenario')} ${di('esc.aviso')}</p>` : core && activa('aviso') ? plegable('aviso', resumenAviso(), avisoHtml()) : ''); pintar3d();
     if (motor.tresD) { const q = S.valor.corte; motor.cortar(core && S.valor.cortar && !enEscenario() ? {a: POI.get(q.a), b: POI.get(q.b)} : null); motor.datos(datosMapa()); } pintarSobre();
     if (con && document.activeElement.id !== con) { const e = document.getElementById(con); if (e) e.focus({preventScroll: true}); }
   }
@@ -456,14 +488,16 @@
   $('#vistas').onclick = e => { const v = e.target.closest('[data-v]:not(:disabled)'); if (v) { if (reloj) parar(); const n = v.dataset.v, antes = enEscenario(), prevista = VISTAS[n].some(id => PREVISTAS.includes(id)) && PASOS[paso()].naturaleza !== 'pronostico'; S.cambiar({vista: n, capas: conVista(n), ...(prevista ? {tiempo: {valido_utc: PASOS.find(p => p.naturaleza === 'pronostico').t}} : n === 'ahora' && PASOS[paso()].naturaleza === 'pronostico' ? {tiempo: {valido_utc: AHORA}} : {})}); $(`[data-v=${v.dataset.v}]`).focus(); if (antes || enEscenario()) encuadrar(); } };
   $('#capas').onchange = e => { const id = e.target.id.slice(2); S.cambiar({capas: S.valor.capas.map(c => c.id === id ? {...c, visible: e.target.checked} : c)}); $('#c-' + id).focus(); };
   $('#idioma').onclick = () => { idioma = idioma === 'es' ? 'en' : 'es'; todo(); };
-  $('#enlace').onclick = async e => { const u = location.href.split('#')[0] + '#' + E.aEnlace(S.valor); try { await navigator.clipboard.writeText(u); e.target.textContent = di('copiado'); } catch (_) { location.hash = E.aEnlace(S.valor); } };
+  for (const b of $$('.enlace')) b.onclick = async e => { const u = location.href.split('#')[0] + '#' + E.aEnlace(S.valor); try { await navigator.clipboard.writeText(u); e.target.textContent = di('copiado'); anunciar(di('copiado')); } catch (_) { location.hash = E.aEnlace(S.valor); anunciar(di('enBarra')); } };
+  $('#mapa').addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.pliega; if (k) { abierto[k] = e.target.open; if (e.target.open) $$('#mapa details[data-pliega]').forEach(d => { if (d !== e.target) d.open = false; }); pintarSobre(); } }, true);
+  $('#centra').onclick = centrarFoco;
   $('#zoom').onclick = e => e.target.dataset.z && motor.zoom(+e.target.dataset.z);
   $('#tres').onclick = () => { $('#mandos3d').open = !angosto.matches; return relieve(!motor.tresD); };
   $('#mandos3d').onclick = e => { const b = e.target.closest('[data-g]'); if (b) { const [r, i] = b.dataset.g.split(',').map(Number); motor.girar(r, i); S.valor.camara3d = {...S.valor.camara3d, rumbo: motor.camara.rumbo, inclinacion: motor.camara.inclinacion}; } };
   $('#exagera').onchange = e => { motor.exagerar(+e.target.value); S.cambiar({camara3d: {...S.valor.camara3d, exageracion: +e.target.value, rumbo: motor.camara.rumbo, inclinacion: motor.camara.inclinacion}}); };
   $('#cortar').onchange = e => { S.cambiar({cortar: e.target.checked}); encuadrar(); };
   // Las líneas del escenario avanzan solo si se admite movimiento; las flechas ya dicen el sentido
-  if (!quieto) setInterval(() => { if (enEscenario() && !document.hidden) { avance = (avance + 2) % 100; pintarSobre(); } }, 60);
+  setInterval(() => { if (moviendo && enEscenario() && !document.hidden) { avance = (avance + 2) % 100; pintarSobre(); } }, 60);
   $('#barra').onclick = e => { const p = e.target.closest('.p'); if (p) { if (reloj) parar(); irA(+p.dataset.i); } };
   $('#antes').onclick = () => irA(Math.max(0, paso() - 1)); $('#despues').onclick = () => irA(Math.min(PASOS.length - 1, paso() + 1)); $('#reproducir').onclick = reproducir;
   $('#barra').onkeydown = e => { const n = {ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1}[e.key]; if (n) irA(Math.min(PASOS.length - 1, Math.max(0, paso() + n))); else if (e.key === 'Home') irA(0); else if (e.key === 'End') irA(PASOS.length - 1); else if (e.key === ' ') reproducir(); else return; e.preventDefault(); };
@@ -473,8 +507,8 @@
   // Las edades avanzan solas, y al pasar el límite el mapa deja de pintar el cálculo
   if (F) setInterval(() => { if (reloj || document.hidden || !caduco() && document.activeElement?.tagName === 'SELECT') return; core.obs = F.medidas(); OBS.clear(); for (const o of core.obs) OBS.set(o.id, o); todo(); }, 6e4);
 
-  const angosto = matchMedia('(max-width: 820px)'), estrecho = angosto.matches; document.body.classList.toggle('sin-datos', !core);
-  angosto.addEventListener('change', e => { if (!e.matches) pantalla('mapa'); });
+  const estrecho = angosto.matches; document.body.classList.toggle('sin-datos', !core);
+  angosto.addEventListener('change', e => { if (!e.matches) pantalla('mapa'); todo(); });
   todo(); pantalla(estrecho && core ? 'hoy' : 'mapa'); new ResizeObserver(medir).observe(caja);
   if (estrecho && core) { const p = foco(); motor.centrar(p.lon, p.lat, .8); }
   await motor.listo; pintarSobre();

@@ -14,12 +14,12 @@
       if (fase === 'nieve') { g.fillStyle = NIEVE; g.arc(x, y, r, 0, 6.283); g.fill(); }
       else if (fase === 'lluvia') { g.strokeStyle = LLUVIA[3]; g.arc(x, y, Math.max(2, r - .6), 0, 6.283); g.stroke(); }
       else if (fase === 'mixta') { const R = Math.max(3.4, r - .4); g.strokeStyle = LLUVIA[3]; g.arc(x, y, R, 0, 6.283); g.stroke(); g.beginPath(); g.fillStyle = NIEVE; g.arc(x, y, R * .42, 0, 6.283); g.fill(); }
-      else { g.strokeStyle = '#a9b6bb'; g.moveTo(x - 3, y - 3); g.lineTo(x + 3, y + 3); g.moveTo(x + 3, y - 3); g.lineTo(x - 3, y + 3); g.stroke(); }
+      else { const l = p == null ? 3 : Math.min(5.5, 2.6 + p * .4); g.strokeStyle = p == null ? '#8a9aa1' : '#d3dde0'; g.moveTo(x + l, y - l); g.lineTo(x - l, y + l); if (p != null) { g.moveTo(x - l, y - l); g.lineTo(x + l, y + l); } g.stroke(); }   // raya: sin dato; aspa: llueve o nieva, no se sabe qué
     }
   }
 
-  function cota(g, m, d, w, h) {              // diagnóstico: terreno por encima de la cota de nieve
-    g.lineWidth = 1.1; g.strokeStyle = NIEVE; g.globalAlpha = .5; g.beginPath();
+  function cota(g, m, d, w, h, suave) {       // diagnóstico: terreno por encima de la cota de nieve; más tenue si encima va la precipitación
+    g.lineWidth = 1.1; g.strokeStyle = NIEVE; g.globalAlpha = suave ? .26 : .5; g.beginPath();
     const p = 7, nose = [];
     for (let y = 0; y < h; y += p) for (let x = 0; x < w; x += p) {
       const [lon, lat] = m.aCoordenadas(x, y), c = d.leer(d.cota, lon, lat);
@@ -78,6 +78,7 @@
       const puestas = []; for (const f of [...d.flechas].sort((a, b) => (b.v ?? -1) - (a.v ?? -1))) {
         if (f.v == null || f.a == null) continue; const [x, y] = m.proyectar(f.lon, f.lat); if (x < 0 || y < 0 || x > w || y > h || m.visible && !m.visible(f.lon, f.lat) || puestas.some(q => Math.hypot(q[0] - x, q[1] - y) < 40)) continue;
         puestas.push([x, y]); flecha(g, m, f.lon, f.lat, f.v, f.a, 24);         // sobre el punto, para que su rótulo no la tape
+        g.setLineDash([]); g.font = '600 13px "IBM Plex Mono", ui-monospace, monospace'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = 'rgba(8,14,16,.85)'; g.strokeText(Math.round(f.v), x + 20, y - 24); g.fillStyle = '#e9e2ff'; g.fillText(Math.round(f.v), x + 20, y - 24);
       }
       g.setLineDash([]); return;
     }

@@ -110,7 +110,7 @@ const {chromium} = require('playwright'), fs = require('node:fs'), path = requir
   const nieve = {lluvia: {arome: bloques(15, {2: 4, 3: 2.5})}, avisos: [aviso('france', 'Pyrénées-Orientales', -1, 9)], obs: [{nombre: 'Buena', red: 'AEMET', lat: 42.512, lon: 2.0392, alt: 1650, T: -1.5, viento: 12, t: z(0)}]};
   let p = await abrir(paquete(nieve)), t = await ver(p);
   a.match(await p.locator('#ejemplo').innerText(), /datos reales[\s\S]*no es un aviso oficial/); a.doesNotMatch(t, /inventad.*previsión|fictici/);
-  a.match(t, /El modelo espera nieve en Font-Romeu desde el lunes a las 21:00 hasta el martes a las 03:00\./); a.match(t, /Previsto en 45 horas/); a.match(t, /Nieve, en agua\s+6,5 mm/); a.match(t, /Racha más alta en 24 h\s+54 km\/h/);
+  a.match(t, /El modelo espera nieve en Font-Romeu desde el lunes a las 21:00 hasta el martes a las 03:00\./); a.match(t, /Previsto en 45 horas/); a.match(t, /Nieve prevista, en agua\s+6,5 mm/); a.match(t, /Racha más alta en 24 h\s+54 km\/h/);
   a.match(t, /Datos calculados hace 6 min/); a.match(t, /Aviso por nieve o hielo[\s\S]*Font-Romeu está en la zona avisada: Pyrénées-Orientales[\s\S]*En vigor ahora[\s\S]*Moderate snow-ice warning/);
   a.match(t, /−1,5 °C[\s\S]*Buena \(AEMET\), a 0,8 km y 123 m más abajo/); a.match(t, /Precipitación y viento: AROME HD 1,5 km[\s\S]*otro modelo, ARPEGE, perfil de la vertiente sur/); a.doesNotMatch(t, /engelante/); a.match(t, /Open-Meteo\.com \(CC BY 4\.0\)[\s\S]*Fuente de prueba/); a.match(t, /No sustituye a AEMET/); a.match(t, /pueden no cuajar/);
   a.deepEqual(await p.locator('svg.cota circle').evaluateAll(l => l.map(c => c.getAttribute('class'))), ['nieve', 'nieve']);
@@ -122,7 +122,7 @@ const {chromium} = require('playwright'), fs = require('node:fs'), path = requir
 
   // Precipitación por debajo de una cota censurada: ni «nieva» ni «no nieva»
   p = await abrir(paquete({lluvia: nieve.lluvia, cota: () => ({cota_copo_m: 2282, cota_estado: 'CENSURADA_SUPERFICIE'})}), {width: 320}); t = await ver(p);
-  a.match(t, /Hay precipitación prevista en Font-Romeu, pero no se puede decir si sería lluvia o nieve/); a.doesNotMatch(t, /no da nieve/); a.match(t, /Nieve, en agua\s+Desconocido/); a.match(t, /2282 m o menos/); a.match(t, /La trama marca/);
+  a.match(t, /Se esperan 6,5 mm de precipitación en Font-Romeu entre el lunes a las 21:00 y el martes a las 03:00, pero no se puede decir si sería lluvia o nieve/); a.doesNotMatch(t, /no da nieve/); a.match(t, /Nieve prevista, en agua\s+Desconocido/); a.match(t, /2282 m o menos/); a.match(t, /La trama marca/);
   a.equal(await p.locator('svg.cota .nose').count(), 2); a.ok(await p.locator('svg.cota .hueco').count() > 20); await cerrar(p);
 
   // Sin perfil, sin serie y sin consulta de avisos: todo desconocido y nada a cero
@@ -132,7 +132,7 @@ const {chromium} = require('playwright'), fs = require('node:fs'), path = requir
   // Bourg-Madame no hereda los avisos de España, y un rojo no se esconde tras un amarillo. Camurac: no se consulta
   const varios = [aviso('france', 'Pyrénées-Orientales', -9, 9), {...aviso('france', 'Pyrénées-Orientales', -1, 9, 'Severe wind warning'), nivel: 'rojo', hasta: '', vigencia: 'SIN FIN DECLARADO', emitido: z(-3)}, {...aviso('france', 'Pyrénées-Orientales', -1, 9), nivel: 'naranja', desde: ''}];
   p = await abrir(paquete({avisos: varios})); await p.selectOption('#punto-hoy', 'bourg_madame'); t = await ver(p); a.doesNotMatch(t, /Ningún aviso/);
-  a.match(await p.locator('#hoy .oficial').first().innerText(), /Nivel rojo\. Aviso por viento[\s\S]*Emitido: lun 28 13:00[\s\S]*Bourg-Madame está en la zona avisada[\s\S]*sin fin declarado[\s\S]*En vigor ahora/); a.match(t, /Otros avisos: 2\. El más alto, nivel naranja/);
+  a.match(await p.locator('#hoy .oficial').first().innerText(), /Nivel rojo\. Aviso por viento[\s\S]*Emitido: lun 28 13:00[\s\S]*Bourg-Madame está en la zona avisada[\s\S]*sin fin declarado[\s\S]*En vigor ahora/); a.match(t, /Otros avisos: 2 \(hasta nivel naranja\)/);
   const marco = await p.locator('#hoy .oficial').evaluateAll(l => l.map(e => getComputedStyle(e).borderTopColor)); a.equal(new Set(marco).size, 3, 'cada nivel, su color');
   // El minutero actualiza las edades sin cerrar lo abierto, sin mover el foco y sin volver a anunciar
   await p.locator('#hoy summary').click(); a.match(await ver(p), /Puede estar en vigor: el horario no se puede verificar/); await p.focus('#punto-hoy'); await p.evaluate(() => { window.anuncios = 0; new MutationObserver(() => window.anuncios++).observe(document.querySelector('#anuncio'), {childList: true, characterData: true, subtree: true}); });

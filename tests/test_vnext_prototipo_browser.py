@@ -93,7 +93,7 @@ const [chrome, root] = process.argv.slice(1), tipos = {html: 'text/html', js: 't
      const m = [...document.querySelectorAll('#inspector tbody tr')].map(f => f.children[1].textContent);
      return {m, marcas: [...document.querySelectorAll('.p')].map(e => (e.querySelector('u') || {}).className || 'seco')}; }); }, [q.id, horas]);
    const numero = x => /Desconocido/.test(x) ? null : Number(x.replace('−', '-').replace(/\./g, '').replace(',', '.').match(/-?[\d.]+/)[0]);
-   quiere.forEach((x, i) => { const [, , pr, ra, co] = ve[i].m.map(numero); vistos.add(faseDe(x, q));
+   quiere.forEach((x, i) => { const [, , pr, ra, , co] = ve[i].m.map(numero); vistos.add(faseDe(x, q));
     for (const [visto, real, tol] of [[pr, x.precip, .051], [ra, x.racha, .51], [co, x.cota, .51]]) a.ok(real == null ? visto == null : visto != null && Math.abs(visto - real) <= tol, `${q.id} ${x.t} ${visto} ${real}`); });
    a.deepEqual(ve[0].marcas.slice(-horas.length), quiere.map(x => faseDe(x, q)), 'línea de tiempo ' + q.id);
    a.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#inspector svg circle')].map(c => c.getAttribute('class'))), serie(q, ['2026-11-29T17:00', ...horas]).map(x => faseDe(x, q)).filter(k => /nieve|lluvia/.test(k)), 'gráfico ' + q.id);
@@ -116,7 +116,7 @@ const [chrome, root] = process.argv.slice(1), tipos = {html: 'text/html', js: 't
   [[1.6, 42.5], [2.04, 42.5], [1.85, 42.7]].forEach(([lon, lat], i) => { const k = G.time.map(min).indexOf('2026-11-30T02:00'), c = X.cota.time.map(min).indexOf('2026-11-30T02:00'), real = [en(G.fields.precipitation[k], {lon, lat}), en(X.cota.m[c], {lon, lat})];
    real.forEach((v, j) => a.ok(Math.abs(v - marcas.campos[i][j]) < 1e-6, 'campo del mapa')); a.equal(marcas.campos[i][2], alt(lon, lat)); });
   // Naturaleza de cada fila del inspector, y la estación antigua se ve tramada
-  a.deepEqual(await p.locator('#inspector tbody .sello').evaluateAll(l => l.map(e => e.className.replace('sello ', ''))), ['desconocido', 'pronostico', 'pronostico', 'pronostico', 'diagnostico']);
+  a.deepEqual(await p.locator('#inspector tbody .sello').evaluateAll(l => l.map(e => e.className.replace('sello ', ''))), ['desconocido', 'pronostico', 'pronostico', 'pronostico', 'pronostico', 'diagnostico']);
   a.match(await texto(p, '#panel .fuentes'), /No sustituye a AEMET, Protección Civil, Meteocat, SMA ni Météo-France[\s\S]*todos los derechos reservados/);
   // CE-02: a una hora prevista, la medida no se arrastra
   a.match(await texto(p, '#inspector tbody tr:first-child'), /Desconocido[\s\S]*Sin dato a esta hora[\s\S]*17:40/);

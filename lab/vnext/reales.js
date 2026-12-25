@@ -41,6 +41,8 @@
   const engelante = h => !!h.capa_calida || h.riesgo_engelante_estado !== 'no_segun_modelo';
   const TEMPLADO_C = 2;                                    // supuesto: con más de 2 °C a la altitud del punto en todo el bloque se descarta
 
+  /** El motor puede publicar sin ningún perfil (por ejemplo, si el proveedor corta por cuota): entonces no hay cota en ningún sitio. */
+  const sinPerfil = core => !Object.values(core.perfil || {}).some(v => v && v.length);
   /** Un solo modelo para todo el punto: el primero de la lista del motor con precipitación. */
   function modeloDe(core, serie) {
     return [...(core.modelos_esperados || []), ...(core.modelos || []), ...Object.keys(serie.m)].find(m => serie.m[m] && (serie.m[m].precipitation || []).some(v => v != null)) || null;
@@ -61,12 +63,18 @@
         cuaja: fase === 'nieve' && h.every(x => x.cota_acum_m != null && altitud >= x.cota_acum_m),
         engelante: precip >= E.SECO && !templado(i) && horas.some(x => perfil.todos(x).some(engelante))});
     }
+    // Por día local: extremos de la temperatura cada 3 h y suma de lo previsto
+    const dias = []; serie.forEach(b => { const k = E.local(E.iso((E.ms(b.ini) + E.ms(b.fin)) / 2), 'es', {day: 'numeric', month: 'numeric'}), T = temp[s.time.findIndex(x => E.utc(x) === b.t)]; let q = dias.at(-1); if (!q || q.k !== k) dias.push(q = {k, t: E.iso((E.ms(b.ini) + E.ms(b.fin)) / 2), min: null, max: null, mm: null, parcial: false});
+      if (T != null) { q.min = q.min == null ? T : Math.min(q.min, T); q.max = q.max == null ? T : Math.max(q.max, T); } if (b.precip == null) q.parcial = true; else q.mm = (q.mm || 0) + b.precip; });
+    // Lo que da el siguiente modelo cuando el del punto se acaba. No se suma ni se le pone fase: solo avisa de que hay algo después
+    let despues = null; if (serie.length) for (const m of core.modelos_esperados || core.modelos || []) { if (m === modelo || !s.m[m]) continue; const fin = E.ms(serie.at(-1).fin), pr = s.m[m].precipitation || [], l = s.time.map((x, i) => [E.ms(E.utc(x)), pr[i]]).filter(([x, v]) => x - HORA >= fin && v != null); if (!l.length) continue;
+      if (l.some(([, v]) => v >= E.SECO)) despues = {nombre: (core.modelo_nombre || {})[m] || m, fin: serie.at(-1).fin, hasta: E.iso(l.at(-1)[0] + 2 * HORA), mm: l.reduce((a, [, v]) => a + v, 0)}; break; }
     const hasta = serie.length ? E.ms(serie[serie.length - 1].fin) : t0;
     const cotas = [...perfil.elegido].filter(([t]) => t >= t0 - HORA && t <= hasta).sort((a, b) => a[0] - b[0]).map(([t, h]) => ({t: E.iso(t), cota: h.cota_condicion === 'GLACIACION_DUDOSA' ? null : h.cota_copo_m, tope: h.cota_estado === 'CENSURADA_SUPERFICIE'}));
     // El motor puede publicar con la previsión en caché: cuenta la parte más vieja, no la hora de publicación
     const edad = minutos(ahora, core.issued) + Math.max(cache.puntos || 0, cache.perfil || 0), antiguo = edad > ANTIGUO_MIN;
     const m = modelo && fila.modelos && fila.modelos[modelo], cob = m && m.coverage && m.coverage['wind_gusts_10m:0-24h'];
-    return {p, altitud, serie, cotas, modelo, modeloNombre: (core.modelo_nombre || {})[modelo] || modelo, perfiles: perfil.nombres, edad, antiguo,
+    return {p, altitud, serie, cotas, modelo, modeloNombre: (core.modelo_nombre || {})[modelo] || modelo, perfiles: perfil.nombres, sinPerfil: sinPerfil(core), dias, despues, edad, antiguo,
       racha: !antiguo && m && m.racha24 != null ? {valor: m.racha24, parcial: !(cob && cob.complete)} : null, medido: medido(core, p, altitud, ahora), avisos: avisos(core, p, ahora)};
   }
 
@@ -118,5 +126,5 @@
     return !!(c.puntos || c.perfil) || a.every(t => t === b[0]);
   }
 
-  return {punto, perfilesDe, faseHora, faseBloque, estadoAviso, coherente, CERCA_KM, CERCA_M};
+  return {punto, sinPerfil, perfilesDe, faseHora, faseBloque, estadoAviso, coherente, CERCA_KM, CERCA_M};
 });
