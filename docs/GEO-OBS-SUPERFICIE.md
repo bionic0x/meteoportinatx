@@ -127,7 +127,7 @@ Con ella, las **cuatro fechas despejadas** alcanzarían la cobertura que exigía
 - En las estaciones se compara con el aire, no con el suelo, y no se controla si cada píxel tenía nieve.
 - Son fechas ya usadas y pocas pasadas. El resultado del piloto sigue siendo `UNKNOWN`; aplicar la regla sería una decisión nueva, y una prueba limpia pediría fechas no vistas.
 
-### Prueba con fechas nuevas (autorizada)
+### Prueba con fechas nuevas (ejecutada: parcial)
 
 `scripts/nasa_lst_trial.py` comprueba la regla en fechas que no se han visto. La selección, los originales y los criterios están fijados en [`nasa-lst-trial-20261225.json`](datos/geo-obs/nasa-lst-trial-20261225.json). El titular autorizó la descarga el 25-12-2026, en un único intento.
 
@@ -168,6 +168,30 @@ Si falla el transporte, se puede reanudar con la misma selección y otra autoriz
 - En algunas fechas el sensor de Weissfluhjoch mide hasta 0,4 °C sobre cero, imposible en nieve: ese es su margen de error. Se deja tal cual.
 - La cobertura con la regla se informa, pero no decide. Cuenta estaciones de esquí, así que solo tendría valor si el veredicto es «confirmada».
 - Un `UNKNOWN` por falta de muestra en Weissfluhjoch no oculta un mal resultado de montaña: ese intervalo se publica siempre.
+
+#### Resultado (25-12-2026): parcial, no vale para montaña
+
+Ejecución [51769972981](https://github.com/bionic0x/meteoportinatx/actions/runs/51769972981). Las doce fechas se descargaron y evaluaron. Otra máquina repitió el resultado, idéntico, leyendo solo de Drive.
+
+| Contraste | Resultado | Límite | ¿Cumple? |
+|---|---:|---:|---|
+| Weissfluhjoch: mediana de la diferencia de los dudosos (74 píxeles, 9 fechas) | +0,6 °C | ±2 °C | Sí |
+| Weissfluhjoch: error absoluto medio de los dudosos | 1,3 °C | 2,6 °C (1,6 de los limpios más 1) | Sí |
+| Estaciones: intervalo del desplazamiento medio (12 fechas) | −1,0 a +0,7 °C | dentro de ±2 °C | Sí |
+| Estaciones desde 1500 m: el mismo intervalo (6 fechas) | −4,6 a +9,5 °C | dentro de ±2 °C | **No** |
+
+**Qué queda establecido:** en días muy despejados, los píxeles dudosos son tan buenos como los limpios sobre la nieve de Weissfluhjoch y en el conjunto de estaciones. **Para la montaña del Pirineo no se puede afirmar:** el intervalo es tan ancho que ni la confirma ni la descarta.
+
+Por eso la regla **no se aplica** a las estaciones de esquí. Con ella, 10 de las 12 fechas alcanzarían la cobertura del piloto, y sin ella ninguna; pero esa cuenta solo tendría valor con el veredicto «confirmada».
+
+**Por qué falla el contraste de montaña (exploración posterior, no cambia el veredicto).** Lo que parece variar no es la nube, sino la nieve. Es la diferencia mediana entre el satélite y el aire, en estaciones desde 1500 m con espesor de nieve medido:
+
+| Suelo medido | Píxeles limpios | Píxeles dudosos |
+|---|---:|---:|
+| Con nieve (100 mm o más) | −2,1 °C (12) | −3,1 °C (53) |
+| Sin nieve | +11,2 °C (8) | +7,1 °C (11) |
+
+El contraste emparejaba por altitud, pero no por nieve: comparaba a veces nieve con terreno descubierto. Aun con nieve medida quedan diferencias grandes en algunas fechas, con muy pocos píxeles limpios para comparar, así que esta explicación es probable y no está probada. El catálogo de Meteocat da el espesor en centímetros, pero los valores (hasta 3360) solo son verosímiles en milímetros; así se han leído.
 
 Lo que sigue describe el diseño común y la primera selección.
 
