@@ -25,7 +25,10 @@ LLUVIA = {
 LLUVIA_DIA_9_MM = 17.2          # SUPUESTO: diferencia entre ambas cifras
 # Superficie (ha), recorrido más largo (km) y pendiente media, del MDT50cm de 2024.
 CUENCAS = {"torrente_en_puente": (179.7, 3.75, 0.081), "ladera_en_socavon": (4.53, 0.52, 0.091)}
-OBRA_LADERA_M2 = {"asfalto": 3027, "tierra_compactada": 11563}
+# Calles y parcelas PROYECTADAS que vierten a la ladera según el relieve de 2024, sin contar dos veces los solapes.
+# Que estén ya asfaltadas o compactadas en su totalidad es un SUPUESTO.
+OBRA_LADERA_M2 = {"asfalto": 3027, "tierra_compactada": 11066}
+P0_PINAR_RANGO = (20.0, P0_PINAR, 50.0)     # SUPUESTO
 PASOS = 12                      # pasos por hora
 
 
@@ -83,15 +86,42 @@ def pico(cuenca, p0=P0_PINAR, previa=0.0, concentracion=1, obra=False):
             "volumen_m3": round(sum(q) * 3600 / PASOS)}
 
 
+def volumen_ladera(p_mm, p0=P0_PINAR, obra=False):
+    """Metros cúbicos de un episodio en la ladera del socavón."""
+    m2 = CUENCAS["ladera_en_socavon"][0] * 1e4
+    if not obra:
+        return m2 * lamina(p_mm, p0) / 1000
+    resto = m2 - sum(OBRA_LADERA_M2.values())
+    return (resto * lamina(p_mm, p0) + sum(m * lamina(p_mm, P0_OBRA[k]) for k, m in OBRA_LADERA_M2.items())) / 1000
+
+
+def lluvia_equivalente(p_mm, p0=P0_PINAR):
+    """Lluvia (mm) que con la obra da el volumen que `p_mm` daba con el pinar."""
+    meta, a, b = volumen_ladera(p_mm, p0), 0.0, float(p_mm)
+    for _ in range(60):
+        m = (a + b) / 2
+        a, b = (m, b) if volumen_ladera(m, p0, True) < meta else (a, m)
+    return round(b, 1)
+
+
+def ladera():
+    return {str(p): {f"P0={p0:g}": {"pinar_m3": round(volumen_ladera(p, p0)),
+                                     "con_obra_m3": round(volumen_ladera(p, p0, True)),
+                                     "lluvia_equivalente_mm": lluvia_equivalente(p, p0)} for p0 in P0_PINAR_RANGO}
+            for p in (40, 60, 80, 100, 150)}
+
+
 def informe():
     r = {}
     for c in CUENCAS:
         r[c] = {f"P0={p0:g} previa={pr:g} concentracion={k}": pico(c, p0, pr, k)
-                for p0 in (20.0, P0_PINAR, 50.0) for pr in (0.0, LLUVIA_DIA_9_MM) for k in (1, 4)}
-    r["ladera_con_obra_actual"] = {f"concentracion={k}": pico("ladera_en_socavon", concentracion=k, obra=True)
-                                   for k in (1, 4)}
-    return {"schema": "alice37-hidrograma/1", "operational": False, "physical_validation": False,
-            "lluvia": "transcripción secundaria de B908X; huso sin verificar", "resultados": r}
+                for p0 in P0_PINAR_RANGO for pr in (0.0, LLUVIA_DIA_9_MM) for k in (1, 4)}
+    r["ladera_con_obra_SUPUESTO"] = {
+        f"P0={p0:g} previa={pr:g} concentracion={k}": pico("ladera_en_socavon", p0, pr, k, True)
+        for p0 in P0_PINAR_RANGO for pr in (0.0, LLUVIA_DIA_9_MM) for k in (1, 4)}
+    return {"schema": "alice37-hidrograma/2", "operational": False, "physical_validation": False,
+            "lluvia": "transcripción secundaria de B908X; huso sin verificar", "resultados": r,
+            "ladera_por_lluvia_SUPUESTO": ladera()}
 
 
 def main():

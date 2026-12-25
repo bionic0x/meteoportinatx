@@ -1,5 +1,5 @@
 {
-  "schema": "alice37-hidrograma/1",
+  "schema": "alice37-hidrograma/2",
   "operational": false,
   "physical_validation": false,
   "lluvia": "transcripción secundaria de B908X; huso sin verificar",
@@ -128,16 +128,153 @@
         "volumen_m3": 2092
       }
     },
-    "ladera_con_obra_actual": {
-      "concentracion=1": {
+    "ladera_con_obra_SUPUESTO": {
+      "P0=20 previa=0 concentracion=1": {
+        "pico_m3s": 0.61,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 4559
+      },
+      "P0=20 previa=0 concentracion=4": {
+        "pico_m3s": 1.04,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 4559
+      },
+      "P0=20 previa=17.2 concentracion=1": {
+        "pico_m3s": 0.63,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 5201
+      },
+      "P0=20 previa=17.2 concentracion=4": {
+        "pico_m3s": 1.07,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 5201
+      },
+      "P0=30.8 previa=0 concentracion=1": {
         "pico_m3s": 0.54,
         "hora_publicada": "12 oct 9.0 h",
-        "volumen_m3": 3860
+        "volumen_m3": 3828
       },
-      "concentracion=4": {
+      "P0=30.8 previa=0 concentracion=4": {
         "pico_m3s": 0.91,
         "hora_publicada": "12 oct 8.7 h",
-        "volumen_m3": 3860
+        "volumen_m3": 3828
+      },
+      "P0=30.8 previa=17.2 concentracion=1": {
+        "pico_m3s": 0.56,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 4410
+      },
+      "P0=30.8 previa=17.2 concentracion=4": {
+        "pico_m3s": 0.96,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 4410
+      },
+      "P0=50 previa=0 concentracion=1": {
+        "pico_m3s": 0.44,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 3004
+      },
+      "P0=50 previa=0 concentracion=4": {
+        "pico_m3s": 0.72,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 3004
+      },
+      "P0=50 previa=17.2 concentracion=1": {
+        "pico_m3s": 0.47,
+        "hora_publicada": "12 oct 9.0 h",
+        "volumen_m3": 3490
+      },
+      "P0=50 previa=17.2 concentracion=4": {
+        "pico_m3s": 0.78,
+        "hora_publicada": "12 oct 8.7 h",
+        "volumen_m3": 3490
+      }
+    }
+  },
+  "ladera_por_lluvia_SUPUESTO": {
+    "40": {
+      "P0=20": {
+        "pinar_m3": 151,
+        "con_obra_m3": 352,
+        "lluvia_equivalente_mm": 28.1
+      },
+      "P0=30.8": {
+        "pinar_m3": 23,
+        "con_obra_m3": 265,
+        "lluvia_equivalente_mm": 13.0
+      },
+      "P0=50": {
+        "pinar_m3": 0,
+        "con_obra_m3": 248,
+        "lluvia_equivalente_mm": 0.0
+      }
+    },
+    "60": {
+      "P0=20": {
+        "pinar_m3": 518,
+        "con_obra_m3": 832,
+        "lluvia_equivalente_mm": 47.6
+      },
+      "P0=30.8": {
+        "pinar_m3": 211,
+        "con_obra_m3": 620,
+        "lluvia_equivalente_mm": 35.9
+      },
+      "P0=50": {
+        "pinar_m3": 17,
+        "con_obra_m3": 487,
+        "lluvia_equivalente_mm": 11.6
+      }
+    },
+    "80": {
+      "P0=20": {
+        "pinar_m3": 1019,
+        "con_obra_m3": 1424,
+        "lluvia_equivalente_mm": 66.7
+      },
+      "P0=30.8": {
+        "pinar_m3": 540,
+        "con_obra_m3": 1093,
+        "lluvia_equivalente_mm": 56.1
+      },
+      "P0=50": {
+        "pinar_m3": 146,
+        "con_obra_m3": 822,
+        "lluvia_equivalente_mm": 29.7
+      }
+    },
+    "100": {
+      "P0=20": {
+        "pinar_m3": 1611,
+        "con_obra_m3": 2088,
+        "lluvia_equivalente_mm": 85.8
+      },
+      "P0=30.8": {
+        "pinar_m3": 972,
+        "con_obra_m3": 1648,
+        "lluvia_equivalente_mm": 75.2
+      },
+      "P0=50": {
+        "pinar_m3": 378,
+        "con_obra_m3": 1239,
+        "lluvia_equivalente_mm": 51.7
+      }
+    },
+    "150": {
+      "P0=20": {
+        "pinar_m3": 3329,
+        "con_obra_m3": 3939,
+        "lluvia_equivalente_mm": 134.1
+      },
+      "P0=30.8": {
+        "pinar_m3": 2356,
+        "con_obra_m3": 3269,
+        "lluvia_equivalente_mm": 122.9
+      },
+      "P0=50": {
+        "pinar_m3": 1294,
+        "con_obra_m3": 2537,
+        "lluvia_equivalente_mm": 102.4
       }
     }
   }

@@ -109,63 +109,69 @@ Escorrentía añadida en el episodio respecto al pinar, por el método del núme
 
 ![El sitio en 2002, 2023 y 2024, y el cruce del agua de la ladera](datos/alice31/parque-y-socavon.jpg)
 
-- **Testimonio local:** Alice abrió un socavón en la carretera, apoyada en la duna, en el punto marcado, cerca de
-  (371945, 4329951), 39,10931 N 1,51892 E. También hubo daños en el tramo final y en la playa. Falta foto fechada.
-- **Observado:** las ortofotos muestran el parque en uso en 2002, fuera de uso en 2018–2023 y retirado en 2024. La nube
-  LiDAR del 16-04-2024 ya muestra una explanada de arena: la retirada es anterior a Alice.
-- **Modelo:** el torrente queda 6–9 m por debajo de la calzada. En ese punto la cruza otro flujo, el de una ladera de
-  4,7 ha. Con diez variaciones del relieve (ruido de 0 a 0,3 m) recoge de 4,0 a 4,9 ha.
+- **Testimonio local:** Alice abrió un socavón en la carretera, apoyada en la duna, cerca de (371945, 4329951),
+  39,10931 N 1,51892 E. El daño en la carretera se contó primero; el punto lo propuso este análisis y el testigo lo
+  confirmó después. No son dos pruebas independientes del punto. También hubo daños en el tramo final y en la playa.
+  Falta foto fechada.
+- **Observado:** las ortofotos muestran el parque en uso en 2002, aparentemente sin uso en 2018, 2021 y 2023, y retirado
+  en 2024. En la hoja LiDAR 371-4330 (vuelo del 16-04-2024) ya no hay estructuras: la retirada es anterior a Alice.
+- **Relieve:** el torrente queda unos 11 m por debajo de la calzada, a unos 60 m. Junto a la calzada un talud baja unos 6 m.
+- **Modelo:** por ahí cruza otro flujo, el de una ladera de 4,5 ha (4,0–4,9 con diez variaciones del relieve; 4,7 al
+  llegar al torrente). El agua corre antes unos 35 m casi en llano junto a la calzada: un bordillo o una cuneta podría
+  desplazar el cruce decenas de metros.
 - **Hipótesis:** el agua de la ladera cayó por un talud de arena sin protección y lo descalzó. No está demostrada. Caben
   otras: tubería rota, drenaje obstruido, erosión del torrente al pie. No se conocen las cunetas ni los tubos: UNKNOWN.
-- **Situación actual:** unos 14.600 m² de calles y parcelas de la UA-06PO vierten a ese cruce (13.000–14.400 con
-  las variaciones). La obra es posterior a Alice: no influyó en el socavón.
-
-| Lluvia | Ladera con pinar | Obra actual | Construido |
-|---|---|---|---|
-| 40 mm | 24 m³ | +250 m³ | +310 m³ |
-| 60 mm | 220 m³ | +420 m³ (+191 %) | +480 m³ (+217 %) |
-| 100 mm | 1.010 m³ | +700 m³ (+68 %) | +740 m³ (+72 %) |
-
+- **Obra:** según el relieve de 2024, vierten a ese cruce unos 14.100 m² de calles y parcelas **proyectadas** de la UA-06PO
+  (13.000–14.400 con las variaciones). Cuánto está ya alterado o asfaltado ahí es UNKNOWN. Sentinel-2 no muestra un
+  desbroce amplio antes de Alice: no hay indicio de que la obra influyera en el socavón.
 - **Testimonio local (25-12-2026):** tras Alice el socavón solo se rellenó. No consta drenaje nuevo; falta documento.
 
-Lluvia que hoy llevaría a ese cruce el mismo volumen que una lluvia dada con el pinar (entre paréntesis, rango al variar los
-umbrales supuestos):
+Agua que llegaría al cruce si toda esa superficie estuviera ya asfaltada o compactada (SUPUESTO). Entre paréntesis, rango
+con un umbral del pinar de 50 a 20 mm. La última columna es la lluvia que daría entonces el mismo volumen que antes:
 
-| Con pinar | Hoy |
-|---|---|
-| 60 mm | 36 mm (22–46) |
-| 80 mm | 56 mm (45–65) |
-| 100 mm | 75 mm (66–84) |
-| 120 mm | 95 mm (85–103) |
-| 150 mm | 123 mm (114–132) |
-| 200 mm | 171 mm (161–181) |
+| Lluvia | Con pinar | Con la obra (SUPUESTO) | Lluvia equivalente |
+|---|---|---|---|
+| 40 mm | 23 m³ (0–151) | 265 m³ (248–352) | 13 mm (0–28) |
+| 60 mm | 211 m³ (17–518) | 620 m³ (487–832) | 36 mm (12–48) |
+| 80 mm | 540 m³ (146–1019) | 1093 m³ (822–1424) | 56 mm (30–67) |
+| 100 mm | 972 m³ (378–1611) | 1648 m³ (1239–2088) | 75 mm (52–86) |
+| 150 mm | 2356 m³ (1294–3329) | 3269 m³ (2537–3939) | 123 mm (102–134) |
 
-Volúmenes con los mismos SUPUESTOS que las tablas anteriores; el pinar como referencia ignora las casas ya existentes.
-Sin verificación independiente. Este análisis no evalúa la estabilidad de la carretera: eso exige una inspección técnica.
+El umbral central, 30,8 mm, es el del proyecto para la cuenca C-1. No consta si incluye el coeficiente corrector que su
+texto menciona, y aquí se extrapola a otras cuencas: SUPUESTO. El pinar como referencia ignora las casas ya existentes.
+Este análisis no evalúa la estabilidad de la carretera: eso exige una inspección técnica.
 
 ## Caudal estimado de Alice (12-10-2025)
 
 Lluvia horaria de la estación B908X, Sant Joan de Labritja: 57,4 mm en la hora publicada como 09:00 del día 12, tras
 95,6 mm entre los días 10 y 11. Es una **transcripción secundaria** (tutiempo.net), con huso horario sin verificar.
-AEMET publica 70,2 mm para el día 12, igual que la serie.
+[AEMET publica](https://www.aemet.es/en/conocermas/borrascas/2025-2026/estudios_e_impactos/alice) 70,2 mm para el día 12, igual que la serie.
 
-| Lugar | Caudal máximo estimado | Rango calculado |
+| Lugar | Cálculo de referencia | Rango razonable (SUPUESTO) |
 |---|---|---|
-| Torrente en el puente (180 ha) | 13–14 m³/s | 9–17 m³/s |
-| Ladera en el socavón (4,5 ha) | 0,5–0,8 m³/s | 0,3–1,0 m³/s |
+| Torrente en el puente (180 ha) | 13–14 m³/s | 3–18 m³/s |
+| Ladera en el socavón (4,5 ha) | 0,5–0,8 m³/s | 0,15–1,0 m³/s |
 
-Es una reconstrucción con SUPUESTOS (`scripts/alice37_hidrograma.py`), no un aforo. El rango cubre umbral del suelo,
-lluvia del día 9 y reparto dentro de la hora. No cubre que la tormenta fuera distinta en Portinatx, ni que el suelo
-recuperase capacidad entre chubascos: contando solo la lluvia del día 12 con suelo húmedo saldrían unos 6 m³/s.
+Es una reconstrucción (`scripts/alice37_hidrograma.py`), no un aforo. El cálculo de referencia supone que el suelo no
+recupera nada entre chubascos, lo que empuja el caudal al alza. Variando solo el umbral (20–50 mm), la lluvia del día 9 y
+el reparto dentro de la hora sale 9–17 m³/s. El rango razonable es el que propuso el verificador al variar también la
+lluvia, la respuesta de la cuenca y la recuperación del suelo. Contando solo el día 12 con suelo húmedo saldrían unos 7 m³/s.
 
-- **Coherente con el testimonio:** con 12,83 m³/s y paso abierto, la simulación deja unos 2,7 m bajo el tablero.
-- **Con la obra actual**, la misma lluvia daría en el socavón un 35 % más de volumen y un 15–18 % más de caudal máximo.
+- **Compatible con el testimonio, pero no lo prueba:** con paso abierto, cualquier caudal de 4 a 40 m³/s dejaría más de
+  2 m hasta la cota de la calzada (17,3 m; la cara inferior del tablero está más baja, UNKNOWN). No valida el caudal.
+- **Con toda la obra (SUPUESTO)**, la misma lluvia daría en el cruce un 34 % más de volumen (14–81 %) y un 15–18 % más de
+  caudal máximo (6–41 %).
 
 **Prensa.** [Periódico de Ibiza, 13-10-2025](https://www.periodicodeibiza.es/pitiusas/ibiza/2025/10/13/2489601/alice-deja-litros-sant-joan-ceba-los-arenales-portinatx.html):
 gran socavón al ceder una acera en la entrada de la zona turística, pasarelas de s'Arenal Gros y Petit dañadas y piedras
 arrastradas hasta el mar. [14-10-2025](https://www.periodicodeibiza.es/pitiusas/ibiza/2025/10/14/2490377/tiempo-ibiza-habia-visto-torrentada-asi-desde-1977.html):
-los vecinos no recordaban una torrentada así desde 1977. Que ese socavón sea el del punto señalado es probable, no
-confirmado. Los medios dan 183 mm de jueves a domingo y 65,2 mm el sábado; la serie horaria da 68,8 mm. Sin resolver.
+los vecinos no recordaban una torrentada así desde 1977. Un representante vecinal
+atribuyó el hundimiento de una acera a la circulación del agua. Que sea el del punto señalado es posible: la prensa habla
+de una acera, sin ubicarla, y el testimonio, de la carretera. Los medios dan 183 mm de jueves a domingo y 65,2 mm el sábado; la serie horaria da 68,8 mm. Sin resolver.
+
+**Verificación independiente (25-12-2026).** Reprodujo la aritmética y seis casos de la tabla del cruce, y obligó a corregir
+el desnivel del torrente (decía 6–9 m), el rango del caudal (9–17), los solapes de superficie y varias frases demasiado
+firmes. Las correcciones no han pasado una segunda verificación.
 
 ## Estado de las prioridades
 

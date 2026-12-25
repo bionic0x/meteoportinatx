@@ -31,6 +31,12 @@ class Hidrograma(unittest.TestCase):
         with self.assertRaises(ValueError):
             h.pico("torrente_en_puente", obra=True)
 
+    def test_lluvia_equivalente_iguala_volumenes(self):
+        for p0 in h.P0_PINAR_RANGO:
+            hoy = h.lluvia_equivalente(100, p0)
+            self.assertLess(hoy, 100)
+            self.assertAlmostEqual(h.volumen_ladera(hoy, p0, True), h.volumen_ladera(100, p0), delta=3)
+
     def test_json_publicado_coincide(self):
         f = RAIZ / "docs/datos/alice31/hidrograma-alice.json"
         self.assertEqual(json.loads(f.read_text(encoding="utf-8")), h.informe())

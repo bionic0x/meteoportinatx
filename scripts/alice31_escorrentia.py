@@ -8,7 +8,8 @@ import argparse
 import json
 import math
 
-# Umbral de escorrentía P0 (mm) corregido. PINAR: valor impreso en el proyecto (pág. 42).
+# Umbral de escorrentía P0 (mm). PINAR: valor impreso en el proyecto para la cuenca C-1 (pág. 41 de 51).
+# No consta si incluye el coeficiente corrector regional; aplicarlo a otras cuencas es un SUPUESTO.
 # El resto son SUPUESTOS de sensibilidad, no medidas: de tierra desnuda a asfalto.
 P0_PINAR = 30.8
 P0_OBRA = {"tierra_suelta": 15.0, "tierra_compactada": 8.0, "asfalto": 2.0}
