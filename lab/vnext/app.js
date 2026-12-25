@@ -20,7 +20,7 @@
     if (real) {
       const [{parts}, r] = await Promise.all([window.meteoLoadDomain('pirineo', ['core', 'grid', 'series'], base), fetch('datos/api/dem.json')]); if (!r.ok) throw new Error('HTTP ' + r.status);
       if (!window.VNextMapaReal.coherente(parts.core, parts.grid, parts.series)) { falloReal = 'real.mezcla'; throw new Error('generaciones'); }
-      dem = await r.json(); F = window.VNextMapaReal.fuente(parts, BOX, () => Date.now()); core = {...parts.core, pois: F.pois, obs: F.medidas(), avisos: []}; grid = F.rejilla;
+      dem = await r.json(); F = window.VNextMapaReal.fuente(parts, BOX, () => Date.now(), {...dem, alturas: new Uint16Array(Uint8Array.from(atob(dem.data), c => c.charCodeAt(0)).buffer)}); core = {...parts.core, pois: F.pois, obs: F.medidas(), avisos: []}; grid = F.rejilla;
       extra = {cota: {time: grid.time, m: F.copo}, radar: {frames: [], huecos: []}};
     } else {
       const paquete = await window.meteoLoadDomain('pirineo', ['core', 'dem', 'grid'], 'datos/api/');
@@ -92,7 +92,7 @@
   function valores(p, t) {
     if (F && p.id) { const v = F.punto(p.id, t); return {...v, fase: v.fase || F.fase(v.precip, null, p.alt_dem)}; }
     const d = campos(t), v = {precip: leer(d.precip, p.lon, p.lat), racha: leer(d.racha, p.lon, p.lat), temp: leer(d.temp, p.lon, p.lat), cota: leer(d.cota, p.lon, p.lat)};
-    if (F) { v.cuajado = leer(d.cuajado, p.lon, p.lat); v.tope = leer(d.tope, p.lon, p.lat); }
+    if (F) { v.altMalla = F.altitudMalla(p.lon, p.lat); if (v.altMalla == null || !(Math.abs(v.altMalla - p.alt_dem) <= F.DESNIVEL_M)) { v.sinTemp = v.temp != null; v.temp = null; } v.cuajado = leer(d.cuajado, p.lon, p.lat); v.tope = leer(d.tope, p.lon, p.lat); }
     return {...v, fase: d.fase(v.precip, v.cota, p.alt_dem, v.cuajado, v.tope)};
   }
   const foco = () => {
@@ -219,7 +219,7 @@
       const valor = o ? (obs && o.T != null ? num(o.T, 1) + '°' : '?') : '', firma = clase + valor + idioma;
       if (b.dataset.f !== firma) {
         b.dataset.f = firma; b.className = clase; b.innerHTML = (o ? `<b>${valor}</b>` : '<i></i>') + `<span>${esc(p.nombre)}</span>`;
-        b.setAttribute('aria-label', `${p.nombre}, ${num(p.alt_dem)} m` + (o ? `. ${T().n[obs && o.T != null ? 'observado' : 'desconocido']}${obs && o.T != null ? ': ' + num(o.T, 1) + ' °C, ' + di('hace', {x: lapso(o.edad_min)}) : ''}` : ''));
+        b.setAttribute('aria-label', `${p.nombre}, ${num(p.alt_dem)} m` + (o ? `. ${F ? esc(o.nombre) + '. ' : ''}${T().n[obs && o.T != null ? 'observado' : 'desconocido']}${obs && o.T != null ? ': ' + num(o.T, 1) + ' °C, ' + di('hace', {x: lapso(o.edad_min)}) : ''}` : ''));
       }
       b.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-${o ? 17 : 6}px)`;
     }
@@ -241,7 +241,7 @@
   const avisosPunto = () => { const p = foco(); return p.id ? F.avisos(p.id).lista : []; };
   function situacion(id) {
     if (id === 'precipitacion' && conDato(id)) { const [a, b] = bloque(S.valor.tiempo.valido_utc); return di('entreHoras', {a: hora(a), b: hora(b)}); }
-    if (id === 'aviso' && F) return di(avisosPunto().length ? 'real.sinContorno' : 'sinEje');
+    if (id === 'aviso' && F) { const p = foco(), v = p.id && F.avisos(p.id); return di(avisosPunto().length ? 'real.sinContorno' : v && v.consultado ? 'real.ningunAviso' : 'sinEje'); }
     if (id === 'estaciones' && F && conDato(id)) return di('real.ultima');
     if (id === 'aviso') { const a = core.avisos[0]; return a ? di('siempre', {a: hora(a.desde), b: hora(a.hasta)}) : di('sinEje'); }
     return id === 'sin_cobertura' ? di('estatico') : frase(lectura(id));
@@ -254,7 +254,7 @@
     $('#capas ul').innerHTML = !core ? '' : Object.keys(CAPAS).map(id => `<li class="${conDato(id) ? '' : 'sin'}"><label><input type="checkbox" id="c-${id}" ${activa(id) ? 'checked' : ''}>
       <i class="muestra ${CAPAS[id].naturaleza} ${id}"></i><span><b>${T().c[id]}</b><small>${dibujada(id)}<span class="sin-entre">${T().n[CAPAS[id].naturaleza]} · ${situacion(id)}</span></small></span></label></li>`).join('') + ausentes.map(id => `<li class="sin ausente"><i class="muestra desconocido"></i><span><b>${T().c[id]}</b><small>${di('real.ausente')}</small></span></li>`).join('');
     const l = S.valor.capas.filter(c => c.visible && c.id !== 'aviso' && c.id !== 'estaciones').map(c => c.id);
-    $('#leyenda').innerHTML = !core ? '' : l.map(id => `<p><i class="muestra ${conDato(id) ? CAPAS[id].naturaleza + ' ' + id : 'desconocido'}"></i><span>${T().c[id]}<small>${dibujada(id)}<span class="sin-entre">${conDato(id) ? T().n[CAPAS[id].naturaleza] : situacion(id)}</span>${conDato(id) && (F && T().real.escala[id] || T().escala[id]) ? ' · ' + (F && T().real.escala[id] || T().escala[id]) : ''}</small></span></p>`).join('') + (F && S.valor.vista === 'ahora' ? `<p><i class="muestra desconocido"></i><span>${di('real.sinRadar')}<small>${di('real.sinRadarPie')}</small></span></p>` : '');
+    $('#leyenda').innerHTML = !core ? '' : l.map(id => `<p><i class="muestra ${conDato(id) ? CAPAS[id].naturaleza + ' ' + id : 'desconocido'}"></i><span>${T().c[id]}<small>${dibujada(id)}<span class="sin-entre">${conDato(id) ? T().n[CAPAS[id].naturaleza] : situacion(id)}</span>${conDato(id) && (F && T().real.escala[id] || T().escala[id]) ? ' · ' + (F && T().real.escala[id] || T().escala[id]) : ''}</small></span></p>`).join('') + (F && activa('estaciones') && conDato('estaciones') ? `<p><i class="muestra observado estaciones"></i><span>${T().c.estaciones}<small>${di('real.estacionPie')}</small></span></p>` : '') + (F && S.valor.vista === 'ahora' ? `<p><i class="muestra desconocido"></i><span>${di('real.sinRadar')}<small>${di('real.sinRadarPie')}</small></span></p>` : '');
     $('#leyenda').hidden = !core || !$('#leyenda').innerHTML;
   }
 
@@ -290,8 +290,8 @@
     $('#inspector').innerHTML = `<div class="cab"><h2>${esc(p.nombre)}</h2><span>${num(p.alt_dem)} m</span></div>
       <label class="oculto" for="punto">${di('cambiarPunto')}</label><select id="punto">${S.valor.foco.id ? '' : `<option selected>${esc(p.nombre)}</option>`}${opcionesPoi(S.valor.foco.id)}</select>
       <table><tbody>${fila(di('temperatura'), o && t === AHORA ? u(o.T, 1, '°C') : null, 'observado', !o ? di('sinEstacion') : t !== AHORA ? frase(E.datoEn([o.t], t)) : o.T == null ? di('estNoDa') : di('hace', {x: lapso(o.edad_min)}) + (o.edad_min > 90 ? ', ' + di('viejo') : '') + (F ? '. ' + C.donde(o) : ''))}
-      ${fila(di('temperatura'), u(x.temp, 1, '°C'), 'pronostico', notaM)}${fila(di('precipitacion'), u(pre, 1, 'mm'), 'pronostico', m.hay ? di('entreHoras', {a: hora(bloque(t)[0]), b: hora(bloque(t)[1])}) + '. ' + notaM : notaM)}${fila(di('racha'), u(x.racha, 0, 'km/h'), 'pronostico', notaM)}
-      ${fila(di('cota'), x.cota == null ? null : u(x.cota, 0, 'm') + (x.tope ? ` ${di('oMenos')}` : ''), 'diagnostico', (c.hay ? F ? di('real.cotaDe') : '' : frase(c)) + (c.hay ? antiguo : ''))}</tbody></table>
+      ${fila(di('temperatura'), u(x.temp, 1, '°C'), 'pronostico', x.sinTemp ? di(x.altMalla == null ? 'sinEje' : 'real.otraAltitud', {z: num(x.altMalla)}) : notaM)}${fila(di('precipitacion'), u(pre, 1, 'mm'), 'pronostico', m.hay ? di('entreHoras', {a: hora(bloque(t)[0]), b: hora(bloque(t)[1])}) + '. ' + notaM : notaM)}${fila(di('racha'), u(x.racha, 0, 'km/h'), 'pronostico', notaM)}
+      ${fila(di('cota'), x.cota == null ? null : u(x.cota, 0, 'm') + (x.tope ? ` ${di('oMenos')}` : ''), 'diagnostico', (c.hay ? F ? di('real.cotaDe') + (p.id && F.distancia(p.id, p) != null ? di('real.columna', {k: num(F.distancia(p.id, p))}) : '') : '' : frase(c)) + (c.hay ? antiguo : ''))}</tbody></table>
       ${F && !p.id ? `<p class="pie">${di('real.libreCota')}</p>` : `<h3>${di('cotaPunto', {p: esc(p.nombre)})}</h3>${H.grafico(modeloHoy(p))}<p class="pie">${di('cotaPie', {a: num(p.alt_dem)})}${F && F.hoy(p.id).cotas.some(q => q.tope) ? ' ' + di('cotaTope') : ''}</p>`}`;
     $('#punto').onchange = e => S.cambiar({foco: {id: e.target.value}});
   }
@@ -360,7 +360,7 @@
     document.body.classList.toggle('en-escenario', enEscenario());
     b.innerHTML = PASOS.map((x, j) => {
       const h = hora(x.t), cambia = k => k > corteEn && PASOS[k] && hora(PASOS[k].t) < hora(PASOS[k - 1].t), nuevo = j === corteEn ? !cambia(j + 1) : cambia(j); let marca = '';
-      if (q && x.naturaleza === 'pronostico') { const w = valores(q, x.t), v = w.precip, k = w.fase; marca = k === 'seco' ? '' : `<u class="${k}" style="--r:${Math.min(16, 5 + Math.sqrt(v || 0) * 4).toFixed(0)}px"></u>`; }
+      if (q && x.naturaleza === 'pronostico') { const w = valores(q, x.t), v = w.precip, k = caduco() ? 'desconocido' : w.fase; marca = k === 'seco' ? '' : `<u class="${k}" style="--r:${Math.min(16, 5 + Math.sqrt(v || 0) * 4).toFixed(0)}px"></u>`; }
       return `<span class="p ${x.naturaleza} ${j === i ? 'es' : ''} ${j === corteEn ? 'corte' : ''}" data-i="${j}">${nuevo ? `<s>${dia(x.t)}</s>` : ''}${marca}<time>${x.naturaleza === 'pronostico' ? h.slice(0, 2) : h}</time></span>`;
     }).join('');
     const cual = {d: dia(p.t, true), h: hora(p.t), m: MODELO, z: E.desfase(p.t)};
@@ -432,12 +432,12 @@
   }
   function rotulos() {
     document.documentElement.lang = idioma;
-    $$('[data-t]').forEach(e => { e.textContent = di(real && e.dataset.t === 'ejemplo' ? 'real.cartelMapa' : e.dataset.t); }); $$('[data-ta]').forEach(e => e.setAttribute('aria-label', di(e.dataset.ta)));
+    $$('[data-t]').forEach(e => { e.textContent = di(real && e.dataset.t === 'ejemplo' ? enEscenario() ? 'real.cartelEsc' : 'real.cartelMapa' : e.dataset.t); }); $$('[data-ta]').forEach(e => e.setAttribute('aria-label', di(e.dataset.ta)));
     $('#idioma').textContent = idioma === 'es' ? 'EN' : 'ES'; $('#idioma').lang = idioma === 'es' ? 'en' : 'es'; $('#idioma').setAttribute('aria-label', idioma === 'es' ? 'Switch to English' : 'Cambiar a español');
     $('#vistas').innerHTML = Object.keys(VISTAS).map(v => `<button data-v="${v}" aria-pressed="${S.valor.vista === v}" ${VISTAS[v] && core ? '' : `disabled title="${di('pendiente')}"`}>${di(v)}</button>`).join('');
     for (const [id, x] of [...avisos]) avisar(id, ...x);
     if (F) {
-      $('#calculo').innerHTML = di('real.calculado', {x: di('hace', {x: lapso(F.edad())})}); $('#atribuciones').innerHTML = C.fuentes(core); if (caduco()) avisar('antiguo', 'real.mapaAntiguo', {x: lapso(F.edad())}); else quitarAviso('antiguo');
+      $('#calculo').innerHTML = enEscenario() ? '' : di('real.calculado', {x: di('hace', {x: lapso(F.edad())})}); $('#atribuciones').innerHTML = C.fuentes(core); if (caduco()) avisar('antiguo', 'real.mapaAntiguo', {x: lapso(F.edad())}); else quitarAviso('antiguo');
     }
     if (!core) avisar('carga', falloReal || 'errorCarga', {}, () => location.reload());
     if (imagen.falta) avisar('relieve', 'errorRelieve');
