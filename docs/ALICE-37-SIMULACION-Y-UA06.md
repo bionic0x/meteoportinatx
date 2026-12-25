@@ -5,27 +5,25 @@ inundaciones. Continúa [ALICE-31](ALICE-31-RELIEVE-Y-OBRA.md).
 
 ## Simulación del cruce A según su abertura
 
-> **En revisión (25-12-2026).** La tabla se está recalculando: un verificador independiente mostró que el resultado
-> depende de la posición del hueco (aquí, solo en el surco más bajo) y que el vertido sobre la calzada estaba mal limitado.
-
 La abertura bajo la C-733 es UNKNOWN, así que se comparan hipótesis con caudal constante. Nivel del agua junto al
-puente, aguas arriba (m, referencia vertical no declarada); el tablero está a unos 17,3 m:
+puente, aguas arriba (m, referencia vertical no declarada); el tablero está a unos 17,3 m. En los huecos, el rango va del
+surco más bajo a posiciones 5 y 15 m más al suroeste:
 
-| Caudal del proyecto | Abierto | Hueco de 8 m | Hueco de 4 m | Hueco de 2 m | Cerrado |
-|---|---|---|---|---|---|
-| 3,71 m³/s (10 años) | 14,4 | 14,4 | 14,4 | no calculado | 17,5; llega a la calzada en 72 min |
-| 12,83 m³/s (100 años) | 14,5 | 14,6 | 14,7–14,8 | 15,7 | 17,6; en 21 min |
-| 20,63 m³/s (500 años) | 14,7 | 14,8 | 15,1–15,3 | más de 16,5 | 17,7; en 13 min |
+| Caudal del proyecto | Abierto | Hueco de 8 m | Hueco de 4 m | Cerrado |
+|---|---|---|---|---|
+| 3,71 m³/s (10 años) | 14,4 | 14,4–14,9 | 14,4–15,3 | 17,5; llega a la calzada en 72 min |
+| 12,83 m³/s (100 años) | 14,6 | 14,7–15,2 | 14,8–16,6 | 17,6; en 21 min |
+| 20,63 m³/s (500 años) | 14,7 | 14,9–15,4 | 15,4–17,4; en el peor caso, calzada en 34 min | 17,7; en 13 min |
 
-- **Un hueco de 4 m no garantiza nada por sí solo.** En el surco sube el nivel unos 0,2–0,7 m; en otra posición puede subir
-  más de 1 m. Además, el modelo no pone techo al hueco.
+- **Importan el ancho y la posición.** Con 4 m, el nivel varía hasta 2 m según dónde esté el hueco. Con 8 m, unos 0,5 m.
+- Con 2 m en el surco y 12,83 m³/s, el agua supera 16,7 m y seguía subiendo a los 50 minutos.
 - Cerrado, el agua pasa sobre la calzada. Es el caso límite de una obstrucción total, no una situación observada.
-- Cambiar la rugosidad (n de 0,035 a 0,08) mueve el nivel de aguas arriba unos 0,1 m. Mallas de 1 y 2 m coinciden en
-  0,0 m con paso abierto y en 0,1–0,3 m con hueco de 4 m.
+- Con 4 m en el surco, la malla de 1 m da 15,0 m y la de 2 m, 14,8 m. La incertidumbre numérica es de ese orden.
+- El hueco no tiene techo: un cajón o tubo más bajo entraría en carga y el nivel subiría más.
 - No incluye: presión bajo el tablero, pilas, arrastres, obstrucción progresiva, tubos, edificios ni marea. El lecho bajo
   el puente está interpolado.
-- Validado con casos teóricos: agua en reposo, calado normal de Manning, conservación de masa y llenado. **No** está
-  validado con niveles observados.
+- Validado con casos teóricos: agua en reposo, calado normal de Manning, conservación de masa, llenado y vertedero. **No** está
+  validado con niveles observados. Esta tabla es posterior a la verificación independiente y no se ha vuelto a verificar.
 
 ## Plano de la página 25 georreferenciado
 
