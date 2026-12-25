@@ -387,7 +387,7 @@
   }
   function pintar3d() {
     const si = !!motor.tresD, c = S.valor.camara3d; $('#tres').setAttribute('aria-pressed', si); $('#tres').textContent = si ? '2D' : '3D'; $('#tres').setAttribute('aria-label', di(si ? 'verMapa2d' : 'verMaqueta')); $('#mandos3d').hidden = $('#exagera-dice').hidden = !si; $('#mapa').classList.toggle('en-3d', si); if (!si) return;
-    $('#exagera').value = String(c.exageracion); $('#exagera-dice').innerHTML = `<b id="norte" role="img"><i>↑</i> N</b> ${c.exageracion === 1 ? di('sinExagerar') : di('exageracion', {n: num(c.exageracion, c.exageracion % 1 ? 1 : 0)})}`; norte();
+    $('#exagera').value = String(c.exageracion); $('#exagera-dice').innerHTML = `<b id="norte" role="img"><i>↑</i> N</b> ${c.exageracion === 1 ? di('sinExagerar') : di('exageracion', {n: num(c.exageracion, c.exageracion % 1 ? 1 : 0)}).replace(/\)(\..*)$/, ')<span class="solo-ancho">$1</span>')}`; norte();
     $('#cortar').checked = !!S.valor.cortar; $('#cortar').closest('label').hidden = enEscenario();
   }
   function rotulos() {

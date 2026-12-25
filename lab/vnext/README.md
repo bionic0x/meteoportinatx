@@ -138,7 +138,7 @@ Misma zona, teselas, textura, cámara y precipitación (`scripts/medir_vnext_3d.
 - Portinatx, Forense y SEPI no tienen contenido. La vista Atmósfera no tiene niveles de presión ni perfil: CE-01 se cumple para foco y para la hora prevista, no para 700 hPa.
 - El enlace no guarda la cámara ni si se estaba en 3D: el contrato no lo incluye entre las claves permitidas. CE-10 lo cubre `public_fetch.js` con sus propias pruebas.
 - Sin probar: lector de pantalla real, dispositivo físico, lectura al sol, `forced-colors`, daltonismo y personas usuarias.
-- En pantallas de 320 px, la tarjeta del aviso y la leyenda tapan buena parte del mapa.
+- En pantallas pequeñas (hasta 360 × 640) la tarjeta del aviso tapa la leyenda entera o en parte, y a 320 × 568 puede cortarse la propia tarjeta. Las capas y su naturaleza están en «Capas y punto».
 - La cota de nieve del ejemplo es una regla simple para tener algo que dibujar, no el cálculo del motor.
 
 ## Regenerar los datos
