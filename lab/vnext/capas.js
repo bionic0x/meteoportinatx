@@ -37,6 +37,10 @@
       g.fillStyle = LLUVIA[v < 20 ? 0 : v < 30 ? 1 : v < 40 ? 2 : 3]; g.globalAlpha = .84;
       g.fillRect(Math.round(x), Math.round(y), Math.round(x2) - Math.round(x), Math.round(y2) - Math.round(y));
     }
+    // Filo claro donde acaba el eco: el azul más débil no contrasta por sí solo con el relieve
+    g.globalAlpha = 1; g.strokeStyle = '#d5e6ff'; g.lineWidth = 1.4; g.beginPath(); const hay = (i, j) => i >= 0 && j >= 0 && i < r.nlat && j < r.nlon && celdas[i * r.nlon + j] > 0;
+    for (let i = 0; i < r.nlat; i++) for (let j = 0; j < r.nlon; j++) if (hay(i, j)) for (const [di, dj, a, b, c, d] of [[-1, 0, 0, 0, 1, 0], [1, 0, 0, 1, 1, 1], [0, -1, 0, 0, 0, 1], [0, 1, 1, 0, 1, 1]]) if (!hay(i + di, j + dj)) { g.moveTo(...m.proyectar(r.lon_w + (j + a) * r.step, r.lat_n - (i + b) * r.step)); g.lineTo(...m.proyectar(r.lon_w + (j + c) * r.step, r.lat_n - (i + d) * r.step)); }
+    g.stroke();
     g.globalAlpha = 1;
   }
 

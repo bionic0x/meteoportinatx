@@ -90,7 +90,7 @@ const {chromium} = require('playwright'), fs = require('node:fs'), path = requir
   await p.evaluate(() => VNext.estado.cambiar({foco: {lon: 1.95, lat: 42.45}})); a.match(await texto(p, '#oficial'), /Elige un punto con nombre/); a.match(await texto(p, '#inspector'), /Temperatura\s+prevista\s+Desconocido[\s\S]*La malla da aquí la de 1700 m: no vale para esta altitud/); a.match(await texto(p, '#inspector'), /cerca de[\s\S]*solo está en los puntos con nombre/i); a.equal(await p.locator('#inspector svg').count(), 0);
   // Viento solo donde hay dirección; la transición y el 3D funcionan igual con datos reales
   await p.selectOption('#punto', 'font_romeu'); await p.click('[data-v=prevision]'); a.match(await texto(p, '#leyenda'), /solo en puntos con nombre/); const flechas = await p.evaluate(() => { let n = 0; const f = VNext.campos().flechas; return [f.length, f.every(x => x.v === 40 && x.a === 270)]; }); a.deepEqual(flechas, [9, true]);
-  await p.click('[data-v=nieve]'); await p.click('#tres'); await p.waitForFunction(() => VNext.motor.tresD && VNext.motor.quieto()); a.match(await texto(p, '#leyenda'), /mezcla; aspa, no se sabe/);
+  await p.click('[data-v=nieve]'); await p.click('#tres'); await p.waitForFunction(() => VNext.motor.tresD && VNext.motor.quieto()); a.match(await texto(p, '#leyenda'), /mezcla[\s\S]*no se sabe cuál/);
   await p.click('#idioma'); a.doesNotMatch(await texto(p, 'body'), /Pronóstico|Desconocido|Observado|cálculo|aviso|publica|perfil/i); await cerrar(p);
 
   // La copia para enseñar dice en la cabecera que es una copia; la página viva, no

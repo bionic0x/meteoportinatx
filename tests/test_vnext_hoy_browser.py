@@ -122,7 +122,7 @@ const {chromium} = require('playwright'), fs = require('node:fs'), path = requir
 
   // Precipitación por debajo de una cota censurada: ni «nieva» ni «no nieva»
   p = await abrir(paquete({lluvia: nieve.lluvia, cota: () => ({cota_copo_m: 2282, cota_estado: 'CENSURADA_SUPERFICIE'})}), {width: 320}); t = await ver(p);
-  a.match(t, /Se esperan 6,5 mm de precipitación en Font-Romeu entre el lunes a las 21:00 y el martes a las 03:00, pero no se puede decir si sería lluvia o nieve/); a.doesNotMatch(t, /no da nieve/); a.match(t, /Nieve prevista, en agua\s+Desconocido/); a.match(t, /2282 m o menos/); a.match(t, /La trama marca/);
+  a.match(t, /El modelo da 6,5 mm de precipitación en Font-Romeu entre el lunes a las 21:00 y el martes a las 03:00, pero no se puede decir si sería lluvia o nieve/); a.doesNotMatch(t, /no da nieve/); a.match(t, /Nieve prevista, en agua\s+Desconocido/); a.match(t, /2282 m o menos/); a.match(t, /La trama marca/);
   a.equal(await p.locator('svg.cota .nose').count(), 2); a.ok(await p.locator('svg.cota .hueco').count() > 20); await cerrar(p);
 
   // Sin perfil, sin serie y sin consulta de avisos: todo desconocido y nada a cero
@@ -147,7 +147,7 @@ const {chromium} = require('playwright'), fs = require('node:fs'), path = requir
   // «Inapreciable» no puede tapar una mezcla, una fase sin aclarar ni un hueco
   const flojo = otro => Array(15).fill(.2).map((v, i) => i === 4 ? otro : v);
   for (const [mm, cota, titular] of [[10, () => ({cota_copo_m: 1700}), /espera mezcla de lluvia y nieve en Font-Romeu desde el martes a las 03:00 hasta las 06:00\./], [10, () => ({cota_copo_m: null}), /no se puede decir si sería lluvia o nieve/], [null, () => ({cota_copo_m: 1500}), /No se sabe si nevará/]]) {
-   p = await abrir(paquete({lluvia: {arome: flojo(mm)}, cota})); t = await ver(p); a.match(t, titular); a.match(t, /en agua\s+Desconocido/); a.doesNotMatch(t, /Inapreciable|muy débil|apreciable/); await cerrar(p);
+   p = await abrir(paquete({lluvia: {arome: flojo(mm)}, cota})); t = await ver(p); a.match(t, titular); a.match(t, /en agua\s+Desconocido/); a.doesNotMatch(t, /Inapreciable|muy débil|nieve apreciable/); await cerrar(p);
   }
   // La mezcla también dice si después sigue algo que no se sabe, o si vuelve
   p = await abrir(paquete({lluvia: {arome: bloques(15, {2: 4, 3: 4})}, cota: i => i < 9 ? {cota_copo_m: 1700} : {cota_copo_m: null}})); t = await ver(p); a.match(t, /mezcla[\s\S]*al menos hasta el martes a las 00:00\. Después no se sabe/); a.match(t, /En 3 de 45 horas/); await cerrar(p);

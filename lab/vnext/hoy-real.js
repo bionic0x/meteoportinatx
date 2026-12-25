@@ -4,9 +4,9 @@
   const E = window.VNextEstado, R = window.VNextReales, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   let idioma = window.VNextIdioma(), partes = null, fallo = null, id = (location.hash.match(/foco=(\w+)/) || [])[1] || 'font_romeu', pintado = 0, firma = '';
   const X = window.VNextTextoHtml(() => idioma), {esc, di, lapso, sello} = X, H = window.VNextHoy(X, () => idioma);
-  const base = $('meta[name=vnext-datos]').content, copia = !/^https?:/.test(base);
+  const base = $('meta[name=vnext-datos]').content, copia = !/^https?:/.test(base), mapa = $('meta[name=vnext-mapa]').content;      // vacío si se publica «Hoy» sola
 
-  const comun = window.VNextHoyReal(X, H);
+  const comun = window.VNextHoyReal(X, H, () => idioma);
   const calcular = () => R.punto(partes.core, partes.series, id, new Date().toISOString());
   /** Lo que obliga a repintar. La antigüedad avanza sola sin tocar el resto de la página. */
   const huella = d => JSON.stringify([d.serie[0] && d.serie[0].t, d.antiguo, d.medido && [d.medido.nombre, d.medido.viejo], d.avisos.consultado, d.avisos.lista.map(a => [a.area, a.desde, a.estado])]);
@@ -20,7 +20,7 @@
       if (fallo) { $('#otra').onclick = cargar; $('#anuncio').textContent = di('real.' + fallo); } return;
     }
     const {core} = partes, d = calcular();
-    $('#hoy').innerHTML = comun.html(core, d, {copia, acciones: copia ? '' : `<p><a href="index.html?reales${idioma === 'en' ? '&lang=en' : ''}#foco=${esc(id)}">${di('real.aMapa')}</a></p>`,
+    $('#hoy').innerHTML = comun.html(core, d, {copia, acciones: copia ? '' : `${mapa ? `<p><a href="${esc(mapa)}${idioma === 'en' ? '&lang=en' : ''}#foco=${esc(id)}">${di('real.aMapa')}</a></p>` : ''}<p><a href="${esc(base.replace(/api\/$/, ''))}">${di('real.consola')}</a></p>`,
       opciones: core.pois.slice().sort((a, b) => a.nombre.localeCompare(b.nombre)).map(p => `<option value="${esc(p.id)}" ${p.id === id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')});
     $('#punto-hoy').onchange = e => { id = e.target.value; pintar(true); };
     $$('#hoy details').forEach((e, i) => { e.open = !!abiertos[i] && !anunciar; });

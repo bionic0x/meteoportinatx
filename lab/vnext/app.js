@@ -2,10 +2,10 @@
   'use strict';
   const E = window.VNextEstado, D = window.VNextCapas, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const caso = new URLSearchParams(location.search).get('caso'), quiere = new URLSearchParams(location.search).get('motor');
-  const angosto = matchMedia('(max-width: 820px)');
+  const angosto = matchMedia('(max-width: 820px), (max-height: 560px)');
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let idioma = window.VNextIdioma();
-  const X = window.VNextTextoHtml(() => idioma), {T, esc, di, num, hora, dia, lapso, sello, nombreModelo} = X, H = window.VNextHoy(X, () => idioma), C = window.VNextHoyReal(X, H);
+  const X = window.VNextTextoHtml(() => idioma), {T, esc, di, num, hora, dia, lapso, sello, nombreModelo} = X, H = window.VNextHoy(X, () => idioma), C = window.VNextHoyReal(X, H, () => idioma);
 
   // ── Datos: una sola generación, con el cargador del producto ────────────────────────────────────────────────
   // El relieve pesa más que los datos y no hace falta para responder: se pinta un fondo liso y se completa cuando llega
@@ -212,7 +212,7 @@
     const orden = [...POI.values()].map(p => ({p, o: est && obs && OBS.get(p.id), f: S.valor.foco.id === p.id}))
       .map(x => ({...x, n: x.f ? 0 : x.o ? 1 : x.p.tipo === 'estacion' ? 2 : x.p.tipo === 'pueblo' ? 3 : 4}))
       .filter(x => x.n < 3 || !(motor.tresD && S.valor.cortar) && k > (x.n === 3 ? .62 : .9)).sort((a, b) => a.n - b.n);
-    const vivos = new Set(), estorban = $$('#mapa .suelto').filter(e => e.offsetWidth).map(e => [e.offsetLeft, e.offsetTop, e.offsetLeft + e.offsetWidth, e.offsetTop + e.offsetHeight]);
+    const vivos = new Set(), estorban = $$('#mapa .suelto').filter(e => e.offsetWidth).map(e => { const r = e.getBoundingClientRect(), m = caja.getBoundingClientRect(); return [r.left - m.left, r.top - m.top, r.right - m.left, r.bottom - m.top]; });
     for (const {p, o, f} of orden) {
       const [x, y] = motor.proyectar(p.lon, p.lat); if (x < 6 || y < 6 || x > ancho - 6 || y > alto - 6 || motor.visible && !motor.visible(p.lon, p.lat) || motor.tresD && S.valor.cortar && [S.valor.corte.a, S.valor.corte.b].includes(p.id)) continue;
       const w = Math.max(p.nombre.length * 7.2, o ? 62 : 0) + 8, a = [x - w / 2, y - (o ? 17 : 9), x + w / 2, y + (o ? 34 : 26)];
@@ -257,6 +257,8 @@
   /** Con poco sitio, la tarjeta y la leyenda se pliegan a una línea que ya dice lo esencial. */
   const abierto = {};
   const plegable = (id, linea, html) => angosto.matches ? `<details data-pliega="${id}" ${abierto[id] ? 'open' : ''}><summary>${linea}</summary>${html}</details>` : html;
+  /** Cada marca de la precipitación, dibujada: el nombre solo no dice cuál es. */
+  const simbolos = () => ['nieve', 'lluvia', ...(F ? ['mixta'] : []), 'aspa', 'raya'].map(k => `<span class="simb"><i class="${k}"></i>${di('simb.' + k)}</span>`).join(' ') + ' ' + di('simb.minimo');
   const claseAviso = () => { const a = F && avisosPunto()[0]; return a ? {amarillo: 'n-amarillo', rojo: 'n-rojo', naranja: ''}[a.nivel] ?? 'n-otro' : ''; };
   /** Qué modelo pinta cada capa: el mapa puede ir con uno de respaldo y los puntos con otro. */
   const modeloDe = id => id === 'cota' ? '' : ' · ' + esc(nombreModelo(id === 'viento' ? F.modeloPuntos() : MODELO)) + (id !== 'viento' && F.respaldo ? ` (${di('real.respaldo')})` : '');
@@ -267,7 +269,7 @@
     pone('#capas ul', !core ? '' : Object.keys(CAPAS).map(id => `<li class="${conDato(id) ? '' : 'sin'}"><label><input type="checkbox" id="c-${id}" ${activa(id) ? 'checked' : ''}>
       <i class="muestra ${CAPAS[id].naturaleza} ${id} ${id === 'aviso' ? claseAviso() : ''}"></i><span><b>${T().c[id]}</b><small>${dibujada(id)}<span class="sin-entre">${T().n[CAPAS[id].naturaleza]} · ${situacion(id)}</span></small></span></label></li>`).join('') + ausentes.map(id => `<li class="sin ausente"><i class="muestra desconocido"></i><span><b>${T().c[id]}</b><small>${di('real.ausente')}</small></span></li>`).join(''));
     const l = S.valor.capas.filter(c => c.visible && c.id !== 'aviso' && c.id !== 'estaciones').map(c => c.id);
-    const filas = !core ? '' : l.map(id => `<p><i class="muestra ${conDato(id) ? CAPAS[id].naturaleza + ' ' + id : 'desconocido'}"></i><span>${T().c[id]}<small>${dibujada(id)}<span class="sin-entre">${conDato(id) ? T().n[CAPAS[id].naturaleza] : situacion(id)}</span>${conDato(id) && (F && T().real.escala[id] || T().escala[id]) ? ' · ' + (F && T().real.escala[id] || T().escala[id]) : ''}${F && conDato(id) ? modeloDe(id) : ''}</small></span></p>`).join('') + (F && activa('estaciones') && conDato('estaciones') ? `<p><i class="muestra observado estaciones"></i><span>${T().c.estaciones}<small>${di('real.estacionPie')}</small></span></p>` : '') + (F && S.valor.vista === 'ahora' ? `<p><i class="muestra desconocido"></i><span>${di('real.sinRadar')}<small>${di('real.sinRadarPie')}</small></span></p>` : '');
+    const filas = !core ? '' : l.map(id => `<p><i class="muestra ${conDato(id) ? CAPAS[id].naturaleza + ' ' + id : 'desconocido'}"></i><span>${T().c[id]}<small>${dibujada(id)}<span class="sin-entre">${conDato(id) ? T().n[CAPAS[id].naturaleza] : situacion(id)}</span>${conDato(id) && id === 'precipitacion' ? '<br>' + simbolos() : conDato(id) && (F && T().real.escala[id] || T().escala[id]) ? ' · ' + (F && T().real.escala[id] || T().escala[id]) : ''}${F && conDato(id) ? modeloDe(id) : ''}</small></span></p>`).join('') + (F && activa('estaciones') && conDato('estaciones') ? `<p><i class="muestra observado estaciones"></i><span>${T().c.estaciones}<small>${di('real.estacionPie')}</small></span></p>` : '') + (F && S.valor.vista === 'ahora' ? `<p><i class="muestra desconocido"></i><span>${di('real.sinRadar')}<small>${di('real.sinRadarPie')}</small></span></p>` : '');
     pone('#leyenda', filas && plegable('leyenda', di('leyenda') + (F && S.valor.vista === 'ahora' ? '. ' + di('real.sinRadar') : ''), filas));
     $('#leyenda').hidden = !core || !$('#leyenda').innerHTML;
   }
@@ -313,7 +315,7 @@
     pone('#inspector', `<div class="cab"><h2>${esc(p.nombre)}</h2><span>${num(p.alt_dem)} m</span></div>
       <label class="oculto" for="punto">${di('cambiarPunto')}</label><select id="punto">${S.valor.foco.id ? '' : `<option selected>${esc(p.nombre)}</option>`}${opcionesPoi(S.valor.foco.id)}</select>
       <table><thead class="oculto"><tr><th scope="col">${di('variable')}</th><th scope="col">${di('valor')}</th><th scope="col">${di('origen')}</th></tr></thead><tbody>${F && !o ? '' : fila(di('tempMedida'), o && t === AHORA ? u(o.T, 1, '°C') : null, 'observado', !o ? di('sinEstacion') : t !== AHORA ? frase(E.datoEn([o.t], t)) : o.T == null ? di('estNoDa') : di('hace', {x: lapso(o.edad_min)}) + (o.edad_min > 90 ? ', ' + di('viejo') : '') + (F ? '. ' + C.donde(o) : ''))}
-      ${fila(di('tempPrevista'), u(x.temp, 1, '°C'), 'pronostico', x.sinTemp ? di(x.altMalla == null ? 'sinEje' : 'real.otraAltitud', {z: num(x.altMalla)}) : notaM)}${fila(di('precipitacion'), u(pre, 1, 'mm'), 'pronostico', m.hay ? conNota([quePre, di('entreHoras', {a: hora(bloque(t)[0]), b: hora(bloque(t)[1])})].filter(Boolean).join(', '), notaM) : notaM)}${fila(di('racha'), u(x.racha, 0, 'km/h'), 'pronostico', conNota(x.racha != null && x.dir != null && di('vientoDel', {r: rumbo(x.dir)}), notaM))}${!F && f.hpa ? fila(di('presion'), u(v(f.hpa), 0, 'hPa'), 'pronostico', notaM) : ''}${rad === undefined ? '' : fila('Radar', rad == null ? null : u(rad, 0, 'dBZ'), 'observado', rad == null ? di('radarFuera') : '')}
+      ${fila(di('tempPrevista'), u(x.temp, 1, '°C'), 'pronostico', x.sinTemp ? di(x.altMalla == null ? 'sinEje' : 'real.otraAltitud', {z: num(x.altMalla)}) : notaM)}${fila(di('precipitacion'), pre > 0 && pre < E.SECO && num(pre, 1) === num(E.SECO, 1) ? `&lt; ${u(E.SECO, 1, 'mm')}` : u(pre, 1, 'mm'), 'pronostico', m.hay ? conNota([quePre, di('entreHoras', {a: hora(bloque(t)[0]), b: hora(bloque(t)[1])})].filter(Boolean).join(', '), notaM) : notaM)}${fila(di('racha'), u(x.racha, 0, 'km/h'), 'pronostico', conNota(x.racha != null && x.dir != null && di('vientoDel', {r: rumbo(x.dir)}), notaM))}${!F && f.hpa ? fila(di('presion'), u(v(f.hpa), 0, 'hPa'), 'pronostico', notaM) : ''}${rad === undefined ? '' : fila('Radar', rad == null ? null : u(rad, 0, 'dBZ'), 'observado', rad == null ? di('radarFuera') : '')}
       ${fila(di('cota'), x.cota == null ? null : u(x.cota, 0, 'm') + (x.tope ? ` ${di('oMenos')}` : ''), 'diagnostico', (F && F.sinPerfil ? may(di('real.faltaCota')) : c.hay ? F ? di('real.cotaDe') + (p.id && F.distancia(p.id, p) != null ? di('real.columna', {k: num(F.distancia(p.id, p))}) : '') : '' : frase(c)) + (c.hay ? antiguo : ''))}</tbody></table>${m.hay ? `<p class="pie">${di('previsionDe', {o: deModelo})}</p>` : ''}${F && F.sinPerfil ? `<p class="pie">${di('real.faltaCotaLarga')}</p>` : ''}${F && F.respaldo && p.id && m.hay ? `<p class="pie">${di('real.otroModelo', {m: esc(nombreModelo(MODELO)), p: esc(nombreModelo(x.modelo || ''))})}</p>` : ''}
       ${F && F.sinPerfil ? '' : F && !p.id ? `<p class="pie">${di('real.libreCota')}</p>` : `<h3>${di('cotaPunto', {p: esc(p.nombre)})}</h3>${H.grafico(modeloHoy(p))}<p class="pie">${di('cotaPie', {a: num(p.alt_dem)})}${F && F.hoy(p.id).cotas.some(q => q.tope) ? ' ' + di('cotaTope') : ''}</p>`}${F && /^https:/.test(base) ? `<p><a href="${esc(base.replace(/api\/$/, ''))}">${di('real.consola')}</a></p>` : ''}`);
     $('#punto').onchange = e => { S.cambiar({foco: {id: e.target.value}}); centrarFoco(); };
@@ -381,7 +383,7 @@
   }
 
   // ── Línea de tiempo ─────────────────────────────────────────────────────────────────────────────────────────
-  let reloj = 0;
+  let reloj = 0, leido = '', vistaVista = '';
   function pintarTiempo() {
     const i = paso(), p = PASOS[i], q = core && foco(), corteEn = PASOS.findIndex(x => x.naturaleza === 'pronostico'), b = $('#barra');
     if (!p) return;
@@ -399,7 +401,9 @@
     $('#ahora-dice').innerHTML = `<b class="reloj">${hora(p.t)}</b><span>${vacio ? sello('desconocido') : sello(p.naturaleza) + (p.naturaleza === 'observado' && mixto ? ' ' + sello('pronostico') : '')}<small class="solo-ancho">${esc(dice)} (${cual.z})</small><small class="solo-movil">${dia(p.t)}, ${cual.z}${p.naturaleza === 'pronostico' ? ', ' + origen() : ''}</small></span>`;
     document.body.classList.toggle('en-transicion', !!entre); if (entre) pintarEntre(); else $('#cabezal')?.remove();
     b.setAttribute('aria-valuemax', PASOS.length - 1); b.setAttribute('aria-valuenow', i);
+    leido = `${E.local(p.t, idioma, {day: 'numeric', month: 'long'})}, ${hora(p.t)}. ${T().n[vacio ? 'desconocido' : p.naturaleza]}`;
     b.setAttribute('aria-valuetext', `${E.local(p.t, idioma, {day: 'numeric', month: 'long'})}, ${hora(p.t)}, ${cual.z}. ${dice}` + (p.naturaleza === 'pronostico' ? `, ${F ? di('real.ejecucion', {m: cual.m, h: hora(AHORA)}) : di('ejecucion', {m: cual.m, h: RUN})}` : ''));
+    const activo = $('#vistas [aria-pressed=true]'); if (activo && vistaVista !== S.valor.vista && $('#vistas').clientWidth) { vistaVista = S.valor.vista; $('#vistas').scrollLeft = activo.offsetLeft - $('#vistas').offsetLeft - ($('#vistas').clientWidth - activo.offsetWidth) / 2; }
     const es = b.querySelector('.es'); if (es && b.scrollWidth > b.clientWidth) b.scrollLeft = es.offsetLeft - b.clientWidth / 2;
     $('#antes').disabled = i === 0; $('#despues').disabled = i === PASOS.length - 1;
     $('#reproducir').innerHTML = `<span class="solo-ancho">${di(reloj ? 'pausa' : 'reproducir')}</span><span class="solo-movil" aria-hidden="true">${reloj ? '❚❚' : '▶'}</span>`; $('#reproducir').setAttribute('aria-label', di(reloj ? 'pausa' : 'reproducir'));
@@ -411,7 +415,7 @@
     if (!q) { q = document.createElement('i'); q.id = 'cabezal'; $('#barra').append(q); } q.style.left = a.offsetLeft + a.offsetWidth / 2 + (b.offsetLeft - a.offsetLeft + (b.offsetWidth - a.offsetWidth) / 2) * entre.f + 'px';
     if (!$('#ahora-dice .interpolado')) $('#ahora-dice').innerHTML = `<b class="reloj entre">${v.a}</b><span>${sello('interpolado')}<small class="solo-ancho">${di('leeEntre', v)}</small><small class="solo-movil">${v.a} → ${v.b}. ${di('noDato')}</small></span>`;
   }
-  const parar = () => { clearTimeout(reloj); cancelAnimationFrame(cuadro); reloj = cuadro = 0; const habia = entre; entre = null; if (habia) todo(); else pintarTiempo(); };
+  const parar = () => { clearTimeout(reloj); cancelAnimationFrame(cuadro); reloj = cuadro = 0; const habia = entre; entre = null; if (habia) todo(); else pintarTiempo(); if (core && !enEscenario()) anunciar(`${di('pausa')}. ${leido}`); };
   let cuadro = 0, sigue = null, propio = false;
   const avanzar = n => { propio = true; irA(n); propio = false; };
   /** Si alguien toca la hora o la vista durante la reproducción, se para. Si toca las capas, la transición se corta y se vuelve a decidir con las nuevas. */
@@ -422,7 +426,9 @@
     if (reloj && !propio && (parcial.tiempo || parcial.vista)) { clearTimeout(reloj); cancelAnimationFrame(cuadro); reloj = 0; entre = null; }
     else if (entre && parcial.capas) { cancelAnimationFrame(cuadro); entre = null; reloj = setTimeout(sigue, 700); }
     todo();
-    if (!reloj && core && !enEscenario() && (parcial.tiempo || parcial.foco || parcial.vista || parcial.cortar != null)) anunciar([parcial.vista && di(parcial.vista), parcial.foco && foco().nombre, parcial.cortar != null && di(parcial.cortar ? 'cortado' : 'sinCortar'), $('#barra').getAttribute('aria-valuetext')].filter(Boolean).join('. '));
+    const enHoy = document.body.dataset.pantalla === 'hoy' && angosto.matches;
+    if (enHoy) { if (parcial.foco && $('.respuesta')) anunciar($('.respuesta').textContent); }          // solo lo que está en pantalla
+    else if (!reloj && core && !enEscenario() && document.activeElement !== $('#barra') && (parcial.tiempo || parcial.foco || parcial.vista || parcial.cortar != null)) anunciar([parcial.vista && di(parcial.vista), parcial.foco && foco().nombre, parcial.cortar != null && di(parcial.cortar ? 'cortado' : 'sinCortar'), leido].filter(Boolean).join('. '));
     else if (parcial.vista || parcial.escenario) anunciar(di('esc.' + S.valor.escenario + '.nombre') + '. ' + T().n.escenario);
   }
   /** Observado: fotogramas medidos, uno tras otro y con sus huecos. Pronóstico: cada hora se detiene y entre dos horas hay una
@@ -500,10 +506,12 @@
 
   $('#vistas').onclick = e => { const v = e.target.closest('[data-v]:not(:disabled)'); if (v) { if (reloj) parar(); const n = v.dataset.v, antes = enEscenario(), prevista = VISTAS[n].some(id => PREVISTAS.includes(id)) && PASOS[paso()].naturaleza !== 'pronostico'; S.cambiar({vista: n, capas: conVista(n), ...(prevista ? {tiempo: {valido_utc: PASOS.find(p => p.naturaleza === 'pronostico').t}} : n === 'ahora' && PASOS[paso()].naturaleza === 'pronostico' ? {tiempo: {valido_utc: AHORA}} : {})}); $(`[data-v=${v.dataset.v}]`).focus(); if (antes || enEscenario()) encuadrar(); } };
   $('#capas').onchange = e => { const id = e.target.id.slice(2); S.cambiar({capas: S.valor.capas.map(c => c.id === id ? {...c, visible: e.target.checked} : c)}); $('#c-' + id).focus(); };
-  $('#idioma').onclick = () => { idioma = idioma === 'es' ? 'en' : 'es'; window.VNextIdioma(idioma); todo(); };
+  $('#idioma').onclick = () => { idioma = idioma === 'es' ? 'en' : 'es'; window.VNextIdioma(idioma); clearTimeout(espera); $('#anuncio').textContent = ''; todo(); };
   for (const b of $$('.enlace')) b.onclick = async e => { const u = location.href.split('#')[0] + '#' + E.aEnlace(S.valor); try { await navigator.clipboard.writeText(u); e.target.textContent = di('copiado'); anunciar(di('copiado')); } catch (_) { location.hash = E.aEnlace(S.valor); anunciar(di('enBarra')); } };
   $('#mapa').addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.pliega; if (k) { abierto[k] = e.target.open; if (e.target.open) $$('#mapa details[data-pliega]').forEach(d => { if (d !== e.target) d.open = false; }); pintarSobre(); } }, true);
   $('#centra').onclick = centrarFoco;
+  $('#vistas').addEventListener('focusin', e => { const v = $('#vistas'), b = e.target; v.scrollLeft = b.offsetLeft - v.offsetLeft - (v.clientWidth - b.offsetWidth) / 2; });        // la pestaña enfocada, entera a la vista
+  const sigueBarra = () => { const b = $('#barra'); b.classList.toggle('sigue', b.scrollLeft + b.clientWidth < b.scrollWidth - 4); }; $('#barra').addEventListener('scroll', sigueBarra); new ResizeObserver(sigueBarra).observe($('#barra'));
   $('#zoom').onclick = e => e.target.dataset.z && motor.zoom(+e.target.dataset.z);
   $('#tres').onclick = () => { $('#mandos3d').open = !angosto.matches; return relieve(!motor.tresD); };
   $('#mandos3d').onclick = e => { const b = e.target.closest('[data-g]'); if (b) { const [r, i] = b.dataset.g.split(',').map(Number); motor.girar(r, i); S.valor.camara3d = {...S.valor.camara3d, rumbo: motor.camara.rumbo, inclinacion: motor.camara.inclinacion}; } };

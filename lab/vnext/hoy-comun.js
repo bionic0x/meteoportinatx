@@ -1,5 +1,5 @@
 /* Partes de la pantalla «Hoy» con datos reales que comparten hoy.html y el mapa: avisos oficiales y contenido. */
-window.VNextHoyReal = function (X, H) {
+window.VNextHoyReal = function (X, H, idioma) {
   'use strict';
   const E = window.VNextEstado, {T, esc, di, num, hora, dia, vivo, sello, nombreModelo} = X;
   const nivel = a => T().nivel[a.nivel] || a.nivel || di('desc'), momento = t => dia(t) + ' ' + hora(t), hay = t => Number.isFinite(E.ms(t));
@@ -33,8 +33,13 @@ window.VNextHoyReal = function (X, H) {
   const fuentes = (core, modelo) => `${di('real.fuentes')} ${modelo === 'metno' ? di('real.metno') + ' ' : ''}${(core.atribuciones || []).map(t => `<span lang="${/dades|Generalitat/.test(t) ? 'ca' : /données/.test(t) ? 'fr' : 'es'}">${esc(t)}</span>`).join('. ')}`;
   const perfil = d => d.perfiles.length > 1 ? di('real.divisoria') : d.perfiles.length ? T().real.perfil[d.perfiles[0]] || esc(d.perfiles[0]) : '';
   /** Por días: temperatura y precipitación del mismo modelo, en el plazo que cubre. */
-  const dias = d => d.dias.length ? `<div class="tabla"><table><caption>${di('porDias')}</caption><thead><tr><th scope="col">${di('diaCol')}</th><th scope="col">${di('tempCol')}</th><th scope="col">${di('precipCol')}</th></tr></thead><tbody>${d.dias.map(q => `<tr><th scope="row">${dia(q.t)}</th><td>${q.min == null ? di('desc') : Math.round(q.min) === Math.round(q.max) ? num(q.max) + ' °C' : di('entreTemp', {a: num(q.min), b: num(q.max)})}</td><td>${q.mm == null ? di('desc') : num(q.mm, 1) + ' mm' + (q.parcial ? ' ' + di('alMenos') : '')}</td></tr>`).join('')}</tbody></table></div>` : '';
-  const despues = d => d.despues ? di('real.despues', {m: esc(nombreModelo(d.modeloNombre)), a: momento(d.despues.fin), o: esc(nombreModelo(d.despues.nombre)), n: num(d.despues.mm, d.despues.mm < 10 ? 1 : 0), b: momento(d.despues.hasta)}) : '';
+  const dias = d => d.dias.length ? `<div class="tabla"><table><caption>${di('porDias')}</caption><thead><tr><th scope="col">${di('diaCol')}</th><th scope="col">${di('tempCol')}</th><th scope="col">${di('precipCol')}</th></tr></thead><tbody>${d.dias.map(q => `<tr><th scope="row">${dia(q.t)}${q.desde ? `<small>${di('desdeLas', {h: hora(q.desde)})}</small>` : ''}${q.hasta ? `<small>${di('hastaLas', {h: hora(q.hasta)})}</small>` : ''}</th><td>${q.min == null ? di('desc') : num(q.min) === num(q.max) ? num(q.max) + ' °C' : di('entreTemp', {a: num(q.min), b: num(q.max)})}</td><td>${q.mm == null ? di('desc') : num(q.mm, 1) + ' mm' + (q.parcial ? ' ' + di('alMenos') : '')}</td></tr>`).join('')}</tbody></table></div>` : '';
+  const largo = t => di('el', {d: E.local(t, idioma(), {weekday: 'long'}), h: hora(t)});
+  /** Siempre se dice dónde acaba el plazo, y qué dan después los otros modelos. */
+  function despues(d) {
+    const {fin, otros} = d.despues; if (!fin) return ''; const hay = otros.some(o => o.hay), b = otros.length ? largo(otros.map(o => o.hasta).sort()[0]) : '';
+    return di('real.finPlazo', {m: esc(nombreModelo(d.modeloNombre)), a: largo(fin)}) + (!otros.length ? '' : hay ? ` <b>${di('real.despuesDa', {b, l: otros.map(o => `${esc(nombreModelo(o.nombre))}, ${o.hay ? num(o.mm, o.mm < 10 ? 1 : 0) + ' mm' : di('real.nadaApreciable')}`).join('; ')})}</b>` : ' ' + di('real.despuesSeco', {b}));
+  }
   const ALUDES = {andorra: 'aludes_andorra', spain: 'aludes_meteocat', france: 'aludes_meteofrance'};
   const aludes = (core, d) => { const u = d.p.zona === 'Ribagorza' ? '' : (core.enlaces || {})[ALUDES[d.avisos.pais]]; return /^https:\/\//.test(u || '') ? u : ''; };
   function html(core, d, {opciones, copia, acciones}) {
@@ -42,7 +47,7 @@ window.VNextHoyReal = function (X, H) {
     return H.html({...d, opciones,
       antes: `<p class="edad">${di('real.calculado', {x: di('hace', {x: vivo(d.edad)})})} ${d.antiguo ? `<b>${di('real.antiguo')}</b>` : ''} ${copia ? di('real.captura') : ''}</p>`,
       notas: [...(nieve.some(s => !s.cuaja) ? [di('real.cuaja')] : []), ...(d.serie.some(s => s.engelante) ? [di('real.engelante')] : [])],
-      avisos: avisosHtml(d), dias: dias(d), despues: despues(d), aludes: aludes(core, d), sinCota: d.sinPerfil ? di('real.faltaCotaLarga') : '', origen: d.modelo ? di(pf ? 'real.origen' : 'real.sinPerfil', {m: esc(nombreModelo(d.modeloNombre)), v: pf}) : '',
+      avisos: avisosHtml(d), dias: dias(d), despues: despues(d), aludes: aludes(core, d), sinCota: d.sinPerfil ? di(llueve ? 'real.faltaCotaLarga' : 'real.faltaCotaSeco') : '', origen: d.modelo ? di(pf ? 'real.origen' : 'real.sinPerfil', {m: esc(nombreModelo(d.modeloNombre)), v: pf}) : '',
       medido: o && {...o, donde: donde(o)}, sinMedida: 'real.sinEstacion', noSabe: llueve ? [di('real.hielo')] : [], acciones, fuentes: fuentes(core, d.modelo)});
   }
   return {html, avisosHtml, avisoMapa, avisoLinea, titulo: a => { const t = tipoDe(a); return `${nivel(a)}. ${t ? di('avisoPor', {t}) : a.evento || di('real.sinTipo')}`; }, donde, fuentes, perfil};

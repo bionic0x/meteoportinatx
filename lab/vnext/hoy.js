@@ -22,7 +22,8 @@ window.VNextTextoHtml = function (idioma) {
   const E = window.VNextEstado, T = () => window.VNextTextos[idioma()];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const di = (clave, v = {}) => clave.split('.').reduce((o, k) => o[k], T()).replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
-  const num = (v, d = 0) => new Intl.NumberFormat(idioma() === 'en' ? 'en-GB' : 'es-ES', {minimumFractionDigits: d, maximumFractionDigits: d}).format(v).replace('-', '−');
+  const num = (w, d = 0) => { const v = Number((+w).toFixed(d)) === 0 ? 0 : w; return cifra(v, d); };                 // sin «−0»
+  const cifra = (v, d) => new Intl.NumberFormat(idioma() === 'en' ? 'en-GB' : 'es-ES', {minimumFractionDigits: d, maximumFractionDigits: d}).format(v).replace('-', '−');
   const hora = t => E.hora(t, idioma()), dia = (t, largo) => E.local(t, idioma(), {weekday: largo ? 'long' : 'short', day: 'numeric'});
   const lapso = m => m < 120 ? di('min', {n: m}) : di('horas', {n: num(Math.round(m / 60))});
   const vivo = m => `<span data-min="${m}">${lapso(m)}</span>`;               // la página puede actualizarlo sin repintar
@@ -69,8 +70,8 @@ window.VNextHoy = function (x, idioma) {
     let dias = ''; for (let t = Math.ceil(t0 / 36e5) * 36e5, i = 0; t <= t1; t += 36e5) if (hora(t) === '00:00') { const cx = X(t); dias += `<line x1="${cx}" x2="${cx}" y1="28" y2="${base}" class="dia"/>${cx < W - 40 ? `<text x="${cx}" y="${H - 5}">${dia(t)}</text>` : ''}`; i++; }
     const rot = y(altitud) < 46 ? y(altitud) + 15 : y(altitud) - 6;
     return `<svg class="cota" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(frase(p, serie, altitud))}">${ejes.map(z => `<text x="31" y="${y(z) + 4}" class="eje">${z}</text><line x1="36" x2="${W - 8}" y1="${y(z)}" y2="${y(z)}" class="rejilla"/>`).join('')}${dias}${zonas}
-      <line x1="36" x2="${W - 8}" y1="${y(altitud)}" y2="${y(altitud)}" class="altura"/><path d="${linea}" class="linea"/>${lluvia}
-      ${marca != null && marca >= t0 && marca <= t1 ? `<line x1="${X(marca)}" x2="${X(marca)}" y1="4" y2="${base}" class="hora"/>` : ''}<text x="${W - 9}" y="${rot}" class="rot halo">${num(altitud)} m</text></svg>`;
+      <line x1="36" x2="${W - 8}" y1="${y(altitud)}" y2="${y(altitud)}" class="bajo"/><line x1="36" x2="${W - 8}" y1="${y(altitud)}" y2="${y(altitud)}" class="altura"/><path d="${linea}" class="linea"/>${lluvia}
+      ${marca != null && marca >= t0 && marca <= t1 ? `<line x1="${X(marca)}" x2="${X(marca)}" y1="4" y2="${base}" class="bajo"/><line x1="${X(marca)}" x2="${X(marca)}" y1="4" y2="${base}" class="hora"/>` : ''}<text x="${W - 9}" y="${rot}" class="rot halo">${num(altitud)} m</text></svg>`;
   }
 
   function html(m) {

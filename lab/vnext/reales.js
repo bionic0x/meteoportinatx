@@ -64,11 +64,15 @@
         engelante: precip >= E.SECO && !templado(i) && horas.some(x => perfil.todos(x).some(engelante))});
     }
     // Por día local: extremos de la temperatura cada 3 h y suma de lo previsto
-    const dias = []; serie.forEach(b => { const k = E.local(E.iso((E.ms(b.ini) + E.ms(b.fin)) / 2), 'es', {day: 'numeric', month: 'numeric'}), T = temp[s.time.findIndex(x => E.utc(x) === b.t)]; let q = dias.at(-1); if (!q || q.k !== k) dias.push(q = {k, t: E.iso((E.ms(b.ini) + E.ms(b.fin)) / 2), min: null, max: null, mm: null, parcial: false});
+    const dias = []; serie.forEach(b => { const k = E.local(E.iso((E.ms(b.ini) + E.ms(b.fin)) / 2), 'es', {day: 'numeric', month: 'numeric'}), T = temp[s.time.findIndex(x => E.utc(x) === b.t)]; let q = dias.at(-1); if (!q || q.k !== k) dias.push(q = {k, t: E.iso((E.ms(b.ini) + E.ms(b.fin)) / 2), ini: b.ini, min: null, max: null, mm: null, parcial: false}); q.fin = b.fin;
       if (T != null) { q.min = q.min == null ? T : Math.min(q.min, T); q.max = q.max == null ? T : Math.max(q.max, T); } if (b.precip == null) q.parcial = true; else q.mm = (q.mm || 0) + b.precip; });
-    // Lo que da el siguiente modelo cuando el del punto se acaba. No se suma ni se le pone fase: solo avisa de que hay algo después
-    let despues = null; if (serie.length) for (const m of core.modelos_esperados || core.modelos || []) { if (m === modelo || !s.m[m]) continue; const fin = E.ms(serie.at(-1).fin), pr = s.m[m].precipitation || [], l = s.time.map((x, i) => [E.ms(E.utc(x)), pr[i]]).filter(([x, v]) => x - HORA >= fin && v != null); if (!l.length) continue;
-      if (l.some(([, v]) => v >= E.SECO)) despues = {nombre: (core.modelo_nombre || {})[m] || m, fin: serie.at(-1).fin, hasta: E.iso(l.at(-1)[0] + 2 * HORA), mm: l.reduce((a, [, v]) => a + v, 0)}; break; }
+    // Qué dan los demás modelos cuando el del punto se acaba, aunque discrepen. No se suma ni se le pone fase
+    const despues = {fin: serie.length ? serie.at(-1).fin : null, otros: []}; if (serie.length) for (const m of core.modelos_esperados || core.modelos || []) {
+      if (m === modelo || !s.m[m]) continue; const pr = s.m[m].precipitation || [], l = s.time.map((x, i) => [E.ms(E.utc(x)), pr[i]]).filter(([x, v]) => x - HORA >= E.ms(despues.fin) && v != null); if (!l.length) continue;
+      despues.otros.push({nombre: (core.modelo_nombre || {})[m] || m, hasta: E.iso(l.at(-1)[0] + 2 * HORA), mm: l.reduce((a, [, v]) => a + v, 0), hay: l.some(([, v]) => v >= E.SECO)});
+    }
+    // El primer y el último día suelen estar a medias: sin decirlo, un «0,0 mm» parecería de todo el día
+    const h = t => +E.local(t, 'es', {hour: '2-digit', hourCycle: 'h23'}); if (dias.length) { const a = dias[0], z = dias.at(-1); a.desde = h(a.ini) >= 2 && h(a.ini) < 22 ? a.ini : null; z.hasta = h(z.fin) >= 2 && h(z.fin) < 22 ? z.fin : null; }
     const hasta = serie.length ? E.ms(serie[serie.length - 1].fin) : t0;
     const cotas = [...perfil.elegido].filter(([t]) => t >= t0 - HORA && t <= hasta).sort((a, b) => a[0] - b[0]).map(([t, h]) => ({t: E.iso(t), cota: h.cota_condicion === 'GLACIACION_DUDOSA' ? null : h.cota_copo_m, tope: h.cota_estado === 'CENSURADA_SUPERFICIE'}));
     // El motor puede publicar con la previsión en caché: cuenta la parte más vieja, no la hora de publicación

@@ -123,7 +123,7 @@ const [chrome, root] = process.argv.slice(1), tipos = {html: 'text/html', js: 't
   // CE-03: el hueco de radar queda a la vista. «Ahora» vuelve a la última observación
   await p.click('[data-v=ahora]'); a.equal((await estado(p)).t, '2026-11-29T17:00:00Z');
   a.equal(await p.locator('#inspector tbody .sello').first().getAttribute('class'), 'sello observado');
-  a.match(await p.locator('.m.viejo b').first().evaluate(e => getComputedStyle(e).backgroundImage), /gradient/); a.equal(await p.locator('.m.est:not(.viejo):not(.fuera) b').first().evaluate(e => getComputedStyle(e).backgroundImage), 'none'); await paso(p, 2); a.match(await texto(p, '#ahora-dice'), /17:30[\s\S]*Desconocido[\s\S]*No hay imagen/); a.match(await texto(p, '#leyenda'), /Sin dato a esta hora/);
+  a.match(await p.locator('.m.viejo b').first().evaluate(e => getComputedStyle(e).borderTopStyle), /dashed/); a.equal(await p.locator('.m.est:not(.viejo):not(.fuera) b').first().evaluate(e => getComputedStyle(e).backgroundImage), 'none'); await paso(p, 2); a.match(await texto(p, '#ahora-dice'), /17:30[\s\S]*Desconocido[\s\S]*No hay imagen/); a.match(await texto(p, '#leyenda'), /Sin dato a esta hora/);
   // CE-04: la reproducción se detiene en la última observación
   await paso(p, 4); await p.click('#reproducir'); await p.waitForFunction(() => VNext.estado.valor.tiempo.valido_utc === '2026-11-29T17:00:00Z' && !VNext.reproduciendo);
   // El aviso oficial dice si está en vigor a la hora elegida
