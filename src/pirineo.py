@@ -404,8 +404,11 @@ def parallel_levels(raw: dict | None, state: str, age_min: float | None = None) 
            "nota": "Cota de nieve calculada en otras columnas, solo para compararla con la actual. No la usa ningún "
                    "diagnóstico, aviso ni pantalla. Sin contrastar en la vertiente norte francesa.",
            "columnas": {}}
+    def finite(v):                                               # un NaN o Infinity dejaría ilegible todo core.json
+        return v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
     for name, h in (raw or {}).items():
         surface, times = h.get("_elevation"), h.get("time") or []
+        h = {k: [finite(x) for x in v] if isinstance(v, list) and k != "time" else v for k, v in h.items()}
         if not times or not isinstance(surface, (int, float)) or isinstance(surface, bool) or not math.isfinite(surface):
             out["columnas"][name] = {"estado": "UNKNOWN", "motivo": "sin horas o sin superficie del modelo"}
             continue                                             # sin superficie real no se sabría qué niveles descartar

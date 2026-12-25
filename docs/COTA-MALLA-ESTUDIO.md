@@ -19,7 +19,7 @@ El motor pide la columna en cuatro puntos sin `elevation=nan` y toma la altitud 
 | Aran | 2.117 m | 1.571 m |
 | Pallars | 2.633 m | 2.246 m |
 
-**Comprobado en directo el 25-12-2026:** en las mismas coordenadas, la petición del motor devuelve esas cuatro altitudes, y con `elevation=nan` ARPEGE devuelve 1.979, 1.320, 1.571 y 2.325 m. La diferencia de temperatura a 2 m entre las dos respuestas equivale a unos 5–6,5 °C por kilómetro. En Pallars, Open-Meteo usa el nodo vecino del que supuso el estudio (2.325 m en vez de 2.246).
+**Comprobado en directo el 25-12-2026:** en las mismas coordenadas, la petición del motor devuelve esas cuatro altitudes, y con `elevation=nan` ARPEGE devuelve 1.979, 1.320, 1.571 y 2.325 m. En el norte, el sur y Pallars, la diferencia de temperatura a 2 m entre las dos respuestas es la que daría subir o bajar la misma columna 6,5 °C por kilómetro. En Aran sale 5,3: ahí es probable que el motor reciba otro nodo, y no se sabe cuál. En Pallars, `elevation=nan` devuelve el nodo vecino del que supuso el estudio (2.325 m en vez de 2.246).
 
 Es lo que ocurre en Les Angles, Ax, Cerler o Boí. En el sur pasa lo contrario: la columna se prolonga 232 m por debajo del modelo sin decirlo.
 
@@ -66,7 +66,7 @@ Para pintar la nieve en el mapa, cada zona usaría la columna de su vertiente. E
 El motor publica las columnas propuestas en `core.json`, en el bloque `cota_paralela`, junto a la cota de siempre:
 
 - **No la usa nada:** ni los diagnósticos, ni los avisos, ni ninguna pantalla. Si la petición falla, el bloque dice `UNKNOWN` y el resto sale igual.
-- **Coste:** una petición más por ciclo, de unas 8 unidades, después de las fuentes principales y sin reintentos. Añade unos 24 kB a `core.json` (menos de 3 kB comprimidos).
+- **Coste:** una petición más por ciclo, de unas 8 unidades, después de las fuentes principales y sin reintentos. Añade unos 26 kB a `core.json` (menos de 3 kB comprimidos).
 - **Columnas:** norte, Aran y Pallars en los nodos propuestos, más el sur con su superficie real, solo para ver la capa cálida que hoy se pierde.
 - **Series compactas:** `desde` da la primera hora (UTC) y cada lista lleva un valor por hora. Una columna sin superficie real o con horas salteadas queda en `UNKNOWN`.
 - **Historial:** las instantáneas que `archive-gdrive.yml` guarda de lo publicado ya incluyen `core.json`, así que se archiva sin hacer nada más.
@@ -78,7 +78,7 @@ El motor publica las columnas propuestas en `core.json`, en el bloque `cota_para
 - **No hay cotas de nieve observadas.** Se comprueba el bulbo húmedo; que el copo llegue unos 300 m por debajo de Tw = 0 °C es una convención del motor, sin calibrar.
 - **La vertiente norte francesa no se ha contrastado**, y ahí está buena parte de la mejora.
 - **Son 7 episodios, y uno aporta el 68 % de los datos con precipitación.** Los intervalos son orientativos.
-- En Pallars, el estudio reconstruyó el motor con un nodo vecino del que usa en realidad. La revisión probó 60 combinaciones de nodos vecinos y la cobertura de hoy se movió entre el 49 y el 56 % (cota conocida).
+- En Pallars, el estudio reconstruyó el motor con un nodo vecino del que probablemente usa, y en Aran el nodo real no se conoce. La revisión probó 60 combinaciones de nodos vecinos y la cobertura de hoy se movió entre el 49 y el 56 % (cota conocida).
 - **Valles:** si se prolonga la columna hasta cuatro estaciones situadas entre 106 y 242 m por debajo, el error con precipitación es de 1,20 °C, con +0,95 °C de sesgo. En Das llega a +2,02 °C. Es lo que ocurre hoy en la columna sur, y allí se tiende a decir lluvia de más.
 - «Con precipitación» es la que da el modelo (0,1 mm o más), no la medida.
 - La API histórica encadena las primeras horas de cada ciclo: no mide el error a 48 o 72 horas.

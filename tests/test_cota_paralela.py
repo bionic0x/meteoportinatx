@@ -67,6 +67,24 @@ class Block(unittest.TestCase):
             self.assertEqual(value["estado"], "UNKNOWN", name)
             self.assertNotIn("cota_copo_m", value)
         json.dumps(block, allow_nan=False)
+
+    def test_values_that_are_not_numbers_never_reach_the_json(self):
+        dirty = column(1352)
+        dirty["precipitation"] = [float("nan"), float("inf"), True, 1.0]
+        dirty["temperature_850hPa"][1], dirty["dew_point_2m"][3] = float("nan"), "3"
+        block = pirineo.parallel_levels({"norte": dirty}, "ok", 0)
+        json.dumps(block, allow_nan=False)
+        self.assertEqual(block["columnas"]["norte"]["pr_mm"], [None, None, None, 1.0])
+
+    def test_place_and_warm_layer_are_reported_as_they_are(self):
+        frozen = column(1352, t2=-2.0)
+        for p, t in ((850, 3.0), (700, -4.0), (600, -12.0), (500, -20.0)):         # aire bajo cero en el suelo y cálido encima
+            frozen[f"temperature_{p}hPa"] = [t] * 4
+        block = pirineo.parallel_levels({"norte": frozen, "aran": column(1243)}, "ok", 0)["columnas"]
+        self.assertEqual([block[k]["capa_calida"] for k in ("norte", "aran")], [[True] * 4, [False] * 4])
+        self.assertEqual((block["norte"]["lat"], block["norte"]["lon"]), pirineo.PARALLEL_POINTS["norte"])
+
+    def test_missing_block_is_unknown(self):
         self.assertEqual(pirineo.parallel_levels(None, "error: X")["estado"], "UNKNOWN")
 
 
@@ -77,6 +95,8 @@ class Isolation(unittest.TestCase):
 
         def stub(name, ttl, fn, **kw):
             order.append(name)
+            if name == "perfil_paralelo":
+                self.assertEqual((ttl, fn), (60, pirineo.src_profile_parallel))
             if name == "perfil":
                 return {k: column(1100, wind=True) for k in pirineo.PROFILE_POINTS}, "ok"
             if name == "perfil_paralelo":
@@ -99,6 +119,8 @@ class Isolation(unittest.TestCase):
         self.assertEqual(works["cota_paralela"]["estado"], "EXPERIMENTAL")
         self.assertEqual((fails["cota_paralela"]["estado"], fails["cota_paralela"]["fuente"]), ("UNKNOWN", "error: TimeoutError"))
         self.assertEqual(works["cota_paralela"]["edad_min"], 7)
+        dirty, _ = self.core({k: {**column(1200), "precipitation": [float("nan")] * 4} for k in pirineo.PARALLEL_POINTS})
+        json.dumps(dirty, allow_nan=False, default=str)
         for core in (works, fails):
             self.assertNotIn("perfil_paralelo", core["fuentes"])
             self.assertNotIn("perfil_paralelo", core["fuentes_edad_min"])
@@ -111,42 +133,83 @@ class Isolation(unittest.TestCase):
         self.assertEqual(users, ["pirineo.py"])
 
 
-class Compare(unittest.TestCase):
-    def cycle(self, issued, high, low, south_real=1320):
-        rows = lambda surface: pirineo.profile_diag(column(surface, t2=3 - .0065 * (surface - 1352), wind=True))   # el mismo aire en todas
-        return {"issued": issued, "pois": [{"id": "les_angles", "alt_dem": 1653}, {"id": "masella", "alt_dem": 1620}],
-                "perfil": {"norte": rows(high), "sur": rows(1100), "aran": rows(high), "pallars": rows(high)},
-                "cota_paralela": pirineo.parallel_levels({"norte": column(low), "aran": column(low), "pallars": column(low), "sur": column(south_real, t2=3 - .0065 * (south_real - 1352))}, "ok", 0)}
+def hour(when, copo, **extra):
+    return {"t": when, "cota_copo_m": copo, "cota_cuajado_m": None if copo is None else copo + 200, "cota_estado": "OK", "cota_condicion": None,
+            "capa_calida": False, "pr_mm": 1.0, **extra}
 
-    def test_counts_what_each_level_allows_to_say(self):
-        report = compara.compare([self.cycle("2026-12-28T00:05:00+00:00", 2282, 1352, south_real=2282)])
-        self.assertEqual(report["afirmables"]["horas"], 8)
-        angles, masella = report["por_punto"]["les_angles"], report["por_punto"]["masella"]
-        self.assertEqual((angles["hoy"], angles["nueva"]), (0, 4))              # hoy queda por debajo de su columna
-        self.assertEqual((masella["hoy"], masella["nueva"]), (4, 4))            # el sur no se toca, aunque su columna real no alcance
-        self.assertEqual(sum(report["cambios"].values()), 8)
-        self.assertEqual(report["por_plazo"]["0-24 h"]["horas"], 8)
+
+class Compare(unittest.TestCase):
+    """Casos de una hora con resultado conocido: `hoy` y `nueva` dan la fila de cada perfil."""
+    ISSUED, HOUR = "2026-12-28T00:05:00+00:00", "2026-12-28T06:00"
+    ALTITUDES = {"les_angles": 1653, "masella": 1620, "envalira": 2411}
+
+    def cycle(self, today, new, poi="les_angles", when=HOUR):
+        """Una columna que no se da en `new` cuenta como caída."""
+        fields = ("cota_copo_m", "cota_cuajado_m", "cota_estado", "cota_condicion", "capa_calida", "pr_mm")
+        columns = {k: {"estado": "OK", "desde": when, "horas": 1, **{f: [v[f]] for f in fields}} for k, v in new.items()}
+        return {"issued": self.ISSUED, "pois": [{"id": poi, "alt_dem": self.ALTITUDES[poi]}], "perfil": {k: [{**v, "t": when}] for k, v in today.items()},
+                "cota_paralela": {"estado": "EXPERIMENTAL", "columnas": columns}}
+
+    def change(self, today, new, poi="les_angles"):
+        report = compara.compare([self.cycle(today, new, poi)])
+        return next(iter(report["cambios"]), None), report["afirmables"]
+
+    def test_each_phase_as_the_today_screen_would_say_it(self):
+        h = lambda copo, **k: hour(self.HOUR, copo, **k)
+        doubt, censored = {"cota_condicion": "GLACIACION_DUDOSA"}, {"cota_estado": "CENSURADA_SUPERFICIE"}
+        for today, new, expected in ((h(1300), h(1600), "nieve → mezcla"), (h(1900), h(1300), "lluvia → nieve"), (h(1300), h(1900), "nieve → lluvia"),
+                                     (h(2282, **censored), h(1900), "no se sabe → lluvia"), (h(1300), h(1300, **doubt), "nieve → no se sabe"),
+                                     (h(None), h(1352, **censored), "no se sabe → nieve"), (h(1300), h(1300, cota_cuajado_m=None), "nieve → no se sabe")):
+            with self.subTest(expected):
+                found, totals = self.change({"norte": today}, {"norte": new})
+                self.assertEqual(found, expected)
+                self.assertEqual((totals["horas"], totals["hoy"], totals["nueva"]), (1, "no se sabe" not in expected.split(" → ")[0], "no se sabe" not in expected.split(" → ")[1]))
+
+    def test_rain_in_either_column_counts_and_dry_hours_do_not(self):
+        h = lambda rain: hour(self.HOUR, 1300, pr_mm=rain)
+        for today, new, counted in ((0.0, 0.05, 0), (None, None, 0), (0.0, 0.1, 1), (0.1, 0.0, 1)):
+            self.assertEqual(self.change({"norte": h(today)}, {"norte": h(new)})[1]["horas"], counted, (today, new))
+
+    def test_the_south_keeps_todays_column(self):
+        found, _ = self.change({"sur": hour(self.HOUR, 1300)}, {"sur": hour(self.HOUR, 2500)}, "masella")
+        self.assertEqual(found, "nieve → nieve")
+
+    def test_the_divide_needs_both_sides_and_takes_the_lowest(self):
+        low, high = hour(self.HOUR, 1300), hour(self.HOUR, 3000)
+        self.assertEqual(self.change({"norte": high, "sur": low}, {"norte": high}, "envalira")[0], "nieve → nieve")
+        self.assertEqual(self.change({"norte": low, "sur": high}, {"norte": high}, "envalira")[0], "nieve → lluvia")
+        found, totals = self.change({"norte": high, "sur": low}, {}, "envalira")
+        self.assertEqual((found, totals["horas"], totals["sin_columna_nueva"]), (None, 0, 1))
+        self.assertEqual(self.change({"sur": low}, {"norte": low}, "envalira")[0], "no se sabe → nieve")
+
+    def test_a_missing_new_column_does_not_count_against_the_new_level(self):
+        cycle = self.cycle({"norte": hour(self.HOUR, 1300)}, {})
+        report = compara.compare([cycle])
+        self.assertEqual((report["afirmables"], report["cambios"]), ({"horas": 0, "hoy": 0, "nueva": 0, "sin_columna_nueva": 1}, {}))
+
+    def test_lead_time_and_warm_layer_lost_in_the_south(self):
+        south = lambda warm: hour(self.HOUR, 1300, capa_calida=warm)
+        cases = [(False, True), (True, True), (False, True)]
+        cycles = [{**self.cycle({"sur": {**south(a), "capa_calida": {"base_m": 1} if a else None}}, {"sur": south(b)}, "masella"), "issued": f"2026-12-2{day}T00:05:00+00:00"} for day, (a, b) in zip((8, 7, 6), cases)]
+        report = compara.compare(cycles)
+        self.assertEqual(report["capa_calida_en_el_sur"], {"sur_como_se_publica": 1, "sur_con_superficie_real": 3, "solo_con_superficie_real": 2})
+        self.assertEqual([v["horas"] for v in report["por_plazo"].values()], [1, 1, 1])
 
     def test_loads_archives_once_and_reports_what_it_skips(self):
-        good = self.cycle("2026-12-28T00:05:00+00:00", 2282, 1352)
+        good = self.cycle({"norte": hour(self.HOUR, 1300)}, {"norte": hour(self.HOUR, 1300)})
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            for name in ("a", "b", "viejo", "portinatx"):
+            texts = {"a": json.dumps(good), "viejo": json.dumps({k: v for k, v in good.items() if k != "cota_paralela"}),
+                     "caida": json.dumps({**good, "cota_paralela": {"estado": "UNKNOWN"}}), "portinatx": "{}", "roto": "{"}
+            for name, text in texts.items():
                 (root / name).mkdir()
-            (root / "a/core.json").write_text(json.dumps(good), encoding="utf-8")
-            (root / "b/core.json.gz").write_bytes(gzip.compress(json.dumps(good).encode()))
-            (root / "viejo/core.json").write_text(json.dumps({k: v for k, v in good.items() if k != "cota_paralela"}), encoding="utf-8")
-            (root / "portinatx/core.json").write_text("{}", encoding="utf-8")
+                (root / name / "core.json").write_text(text, encoding="utf-8")
+            for name, data in (("b", gzip.compress(json.dumps(good).encode())), ("roto_gz", b"no es gzip")):
+                (root / name).mkdir()
+                (root / name / "core.json.gz").write_bytes(data)
             cycles, skipped = compara.load([root])
-        self.assertEqual((len(cycles), skipped), (1, {"sin_cota_paralela": 1, "otro_dominio": 1}))
+        self.assertEqual((len(cycles), skipped), (1, {"anterior_a_la_cota_paralela": 1, "fuente_paralela_caida": 1, "otro_dominio": 1, "ilegible": 2}))
         self.assertEqual(compara.compare([])["ciclos"], 0)
-
-    def test_an_unavailable_new_column_is_not_calm_nor_rain(self):
-        cycle = self.cycle("2026-12-28T00:05:00+00:00", 1100, 1352)
-        cycle["cota_paralela"]["columnas"]["norte"] = {"estado": "UNKNOWN"}
-        report = compara.compare([cycle])
-        self.assertEqual(report["por_punto"]["les_angles"]["nueva"], 0)
-        self.assertTrue(all(k.endswith("no se sabe") or "→ " + k.split(" → ")[0] in k for k in report["cambios"]))
 
 
 if __name__ == "__main__":
