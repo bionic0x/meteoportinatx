@@ -23,7 +23,7 @@ const {chromium} = require('playwright'), fs = require('node:fs'), path = requir
 const [chrome, root] = process.argv.slice(1), tipos = {html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png'};
 let b;
 async function abrir(q = '', {sinTeselas, antes, rejilla, ...opciones} = {}) {
- const x = await b.newContext({viewport: {width: 1200, height: 760}, ...opciones}), p = await x.newPage(); p.setDefaultTimeout(12000); p.fallos = []; p.teselas = []; p.fuera = [];
+ const x = await b.newContext({viewport: {width: 1200, height: 760}, reducedMotion: 'no-preference', ...opciones}), p = await x.newPage(); p.setDefaultTimeout(12000); p.fallos = []; p.teselas = []; p.fuera = [];
  p.on('pageerror', e => p.fallos.push(e.message)); if (antes) await p.addInitScript(antes);
  await p.route('**/*', r => { const u = new URL(r.request().url()); if (u.host !== 'vnext.test') { p.fuera.push(u.host); return r.abort(); } const f = path.join(root, u.pathname);
   if (/\/dem\/\d+\//.test(u.pathname)) { p.teselas.push(u.pathname.split('/dem/')[1]); if (sinTeselas === 'cuelga') return; if (sinTeselas) return r.fulfill({status: 404}); }
@@ -158,7 +158,7 @@ REPRODUCCION = r'''
   // En 3D la transición también se rotula y se puede parar
   p = await abrir(); await en3d(p); await p.click('[data-v=nieve]'); await paso(p, 7);
   await p.evaluate(() => { window.traza = []; const t0 = performance.now(), m = t => { traza.push([Math.round(t - t0), VNext.reproduciendo, VNext.estado.valor.tiempo.valido_utc.slice(8, 13), VNext.entre && +VNext.entre.f.toFixed(2)].join()); if (traza.length < 400) requestAnimationFrame(m); }; requestAnimationFrame(m); });
-  await p.click('#reproducir'); await p.waitForFunction(() => VNext.entre && VNext.entre.f > .1).catch(async e => { throw new Error(e.message + ' traza: ' + (await p.evaluate(() => traza.slice(0, 60).join(' ')))); }); a.match(await texto(p, '#ahora-dice'), /Interpolado/); await p.click('#reproducir'); await quieto(p); a.match(await texto(p, '#ahora-dice'), /Pronóstico/); a.deepEqual(p.fallos, []); await p.context().close();
+  await p.click('#reproducir'); await p.waitForFunction(() => VNext.entre && VNext.entre.f > .1).catch(async e => { throw new Error(e.message + ' movimiento reducido: ' + (await p.evaluate(() => VNext.quieto)) + ' traza: ' + (await p.evaluate(() => traza.slice(0, 60).join(' ')))); }); a.match(await texto(p, '#ahora-dice'), /Interpolado/); await p.click('#reproducir'); await quieto(p); a.match(await texto(p, '#ahora-dice'), /Pronóstico/); a.deepEqual(p.fallos, []); await p.context().close();
 '''
 
 ALTERNATIVAS = r'''

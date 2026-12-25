@@ -12,7 +12,7 @@ from test_vnext_mapa_real_browser import MALLA  # noqa: E402
 COMUN = "const [chrome, root] = process.argv.slice(1);" + DATOS + MALLA + r'''
 const {chromium} = require('playwright'), fs = require('node:fs'), path = require('node:path'), tipos = {html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png'};
 let b; async function abrir(q = '', {width = 1280, height = 800, datos, hora = ahora, ...op} = {}) {
- const x = await b.newContext({viewport: {width, height}, ...op}), p = await x.newPage(); p.setDefaultTimeout(9000); p.fallos = []; p.on('pageerror', e => p.fallos.push(e.message)); if (datos) await p.clock.install({time: new Date(hora)});
+ const x = await b.newContext({viewport: {width, height}, reducedMotion: 'no-preference', ...op}), p = await x.newPage(); p.setDefaultTimeout(9000); p.fallos = []; p.on('pageerror', e => p.fallos.push(e.message)); if (datos) await p.clock.install({time: new Date(hora)});
  await p.route('**/*', r => { const u = new URL(r.request().url()); if (u.host === 'bionic0x.github.io') return r.fulfill({json: datos[path.basename(u.pathname, '.json')], headers: {'access-control-allow-origin': '*'}}); const f = path.join(root, u.pathname); return u.host === 'vnext.test' && fs.existsSync(f) ? r.fulfill({body: fs.readFileSync(f), contentType: tipos[f.split('.').pop()]}) : r.abort(); });
  await p.goto('http://vnext.test/lab/vnext/index.html' + q); await p.waitForSelector('html[data-listo]'); return p; }
 const texto = (p, s) => p.locator(s).innerText(), paso = (p, i) => p.click(`.p[data-i="${i}"]`), cerrar = async p => { a.deepEqual(p.fallos, []); await p.context().close(); };
