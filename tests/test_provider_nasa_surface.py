@@ -113,9 +113,9 @@ class Frozen(unittest.TestCase):
                 self.assertLess(e["catalogue_size"] * 2**20, s.native.MAX_BYTES)
 
     def test_dates_follow_the_ground_radiation_ranking(self):
-        """Mejor día de cada año, por puntuación; el 7-3-2014 tenía dos granules posibles y pasa al siguiente."""
+        """Mejor día de cada año, por puntuación; se saltan las dos fechas sin un granule único en el catálogo."""
         ranked = json.loads((s.ROOT / "docs/datos/geo-obs/nasa-surface-dates-20261225.json").read_bytes())["candidates"]
-        skipped = {"2014-03-07"}
+        skipped = {"2014-03-07", "2012-03-24"}
         for stream, keys in (("LST", ("score",)), ("ALBEDO", ("clear_days_min", "clear_days_sum"))):
             best = [next(c for c in v if c["date"] not in skipped) for v in ranked[stream].values()]
             best.sort(key=lambda c: (*(-c[k] for k in keys), c["date"]))

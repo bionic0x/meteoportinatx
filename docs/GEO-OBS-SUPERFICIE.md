@@ -4,29 +4,32 @@
 
 ## Segunda selección (25-12-2026)
 
-**Por qué falló la primera.** Fijaba el 1 de febrero de cada año sin mirar el cielo. Los cuatro días estaban nublados en el Pirineo: a mediodía llegaba entre el 8 y el 45 % de la radiación de un día despejado. El decodificador sí funciona: el 1-2-2016 aceptó el 100 % de los píxeles de temperatura en Weissfluhjoch.
+**Por qué falló la primera.** Fijaba el 1 de febrero de cada año sin mirar el cielo. Los cuatro días estaban nublados en el Pirineo: a mediodía llegaba entre el 8 y el 45 % de la radiación de un día despejado. El decodificador de temperatura sí funciona: el 1-2-2016 aceptó el 100 % de los píxeles de temperatura en Weissfluhjoch.
 
 | Primer intento | 2014 | 2015 | 2016 | 2017 |
 |---|---:|---:|---:|---:|
-| Transparencia a mediodía, Weissfluhjoch | 0,52 | 0,54 | 0,75 | 0,30 |
+| Transparencia a mediodía, Weissfluhjoch | 0,51 | 0,53 | 0,76 | 0,30 |
 | Transparencia a mediodía, Pirineo | 0,08 | 0,26 | 0,30 | 0,45 |
 | Estaciones cubiertas, temperatura | 0 | 0 | 0 | 2 |
 | Estaciones cubiertas, albedo | 0 | 0 | 0 | 0 |
 
 **Cómo se eligen ahora.** `scripts/nasa_surface_dates.py` ordena los días por **radiación solar medida en tierra** en Weissfluhjoch y en Malniu, Cadí Nord y Ulldeter (XEMA). No consulta nada del satélite: ni valores, ni calidad, ni nubes. El orden y la regla exacta están en [`nasa-surface-dates-20261225.json`](datos/geo-obs/nasa-surface-dates-20261225.json).
 
-| Orden | Temperatura (VNP21) | Transparencia mínima | Albedo (MCD43) | Días despejados de 16, en el peor macizo |
-|---:|---|---:|---|---:|
-| 1 | 8-3-2014 | 0,92 | 8-3-2012 | 10 |
-| 2 | 9-4-2015 | 0,92 | 14-3-2014 | 10 |
-| 3 | 10-3-2016 | 0,91 | 20-2-2017 | 8 |
-| 4 | 29-3-2017 | 0,91 | 8-4-2015 | 7 |
+| Orden | Temperatura (VNP21) | Transparencia mínima | Ángulo de visión estimado, Pirineo y Weissfluhjoch | Albedo (MCD43) | Días despejados de 16, en el peor macizo |
+|---:|---|---:|---:|---|---:|
+| 1 | 8-3-2014 | 0,93 | 9° y 50° | 8-3-2012 | 10 |
+| 2 | 22-3-2013 | 0,93 | 20° y 33° | 14-3-2014 | 10 |
+| 3 | 6-3-2015 | 0,92 | 2° y 45° | 8-4-2015 | 8 |
+| 4 | 10-3-2016 | 0,92 | unos 48° en el Pirineo | 20-2-2017 | 8 |
 
-- Se toma el mejor día de cada año y se ordenan los años por puntuación. El 7-3-2014 puntuaba más, pero el catálogo ofrecía dos archivos válidos y la regla exige uno solo.
+- Se toma el mejor día de cada año y se ordenan los años por puntuación. Se saltan las fechas sin un archivo único en el catálogo: el 7-3-2014, con dos, y el 24-3-2012, con ninguno.
 - Cada producto tiene ahora sus propias fechas: la temperatura necesita un mediodía despejado; el albedo, dos semanas.
-- Los dominios, los umbrales de cobertura y el tope de 128 MiB por archivo **no cambian**. El peor caso son 12 archivos y unos 816 MB.
+- Los dominios, los umbrales de cobertura y el tope de 128 MiB por archivo **no cambian**. El peor caso son 12 archivos y unos 808 MB.
 - Que el suelo reciba sol no garantiza que el algoritmo acepte el píxel: la nieve puede confundirse con nube. Si ninguna fecha cumple, el resultado vuelve a ser `UNKNOWN`.
-- Los rechazos del albedo sin inversión se llaman ahora `NO_RETRIEVAL`. Antes figuraban como `NOT_LAND`, que sugería agua.
+- Con ángulos grandes el píxel crece y las estaciones pequeñas pueden quedar sin ver. El ángulo se informa, no filtra.
+- **Riesgo en el albedo.** El filtro exige que el producto marque el píxel como tierra. En el primer intento descartó en Weissfluhjoch píxeles que sí tenían observaciones, y un número distinto cada año. No se sabe aún qué valor traían. El filtro no cambia, pero el recibo cuenta ahora los valores encontrados (`land_water_type`): si vuelve a fallar por esto, se podrá revisar con los originales archivados, sin descargar de nuevo.
+- El relleno de ese campo se llama ahora `LAND_TYPE_FILL`. Antes figuraba como `NOT_LAND`, que sugería agua.
+- Una revisión independiente detectó antes de fusionar que el primer cálculo usaba para Weissfluhjoch años fuera de 2012–2017. Corregirlo cambió dos fechas de temperatura.
 
 Lo que sigue describe el diseño común y la primera selección.
 
@@ -112,7 +115,7 @@ Fuente principal: metadatos oficiales de variables (UMM-Var) de la NASA, consult
 
 **Lo PARCIAL no se ha leído en el documento original.** `lpdaac.usgs.gov` respondió 503 y `www.earthdata.nasa.gov` 403 el 24-12-2026; LAADS no está abierto en el entorno. Los extractos proceden de la [guía VNP21 V2](https://lpdaac.usgs.gov/documents/1662/VNP21_User_Guide_V2.pdf), la [especificación de VNP21](https://ladsweb.modaps.eosdis.nasa.gov/filespec/VIIRS/1/VNP21) y la [de MCD43A2](https://ladsweb.modaps.eosdis.nasa.gov/filespec/MODIS/61/MCD43A2). Conviene leer sus tablas de bits antes de autorizar: las tres parejas de `QC` que filtran deciden qué fecha se elige. Los umbrales en kelvin de la precisión de LST difieren entre versiones, así que solo se conserva el código.
 
-Los nombres internos, los atributos y los metadatos incrustados de los archivos tampoco se han comprobado con un archivo real. Si una escala o un relleno presentes contradicen la tabla, la lectura falla; si el atributo falta, se anota.
+El primer intento leyó archivos reales de los tres productos sin errores de nombre, malla ni ventana. Si una escala o un relleno presentes contradicen la tabla, la lectura falla; si el atributo falta, se anota.
 
 ## Límites que no se deben perder
 

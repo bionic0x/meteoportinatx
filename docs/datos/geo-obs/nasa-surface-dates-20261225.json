@@ -20,50 +20,50 @@
   "LST": {
    "2012": [
     {
-     "date": "2012-02-22",
-     "score": 0.9039
+     "date": "2012-03-24",
+     "score": 0.9082
     },
     {
-     "date": "2012-03-24",
-     "score": 0.9013
+     "date": "2012-02-22",
+     "score": 0.9039
     },
     {
      "date": "2012-03-14",
      "score": 0.8939
     },
     {
-     "date": "2012-03-07",
-     "score": 0.8891
+     "date": "2012-03-23",
+     "score": 0.8924
     },
     {
-     "date": "2012-03-23",
-     "score": 0.888
+     "date": "2012-03-07",
+     "score": 0.8885
     },
     {
      "date": "2012-03-16",
      "score": 0.887
     },
     {
-     "date": "2012-03-15",
-     "score": 0.881
+     "date": "2012-03-02",
+     "score": 0.884
     },
     {
-     "date": "2012-03-02",
-     "score": 0.8808
+     "date": "2012-03-15",
+     "score": 0.881
     }
    ],
    "2013": [
     {
-     "date": "2013-04-24",
-     "score": 0.8966
+     "date": "2013-03-22",
+     "score": 0.9296
     },
     {
      "date": "2013-04-14",
-     "score": 0.8947
+     "score": 0.9009
     },
     {
-     "date": "2013-03-22",
-     "score": 0.8892
+     "date": "2013-04-24",
+     "score": 0.8966
     },
     {
      "date": "2013-04-13",
@@ -74,53 +74,57 @@
      "score": 0.8613
     },
     {
-     "date": "2013-02-17",
-     "score": 0.8399
-    },
-    {
      "date": "2013-04-17",
      "score": 0.838
     },
     {
-     "date": "2013-03-02",
-     "score": 0.753
+     "date": "2013-02-17",
+     "score": 0.8303
+    },
+    {
+     "date": "2013-04-20",
+     "score": 0.7655
     }
    ],
    "2014": [
     {
      "date": "2014-03-07",
-     "score": 0.9261
+     "score": 0.9448
     },
     {
      "date": "2014-03-08",
-     "score": 0.9218
+     "score": 0.9336
+    },
+    {
+     "date": "2014-03-09",
+     "score": 0.9321
+    },
+    {
+     "date": "2014-03-10",
+     "score": 0.9165
+    },
+    {
+     "date": "2014-03-12",
+     "score": 0.9165
     },
     {
      "date": "2014-02-23",
      "score": 0.9136
     },
     {
-     "date": "2014-03-09",
-     "score": 0.9127
-    },
-    {
      "date": "2014-03-06",
-     "score": 0.9084
+     "score": 0.9117
     },
     {
      "date": "2014-03-17",
      "score": 0.9075
-    },
-    {
-     "date": "2014-04-17",
-     "score": 0.9018
-    },
-    {
-     "date": "2014-03-10",
-     "score": 0.9007
     }
    ],
    "2015": [
+    {
+     "date": "2015-03-06",
+     "score": 0.9231
+    },
     {
      "date": "2015-04-09",
      "score": 0.9151
@@ -128,10 +132,6 @@
     {
      "date": "2015-03-28",
      "score": 0.915
-    },
-    {
-     "date": "2015-03-06",
-     "score": 0.9148
     },
     {
      "date": "2015-04-08",
@@ -150,34 +150,34 @@
      "score": 0.862
     },
     {
-     "date": "2015-02-20",
-     "score": 0.8405
+     "date": "2015-04-14",
+     "score": 0.8567
     }
    ],
    "2016": [
     {
      "date": "2016-03-10",
-     "score": 0.9074
+     "score": 0.9203
     },
     {
      "date": "2016-04-11",
-     "score": 0.8121
+     "score": 0.8338
     },
     {
      "date": "2016-02-16",
-     "score": 0.8104
+     "score": 0.8003
     },
     {
      "date": "2016-03-12",
      "score": 0.7835
     },
     {
-     "date": "2016-03-08",
-     "score": 0.7086
+     "date": "2016-04-07",
+     "score": 0.7233
     },
     {
-     "date": "2016-04-07",
-     "score": 0.702
+     "date": "2016-03-08",
+     "score": 0.7212
     },
     {
      "date": "2016-02-24",
@@ -185,18 +185,10 @@
     },
     {
      "date": "2016-03-24",
-     "score": 0.6931
+     "score": 0.6918
     }
    ],
    "2017": [
-    {
-     "date": "2017-03-29",
-     "score": 0.9065
-    },
-    {
-     "date": "2017-03-30",
-     "score": 0.9016
-    },
     {
      "date": "2017-02-19",
      "score": 0.9013
@@ -216,6 +208,14 @@
     {
      "date": "2017-04-20",
      "score": 0.8957
+    },
+    {
+     "date": "2017-03-30",
+     "score": 0.8929
+    },
+    {
+     "date": "2017-03-29",
+     "score": 0.8842
     },
     {
      "date": "2017-04-22",
@@ -238,6 +238,21 @@
     {
      "date": "2012-03-17",
      "clear_days_min": 10,
+     "clear_days_sum": 21
+    },
+    {
+     "date": "2012-03-15",
+     "clear_days_min": 10,
+     "clear_days_sum": 20
+    },
+    {
+     "date": "2012-03-16",
+     "clear_days_min": 10,
+     "clear_days_sum": 20
+    },
+    {
+     "date": "2012-03-18",
+     "clear_days_min": 10,
      "clear_days_sum": 20
     },
     {
@@ -249,24 +264,24 @@
      "date": "2012-03-10",
      "clear_days_min": 9,
      "clear_days_sum": 21
-    },
-    {
-     "date": "2012-03-06",
-     "clear_days_min": 9,
-     "clear_days_sum": 20
-    },
-    {
-     "date": "2012-03-20",
-     "clear_days_min": 9,
-     "clear_days_sum": 20
-    },
-    {
-     "date": "2012-02-25",
-     "clear_days_min": 9,
-     "clear_days_sum": 19
     }
    ],
    "2013": [
+    {
+     "date": "2013-04-18",
+     "clear_days_min": 4,
+     "clear_days_sum": 11
+    },
+    {
+     "date": "2013-04-19",
+     "clear_days_min": 4,
+     "clear_days_sum": 11
+    },
+    {
+     "date": "2013-04-20",
+     "clear_days_min": 4,
+     "clear_days_sum": 11
+    },
     {
      "date": "2013-02-18",
      "clear_days_min": 4,
@@ -283,27 +298,12 @@
      "clear_days_sum": 10
     },
     {
-     "date": "2013-04-18",
-     "clear_days_min": 4,
-     "clear_days_sum": 10
-    },
-    {
-     "date": "2013-04-19",
-     "clear_days_min": 4,
-     "clear_days_sum": 10
-    },
-    {
-     "date": "2013-04-20",
+     "date": "2013-04-17",
      "clear_days_min": 4,
      "clear_days_sum": 10
     },
     {
      "date": "2013-02-17",
-     "clear_days_min": 4,
-     "clear_days_sum": 9
-    },
-    {
-     "date": "2013-02-19",
      "clear_days_min": 4,
      "clear_days_sum": 9
     }
@@ -353,43 +353,43 @@
    "2015": [
     {
      "date": "2015-04-08",
-     "clear_days_min": 7,
-     "clear_days_sum": 15
+     "clear_days_min": 8,
+     "clear_days_sum": 17
+    },
+    {
+     "date": "2015-04-07",
+     "clear_days_min": 8,
+     "clear_days_sum": 16
     },
     {
      "date": "2015-04-09",
      "clear_days_min": 7,
-     "clear_days_sum": 14
+     "clear_days_sum": 16
     },
     {
      "date": "2015-04-10",
      "clear_days_min": 7,
-     "clear_days_sum": 14
+     "clear_days_sum": 16
     },
     {
      "date": "2015-04-11",
      "clear_days_min": 7,
-     "clear_days_sum": 14
+     "clear_days_sum": 16
     },
     {
      "date": "2015-04-12",
      "clear_days_min": 7,
-     "clear_days_sum": 14
+     "clear_days_sum": 16
     },
     {
      "date": "2015-04-05",
-     "clear_days_min": 6,
-     "clear_days_sum": 14
-    },
-    {
-     "date": "2015-04-07",
-     "clear_days_min": 6,
-     "clear_days_sum": 14
+     "clear_days_min": 7,
+     "clear_days_sum": 15
     },
     {
      "date": "2015-04-06",
-     "clear_days_min": 6,
-     "clear_days_sum": 13
+     "clear_days_min": 7,
+     "clear_days_sum": 14
     }
    ],
    "2016": [
@@ -480,15 +480,15 @@
  },
  "first_selection": {
   "2014-02-01": [
-   0.52,
+   0.51,
    0.08
   ],
   "2015-02-01": [
-   0.54,
+   0.53,
    0.26
   ],
   "2016-02-01": [
-   0.75,
+   0.76,
    0.3
   ],
   "2017-02-01": [

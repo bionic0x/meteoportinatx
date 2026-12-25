@@ -43,6 +43,11 @@ class DateTests(unittest.TestCase):
         values[datetime(2014, 3, 10, 12)] = 200.
         self.assertAlmostEqual(n.transparency(values)[datetime(2014, 3, 10, 12)], .25)
 
+    def test_reference_years_are_the_published_ones_for_every_point(self):
+        rows = [(datetime(y, 3, 7, 13), {"ISWR": 800.}) for y in (1996, 2011, 2012, 2017, 2018)]
+        self.assertEqual({t.year for t in n.series([], rows)["WFJ"]}, {2012, 2017})
+        self.assertEqual({t.hour for t in n.series([], rows)["WFJ"]}, {12})  # UTC+1 to UTC
+
     def test_unvalidated_or_foreign_readings_do_not_count(self):
         x = {"codi_estacio": "Z3", "codi_variable": "36", "data_lectura": "2014-03-07T12:00:00.000", "valor_lectura": "800"}
         self.assertEqual(n.series([x], []).get("Z3"), None)

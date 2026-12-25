@@ -20,13 +20,13 @@ import provider_public_native as public
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "docs/datos/geo-obs/nasa-surface-pilot-20261225.json"
 # Cambiar cualquier fecha, granule, dominio o umbral exige cambiar también esta huella en una revisión visible.
-SELECTION_SHA256 = "023ba8a09e320a97e2822ce7664472ef9604687ffaddf355ec408280f89d6eb0"
+SELECTION_SHA256 = "d3ef124c80bcc19953a75e9b3955f19680387b28cc1742d746d6b4d3aaef440f"
 HOST = "data.lpdaac.earthdatacloud.nasa.gov"
 COLLECTIONS = {"VNP21": "C2545314550-LPCLOUD", "MCD43A3": "C2278860820-LPCLOUD", "MCD43A2": "C2343116525-LPCLOUD"}
 STREAMS = {"LST": ("VNP21",), "ALBEDO": ("MCD43A3", "MCD43A2")}
 # Días despejados a la vez en WFJ y el Pirineo según radiación en tierra (nasa_surface_dates.py), sin consultar el satélite.
-DATES = {"LST": ("2014-03-08", "2015-04-09", "2016-03-10", "2017-03-29"),
-         "ALBEDO": ("2012-03-08", "2014-03-14", "2017-02-20", "2015-04-08")}
+DATES = {"LST": ("2014-03-08", "2013-03-22", "2015-03-06", "2016-03-10"),
+         "ALBEDO": ("2012-03-08", "2014-03-14", "2015-04-08", "2017-02-20")}
 OSM = "docs/datos/innivacion/osm/"
 STATIONS = ("masella", "la-molina", "grandvalira", "ordino-arcalis", "pal-arinsal", "font-romeu", "les-angles",
             "formigueres", "porte-puymorens")

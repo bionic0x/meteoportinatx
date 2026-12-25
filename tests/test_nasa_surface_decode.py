@@ -87,6 +87,11 @@ class AlbedoRules(unittest.TestCase):
             self.assertEqual(albedo(**bad)["state"], "UNKNOWN", bad)
 
     def test_fills_do_not_become_zero(self):
+        for value, label in ((255, "LAND_TYPE_FILL"), (3, "NOT_LAND")):
+            p = albedo(BRDF_Albedo_LandWaterType=value)
+            self.assertEqual((p["state"], p["reasons"]["WSA_shortwave"], p["land_water_type"]), ("UNKNOWN", label, value))
+        rule = {"min_native_pixels": 1, "min_fraction": .5}
+        self.assertEqual(d.summarize("ALBEDO", [albedo(), albedo(), p], rule)["land_water_type"], {"1": 2, "3": 1})
         p = albedo(BRDF_Albedo_ValidObs_Band2=0, Snow_BRDF_Albedo=255, BRDF_Albedo_LocalSolarNoon=255,
                    BRDF_Albedo_Uncertainty=32767, Albedo_BSA_Band1=0)
         self.assertIsNone(p["valid_days"]["Band2"])

@@ -57,8 +57,9 @@ def series(readings, wfj):
         if x.get("codi_estat") == "V":
             out[x["codi_estacio"]][datetime.fromisoformat(x["data_lectura"][:19])] = float(x["valor_lectura"])
     for t, v in wfj:
-        if v["ISWR"] is not None:
-            out["WFJ"][t-timedelta(hours=1)] = v["ISWR"]
+        t -= timedelta(hours=1)
+        if v["ISWR"] is not None and t.year in YEARS:
+            out["WFJ"][t] = v["ISWR"]
     return out
 
 
