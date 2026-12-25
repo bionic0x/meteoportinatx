@@ -1,0 +1,75 @@
+{
+ "schema": "nasa-lst-cause/1",
+ "protocol": {
+  "passes": "cielo claro en Z3, Z9 y ZC; aire mediano de 4 °C o más y al menos 3 estaciones con 300 mm o más, desde 2000 m",
+  "pixels": "limpios o dudosos con temperatura, entre 2000 y 2400 m de altitud media en su ventana de unos 850 m",
+  "bands_m": [
+   2000,
+   2100,
+   2200,
+   2300,
+   2400
+  ],
+  "treeless_pct": 5,
+  "forest_pct": 25,
+  "min_pixels": 10,
+  "min_passes": 6,
+  "contrasts": {
+   "FOREST": "con bosque menos sin bosque, de 2200 a 2400 m, a igual franja de 100 m, orientación norte o sur y marca",
+   "ALTITUDE": "sin bosque: 2000-2200 m menos 2200-2400 m, a igual orientación y marca",
+   "FLAG": "dudosos menos limpios, a igual franja, orientación y bosque"
+  },
+  "estimate": "diferencia de medianas en cada casilla; solo casillas con 10 píxeles por lado en 6 pasadas o más; media por pasada e intervalo t al 90 % entre pasadas",
+  "reading": {
+   "RELEVANT": "intervalo entero por encima de +1 °C",
+   "OPPOSITE": "intervalo entero por debajo de −1 °C",
+   "SMALL": "intervalo entero dentro de ±1 °C",
+   "UNDETERMINED": "cualquier otro caso o menos de 6 pasadas"
+  },
+  "caveat": "la nieve de cada píxel no se mide: un bosque «pequeño» no lo descarta y una altitud «relevante» puede ser falta de nieve",
+  "relevant_c": 1.0
+ },
+ "terrain_sha256": "7226a4bd5cb22b61994b11d3b32063a469cc7b9a2e8f93b4abbe159380678f3c",
+ "passes": [
+  {
+   "overpass_utc": "2012-03-14T12:27:00",
+   "path": "providers/nasa/surface/v1/760a024395b6fa3713bd260e1ce8bfe913150e0345966cea59d8f4e7c8d863d4/G2689398024-LPCLOUD/VNP21.A2012074.1224.002.2023134125256.nc",
+   "sha256": "fef687290b65dc18fb5629d8e8795dfeaee82bbfa01fa930d7ce069e6d090942"
+  },
+  {
+   "overpass_utc": "2013-04-14T12:03:00",
+   "path": "providers/nasa/surface/v1/760a024395b6fa3713bd260e1ce8bfe913150e0345966cea59d8f4e7c8d863d4/G2716226022-LPCLOUD/VNP21.A2013104.1200.002.2023171141455.nc",
+   "sha256": "1c80ad45283fd4f9082cb1197c4d54d57bf9b13f8398a93c85c44f0ef84baf71"
+  },
+  {
+   "overpass_utc": "2013-04-24T12:15:00",
+   "path": "providers/nasa/surface/v1/760a024395b6fa3713bd260e1ce8bfe913150e0345966cea59d8f4e7c8d863d4/G2716600875-LPCLOUD/VNP21.A2013114.1212.002.2023172041156.nc",
+   "sha256": "f1a490fd1d3860329f4871410d442b78abcf81eb6ebed91aa814fe8088112168"
+  },
+  {
+   "overpass_utc": "2014-03-08T12:57:00",
+   "path": "providers/nasa/surface/v1/d3ef124c80bcc19953a75e9b3955f19680387b28cc1742d746d6b4d3aaef440f/G2844255489-LPCLOUD/VNP21.A2014067.1254.002.2024021081453.nc",
+   "sha256": "3879c43a989c44e963269e04ba6f76631c54643451827f59cd358125828b7469"
+  },
+  {
+   "overpass_utc": "2014-04-17T12:09:00",
+   "path": "providers/nasa/surface/v1/760a024395b6fa3713bd260e1ce8bfe913150e0345966cea59d8f4e7c8d863d4/G2846347041-LPCLOUD/VNP21.A2014107.1206.002.2024028060830.nc",
+   "sha256": "909a8282f04a1f9f9d92d1d093b3eaaf40819ed94c3aa02b68da1c2bddcea9da"
+  },
+  {
+   "overpass_utc": "2015-04-09T12:15:00",
+   "path": "providers/nasa/surface/v1/760a024395b6fa3713bd260e1ce8bfe913150e0345966cea59d8f4e7c8d863d4/G2707131211-LPCLOUD/VNP21.A2015099.1212.002.2023160184324.nc",
+   "sha256": "9bcc1398601d4e5f48d34e04f726cedac0135f5b2a8252ba0246c043c7c745f8"
+  },
+  {
+   "overpass_utc": "2017-03-16T12:51:00",
+   "path": "providers/nasa/surface/v1/760a024395b6fa3713bd260e1ce8bfe913150e0345966cea59d8f4e7c8d863d4/G2841417935-LPCLOUD/VNP21.A2017075.1248.002.2024020154139.nc",
+   "sha256": "237f902769f9c5a3566d556b6893c3ab7658c5778a4115485cdf8940ab16dce6"
+  },
+  {
+   "overpass_utc": "2017-04-07T12:39:00",
+   "path": "providers/nasa/surface/v1/760a024395b6fa3713bd260e1ce8bfe913150e0345966cea59d8f4e7c8d863d4/G2844585825-LPCLOUD/VNP21.A2017097.1236.002.2024024042730.nc",
+   "sha256": "9dbc162976824ee6d6277a12b693d216273462a08d5e4465137e6443dd93a352"
+  }
+ ]
+}

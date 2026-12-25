@@ -127,7 +127,7 @@ Con ella, las **cuatro fechas despejadas** alcanzarían la cobertura que exigía
 - En las estaciones se compara con el aire, no con el suelo, y no se controla si cada píxel tenía nieve.
 - Son fechas ya usadas y pocas pasadas. El resultado del piloto sigue siendo `UNKNOWN`; aplicar la regla sería una decisión nueva, y una prueba limpia pediría fechas no vistas.
 
-### Prueba con fechas nuevas (autorizada)
+### Prueba con fechas nuevas (ejecutada: parcial)
 
 `scripts/nasa_lst_trial.py` comprueba la regla en fechas que no se han visto. La selección, los originales y los criterios están fijados en [`nasa-lst-trial-20261225.json`](datos/geo-obs/nasa-lst-trial-20261225.json). El titular autorizó la descarga el 25-12-2026, en un único intento.
 
@@ -168,6 +168,103 @@ Si falla el transporte, se puede reanudar con la misma selección y otra autoriz
 - En algunas fechas el sensor de Weissfluhjoch mide hasta 0,4 °C sobre cero, imposible en nieve: ese es su margen de error. Se deja tal cual.
 - La cobertura con la regla se informa, pero no decide. Cuenta estaciones de esquí, así que solo tendría valor si el veredicto es «confirmada».
 - Un `UNKNOWN` por falta de muestra en Weissfluhjoch no oculta un mal resultado de montaña: ese intervalo se publica siempre.
+
+#### Resultado (25-12-2026): parcial, no vale para montaña
+
+Ejecución [51769972981](https://github.com/bionic0x/meteoportinatx/actions/runs/51769972981). Las doce fechas se descargaron y evaluaron. Otra máquina repitió el resultado, idéntico, leyendo solo de Drive.
+
+| Contraste | Resultado | Límite | ¿Cumple? |
+|---|---:|---:|---|
+| Weissfluhjoch: mediana de la diferencia de los dudosos (74 píxeles, 9 fechas) | +0,6 °C | ±2 °C | Sí |
+| Weissfluhjoch: error absoluto medio de los dudosos | 1,3 °C | 2,6 °C (1,6 de los limpios más 1) | Sí |
+| Estaciones: intervalo del desplazamiento medio (12 fechas) | −1,0 a +0,7 °C | dentro de ±2 °C | Sí |
+| Estaciones desde 1500 m: el mismo intervalo (6 fechas) | −4,6 a +9,5 °C | dentro de ±2 °C | **No** |
+
+**Qué queda establecido:** en días muy despejados, los píxeles dudosos son tan buenos como los limpios sobre la nieve de Weissfluhjoch y en el conjunto de estaciones. **Para la montaña del Pirineo no se puede afirmar:** el intervalo es tan ancho que ni la confirma ni la descarta.
+
+Por eso la regla **no se aplica** a las estaciones de esquí. Con ella, 10 de las 12 fechas alcanzarían la cobertura del piloto, y sin ella ninguna; pero esa cuenta solo tendría valor con el veredicto «confirmada».
+
+#### Contraste de montaña sobre nieve medida (exploración)
+
+El contraste de la prueba emparejaba por altitud, pero no por nieve, y mezclaba nieve con suelo descubierto. `scripts/nasa_lst_snow.py` lo repite solo en estaciones desde 1500 m con 300 mm o más de nieve medida, en las veinte pasadas ya evaluadas. No descarga nada de la NASA. Resultado en [`nasa-lst-snow-20261225.json`](datos/geo-obs/nasa-lst-snow-20261225.json).
+
+**Sobre nieve en fusión, los píxeles dudosos del Pirineo superan a menudo los 0 °C que la nieve no puede pasar.**
+
+| Contraste | Resultado | Solidez |
+|---|---|---|
+| Dudosos sobre nieve en fusión (42 píxeles, 12 fechas) | mediana +2,2 °C; 18 a 2 °C o menos de cero; máximo +14,7 °C | Aguanta: mediana de 2,0 a 2,2 °C al quitar cualquier estación y de 1,5 a 2,5 °C con otros umbrales |
+| Dudosos menos limpios, solo sobre nieve (10 fechas) | +2,0 °C de media; intervalo de +0,6 a +3,3 °C | Frágil: solo un indicio |
+
+El primero usa una referencia física: con sol y el aire a 4 °C o más, la superficie de la nieve está cerca de cero. En Weissfluhjoch, con esas condiciones, el 89 % de 304 medidas está a 2 °C o menos de cero.
+
+El segundo es frágil porque seis de las diez fechas tienen un solo píxel limpio y no se empareja la altitud. Con un metro o más de nieve baja a +0,9 °C (de −0,8 a +2,5) y, restando la temperatura del aire, a +1,6 °C (de −0,8 a +4,0).
+
+**Qué se deduce:** en estas estaciones del Pirineo, la temperatura de un píxel dudoso no puede tomarse como temperatura de la nieve cuando hay fusión.
+
+**Qué no se sabe**
+
+- **Si los limpios fallan igual.** Solo hay tres sobre nieve en fusión, así que no se puede culpar a la marca de nube.
+- **Cuánta nieve hay en cada píxel.** El espesor se mide en un punto, y el centro del píxel puede estar a 1200 m.
+
+**Límites:** las fechas y los resultados ya se conocían y los umbrales se eligieron viéndolos. Es una exploración: no cambia el veredicto «parcial», pero desaconseja gastar otra descarga en confirmar la regla para montaña tal como está. El catálogo de Meteocat da el espesor en centímetros, pero los valores (hasta 3594) solo son verosímiles en milímetros; así se han leído.
+
+#### El calor se asocia a bosque o a menor altitud (exploración)
+
+`scripts/build_lst_terrain.py` calcula el bosque en una ventana de unos 850 m alrededor de cada estación, con el mapa ESA WorldCover de 2021. No usa datos de la NASA. La tabla está en [`nasa-lst-terrain-20261225.json`](datos/geo-obs/nasa-lst-terrain-20261225.json). Estos son los mismos 42 píxeles dudosos sobre nieve en fusión:
+
+| Entorno de la estación | Píxeles | Mediana | Error absoluto medio | Máximo |
+|---|---:|---:|---:|---:|
+| Sin bosque (5 % o menos; 7 estaciones, ventanas desde 2252 m) | 22 | +1,4 °C | 1,7 °C | +3,3 °C |
+| Con bosque (25 % o más; 4 estaciones, ventanas de 2045 a 2217 m) | 20 | +2,9 °C | 4,5 °C | +14,7 °C |
+
+- **Hay una asociación clara.** Se mantiene al quitar cualquier estación o fecha y dentro de la misma pasada.
+- **No se sabe si es el bosque o la altitud.** Las cuatro estaciones con bosque son también las cuatro más bajas, y con once estaciones no se pueden separar.
+- **La mezcla es físicamente posible.** Con copas o suelo a unos 20 °C, basta con que ocupen cerca del 10 % del píxel para la mediana general. Los valores extremos exigen que ocupen la mayor parte.
+- **Sin bosque queda un resto de +1,4 °C sin explicar.** Puede ser roca, error del producto o ambos.
+
+**Límites**
+
+- El factor se buscó después de ver los datos, entre varios. Repartiendo al azar la etiqueta «con bosque» entre las estaciones, solo 1 de cada 330 repartos da tanta diferencia; contando la búsqueda, la probabilidad ronda el 6 %.
+- El centro del píxel puede estar a 1200 m de la estación. Con una ventana de ese radio la asociación se debilita.
+- Solo vale con 300 mm o más de nieve. Con menos también hay valores muy altos sin bosque: 23,8 °C con 72 mm.
+- El mapa de bosque es de 2021 y las pasadas, de 2012 a 2017.
+
+**Qué supone para las estaciones de esquí.** Es la parte de cada dominio con 5 % de bosque o menos en la ventana:
+
+| Dominio | Sin bosque |
+|---|---:|
+| Grandvalira | 41 % |
+| Ordino-Arcalís | 39 % |
+| Porté-Puymorens | 37 % |
+| Pal-Arinsal | 23 % |
+| Masella y La Molina | 18 % |
+| Font-Romeu, Les Angles y Formiguères | 0 % |
+
+Fuentes: © ESA WorldCover project 2021, contiene datos Copernicus Sentinel modificados (CC BY 4.0); límites © OpenStreetMap contributors (ODbL).
+
+Si la causa fuera el bosque, el dato podría llegar a servir en la parte alta de algunas estaciones y no en otras. **No está validado:** antes hay que separar bosque y altitud, y después haría falta una prueba con fechas no vistas.
+
+#### Separar bosque, altitud y marca de nube (preparado)
+
+`scripts/nasa_lst_cause.py` lo comprueba píxel a píxel. Lee de Drive ocho originales ya archivados: las pasadas con cielo claro y nieve en fusión. No descarga nada de la NASA ni escribe en Drive. Las pasadas, las huellas y el método están fijados en [`nasa-lst-cause-20261225.json`](datos/geo-obs/nasa-lst-cause-20261225.json) antes de abrir ningún píxel de fuera de las estaciones.
+
+Compara píxeles entre 2000 y 2400 m cambiando un factor e igualando los demás que se conocen. **La nieve de cada píxel no se conoce.**
+
+| Factor | Qué se compara | A igual |
+|---|---|---|
+| Bosque | 25 % o más frente a 5 % o menos, solo de 2200 a 2400 m | franja de 100 m, orientación y marca |
+| Altitud | 2000-2200 m frente a 2200-2400 m, sin bosque | orientación y marca |
+| Marca de nube | dudosos frente a limpios | franja, orientación y bosque |
+
+Cada factor es **relevante** si el intervalo al 90 % entre pasadas queda entero por encima de +1 °C, **contrario** si queda entero por debajo de −1 °C, y **pequeño** si cabe entero entre −1 y +1 °C. En cualquier otro caso, o con menos de 6 pasadas, queda sin determinar. Solo cuentan las casillas con 10 píxeles por lado en 6 pasadas o más, y se publican todas.
+
+**Cómo leerlo**
+
+- Un bosque «relevante» apoya la mezcla. Un bosque **«pequeño» no la descarta**: si el terreno sin bosque también ha perdido la nieve, los dos están cálidos. Por eso se compara por encima de 2200 m, donde es más probable que quede nieve.
+- Una altitud «relevante» puede ser solo que abajo haya menos nieve.
+- La marca de nube puede coincidir con más o menos nieve; tampoco se controla.
+- La elección de pasadas tiene bordes: el 9-4-2015 entra con 4,0 °C justos y el 22-3-2013 queda fuera con 3,7.
+- Son fechas ya usadas: explica, no valida.
 
 Lo que sigue describe el diseño común y la primera selección.
 
