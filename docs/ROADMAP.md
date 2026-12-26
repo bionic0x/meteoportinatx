@@ -55,7 +55,7 @@ Detalle: [aceptación](ACEPTACION-0.8.0-ALPHA.md), [licencias](GEO-OBS-LICENCIAS
 1. Redesplegar Render tras el PR 862. La comprobación de paridad seguirá en rojo hasta entonces, y volverá a
    estarlo cuando la versión `0.8.0-dev` llegue a `main`.
 2. Enviar a Copernicus la consulta sobre los productos de radar.
-3. Almacén duradero (issue 257): aceptar Drive o elegir otra opción.
+3. Almacén duradero (issue 257): **decidido el 25-12, Drive como archivo oficial**. Falta revisar el diseño (PR 903 y 905).
 4. Licencias: aportar los textos oficiales que rechazan la lectura automática y aceptar la revisión.
 5. Decidir si se sigue con la temperatura del suelo y con qué fuente de albedo.
 6. PR 864 (ALICE): fusionarlo o esperar a los documentos.
