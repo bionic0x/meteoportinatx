@@ -1,3 +1,4 @@
+import hashlib
 import json
 import math
 import sys
@@ -74,6 +75,19 @@ class ReliefTests(unittest.TestCase):
         out = r.ours(TERRAIN["zones"]["envalira"], "W", 145., 1.)
         self.assertAlmostEqual(sum(out), 0, places=6)
         self.assertGreaterEqual(min(out), -145)
+
+    def test_published_result(self):
+        doc = json.loads((ROOT/"docs/datos/geo-obs/nivo-snowpappus-relieve-20261226.json").read_bytes())
+        raw = (ROOT/"docs/datos/geo-obs/nivo-relieve-glo30-20261226.json").read_bytes()
+        self.assertEqual(doc["terrain_sha256"], hashlib.sha256(raw).hexdigest())
+        self.assertFalse(doc["validated"])
+        self.assertEqual([(c["zone"], c["wind"]) for c in doc["cases"]], [(z, w) for z in r.ZONES for w in r.WINDS])
+        self.assertEqual(doc["verdict"], r.verdict(doc["cases"]))
+        self.assertEqual(doc["verdict"], {"mass_balance": "PASS", "same_flux": "PASS", "pattern": "PARTIAL"})
+        for case in doc["cases"]:
+            inside = [k for k in range(CELLS) if not r.edge(k, r.MARGIN)]
+            a, b = ([case["change_mm"][who][k] for k in inside] for who in ("snowpappus", "ours"))
+            self.assertAlmostEqual(r.spearman(a, b), case["rank_correlation"], delta=.005)
 
 
 if __name__ == "__main__":

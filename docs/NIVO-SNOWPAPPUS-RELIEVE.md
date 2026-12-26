@@ -21,3 +21,41 @@ H11 **no calcula cuánta nieve mueve el viento**: su operador `drift_step` repar
 | ¿Quitan y ponen nieve en los mismos sitios? | COMPATIBLE: correlación de rangos ≥ 0,5 y mismo signo ≥ 75 % en al menos 7 de 9 casos. INCOMPATIBLE: mediana < 0,3 o < 60 %. Si no, PARCIAL |
 
 El signo se compara donde ambos cambian 1 mm o más. **Ambos parten del mismo índice de abrigo**, así que un acuerdo probaría poco; un desacuerdo dice más. El caso se ensayó antes solo con un relieve sintético.
+
+## Resultado del 26-12-2026
+
+Datos por celda en [`nivo-snowpappus-relieve-20261226.json`](datos/geo-obs/nivo-snowpappus-relieve-20261226.json); relieve en [`nivo-relieve-glo30-20261226.json`](datos/geo-obs/nivo-relieve-glo30-20261226.json).
+
+| Pregunta | Veredicto | Lo observado |
+|---|---|---|
+| Conservación | **PASA** | Descuadre máximo de 0,001 mm por celda y de 0,0003 % en total |
+| Mismo flujo | **PASA** | `drift_step` y SnowPappus difieren 0,12 mm como máximo, sublimación incluida |
+| Mismos sitios | **PARCIAL** | Cumple 1 de 9 casos; medianas de 0,44 y 75 % |
+
+| Zona | Viento | Correlación | Mismo signo | Celdas donde ambos cambian | Erosión SnowPappus | Erosión propia |
+|---|---|--:|--:|--:|--:|--:|
+| Masella | N | 0,47 | 85 % | 125 | 3664 | 2483 |
+| Masella | NO | 0,34 | 75 % | 132 | 3506 | 3662 |
+| Masella | O | 0,37 | 78 % | 131 | 1865 | 3858 |
+| Port d'Envalira | N | 0,44 | 86 % | 83 | 1808 | 1762 |
+| Port d'Envalira | NO | 0,41 | 69 % | 96 | 2186 | 2612 |
+| Port d'Envalira | O | 0,37 | 74 % | 88 | 1931 | 2055 |
+| Ordino-Arcalís | N | 0,45 | 73 % | 103 | 1954 | 3022 |
+| Ordino-Arcalís | NO | 0,49 | 72 % | 123 | 2254 | 4416 |
+| Ordino-Arcalís | O | 0,52 | 79 % | 106 | 1840 | 3933 |
+
+La erosión es la suma en las 196 celdas, en mm.
+
+## Qué significa
+
+- El reparto de H11 es correcto como contabilidad: mueve bien la nieve **si se le dice cuánta**.
+- La regla ilustrativa no sustituye a SnowPappus. Coinciden a medias aunque comparten el índice de abrigo, y la cantidad erosionada va de 0,7 a 2,1 veces la de SnowPappus.
+- **El porcentaje de mismo signo es optimista.** Solo cuenta el 56 % de las celdas. Observado después, sin criterio previo: SnowPappus cambia la nieve en el 99 % de las celdas y la regla propia en el 57 %, porque solo la mueve hacia una vecina más abrigada.
+
+## Límites
+
+- Nada de esto dice cuál acierta: faltan medidas de nieve sobre el terreno.
+- El viento por celda es una hipótesis geométrica; un viento calculado sobre el relieve podría cambiar el patrón.
+- Un solo episodio artificial, seco y frío. No se ha probado fusión, viento variable ni nieve vieja.
+- La malla de 250 m no ve cornisas ni canales.
+- Cambio respecto a la primera ejecución, detenida sin leer resultados: se escriben solo las tres variables usadas, tras comprobar en un caso sintético que salen idénticas.

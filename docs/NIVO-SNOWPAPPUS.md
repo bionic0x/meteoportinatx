@@ -75,7 +75,6 @@ La prueba y su criterio se diseñaron después de una primera ejecución explora
 ## Límites y siguientes pasos
 
 - Que compile y dé valores razonables no acredita que acierte.
-- La malla es plana y el viento está impuesto. Falta un relieve real, viento calculado sobre él, viento oblicuo y fusión.
+- Esta malla es plana. La prueba en relieve real y con viento oblicuo está en [NIVO-SNOWPAPPUS-RELIEVE](NIVO-SNOWPAPPUS-RELIEVE.md). Faltan viento calculado sobre el relieve y fusión.
 - Que conserve la nieve no acredita que mueva la cantidad correcta.
-- Falta compararlo con H11 con los mismos datos, como pide [NIVO-SOURCE-VALIDATION](NIVO-SOURCE-VALIDATION.md).
 - El CI no compila SURFEX; solo prueba el código propio.
