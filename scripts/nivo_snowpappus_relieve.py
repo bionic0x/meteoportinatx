@@ -27,6 +27,7 @@ SIDE, CELL, MARGIN = 20, 250., 3
 HOURS, FALL, SPEED, STEP = 42, 30, 12., 300  # horas, horas de nevada, m/s a 10 m, s
 BALANCE_CELL_MM, BALANCE_PERCENT, SAME_FLUX_MM = .5, .1, 1.
 MIN_CHANGE_MM, RANK, SIGN, CASES_OK, RANK_BAD, SIGN_BAD = 1., .5, .75, 7, .3, .6
+FIELDS = ("WSN_T_ISBA", "QT_TOT_ISBA", "LES_ISBA")
 RAYS, SECTORS = range(125, 1001, 125), range(0, 360, 45)
 
 
@@ -108,6 +109,8 @@ def simulate(surfex, suffix, work, zone_name, zone, wind, mode):
         text, n = re.subn(old, new, text)
         if n != 1:
             raise ValueError("unexpected namelist")
+    # Solo las variables que se leen: si no, cada caso ocupa más de 1 GB.
+    text += "&NAM_WRITE_DIAG_SURFn LSELECT = T, CSELECT = " + ", ".join(f"'{v}'" for v in FIELDS) + " /\n"
     (here/"OPTIONS.nam").write_text(text)
     for program in ("PGD", "PREP", "OFFLINE"):
         done = subprocess.run(["mpirun", "--allow-run-as-root", "--oversubscribe", "-np", "1", str(surfex/f"exe/{program}-{suffix}")],
@@ -115,7 +118,7 @@ def simulate(surfex, suffix, work, zone_name, zone, wind, mode):
         if done.returncode or "ENDS CORRECTLY" not in done.stdout.upper():
             raise RuntimeError(f"{here.name}: {program} failed")
     out = {}
-    for key in ("WSN_T_ISBA", "QT_TOT_ISBA", "LES_ISBA"):
+    for key in FIELDS:
         flat = series(here/f"{key}.TXT")
         if len(flat) % cells or len(flat)//cells < (HOURS-1)*3600//STEP or any(v != v for v in flat):
             raise ValueError(f"{here.name}: incomplete {key}")
