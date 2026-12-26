@@ -39,7 +39,7 @@ def screen(bounds, fetch=request):
                   {"bbox_wgs84": bounds}, fetch)
 
 
-def screen_polygon(collection, fetch=request):
+def _polygon(collection):
     """Single simple exterior ring. Input IDs are local to the supplied file."""
     if collection.get("type") != "FeatureCollection" or "crs" in collection:
         raise ValueError("Expected RFC 7946 FeatureCollection")
@@ -62,6 +62,55 @@ def screen_polygon(collection, fetch=request):
                  for (x, y), (u, v) in zip(ring, ring[1:]))
     if not signed:
         raise ValueError("Degenerate ring")
+    return feature, ring, signed, xs, ys
+
+
+def identify(collection, fetch=request):
+    """Match current IDEIB records, without claiming historical provenance."""
+    feature, ring, *_ = _polygon(collection)
+    props = feature["properties"]
+    oid = props["OBJECTID"]
+    area = props["SHAPE.AREA"]
+    if (type(oid) is not int or oid != feature.get("id", oid)
+            or type(area) not in (int, float) or not 0 < area < float("inf")):
+        raise ValueError("Invalid source attributes")
+    matches = []
+    for layer in LAYERS:
+        result = fetch(f"/{layer}/query", objectIds=oid, outFields="*",
+                       outSR=4326, returnGeometry="true")
+        records = result["features"]
+        if (result.get("exceededTransferLimit") or not isinstance(records, list)
+                or len(records) > 1):
+            raise ValueError(f"Incomplete or ambiguous response from {layer}")
+        if not records:
+            continue
+        if result["spatialReference"]["wkid"] != 4326:
+            raise ValueError("Unexpected CRS")
+        candidate = records[0]
+        attrs = candidate["attributes"]
+        if attrs["OBJECTID"] != oid:
+            raise ValueError("Unexpected object ID")
+        rings = candidate["geometry"]["rings"]
+        if not rings or any(len(r) < 4 or r[0] != r[-1] for r in rings):
+            raise ValueError("Invalid candidate geometry")
+        if len(rings) != 1 or len(rings[0]) != len(ring):
+            continue
+        other = rings[0][:-1]
+        # Allow a different starting vertex and reversed winding.
+        n = len(other)
+        if any(all(abs(x - other[(start + step * i) % n][axis]) <= 1e-8
+                   for i, point in enumerate(ring[:-1])
+                   for axis, x in enumerate(point))
+               for start in range(n) for step in (1, -1)):
+            if not abs(attrs["SHAPE.AREA"] - area) <= 0.01:
+                raise ValueError("Geometry matches but area differs")
+            matches.append(layer)
+    return dict(service=SERVICE, object_id=oid, checked_layers=list(LAYERS),
+                matching_layers=matches, unique_match=len(matches) == 1)
+
+
+def screen_polygon(collection, fetch=request):
+    feature, ring, signed, xs, ys = _polygon(collection)
     # ArcGIS exterior rings run clockwise.
     polygon = {"rings": [ring[::-1] if signed > 0 else ring],
                "spatialReference": {"wkid": 4326}}
@@ -96,10 +145,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bounds", nargs="*", type=float)
     parser.add_argument("--geojson", type=Path)
+    parser.add_argument("--identify", action="store_true")
     args = parser.parse_args()
     if args.geojson and not args.bounds:
-        report = screen_polygon(json.loads(args.geojson.read_text(encoding="utf-8")))
-    elif not args.geojson and len(args.bounds) == 4:
+        data = json.loads(args.geojson.read_text(encoding="utf-8"))
+        report = identify(data) if args.identify else screen_polygon(data)
+    elif not args.identify and not args.geojson and len(args.bounds) == 4:
         report = screen(args.bounds)
     else:
         parser.error("Provide WEST SOUTH EAST NORTH or --geojson FILE")
