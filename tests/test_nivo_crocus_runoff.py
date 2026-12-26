@@ -1,0 +1,69 @@
+import json
+import sys
+import unittest
+from datetime import datetime, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT/"scripts"))
+import nivo_crocus_runoff as c  # noqa: E402
+import nivo_h11_melt as melt  # noqa: E402
+
+OBS = {"TA": 275.15, "RH": .5, "VW": 2., "ISWR": 400., "OSWR": 240., "ILWR": 280., "PSUM": 1.8, "HS": 1.5}
+
+
+def runs(errors):
+    """Un resultado sintético por año, con agua medida de 24 mm repartida por igual."""
+    out = {}
+    for year in range(2001, 2011):
+        out[str(year)] = {"year": year, "observed_mm": 24., "observed_3h_mm": [3.]*8,
+                          "runs": {n: {"runoff_mm": 24.+8*e, "runoff_3h_mm": [3.+e]*8} for n, e in errors.items()}}
+    return out
+
+
+class CrocusTests(unittest.TestCase):
+    def test_both_models_receive_the_same_weather(self):
+        start = datetime(2001, 5, 1)
+        seq = [(start+timedelta(minutes=30*k), dict(OBS, TA=OBS["TA"]-(2 if k else 0))) for k in range(2)]
+        met = c.weather(seq, [400., 100.])
+        self.assertAlmostEqual(met["DIR_SW"][0]+met["SCA_SW"][0], 400.)
+        # Por encima de 1,2 °C es lluvia; por debajo, nieve; siempre los mismos milímetros.
+        self.assertAlmostEqual(met["RAIN"][0]*1800, 1.8)
+        self.assertAlmostEqual(met["SNOW"][1]*1800, 1.8)
+        self.assertEqual((met["SNOW"][0], met["RAIN"][1]), (0, 0))
+        self.assertAlmostEqual(c.absorbed(OBS), 160.)
+        self.assertAlmostEqual(c.absorbed(dict(OBS, OSWR=None)), 80.)
+
+    def test_initial_water(self):
+        self.assertAlmostEqual(c.liquid(450., "SAME"), 22.5)
+        own = c.liquid(450., "FULL")
+        self.assertAlmostEqual(own, .05*1000*(1-(450-own)/917))
+        self.assertIn("XTSNOW = 50*273.16", c.initial(1.5, 450., "RIPE"))
+        self.assertIn("XTSNOW = 50*268.16", c.initial(1.5, 450., "COLD"))
+
+    def test_ignored_initial_water_is_restored_layer_by_layer(self):
+        block = " &NATURE HSN_VEG{}P1  \nX_Y_HSNOW_VEG1  (J/m3)      \n     -0.15016500D+09\n"
+        text = "".join(block.format(k+1) for k in range(50))
+        value = float(c.moisten(text, 22.5).split("\n")[2].replace("D", "E"))
+        self.assertAlmostEqual(value, -333700.*(450-22.5), delta=2)
+        with self.assertRaises(ValueError):
+            c.moisten(block.format(1), 22.5)
+
+    def test_verdict_needs_both_starts_and_both_errors(self):
+        h11 = {k: {"runoff_mm": 32., "runoff_3h_mm": [4.]*8} for k in map(str, range(2001, 2011))}
+
+        def verdict(same, full, planned=10):
+            return c.compare(runs({"CROCUS_SAME": same, "CROCUS_FULL": full, "CROCUS_FULL_OWN_ALBEDO": 0.}), h11, planned)["verdict"]
+        self.assertEqual(verdict(2., 2.), "H11_BETTER")
+        self.assertEqual(verdict(.5, .5), "CROCUS_BETTER")
+        self.assertEqual(verdict(2., .5), "NOT_DISTINGUISHED")
+        self.assertEqual(verdict(2., 2., 12), "UNKNOWN")
+
+    def test_windows_and_start_are_the_ones_of_h11(self):
+        self.assertEqual(len(json.loads(c.h11.MANIFEST.read_text())["windows"]), 74)
+        self.assertEqual(c.PROTOCOL["grain_optical_diameter_m"], 1e-3)
+        self.assertEqual(melt.PROTOCOL["liquid_mass_fraction_ripe"], c.h11.PROTOCOL["retention_mass_fraction"])
+
+
+if __name__ == "__main__":
+    unittest.main()
