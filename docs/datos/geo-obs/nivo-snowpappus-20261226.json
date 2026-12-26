@@ -1,0 +1,79 @@
+{
+ "schema": "nivo-surfex-cdp/1",
+ "source_sha256": "b7ebb0b455480e4858bb1be9ad4d1cd646548b82617dbce40401d1e3c58da52e",
+ "suffix": "LXgfortran-SFX-V8-1-1-NOMPI-NOOMP-O2-X0",
+ "validated": false,
+ "cases": {
+  "D95": {
+   "days": 247,
+   "max_depth_m": 1.53,
+   "max_depth_date": "1996-12-01",
+   "max_water_mm": 398,
+   "max_water_date": "1997-01-21",
+   "days_with_snow": 140,
+   "final_water_mm": 0.0,
+   "days_above_fallen_water": 0
+  },
+  "3-L": {
+   "days": 247,
+   "max_depth_m": 1.5,
+   "max_depth_date": "1996-11-30",
+   "max_water_mm": 468,
+   "max_water_date": "1997-02-19",
+   "days_with_snow": 139,
+   "final_water_mm": 0.0,
+   "days_above_fallen_water": 0
+  },
+  "CROCUS": {
+   "days": 247,
+   "max_depth_m": 1.53,
+   "max_depth_date": "1996-12-01",
+   "max_water_mm": 511,
+   "max_water_date": "1997-02-19",
+   "days_with_snow": 145,
+   "final_water_mm": 0.0,
+   "days_above_fallen_water": 0
+  },
+  "VIENTO_X4_APAGADO": {
+   "days": 247,
+   "max_depth_m": 1.44,
+   "max_depth_date": "1996-12-01",
+   "max_water_mm": 387,
+   "max_water_date": "1996-12-03",
+   "days_with_snow": 128,
+   "final_water_mm": 0.0,
+   "days_above_fallen_water": 0
+  },
+  "VIENTO_X4_SIN_TRANSPORTE": {
+   "days": 247,
+   "max_depth_m": 1.44,
+   "max_depth_date": "1996-12-01",
+   "max_water_mm": 387,
+   "max_water_date": "1996-12-03",
+   "days_with_snow": 128,
+   "final_water_mm": 0.0,
+   "days_above_fallen_water": 0
+  },
+  "VIENTO_X4_EROSION": {
+   "days": 247,
+   "max_depth_m": 1.07,
+   "max_depth_date": "1996-12-01",
+   "max_water_mm": 279,
+   "max_water_date": "1996-12-03",
+   "days_with_snow": 114,
+   "final_water_mm": 0.0,
+   "days_above_fallen_water": 0
+  },
+  "VIENTO_X4_DEPOSITO": {
+   "days": 247,
+   "max_depth_m": 1.64,
+   "max_depth_date": "1996-12-01",
+   "max_water_mm": 453,
+   "max_water_date": "1996-12-05",
+   "days_with_snow": 136,
+   "final_water_mm": 0.0,
+   "days_above_fallen_water": 0
+  }
+ },
+ "attribution": "SURFEX/SnowPappus v1.0, DOI 10.5281/zenodo.7687821, CC BY 4.0 (código CeCILL-C)"
+}
