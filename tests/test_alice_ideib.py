@@ -2,7 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
-from scripts.alice_ideib import screen, screen_polygon
+from scripts.alice_ideib import identify, screen, screen_polygon
 
 
 class TestIdeib(unittest.TestCase):
@@ -51,3 +51,25 @@ class TestIdeib(unittest.TestCase):
         ring.pop()
         with self.assertRaises(ValueError):
             screen_polygon(data, fetch)
+
+    def test_identify(self):
+        path = Path(__file__).parent / "fixtures/alice/portinatx_83.geojson"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        feature = data["features"][0]
+        points = feature["geometry"]["coordinates"][0][:-1][::-1]
+        ring = points[2:] + points[:3]
+        hits = {"/2/query"}
+
+        def fetch(path, **params):
+            self.assertEqual(params["objectIds"], 83)
+            record = dict(attributes=feature["properties"], geometry={"rings": [ring]})
+            return dict(spatialReference={"wkid": 4326},
+                        features=[record] if path in hits else [])
+
+        self.assertEqual(identify(data, fetch)["matching_layers"], [2])
+        hits.add("/33/query")
+        self.assertFalse(identify(data, fetch)["unique_match"])
+        ring[3] = [1.52, 39.11]
+        self.assertEqual(identify(data, fetch)["matching_layers"], [])
+        with self.assertRaises(ValueError):
+            identify(data, lambda *a, **kw: dict(features=[], exceededTransferLimit=True))
