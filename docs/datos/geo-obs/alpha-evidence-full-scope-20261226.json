@@ -157,7 +157,7 @@
         "real_acquisition": "PASS",
         "independent_raw_replay": "PARTIAL"
       },
-      "note": "VNP21 histórico de 2012 a 2017, archivado en Drive privado y releído en otra máquina con resultado idéntico (51704718853 y 51769972981). Identidad fijada por granule; el proveedor no publica suma de control. Tiempos PARTIAL: intervalo del granule de 6 minutos, no la hora de cada píxel. Soporte PARTIAL: el píxel crece en el borde de la pasada y su huella efectiva no está medida. Máscaras PARTIAL: el filtro de nube descarta nieve clara; con él ninguna fecha alcanza la cobertura exigida y la regla alternativa no está confirmada en montaña. Incertidumbre PARTIAL: contraste con suelo aceptable en Weissfluhjoch y en el conjunto de estaciones, pero no desde 1500 m (intervalo de -4,6 a +9,5 °C) y con +4,1 °C asociados a bosque (51816586920). Unidades PARTIAL: la guía original del producto no se ha podido leer. Relectura PARTIAL: usa el mismo código, no una implementación independiente. Licencia sin revisar. VNP21 terminó el 2-11-2026: no se puede prolongar."
+      "note": "VNP21 histórico de 2012 a 2017, archivado en Drive privado y releído en otra máquina con resultado idéntico (51704718853 y 51769972981). Identidad fijada por granule; el proveedor no publica suma de control. Tiempos PARTIAL: intervalo del granule de 6 minutos, no la hora de cada píxel. Soporte PARTIAL: el píxel crece en el borde de la pasada y su huella efectiva no está medida. Máscaras PARTIAL: el filtro de nube descarta nieve clara; con él ninguna fecha alcanza la cobertura exigida y la regla alternativa no está confirmada en montaña. Incertidumbre PARTIAL: el producto trae su propia estimación (LST_err) y solo Weissfluhjoch permite compararlo con la temperatura medida de la superficie, con buen acuerdo en pocos casos. En las estaciones de Meteocat se compara con el aire la diferencia entre píxeles dudosos y limpios, no el error: desde 1500 m su intervalo, de -4,6 a +9,5 °C, ni confirma ni descarta la regla de nube. El bosque se asocia a +4,1 °C (51816586920). Unidades PARTIAL: escala confirmada en los metadatos oficiales; la guía original, no leída, afecta a los bits de calidad. Relectura PARTIAL: usa el mismo código, no una implementación independiente. Licencia sin revisar. VNP21 terminó el 2-11-2026: no se puede prolongar."
     }
   },
   "evidence_refs": {
@@ -2014,13 +2014,19 @@
       "file": "licence-review-0.8.0.json"
     },
     "lst_surface": {
-      "acquisition_and_restore_run": 51704718853,
+      "acquisition_and_restore_runs": [
+        51576352583,
+        51704718853
+      ],
       "trial_run": 51769972981,
       "cause_run": 51816586920,
       "document": "docs/GEO-OBS-SUPERFICIE.md"
     },
     "albedo_surface": {
-      "acquisition_and_restore_run": 51704718853,
+      "acquisition_and_restore_runs": [
+        51576352583,
+        51704718853
+      ],
       "document": "docs/GEO-OBS-SUPERFICIE.md"
     }
   }

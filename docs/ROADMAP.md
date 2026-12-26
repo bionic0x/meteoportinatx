@@ -16,11 +16,11 @@ prospectivo y experimental. Nada de esta hoja cambia pesos operativos ni avisos.
 
 | Línea | Qué falta | Depende de |
 |---|---|---|
-| Temperatura del mar (CMEMS) | Licencia, resolución efectiva e incertidumbre local | Titular: licencia |
+| Temperatura del mar (CMEMS) | Licencia, resolución efectiva, qué celdas se observaron e incertidumbre local | Titular: licencia |
 | Catálogo STAC | Comparar huellas entre catálogos y resolver los criterios «no aplicable» | Titular: regla de la puerta |
 | Nieve FSC, SCL y NDSI | Medidas independientes, errores por banda y licencias | Titular y terceros |
-| Temperatura del suelo | Piloto cerrado como **parcial**: no vale para montaña desde 1500 m. Falta decidir si se sigue con otro producto (VNP21 terminó el 2-11-2026) | Titular |
-| Albedo | El producto de la NASA no sirve aquí con la calidad exigida. Elegir otra fuente, por ejemplo Sentinel-2, o aceptar menos calidad | Titular |
+| Temperatura del suelo | Piloto cerrado como **parcial**: sin confirmar en el Pirineo desde 1500 m. Falta decidir si se sigue con otro producto (VNP21 terminó el 2-11-2026) | Titular |
+| Albedo | El producto de la NASA no sirve aquí con la calidad exigida. Elegir otra fuente, por ejemplo Sentinel-2, o aceptar menos calidad; después, hora, soporte y error | Titular |
 | Radar SAR | Filiación de 16 productos | Respuesta de Copernicus |
 | Modelos de nieve H10/H11 | Episodios prospectivos reservados e independientes | Tiempo |
 
@@ -32,9 +32,9 @@ prospectivo y experimental. Nada de esta hoja cambia pesos operativos ni avisos.
 | Archivos NIVO que solo estaban en `main` | **Resuelto** | PR 881. El resto de `main` y `release` sigue separado: 326 archivos solo en `main` |
 | macOS en el piloto de la NASA (PR 879) | **Resuelto** | Fusionado |
 | Capa única de 61,5 cm en H11 | **Resuelto** | [Remallado](NIVO-H11-REMALLADO.md). Todavía sobra espesor |
-| 30 episodios de fusión de H11 | **Resuelto** | [Fusión](NIVO-H11-FUSION.md) y [escorrentía](NIVO-H11-ESCORRENTIA.md) en 74 ventanas nuevas |
+| 30 episodios de fusión de H11 | **Ejecutado; sin validar** | [Fusión](NIVO-H11-FUSION.md): las 30 terminan solo tras una corrección posterior. La [escorrentía](NIVO-H11-ESCORRENTIA.md) sí superó su prueba en 74 ventanas nuevas |
 | SnowPappus sin compilar | **Resuelto; sin validar** | Conserva la nieve en [relieve real](NIVO-SNOWPAPPUS-RELIEVE.md); faltan medidas de nieve en el terreno |
-| XEMA de varios años | **Parcial** | 72 de 72 meses capturados; con [control propio](NIVO-XEMA-MENSUAL.md) de lecturas sin validar |
+| XEMA de varios años | **Parcial** | 108 de 108 meses capturados, tres estaciones; con [control propio](NIVO-XEMA-MENSUAL.md) de lecturas sin validar |
 | Temperatura y albedo de la NASA | **Parcial** | [Piloto](GEO-OBS-SUPERFICIE.md) ejecutado; límites en la tabla anterior |
 | Albedo espectral de Col de Porte | **Parcial** | [486 de 846 espectros](NIVO-ALBEDO-COL-DE-PORTE.md) sin señales de error; no reproduce la selección de los autores |
 | ALICE-20 (PR 864) | **Pendiente** | CI en verde. Faltan documentos que hay que pedir por registro |
@@ -48,12 +48,13 @@ Detalle: [aceptación](ACEPTACION-0.8.0-ALPHA.md), [licencias](GEO-OBS-LICENCIAS
 
 - **2-1-2027:** caducan ocho artefactos que leen los workflows `regional-grid-*`. Hay copia en Drive; falta migrar la lectura.
 - **10-1-2027:** termina el piloto RC4. Falta decidir dónde se archiva su resultado.
+- **16-1-2027:** caducan 32 artefactos más de ALP, A1 y GEO-05. También tienen copia en Drive.
 - **Desde el 17-1-2027:** caducan los artefactos que leen las demás auditorías de la 0.8.0. Hace falta una conservación general.
 
 ## Decisiones del titular
 
-1. Redesplegar Render tras el PR 862. La comprobación de paridad seguirá en rojo hasta entonces, y volverá a
-   estarlo cuando la versión `0.8.0-dev` llegue a `main`.
+1. Render: nada pendiente ahora. Incluye el PR 862 y la paridad está en verde el 26-12. Habrá que redesplegarlo
+   cuando la versión `0.8.0-dev` llegue a `main`.
 2. Enviar a Copernicus la consulta sobre los productos de radar.
 3. Almacén duradero (issue 257): **decidido el 25-12, Drive como archivo oficial**. Falta revisar el diseño (PR 903 y 905).
 4. Licencias: aportar los textos oficiales que rechazan la lectura automática y aceptar la revisión.

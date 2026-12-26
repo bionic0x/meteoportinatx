@@ -32,8 +32,8 @@ Datos en [`alpha-evidence-full-scope-20261226.json`](datos/geo-obs/alpha-evidenc
 
 | Línea | Qué se sabe ahora | Lo que falta |
 |---|---|---|
-| Temperatura del suelo | Originales adquiridos, archivados y releídos. Buen contraste en Weissfluhjoch; **no vale para montaña desde 1500 m** ni con bosque | Regla de nube confirmada en montaña, hora por píxel, soporte efectivo, guía original y licencia |
-| Albedo | Originales de ocho fechas releídos. **El producto elegido no sirve aquí** con la calidad exigida | Elegir otra fuente o aceptar menos calidad; error por píxel y licencia |
+| Temperatura del suelo | Originales adquiridos, archivados y releídos. Buen contraste con la superficie medida en Weissfluhjoch, en pocos casos; **sin confirmar en el Pirineo desde 1500 m**, y con más calor en bosque. Ninguna de las 20 fechas alcanza la cobertura exigida | Regla de nube confirmada en el Pirineo, cobertura, hora por píxel, soporte efectivo, guía original de los bits de calidad y licencia |
+| Albedo | Originales de ocho fechas releídos. **El producto elegido no sirve aquí** con la calidad exigida | Elegir otra fuente o aceptar menos calidad; hora, soporte, error por píxel y licencia |
 
 Las otras siete líneas siguen como en el corte anterior. Bajar un bloqueo a «parcial» no lo resuelve: solo dice que ya hay evidencia que mirar.
 
