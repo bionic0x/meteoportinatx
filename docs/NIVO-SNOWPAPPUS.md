@@ -76,6 +76,6 @@ La prueba y su criterio se diseñaron después de una primera ejecución explora
 
 - Que compile y dé valores razonables no acredita que acierte.
 - Esta malla es plana. La prueba en relieve real y con viento oblicuo está en [NIVO-SNOWPAPPUS-RELIEVE](NIVO-SNOWPAPPUS-RELIEVE.md). Faltan viento calculado sobre el relieve y fusión.
-- Falta comparar el manto de Crocus con H11 (calor y agua por capas) con los mismos datos. La redistribución que [NIVO-SOURCE-VALIDATION](NIVO-SOURCE-VALIDATION.md) atribuye a H11 es en realidad de NIVO-09.
+- Crocus y H11 se comparan con agua de deshielo medida en [NIVO-CROCUS-H11](NIVO-CROCUS-H11.md); falta la estructura del manto. La redistribución que [NIVO-SOURCE-VALIDATION](NIVO-SOURCE-VALIDATION.md) atribuye a H11 es en realidad de NIVO-09.
 - Que conserve la nieve no acredita que mueva la cantidad correcta.
 - El CI no compila SURFEX; solo prueba el código propio.
