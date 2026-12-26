@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import sys
 import unittest
@@ -7,6 +8,8 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/"scripts"))
+if importlib.util.find_spec("numpy") is None:
+    raise unittest.SkipTest("requires numpy; mandatory in nivo-crocus-runoff.yml")
 import nivo_crocus_runoff as c  # noqa: E402
 import nivo_h11_melt as melt  # noqa: E402
 

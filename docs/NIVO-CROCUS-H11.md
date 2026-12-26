@@ -63,9 +63,9 @@ Congelado en `53c2520` y ejecutado una sola vez. Un intento anterior lo rechazó
 | 3 h, umbral de Crocus | −0,72 | −1,02 a −0,40 |
 
 - **Total del día: no se distinguen** (`NOT_DISTINGUISHED`). No demuestra que sean iguales; la prueba tenía poca potencia para esto.
-- **Reparto por horas: H11 acierta más** (`H11_BETTER`), con los dos arranques.
+- **Reparto por horas: H11 acierta más de media** (`H11_BETTER`), con los dos arranques. Gana en 47 de las 74 ventanas frente a Crocus con el mismo agua, no en todas, y él mismo retiene de más entre las 15 y las 24 h UTC.
 
-Escorrentía media de cada tramo de 3 h (mm), desde las 00 h UTC+1:
+Escorrentía media de cada tramo de 3 h (mm), desde las 00 h UTC:
 
 | Tramo | 0–3 | 3–6 | 6–9 | 9–12 | 12–15 | 15–18 | 18–21 | 21–24 |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|
@@ -73,11 +73,12 @@ Escorrentía media de cada tramo de 3 h (mm), desde las 00 h UTC+1:
 | H11 | 1,16 | 0,93 | 0,75 | 1,46 | 2,96 | 4,03 | 3,34 | 2,30 |
 | Crocus, agua de H11 | 0,37 | 0,14 | 1,35 | 5,01 | 4,93 | 2,30 | 0,76 | 0,66 |
 
-**Crocus vacía el agua demasiado pronto:** concentra la salida entre las 9 y las 15 h, y por la tarde y la noche casi no le queda. Una explicación probable es que en esta configuración el agua sobrante baja de una capa a otra sin tiempo de tránsito, mientras que H11 lo calcula. Encaja con que H11 con drenaje instantáneo cometa un error parecido en estas ventanas (1,76 mm). No se ha comprobado dentro de Crocus.
+**Crocus vacía el agua demasiado pronto:** concentra la salida entre las 9 y las 15 h UTC, y por la tarde y la noche casi no le queda. No es un desfase de datos: la radiación se centra a las 11,1 h UTC tanto en Crocus como en lo observado, pero la salida se centra a las 12,8 h en Crocus y a las 14,4 h en el lisímetro. **La causa está en el código:** en esta configuración, cada capa pasa todo el exceso de agua a la siguiente en el mismo paso (`SNOWCROREFRZ`), sin tiempo de tránsito; H11 sí lo calcula. La revisión independiente lo comprobó con un pulso artificial de 10 mm de lluvia: en Crocus empieza a salir en los primeros 5 minutos, con 1 m o con 3 m de nieve; en H11, con 1 m, tarda más de 4 horas. Encaja con que H11 con drenaje instantáneo cometa un error parecido en estas ventanas (1,76 mm).
 
 ## Qué no dice
 
 - **H11 no es «mejor que Crocus» en general.** Gana en una medida, en una estación, con deshielo de primavera, y con ventajas de partida. No se compararon la temperatura, la densidad ni la estructura del manto.
+- Por horas, H11 tampoco se distingue de [repetir el día anterior](NIVO-H11-ESCORRENTIA.md) (1,05 mm).
 - H11 usa un estado inicial y una retención pensados para él; Crocus se usó con sus opciones por defecto, sin ajustar. SURFEX tiene otras que no se probaron.
 - En alguna ventana, la radiación absorbida por Crocus se aparta de la observada hasta un 3,5 %.
 - 70 de las 74 ventanas empiezan con nieve húmeda: la seca queda casi sin probar.
