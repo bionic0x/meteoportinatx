@@ -62,18 +62,34 @@ Se repitió la comparación corriendo la tabla días enteros, sin tocar las regl
 
 **El desfase es seguro.** Con +1 día, las 315 horas emparejadas coinciden al segundo con un espectro, en los cuatro meses. Con cualquier otro desfase de hasta tres días son unas 30, lo esperable por azar.
 
-**Muy probablemente la fecha corrida es la de la tabla**, que iría un día antes de la real. El proveedor filtró por ángulo solar (75°), y ese corte se puede reconstruir:
+**La fecha corrida es la de la tabla**, que marca el día anterior al real. Lo indican dos pruebas independientes.
+
+**1. Ángulo solar.** El proveedor filtró a 75°, y ese corte se puede reconstruir:
 
 - Con las fechas del archivo separa sin ningún fallo la primera medida de cada mañana de la que faltaría justo antes, a 75,05°. Retrasando el archivo un día hay al menos 2 fallos.
 - Con sus propias fechas, 5 horas de la tabla superan ese corte. Corrida +1 día, ninguna.
 
-Supone que el filtro se aplicó con la fecha real. Falta confirmarlo con la meteorología del propio lugar o con los autores.
+Supone que el filtro se aplicó con la fecha real.
+
+**2. Meteorología del lugar.** Los autores solo aceptaron días despejados. Se comparó con el reanálisis ERA5 en Col de Porte (consultado el 26-12-2026 en Open-Meteo):
+
+| Tabla corrida | Precipitación media en las horas aceptadas | Relación entre horas aceptadas y tiempo seco |
+|---:|---:|---:|
+| −1 día | 0,086 mm/h | 0,32 |
+| 0 | 0,056 mm/h | 0,45 |
+| **+1 día** | **0,019 mm/h** | **0,65** |
+| +2 días | 0,142 mm/h | 0,31 |
+
+Al remuestrear por semanas, +1 día es el mejor desfase de la tabla el 92 % de las veces. El archivo de albedo encaja con la precipitación del mismo día (0,52) y del anterior (0,55), como cabe esperar si la nieve tarda en irse del sensor. ERA5 es un modelo con celdas de unos 25 km, no una medida en la estación.
+
+Los autores no lo han confirmado.
 
 **El veredicto no cambia.** Con +1 día se cumplirían los dos límites, pero el de «utilizable» por un solo espectro (284 de 315), y en enero se queda en el 57 %. Además, el desfase se encontró después de ver los datos.
 
 ## Límites
 
-- **Las fechas de la tabla de los autores no deben usarse tal cual.** Las del archivo de albedo parecen correctas, pero conviene confirmarlas antes de cruzarlas con polvo, nevadas o satélite.
+- **Las fechas de la tabla de los autores no deben usarse tal cual.** Hay que sumarles un día. Las del archivo de albedo son coherentes con el sol y con la meteorología.
+- ERA5: contiene información modificada de Copernicus Climate Change Service (2014), vía Open-Meteo (CC BY 4.0).
 - «Utilizable» significa que no hay señal de error, no que el valor sea correcto. Falta una medida independiente.
 - Es un solo lugar (1325 m, Alpes franceses) y un solo invierno.
 - No se ha aplicado el factor de escala de 0,943 que los autores estiman para su ajuste.
