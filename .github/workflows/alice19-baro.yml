@@ -1,0 +1,27 @@
+name: ALICE19 Sant Antoni L1 pressure witness
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [release/0.8.0-dev]
+    paths:
+      - 'scripts/alice19_baro.py'
+      - '.github/workflows/alice19-baro.yml'
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/alice-native-forcings' && github.event.before == '6f22884c88fec61b48bbfa2e114fb09f597e6ff6' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python scripts/alice19_baro.py --execute --out "$RUNNER_TEMP/baro"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: alice19-baro
+          path: ${{ runner.temp }}/baro/
+          retention-days: 7
+          if-no-files-found: warn
