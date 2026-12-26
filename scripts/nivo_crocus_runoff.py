@@ -29,8 +29,9 @@ PROTOCOL = {
     # SAME: el mismo 5 % en masa que H11, que es justo la retención de H11. FULL: la retención propia de Crocus, su equivalente.
     "runs": {"CROCUS_SAME": ("SAME", True), "CROCUS_FULL": ("FULL", True), "CROCUS_FULL_OWN_ALBEDO": ("FULL", False)},
     "primary": ["CROCUS_SAME", "CROCUS_FULL"], "albedo_passes": 3, "crocus_pore_retention": .05, "ice_density_kg_m3": 917.,
-    "verdict": "a winner needs both primary runs and the 24 h and 3 h errors, all four 95 % intervals by year on the same side of zero",
+    "verdict": "one per error (24 h, 3 h): a winner needs the 95 % intervals by year of both primary runs on the same side of zero",
     "minimum_common_fraction": .9, "maximum_balance_mm": .1}
+FROZEN = Path(__file__).resolve().parents[1]/"docs/datos/geo-obs/nivo-crocus-h11-congelado-20261226.json"
 FIELDS = ("WSN_T_ISBA", "DSN_T_ISBA", "SNOMLT_ISBA", "LES_ISBA", "LESL_ISBA", "SWD_ISBA", "SWU_ISBA")
 MELTING_K, LATENT = 273.16, 2.8345e6-2.5008e6  # las de SURFEX
 PER_LABEL = 1800//PROTOCOL["output_s"]
@@ -118,6 +119,14 @@ def absorbed(v):
     return v["ISWR"]*(1-alpha(v, melt.PROTOCOL["albedo"]))
 
 
+def attempt(args):
+    """Un fallo de Crocus deja la ventana incompleta; no detiene las demás ni se sustituye."""
+    try:
+        return {"complete": True, **simulate(args)}
+    except (RuntimeError, ValueError, ArithmeticError, subprocess.TimeoutExpired) as exc:
+        return {"complete": False, "reason": f"{type(exc).__name__}: {exc}"[:200]}
+
+
 def simulate(args):
     surfex, suffix, work, name, seq, lead, hs, rho, state, run = args
     wet, observed = PROTOCOL["runs"][run]
@@ -145,7 +154,9 @@ def simulate(args):
 
 def compare(results, h11_runs, planned):
     """Errores emparejados por ventana; negativo significa que H11 se equivoca menos."""
-    common = [k for k in results if k in h11_runs]
+    common = [k for k in results if k in h11_runs and all(x["complete"] for x in results[k]["runs"].values())]
+    if not common:
+        return {"planned": planned, "common": 0, "verdict": dict.fromkeys(("24h", "3h"), "UNKNOWN")}
 
     def errors(r, k):
         seen = results[k]
@@ -163,16 +174,18 @@ def compare(results, h11_runs, planned):
             for k in common:
                 groups.setdefault(results[k]["year"], []).append(errors(h11_runs[k], k)[q]-errors(results[k]["runs"][name], k)[q])
             out["h11_minus_crocus"][f"{q} {name}"] = melt.gain(groups)
-    limits = [out["h11_minus_crocus"][f"{q} {name}"]["ci95_by_year"] for name in PROTOCOL["primary"] for q in ("24h", "3h")]
-    if len(common) < PROTOCOL["minimum_common_fraction"]*planned or None in limits:
-        out["verdict"] = "UNKNOWN"
-    elif all(x[1] < 0 for x in limits):
-        out["verdict"] = "H11_BETTER"
-    elif all(x[0] > 0 for x in limits):
-        out["verdict"] = "CROCUS_BETTER"
-    else:
-        out["verdict"] = "NOT_DISTINGUISHED"
+    out["verdict"] = {}
+    for q in ("24h", "3h"):
+        limits = [out["h11_minus_crocus"][f"{q} {name}"]["ci95_by_year"] for name in PROTOCOL["primary"]]
+        out["verdict"][q] = ("UNKNOWN" if len(common) < PROTOCOL["minimum_common_fraction"]*planned or None in limits else
+                             "H11_BETTER" if all(x[1] < 0 for x in limits) else
+                             "CROCUS_BETTER" if all(x[0] > 0 for x in limits) else "NOT_DISTINGUISHED")
     return out
+
+
+def identity(report):
+    """Protocolo, código propio y resultados de H11 con los que se congela la prueba."""
+    return {"protocol": PROTOCOL, "h11_report_sha256": sha(report.read_bytes()), "code_sha256": h11.fingerprints()}
 
 
 def prepare(rows, windows):
@@ -192,15 +205,20 @@ def prepare(rows, windows):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode", choices=("seen", "evaluate"))
-    p.add_argument("--archive", required=True)
+    p.add_argument("mode", choices=("seen", "freeze", "evaluate"))
+    p.add_argument("--archive")
     p.add_argument("--h11", type=Path, required=True, help="informe de nivo_h11_drainage para las mismas ventanas")
-    p.add_argument("--surfex", type=Path, required=True)
-    p.add_argument("--suffix", required=True)
-    p.add_argument("--work", type=Path, required=True)
+    p.add_argument("--surfex", type=Path)
+    p.add_argument("--suffix")
+    p.add_argument("--work", type=Path)
     p.add_argument("--out", type=Path)
     p.add_argument("--limit", type=int)
     a = p.parse_args()
+    if a.mode == "freeze":
+        FROZEN.write_text(json.dumps(identity(a.h11), indent=1)+"\n", encoding="utf-8")
+        return
+    if a.mode == "evaluate" and (a.limit or json.loads(FROZEN.read_text(encoding="utf-8")) != identity(a.h11)):
+        raise ValueError("protocol, code or H11 results changed after freezing")
     raw = source(a.archive)
     rows = observations(raw)[2]
     manifest = json.loads((h11.MANIFEST if a.mode == "evaluate" else melt.WINDOWS).read_text(encoding="utf-8"))
@@ -210,14 +228,17 @@ def main():
     jobs = [(a.surfex, a.suffix, a.work, w["start_utc"][:10], seq, lead, seq[0][1]["HS"], rho, t["state"], run)
             for w, seq, lead, rho, t in ready for run in PROTOCOL["runs"]]
     with ThreadPoolExecutor(4) as pool:
-        done = list(pool.map(simulate, jobs))
+        done = list(pool.map(attempt, jobs))
     n = len(PROTOCOL["runs"])
     results = {w["start_utc"]: {"year": w["year"], "state": t["state"], **{k: t[k] for k in ("observed_mm", "observed_3h_mm")},
                                 "runs": dict(zip(PROTOCOL["runs"], done[n*k:n*k+n]))} for k, (w, *_, t) in enumerate(ready)}
     report = json.loads(a.h11.read_text(encoding="utf-8"))
     if report["mode"] != a.mode:
         raise ValueError("other H11 report")
-    summary = compare(results, {r["start_utc"]: r for r in report["runs"] if r["law"] == "CALONNE" and r["complete"]}, len(manifest["windows"][:a.limit]))
+    mine = {r["start_utc"]: r for r in report["runs"] if r["law"] == "CALONNE" and r["complete"]}
+    for k, w in results.items():
+        w["h11"] = {q: mine[k][q] for q in ("runoff_mm", "runoff_3h_mm")} if k in mine else None
+    summary = compare(results, mine, len(manifest["windows"][:a.limit]))
     print(json.dumps(summary, indent=1))
     if a.out:
         a.out.write_text(json.dumps({"schema": "nivo-crocus-runoff/1", "mode": a.mode, "protocol": PROTOCOL, "suffix": a.suffix,

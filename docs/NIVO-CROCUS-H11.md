@@ -13,15 +13,20 @@ El agua que sale de la base de la nieve, que un lisímetro mide cada media hora.
 | Radiación absorbida | La observada. A Crocus, que calcula su propio albedo, se le corrige la entrante hasta que absorbe lo mismo |
 | Grano | Esfera equivalente de 0,5 mm de radio, el supuesto de H11 |
 | Suelo | H11, sin flujo de calor; Crocus, suelo a 0 °C |
+| Viento y calor del aire | **Distinto:** H11 usa un coeficiente fijo (0,002); Crocus, su propia ley con los sensores a 5 m del suelo menos el espesor |
 
-**La nieve húmeda no significa lo mismo en los dos.** H11 empieza con un 5 % de agua en masa, justo su umbral de drenaje; Crocus retiene algo más. Por eso Crocus se ejecuta dos veces: con el agua de H11 (`SAME`) y con su propio umbral (`FULL`). Una tercera ejecución, solo informativa, usa el albedo propio de Crocus.
+**La nieve húmeda no significa lo mismo en los dos.** H11 empieza con un 5 % de agua en masa, justo su umbral de drenaje; Crocus retiene el 5 % de los poros, que es más por debajo de unos 490 kg/m³ y menos por encima. Por eso Crocus se ejecuta dos veces: con el agua de H11 (`SAME`) y con su propio umbral (`FULL`). Una tercera ejecución, solo informativa, usa el albedo propio de Crocus.
 
 ## Protocolo, fijado antes de ejecutar las 74 ventanas
 
 - **Medidas:** error absoluto del total de 24 h y error medio de los ocho tramos de 3 h.
 - **Diferencia H11 menos Crocus** por ventana, con intervalo del 95 % remuestreando temporadas.
-- **Gana un modelo** solo si los cuatro intervalos (dos arranques de Crocus, dos errores) quedan del mismo lado de cero. Si no, `NOT_DISTINGUISHED`, y se informa de cada uno.
-- Menos del 90 % de ventanas comunes: `UNKNOWN`. Un descuadre de agua de más de 0,1 mm detiene el proceso.
+- **Un veredicto para el día y otro para las horas.** Gana un modelo si los intervalos con los dos arranques de Crocus quedan del mismo lado de cero. Si no, `NOT_DISTINGUISHED`.
+- Un fallo de Crocus deja esa ventana incompleta. Con menos del 90 % completas, `UNKNOWN`. Un descuadre de agua de más de 0,1 mm cuenta como fallo.
+- **Potencia, estimada con el ensayo:** es muy probable distinguirlos por horas y muy poco (en torno al 5 %) en el total diario. Un empate en 24 h no demostrará que sean iguales.
+- El protocolo, el código y los resultados de H11 quedan congelados con sus huellas en [`nivo-crocus-h11-congelado-20261226.json`](datos/geo-obs/nivo-crocus-h11-congelado-20261226.json); si algo cambia, el proceso se niega a ejecutar.
+
+Una revisión independiente, anterior a la ejecución, cambió dos cosas: había un solo veredicto que exigía ganar en todo, casi imposible de alcanzar, y un fallo detenía la prueba entera. También midió la sensibilidad de Crocus en 8 ventanas de ensayo: sensores a 8 m, −1,0 mm; suelo a 2 °C, +0,9 mm; grano y edad, 0,03 mm o menos.
 
 **Ventaja de partida de H11:** sus resultados en estas ventanas ya se conocían, y sus reglas de estado inicial se diseñaron para él. Para Crocus son inéditas.
 

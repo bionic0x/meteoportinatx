@@ -3,6 +3,7 @@ import sys
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/"scripts"))
@@ -17,7 +18,7 @@ def runs(errors):
     out = {}
     for year in range(2001, 2011):
         out[str(year)] = {"year": year, "observed_mm": 24., "observed_3h_mm": [3.]*8,
-                          "runs": {n: {"runoff_mm": 24.+8*e, "runoff_3h_mm": [3.+e]*8} for n, e in errors.items()}}
+                          "runs": {n: {"complete": True, "runoff_mm": 24.+8*e, "runoff_3h_mm": [3.+e]*8} for n, e in errors.items()}}
     return out
 
 
@@ -49,15 +50,28 @@ class CrocusTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             c.moisten(block.format(1), 22.5)
 
-    def test_verdict_needs_both_starts_and_both_errors(self):
+    def test_verdict_needs_both_starts_and_is_separate_per_error(self):
         h11 = {k: {"runoff_mm": 32., "runoff_3h_mm": [4.]*8} for k in map(str, range(2001, 2011))}
 
-        def verdict(same, full, planned=10):
-            return c.compare(runs({"CROCUS_SAME": same, "CROCUS_FULL": full, "CROCUS_FULL_OWN_ALBEDO": 0.}), h11, planned)["verdict"]
-        self.assertEqual(verdict(2., 2.), "H11_BETTER")
-        self.assertEqual(verdict(.5, .5), "CROCUS_BETTER")
-        self.assertEqual(verdict(2., .5), "NOT_DISTINGUISHED")
-        self.assertEqual(verdict(2., 2., 12), "UNKNOWN")
+        def verdict(same, full, planned=10, broken=0):
+            rows = runs({"CROCUS_SAME": same, "CROCUS_FULL": full, "CROCUS_FULL_OWN_ALBEDO": 0.})
+            for k in list(rows)[:broken]:
+                rows[k]["runs"]["CROCUS_SAME"] = {"complete": False, "reason": "x"}
+            return c.compare(rows, h11, planned)["verdict"]
+        self.assertEqual(verdict(2., 2.), {"24h": "H11_BETTER", "3h": "H11_BETTER"})
+        self.assertEqual(verdict(.5, .5), {"24h": "CROCUS_BETTER", "3h": "CROCUS_BETTER"})
+        self.assertEqual(verdict(2., .5)["24h"], "NOT_DISTINGUISHED")
+        self.assertEqual(verdict(2., 2., broken=1)["24h"], "H11_BETTER")
+        self.assertEqual(verdict(2., 2., broken=2), {"24h": "UNKNOWN", "3h": "UNKNOWN"})
+        self.assertEqual(verdict(2., 2., broken=10), {"24h": "UNKNOWN", "3h": "UNKNOWN"})
+        # Mismo total, horas mal repartidas: solo cambia el segundo veredicto.
+        rows = runs({"CROCUS_SAME": 0., "CROCUS_FULL": 0., "CROCUS_FULL_OWN_ALBEDO": 0.})
+        late = {k: {"runoff_mm": 24., "runoff_3h_mm": [0.]*4+[6.]*4} for k in rows}
+        self.assertEqual(c.compare(rows, late, 10)["verdict"], {"24h": "NOT_DISTINGUISHED", "3h": "CROCUS_BETTER"})
+
+    def test_a_failed_run_is_an_incomplete_window(self):
+        with mock.patch.object(c, "simulate", side_effect=RuntimeError("OFFLINE failed")):
+            self.assertEqual(c.attempt(None), {"complete": False, "reason": "RuntimeError: OFFLINE failed"})
 
     def test_windows_and_start_are_the_ones_of_h11(self):
         self.assertEqual(len(json.loads(c.h11.MANIFEST.read_text())["windows"]), 74)
