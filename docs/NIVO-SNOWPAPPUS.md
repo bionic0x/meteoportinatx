@@ -25,7 +25,7 @@ chmod +x configure ../bin/* && ./configure
 make -j3 && make installmaster
 ```
 
-Para la versión con MPI, en otra copia, se instala `libopenmpi-dev openmpi-bin` y se cambian `VER_MPI=MPIAUTO` y `VER_DRHOOK=BYPASS`. **La versión sin MPI no puede mover nieve entre celdas:** los autores solo programaron ese intercambio para MPI, y sin él el modelo da cero sin avisar.
+Para la versión con MPI, en otra copia, se instala `libopenmpi-dev openmpi-bin` y se cambian `VER_MPI=MPIAUTO`, `VER_DRHOOK=BYPASS` y el nombre del perfil (`…-MPIAUTO-NOOMP-O2-X0`). **La versión sin MPI no puede mover nieve entre celdas:** los autores solo programaron ese intercambio para MPI, y sin él el modelo da cero sin avisar.
 
 Se obtienen PGD, PREP, OFFLINE y SODA. La utilidad `PRE_INPUT_EXPERIMENT`, que prepara los datos de ejemplo, **no compila** con esta versión: `src/FORC` contiene archivos anteriores. `scripts/nivo_surfex_cdp.py` la sustituye.
 
@@ -58,7 +58,7 @@ El modo normal no sirve en este caso porque el ejemplo define una celda de tama�
 
 ## Transporte entre celdas
 
-Es lo esencial de SnowPappus. `scripts/nivo_snowpappus_malla.py` lo prueba en una malla de 9 × 4 celdas de 250 m con **meteorología artificial**: −10 °C, sin sol, 30 horas de nevada y 110 de viento de hasta 12 m/s, distinto en cada celda y nulo en los bordes. Resultados en [`nivo-snowpappus-malla-20261226.json`](datos/geo-obs/nivo-snowpappus-malla-20261226.json).
+Es lo esencial de SnowPappus. `scripts/nivo_snowpappus_malla.py` lo prueba en una malla de 9 × 4 celdas de 250 m con **meteorología artificial**: −10 °C, sin sol, 29 horas de nevada (145 mm) y 110 de viento de hasta 12 m/s, distinto en cada celda y nulo en los bordes. Resultados en [`nivo-snowpappus-malla-20261226.json`](datos/geo-obs/nivo-snowpappus-malla-20261226.json).
 
 | Posición a lo largo del viento | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
@@ -67,10 +67,10 @@ Es lo esencial de SnowPappus. `scripts/nivo_snowpappus_malla.py` lo prueba en un
 | Agua final con transporte (mm) | 145,0 | 145,7 | 0,0 | 5,6 | 361,5 | 210,8 | 148,6 | 145,0 | 145,0 |
 
 - **La nieve sale de las celdas donde el viento aumenta y se deposita donde deja de aumentar o amaina.**
-- **Se conserva.** Sumando las celdas de una fila se movieron 294 kg/m²; la malla perdió 1,035 de más y la sublimación adicional explica 1,046. La diferencia es el 0,004 % de lo movido.
+- **Se conserva.** Sumando las celdas de una fila se movieron 293 kg/m²; la malla perdió 1,035 de más y la sublimación adicional explica 1,003. La diferencia es del orden del 0,01 % de lo movido. Celda a celda, el cambio de agua coincide con lo que entra menos lo que sale: el mayor descuadre es de 0,03 kg/m², en la celda que se vacía. Una fuga no puede estar compensando a otra.
 - El viento del norte da el mismo resultado que el del oeste, y con uno o dos procesos no cambia nada, también cuando la nieve pasa de un proceso a otro.
 
-La prueba y su criterio se diseñaron después de una primera ejecución exploratoria, no antes. Problemas encontrados: hay que activar `LSHADOWS_SLOPE` o el modelo no lee la malla; con tres procesos y nueve filas se detuvo; y la variable `QDEP_TOT_ISBA`, en salida de texto, no coincide con el cambio real de agua, por causa desconocida. Aquí se mide el agua directamente.
+La prueba y su criterio se diseñaron después de una primera ejecución exploratoria, no antes. Problemas encontrados: hay que activar `LSHADOWS_SLOPE` o el modelo no lee la malla; con tres procesos y nueve filas se detuvo por una excepción numérica al calcular pendientes (`init_slope_param`), antes de transportar nieve y sin causa averiguada; y la variable `QDEP_TOT_ISBA`, en salida de texto, no coincide con el cambio real de agua, por causa desconocida. Aquí se mide el agua directamente.
 
 ## Límites y siguientes pasos
 

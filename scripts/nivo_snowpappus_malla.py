@@ -17,6 +17,7 @@ from nivo_surfex_cdp import CROCUS, PAPPUS, SOURCE_SHA256, options, series  # no
 
 LONG, SHORT, CELL, HOURS, FALL = 9, 4, 250., 140, 30  # celdas, m, horas en total y horas de nevada
 FACTOR = (0, 1, 3, 4, 4, 2, 1, 0, 0)  # viento relativo a lo largo de su recorrido; 12 m/s donde vale 4
+STEP = 300  # s; el paso del modelo, para no perder transporte entre salidas
 SUBLIMATION = 2.8345e6  # J/kg
 # nombre: (viento del oeste, opción de transporte, procesos). El modelo reparte filas: solo el viento del norte cruza procesos.
 CASES = {"OESTE": (True, "DIV", 1), "SIN_TRANSPORTE": (True, "NON", 1), "NORTE": (False, "DIV", 1), "NORTE_2_PROCESOS": (False, "DIV", 2)}
@@ -30,7 +31,7 @@ def along(west):
 
 
 def weather(west):
-    """-10 °C, sin sol ni lluvia: 30 h de nevada (5 mm/h, viento flojo) y 110 h de viento."""
+    """-10 °C, sin sol ni lluvia: nevada de 5 mm/h con viento flojo (30 h; el modelo aplica 29) y después viento."""
     place = along(west)
     out = {k: [[v]*len(place)]*HOURS for k, v in (("TA", 263.15), ("QA", .0018), ("LW", 240.), ("DIR_SW", 0.), ("SCA_SW", 0.), ("RAIN", 0.),
                                                  ("PS", 84000.), ("CO2", .00062), ("DIR", 270. if west else 0.))}
@@ -47,7 +48,7 @@ def namelist(text, west, mode):
         raise ValueError("unexpected namelist")
     # Sin LSHADOWS_SLOPE el modelo no lee las dimensiones de la malla y se detiene.
     for old, new in (("CGRID = 'LONLAT REG'", "CGRID = 'CARTESIAN'"), ("LPRINT  = T", "LPRINT = T, LSHADOWS_SLOPE = T"),
-                     ("XTSTEP_OUTPUT = 86400.", "XTSTEP_OUTPUT = 3600."), ("= 288.71", "= 268.15")):
+                     ("XTSTEP_OUTPUT = 86400.", f"XTSTEP_OUTPUT = {STEP}."), ("= 288.71", "= 268.15")):
         if old not in text:
             raise ValueError("unexpected namelist")
         text = text.replace(old, new)
@@ -63,13 +64,20 @@ def profiles(rows, west):
 def balance(water, still, flux, sublimated, sublimated_still):
     """Conservación en kg/m² sumados por posición: lo que la malla pierde de más debe ser sublimación."""
     total = [sum(r) for r in (water[-1], still[-1])]
-    extra = (sum(map(sum, sublimated))-sum(map(sum, sublimated_still)))*3600/SUBLIMATION
-    moved = sum(max(0, row[k]-(row[k-1] if k else 0)) for row in flux for k in range(LONG))*3600/CELL
+    extra = (sum(map(sum, sublimated))-sum(map(sum, sublimated_still)))*STEP/SUBLIMATION
+    moved = sum(max(0, row[k]-(row[k-1] if k else 0)) for row in flux for k in range(LONG))*STEP/CELL
     if moved <= 0:
         raise ValueError("no snow moved")
     lost = total[1]-total[0]
+    # Celda a celda: el agua cambia lo que entra menos lo que sale, menos la sublimación; así una fuga no se compensa con otra.
+    # La nevada es la del caso sin transporte.
+    def fallen(k, rows, dry, out):
+        return rows[-1][k]-rows[0][k]+sum(STEP*((o[k]-(o[k-1] if k else 0))/CELL+d[k]/SUBLIMATION) for o, d in zip(out[1:], dry[1:]))
+    calm = [[0.]*LONG]*len(still)
+    cell = [abs(fallen(k, water, sublimated, flux)-fallen(k, still, sublimated_still, calm)) for k in range(LONG)]
     return {"moved": round(moved, 1), "lost_with_transport": round(lost, 3), "extra_sublimation": round(extra, 3),
-            "unexplained_percent_of_moved": round(100*abs(lost-extra)/moved, 4)}
+            "unexplained_percent_of_moved": round(100*abs(lost-extra)/moved, 4),
+            "max_unexplained_in_a_cell": round(max(cell), 4)}
 
 
 def run(surfex, suffix, name, work):
@@ -92,7 +100,7 @@ def run(surfex, suffix, name, work):
     out = {}
     for key in ("WSN_T_ISBA", "QT_TOT_ISBA", "LES_ISBA"):
         flat = series(here/f"{key}.TXT")
-        if len(flat) % cells or len(flat)//cells < HOURS-1 or any(v != v for v in flat):
+        if len(flat) % cells or len(flat)//cells < (HOURS-1)*3600//STEP or any(v != v for v in flat):
             raise ValueError(f"{name}: incomplete {key}")
         out[key] = [flat[i:i+cells] for i in range(0, len(flat), cells)]
     return out

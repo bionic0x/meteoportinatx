@@ -40,10 +40,11 @@
   ]
  },
  "balance_kg_m2": {
-  "moved": 294.3,
+  "moved": 293.4,
   "lost_with_transport": 1.035,
-  "extra_sublimation": 1.046,
-  "unexplained_percent_of_moved": 0.0037
+  "extra_sublimation": 1.003,
+  "unexplained_percent_of_moved": 0.011,
+  "max_unexplained_in_a_cell": 0.0317
  },
  "max_difference_west_north_mm": 0.0,
  "max_difference_1_2_processes_mm": 0.0,

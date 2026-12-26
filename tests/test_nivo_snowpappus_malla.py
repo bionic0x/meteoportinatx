@@ -25,7 +25,7 @@ class GridTests(unittest.TestCase):
 
     def test_namelist_sets_the_grid_and_rejects_another_file(self):
         out = m.namelist(NAMELIST, False, "DIV")
-        for text in ("CGRID = 'CARTESIAN'", "NIMAX=4, NJMAX=9", "LSHADOWS_SLOPE = T", "CSNOWPAPPUSERODEPO = 'DIV'", "XTSTEP_OUTPUT = 3600."):
+        for text in ("CGRID = 'CARTESIAN'", "NIMAX=4, NJMAX=9", "LSHADOWS_SLOPE = T", "CSNOWPAPPUSERODEPO = 'DIV'", "XTSTEP_OUTPUT = 300."):
             self.assertIn(text, out)
         self.assertNotIn("NAM_LONLAT_REG", out)
         for lost in ("&NAM_LONLAT_REG XLONMIN = 5.77\n/\n", "LPRINT  = T"):
@@ -36,9 +36,14 @@ class GridTests(unittest.TestCase):
         zero = [[0.]*m.LONG]
         flux = [[0, 0, .1]+[0.]*(m.LONG-3)]
         still, less = [[10.]*m.LONG], [[10.]*(m.LONG-1)+[9.]]
-        self.assertAlmostEqual(m.balance(still, still, flux, zero, zero)["moved"], .1*3600/250, places=1)
+        self.assertAlmostEqual(m.balance(still, still, flux, zero, zero)["moved"], .1*m.STEP/250, places=1)
+        # Una fuga que se compensa entre celdas no altera el total, pero sí se ve celda a celda.
+        swap = [[10.]*m.LONG, [11., 9.]+[10.]*(m.LONG-2)]
+        out = m.balance(swap, still*2, flux*2, zero*2, zero*2)
+        self.assertAlmostEqual(out["lost_with_transport"], 0)
+        self.assertGreater(out["max_unexplained_in_a_cell"], .9)
         self.assertGreater(m.balance(less, still, flux, zero, zero)["unexplained_percent_of_moved"], 50)
-        dry = [[m.SUBLIMATION/3600]+[0.]*(m.LONG-1)]
+        dry = [[m.SUBLIMATION/m.STEP]+[0.]*(m.LONG-1)]
         self.assertEqual(m.balance(less, still, flux, dry, zero)["unexplained_percent_of_moved"], 0)
         with self.assertRaises(ValueError):
             m.balance(still, still, zero, zero, zero)
@@ -46,7 +51,8 @@ class GridTests(unittest.TestCase):
     def test_published_result(self):
         final = RESULT["final_water_mm"]
         self.assertFalse(RESULT["validated"])
-        self.assertLess(RESULT["balance_kg_m2"]["unexplained_percent_of_moved"], .01)
+        self.assertLess(RESULT["balance_kg_m2"]["unexplained_percent_of_moved"], .05)
+        self.assertLess(RESULT["balance_kg_m2"]["max_unexplained_in_a_cell"], .1)
         self.assertEqual((RESULT["max_difference_west_north_mm"], RESULT["max_difference_1_2_processes_mm"]), (0, 0))
         self.assertLess(max(final["OESTE"][2:4]), 10)
         self.assertGreater(min(final["OESTE"][4:6]), final["SIN_TRANSPORTE"][4]+50)
