@@ -1,0 +1,52 @@
+{
+ "schema": "nivo-snowpappus-malla/1",
+ "source_sha256": "b7ebb0b455480e4858bb1be9ad4d1cd646548b82617dbce40401d1e3c58da52e",
+ "suffix": "LXgfortran-SFX-V8-1-1-MPIAUTO-NOOMP-O2-X0",
+ "validated": false,
+ "artificial_weather": true,
+ "wind_factor": [
+  0,
+  1,
+  3,
+  4,
+  4,
+  2,
+  1,
+  0,
+  0
+ ],
+ "final_water_mm": {
+  "SIN_TRANSPORTE": [
+   145.0,
+   145.7,
+   145.5,
+   145.3,
+   145.3,
+   145.7,
+   145.7,
+   145.0,
+   145.0
+  ],
+  "OESTE": [
+   145.0,
+   145.7,
+   0.0,
+   5.6,
+   361.5,
+   210.8,
+   148.6,
+   145.0,
+   145.0
+  ]
+ },
+ "balance_kg_m2": {
+  "moved": 293.4,
+  "lost_with_transport": 1.035,
+  "extra_sublimation": 1.003,
+  "unexplained_percent_of_moved": 0.011,
+  "max_unexplained_in_a_cell": 0.0317
+ },
+ "max_difference_west_north_mm": 0.0,
+ "max_difference_1_2_processes_mm": 0.0,
+ "attribution": "SURFEX/SnowPappus v1.0, DOI 10.5281/zenodo.7687821, CC BY 4.0 (código CeCILL-C)"
+}
