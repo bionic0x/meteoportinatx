@@ -84,6 +84,15 @@ class CrocusTests(unittest.TestCase):
         self.assertEqual(c.PROTOCOL["grain_optical_diameter_m"], 1e-3)
         self.assertEqual(melt.PROTOCOL["liquid_mass_fraction_ripe"], c.h11.PROTOCOL["retention_mass_fraction"])
 
+    def test_published_result(self):
+        doc = json.loads((ROOT/"docs/datos/geo-obs/nivo-crocus-h11-20261226.json").read_bytes())
+        self.assertEqual((doc["mode"], doc["protocol"], doc["operational"]), ("evaluate", c.PROTOCOL, False))
+        self.assertEqual(set(doc["windows"]), {w["start_utc"] for w in json.loads(c.h11.MANIFEST.read_text())["windows"]})
+        summary = c.compare(doc["windows"], {k: w["h11"] for k, w in doc["windows"].items()}, 74)
+        self.assertEqual(summary["verdict"], {"24h": "NOT_DISTINGUISHED", "3h": "H11_BETTER"})
+        self.assertEqual(json.loads(json.dumps(summary)), doc["summary"])
+        self.assertLess(max(abs(r["balance_mm"]) for w in doc["windows"].values() for r in w["runs"].values()), .01)
+
 
 if __name__ == "__main__":
     unittest.main()

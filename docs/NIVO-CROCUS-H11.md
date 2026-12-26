@@ -43,3 +43,42 @@ Sirvió para montar Crocus y descubrió dos problemas:
 | Crocus, agua de H11 | 21,0 | 7,4 | 1,95 |
 | Crocus, su umbral | 21,5 | 7,3 | 1,97 |
 | Crocus, su umbral y su albedo | 18,9 | 8,9 | 1,93 |
+
+## Resultado (26-12-2026)
+
+Congelado en `53c2520` y ejecutado una sola vez. Un intento anterior lo rechazó el control de huellas por un error de formato, antes de simular ninguna ventana. Las 74 ventanas se completaron y el agua cuadra a 0,005 mm. Datos por ventana en [`nivo-crocus-h11-20261226.json`](datos/geo-obs/nivo-crocus-h11-20261226.json).
+
+| 74 ventanas (medido: 15,2 mm en 24 h) | Media (mm) | Error 24 h (mm) | Error por tramos de 3 h (mm) |
+|---|--:|--:|--:|
+| **H11** | 16,9 | 4,6 | **0,98** |
+| Crocus, agua de H11 | 15,5 | 5,0 | 1,61 |
+| Crocus, su umbral | 16,5 | 5,4 | 1,71 |
+| Crocus, su umbral y su albedo | 15,1 | 6,6 | 1,67 |
+
+| H11 menos Crocus; negativo favorece a H11 | Diferencia (mm) | Intervalo del 95 % |
+|---|--:|--:|
+| 24 h, agua de H11 | −0,44 | −1,39 a 0,55 |
+| 24 h, umbral de Crocus | −0,88 | −1,85 a 0,18 |
+| 3 h, agua de H11 | −0,63 | −0,93 a −0,31 |
+| 3 h, umbral de Crocus | −0,72 | −1,02 a −0,40 |
+
+- **Total del día: no se distinguen** (`NOT_DISTINGUISHED`). No demuestra que sean iguales; la prueba tenía poca potencia para esto.
+- **Reparto por horas: H11 acierta más** (`H11_BETTER`), con los dos arranques.
+
+Escorrentía media de cada tramo de 3 h (mm), desde las 00 h UTC+1:
+
+| Tramo | 0–3 | 3–6 | 6–9 | 9–12 | 12–15 | 15–18 | 18–21 | 21–24 |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| Medido | 0,97 | 0,67 | 0,69 | 1,80 | 3,47 | 3,51 | 2,40 | 1,71 |
+| H11 | 1,16 | 0,93 | 0,75 | 1,46 | 2,96 | 4,03 | 3,34 | 2,30 |
+| Crocus, agua de H11 | 0,37 | 0,14 | 1,35 | 5,01 | 4,93 | 2,30 | 0,76 | 0,66 |
+
+**Crocus vacía el agua demasiado pronto:** concentra la salida entre las 9 y las 15 h, y por la tarde y la noche casi no le queda. Una explicación probable es que en esta configuración el agua sobrante baja de una capa a otra sin tiempo de tránsito, mientras que H11 lo calcula. Encaja con que H11 con drenaje instantáneo cometa un error parecido en estas ventanas (1,76 mm). No se ha comprobado dentro de Crocus.
+
+## Qué no dice
+
+- **H11 no es «mejor que Crocus» en general.** Gana en una medida, en una estación, con deshielo de primavera, y con ventajas de partida. No se compararon la temperatura, la densidad ni la estructura del manto.
+- H11 usa un estado inicial y una retención pensados para él; Crocus se usó con sus opciones por defecto, sin ajustar. SURFEX tiene otras que no se probaron.
+- En alguna ventana, la radiación absorbida por Crocus se aparta de la observada hasta un 3,5 %.
+- 70 de las 74 ventanas empiezan con nieve húmeda: la seca queda casi sin probar.
+- Estas ventanas dejan de ser inéditas para Crocus.
