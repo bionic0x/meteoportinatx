@@ -4,7 +4,7 @@ Experimental. No alimenta ningún pronóstico ni aviso. Compara modelos entre s�
 
 ## Qué se puede comparar
 
-H11 **no calcula cuánta nieve mueve el viento**: su operador `drift_step` reparte un flujo que recibe de fuera. Lo único propio que decide cuánta y dónde es la regla ilustrativa `regional_grid_mobile_snow`, sin calibrar. Por eso hay dos preguntas separadas.
+El proyecto tiene dos piezas de reparto por viento, y **ninguna es de H11**, que es el modelo de calor y agua por capas y aquí no se ejecuta. `drift_step` (NIVO-09) solo reparte un flujo que recibe de fuera. Lo único propio que decide cuánta y dónde es la regla ilustrativa `regional_grid_mobile_snow`, sin calibrar. Por eso hay dos preguntas separadas.
 
 ## Protocolo, fijado antes de ejecutar
 
@@ -48,7 +48,7 @@ La erosión es la suma en las 196 celdas, en mm.
 
 ## Qué significa
 
-- El reparto de H11 es correcto como contabilidad: mueve bien la nieve **si se le dice cuánta**.
+- «Mismo flujo: PASA» **prueba poco**: `drift_step` recibe los mismos flujos y direcciones que ya cierran el balance. Solo confirma que suma bien; los 0,12 mm son sublimación.
 - La regla ilustrativa no sustituye a SnowPappus. Coinciden a medias aunque comparten el índice de abrigo, y la cantidad erosionada va de 0,7 a 2,1 veces la de SnowPappus.
 - **El porcentaje de mismo signo es optimista.** Solo cuenta el 56 % de las celdas. Observado después, sin criterio previo: SnowPappus cambia la nieve en el 99 % de las celdas y la regla propia en el 57 %, porque solo la mueve hacia una vecina más abrigada.
 
@@ -57,5 +57,8 @@ La erosión es la suma en las 196 celdas, en mm.
 - Nada de esto dice cuál acierta: faltan medidas de nieve sobre el terreno.
 - El viento por celda es una hipótesis geométrica; un viento calculado sobre el relieve podría cambiar el patrón.
 - Un solo episodio artificial, seco y frío. No se ha probado fusión, viento variable ni nieve vieja.
+- **La comparación no es simétrica.** SnowPappus recibe un viento distinto en cada celda; la regla propia, el viento general y el contraste de abrigo entre vecinas. Con viento del noroeste, la regla mueve en diagonal y SnowPappus reparte entre el sur y el este.
+- El factor de viento llega a sus topes (0,5 o 1,5) en hasta 97 de las 196 celdas de un caso, y ahí SnowPappus no distingue unas de otras.
+- Por azar, el acuerdo de signo rondaría el 50 %.
 - La malla de 250 m no ve cornisas ni canales.
-- Cambio respecto a la primera ejecución, detenida sin leer resultados: se escriben solo las tres variables usadas, tras comprobar en un caso sintético que salen idénticas.
+- Hubo tres ejecuciones. La primera se detuvo por espacio en disco y desde entonces se escriben solo las tres variables usadas, tras comprobar en un caso sintético que salen idénticas. La segunda la cortó un límite de tiempo con 15 de 18 casos completos. El programa solo muestra resultados al final, así que ninguna los mostró, y no se consultaron; esto último lo declara quien la ejecutó y no puede comprobarse. Criterios y umbrales no cambiaron.
