@@ -27,7 +27,7 @@ PROTOCOL = {
    
     # Crocus calcula su albedo; H11 usa la radiación reflejada observada. En OBS_SW se corrige la entrante para que ambos absorban lo mismo.
     # SAME: el mismo 5 % en masa que H11, que es justo la retención de H11. FULL: la retención propia de Crocus, su equivalente.
-    "runs": {"CROCUS_SAME": ("SAME", True), "CROCUS_FULL": ("FULL", True), "CROCUS_FULL_OWN_ALBEDO": ("FULL", False)},
+    "runs": {"CROCUS_SAME": ["SAME", True], "CROCUS_FULL": ["FULL", True], "CROCUS_FULL_OWN_ALBEDO": ["FULL", False]},
     "primary": ["CROCUS_SAME", "CROCUS_FULL"], "albedo_passes": 3, "crocus_pore_retention": .05, "ice_density_kg_m3": 917.,
     "verdict": "one per error (24 h, 3 h): a winner needs the 95 % intervals by year of both primary runs on the same side of zero",
     "minimum_common_fraction": .9, "maximum_balance_mm": .1}

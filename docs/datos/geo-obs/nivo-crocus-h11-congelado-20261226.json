@@ -96,7 +96,7 @@
   "geo_obs_wfj_sno_initializer.py": "2a00b9f70b80bb6baaba3012a374e410966474c58121660f248d4e28b3dac91c",
   "geo_obs_wfj_sno_nocturnal_shadow.py": "71ec868cf778bae82091b0dbda0e26732ef0d3e810c6cda1f1549d53b0f39d9b",
   "geo_obs_wfj_state_sensitivity.py": "df7421b7a1fd2cf7378531a11dac923a7ec3cc19a0390f8529c785648981f270",
-  "nivo_crocus_runoff.py": "370d73a73772183be5af48f7cb053aa53438a98798ad55a7ecf46087f25a4f8d",
+  "nivo_crocus_runoff.py": "200ee72f6678ad673ea5ae292ee6699767f2c82901b75a09dbf2e24b013e2718",
   "nivo_h11_drainage.py": "112b8d1048edabd67cd5676ddb852ebe8c14a5d6f91d60681a296fa40c03cf67",
   "nivo_h11_melt.py": "4e30bc9c529750c1c2cfbca5c7b23afd4194b0fe4b27c1e414a7f4b07541259c",
   "nivo_h11_multiday.py": "28caa0a2d16dba1acaa87b16919b4890588092aaa9b7552bf52512e08a86708e",

@@ -73,6 +73,12 @@ class CrocusTests(unittest.TestCase):
         with mock.patch.object(c, "simulate", side_effect=RuntimeError("OFFLINE failed")):
             self.assertEqual(c.attempt(None), {"complete": False, "reason": "RuntimeError: OFFLINE failed"})
 
+    def test_frozen_protocol_is_readable_and_current(self):
+        frozen = json.loads(c.FROZEN.read_text(encoding="utf-8"))
+        self.assertEqual(frozen["protocol"], c.PROTOCOL)
+        now = c.identity(c.h11.MANIFEST)
+        self.assertEqual(json.loads(json.dumps(now)), now)
+
     def test_windows_and_start_are_the_ones_of_h11(self):
         self.assertEqual(len(json.loads(c.h11.MANIFEST.read_text())["windows"]), 74)
         self.assertEqual(c.PROTOCOL["grain_optical_diameter_m"], 1e-3)
