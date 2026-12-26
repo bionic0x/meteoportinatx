@@ -18,6 +18,7 @@ CROCUS = "CSNOW = 'CRO', NSNOW_LAYER = 50"
 PAPPUS = "LSNOWPAPPUS = T, CSNOWPAPPUSERODEPO = '{}'"
 # nombre: (esquema de nieve, opciones del módulo, factor del viento)
 CASES = {"D95": ("CSNOW = 'D95'", "", 1), "3-L": ("CSNOW = '3-L'", "", 1), "CROCUS": (CROCUS, "", 1),
+         "CROCUS_CON_MODULO": (CROCUS, PAPPUS.format("ERO"), 1),
          **{f"VIENTO_X4_{k}": (CROCUS, PAPPUS.format(v) if v else "", 4)
             for k, v in (("APAGADO", ""), ("SIN_TRANSPORTE", "NON"), ("EROSION", "ERO"), ("DEPOSITO", "DEP"))}}
 
