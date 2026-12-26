@@ -20,6 +20,23 @@ Status / Estado: research-only, NO GO for public release or operational promotio
 | CMEMS SST/anomaly | metadata 50498846210; existing bounded authenticated local probe | no actual subset witnessed |
 | Archive | existing private originals / metadata receipts | exact new ZIP archive and recurring restore pending |
 
+## Corte del 26-12-2026: pilotos de superficie (vigente)
+
+Datos en [`alpha-evidence-full-scope-20261226.json`](datos/geo-obs/alpha-evidence-full-scope-20261226.json).
+**La puerta sigue en NO_GO: ninguna línea está completa.** Cambian diez criterios, ocho de temperatura del suelo y dos de albedo.
+
+| Corte | Superados | Parciales | Bloqueados | No aplicables |
+|---|---:|---:|---:|---:|
+| 24-12-2026 | 33 | 36 | 26 | 4 |
+| 26-12-2026 | 37 | 41 | 17 | 4 |
+
+| Línea | Qué se sabe ahora | Lo que falta |
+|---|---|---|
+| Temperatura del suelo | Originales adquiridos, archivados y releídos. Buen contraste en Weissfluhjoch; **no vale para montaña desde 1500 m** ni con bosque | Regla de nube confirmada en montaña, hora por píxel, soporte efectivo, guía original y licencia |
+| Albedo | Originales de ocho fechas releídos. **El producto elegido no sirve aquí** con la calidad exigida | Elegir otra fuente o aceptar menos calidad; error por píxel y licencia |
+
+Las otras siete líneas siguen como en el corte anterior. Bajar un bloqueo a «parcial» no lo resuelve: solo dice que ya hay evidencia que mirar.
+
 ## Corte del 24-12-2026: alcance completo
 
 El titular mantiene las nueve líneas (23-12-2026). La tabla anterior es la del primer corte y se conserva. Datos en

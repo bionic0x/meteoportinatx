@@ -111,7 +111,7 @@ jobs:
           python scripts/geo_obs_mask_archive_audit.py --out geo-obs-mask-aggregate-audit.json
           python scripts/geo_obs_alpha_gate.py --self-test
           python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-cut-20261219.json --out geo-obs-alpha-decision.json
-          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-full-scope-20261224.json --out geo-obs-alpha-full-scope-decision.json
+          python scripts/geo_obs_alpha_gate.py --evidence docs/datos/geo-obs/alpha-evidence-full-scope-20261226.json --out geo-obs-alpha-full-scope-decision.json
       - name: Required distributed scenario geometry and mask intersection bounds
         if: github.head_ref == 'research/geo-obs-08-distributed-fields' || github.event_name == 'push' || github.head_ref == 'research/geo-obs-58-partition-wfj-ci'
         env:
