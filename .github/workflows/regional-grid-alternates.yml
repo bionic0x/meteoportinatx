@@ -5,6 +5,11 @@ on:
     paths:
       - scripts/regional_grid_alternates.py
   workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Run of regional-grid-restore-originals.yml, if the original artifacts have expired
+        required: false
+        type: string
 permissions:
   contents: read
   actions: read
@@ -23,7 +28,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: regional-slr-evidence
-          run-id: 50481284708
+          run-id: ${{ inputs.source_run_id || '50481284708' }}
           github-token: ${{ github.token }}
           path: slr
       - run: python scripts/regional_grid_alternates.py --source slr --out regional-alternates

@@ -5,6 +5,11 @@ on:
     paths:
       - scripts/regional_grid_prospective_freeze.py
   workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Run of regional-grid-restore-originals.yml, if the original artifacts have expired
+        required: false
+        type: string
 permissions:
   contents: read
   actions: read
@@ -23,19 +28,19 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: regional-ensemble-evidence
-          run-id: 50473643489
+          run-id: ${{ inputs.source_run_id || '50473643489' }}
           github-token: ${{ github.token }}
           path: ensemble
       - uses: actions/download-artifact@v4
         with:
           name: regional-terrain-snowpack
-          run-id: 50491855240
+          run-id: ${{ inputs.source_run_id || '50491855240' }}
           github-token: ${{ github.token }}
           path: terrain
       - uses: actions/download-artifact@v4
         with:
           name: regional-albedo-evidence
-          run-id: 50492341656
+          run-id: ${{ inputs.source_run_id || '50492341656' }}
           github-token: ${{ github.token }}
           path: albedo
       - run: python scripts/regional_grid_prospective_freeze.py --ensemble ensemble --terrain terrain --albedo albedo --out regional-prospective-evidence

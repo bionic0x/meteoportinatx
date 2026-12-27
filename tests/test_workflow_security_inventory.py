@@ -42,6 +42,21 @@ jobs:
             self.assertEqual(row['direct_artifact_ids'],['1234567890'])
             self.assertNotIn('TEST_SECRET',str(row))
 
+    def test_fixed_run_as_default_of_a_manual_input_is_still_listed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=self.fixture(tmp,"""on: workflow_dispatch
+jobs:
+  replay:
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.source_run_id || '123456789' }}
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.capture_run_id }}
+""")
+            self.assertEqual(v.scan(p)['fixed_run_ids'],['123456789'])
+
     def test_inherited_permissions_and_reusable(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=self.fixture(tmp,"""on: pull_request

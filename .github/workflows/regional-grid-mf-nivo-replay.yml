@@ -5,6 +5,11 @@ on:
     paths:
       - scripts/regional_grid_mf_nivo_replay.py
   workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Run of regional-grid-restore-originals.yml, if the original artifacts have expired
+        required: false
+        type: string
 permissions:
   contents: read
   actions: read
@@ -23,7 +28,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: regional-mf-nivo
-          run-id: 50494751838
+          run-id: ${{ inputs.source_run_id || '50494751838' }}
           github-token: ${{ github.token }}
           path: mf
       - run: python scripts/regional_grid_mf_nivo_replay.py --source mf --out regional-mf-nivo-replay

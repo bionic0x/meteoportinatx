@@ -5,6 +5,11 @@ on:
     paths:
       - scripts/regional_grid_sma_verification_plan.py
   workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Run of regional-grid-restore-originals.yml, if the original artifacts have expired
+        required: false
+        type: string
 permissions:
   contents: read
   actions: read
@@ -23,13 +28,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: regional-sma-terrain
-          run-id: 50498433224
+          run-id: ${{ inputs.source_run_id || '50498433224' }}
           github-token: ${{ github.token }}
           path: terrain
       - uses: actions/download-artifact@v4
         with:
           name: regional-sma-06utc
-          run-id: 50497583891
+          run-id: ${{ inputs.source_run_id || '50497583891' }}
           github-token: ${{ github.token }}
           path: aligned
       - run: python scripts/regional_grid_sma_verification_plan.py --terrain terrain --aligned aligned --out regional-sma-verification-plan

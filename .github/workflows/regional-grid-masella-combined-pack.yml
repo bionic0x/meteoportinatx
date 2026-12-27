@@ -5,6 +5,11 @@ on:
     paths:
       - scripts/regional_grid_masella_combined_pack.py
   workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Run of regional-grid-restore-originals.yml, if the original artifacts have expired
+        required: false
+        type: string
 permissions:
   contents: read
   actions: read
@@ -24,13 +29,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: regional-masella-per-asset
-          run-id: 50511200215
+          run-id: ${{ inputs.source_run_id || '50511200215' }}
           github-token: ${{ github.token }}
           path: per-asset
       - uses: actions/download-artifact@v4
         with:
           name: regional-masella-unique-node
-          run-id: 50512439854
+          run-id: ${{ inputs.source_run_id || '50512439854' }}
           github-token: ${{ github.token }}
           path: unique
       - run: python scripts/regional_grid_masella_combined_pack.py --mapping per-asset --source unique --out regional-masella-combined-pack

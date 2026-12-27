@@ -5,6 +5,11 @@ on:
     paths:
       - scripts/regional_grid_snowmaking_shelter.py
   workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Run of regional-grid-restore-originals.yml, if the original artifacts have expired
+        required: false
+        type: string
 permissions:
   contents: read
   actions: read
@@ -23,7 +28,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: regional-snowmaking-wind
-          run-id: 50504895851
+          run-id: ${{ inputs.source_run_id || '50504895851' }}
           github-token: ${{ github.token }}
           path: wind
       - run: python scripts/regional_grid_snowmaking_shelter.py --source wind --out regional-snowmaking-shelter

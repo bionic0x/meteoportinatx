@@ -5,6 +5,11 @@ on:
     paths:
       - scripts/regional_grid_solar_replay.py
   workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Run of regional-grid-restore-originals.yml, if the original artifacts have expired
+        required: false
+        type: string
   pull_request:
     paths:
       - scripts/regional_grid_solar_replay.py
@@ -30,7 +35,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: regional-terrain-solar
-          run-id: 50491080172
+          run-id: ${{ inputs.source_run_id || '50491080172' }}
           github-token: ${{ github.token }}
           path: solar
       - run: python scripts/regional_grid_solar_replay.py --source solar --out regional-solar-replay

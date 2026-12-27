@@ -14,7 +14,8 @@ import yaml
 PR_EVENTS={'pull_request','pull_request_target'}
 OTHER_EVENTS={'workflow_run','issue_comment','repository_dispatch'}
 SECRET=re.compile(r'\bsecrets\s*(?:\.|\[)',re.I)
-FIXED_RUN=re.compile(r'\brun-id\s*:\s*[\x27\x22]?(\d{6,})')
+# También cuando el número fijo es el valor por defecto de una entrada manual.
+FIXED_RUN=re.compile(r'\brun-id\s*:\s*(?:\$\{\{[^}\n]*\|\|\s*)?[\x27\x22]?(\d{6,})')
 FIXED_ASSET=re.compile(r'actions/artifacts/(\d{6,})/zip')
 
 
