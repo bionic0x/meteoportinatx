@@ -20,6 +20,10 @@ PARAMS = dict(zip(cds.VARIABLES, (168,167,235,139,170,183,236,198,39,40,41,42,16
 TEMPERATURE = {168,167,235,139,170,183,236}
 WATER = {198,228251,205,9,8,182,228}
 ACC = {169,175,228251,205,9,8,182,228}
+# Preserve encoded provider identity; physical aliases are applied only in downstream research.
+PARAMS.update(zip(cds.EVAPORATION_COMPONENTS, (228100, 228101, 228102, 228103)))
+WATER.update((228100, 228101, 228102, 228103))
+ACC.update((228100, 228101, 228102, 228103))
 SOIL = {39,40,41,42}
 MAX_ZIP = 16 * 1024**2
 DOCUMENTATION = "https://confluence.ecmwf.int/spaces/CKB/pages/140385202/ERA5-Land%2Bdata%2Bdocumentation"

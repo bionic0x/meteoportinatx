@@ -1,0 +1,31 @@
+name: ALICE18 bounded historical meteorological observations
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [release/0.8.0-dev]
+    paths:
+      - 'scripts/alice18_meteo.py'
+      - '.github/workflows/alice18-meteo.yml'
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/alice-native-forcings' && github.event.before == '3d524ab374d715cc1438ec4eb0d65aab1885eb05' && github.run_attempt == 1
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [leib, baro010, baro004]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python scripts/alice18_meteo.py --target "${{ matrix.target }}" --execute --out "$RUNNER_TEMP/meteo"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alice18-${{ matrix.target }}
+          path: ${{ runner.temp }}/meteo/
+          retention-days: 7
+          if-no-files-found: warn

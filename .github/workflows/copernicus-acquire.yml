@@ -16,7 +16,7 @@ on:
     inputs:
       profile:
         type: choice
-        options: [alice, alp-pilot]
+        options: [alice, alp-pilot, alice-evap]
         default: alice
       mode:
         type: choice
@@ -42,6 +42,7 @@ jobs:
       - run: |
           python scripts/copernicus_native.py --profile alice --out "$RUNNER_TEMP/cds-alice-plan.json"
           python scripts/copernicus_native.py --profile alp-pilot --out "$RUNNER_TEMP/cds-alp-plan.json"
+          python scripts/copernicus_native.py --profile alice-evap --out "$RUNNER_TEMP/cds-alice-evap-plan.json"
           python scripts/provider_native_inventory.py --out "$RUNNER_TEMP/provider-inventory.json"
       - uses: actions/upload-artifact@v4
         with:

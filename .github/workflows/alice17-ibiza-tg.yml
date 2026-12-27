@@ -1,0 +1,27 @@
+name: ALICE17 Ibiza tide-gauge native discovery
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [release/0.8.0-dev]
+    paths:
+      - 'scripts/alice17_ibiza_tg.py'
+      - '.github/workflows/alice17-ibiza-tg.yml'
+permissions:
+  contents: read
+jobs:
+  source:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/alice-native-forcings' && github.event.before == '56327c7d5ff6236bef9d9534535e27bc07d93cd8' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python scripts/alice17_ibiza_tg.py --execute --out "$RUNNER_TEMP/ibiza"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alice17-ibiza-tg
+          path: ${{ runner.temp }}/ibiza/
+          retention-days: 7
+          if-no-files-found: warn

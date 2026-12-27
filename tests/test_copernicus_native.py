@@ -58,6 +58,30 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(len({cds.request_id(r) for r in p}), 9)
         self.assertEqual(self.req["area"], [39.5, 1.0, 38.7, 2.0])
 
+    def test_evap_keeps_exact_temporal_partition(self):
+        old = list(cds.plan("alice"))
+        new = list(cds.plan("alice-evap"))
+        self.assertEqual(len(new), 9)
+        self.assertEqual(sum(map(cds.count, new)), 12480)
+        frozen = {
+            "a7b77ae2d4afc330d03fb39a51d3ba2ce3961e13f4dbfaa133ff36d905ae03fb",
+            "71a2fc8c88a905a567a09961938abc1202f85165c7ab700c184f54a929535cc2",
+            "fcc1c8185ef3b7cb5cf324ea1214a717a17c386cc3f07e8fa07fbe01d60db5d3",
+            "d61a19e9c23a38d49083283143c91fb37e164ebe0a96f1d9737e21f5bac594c8",
+            "c41e60770a0d87d6e62ca1a681a98478f729e87dfbc20f0f25e230745e5b4729",
+            "8fc1a420a559dfd477b9e89ecc598fd1540cda701d22e6107f3298086ea098e6",
+            "796e1beea6d98bdd788dbcaa5b1e9099b335eb6e00b871f889f41617909ec0a5",
+            "ae799f1dd8caba36811e75ad84fa5f4028f4843f4ed698e166f5488c7a9c96bd",
+            "5c22b7281c562c7f467bd751510b699ac2725169731f6fe6b9582402ee7deaa0",
+        }
+        self.assertEqual({cds.request_id(r) for r in old}, frozen)
+        self.assertEqual(len({cds.request_id(r) for r in new}), 9)
+        self.assertFalse(frozen & {cds.request_id(r) for r in new})
+        for a, b in zip(old, new):
+            self.assertEqual({k:v for k,v in a.items() if k != "variable"},
+                             {k:v for k,v in b.items() if k != "variable"})
+            self.assertEqual(tuple(b["variable"]), cds.EVAPORATION_COMPONENTS)
+
     def test_alp_snow_profile(self):
         r = next(cds.plan("alp-pilot"))
         self.assertIn("snowfall", r["variable"])

@@ -15,6 +15,14 @@ PROFILES = {
               [(2025, 10, 15), (1977, 9, 23), (2025, 9, 30), (1977, 8, 31), (2025, 8, 31)]),
     "alp-pilot": ([43.1, 1.1, 42.0, 2.9], VARIABLES + SNOW, [(2025, 3, 2)]),
 }
+EVAPORATION_COMPONENTS = (
+    "evaporation_from_the_top_of_canopy",
+    "evaporation_from_bare_soil",
+    "evaporation_from_open_water_surfaces_excluding_oceans",
+    "evaporation_from_vegetation_transpiration",
+)
+# Identical historical date partitions, new request identities. Never modify alice.
+PROFILES["alice-evap"] = (PROFILES["alice"][0], EVAPORATION_COMPONENTS, PROFILES["alice"][2])
 LIMIT = 12000
 MAX_BYTES = 100_000_000
 RESERVE = 1_000_000_000
@@ -174,7 +182,7 @@ def acquire(client, store, profile, allow_submit=False, max_blocks=1, max_wait=3
     attempted = 0
 
     def semantic_report(req, raw):
-        if not semantic or profile != "alice":
+        if not semantic or profile not in ("alice", "alice-evap"):
             return {"state": "NOT_EXECUTED", "operational": False}
         try:
             from cds_semantic_qc import audit
