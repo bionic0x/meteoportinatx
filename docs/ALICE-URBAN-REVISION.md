@@ -43,7 +43,7 @@ A 10 m de resolución no se descartan zanjas, trabajos bajo las copas ni cambios
 |---|---|---|---|---|---|
 | U1 | P0 | La urbanización es una causa potencial de primer orden en el estudio de Alice | Los escenarios son contrafactuales: la pérdida de vegetación es clara desde el 22-11-2025 | Separar la reconstrucción de Alice del riesgo actual y futuro | S |
 | U2 | P1 | Las obras pueden ser peores que la urbanización terminada | No es robusto. Con la cuenca original son 259 y 264 l/s, casi un empate | Repetir con desplazamientos de 5–10 m en todas las direcciones | M |
-| U3 | P1 | El tope de 0,4 m/s obliga a validar velocidad y erosión | También puede sesgar calados y tiempos | Repetir sin tope | M |
+| U3 | P1 | El tope de 0,4 m/s obliga a validar velocidad y erosión | También puede sesgar calados y tiempos | Repetir con otro esquema, sin tope | L |
 | U4 | P1 | Los caudales pueden usarse para comparar depósitos | 186 l/s está en la parte baja del rango previo de 150–1.000 l/s | Conciliar lluvia, pérdidas y humedad previa | M |
 | U5 | P2 | La concentración persiste sin captación, luego puede mandar la geometría | El ensayo no separa embalse, tope de velocidad y posición de los imbornales | Buscar huecos del relieve y seguir el volumen embalsado | S |
 | U6 | P2 | Evaluar depósitos de 250 a 1.250 m³ | El máximo calculado es 226 m³; no se justifica el margen superior | Aplazar hasta resolver U3 y U4 | S |
@@ -86,10 +86,17 @@ del sprint es posible, pero el ensayo no la distingue de un efecto numérico.
 ## Orden propuesto para ALICE-URBAN-02
 
 1. Separar Alice, con la ladera arbolada, del riesgo actual y futuro, con la obra.
-2. Repetir sin tope de velocidad, a 1 m y con pasos de 0,5 y 0,25 s.
+2. Cambiar el esquema hidráulico antes de afinar la malla. Ver la corrección de abajo.
 3. Conciliar la lluvia con la estación y publicar los caudales como rango.
 4. Repetir el desvío con desplazamientos de 5–10 m en todas las direcciones.
 5. Conseguir planos de ejecución y cotas reales antes de acoplar colectores o comparar depósitos.
+
+### Corrección del 27-12-2026
+
+La primera versión recomendaba repetir a 1 m con pasos de 0,5 y 0,25 s. Era insuficiente. El modelo base de ALICE-66 tiene un
+limitador cuyo efecto depende de malla² / paso: afinar la malla sin reducir mucho más el paso empeora el resultado. Si
+ALICE-URBAN usa el mismo tipo de limitador (SUPUESTO, por su tope de 0,4 m/s), aquella prueba no resolvería U3. Detalle en
+[ALICE-66](ALICE-66-REVISION.md).
 
 ## Reproducir y verificar
 
