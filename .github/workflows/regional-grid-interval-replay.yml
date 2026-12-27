@@ -5,6 +5,11 @@ on:
     paths:
       - scripts/regional_grid_interval_replay.py
   workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Run of regional-grid-restore-originals.yml, if the original artifacts have expired
+        required: false
+        type: string
 permissions:
   contents: read
   actions: read
@@ -23,13 +28,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: regional-grid-5d-evidence
-          run-id: 50472376816
+          run-id: ${{ inputs.source_run_id || '50472376816' }}
           github-token: ${{ github.token }}
           path: det
       - uses: actions/download-artifact@v4
         with:
           name: regional-ensemble-evidence
-          run-id: 50473643489
+          run-id: ${{ inputs.source_run_id || '50473643489' }}
           github-token: ${{ github.token }}
           path: ens
       - run: python scripts/regional_grid_interval_replay.py --det det --ens ens --out regional-replay

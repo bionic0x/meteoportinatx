@@ -5,6 +5,11 @@ on:
     paths:
       - scripts/regional_grid_phase_contrast.py
   workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Run of regional-grid-restore-originals.yml, if the original artifacts have expired
+        required: false
+        type: string
 permissions:
   contents: read
   actions: read
@@ -23,7 +28,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: regional-phase-evidence
-          run-id: 50484901977
+          run-id: ${{ inputs.source_run_id || '50484901977' }}
           github-token: ${{ github.token }}
           path: phase
       - run: python scripts/regional_grid_phase_contrast.py --source phase --out regional-phase-contrast

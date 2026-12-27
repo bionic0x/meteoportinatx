@@ -1,0 +1,45 @@
+name: Restore regional replay originals from private Drive
+# Manual, main only. The replays read the artifacts published here through their source_run_id input,
+# so none of them needs Drive credentials. That run must contain every original the replay reads.
+on:
+  workflow_dispatch:
+    inputs:
+      names:
+        description: JSON list of original artifact names (default, the eight that expire on 2027-01-02 and the one read together with them)
+        required: false
+        type: string
+        default: '["regional-terrain-solar","regional-terrain-snowpack","regional-phase-evidence","regional-wind-evidence","regional-slr-evidence","regional-albedo-evidence","regional-grid-5d-evidence","regional-ensemble-evidence","regional-gefs-vertical"]'
+permissions:
+  contents: read
+jobs:
+  restore:
+    if: github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main' && vars.GDRIVE_ARCHIVE == 'activo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        name: ${{ fromJSON(inputs.names) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify size, SHA-256 and CRC and extract
+        env:
+          NAME: ${{ matrix.name }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: python scripts/regional_grid_restore_originals.py --name "$NAME" --out original
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ matrix.name }}
+          path: original/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
