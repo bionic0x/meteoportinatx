@@ -169,7 +169,7 @@ Si falla el transporte, se puede reanudar con la misma selección y otra autoriz
 - La cobertura con la regla se informa, pero no decide. Cuenta estaciones de esquí, así que solo tendría valor si el veredicto es «confirmada».
 - Un `UNKNOWN` por falta de muestra en Weissfluhjoch no oculta un mal resultado de montaña: ese intervalo se publica siempre.
 
-#### Resultado (25-12-2026): parcial, no vale para montaña
+#### Resultado (25-12-2026): parcial, sin confirmar en montaña
 
 Ejecución [51769972981](https://github.com/bionic0x/meteoportinatx/actions/runs/51769972981). Las doce fechas se descargaron y evaluaron. Otra máquina repitió el resultado, idéntico, leyendo solo de Drive.
 
