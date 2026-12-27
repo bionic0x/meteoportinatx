@@ -1,14 +1,14 @@
 name: Restore regional replay originals from private Drive
 # Manual, main only. The replays read the artifacts published here through their source_run_id input,
-# so none of them needs Drive credentials.
+# so none of them needs Drive credentials. That run must contain every original the replay reads.
 on:
   workflow_dispatch:
     inputs:
       names:
-        description: JSON list of original artifact names (default, the eight that expire on 2027-01-02)
+        description: JSON list of original artifact names (default, the eight that expire on 2027-01-02 and the one read together with them)
         required: false
         type: string
-        default: '["regional-terrain-solar","regional-terrain-snowpack","regional-phase-evidence","regional-wind-evidence","regional-slr-evidence","regional-albedo-evidence","regional-grid-5d-evidence","regional-ensemble-evidence"]'
+        default: '["regional-terrain-solar","regional-terrain-snowpack","regional-phase-evidence","regional-wind-evidence","regional-slr-evidence","regional-albedo-evidence","regional-grid-5d-evidence","regional-ensemble-evidence","regional-gefs-vertical"]'
 permissions:
   contents: read
 jobs:

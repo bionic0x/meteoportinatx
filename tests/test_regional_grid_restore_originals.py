@@ -79,7 +79,7 @@ class RestoreTests(unittest.TestCase):
                 if flow != "regional-grid-audit.yml":  # su entrada manual capture_run_id ya admite otra ejecución
                     self.assertEqual(run, "${{ inputs.source_run_id || '"+fixed[0]+"' }}", flow)
                     self.assertIn("      source_run_id:", text)
-        self.assertEqual(found, 38)
+        self.assertEqual(found, 37)
 
     def test_drive_credentials_stay_in_one_guarded_workflow(self):
         text = FLOWS["regional-grid-restore-originals.yml"]
@@ -89,10 +89,24 @@ class RestoreTests(unittest.TestCase):
             if READ.search(body):
                 self.assertNotIn("GDRIVE_", body, flow)
 
-    def test_default_list_is_what_expires_first(self):
-        text = FLOWS["regional-grid-restore-originals.yml"]
-        default = set(re.findall(r'"(regional-[a-z0-9-]+)"', text))
-        self.assertEqual(default, {row[3] for row in archive.PINS.values() if row[4] == "2027-01-02"})
+    def test_default_list_covers_every_replay_that_loses_an_original_first(self):
+        first = {row[3] for row in archive.PINS.values() if row[4] == "2027-01-02"}
+        needed = set(first)
+        for flow, text in FLOWS.items():
+            names = {name for name, run in READ.findall(text) if re.search(r"\d{11}", run)}
+            if names & first:
+                needed |= names
+        default = set(re.findall(r'"(regional-[a-z0-9-]+)"', FLOWS["regional-grid-restore-originals.yml"]))
+        self.assertEqual(default, needed)
+
+    def test_the_only_replay_that_runs_on_pull_requests_does_not_depend_on_an_artifact(self):
+        for flow, text in FLOWS.items():
+            if re.search(r"^  (pull_request|schedule):", text, re.M):
+                self.assertIsNone(READ.search(text), flow)
+        run, size, digest, _, _ = archive.PINS[r.BY_NAME["regional-terrain-solar"]]
+        raw = (ROOT/"docs/datos/geo-obs/recibos-congelados/17311445270.zip").read_bytes()
+        self.assertEqual((len(raw), hashlib.sha256(raw).hexdigest()), (size, digest))
+        self.assertIn(digest, FLOWS["regional-grid-solar-replay.yml"])
 
 
 if __name__ == "__main__":

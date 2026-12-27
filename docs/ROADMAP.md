@@ -33,8 +33,9 @@ Detalle: [aceptación](ACEPTACION-0.8.0-ALPHA.md), [licencias](GEO-OBS-LICENCIAS
 
 ## Fechas que no esperan
 
-- **2-1-2027:** caducan ocho artefactos que leen los workflows `regional-grid-*`. Hay copia verificada en Drive. Ninguno se
-  ejecuta solo: para repetirlos después, lanzar `regional-grid-restore-originals.yml` en `main` y pasar su número de ejecución
+- **2-1-2027:** caducan ocho artefactos que leen los workflows `regional-grid-*`. Hay copia verificada en Drive. Son repeticiones
+  históricas que se lanzan a mano; la única que corre en los PR, la solar, usa ya el original guardado en el repositorio.
+  Para repetir las demás después, lanzar `regional-grid-restore-originals.yml` en `main` y pasar su número de ejecución
   en `source_run_id`.
 - **10-1-2027:** termina el piloto RC4. Falta decidir dónde se archiva su resultado.
 - **Desde el 17-1-2027:** caducan los artefactos que leen las demás auditorías de la 0.8.0. Hace falta una conservación general.
