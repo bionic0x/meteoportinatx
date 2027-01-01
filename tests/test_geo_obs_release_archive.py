@@ -49,6 +49,15 @@ class ArchiveTests(unittest.TestCase):
             self.assertIn((kind, "b.zip!c.json"), alerts)
         self.assertEqual(g.scan(zipped({"a.json": '{"sha256": "ab", "url": "https://data.ecmwf.int/f?step=3"}', "r": "/home/runner/work"}))[0], [])
 
+    def test_details_never_show_the_private_value(self):
+        self.assertEqual(g.masked("correo", b"de alguien@example.com"), ["example.com"])
+        url = b'"https://s3.example.org/a?X-Amz-Date=20261221T000000Z&X-Amz-Expires=3600&X-Amz-Signature=abcdef0123456789"'
+        text = str(g.masked("enlace firmado", url))
+        self.assertIn("X-Amz-Expires=3600", text)
+        self.assertNotIn("abcdef0123456789", text)
+        raw = zipped({"b.zip": zipped({"c.json": "hola"})})
+        self.assertEqual(g.member(raw, "b.zip!c.json"), b"hola")
+
     def test_an_alert_stops_publication_until_it_is_reviewed_one_by_one(self):
         found = [(1, "correo", "a.json"), (1, "correo", "b.json")]
         doc = {"reviewed_alerts": [{"artifact_id": 1, "kind": "correo", "member": "a.json", "reason": "x"}]}

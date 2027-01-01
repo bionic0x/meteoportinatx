@@ -13,6 +13,7 @@ import sys
 import zipfile
 from collections import Counter
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from alp_seed_preserve import asset_name, download, gh, release_exists, verify_dir  # noqa: E402
@@ -30,6 +31,7 @@ SOURCES = {
     "Météo-France": rb"(?i)m[e\xc3\xa9]{1,2}t[e\xc3\xa9]{1,2}o-?france|meteo\.data\.gouv|arome", "Copernicus": rb"(?i)copernicus|sentinel",
     "SMN Andorra": rb"(?i)meteo\.ad\b|estatneu", "Meteocat": rb"(?i)meteocat|xema|transparenciacatalunya", "OpenStreetMap": rb"(?i)openstreetmap",
     "Open-Meteo": rb"(?i)open-meteo", "openEO": rb"(?i)openeo"}
+UNCLEAR = ("SMN Andorra", "Meteocat")  # reutilización sin aclarar: se dice en qué archivos aparecen
 BINARY = (".grib2", ".grib", ".nc", ".jp2", ".tif", ".tiff", ".png", ".index")
 MAX_MEMBER = 400_000_000
 
@@ -63,10 +65,35 @@ def scan(raw, prefix=""):
                 members += inner[2]
                 continue
             for kind, pattern in SOURCES.items():
-                sources[kind] += bool(re.search(pattern, data))
+                hits = len(re.findall(pattern, data))
+                sources[kind] += bool(hits)
+                if hits and kind in UNCLEAR:
+                    print("FUENTE", kind, name, f"{hits} menciones en {len(data)} bytes")
             if not name.lower().endswith(BINARY):
                 alerts += [(kind, name) for kind, pattern in PRIVATE.items() if re.search(pattern, data)]
     return alerts, +sources, members
+
+
+def masked(kind, data):
+    """Descripción sin el valor: dominio de un correo, o servidor, parámetros y caducidad de un enlace firmado."""
+    if kind == "correo":
+        return sorted({m.split(b"@")[1].decode() for m in re.findall(PRIVATE[kind], data)})
+    if kind != "enlace firmado":
+        return []
+    out = set()
+    for url in re.findall(rb"https?://[^\s\"'<>\\]+", data):
+        if re.search(PRIVATE[kind], url):
+            parts = urlsplit(url.decode("ascii", "replace").replace("&amp;", "&"))
+            query = parse_qs(parts.query)
+            out.add((parts.hostname, tuple(sorted(query)), *(f"{k}={query[k][0]}" for k in ("X-Amz-Date", "X-Amz-Expires", "Expires", "se") if k in query)))
+    return sorted(out)
+
+
+def member(raw, name):
+    outer, _, inner = name.partition("!")
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        data = archive.read(outer)
+    return member(data, inner) if inner else data
 
 
 def inspect(doc, folder):
@@ -74,8 +101,11 @@ def inspect(doc, folder):
     if problems:
         raise SystemExit("descarga no verificada: "+"; ".join(problems))
     for row in doc["artifacts"]:
-        alerts, sources, members = scan((folder/asset_name(row)).read_bytes())
+        raw = (folder/asset_name(row)).read_bytes()
+        alerts, sources, members = scan(raw)
         found += [(row["artifact_id"], *a) for a in alerts]
+        for kind, name in alerts:
+            print("DETALLE", row["artifact_id"], kind, name, masked(kind, member(raw, name)))
         print(row["artifact_id"], row["name"], f"{row['bytes']} bytes, {members} miembros", dict(sources))
     for item in found:
         print("AVISO", *item)
