@@ -1,0 +1,58 @@
+name: GEO-OBS permanent archive Release
+# Pull requests only inspect (read-only token). Publishing is manual, main only, repeats the inspection
+# and never overwrites an existing Release. Owner decision of 2027-01-01: public Release.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - docs/datos/geo-obs/archivo-release-manifest.json
+      - scripts/geo_obs_release_archive.py
+      - scripts/archivo_gh/gh
+      - tests/test_geo_obs_release_archive.py
+      - .github/workflows/geo-obs-release-archive.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: geo-obs-release-archive-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_geo_obs_release_archive.py -v
+      - name: Verify every digest and look for anything that must not be published
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/geo_obs_release_archive.py inspect --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/archive"
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'bionic0x/meteoportinatx' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Inspect again and publish (never overwrites)
+        run: python scripts/geo_obs_release_archive.py publish --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/archive" --target "$GITHUB_SHA"
+      - name: Restore from the Release into a clean directory and verify every digest
+        run: python scripts/geo_obs_release_archive.py restore --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/restore"
