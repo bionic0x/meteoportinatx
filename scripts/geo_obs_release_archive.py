@@ -92,7 +92,18 @@ def scan(raw, prefix=""):
                 alerts += [(kind, name) for kind, pattern in PRIVATE.items() if re.search(pattern, text)]
             if info.filename.endswith("datacite.json"):
                 print("CITA", name, citation(data))
+            if info.filename.endswith("dataset.json"):
+                print("LICENCIA", name, declared_licence(data))
     return alerts, +sources, members
+
+
+def declared_licence(data):
+    """Licencia y organismo de una ficha de data.gouv.fr."""
+    try:
+        d = json.loads(data)
+        return [d.get("license"), (d.get("organization") or {}).get("name"), str(d.get("last_modified") or d.get("last_update"))[:10]]
+    except (ValueError, AttributeError) as exc:
+        return f"no legible: {type(exc).__name__}"
 
 
 def citation(data):

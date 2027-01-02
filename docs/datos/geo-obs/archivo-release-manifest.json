@@ -8,6 +8,9 @@
   "Wever, N. (2017), WFJ_MOD v7, WSL/SLF, EnviDat, DOI 10.16904/1, ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/",
   "Capelli et al. (2020), EnviDat, DOI 10.16904/envidat.186, ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/",
   "Bergfeld & van Herwijnen (2025), EnviDat, DOI 10.16904/envidat.679, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
+  "Koch et al. (2018), EnviDat, DOI 10.16904/envidat.56, ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/",
+  "Quéno et al. (2020), EnviDat, DOI 10.16904/envidat.170, ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/",
+  "Calonne et al. (2020), RHOSSA, EnviDat, DOI 10.16904/envidat.151; sin licencia abierta declarada en DataCite",
   "Contains modified Copernicus Sentinel data 2026",
   "Generated using European Union's Copernicus Land Monitoring Service information; https://doi.org/10.2909/4a9529e9-4f5e-401f-bd72-dde7068848f6, https://doi.org/10.2909/cd23c4bb-b3cb-4331-bb89-93321b46f8ed, https://doi.org/10.2909/0c03dc8e-b8b2-4c5c-88a5-8e9f9c153bc7",
   "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
@@ -309,6 +312,12 @@
    "kind": "nombre de persona",
    "member": "geo-obs-caaml/rain_on_snow.zip",
    "reason": "Observadores de los perfiles de nieve, tal como los publica EnviDat en DOI 10.16904/envidat.186 (ODbL 1.0)."
+  },
+  {
+   "artifact_id": 17355893065,
+   "kind": "nombre de persona",
+   "member": "wfj-complementary-originals/gps/001-readme.pdf",
+   "reason": "Metadatos de autoría del PDF de presentación del conjunto, publicado por EnviDat en DOI 10.16904/envidat.56."
   }
  ],
  "contains_meteocat_readings": [
