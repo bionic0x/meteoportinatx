@@ -47,6 +47,10 @@ class QuotaRetry(unittest.TestCase):
         out, srcs, calls, waits = self.run_sources({"puntos": [quota()], "malla": [quota()], "perfil": [quota(), quota()]})
         self.assertEqual((out, calls[3:], waits), ({}, ["perfil"], [65.0]))
         self.assertTrue(all(s.startswith("error") for s in srcs.values()))
+        long = quota()
+        long.args = ("GET falló (https://api.open-meteo.com/v1/forecast): HTTP Error 429: Too Many Requests",)
+        _, srcs, _, _ = self.run_sources({"puntos": [long, long], "malla": [{}], "perfil": [{}]})
+        self.assertLessEqual(len(srcs["puntos"] + " → respaldo MET Norway ok"), 140, "la interfaz recorta a 140")
 
     def test_outside_publication_nothing_waits_or_repeats(self):
         for env in ("", "0", "x"):
