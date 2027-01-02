@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+import zlib
 from pathlib import Path
 from unittest import mock
 
@@ -39,7 +40,7 @@ def row_for(raw):
 class ArchiveTests(unittest.TestCase):
     def test_manifest(self):
         doc = g.load()
-        self.assertEqual((len(doc["artifacts"]), doc["release_tag"]), (37, "archivo-geo-obs-2027-01"))
+        self.assertEqual((len(doc["artifacts"]), doc["release_tag"]), (34, "archivo-geo-obs-2027-01"))
         ids = {r["artifact_id"] for r in doc["artifacts"]}
         self.assertTrue(all(r["artifact_id"] in ids and r["reason"] for r in doc["reviewed_alerts"]))
         self.assertLessEqual(set(doc["contains_meteocat_readings"]), ids)
@@ -47,7 +48,8 @@ class ArchiveTests(unittest.TestCase):
 
     def test_private_data_is_found_even_in_an_inner_zip(self):
         cases = {"credencial": "ghp_"+"a"*36, "clave": '{"client_secret": "abcdefgh123"}', "enlace firmado": "https://x/y?sig=abcdefgh%3D1",
-                 "correo": "contacto: alguien@example.com", "Drive": '{"folder_id": "abc"}', "ruta personal": "/home/alguien/datos"}
+                 "correo": "contacto: alguien@example.com", "Drive": '{"folder_id": "abc"}', "ruta personal": "/home/alguien/datos",
+                 "nombre de persona": "<caaml:observer><caaml:name>Alguien Inventado</caaml:name></caaml:observer>"}
         for kind, text in cases.items():
             alerts = g.scan(zipped({"a.json": "{}", "b.zip": zipped({"c.json": text})}))[0]
             self.assertIn((kind, "b.zip!c.json"), alerts)
@@ -61,6 +63,26 @@ class ArchiveTests(unittest.TestCase):
         self.assertNotIn("abcdef0123456789", text)
         raw = zipped({"b.zip": zipped({"c.json": "hola"})})
         self.assertEqual(g.member(raw, "b.zip!c.json"), b"hola")
+
+    def test_hidden_text_is_read_too(self):
+        secret = "ghp_"+"a"*36
+        pdf = b"%PDF-1.4\nstream\n"+zlib.compress(secret.encode())+b"\nendstream"
+        for name, data in (("a.txt", ("correo alguien@ejemplo.de "+secret).encode("utf-16")), ("a.pdf", pdf), ("a.index", secret.encode())):
+            self.assertIn(("credencial", name), g.scan(zipped({name: data}))[0])
+        self.assertIn(("ruta personal", "a"), g.scan(zipped({"a": "C:\\Users\\alguien"}))[0])
+
+    def test_reviewing_an_inner_zip_covers_only_that_kind_and_that_zip(self):
+        doc = {"reviewed_alerts": [{"artifact_id": 1, "kind": "nombre de persona", "member": "p.zip", "reason": "x"}]}
+        other = [(1, "correo", "p.zip!a"), (1, "nombre de persona", "p.zipx!a"), (2, "nombre de persona", "p.zip!a")]
+        self.assertEqual(g.reviewed(doc, [(1, "nombre de persona", "p.zip!a"), *other]), other)
+
+    def test_restore_reads_like_the_scripts_will(self):
+        raw = zipped({"a": "1"})
+        doc = {"release_tag": "t", "artifacts": [row_for(raw)]}
+        with tempfile.TemporaryDirectory() as tmp:
+            g.restore(doc, Path(tmp)/"x", lambda row, tag: raw)
+            with self.assertRaises(SystemExit):
+                g.restore(doc, Path(tmp)/"y", lambda row, tag: raw+b"z")
 
     def test_an_alert_stops_publication_until_it_is_reviewed_one_by_one(self):
         found = [(1, "correo", "a.json"), (1, "correo", "b.json")]
@@ -78,7 +100,7 @@ class ArchiveTests(unittest.TestCase):
                 self.assertEqual(g.publish(doc, Path(tmp), "a/b", "sha"), "created")
             args = gh.call_args[0][0]
             self.assertEqual(args[:3], ["release", "create", doc["release_tag"]])
-            self.assertEqual(sum(a.endswith(".zip") for a in args), 37)
+            self.assertEqual(sum(a.endswith(".zip") for a in args), 34)
             self.assertTrue(all(line in args[args.index("--notes")+1] for line in doc["attribution"]))
 
 

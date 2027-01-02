@@ -5,12 +5,15 @@ que no deban publicarse; `publish` crea la Release solo si la inspección está 
 descarga en una carpeta limpia y vuelve a comprobarla. Los scripts la leen a través de scripts/archivo_gh/gh.
 """
 import argparse
+import importlib.machinery
+import importlib.util
 import io
 import json
 import re
 import subprocess
 import sys
 import zipfile
+import zlib
 from collections import Counter
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -23,16 +26,17 @@ PRIVATE = {
     "credencial": rb"gh[pousr]_[A-Za-z0-9]{20,}|ya29\.[\w-]{10,}|AKIA[0-9A-Z]{16}|eyJ[\w-]{20,}\.[\w-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY",
     "clave": rb"(?i)[\"']?(?:password|passwd|refresh_token|access_token|client_secret|api_?key|authorization)[\"']?\s*[:=]\s*[\"'][^\"'\s]{6,}",
     "enlace firmado": rb"(?i)X-Amz-Signature=|[?&](?:sig|signature|access_token|token|api_?key)=[\w%.-]{8,}",
-    "correo": rb"(?i)[\w.+-]{2,}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|es|ad|org|net|fr|cat|edu|eu|ch|int|gov|io)\b",
+    "correo": rb"(?i)[\w.+-]{2,}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,10}\b",
     "Drive": rb"(?i)drive\.google\.com|docs\.google\.com|[\"'](?:folder|file)_id[\"']\s*:",
-    "ruta personal": rb"/home/(?!runner\b)[a-z][\w.-]+/|/Users/[A-Za-z][\w.-]+/|[A-Z]:\\\\Users"}
+    "ruta personal": rb"(?i)/home/(?!runner\b)[a-z][\w.-]+/|/Users/[a-z][\w.-]+/|[A-Z]:\\{1,2}(?:Users|Documents and Settings)\\",
+    "nombre de persona": rb"(?is)<(?:\w+:)?(?:observer|contactPerson|operator|creator|lastModifiedBy)\b[^>]*>\s*(?:<[^>]*>\s*)*[^<>\s][^<>]{2,}"}
 SOURCES = {
     "ECMWF": rb"(?i)ecmwf", "NOAA": rb"(?i)\bnoaa\b|nomads|\bgfs", "WSL/EnviDat": rb"(?i)envidat|weissfluhjoch|wsl institute",
     "Météo-France": rb"(?i)m[e\xc3\xa9]{1,2}t[e\xc3\xa9]{1,2}o-?france|meteo\.data\.gouv|arome", "Copernicus": rb"(?i)copernicus|sentinel",
     "SMN Andorra": rb"(?i)meteo\.ad\b|estatneu", "Meteocat": rb"(?i)meteocat|xema|transparenciacatalunya", "OpenStreetMap": rb"(?i)openstreetmap",
     "Open-Meteo": rb"(?i)open-meteo", "openEO": rb"(?i)openeo"}
 UNCLEAR = ("SMN Andorra", "Meteocat")  # reutilización sin aclarar: se dice en qué archivos aparecen
-BINARY = (".grib2", ".grib", ".nc", ".jp2", ".tif", ".tiff", ".png", ".index")
+BINARY = (".grib2", ".grib", ".nc", ".jp2", ".tif", ".tiff", ".png")
 MAX_MEMBER = 400_000_000
 
 
@@ -44,6 +48,20 @@ def load(path=MANIFEST):
             or any(not re.fullmatch(r"[0-9a-f]{64}", r["sha256"]) or not re.fullmatch(r"[\w.-]{1,80}", r["name"]) for r in rows)):
         raise ValueError("invalid archive manifest")
     return doc
+
+
+def readable(data):
+    """El contenido y, además, sin los ceros de UTF-16 y con los flujos comprimidos de un PDF abiertos."""
+    parts = [data]
+    if b"\0" in data[:4000]:
+        parts.append(data.replace(b"\0", b""))
+    if data[:5] == b"%PDF-":
+        for stream in re.findall(rb"stream\r?\n(.*?)endstream", data, re.S):
+            try:
+                parts.append(zlib.decompressobj().decompress(stream, 20_000_000))
+            except zlib.error:
+                continue
+    return b"\n".join(parts)
 
 
 def scan(raw, prefix=""):
@@ -70,8 +88,20 @@ def scan(raw, prefix=""):
                 if hits and kind in UNCLEAR:
                     print("FUENTE", kind, name, f"{hits} menciones en {len(data)} bytes")
             if not name.lower().endswith(BINARY):
-                alerts += [(kind, name) for kind, pattern in PRIVATE.items() if re.search(pattern, data)]
+                text = readable(data)
+                alerts += [(kind, name) for kind, pattern in PRIVATE.items() if re.search(pattern, text)]
+            if info.filename.endswith("datacite.json"):
+                print("CITA", name, citation(data))
     return alerts, +sources, members
+
+
+def citation(data):
+    """Autores, año, DOI y licencia que declara DataCite, para la atribución."""
+    try:
+        a = json.loads(data)["data"]["attributes"]
+        return [a["doi"], a["publicationYear"], "; ".join(c["name"] for c in a["creators"]), [x.get("rightsUri") or x.get("rights") for x in a["rightsList"]]]
+    except (ValueError, KeyError, TypeError) as exc:
+        return f"no legible: {type(exc).__name__}"
 
 
 def masked(kind, data):
@@ -105,17 +135,19 @@ def inspect(doc, folder):
         alerts, sources, members = scan(raw)
         found += [(row["artifact_id"], *a) for a in alerts]
         for kind, name in alerts:
-            print("DETALLE", row["artifact_id"], kind, name, masked(kind, member(raw, name)))
+            if kind != "nombre de persona":
+                print("DETALLE", row["artifact_id"], kind, name, masked(kind, member(raw, name)))
         print(row["artifact_id"], row["name"], f"{row['bytes']} bytes, {members} miembros", dict(sources))
-    for item in found:
-        print("AVISO", *item)
+    groups = Counter((aid, kind, name.partition("!")[0]) for aid, kind, name in found)
+    for (aid, kind, name), n in groups.items():
+        print("AVISO", aid, kind, name, f"({n} archivos)")
     return found
 
 
 def reviewed(doc, found):
-    """Avisos que no están revisados uno a uno en el manifiesto."""
-    allowed = {(r["artifact_id"], r["kind"], r["member"]) for r in doc.get("reviewed_alerts", [])}
-    return [a for a in found if a not in allowed]
+    """Avisos sin revisar en el manifiesto. Revisar un ZIP interior cubre ese tipo de aviso en sus miembros."""
+    return [a for a in found if not any(a[:2] == (r["artifact_id"], r["kind"]) and (a[2] == r["member"] or a[2].startswith(r["member"]+"!"))
+                                        for r in doc.get("reviewed_alerts", []))]
 
 
 def publish(doc, folder, repo, target, *, run=subprocess.run):
@@ -134,9 +166,20 @@ def publish(doc, folder, repo, target, *, run=subprocess.run):
     return "created"
 
 
-def restore(doc, folder, repo, *, run=subprocess.run):
+def public_reader():
+    """El mismo lector que usarán los scripts: descarga sin credenciales, de la dirección pública."""
+    path = Path(__file__).resolve().parent/"archivo_gh/gh"
+    loader = importlib.machinery.SourceFileLoader("archivo_gh", str(path))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("archivo_gh", loader))
+    loader.exec_module(module)
+    return module.fetch
+
+
+def restore(doc, folder, fetch=None):
     folder.mkdir(parents=True)
-    gh(["release", "download", doc["release_tag"], "--repo", repo, "--dir", str(folder)], run=run)
+    fetch = fetch or public_reader()
+    for row in doc["artifacts"]:
+        (folder/asset_name(row)).write_bytes(fetch(row, doc["release_tag"]))
     problems = verify_dir(folder, doc)
     if problems:
         raise SystemExit("restauración no verificada: "+"; ".join(problems))
@@ -151,7 +194,7 @@ def main():
     a = p.parse_args()
     doc = load()
     if a.order == "restore":
-        restore(doc, a.dir, a.repo)
+        restore(doc, a.dir)
         print("restaurados y verificados", len(doc["artifacts"]))
         return
     download(doc, a.dir, a.repo)
