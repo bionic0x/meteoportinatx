@@ -40,6 +40,10 @@ class ArchiveTests(unittest.TestCase):
     def test_manifest(self):
         doc = g.load()
         self.assertEqual((len(doc["artifacts"]), doc["release_tag"]), (37, "archivo-geo-obs-2027-01"))
+        ids = {r["artifact_id"] for r in doc["artifacts"]}
+        self.assertTrue(all(r["artifact_id"] in ids and r["reason"] for r in doc["reviewed_alerts"]))
+        self.assertLessEqual(set(doc["contains_meteocat_readings"]), ids)
+        self.assertTrue(any("Meteocat" in line for line in doc["attribution"]))
 
     def test_private_data_is_found_even_in_an_inner_zip(self):
         cases = {"credencial": "ghp_"+"a"*36, "clave": '{"client_secret": "abcdefgh123"}', "enlace firmado": "https://x/y?sig=abcdefgh%3D1",

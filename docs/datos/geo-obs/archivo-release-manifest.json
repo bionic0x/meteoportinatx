@@ -11,7 +11,9 @@
   "Contains modified Copernicus Sentinel data 2026",
   "Generated using European Union's Copernicus Land Monitoring Service information",
   "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
-  "© OpenStreetMap contributors, ODbL 1.0"
+  "© OpenStreetMap contributors, ODbL 1.0",
+  "Meteocat XEMA (Servei Meteorològic de Catalunya), dades obertes de la Generalitat de Catalunya; dades sense validar capturades el 19-12-2026",
+  "Deutscher Wetterdienst (DWD), ICON-EU, opendata.dwd.de"
  ],
  "artifacts": [
   {
@@ -310,5 +312,24 @@
    "sha256": "6b3f2dd367214cbbb05a273120630b6f341a3d45bd4ba0076d65fc6f8bcd0a42",
    "expires": "2027-01-19"
   }
+ ],
+ "reviewed_alerts": [
+  {
+   "artifact_id": 17312218350,
+   "kind": "correo",
+   "member": "dataset.json",
+   "reason": "Contacto institucional (meteo.fr) que Météo-France publica en la ficha de su conjunto de datos en data.gouv.fr."
+  },
+  {
+   "artifact_id": 17355893065,
+   "kind": "enlace firmado",
+   "member": "wfj-complementary-originals/receipt.json",
+   "reason": "Cuatro enlaces temporales del almacén público de EnviDat, creados el 20-12-2026 con una hora de validez: caducados."
+  }
+ ],
+ "contains_meteocat_readings": [
+  17332489883,
+  17333795506,
+  17355523518
  ]
 }
