@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Intermediario de `gh` para la comprobación científica: sirve los artefactos archivados desde su Release.
+
+Los scripts piden sus entradas con `gh api repos/bionic0x/meteoportinatx/actions/artifacts/<id>/zip` y sus huellas están congeladas en
+experimentos, así que no se pueden editar cuando GitHub borra un artefacto. Si el identificador está en el manifiesto, se descarga de la
+Release pública y se comprueban tamaño y SHA-256; cada script repite después su propia comprobación. Sus metadatos los da GitHub mientras
+conserve el artefacto y, después, el manifiesto, con `served_from`. Cualquier otra orden pasa intacta al `gh` real.
+Uso: añadir esta carpeta al principio de PATH. ARCHIVO_GH_LOG guarda qué se sirvió y desde dónde.
+"""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+MANIFEST = HERE.parents[1]/"docs/datos/geo-obs/archivo-release-manifest.json"
+REPO = "bionic0x/meteoportinatx"
+CALL = re.compile(rf"/?repos/{REPO}/actions/artifacts/(\d{{6,20}})(/zip)?")
+
+
+def real_gh():
+    path = os.pathsep.join(p for p in os.environ.get("PATH", "").split(os.pathsep) if p and Path(p).resolve() != HERE)
+    found = shutil.which("gh", path=path)
+    if not found:
+        sys.exit("archivo_gh: no se encuentra el gh real")
+    return found
+
+
+def archived(args):
+    """(fila, pide el ZIP) si la orden es exactamente una lectura de un artefacto archivado."""
+    match = CALL.fullmatch(args[1]) if len(args) == 2 and args[0] == "api" else None
+    if not match:
+        return None, False, None
+    doc = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    row = next((r for r in doc["artifacts"] if r["artifact_id"] == int(match[1])), None)
+    return row, bool(match[2]), doc["release_tag"]
+
+
+def note(row, what, source):
+    if os.environ.get("ARCHIVO_GH_LOG"):
+        with open(os.environ["ARCHIVO_GH_LOG"], "a", encoding="utf-8") as f:
+            f.write(json.dumps({"artifact_id": row["artifact_id"], "what": what, "source": source})+"\n")
+
+
+def fetch(row, tag, opener=urllib.request.urlopen):
+    url = f"https://github.com/{REPO}/releases/download/{tag}/{row['name']}-{row['artifact_id']}.zip"
+    with opener(urllib.request.Request(url, headers={"User-Agent": "meteoportinatx-archivo"}), timeout=170) as r:
+        data = r.read(row["bytes"]+1)
+    if len(data) != row["bytes"] or hashlib.sha256(data).hexdigest() != row["sha256"]:
+        sys.exit(f"archivo_gh: el artefacto {row['artifact_id']} no coincide con su huella")
+    return data
+
+
+def metadata(row, tag, gh, run=subprocess.run):
+    answer = run([gh, "api", f"repos/{REPO}/actions/artifacts/{row['artifact_id']}"], capture_output=True)
+    if answer.returncode == 0 and json.loads(answer.stdout).get("expired") is False:
+        return answer.stdout, "github"
+    gone = answer.returncode == 0 or any(c in answer.stderr+answer.stdout for c in (b"HTTP 404", b"HTTP 410"))
+    if not gone:  # un fallo de red o de permisos no es una caducidad
+        sys.stderr.buffer.write(answer.stderr)
+        sys.exit(answer.returncode)
+    return json.dumps({"id": row["artifact_id"], "name": row["name"], "size_in_bytes": row["bytes"], "digest": "sha256:"+row["sha256"],
+                       "expired": False, "workflow_run": {"id": row["run_id"]}, "served_from": tag}).encode(), tag
+
+
+def main(args):
+    gh = real_gh()
+    row, want_zip, tag = archived(args)
+    if row is None:
+        os.execv(gh, [gh, *args])
+    data, source = (fetch(row, tag), tag) if want_zip else metadata(row, tag, gh)
+    note(row, "zip" if want_zip else "metadata", source)
+    sys.stdout.buffer.write(data)
+    sys.stdout.buffer.flush()
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

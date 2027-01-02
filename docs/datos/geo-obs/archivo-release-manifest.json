@@ -1,0 +1,331 @@
+{
+ "schema": "geo-obs-release-archive/1",
+ "release_tag": "archivo-geo-obs-2027-01",
+ "attribution": [
+  "© 2026 European Centre for Medium-Range Weather Forecasts (ECMWF), www.ecmwf.int, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
+  "NOAA/NCEP Global Forecast System",
+  "Météo-France",
+  "Wever, N. (2017), WFJ_MOD v7, WSL/SLF, EnviDat, DOI 10.16904/1, ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/",
+  "Capelli et al. (2020), EnviDat, DOI 10.16904/envidat.186, ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/",
+  "Bergfeld & van Herwijnen (2025), EnviDat, DOI 10.16904/envidat.679, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
+  "Koch et al. (2018), EnviDat, DOI 10.16904/envidat.56, ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/",
+  "Quéno et al. (2020), EnviDat, DOI 10.16904/envidat.170, ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/",
+  "Calonne et al. (2020), RHOSSA, EnviDat, DOI 10.16904/envidat.151; sin licencia abierta declarada en DataCite",
+  "Contains modified Copernicus Sentinel data 2026",
+  "Generated using European Union's Copernicus Land Monitoring Service information; https://doi.org/10.2909/4a9529e9-4f5e-401f-bd72-dde7068848f6, https://doi.org/10.2909/cd23c4bb-b3cb-4331-bb89-93321b46f8ed, https://doi.org/10.2909/0c03dc8e-b8b2-4c5c-88a5-8e9f9c153bc7",
+  "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+  "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30",
+  "© OpenStreetMap contributors, https://www.openstreetmap.org/copyright, ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/",
+  "Meteocat XEMA (Servei Meteorològic de Catalunya), dades obertes de la Generalitat de Catalunya; dades sense validar capturades el 19-12-2026",
+  "Deutscher Wetterdienst (DWD), ICON-EU, opendata.dwd.de",
+  "Resultados derivados y adaptados por MeteoPortinatx; ninguna de estas fuentes los respalda."
+ ],
+ "artifacts": [
+  {
+   "artifact_id": 17306374615,
+   "run_id": 50480979539,
+   "name": "geo05-grandvalira-ifs-native",
+   "bytes": 3482284,
+   "sha256": "a4164710272131e531a1e8360e38313b8f7f779b280638b5a5b631fb436601be",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17311866460,
+   "run_id": 50491140371,
+   "name": "alp-ifs-native-radiation-72h",
+   "bytes": 11309945,
+   "sha256": "ece8b8c409242b36885d6e70a32a300311d5994c63017e4ba447a350d03bd40b",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17312218350,
+   "run_id": 50494751838,
+   "name": "regional-mf-nivo",
+   "bytes": 361290,
+   "sha256": "63fafb852776e806a07833648b89d890cc5138cf2156704649419c98d77c6815",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17312282626,
+   "run_id": 50493985142,
+   "name": "alp-ifs72-selective-mirror",
+   "bytes": 10213863,
+   "sha256": "1ed7770d43c9cc973c622d67da3a65d05f9eacfaf8f267c81fefc00a0593b95f",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17313614425,
+   "run_id": 50496607198,
+   "name": "alp-ifs72-atmospheric-endpoints",
+   "bytes": 66104329,
+   "sha256": "a44d6fcf2d1cc75d014d0d7ffe79b78ae4cdc4f8fb3f2c8e21934a4f0cf686f3",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17316176022,
+   "run_id": 50503205570,
+   "name": "alp-ifs72-native-precipitation",
+   "bytes": 18903670,
+   "sha256": "35d3ecb83a403bf0e31bf0ace549b56412e38c06e4b8a04c71bc0ef0c83d1162",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17324009571,
+   "run_id": 50524675526,
+   "name": "geo-obs-stac-targeted-receipt",
+   "bytes": 1345,
+   "sha256": "ec079dc300f7bbae3fa6760c9260f95ae9a8aaadeaf5025e927867d25a301de1",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17324777512,
+   "run_id": 50526431081,
+   "name": "geo-obs-catalogue-crosswalk",
+   "bytes": 4626,
+   "sha256": "60858ffbae164e6aad6a0a51a2755b9b909ae590e6d4d25b9da1f9df3b78a03a",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17325450834,
+   "run_id": 50526431151,
+   "name": "geo-obs-sar-acquisition",
+   "bytes": 3974,
+   "sha256": "69f06bd9fdabb099dd79bd710eaf8c0a9df634c685a7c747627c6296965dbaaf",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17329932851,
+   "run_id": 50538778793,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 187894,
+   "sha256": "b1bff68cff2032b58aeea100d80eca51b7c9a68e25cb09cf90bcdf65e00490d7",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17330158989,
+   "run_id": 50540194625,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 1921740,
+   "sha256": "545ba9cd30331570ece35b669354c054b2b492a8510f72935d210ab10b05dd48",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17332489883,
+   "run_id": 50547032787,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 386651,
+   "sha256": "d4d23060f33fa50c048836e9864a009371628453dc44afe2aa53652a6959bc5b",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17333795506,
+   "run_id": 50546632142,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 381659,
+   "sha256": "3a7a23a8d86bcff300b17505771a9f10cc73d2e648fe0b9216917bb504636fa9",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17335097994,
+   "run_id": 50551454787,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 34247307,
+   "sha256": "e3346d3e4e0984b35bb393bbbb7864c7b93d9b4febad243294939b170acbafde",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17335249714,
+   "run_id": 50553717347,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 4506049,
+   "sha256": "6d2c644259acdfdde8ec7e495e0a294d8cc8229a7c9469aa74a73242e38ffc8e",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17336148961,
+   "run_id": 50554202374,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 410533,
+   "sha256": "56d6e82cab1cc60bb074b8b3ab52720a7f4c649ab118d25c3ba32009c85cd003",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17336638165,
+   "run_id": 50556225844,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 65508,
+   "sha256": "212a99596f3c4ccb33bf72fb0c7e04a33ba6b46b11c0881e0763859b87427a99",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17337211308,
+   "run_id": 50555341267,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 45679069,
+   "sha256": "6b2c4992a8cd4797a98e3e4eaead2ace003883972d769b3d8148cb16466028c7",
+   "expires": "2027-01-18"
+  },
+  {
+   "artifact_id": 17337384514,
+   "run_id": 50558741931,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 9848350,
+   "sha256": "eafd4e67507e4010fe64072119374785ea2e5d0176bf366a3b87bf610df902f0",
+   "expires": "2027-01-19"
+  },
+  {
+   "artifact_id": 17339531818,
+   "run_id": 50562284369,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 141863,
+   "sha256": "2a88deceab1972b126a21dee332c9a6add7bd3f86c6b5cac67dcf79c1b8d3d25",
+   "expires": "2027-01-19"
+  },
+  {
+   "artifact_id": 17355234232,
+   "run_id": 50600565706,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 96823,
+   "sha256": "ef234ae64c5b604d98c6123f00189cf91ca0cd0629dc19a0affff722024b0713",
+   "expires": "2027-01-19"
+  },
+  {
+   "artifact_id": 17355523518,
+   "run_id": 50600698684,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 5029941,
+   "sha256": "237236297a61492d7e497ac2f1c6b04e5373ecd2a8e7d4c7c07c27af5056a816",
+   "expires": "2027-01-19"
+  },
+  {
+   "artifact_id": 17355596852,
+   "run_id": 50600883965,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 96832,
+   "sha256": "4e6765a95e26790f9efc99f5ad718757e080bd203b6943573dfc8fcca95b4acf",
+   "expires": "2027-01-19"
+  },
+  {
+   "artifact_id": 17355893065,
+   "run_id": 50601461871,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 4415098,
+   "sha256": "a2e01ff34cec014858ade84b07cdf53545e665b0eca17a4594a4c3bd002f411c",
+   "expires": "2027-01-19"
+  },
+  {
+   "artifact_id": 17358664783,
+   "run_id": 50608964917,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 24477,
+   "sha256": "48dfcda6aea73042513dd427c35052ced2c4eefa4e169337bc1a839545cd1865",
+   "expires": "2027-01-19"
+  },
+  {
+   "artifact_id": 17358872873,
+   "run_id": 50608506008,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 13503,
+   "sha256": "9f9bfd2e545e1a06fcfede6121f56d7b0ea3405e4b41d06c780474c6c5c9a5d3",
+   "expires": "2027-01-19"
+  },
+  {
+   "artifact_id": 17360481673,
+   "run_id": 50611940454,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 32858,
+   "sha256": "9b682ea08062b0a1abda447c338c8084b982de2256fbf1a5a449ccdb8455ff45",
+   "expires": "2027-01-19"
+  },
+  {
+   "artifact_id": 17361303103,
+   "run_id": 50614192579,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 37710,
+   "sha256": "bf7039222f976d5eb6822850eaa135092994ddafa2efb34d10c29a9a47cdb62d",
+   "expires": "2027-01-19"
+  },
+  {
+   "artifact_id": 17361932469,
+   "run_id": 50615481914,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 16850,
+   "sha256": "502d9f9f0ab1d64cae7454135da17def504a43635a26aedbb01a55bf42461aa0",
+   "expires": "2027-01-19"
+  },
+  {
+   "artifact_id": 17362426136,
+   "run_id": 50616192521,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 31847,
+   "sha256": "27fc9be12aa684ecfc7c5102aa2d1b13a05eb432c54733099d86bf7900311335",
+   "expires": "2027-01-19"
+  },
+  {
+   "artifact_id": 17366710271,
+   "run_id": 50626280566,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 29280,
+   "sha256": "bf53fd1540d6739a0cf6f224169ea7c0f613ea5a502b8f5542afabcf98ad113b",
+   "expires": "2027-01-19"
+  },
+  {
+   "artifact_id": 17367031686,
+   "run_id": 50627687678,
+   "name": "geo-obs-08-integration-synthetic",
+   "bytes": 59058,
+   "sha256": "cd2140bbd10fbc15db5c6dba9d906106156906f3146d9f8a5af421f8015cb3e7",
+   "expires": "2027-01-19"
+  },
+  {
+   "artifact_id": 17367821653,
+   "run_id": 50629690798,
+   "name": "wfj-continuous-memory-shadow",
+   "bytes": 33347,
+   "sha256": "c233b13186b05287e5109d3c447f36906ff2551385dc12ffbfadea15512b36da",
+   "expires": "2027-01-19"
+  },
+  {
+   "artifact_id": 17368548471,
+   "run_id": 50631527074,
+   "name": "wfj-depletion-chain-shadow",
+   "bytes": 89186,
+   "sha256": "6b3f2dd367214cbbb05a273120630b6f341a3d45bd4ba0076d65fc6f8bcd0a42",
+   "expires": "2027-01-19"
+  }
+ ],
+ "reviewed_alerts": [
+  {
+   "artifact_id": 17312218350,
+   "kind": "correo",
+   "member": "dataset.json",
+   "reason": "Contacto institucional (meteo.fr) que Météo-France publica en la ficha de su conjunto de datos en data.gouv.fr."
+  },
+  {
+   "artifact_id": 17355893065,
+   "kind": "enlace firmado",
+   "member": "wfj-complementary-originals/receipt.json",
+   "reason": "Cuatro enlaces temporales del almacén público de EnviDat, creados el 20-12-2026 con una hora de validez: caducados."
+  },
+  {
+   "artifact_id": 17335249714,
+   "kind": "nombre de persona",
+   "member": "geo-obs-caaml/rain_on_snow.zip",
+   "reason": "Observadores de los perfiles de nieve, tal como los publica EnviDat en DOI 10.16904/envidat.186 (ODbL 1.0)."
+  },
+  {
+   "artifact_id": 17355893065,
+   "kind": "nombre de persona",
+   "member": "wfj-complementary-originals/gps/001-readme.pdf",
+   "reason": "Metadatos de autoría del PDF de presentación del conjunto, publicado por EnviDat en DOI 10.16904/envidat.56."
+  }
+ ],
+ "contains_meteocat_readings": [
+  17332489883,
+  17333795506,
+  17355523518
+ ],
+ "contains_person_names": [
+  17335249714
+ ]
+}
