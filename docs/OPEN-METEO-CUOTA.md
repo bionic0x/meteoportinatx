@@ -42,6 +42,8 @@ Solo a mano (`workflow_dispatch`): `a1-ensemble-probe`, `alp-rc4-stations`, `atm
 
 **Riesgo observado:** `deploy.yml` se ejecuta en casi cada push a `main`, porque casi todos tocan `src/`, `scripts/` o `tests/`. El 17-12 hubo decenas de fusiones, y cada una lanzó una adquisición completa que compartía la cuota de Open-Meteo con las capturas programadas. Que eso causara el 429 es **SUPUESTO**: Open-Meteo no informa de la cuota consumida.
 
+**Publicación sin cota (28-12-2026, corregido el 2-1-2027).** Dos publicaciones, la del 25-12 a las 14:12 UTC y la del 27-12 a las 22:34 UTC, salieron sin perfiles ni malla de AROME porque Open-Meteo respondió 429 (OBSERVADO en `fuentes` del `core.json` archivado). En la segunda, otras peticiones al mismo servicio, hechas poco después, sí respondieron, así que el límite fue pasajero (SUPUESTO: por minuto). Ahora `deploy.yml` fija `METEO_QUOTA_RETRY_S=65`: el motor del Pirineo espera una vez, respeta `Retry-After` hasta 120 s y repite solo lo que faltó, primero el perfil. Un segundo 429 lo detiene. Ni Render ni el uso local esperan o repiten.
+
 ## 3. Pendiente (criterio 3 de #256, que este cambio no cierra)
 
 - **Medición en marcha (18-12).** Los cinco workflows de la tabla cargan `scripts/audit/sitecustomize.py`, que solo se activa si existe `METEO_REQUEST_LOG`. Ese archivo cuenta cada `urlopen` por host mediante el evento de auditoría `urllib.Request`, con los reintentos incluidos. Nunca registra la URL ni sus parámetros, solo el host.

@@ -119,6 +119,7 @@ jobs:
       - name: Acquire mountain observations and forecasts (bounded)
         env:
           METEO_REQUEST_PHASE: mountain
+          METEO_QUOTA_RETRY_S: '65'   # un solo reintento si Open-Meteo responde 429 (límite por minuto)
         timeout-minutes: 16
         run: |
           started=$SECONDS

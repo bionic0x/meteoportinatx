@@ -1270,8 +1270,10 @@ def parse_meteociel_table(html_txt: str, day: datetime) -> list[dict]:
         wmax = re.search(r"Rafales max\s*:\s*(\d+)", joined)
         wspd = re.search(r"(\d+)\s*km/h", r[iW]) if iW is not None else None
         pres = re.search(r"(\d{3,4}(?:\.\d)?)\s*hPa", joined)
-        pr_cell = r[-1]
-        prec = 0.0 if "aucune" in pr_cell.lower() else (float(m.group(1)) if (m := re.search(r"(\d+(?:\.\d+)?)", pr_cell)) else None)
+        # Con nieve en el suelo, la celda empieza por una ventana emergente («Couche : 6 cm») y la precipitación va detrás.
+        # Leer el primer número sumaba esos centímetros como lluvia cada hora. Vacía = la estación no la mide: sin dato.
+        pr_cell = r[iR - len(head)].rsplit(">", 1)[-1].strip().lower() if iR is not None else ""
+        prec = 0.0 if pr_cell == "aucune" else (float(m.group(1)) if (m := re.fullmatch(r"(\d+(?:\.\d+)?)\s*mm(?:/h)?", pr_cell)) else None)
         out.append({"t": t.isoformat(), "T": num(iT), "HR": num(iH), "Td": num(iD),
                     "viento": float(wind.group(1)) if wind else float(wavg.group(1)) if wavg else (float(wspd.group(1)) if wspd else None),
                     "racha": float(wind.group(2)) if wind else float(wmax.group(1)) if wmax else None,
@@ -1486,6 +1488,50 @@ def relieve_diag(pois: list[dict], prof, series: dict | None, now=None) -> dict:
 SOURCE_AGE_MIN: dict[str, float] = {}       # edad (min) del dato servido por fuente en este ciclo
 
 
+QUOTA_RETRY_ENV = "METEO_QUOTA_RETRY_S"              # segundos; solo lo fija deploy.yml, donde esperar no molesta a nadie
+QUOTA_RETRY_MAX_S = 120
+
+
+def _quota_wait(exc: Exception) -> float | None:
+    """Espera antes del único reintento si el fallo fue un 429; None si no procede. Respeta `Retry-After` si llega."""
+    http = exc.__cause__ if getattr(exc.__cause__, "code", None) == 429 else exc
+    if getattr(http, "code", None) != 429:
+        return None
+    try:
+        base = float(os.environ.get(QUOTA_RETRY_ENV) or 0)
+    except ValueError:
+        return None
+    asked = str((getattr(http, "headers", None) or {}).get("Retry-After") or "").strip()
+    wait = max(base, float(asked)) if asked.isdigit() else base
+    return wait if 0 < base and wait <= QUOTA_RETRY_MAX_S else None
+
+
+def _main_sources(sources, srcs: dict) -> dict:
+    """Previsión principal. Cada publicación empieza sin caché, así que un límite momentáneo del proveedor (429) la dejaba sin
+    cota durante horas. Al publicar se espera una sola vez y se repite lo que faltó, primero el perfil; si vuelve el 429, se deja."""
+    out, pending, wait = {}, [], 0.0
+    for name, fn in sources:
+        try:
+            out[name], srcs[name] = _cached(name, 60, fn)
+        except Exception as exc:
+            srcs[name] = f"error: {type(exc).__name__}: {str(exc)[:120]}"
+            pause = _quota_wait(exc)
+            if pause is not None:
+                pending.append((name, fn))
+                wait = max(wait, pause)
+    if pending:
+        time.sleep(wait)
+    for name, fn in sorted(pending, key=lambda x: x[0] != "perfil"):
+        try:
+            out[name], state = _cached(name, 60, fn)
+            srcs[name] = f"{state} · segundo intento tras el límite de peticiones"
+        except Exception as exc:
+            srcs[name] = f"error tras dos intentos: {type(exc).__name__}: {str(exc)[:110]}"
+            if _quota_wait(exc) is not None:
+                break
+    return out
+
+
 def _cached(name: str, ttl_min: float, fn, max_age_min: float = 360):
     """Reutiliza la última respuesta buena mientras sea fresca; si la API falla, sirve la de ≤6 h marcada."""
     f = HOME / "cache" / f"{name}.json"
@@ -1529,19 +1575,8 @@ def build(dem: dict | None = None) -> dict:
         fdem.parent.mkdir(parents=True, exist_ok=True)
         fdem.write_text(json.dumps({"sig": sig, "pois": pois, "dem": {k: v for k, v in dem.items() if k != "_tiles"}}))
     pmap = {p["id"]: p for p in pois}
-    points, grid, prof_raw = None, None, None
-    for name, fn in (("puntos", lambda: src_points_om(pois)), ("malla", src_grid_om), ("perfil", src_profile_om)):
-        try:
-            val, st = _cached(name, 60, fn)
-            srcs[name] = st
-            if name == "puntos":
-                points = val
-            elif name == "malla":
-                grid = val
-            else:
-                prof_raw = val
-        except Exception as exc:
-            srcs[name] = f"error: {type(exc).__name__}: {str(exc)[:120]}"
+    main = _main_sources((("puntos", lambda: src_points_om(pois)), ("malla", src_grid_om), ("perfil", src_profile_om)), srcs)
+    points, grid, prof_raw = main.get("puntos"), main.get("malla"), main.get("perfil")
     if points is None:
         try:
             points = src_points_metno(pois)
@@ -1821,6 +1856,11 @@ def selftest() -> int:
     check("Meteociel: orden cronológico, hora local → UTC, viento y racha, «aucune» = 0 mm, negativos",
           len(mc) == 2 and mc[0]["t"].startswith("2026-10-25T16:00") and mc[0]["T"] == -2.5 and mc[0]["prec_mmh"] == 1.4
           and mc[1]["prec_mmh"] == 0.0 and mc[1]["viento"] == 7 and mc[1]["racha"] == 23 and mc[1]["P"] == 1012.1)
+    capa = ("<div align=center><img onmouseover=\"javascript:pop('Neige','<font size=2><i> Couche :  </i>6 cm</font>','#88ffff');\" "
+            "onmouseout=\"javascript:kill();\" src='//static.meteociel.fr/cartes_obs/picto/snow.GIF'> ")
+    nieve = f'<table bordercolor="#C0C8FE">{head}' + "".join(row(h, "1.0", capa + v + "</div>") for h, v in (("18 h", "aucune"), ("17 h", "0.4 mm"), ("16 h", "&nbsp;"))) + "</table>"
+    check("Meteociel: la nieve en el suelo no se lee como lluvia; sin medida, sin dato",
+          [x["prec_mmh"] for x in parse_meteociel_table(nieve, datetime(2026, 10, 25))] == [None, 0.4, 0.0])
     mcu = parse_meteociel_table(tb.replace("Heure locale", "Heure UTC"), datetime(2026, 10, 25))
     check("Meteociel: cabecera «Heure UTC» no se convierte", mcu[1]["t"].startswith("2026-10-25T18:00"))
     check("AEMET montaña: isocero «3.900 m» → 3900", _aemet_iso([{"cabecera": "Altitud de la isoterma de 0 ºC en la atmósfera libre", "texto": "3.900 m"}]) == 3900)
