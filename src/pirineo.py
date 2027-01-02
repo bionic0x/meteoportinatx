@@ -1526,7 +1526,7 @@ def _main_sources(sources, srcs: dict) -> dict:
             out[name], state = _cached(name, 60, fn)
             srcs[name] = f"{state} · segundo intento tras el límite de peticiones"
         except Exception as exc:
-            srcs[name] = f"error (2 intentos): {type(exc).__name__}: {str(exc)[:88]}"
+            srcs[name] = f"error (2 intentos): {str(exc)[:95]}"
             if _quota_wait(exc) is not None:
                 break
     return out
